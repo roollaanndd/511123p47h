@@ -16,7 +16,7 @@ jobs:
       matrix:
         include:
           - version: new
-            ref: c555d584fbf0ddc7c7a03a7dc7c688fcebd077c0
+            ref: 134e8d4270317f6b1df5e8687d51f1c98aff7a36
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
@@ -37,7 +37,7 @@ jobs:
           VITE_SUPABASE_URL: https://placeholder.supabase.co
           VITE_SUPABASE_ANON_KEY: placeholder-key
           VERSION: ${{ matrix.version }}
-          ONLY: ""
+          ONLY: kalkulator
           OUT: ${{ github.workspace }}/out/${{ matrix.version }}
         run: |
           mkdir -p "$OUT"
