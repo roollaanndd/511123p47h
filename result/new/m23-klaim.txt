@@ -1,0 +1,50 @@
+R
+
+SurePath Mitra · SP-AGT-0021
+
+Klaim
+
+Polis
+Klaim
+Perpanjangan
+Endorsemen
+Lapor Klaim
+
+Laporkan kejadian nasabah dan pantau sampai dibayar.
+
+Lapor klaim baru
+
+0
+
+Diproses
+
+0
+
+Disetujui
+
+0
+
+Dibayar
+
+Semua
+0
+Diajukan
+0
+Ditinjau
+0
+Disetujui
+0
+Dibayar
+0
+Ditolak
+0
+
+Belum ada klaim
+
+Saat nasabah mengalami kejadian, laporkan klaimnya lewat tombol Lapor klaim baru.
+
+Beranda
+Polis
+Buat
+Dompet
+Profil
