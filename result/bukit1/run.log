@@ -1,0 +1,44 @@
+GAGAL nol: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
+GAGAL gelap: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
+GAGAL hari: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
+GAGAL besar: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
+GAGAL kerangka: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
+GAGAL gerak: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
+shot m10-beranda
+shot m16-menu-lengkap
+OK menuLengkap 6s
+shot m15-laci-akun
+OK akun 7s
+OK beranda 8s
+shot m14-lonceng
+shot m11-beranda-gelap
+OK berandaGelap 5s
+shot m42-notifikasi
+shot m12-mitra-baru
+OK berandaNotif 8s
+OK mitraBaru 7s
+shot m13-gagal-muat
+OK gagalMuat 5s
+shot m20-polis
+shot m23-klaim
+shot m24-klaim-lembar
+OK klaim 6s
+shot m25-perpanjangan
+shot m21-order-belum-terbit
+shot m26-perpanjang-lembar
+OK perpanjangan 8s
+shot m22-order-belum-terbit-tagihan
+OK polis 12s
+shot m27-klien
+OK klien 6s
+shot m40-profil
+shot m41-peringkat
+OK peringkat 5s
+shot m30-komisi
+OK profil 7s
+shot m31-dompet
+  tombol: R | Komisi | Tarik dana | Peringkat | 25% | 50% | Semua | Batal | Tahan untuk tarik dana | Beranda | Polis | Buat | Dompet | Profil
+shot m32-tarik
+shot m33-tarik-syarat
+shot m34-tarik-pin
+OK dompet 18s
