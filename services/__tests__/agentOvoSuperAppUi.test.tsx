@@ -13,7 +13,7 @@ vi.mock('../../components/agent/AgentPromoBanner', () => ({
   ),
 }));
 
-vi.mock('../../components/agent/RenewalAlerts', () => ({
+vi.mock('../../components/agent/AgentToday', () => ({
   default: () => <div data-testid="mock-renewal-alerts" />,
 }));
 
@@ -131,11 +131,10 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
           initial="N"
           heroStage
           unreadCount={2}
-          darkMode={false}
           onBellClick={vi.fn()}
-          onToggleDark={vi.fn()}
+          onPathy={vi.fn()}
           onAvatarClick={vi.fn()}
-          labels={{ notifications: 'Notifikasi', theme: 'Tema', profile: 'Profil' }}
+          labels={{ notifications: 'Notifikasi', pathy: 'Tanya Pathy', profile: 'Profil' }}
         />
         <AgDock
           tabs={[

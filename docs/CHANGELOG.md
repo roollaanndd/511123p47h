@@ -1,5 +1,22 @@
 # SurePath - Changelog
 
+## v2.76.0 - 2026-12-25
+
+### Apps Mitra: jual polis dari kamera, Beranda dua wajah, Pathy di bar atas
+
+- **Tombol Pathy pindah ke bar atas** di samping notifikasi. Tombol mengambang yang menutupi "Unduh CSV", foto KTP, dan kartu lain dihapus. Tema gelap tetap ada di menu akun.
+- **Beranda mitra baru** menampilkan satu langkah: selesaikan akun, lalu "Jual polis pertama Anda" mulai dari foto STNK. Angka nol, grafik kosong, dan promo menunggu sampai ada polis atau komisi. Daftar langkah akun jadi ringkas dengan satu tombol; daftar lengkapnya satu ketukan lagi.
+- **Beranda mitra aktif** punya "Hari ini, N hal": polis yang akan berakhir (tawarkan lewat WhatsApp), kutipan yang belum selesai, dan komisi yang menunggu, dalam satu daftar.
+- **Jual polis dibuka dengan kartu Foto STNK** yang mengilap, sama dengan Hitung cepat. Setelah terbaca, formulir sudah terisi dan tinggal diperiksa. Yang tidak memegang STNK bisa langsung mengisi sendiri.
+- **Satu judul dan satu tombol kembali** di semua langkah jual; sebelumnya ada sampai tiga. Rel lima langkah berlabel, dan langkah yang sudah lewat bisa dibuka lagi.
+- **Pilih asuransi lebih ringkas**: harga yang sama ditulis sekali di atas, baris hanya memuat yang membedakan, rincian terbuka di baris yang dipilih. Pilihan urut hanya muncul bila nilainya berbeda.
+- **Dibetulkan: total di daftar asuransi** menghitung biaya polis dan meterai dua kali, sehingga lebih tinggi dari total di bilah bawah dan dari yang ditagih. Kini keduanya sama, termasuk biaya aplikasi. Total yang ditagih tidak berubah.
+- **Layar "Order terkirim"** punya satu tombol utama untuk mengirim tautan pembayaran ke nasabah, tiga langkah berikutnya, dan komisi yang tercatat.
+- **Bila order gagal terkirim**, data tetap ada dan bisa diperiksa lalu dikirim lagi. Sebelumnya mitra harus mengulang dari awal.
+- **"Sembunyikan komisi"** kini juga menyembunyikan komisi, koin, dan diskon di daftar asuransi dan ringkasan, supaya layar aman diperlihatkan ke nasabah.
+- **Tidak berubah**: masuk, PIN, izin, pendaftaran, perjanjian, pembayaran, pernyataan persetujuan SPPA, dan data yang dikirim. Tidak ada paket baru.
+- **Uji**: `services/__tests__/agentTahap2.test.tsx`, alur beli mobil di `tests/carBuyJourney.spec.ts`.
+
 ## v2.75.0 - 2026-12-24
 
 ### Apps Mitra: Beranda, Dompet, dan Profil "Bukit bertingkat", satu rasa sentuh di semua layar

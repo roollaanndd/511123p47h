@@ -49,6 +49,10 @@ import UnderwritingProfileCard, {
   DEFAULT_UW_PROFILE, isUwProfileComplete, legacyUsageFor, type UwProfile,
 } from './purchase/UnderwritingProfileCard';
 import InsurerChoiceList, { type InsurerChoiceRow } from './purchase/InsurerChoiceList';
+import BukitHero, { AgHeroScene, useDayPart } from './ui/BukitHero';
+import AgStepHeader from './ui/AgStepHeader';
+import StnkScanHero from './ui/StnkScanHero';
+import { useFocusBar } from './ui/focusBar';
 import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../services/purchaseEligibility';
 import { applyInsurerFees } from '../../services/insurerFees';
 import { useMyTierCoinRate } from '../../hooks/useMyTierCoinRate';
@@ -88,6 +92,13 @@ interface Props {
   };
   onBack: () => void;
   onOrderCreated?: (orderNumber: string) => void;
+  /** Tombol "Selesai" setelah order terkirim; tanpa ini sama dengan onBack. */
+  onDone?: () => void;
+  /**
+   * Dibuka dari layar lain di alur yang sama (Hitung cepat, Penawaran): panah di
+   * langkah pertama kembali ke sana. Tanpa ini tombol kiri menutup alurnya.
+   */
+  nested?: boolean;
 }
 
 // ─── Plate Codes (Indonesian regional plate → OJK province) ──────────────────
@@ -293,8 +304,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   initialQuote,
   onBack,
   onOrderCreated,
+  onDone = onBack,
+  nested = false,
 }) => {
   const reduceMotion = useReducedMotion();
+  const dayPart = useDayPart();
 
   // ── 5-Step Vehicle-First Purchase Journey ──
   // Step 1: Kendaraan & Premi (Mobil/Motor + STNK + specs/plat/UP + jaminan/perluasan + profil risiko)
@@ -362,10 +376,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   });
 
   // v2.7.50 — identitas kendaraan sudah dibawa dari Penawaran (hasil pindai
-  // STNK di sana): kartu pindai tidak ditampilkan lagi secara paksa; mitra
-  // cukup memeriksa/melengkapi field di bawahnya. Bisa dibuka lagi bila perlu.
+  // STNK di sana), jadi mitra cukup memeriksa/melengkapi field di bawahnya.
+  // v2.76.0 — tanpa bawaan itu, jual polis dibuka dengan kartu Foto STNK;
+  // formulirnya baru tampil setelah STNK terbaca atau mitra memilih isi sendiri.
   const stnkPrefilled = Boolean(initialQuote?.brand && initialQuote?.model);
-  const [showStnkCard, setShowStnkCard] = useState(!stnkPrefilled);
+  const [entryView, setEntryView] = useState<'scan' | 'form'>(stnkPrefilled ? 'form' : 'scan');
+  const [stnkPreview, setStnkPreview] = useState<string | null>(null);
   const [identityEditing, setIdentityEditing] = useState(false);
 
   // ── Step 1: Coverage & Sum Insured ──
@@ -485,9 +501,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // validation result so the agent knows what to double-check.
   const [stnkScanning, setStnkScanning] = useState(false);
   const [stnkOcrResult, setStnkOcrResult] = useState<StnkOcrResult | null>(null);
-  // Target gulir untuk tautan "Isi Data Kendaraan Manual" di kartu pindai.
-  const stnkFieldsRef = useRef<HTMLDivElement>(null);
   const [stnkIdentityNote, setStnkIdentityNote] = useState('');
+  const [stnkScanError, setStnkScanError] = useState('');
   const [showIdentityScan, setShowIdentityScan] = useState(false);
 
   /**
@@ -501,7 +516,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     setStnkScanning(true);
     setStnkOcrResult(null);
     setStnkIdentityNote('');
+    setStnkScanError('');
     setStnkFile(file);
+    // Pratinjau dari salinan byte dengan tipe tetap, sama seperti Hitung cepat.
+    const previewMime = file.type === 'image/png' ? 'image/png' : file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+    if (mode === 'full') {
+      void file.arrayBuffer()
+        .then((buf) => setStnkPreview(URL.createObjectURL(new Blob([buf], { type: previewMime }))))
+        .catch(() => setStnkPreview(null));
+    }
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const r = new FileReader();
@@ -514,6 +537,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
       if (result.status === 'UNCLEAR' || result.status === 'ERROR') {
         // Don't fill anything — let the agent enter details manually.
+        setStnkPreview(null);
         return;
       }
 
@@ -583,8 +607,16 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       // Chassis + engine
       if (result.vin) handleVehicleDetailChange('chassis', result.vin);
       if (result.engineNo) handleVehicleDetailChange('engine', result.engineNo);
+      if (mode === 'full') {
+        setEntryView('form');
+        window.scrollTo?.({ top: 0, behavior: 'auto' });
+      }
     } catch (e) {
       console.error('STNK OCR scan failed:', e);
+      if (mode === 'full') {
+        setStnkPreview(null);
+        setStnkScanError('Pemindaian gagal. Periksa koneksi lalu coba lagi, atau isi data kendaraan sendiri.');
+      }
     } finally {
       setStnkScanning(false);
     }
@@ -1284,75 +1316,102 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const marketRangeMin = autoValue && autoValue > 0 ? Math.round(autoValue * 0.95) : 0;
     const marketRangeMax = autoValue && autoValue > 0 ? Math.round(autoValue * 1.05) : 0;
 
-    return (
-      <div className="space-y-4">
-        {/* Jenis kendaraan + pindai STNK ringkas di atas lipatan */}
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-white dark:bg-white/5 p-1.5 shadow-xs">
-            {([
-              { type: 'CAR' as VehicleType, label: 'Mobil (Roda 4)', icon: Car },
-              { type: 'MOTORCYCLE' as VehicleType, label: 'Motor (Roda 2)', icon: Bike },
-            ]).map(({ type, label, icon: Icon }) => {
-              const active = vehicleType === type;
-              return (
-                <motion.button
-                  key={type}
-                  type="button"
-                  aria-pressed={active}
-                  whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-                  onClick={() => handleSwitchVehicleType(type)}
-                  className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-xl py-2.5 px-3 text-sm font-semibold transition-colors ${
-                    active
-                      ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950 shadow-xs'
-                      : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5'
-                  }`}
-                >
-                  <Icon size={16} strokeWidth={1.75} />
-                  <span>{label}</span>
-                </motion.button>
-              );
-            })}
-          </div>
+    const vehicleWord = isCar ? 'mobil' : 'motor';
+    const typeToggle = (
+      <div className="ag-segbar" role="group" aria-label="Jenis kendaraan">
+        {([
+          { type: 'CAR' as VehicleType, label: 'Mobil', aria: 'Mobil (Roda 4)', icon: Car },
+          { type: 'MOTORCYCLE' as VehicleType, label: 'Motor', aria: 'Motor (Roda 2)', icon: Bike },
+        ]).map(({ type, label, aria, icon: Icon }) => (
+          <button
+            key={type}
+            type="button"
+            aria-pressed={vehicleType === type}
+            aria-label={aria}
+            disabled={stnkScanning}
+            onClick={() => handleSwitchVehicleType(type)}
+            className="ag-segbar__item ag-press flex items-center justify-center gap-2"
+          >
+            <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+      </div>
+    );
 
-          {showStnkCard ? (
-            <StepInfoDrawer
-              title={stnkScanning ? 'Memindai STNK dengan AI…' : 'Pindai STNK untuk isi otomatis'}
-              summary="Opsional — isi otomatis dari foto STNK"
-              defaultOpen={false}
-            >
-              <div className="pt-1 space-y-2">
-                <StnkCaptureCard
-                  onPick={(file: File) => handleStnkScan(file, 'full')}
-                  scanning={stnkScanning}
-                  secondaryAction={stnkOcrResult || stnkScanning ? undefined : {
-                    label: 'Isi Manual',
-                    onClick: () => stnkFieldsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-                  }}
-                />
-                <StnkOcrNotice result={stnkOcrResult} />
-              </div>
-            </StepInfoDrawer>
-          ) : (
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/5">
-              <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300 min-w-0">
-                <CheckCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                <p className="text-[13px] leading-[18px] font-medium truncate">
-                  Data kendaraan sudah terisi dari Penawaran.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowStnkCard(true)}
-                className="shrink-0 whitespace-nowrap rounded-xl border border-brand-300 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300"
-              >
-                Pindai STNK
-              </button>
+    // Layar pertama: satu ketukan ke kamera, sisanya terisi sendiri.
+    if (entryView === 'scan') {
+      const unreadable = stnkOcrResult && (stnkOcrResult.status === 'UNCLEAR' || stnkOcrResult.status === 'ERROR');
+      const scanProblem = stnkScanError || (unreadable
+        ? 'STNK ini belum terbaca. Foto ulang di tempat terang dengan seluruh lembar masuk bingkai, atau isi data kendaraan sendiri.'
+        : '');
+      return (
+        <div className="aqq space-y-4">
+          {typeToggle}
+          <StnkScanHero
+            eyebrow={`Jual polis ${vehicleWord}`}
+            title="Foto STNK klien"
+            body="Merek, tahun, plat, dan wilayah terisi sendiri. Anda tinggal memeriksa."
+            scanning={stnkScanning}
+            preview={stnkPreview}
+            onPick={(file) => {
+              if (!file.type.startsWith('image/')) { setStnkScanError('Pilih foto STNK (JPG atau PNG).'); return; }
+              void handleStnkScan(file, 'full');
+            }}
+            onManual={() => { setStnkPreview(null); setStnkScanError(''); setEntryView('form'); }}
+          />
+          {scanProblem && !stnkScanning && (
+            <div className="aqq-note" data-tone="warn" role="alert">
+              <AlertTriangle size={18} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+              <span>{scanProblem}</span>
             </div>
           )}
+          <p className="aqq-note">
+            <ShieldCheck size={18} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
+            <span>Foto STNK disimpan bersama order ini. Semua data yang terbaca tetap bisa Anda ubah.</span>
+          </p>
+        </div>
+      );
+    }
+
+    const scanWarnings = stnkOcrResult ? [
+      !stnkOcrResult.validation.plate && 'nomor polisi',
+      !stnkOcrResult.validation.year && 'tahun',
+      !stnkOcrResult.validation.brand && 'merek',
+    ].filter(Boolean) as string[] : [];
+
+    return (
+      <div className="space-y-4">
+        {/* Asal data kendaraan + jalan kembali ke kamera */}
+        <div className="agb-source" data-done={Boolean(stnkOcrResult) || stnkPrefilled || undefined}>
+          <span className="agb-source__icon" aria-hidden="true">
+            {stnkOcrResult || stnkPrefilled ? <CheckCircle size={18} strokeWidth={2} /> : <Camera size={18} strokeWidth={1.9} />}
+          </span>
+          <p className="min-w-0 flex-1">
+            <span className="agb-source__title">
+              {stnkOcrResult
+                ? (scanWarnings.length > 0 ? 'STNK terbaca sebagian' : 'STNK terbaca')
+                : stnkPrefilled ? 'Data kendaraan sudah terisi dari Penawaran.' : 'Isi otomatis dari foto STNK'}
+            </span>
+            <span className="agb-source__hint">
+              {stnkOcrResult
+                ? (scanWarnings.length > 0 ? `Periksa lagi ${scanWarnings.join(', ')}.` : 'Periksa datanya, lalu pilih jaminan.')
+                : stnkPrefilled ? 'Tinggal diperiksa.' : 'Merek, tahun, plat, dan wilayah.'}
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={() => { setStnkPreview(null); setStnkOcrResult(null); setStnkScanError(''); setEntryView('scan'); }}
+            className="ag-btn ag-btn--glass ag-btn--sm ag-press shrink-0"
+          >
+            {stnkOcrResult ? 'Foto ulang' : 'Pindai STNK'}
+          </button>
         </div>
 
+        {!stnkOcrResult && !stnkPrefilled && typeToggle}
+
         {/* 1. Kendaraan, Wilayah & Nilai Pertanggungan */}
-        <div ref={stnkFieldsRef} className="scroll-mt-4">
+        <div>
           <SectionCard>
             <SectionHeading index={1} title="Kendaraan & wilayah" hint="Menentukan kategori OJK, zona tarif, dan nilai pasar." />
             <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
@@ -1684,26 +1743,17 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   // Step 2: Pilih Asuransi — semua rekanan aktif + kelayakan underwriting per produk
   const renderStep2 = () => (
-    <SectionCard className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-neutral-600 dark:text-neutral-300">
-          Tap asuransi untuk membandingkan premi, komisi & risiko sendiri, lalu klik <strong>Lanjut ke Foto</strong>.
-        </p>
-        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-2xs font-semibold text-brand-700 dark:text-brand-300 shrink-0">
-          <ShieldCheck size={12} /> Cek syarat otomatis
-        </span>
-      </div>
-      <InsurerChoiceList
-        rows={eligibilityRows}
-        loading={loadingProducts}
-        error={productsError}
-        selectedId={selectedInsurerProduct?.id ?? null}
-        onSelect={handleSelectInsurer}
-        onRetry={() => setProductsReloadKey(k => k + 1)}
-        tierCoinRate={tierCoinRate}
-        contextLabel={`${coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'} ${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim()}
-      />
-    </SectionCard>
+    <InsurerChoiceList
+      rows={eligibilityRows}
+      loading={loadingProducts}
+      error={productsError}
+      selectedId={selectedInsurerProduct?.id ?? null}
+      onSelect={handleSelectInsurer}
+      onRetry={() => setProductsReloadKey(k => k + 1)}
+      tierCoinRate={tierCoinRate}
+      hideComm={hideComm}
+      contextLabel={vehicleLine}
+    />
   );
 
   // Step 3: STNK & Foto Kendaraan (Identitas ringkas bila lengkap + Foto mobile-first + AI scoring)
@@ -2633,13 +2683,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             {/* Label di atas, angka di bawah: di lebar ponsel nominal komisi tidak lagi terpotong dua baris. */}
             <div className="rounded-xl bg-neutral-50 px-3 py-2.5 dark:bg-white/5">
               <p className="text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">
-                Komisi {(Math.round(priced.effectiveCommRate * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
+                Komisi{hideComm ? '' : ` ${(Math.round(priced.effectiveCommRate * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`}
               </p>
-              <p className="mt-0.5 whitespace-nowrap text-[15px] leading-[22px] font-semibold text-brand-700 dark:text-brand-300 tabular-nums">{formatIDR(commAmt)}</p>
+              <p className="mt-0.5 whitespace-nowrap text-[15px] leading-[22px] font-semibold text-brand-700 dark:text-brand-300 tabular-nums">{hideComm ? 'Rp ••••' : formatIDR(commAmt)}</p>
             </div>
             <div className="rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-500/10">
               <p className="text-[13px] leading-[18px] font-medium text-ds-amber">Reward koin</p>
-              <p className="mt-0.5 text-[15px] leading-[22px] font-semibold text-ds-amber dark:text-amber-400 tabular-nums">{coins.toLocaleString('id-ID')}</p>
+              <p className="mt-0.5 text-[15px] leading-[22px] font-semibold text-ds-amber dark:text-amber-400 tabular-nums">{hideComm ? '••••' : coins.toLocaleString('id-ID')}</p>
             </div>
           </div>
         </SectionCard>
@@ -2779,163 +2829,176 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     }
   };
 
-  // Step 5: Order Confirmation & Payment (with 1-Tap WA Payment Share + Order Status CTA)
+  /** Gagal mengajukan: data tetap ada, mitra kembali ke langkah Nasabah. */
+  const retryFromError = () => {
+    orderStarted.current = false;
+    setOrderError('');
+    setStep(4);
+  };
+
+  // Langkah 5: mengirim order. Setelah nomornya keluar, layarnya diganti
+  // renderOrderSent di bawah.
   const renderStep5 = () => (
     <div className="flex flex-col items-center gap-4 py-2">
       {submitting && (
         <SectionCard className="w-full space-y-3">
-          <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <p className="text-xs font-semibold">Mengajukan order & mengarsipkan foto survei…</p>
+          <div role="status" className="flex items-center gap-2 text-brand-700 dark:text-brand-300">
+            <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            <p className="text-sm font-semibold">Mengirim order dan foto kendaraan…</p>
           </div>
           <FlowCardSkeleton count={2} columns={1} />
         </SectionCard>
       )}
 
       {!submitting && orderError && (
-        <SectionCard className="w-full max-w-md text-center space-y-3">
-          <XCircle className="w-12 h-12 text-rose-500 mx-auto" />
-          <p className="font-bold text-rose-600 dark:text-rose-400">Gagal Mengajukan Order</p>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">{orderError}</p>
-          <SecondaryBtn onClick={onBack}>Kembali ke Beranda</SecondaryBtn>
-        </SectionCard>
-      )}
-
-      {!submitting && orderNumber && (
-        <SectionCard className="w-full max-w-md text-center space-y-4">
-          <CheckCircle className="w-14 h-14 text-brand-700 dark:text-emerald-400 mx-auto" />
-          <div>
-            <h3 className="text-lg font-bold text-neutral-900 dark:text-white">Order Berhasil Diajukan</h3>
-            <p className="text-neutral-500 dark:text-neutral-400 text-xs mt-1">
-              Order tercatat di SurePath & tersinkron ke tim operasional. Lakukan pembayaran premi untuk menerbitkan polis.
+        <SectionCard className="w-full max-w-md space-y-3">
+          <div role="alert" className="space-y-1.5">
+            <p className="flex items-center gap-2 text-[17px] font-semibold text-neutral-900 dark:text-white">
+              <XCircle className="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" /> Order belum terkirim
+            </p>
+            <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{orderError}</p>
+            <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+              Data yang Anda isi masih ada. Bila koneksi sempat putus, cek menu Polis dulu supaya order tidak dobel.
             </p>
           </div>
-          <div className="bg-neutral-50 dark:bg-white/5 border border-neutral-200/70 dark:border-white/10 rounded-xl px-5 py-3">
-            <p className="text-2xs text-neutral-500 dark:text-neutral-400">Nomor Order</p>
-            <p className="text-xl font-bold font-mono text-neutral-900 dark:text-white mt-0.5 tabular-nums">{orderNumber}</p>
-          </div>
+          <button type="button" onClick={retryFromError} className="ag-btn ag-btn--primary ag-press w-full">Periksa dan kirim lagi</button>
+          <button type="button" onClick={onDone} className="ag-btn ag-btn--quiet ag-press w-full">Kembali ke Beranda</button>
+        </SectionCard>
+      )}
+    </div>
+  );
+
+  // Order terkirim: kepala bukit yang sama dengan Beranda, lalu tiga langkah
+  // berikutnya dan satu tombol utama.
+  const orderSent = step === 5 && !submitting && Boolean(orderNumber);
+  const renderOrderSent = () => {
+    const firstName = customerInput.name.trim().split(/\s+/)[0] || 'nasabah';
+    const nextSteps = needsManualReview
+      ? [
+        [`${firstName} menyetujui SPPA`, 'Lewat tautan WhatsApp, berlaku 7 hari.'],
+        ['Foto dan data kendaraan ditinjau', 'Pembayaran terbuka setelah disetujui.'],
+        [`${firstName} membayar, polis terbit`, 'Komisi masuk ke Dompet setelah pembayaran diterima.'],
+      ]
+      : [
+        [`${firstName} menyetujui SPPA`, 'Lewat tautan WhatsApp, berlaku 7 hari.'],
+        [`${firstName} membayar premi`, 'Tagihan dibuat setelah SPPA disetujui.'],
+        ['Polis terbit', 'Komisi masuk ke Dompet setelah pembayaran diterima.'],
+      ];
+    const handoff = {
+      orderId,
+      orderNumber,
+      clientName: customerInput.name.trim(),
+      clientPhone: customerInput.phone,
+      vehicleLabel: `${vehicleDetails.make} ${vehicleDetails.model}`.trim(),
+    };
+    return (
+      <div className="ag-home agb-sent">
+        <BukitHero part={dayPart} scene={<AgHeroScene part={dayPart} />} className="agb-hero--sent" label="Order terkirim">
+          <span className="agb-sent__tick" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" pathLength={1} /></svg>
+          </span>
+          <h2 className="agb-sent__title" role="status">Order terkirim</h2>
+          <p className="agb-note">{[vehicleDetails.model || vehicleDetails.make, selectedInsurerProduct?.insurer_name].filter(Boolean).join(', ')}</p>
+          <p className="agb-sent__no">No. order <span className="ag-num">{orderNumber}</span></p>
+          {stickyCommAmt !== null && (
+            <button type="button" onClick={toggleHideComm} aria-pressed={hideComm} className="agb-pending ag-press ag-num"
+              aria-label={hideComm ? 'Tampilkan komisi' : `Komisi ${formatIDR(stickyCommAmt)} bila polis aktif. Ketuk untuk menyembunyikan.`}>
+              {hideComm ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
+              {hideComm ? 'Komisi Rp ••••' : `Komisi ${formatIDR(stickyCommAmt)} bila polis aktif`}
+            </button>
+          )}
+        </BukitHero>
+
+        <div className="ag-home-sheet space-y-5 px-4">
+          <section aria-label="Langkah berikutnya" className="ag-glass p-4">
+            <h3 className="ag-title">Tinggal tiga langkah</h3>
+            <ol className="agb-next">
+              {nextSteps.map(([title, hint], i) => (
+                <li key={title} data-now={i === 0 || undefined}>
+                  <span className="agb-next__no" aria-hidden="true">{i + 1}</span>
+                  <span className="min-w-0"><span className="agb-next__title">{title}</span><span className="agb-next__hint">{hint}</span></span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
           {needsManualReview ? (
-            <div className="p-3.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 rounded-xl space-y-1.5 text-left">
-              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-semibold text-xs">
-                <AlertTriangle className="w-4 h-4" /> Menunggu Persetujuan
-              </div>
-              <p className="text-xs text-amber-800/85 dark:text-amber-200/80 leading-relaxed">
-                Order diajukan untuk tinjauan manual. Pembayaran dibuka setelah foto dan data kendaraan disetujui admin/penanggung.
-              </p>
-              <SppaHandoffPanel
-                orderId={orderId}
-                orderNumber={orderNumber}
-                clientName={customerInput.name.trim()}
-                clientPhone={customerInput.phone}
-                vehicleLabel={`${vehicleDetails.make} ${vehicleDetails.model}`.trim()}
-                waitingReview
-              />
-            </div>
+            <SppaHandoffPanel {...handoff} waitingReview />
           ) : !invoiceUrl ? (
-            <SppaHandoffPanel
-              orderId={orderId}
-              orderNumber={orderNumber}
-              clientName={customerInput.name.trim()}
-              clientPhone={customerInput.phone}
-              vehicleLabel={`${vehicleDetails.make} ${vehicleDetails.model}`.trim()}
-              onPayOnDevice={handlePay}
-              payLoading={payLoading}
-              payError={payError}
-            />
+            <SppaHandoffPanel {...handoff} onPayOnDevice={handlePay} payLoading={payLoading} payError={payError} />
           ) : (
-            <div className="p-3.5 bg-neutral-50 border border-neutral-200 dark:bg-white/5 dark:border-white/10 rounded-xl text-center space-y-2.5">
-              <CheckCircle className="w-7 h-7 text-brand-700 dark:text-emerald-400 mx-auto" />
-              <p className="text-xs font-semibold text-brand-700 dark:text-emerald-400">Invoice Pembayaran Siap</p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
+            <div className="space-y-3">
+              <div className="agb-source" data-done="true">
+                <span className="agb-source__icon" aria-hidden="true"><CheckCircle size={18} strokeWidth={2} /></span>
+                <p className="min-w-0 flex-1"><span className="agb-source__title">Tagihan siap dibayar</span><span className="agb-source__hint">Buka halaman pembayaran di HP ini.</span></p>
                 <button
                   type="button"
                   onClick={() => {
                     const safe = safeAgentUrl(invoiceUrl);
                     if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
                   }}
-                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-neutral-200 bg-white text-neutral-900 dark:border-white/10 dark:bg-white/5 dark:text-white text-xs font-semibold hover:bg-neutral-50 dark:hover:bg-white/10 transition-colors"
+                  className="ag-btn ag-btn--glass ag-btn--sm ag-press shrink-0"
                 >
-                  Buka Link Pembayaran
+                  Buka
                 </button>
               </div>
-              <SppaHandoffPanel
-                orderId={orderId}
-                orderNumber={orderNumber}
-                clientName={customerInput.name.trim()}
-                clientPhone={customerInput.phone}
-                vehicleLabel={`${vehicleDetails.make} ${vehicleDetails.model}`.trim()}
-              />
+              <SppaHandoffPanel {...handoff} />
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
+          <div className="flex items-center justify-center gap-2">
             {onOrderCreated && (
-              <button
-                type="button"
-                onClick={() => onOrderCreated(orderNumber)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand-200 dark:border-brand-500/30 bg-brand-50/70 dark:bg-brand-500/10 px-4 py-2.5 text-xs font-semibold text-brand-800 dark:text-brand-200 hover:bg-brand-100/70 transition-colors"
-              >
-                <ClipboardList size={14} /> Lihat Status Order
+              <button type="button" onClick={() => onOrderCreated(orderNumber)} className="ag-btn ag-btn--quiet ag-press">
+                <ClipboardList size={16} aria-hidden="true" /> Lihat Status Order
               </button>
             )}
-            <SecondaryBtn onClick={onBack}>
-              Kembali ke Beranda
-            </SecondaryBtn>
+            <button type="button" onClick={onDone} className="ag-btn ag-btn--quiet ag-press">Selesai</button>
           </div>
-        </SectionCard>
-      )}
-    </div>
-  );
+        </div>
+      </div>
+    );
+  };
 
   // ─── StepFlowShell configuration (5 Crisp Vehicle-First Steps) ─────────────
 
-  const visibleSteps = ['Kendaraan', 'Asuransi', 'STNK & Foto', 'Nasabah', 'Bayar'];
+  const visibleSteps = ['Kendaraan', 'Asuransi', 'Foto', 'Nasabah', 'Kirim'];
+  const sellTitle = vehicleType === 'CAR' ? 'Jual polis mobil' : 'Jual polis motor';
+  const vehicleLine = `${coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'} ${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.replace(/\s+/g, ' ').trim();
 
-  const stepMeta: Record<number, { title: string; subtitle: string; nextLabel?: string; canNext?: boolean }> = {
-    1: {
-      title: 'Kendaraan & Hitung Premi',
-      subtitle: 'Isi data yang menentukan tarif OJK. Premi langsung terlihat di bilah bawah.',
-      nextLabel: 'Pilih Asuransi',
-      canNext: canProceedStep1,
-    },
-    2: {
-      title: 'Pilih Perusahaan Asuransi',
-      subtitle: 'Bandingkan premi, komisi & risiko sendiri tiap rekanan; syarat underwriting dicek otomatis.',
-      nextLabel: 'Lanjut ke Foto',
-      canNext: canProceedStep2,
-    },
+  const stepMeta: Record<number, { title: string; note?: string; nextLabel?: string; canNext?: boolean }> = {
+    1: { title: sellTitle, nextLabel: 'Pilih Asuransi', canNext: canProceedStep1 },
+    2: { title: 'Pilih asuransi', nextLabel: 'Lanjut ke Foto', canNext: canProceedStep2 },
     3: {
-      title: 'STNK & Foto 5 Sisi Kendaraan',
-      subtitle: priorPolicySkip
-        ? 'Pastikan identitas sesuai STNK. Copy polis sebelumnya terlampir, foto survei opsional.'
+      title: 'STNK dan foto',
+      note: priorPolicySkip
+        ? 'Copy polis sebelumnya terlampir, jadi foto survei opsional.'
         : nonSurveySkip
         ? (bstkFile
-          ? 'Pastikan identitas sesuai STNK. BSTK terlampir, survei foto opsional.'
+          ? 'BSTK terlampir, jadi foto survei opsional.'
           : 'Mobil baru tanpa survei foto: unggah BSTK dari dealer untuk melanjutkan.')
-        : 'Pastikan identitas sesuai STNK, lalu foto 5 sisi (depan, kiri, kanan, belakang, interior) untuk dinilai Pathy AI.',
+        : 'Cocokkan data dengan STNK, lalu foto 5 sisi kendaraan untuk dinilai Pathy.',
       nextLabel: bstkRequired && !bstkFile
         ? 'Unggah BSTK dulu'
         : needsManualReview ? 'Lanjut (Review Manual)' : 'Isi Data Nasabah',
       canNext: canProceedStep3,
     },
     4: {
-      title: 'Nasabah & SPPA',
-      subtitle: 'Isi pemegang polis dan SPPA (Surat Permintaan Penutupan Asuransi). Nasabah menyetujui SPPA sendiri sebelum membayar.',
+      title: 'Data nasabah',
+      note: 'Nasabah membaca dan menyetujui SPPA sendiri sebelum membayar.',
       nextLabel: 'Ajukan SPPA',
       canNext: canProceedStep4 && identityComplete,
     },
-    5: {
-      title: 'Konfirmasi & Pembayaran',
-      subtitle: 'Kirim SPPA ke nasabah untuk disetujui, lalu nasabah membayar lewat Xendit.',
-    },
+    5: { title: 'Mengirim order' },
   };
 
   const currentMeta = stepMeta[step] ?? stepMeta[1];
   const shellStepIndex = Math.min(Math.max(0, step - 1), visibleSteps.length - 1);
 
   const handleBack = () => {
-    if (step === 5 || step <= 1) {
+    if (step === 1 && entryView === 'form' && !stnkPrefilled) {
+      setStnkPreview(null);
+      setEntryView('scan');
+    } else if (step === 5 || step <= 1) {
       onBack();
     } else {
       setStep((s) => s - 1);
@@ -2961,13 +3024,36 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const stickyPricing = liveBreakdown && selectedInsurerProduct ? agentPricing(pricedBreakdown()) : null;
   const stickyCommAmt = stickyPricing ? Math.round(stickyPricing.premiumBase * stickyPricing.effectiveCommRate) : null;
 
+  // Judul dan tombol mundur ada di bar atas aplikasi. Di layar pertama dan
+  // setelah order terkirim, tombol kirinya menutup alur ini.
+  const scanFirst = step === 1 && entryView === 'scan';
+  const inBar = useFocusBar({
+    title: orderSent ? 'Order terkirim' : currentMeta.title,
+    eyebrow: step === 1 ? 'Kendaraan klien' : orderSent ? sellTitle : vehicleLine,
+    onBack: step === 5 || (!nested && (scanFirst || (step === 1 && stnkPrefilled))) ? undefined : handleBack,
+    hero: orderSent,
+  });
+
+  if (orderSent) return renderOrderSent();
+
   return (
-    <div className="min-h-screen bg-ds-card2 dark:bg-ds-card px-4 pt-3">
+    <div className="px-4 pt-3">
       <StepFlowShell
         intentLabel={vehicleType === 'CAR' ? 'Beli Polis · Mobil' : 'Beli Polis · Motor'}
         intentTone="emerald"
         title={currentMeta.title}
-        subtitle={currentMeta.subtitle}
+        header={(
+          <AgStepHeader
+            title={currentMeta.title}
+            steps={visibleSteps}
+            current={shellStepIndex}
+            onBack={handleBack}
+            onStepSelect={step < 5 ? handleStepSelect : undefined}
+            note={currentMeta.note}
+            inBar={inBar}
+          />
+        )}
+        footerHint="Premi dan komisi muncul di sini setelah data kendaraan lengkap."
         steps={visibleSteps}
         currentStep={shellStepIndex}
         onBack={handleBack}
@@ -2975,7 +3061,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         onNext={step >= 1 && step <= 4 ? () => setStep((s) => s + 1) : undefined}
         nextLabel={currentMeta.nextLabel}
         nextDisabled={currentMeta.canNext === false}
-        hideFooter={step === 5}
+        hideFooter={step === 5 || scanFirst}
         livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Premi'}
         livePremiumValue={
           liveBreakdown

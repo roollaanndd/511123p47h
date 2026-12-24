@@ -1,5 +1,14 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.75.0 Beranda, Dompet, Profil "Bukit bertingkat")
+**Updated:** 2026-12-25 (v2.76.0 Apps Mitra Tahap 2: satu langkah)
+
+## 25 Des 2026 — v2.76.0 Apps Mitra Tahap 2 dari 4
+
+- Alur jual: `VehicleUnderwritingWizard` dibuka di tampilan pindai (`entryView 'scan'`), dilewati bila data datang dari penawaran. Judul dan tombol kembali naik ke bar atas lewat `ui/focusBar.tsx`; di luar portal `AgStepHeader` menggambarnya sendiri.
+- `StepFlowShell` dipakai bersama portal B2B. Prop `header` dan `footerHint` hanya dipakai Apps Mitra; tanpa itu tampilannya tidak berubah.
+- `RenewalAlerts` diganti `AgentToday`. Peluncur Pathy yang mengambang selalu disembunyikan di `AgentPortal` (`hideLauncher`), pembukanya `AgTopBar.onPathy`.
+- Total di `InsurerChoiceList` = `applyInsurerFees(...).total + AGENT_APPLICATION_FEE`. `breakdown.total` sudah memuat biaya bawaan, jadi jangan ditambah biaya asuransi lagi.
+- Sengaja belum: pendaftaran 3 langkah dan ringkasan perjanjian (perlu persetujuan pemilik dan pengacara), menyimpan draf setelah aplikasi ditutup.
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.2.
 
 ## 24 Des 2026 — v2.75.0 Apps Mitra "Bukit bertingkat"
 

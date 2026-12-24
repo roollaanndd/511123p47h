@@ -16,6 +16,7 @@ import '../../src/styles/agent-clean.css';
 import '../../src/styles/agent-bukit.css';
 import { Language } from '../../types';
 import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
+import { AgFocusBarProvider, type AgFocusBarState } from './ui/focusBar';
 import {
   PushDrawer,
   SwipeEdgeIndicator,
@@ -492,6 +493,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   }, [agent?.id]);
 
   const [focusOrderId, setFocusOrderId] = useState<string | null>(null);
+  // Judul dan tombol mundur milik alur yang sedang terbuka (jual polis, penawaran).
+  const [focusBar, setFocusBar] = useState<AgFocusBarState | null>(null);
   const [quoteDeepLink, setQuoteDeepLink] = useState<{
     intent?: 'calculator' | 'quote' | 'buy' | null;
     product?: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR' | null;
@@ -714,6 +717,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             agentTier={agentTier}
             walletBalance={walletBalance}
             notices={notices}
+            loadFailed={dataLoadError}
+            orderLocked={pendingVerification && !canOrder}
           />
         );
       case 'policy':
@@ -819,8 +824,12 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const screenLocked = !!lockedScreens(pendingVerification, canOrder)[activeTab];
   const focusMode = AGENT_FOCUS_SCREENS.has(activeTab) && !screenLocked;
   const goBack = () => handleTabChange(popBack() ?? DOCK_PARENT[activeTab] ?? 'home');
+  // Alur fokus menitipkan judul dan tombol mundurnya ke bar atas (ui/focusBar).
+  const flowBar = focusMode ? focusBar : null;
   const topLeading = AGENT_FOCUS_SCREENS.has(activeTab)
-    ? { kind: 'close' as const, label: t('Close', 'Tutup'), onPress: goBack }
+    ? flowBar?.onBack
+      ? { kind: 'back' as const, label: t('Previous step', 'Langkah sebelumnya'), onPress: flowBar.onBack }
+      : { kind: 'close' as const, label: t('Close', 'Tutup'), onPress: goBack }
     : AGENT_BACK_SCREENS.has(activeTab)
       ? { kind: 'back' as const, label: t('Back', 'Kembali'), onPress: goBack }
       : undefined;
@@ -916,8 +925,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}
       <AgTopBar
-        eyebrow={activeTab === 'home' ? `${greeting},` : `${t('SurePath Partner', 'SurePath Mitra')} · ${agent?.agent_code ?? 'SP-AGT'}`}
-        title={activeTab === 'home' ? firstName : (screenTitle[activeTab] ?? firstName)}
+        eyebrow={flowBar?.eyebrow ?? (activeTab === 'home' ? `${greeting},` : `${t('SurePath Partner', 'SurePath Mitra')} · ${agent?.agent_code ?? 'SP-AGT'}`)}
+        title={flowBar?.title ?? (activeTab === 'home' ? firstName : (screenTitle[activeTab] ?? firstName))}
         initial={(agent?.name?.[0] ?? 'M').toUpperCase()}
         // Lencana tier hanya di Beranda: di layar lain ruangnya dipakai judul layar.
         badge={activeTab === 'home' && myTierDef && !myTierDef.is_default ? (
@@ -926,15 +935,15 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           </span>
         ) : undefined}
         unreadCount={unreadCount}
-        darkMode={darkMode}
-        onBellClick={openNotifications}
-        onToggleDark={() => setDarkMode(!darkMode)}
+        // Di alur fokus lonceng tidak ditampilkan: yang berguna di sana hanya bantuan.
+        onBellClick={focusMode ? undefined : openNotifications}
+        onPathy={openPathy}
         onAvatarClick={() => setAccountOpen(true)}
-        heroStage={HERO_SCREENS.has(activeTab)}
+        heroStage={HERO_SCREENS.has(activeTab) || flowBar?.hero === true}
         avatarExpanded={accountOpen}
         labels={{
           notifications: t('Notifications', 'Notifikasi'),
-          theme: t('Toggle theme', 'Ganti tema'),
+          pathy: t('Ask Pathy', 'Tanya Pathy'),
           profile: t('Account menu', 'Menu akun'),
         }}
         // v2.47.0: tanpa rel menu atas. Layar dalam dapat tombol kembali/tutup,
@@ -968,7 +977,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -slideOffset * 0.5, transition: { duration: 0.12, ease: 'easeOut' } }}
                 transition={reduceMotion ? { duration: 0.01 } : { type: 'spring', stiffness: 380, damping: 32, mass: 0.8 }}
               >
-                {renderTab()}
+                <AgFocusBarProvider onChange={setFocusBar}>{renderTab()}</AgFocusBarProvider>
               </motion.div>
             </AnimatePresence>
           </>
@@ -1098,10 +1107,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         </div>
       )}
 
-      {/* Floating Pathy assistant */}
-      {/* Beranda sudah punya kartu "Tanya Pathy"; peluncur melayang hanya di layar lain.
-          v2.73.0: juga hilang di alur fokus, tempat ia menutupi tombol unggah foto. */}
-      <PathyChat lang={lang} hideLauncher={activeTab === 'home' || focusMode} currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
+      {/* v2.76.0: tidak ada tombol melayang. Pathy dibuka dari bar atas, jadi
+          tidak menutupi "Unduh CSV", foto KTP, atau kartu di tepi kanan. */}
+      <PathyChat lang={lang} hideLauncher currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
     </div>
     </OverlayScope>
   );

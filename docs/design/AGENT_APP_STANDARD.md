@@ -1,6 +1,6 @@
 # Standar Desain Apps Mitra (Agent) — Persyaratan Minimum
 
-Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A), v2.73.0 (Bersih, §0.0), dan v2.75.0 (Bukit bertingkat, §0.0.1). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
+Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A), v2.73.0 (Bersih, §0.0), v2.75.0 (Bukit bertingkat, §0.0.1), dan v2.76.0 (satu langkah, §0.0.2). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
 
 Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro (Desember 2026). Yang diambil adalah **pola informasi**, bukan warna, ilustrasi, atau aset merek mereka.
 
@@ -30,6 +30,17 @@ Permintaan pemilik 24 Desember 2026: tampilan lama lebih disukai, tetapi hierark
 - **Kerangka muat** meniru bentuk layar aslinya: `AgHomeSkeleton`, `AgWalletSkeleton`, `AgProfileSkeleton`, `AgScreenSkeleton` untuk layar daftar, atau `AgListSkeleton` untuk daftarnya saja. Jangan memakai spinner untuk memuat satu layar.
 - **Blur** hanya untuk latar sheet dan dock, tidak untuk kartu.
 - **Gambar baru** dibuat dengan `scripts/art/kertas/bukit.py`, WebP di bawah 20 KB, tanpa teks di dalam gambar.
+
+### 0.0.2 "Satu langkah" (v2.76.0)
+
+Tahap 2 proposal UI/UX yang disetujui pemilik 24 Desember 2026. Aturan gayanya di `agent-bukit.css` §8 dan §9.
+
+- **Beranda punya dua wajah.** Mitra baru (belum ada polis, komisi, dan saldo) melihat satu kartu langkah berikutnya dan produk yang bisa dijual, tanpa angka nol. Mitra aktif melihat "Hari ini, N hal" (`AgentToday`): perpanjangan, draf, komisi menunggu, masing-masing satu tombol. Data yang gagal dimuat tidak pernah dianggap mitra baru.
+- **Pathy ada di bar atas** (`AgTopBar.onPathy`), bukan tombol mengambang. Jangan menaruh apa pun mengambang di atas isi layar selain dock.
+- **Alur jual memakai satu jalan mundur.** Layar beralur memanggil `useFocusBar({ title, onBack })`; judul dan tombol kembali pindah ke bar atas, dan layar tidak menggambar tombol kembali kedua. `AgStepHeader` untuk rel langkah berlabel.
+- **Jual polis dibuka dengan kamera** (`StnkScanHero`, dipakai juga di Hitung cepat). Formulir muncul setelah STNK terbaca atau setelah "Tanpa STNK, isi data kendaraan sendiri".
+- **Pilih asuransi**: harga yang sama ditulis sekali di atas; baris hanya memuat yang membedakan; rincian hanya di baris terpilih. Angka di baris wajib sama dengan total di bilah bawah.
+- **Order terkirim** adalah layar sendiri dengan satu tombol utama: kirim tautan pembayaran ke nasabah. Bila gagal terkirim, data tetap ada dan bisa diperiksa lalu dikirim lagi.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
@@ -106,16 +117,12 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 
 ## 3. Urutan Beranda (baku)
 
-1. Bilah atas
-2. Kartu saldo (`ag-hero`): Jual polis, Tarik dana
-3. Rel produk "Jual sekarang" + lencana komisi
-4. "Perlu ditindak hari ini" (draf, komisi menunggu bayar)
-5. Kartu "Pasang Apps Mitra di HP" (hanya ponsel, hilang setelah terpasang; v2.18.0)
-6. Perpanjangan (`RenewalAlerts`)
-7. Pintasan bundar (Kalkulator, Kutipan PDF, Komisi, Peringkat)
-8. Kartu krem "Cara kerja komisi" (ilustrasi `banner-sell`, membuka panduan 4 langkah)
-9. Kartu Pathy
-10. Kinerja Anda (komisi menunggu, konversi), Fitur mitra, promo, Komisi terbaru
+1. Kepala bukit (saldo dan sapaan) dengan bar atas: Pathy, notifikasi, akun
+2. Baris aksi: Jual polis, Tarik, Riwayat, Klaim (mitra aktif saja)
+3. Kartu "Jual polis pertama Anda" (mitra baru), atau langkah akun yang belum selesai
+4. "Hari ini, N hal" (`AgentToday`): perpanjangan, draf, komisi menunggu
+5. Pilihan Produk dan Menu cepat
+6. Angka bulan ini, Kinerja Anda, promo, Komisi terbaru (mitra aktif saja)
 
 Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
 
@@ -125,8 +132,8 @@ Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
 |---|---|
 | Rel produk satu ketukan menuju penawaran | Ada; dinaikkan ke posisi 3 |
 | Lencana komisi di kartu produk | Selesai (tarif riil milik mitra) |
-| Blok "Perlu ditindak hari ini" | Selesai (draf, komisi PENDING; perpanjangan lewat `RenewalAlerts`) |
-| Asisten berlabel yang tidak menutupi konten | Sebagian: peluncur menyingkir; label teks belum |
+| Blok "Hari ini" | Selesai (perpanjangan, draf, komisi menunggu dalam satu daftar, `AgentToday`, v2.76.0) |
+| Asisten berlabel yang tidak menutupi konten | Selesai: Pathy di bar atas (v2.76.0) |
 | Satu kolom cari di atas ("Cari klien, polis, plat") | **Belum**; kandidat PR berikutnya |
 | Banner carousel kecil (target bulanan, tantangan tier) | **Belum**; kandidat PR berikutnya |
 

@@ -28,7 +28,7 @@ vi.mock('../../components/agent/AgentPromoBanner', () => ({
   default: () => <div data-testid="mock-promo" />,
 }));
 
-vi.mock('../../components/agent/RenewalAlerts', () => ({
+vi.mock('../../components/agent/AgentToday', () => ({
   default: () => <div data-testid="mock-renewals" />,
 }));
 

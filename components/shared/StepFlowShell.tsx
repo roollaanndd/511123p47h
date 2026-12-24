@@ -94,6 +94,14 @@ export interface StepFlowShellProps {
    * memakai 'default'.
    */
   appearance?: 'default' | 'glass';
+  /**
+   * v2.76.0 (Apps Mitra): kepala pengganti untuk kartu judul dan rel langkah.
+   * Alur yang memakainya sudah punya tombol mundur di bar atas aplikasi, jadi
+   * tombol "Kembali" di bar bawah tidak ditampilkan lagi.
+   */
+  header?: React.ReactNode;
+  /** Isi sisi kiri bar bawah selama premi belum bisa dihitung (dengan `header`). */
+  footerHint?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -126,6 +134,8 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
   lang = 'ID',
   maxWidthClass = 'max-w-2xl',
   appearance = 'default',
+  header,
+  footerHint,
   children,
 }) => {
   const glass = appearance === 'glass';
@@ -163,6 +173,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
     <div className="w-full font-sora">
       <div className={`mx-auto w-full ${maxWidthClass} space-y-3.5 ${hideFooter ? 'pb-6' : 'pb-28'}`}>
         {/* Compact top bar: Back + Intent + Step counter + clickable progress */}
+        {header ?? (
         <div className={glass
           ? 'icy-glass-strong rounded-[20px] px-4 py-3.5 sm:px-5 sm:py-4 space-y-3'
           : 'rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 px-3.5 py-3 shadow-xs space-y-2.5'}>
@@ -267,11 +278,12 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
             </div>
           )}
         </div>
+        )}
 
         {/* Single-screen focused step canvas with directional slide + brief shimmer skeleton */}
         <div className="relative">
           <AnimatePresence>
-            {stepTransitioning && (
+            {stepTransitioning && !header && (
               <motion.div
                 key="step-skeleton-overlay"
                 aria-hidden="true"
@@ -340,6 +352,8 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 {/* Baris sendiri: berdampingan dengan label, angka komisi dan label sama-sama terpotong di HP. */}
                 {livePremiumExtra && <div className="mt-1 flex min-w-0">{livePremiumExtra}</div>}
               </div>
+            ) : header ? (
+              <p className="min-w-0 flex-1 text-[13px] leading-snug text-neutral-600 dark:text-neutral-300">{footerHint}</p>
             ) : (
               <div className="flex-1 min-w-0">
                 <motion.button

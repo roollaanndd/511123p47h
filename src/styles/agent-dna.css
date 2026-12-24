@@ -62,19 +62,6 @@
   font-weight: 600;
   color: var(--spc-text);
 }
-.ag-dna-tile__rate {
-  position: absolute;
-  top: -2px;
-  right: 4px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-family: 'Sora', 'Inter', sans-serif;
-  font-size: 0.625rem;
-  font-weight: 700;
-  color: var(--sp-forest-900);
-  background: var(--sp-leaf);
-  box-shadow: 0 0 0 2px var(--spc-glass-strong);
-}
 
 /* ── 5. Dock: tombol Jual berbentuk perisai ──────────────────────────────── */
 .ag-app .ag-dock__create.ag-dock__create--shield {

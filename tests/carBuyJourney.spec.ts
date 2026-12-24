@@ -172,6 +172,10 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Buat', { exact: true }).click();
   await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
   await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
+  // v2.76.0: jual polis dibuka dengan kartu Foto STNK. Tes ini mengisi sendiri.
+  await expect(page.getByRole('button', { name: 'Buka kamera untuk memotret STNK' })).toBeVisible({ timeout: 15_000 });
+  await shot(page, '00-foto-stnk');
+  await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).click();
   await expect(page.getByText('Merek', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   await shot(page, '01-langkah1-kosong');
 

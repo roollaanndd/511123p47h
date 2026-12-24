@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { ChevronRight, CheckCircle2, Send, RefreshCw, FileCheck, User, Download, ClipboardList, FileText, Calculator, ShoppingBag, Sparkles } from 'lucide-react';
+import { ChevronRight, CheckCircle2, Send, RefreshCw, FileCheck, User, Download, ClipboardList, FileText, Sparkles } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -30,6 +30,8 @@ import AgentOrderStatus from './AgentOrderStatus';
 import LifeInsuranceWizard from './LifeInsuranceWizard';
 import AgentPremiumCalculator, { type AgentCalculatorPrefill } from './AgentPremiumCalculator';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
+import AgStepHeader from './ui/AgStepHeader';
+import { useFocusBar } from './ui/focusBar';
 import { PremiumLinesList } from '../shared/PremiumLinesList';
 import { buildPremiumLines } from '../../services/premiumLines';
 import TravelInsuranceWizard from '../TravelInsuranceWizard';
@@ -499,6 +501,29 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
   const clientId = selectedClientId || createdClientId || undefined;
 
+  // Judul dan tombol mundur ada di bar atas aplikasi. Wizard pembelian mengisi
+  // bar itu sendiri; alur produk lain masih memakai kepalanya sendiri.
+  const openedToBuy = initialIntent === 'buy' && (initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE');
+  const quoting = quoteTab === 'new' && journeyIntent === 'quote' && step !== 'product';
+  const flowTitle: Record<Step, string> = {
+    product: t('New quote', 'Buat penawaran'),
+    insurer: t('Choose an insurer', 'Pilih asuransi'),
+    inputs: product === 'CAR' || product === 'MOTORCYCLE' ? t('Vehicle details', 'Data kendaraan') : t('Coverage details', 'Detail perlindungan'),
+    client: t('Who is it for?', 'Untuk siapa?'),
+    quote_summary: t('Quote ready', 'Penawaran siap'),
+    summary: t('Quote ready', 'Penawaran siap'),
+    success: t('Quote saved', 'Penawaran tersimpan'),
+  };
+  const laneTitle = quoteTab === 'orders' ? t('My orders', 'Order saya')
+    : journeyIntent === 'calculator' ? t('Premium calculator', 'Kalkulator premi')
+    : journeyIntent === 'buy' ? t('Buy a policy', 'Beli polis')
+    : flowTitle.product;
+  const inBar = useFocusBar(vehicleWizardType || activeProduct ? null : {
+    title: quoting ? flowTitle[step] : laneTitle,
+    eyebrow: quoting ? t('New quote', 'Buat penawaran') : undefined,
+    onBack: quoting ? () => handleQuoteBack() : undefined,
+  });
+
   // Route OJK products to full underwriting wizard
   if (vehicleWizardType) {
     return (
@@ -531,7 +556,9 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           insurerId: selectedInsurerId || undefined,
           insurerProductId: selectedInsurerProduct?.id,
         } : undefined}
+        nested={!openedToBuy || convertQuoteToPurchase}
         onBack={() => setVehicleWizardType(null)}
+        onDone={onBack}
         onOrderCreated={() => { setVehicleWizardType(null); setQuoteTab('orders'); }}
       />
     );
@@ -874,11 +901,11 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   const quoteStepMeta: Record<Step, { title: string; subtitle: string; nextLabel?: string; canNext?: boolean; onNext?: () => void }> = {
     product: {
       title: t('Choose Product for Quotation', 'Pilih Produk untuk Penawaran'),
-      subtitle: t('Tap a product to start building a clean PDF/WhatsApp quote.', 'Pilih produk untuk membuat penawaran PDF/WhatsApp.'),
+      subtitle: t('Pick a product for a PDF or WhatsApp quote.', 'Pilih produk untuk penawaran PDF atau WhatsApp.'),
     },
     insurer: {
       title: t('Select Insurance Partner', 'Pilih Perusahaan Asuransi'),
-      subtitle: t('Tap any active insurer card to continue directly to Vehicle Details.', 'Pilih salah satu kartu asuransi untuk lanjut ke Data Kendaraan.'),
+      subtitle: t('Tap an insurer to continue.', 'Ketuk satu asuransi untuk lanjut.'),
       nextLabel: t('Vehicle Details', 'Data Kendaraan'),
       canNext: Boolean(selectedInsurerId && selectedInsurer?.logo_url),
       onNext: () => setStep('inputs'),
@@ -888,7 +915,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         ? t('Vehicle & Sum Insured', 'Data Kendaraan & Harga')
         : t('Coverage Details', 'Detail Perlindungan'),
       subtitle: (product === 'CAR' || product === 'MOTORCYCLE')
-        ? t('Scan STNK optionally or enter vehicle info in 1 compact screen.', 'Pindai STNK opsional atau isi data kendaraan secara ringkas.')
+        ? t('Scan the STNK, or type the details.', 'Pindai STNK, atau isi datanya sendiri.')
         : t('Fill key parameters for instant quotation estimate.', 'Lengkapi parameter untuk estimasi penawaran.'),
       nextLabel: (product === 'CAR' || product === 'MOTORCYCLE') ? t('Customer Info', 'Data Nasabah') : t('View Quote', 'Lihat Penawaran'),
       canNext: canProceedInputs(),
@@ -896,14 +923,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     },
     client: {
       title: t('Who Is This Quote For?', 'Penawaran Ini Untuk Siapa?'),
-      subtitle: t('Type customer name & phone or tap a CRM contact — new clients save automatically.', 'Ketik nama & HP atau pilih kontak CRM — nasabah baru tersimpan otomatis.'),
+      subtitle: t('Type a name and phone, or pick a client. New clients are saved automatically.', 'Ketik nama dan HP, atau pilih dari daftar klien. Nasabah baru tersimpan otomatis.'),
       nextLabel: t('Review & Export', 'Lihat Penawaran'),
       canNext: canProceedClient && !addingClient,
       onNext: handleClientNext,
     },
     quote_summary: {
       title: t('Vehicle Quotation Summary', 'Ringkasan Penawaran Kendaraan'),
-      subtitle: t('Adjust coverage, extensions, or discount — then export PDF, WhatsApp, or buy.', 'Sesuaikan jaminan, perluasan, atau diskon — lalu cetak PDF, WA, atau beli.'),
+      subtitle: t('Adjust coverage, extensions, or discount, then share it or buy.', 'Atur jaminan, perluasan, atau diskon, lalu kirim atau lanjut beli.'),
     },
     summary: {
       title: t('Quotation Summary', 'Ringkasan Penawaran'),
@@ -954,26 +981,21 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   return (
     <div className="sp-agent-quote bg-gray-50 dark:bg-ds-dk-bg min-h-screen px-3 sm:px-4 pt-3 pb-24 max-w-2xl mx-auto space-y-3 font-sora">
       {/* Top 3-Lane Intent Switcher + Compact Orders Pill */}
+      {!quoting && (
       <div className="flex items-center gap-2">
-        <div
-          role="tablist"
-          aria-label={t('Choose journey', 'Pilih alur kerja')}
-          className="flex-1 grid grid-cols-3 gap-1 bg-white dark:bg-ds-card2 border border-slate-200 dark:border-white/10 rounded-2xl p-1 shadow-xs"
-        >
+        <div role="tablist" aria-label={t('Choose journey', 'Pilih alur kerja')} className="ag-segbar min-w-0 flex-1">
           {([
-            { id: 'calculator', label: t('Calculator', 'Kalkulator'), icon: Calculator },
-            { id: 'quote', label: t('Quote', 'Penawaran'), icon: FileText },
-            { id: 'buy', label: t('Buy Policy', 'Beli Polis'), icon: ShoppingBag },
+            { id: 'calculator', label: t('Calculator', 'Kalkulator') },
+            { id: 'quote', label: t('Quote', 'Penawaran') },
+            { id: 'buy', label: t('Buy Policy', 'Beli Polis') },
           ] as const).map(lane => {
-            const Icon = lane.icon;
             const active = quoteTab === 'new' && journeyIntent === lane.id;
             return (
-              <motion.button
+              <button
                 key={lane.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                 onClick={() => {
                   setQuoteTab('new');
                   setJourneyIntent(lane.id);
@@ -981,33 +1003,27 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     setStep('product');
                   }
                 }}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-colors ${
-                  active
-                    ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950 shadow-sm'
-                    : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5'
-                }`}
+                className="ag-segbar__item ag-press"
               >
-                <Icon size={13} className="shrink-0" />
-                <span className="truncate">{lane.label}</span>
-              </motion.button>
+                {active && <motion.span layoutId="ag-quote-lane" className="ag-segbar__thumb" transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }} aria-hidden="true" />}
+                <span className="relative truncate">{lane.label}</span>
+              </button>
             );
           })}
         </div>
 
-        <motion.button
+        <button
           type="button"
-          whileTap={reduceMotion ? undefined : { scale: 0.95 }}
           onClick={() => setQuoteTab(quoteTab === 'orders' ? 'new' : 'orders')}
-          className={`shrink-0 h-10 px-3 rounded-2xl border text-xs font-black flex items-center gap-1.5 transition-colors ${
-            quoteTab === 'orders'
-              ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-neutral-950 shadow-sm'
-              : 'border-neutral-200 dark:border-white/10 bg-white dark:bg-ds-card2 text-neutral-700 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-white/20'
-          }`}
+          aria-pressed={quoteTab === 'orders'}
+          aria-label={t('My orders', 'Order saya')}
+          className="ag-iconbtn ag-press shrink-0"
+          data-on={quoteTab === 'orders' || undefined}
         >
-          <ClipboardList size={14} />
-          <span className="hidden sm:inline">{t('My Orders', 'Order Saya')}</span>
-        </motion.button>
+          <ClipboardList size={18} aria-hidden="true" />
+        </button>
       </div>
+      )}
 
       {draftSavedAt && quoteTab === 'new' && journeyIntent === 'quote' && step !== 'product' && (
         <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-2xs font-semibold text-brand-700 dark:border-white/10 dark:bg-white/5 dark:text-brand-300" role="status">
@@ -1107,7 +1123,18 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           intentLabel={t('Quick Quote', 'Buat Penawaran')}
           intentTone="emerald"
           title={activeQuoteMeta.title}
-          subtitle={activeQuoteMeta.subtitle}
+          header={(
+            <AgStepHeader
+              title={activeQuoteMeta.title}
+              steps={activeStepLabels}
+              current={shellStepIdx}
+              onBack={handleQuoteBack}
+              onStepSelect={handleQuoteStepSelect}
+              note={activeQuoteMeta.subtitle}
+              inBar={inBar}
+              en={lang === Language.EN}
+            />
+          )}
           steps={activeStepLabels}
           currentStep={shellStepIdx}
           onBack={handleQuoteBack}

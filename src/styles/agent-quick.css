@@ -18,22 +18,6 @@
 }
 .dark .aqq { --aqq-money: #F0C46A; }
 
-/* ── Langkah ────────────────────────────────────────────────────────────── */
-.aqq-steps { display: flex; gap: 6px; padding: 0 16px 12px; }
-.aqq-steps__item { flex: 1; min-width: 0; }
-.aqq-steps__bar {
-  height: 4px; border-radius: 999px; background: var(--aqq-line); overflow: hidden; position: relative;
-}
-.aqq-steps__bar > span {
-  position: absolute; inset: 0; border-radius: inherit; background: var(--ag-brand-700);
-  transform-origin: left center; transform: scaleX(0); transition: transform 280ms var(--aqq-ease);
-}
-.aqq-steps__item[data-state="done"] .aqq-steps__bar > span,
-.aqq-steps__item[data-state="active"] .aqq-steps__bar > span { transform: scaleX(1); }
-.aqq-steps__item[data-state="active"] .aqq-steps__bar > span { background: var(--ag-leaf); }
-.aqq-steps__label { display: block; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--aqq-muted); }
-.aqq-steps__item[data-state="active"] .aqq-steps__label { color: var(--aqq-ink); }
-
 /* ── Kartu dasar ────────────────────────────────────────────────────────── */
 .aqq-card {
   background: var(--aqq-card);
@@ -194,16 +178,9 @@
 .dark .aqq-note[data-tone="warn"] { background: rgba(224, 162, 58, 0.12); color: #F0C46A; }
 .aqq-note[data-tone="danger"] { background: rgba(201, 60, 60, 0.08); color: var(--ag-danger); }
 
-/* Ubin Beranda: penanda fitur baru. */
-.ag-dna-tile__new {
-  position: absolute; top: -2px; right: 2px; padding: 1px 6px; border-radius: 999px;
-  font-size: 11px; font-weight: 800; line-height: 1.3;
-  color: var(--ag-brand-900); background: var(--ag-gold-500);
-  box-shadow: 0 0 0 2px var(--spc-glass-strong, #ffffff);
-}
 
 @media (prefers-reduced-motion: reduce) {
   .aqq-scan__laser, .aqq-scan__dot { animation: none; }
   .aqq-scan__laser { top: 50%; }
-  .aqq-steps__bar > span, .aqq-ring .aqq-ring__value, .aqq-option, .aqq-chip, .aqq-insurer, .aqq-input { transition: none; }
+  .aqq-ring .aqq-ring__value, .aqq-option, .aqq-chip, .aqq-insurer, .aqq-input { transition: none; }
 }
