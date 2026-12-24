@@ -239,6 +239,30 @@ const TIER = [
 const PANJANG = { name: 'Raden Ayu Kusumaningrum Wiryodiningrat Prasetyawati', tier: 'GOLD', agent_tier: 'GOLD' };
 const ke = async (page, tab, wait = 1500) => { await dockOf(page).getByText(tab, { exact: true }).click(); await page.waitForTimeout(wait); };
 const scenes = {
+  // Halaman contoh yang bisa diketuk, disajikan dari tool/contoh.
+  async contoh() {
+    const { createServer } = await import('node:http');
+    const { readFileSync, existsSync } = await import('node:fs');
+    const akar = new URL('../contoh/', import.meta.url).pathname;
+    const jenis = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', webp: 'image/webp', svg: 'image/svg+xml', woff2: 'font/woff2' };
+    const server = createServer((q, r) => { const f = akar + decodeURIComponent(q.url.split('?')[0].slice(1) || 'index.html'); if (!existsSync(f)) { r.writeHead(404).end(); console.log('  404', q.url); return; } r.writeHead(200, { 'content-type': jenis[f.split('.').pop()] ?? 'text/plain' }).end(readFileSync(f)); }).listen(4100);
+    for (const [n, device] of [['hp', { viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['laptop', { viewport: { width: 1280, height: 860 } }]]) {
+      const ctx = await browser.newContext({ ...device, locale: 'id-ID' }); const page = await ctx.newPage();
+      page.on('pageerror', e => console.log('  galat contoh', String(e))); page.on('console', m => { if (m.type() === 'error') console.log('  konsol', m.text()); });
+      await page.goto('http://127.0.0.1:4100/'); const f = page.frameLocator('#app');
+      const foto = async (k, ms = 700) => { await page.waitForTimeout(ms); await page.screenshot({ path: `${OUT}/c-${n}-${k}.png` }); };
+      await foto('1-muat', 500); await foto('2-beranda', 1500);
+      await f.getByRole('tab', { name: 'Menu cepat' }).click(); await foto('3-menu');
+      await f.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Dompet', { exact: true }).click(); await foto('4-komisi', 2200);
+      await f.getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }).click(); await foto('5-dompet', 2200);
+      await f.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Profil', { exact: true }).click(); await foto('6-profil', 2200);
+      await f.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('button', { name: 'Buat' }).click(); await foto('7-stnk', 2600);
+      await f.getByRole('button', { name: /Buka kamera/ }).click(); await foto('8-pindai', 900); await page.waitForTimeout(2500); await foto('9-selesai', 300);
+      await page.getByText('Malam', { exact: true }).click(); await page.getByText('Gelap', { exact: true }).click(); await f.getByRole('button', { name: /^Tutup/ }).first().click(); await foto('10-malam-gelap', 1500);
+      await ctx.close();
+    }
+    server.close();
+  },
   // Kelancaran gulir dengan CPU diperlambat 6 kali, dan berat gambar yang diunduh Beranda.
   async cepat(open) {
     for (const [tab] of [['Beranda'], ['Dompet'], ['Profil']]) {

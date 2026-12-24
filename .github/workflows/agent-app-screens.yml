@@ -15,15 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: bukit4
-            ref: cb39ae419d15b7a726e27fd4a54c4b4ce8bec779
-            only: beranda,dompet,profil,hari,besar,kerangka,demo,gelap,nol,polis,klien
-          - version: cepat-baru
-            ref: cb39ae419d15b7a726e27fd4a54c4b4ce8bec779
-            only: cepat
-          - version: cepat-lama
-            ref: ae06f793c2729eb5bb23c6098ba3414b9f2b2340
-            only: cepat
+          - version: bukit5
+            ref: 2c2b750b7dbcf3ab5840dd081181755c0e5e6dc4
+            only: contoh,besar,beranda,profil,kerangka,demo
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

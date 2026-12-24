@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="id" data-sp-app data-sp-agent>
+<head>
+<meta charset="utf-8">
+<title>Apps Mitra, data contoh</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="app.css">
+<style>
+html,body{margin:0;-webkit-tap-highlight-color:transparent}
+.ag-app{min-height:100vh}
+#pesan{position:fixed;z-index:90;left:16px;right:16px;bottom:108px;margin:auto;width:fit-content;max-width:calc(100% - 32px);padding:12px 16px;border-radius:14px;font:600 14px/20px Inter,sans-serif;color:#fff;background:#10271A;box-shadow:0 12px 30px -10px rgba(0,0,0,.6);opacity:0;transform:translateY(12px);transition:opacity .2s,transform .3s cubic-bezier(.22,1,.36,1);pointer-events:none}
+#pesan.tampil{opacity:1;transform:none}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<div id="pesan" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>

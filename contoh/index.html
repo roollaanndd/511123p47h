@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Contoh Apps Mitra baru</title>
+<meta name="claude:search" content="Contoh tampilan baru Apps Mitra SurePath yang bisa diketuk, dengan data contoh. Beranda, Dompet, Profil, Polis, dan kartu Foto STNK bergaya kertas berlapis hijau. Bisa mengganti waktu hari, mode gelap, dan memuat ulang untuk melihat kerangka muat. App prototype, mobile mockup.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+@font-face{font-family:Inter;src:url(fonts/inter-latin-var.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Sora;src:url(fonts/sora-latin-var.woff2) format("woff2");font-weight:100 800;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#ECEFEA,#0B120D);--ink:light-dark(#10271A,#EDF4EC);--sub:light-dark(#4C5D52,#A9BBAF);--box:light-dark(#FFFFFF,#18231B);--on:light-dark(#187038,#C5E88F);--on-ink:light-dark(#FFFFFF,#0B3A20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;overflow-x:auto;scrollbar-width:none;flex:none}
+header::-webkit-scrollbar{display:none}
+h1{margin:0;font:700 15px/1.2 Sora,Inter,sans-serif;flex:none}
+.note{display:none}
+fieldset{display:flex;gap:2px;margin:0;padding:3px;border:0;border-radius:12px;background:var(--box);flex:none}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+label{position:relative;display:block}
+input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+label span,button{display:block;min-height:38px;padding:9px 12px;border-radius:9px;font:600 14px/20px Inter,sans-serif;color:var(--sub);white-space:nowrap;transition:background-color .2s,color .2s}
+input:checked+span{background:var(--on);color:var(--on-ink)}
+input:focus-visible+span,button:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+button{border:0;border-radius:12px;min-height:44px;background:var(--box);color:var(--ink);cursor:pointer;flex:none;transition:transform .2s}
+button:active{transform:scale(.96)}
+.phone{flex:1;min-height:0;display:flex}
+iframe{border:0;width:100%;height:100%;background:#0F4A2B;display:block}
+@media(min-width:760px){
+  body{flex-direction:row;justify-content:center;align-items:center;gap:clamp(32px,7vw,96px);padding:24px}
+  header{flex-direction:column;align-items:flex-start;gap:16px;width:min(340px,38vw);overflow:visible;padding:0}
+  h1{font-size:40px;line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
+  .note{display:block;margin:0;color:var(--sub);max-width:34ch}
+  .phone{flex:none;width:390px;height:min(844px,calc(100vh - 48px));border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #0B1A11,0 40px 80px -30px rgba(0,0,0,.6)}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Apps Mitra baru</h1>
+  <p class="note">Ketuk menu, tombol, dan kartu seperti di HP. Semua nama dan angka hanya contoh.</p>
+  <fieldset id="hari"><legend>Waktu hari</legend>
+    <label><input type="radio" name="hari" id="pagi" value="pagi"><span>Pagi</span></label>
+    <label><input type="radio" name="hari" id="siang" value="siang" checked><span>Siang</span></label>
+    <label><input type="radio" name="hari" id="sore" value="sore"><span>Sore</span></label>
+    <label><input type="radio" name="hari" id="malam" value="malam"><span>Malam</span></label>
+  </fieldset>
+  <fieldset><legend>Mode gelap</legend><label><input type="checkbox" id="gelap"><span>Gelap</span></label></fieldset>
+  <button type="button" id="muat">Muat ulang</button>
+</header>
+<main class="phone"><iframe id="app" src="app.html" title="Apps Mitra, data contoh"></iframe></main>
+<script>
+{
+  const app = document.getElementById('app');
+  const kirim = pesan => app.contentWindow.postMessage(pesan, '*');
+  const hari = document.getElementById('hari');
+  const gelap = document.getElementById('gelap');
+  const sekarang = new Date().getHours();
+  const awal = sekarang < 4 ? 'malam' : sekarang < 11 ? 'pagi' : sekarang < 15 ? 'siang' : sekarang < 18 ? 'sore' : 'malam';
+  document.getElementById(awal).checked = true;
+  hari.addEventListener('change', e => kirim({ hari: e.target.value }));
+  gelap.addEventListener('change', () => kirim({ gelap: gelap.checked }));
+  document.getElementById('muat').addEventListener('click', () => kirim({ muat: true }));
+  // Layar di dalam bingkai memberi tahu saat siap, dan saat mode gelap diganti dari dalam.
+  addEventListener('message', e => {
+    if (e.source !== app.contentWindow) return;
+    if (e.data?.siap) kirim({ hari: hari.querySelector(':checked').value, gelap: gelap.checked });
+    if ('gelap' in (e.data ?? {})) gelap.checked = !!e.data.gelap;
+  });
+}
+</script>
+</body>
+</html>
