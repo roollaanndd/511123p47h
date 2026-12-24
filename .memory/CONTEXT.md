@@ -1,5 +1,12 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.60.0 Mitra order dengan data KYC)
+**Updated:** 2026-12-24 (v2.62.0 admin Fase 2 bagian 1)
+
+## 24 Des 2026 — v2.62.0 admin Fase 2 bagian 1
+
+- Nav admin: section `queue` "Antrean Kerja" (approvals, policy_orders, documents, endorsements) di grup today; grup policies tinggal claims. Alias alamat lama di `adminRoutes.ts` (LEGACY_PATH_ALIASES).
+- Mitra: `components/admin/agentDirectory.ts` (filter murni) + AgentManagementView pakai DataTable/FilterBar/DetailDrawer.
+- Bar bawah HP: `bottomNavFor(role, allowed)` di navigation.ts.
+- Status usulan per temuan ada di artifact "Usulan admin dashboard SurePath".
 
 ## 24 Des 2026 — v2.60.0 Mitra boleh order dengan data KYC
 

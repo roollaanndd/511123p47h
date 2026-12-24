@@ -37,14 +37,16 @@ export const ADMIN_NAV: NavGroup[] = [
     label: 'Hari Ini',
     sections: [
       { id: 'overview', label: 'Ringkasan', childIds: ['dashboard', 'ops_console', 'contact_leads', 'analytics'] },
+      // v2.62.0 (Fase 2 usulan admin) — Antrean Review, Pesanan Polis dan
+      // Dokumen dulu tiga menu untuk antrean polis yang sama. Sekarang satu
+      // section "Antrean Kerja" dengan tab, di grup Hari Ini.
+      { id: 'queue', label: 'Antrean Kerja', childIds: ['approvals', 'policy_orders', 'documents', 'endorsements'] },
     ],
   },
   {
     id: 'policies',
-    label: 'Polis & Klaim',
+    label: 'Klaim',
     sections: [
-      { id: 'review', label: 'Antrean Review', childIds: ['approvals'] },
-      { id: 'orders', label: 'Pesanan Polis', childIds: ['policy_orders', 'endorsements', 'documents'] },
       { id: 'claims', label: 'Klaim', childIds: ['claims_admin'] },
     ],
   },
@@ -84,7 +86,7 @@ export const ADMIN_NAV: NavGroup[] = [
       // v2.23.0 — WA & Email CRM dipisah dari "AI & Pathy": keduanya kanal
       // pesan ke mitra/nasabah, bukan asisten AI.
       { id: 'comms', label: 'Komunikasi', childIds: ['wa_crm', 'email_crm'] },
-      { id: 'ai', label: 'AI & Pathy', childIds: ['ai_admin', 'ai_finance', 'pathy_ai', 'pathy_logs'] },
+      { id: 'ai', label: 'Pathy & AI', childIds: ['ai_admin', 'ai_finance', 'pathy_ai', 'pathy_logs'] },
       { id: 'audit', label: 'Jejak & Keamanan', childIds: ['activity_log', 'security'] },
       { id: 'settings', label: 'Pengaturan', childIds: ['settings'] },
     ],
@@ -187,7 +189,7 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   //    dead-end menu item; the component stays for future re-wiring.
   { id: '_sep3', isSeparator: true, groupLabel: 'Polis & Klaim',      roles: ALL_ROLES },
   { id: 'policy_orders',    label: 'Pesanan Polis',        roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN, UserRole.ADMIN] },
-  { id: 'approvals',        label: 'Antrean Review',  roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN, UserRole.ADMIN] },
+  { id: 'approvals',        label: 'Review Polis',  roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN, UserRole.ADMIN] },
   { id: 'claims_admin',     label: 'Antrean Klaim',     roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN] },
   { id: 'endorsements',     label: 'Endorsement',        roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN, UserRole.ADMIN] },
   { id: 'documents',        label: 'Dokumen',       roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN, UserRole.ADMIN] },
@@ -253,3 +255,49 @@ export function defaultPermissionsFor(role: string): string[] {
 
 /** Kunci localStorage untuk override izin per role. */
 export const SP_ROLE_PERMISSIONS_KEY = 'SP_ROLE_PERMISSIONS';
+
+// ── Bar navigasi bawah per role (v2.62.0) ───────────────────────────────────
+//
+// Dulu empat tujuan yang sama untuk semua role (Ringkasan, Review, Polis,
+// Klaim), jadi tim Keuangan hanya melihat Ringkasan di bar bawah karena
+// tiga lainnya tidak boleh mereka buka. Sekarang tiap role punya tujuan
+// tersibuknya sendiri, lalu sisa kursi diisi menu lain yang boleh dibuka.
+
+export interface BottomNavItem { id: string; label: string }
+
+const BOTTOM_NAV_LABEL: Record<string, string> = {
+  dashboard: 'Ringkasan',
+  approvals: 'Antrean',
+  policy_orders: 'Polis',
+  claims_admin: 'Klaim',
+  withdrawals: 'Penarikan',
+  payments: 'Pembayaran',
+  commission_ledger: 'Komisi',
+  financial: 'Laporan',
+  agents: 'Mitra',
+  ops_console: 'Operasi',
+};
+
+const FINANCE_ROLES = new Set<string>([UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR]);
+
+export const BOTTOM_NAV_PREFERENCE: Record<'finance' | 'insurer' | 'default', string[]> = {
+  finance: ['dashboard', 'withdrawals', 'payments', 'commission_ledger', 'financial'],
+  insurer: ['dashboard', 'approvals', 'policy_orders', 'claims_admin'],
+  default: ['dashboard', 'approvals', 'claims_admin', 'agents', 'policy_orders'],
+};
+
+/** Empat tujuan bar bawah untuk role ini, hanya yang boleh dibuka. */
+export function bottomNavFor(role: string, allowedLeafIds: ReadonlySet<string>, slots = 4): BottomNavItem[] {
+  const key = FINANCE_ROLES.has(role) ? 'finance' : role === UserRole.INSURANCE_ADMIN ? 'insurer' : 'default';
+  const picked: string[] = [];
+  for (const id of BOTTOM_NAV_PREFERENCE[key]) {
+    if (picked.length >= slots) break;
+    if (allowedLeafIds.has(id)) picked.push(id);
+  }
+  // Isi kursi kosong dengan menu lain yang boleh dibuka, urut sidebar.
+  for (const id of ALL_CHILD_IDS) {
+    if (picked.length >= slots) break;
+    if (allowedLeafIds.has(id) && !picked.includes(id) && BOTTOM_NAV_LABEL[id]) picked.push(id);
+  }
+  return picked.map(id => ({ id, label: BOTTOM_NAV_LABEL[id] ?? id }));
+}

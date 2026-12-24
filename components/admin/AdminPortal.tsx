@@ -65,7 +65,7 @@ import { getAdminStats, type AdminStats, uploadLogoImage, getOnlineUsers, type O
 import { shouldAutoBackup, performBackup } from '../../services/backupService';
 import { SurePathLogo } from '../Navbar';
 import { PathyNavIcon } from '../shared/PathyNavIcon';
-import { buildVisibleNav, groupForSection, sectionForLeaf, ADMIN_MENU_ITEMS as MENU_ITEMS } from './navigation';
+import { buildVisibleNav, groupForSection, sectionForLeaf, bottomNavFor, ADMIN_MENU_ITEMS as MENU_ITEMS } from './navigation';
 import { pathForLeaf, resolveAdminPath, isAdminPath, isPlainLeftClick, adminDocumentTitle } from './adminRoutes';
 // Workspace dashboards per peran (fitur branch redesign — role workspaces):
 // peran tertentu memperoleh dashboard khusus menggantikan DashboardView umum.
@@ -98,14 +98,8 @@ const AdminViewLoader: React.FC<{ tab?: string }> = ({ tab }) => (
 // kebenaran bersama dengan matriks izin di Pengaturan (anti-drift).
 
 // ── Bar navigasi bawah (< 1024px) ────────────────────────────────────────────
-// Empat tujuan tersibuk; sisanya tetap lewat drawer. Difilter per izin role
-// dengan allowedLeafIds, jadi role tanpa akses tidak pernah melihat tombolnya.
-const BOTTOM_NAV: Array<{ id: string; label: string }> = [
-  { id: 'dashboard',    label: 'Ringkasan' },
-  { id: 'approvals',    label: 'Review' },
-  { id: 'policy_orders', label: 'Polis' },
-  { id: 'claims_admin', label: 'Klaim' },
-];
+// Empat tujuan tersibuk per role (v2.62.0, lihat bottomNavFor di navigation.ts);
+// sisanya tetap lewat drawer. Hanya menu yang boleh dibuka role itu yang tampil.
 
 const formatRole = (role: string) =>
   role.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
@@ -1383,8 +1377,7 @@ const AdminPortal = ({
             className={`fixed bottom-0 left-0 right-0 z-30 flex items-stretch border-t ${headerBg}`}
             style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
           >
-            {BOTTOM_NAV
-              .filter(item => allowedLeafIds.has(item.id))
+            {bottomNavFor(userRole, allowedLeafIds)
               .map(item => {
                 const active = activeTab === item.id;
                 return (
