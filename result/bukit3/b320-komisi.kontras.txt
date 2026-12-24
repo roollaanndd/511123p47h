@@ -1,0 +1,5 @@
+1.08 | SurePath Mitra · SP-AGT-0021 | 14px | 253,253,253 di 245,245,245 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
+1.09 | Komisi | 17px | 255,255,255 di 245,245,245 | ag-topbar__title truncate text-[1.0625rem] font-bold leading-tight tracking-[-0.025em] tra
+1.72 | Tarik dana | 14px | 247,247,247 di 191,191,191 | ag-seg__item ag-press ag-ripple
+1.72 | Peringkat | 14px | 247,247,247 di 191,191,191 | ag-seg__item ag-press ag-ripple
+4.24 | Rp | 10.54px | 225,237,228 di 42,125,64 | ag-amount__cur
