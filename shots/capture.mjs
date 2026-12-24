@@ -210,6 +210,34 @@ async function shot(page, name, { tall = false } = {}) {
   await page.waitForTimeout(200);
 }
 
+// Tahap 3: isi Dompet dan klaim.
+const UANG = {
+  ...TABLES,
+  sp_wallet_transactions: [
+    { id: 't1', agent_id: 'uji-AGENT', type: 'COMMISSION_CREDIT', amount: 1752300, balance_after: 2752300, description: 'Komisi order SP-UJI-0003 telah dikreditkan', created_at: iso(0.05) },
+    { id: 't0', agent_id: 'uji-AGENT', type: 'COIN_CREDIT', amount: 120000, balance_after: 1000000, description: 'Penukaran 120 koin', created_at: iso(1.1) },
+    { id: 't2', agent_id: 'uji-AGENT', type: 'WITHDRAWAL_DEBIT', amount: -500000, balance_after: 880000, reference_id: 'w1', description: 'Withdrawal', created_at: iso(1.2) },
+    { id: 't3', agent_id: 'uji-AGENT', type: 'WITHDRAWAL_REVERSAL', amount: 750000, balance_after: 1380000, reference_id: 'w3', description: 'Withdrawal dikembalikan', created_at: iso(9) },
+    { id: 't4', agent_id: 'uji-AGENT', type: 'WITHDRAWAL_DEBIT', amount: -750000, balance_after: 630000, reference_id: 'w3', description: 'Withdrawal', created_at: iso(10) },
+    { id: 't5', agent_id: 'uji-AGENT', type: 'COMMISSION_CREDIT', amount: 1380000, balance_after: 1380000, description: 'Komisi order SP-UJI-0001 telah dikreditkan', created_at: iso(12) },
+  ],
+  sp_withdrawals: [
+    { id: 'w1', agent_id: 'uji-AGENT', amount: 500000, xendit_fee: 5000, net_amount: 495000, bank_code: 'BCA', account_number: '1234567890', account_holder_name: 'Rina Prasetyawati', status: 'PENDING_L1', created_at: iso(1.2) },
+    { id: 'w3', agent_id: 'uji-AGENT', amount: 750000, xendit_fee: 5000, net_amount: 745000, bank_code: 'MANDIRI', account_number: '9876501234', account_holder_name: 'Rina Prasetyawati', status: 'REJECTED', rejection_reason: 'Nama pemilik rekening tidak sama dengan nama akun', created_at: iso(10) },
+    { id: 'w2', agent_id: 'uji-AGENT', amount: 1500000, xendit_fee: 5000, net_amount: 1495000, bank_code: 'BCA', account_number: '1234567890', account_holder_name: 'Rina Prasetyawati', status: 'DISBURSED', created_at: iso(32) },
+  ],
+  sp_coin_ledger: [{ id: 'k1', agent_id: 'uji-AGENT', type: 'EARNED', coins: 420, description: 'Polis Andi Pratama', created_at: iso(3) }, { id: 'k2', agent_id: 'uji-AGENT', type: 'REDEEMED', coins: 120, description: 'Ditukar ke saldo', created_at: iso(1.1) }],
+};
+const mkKlaim = (id, client_name, status, o = {}) => ({ id, agent_id: 'uji-AGENT', client_name, claim_number: `KLM-UJI-${id.slice(1).padStart(3, '0')}`, policy_number: `POL-CONTOH-000${id.slice(1)}`, product_type: 'CAR', claim_type: 'TABRAKAN', status, amount_estimated: 6500000, incident_date: day(-6), location: 'Jl. Contoh, Jakarta Selatan', chronology: 'Mobil ditabrak dari belakang saat berhenti di lampu merah. Bumper dan pintu bagasi penyok.', created_at: iso(5), updated_at: iso(1), ...o });
+const KLAIM = [
+  mkKlaim('k3', 'Andi Pratama', 'UNDER_REVIEW', { adjuster_notes: 'Mohon kirim foto pelat nomor yang jelas dan salinan SIM pengemudi saat kejadian.' }),
+  mkKlaim('k4', 'Dewi Lestari', 'APPROVED', { claim_type: 'BENCANA', amount_estimated: 12400000, amount_approved: 11800000, updated_at: iso(2) }),
+  mkKlaim('k1', 'Budi Santoso', 'SUBMITTED', { created_at: iso(0.3), updated_at: iso(0.3) }),
+  mkKlaim('k5', 'Siti Rahmawati', 'PAID', { created_at: iso(48), updated_at: iso(30), amount_approved: 4200000 }),
+  mkKlaim('k6', 'Joko Widianto', 'REJECTED', { created_at: iso(70), updated_at: iso(61), adjuster_notes: 'Kejadian di luar masa pertanggungan.' }),
+];
+const PENDAMPING = { get_my_handler: { data: { name: 'Dimas Putra', phone: '081200000009' } } };
+
 const jsClick = async loc => { await loc.waitFor({ state: 'attached', timeout: 12000 }); await loc.evaluate(e => e.click()); };
 const dockOf = page => page.getByRole('navigation', { name: 'Navigasi utama' });
 async function agent(open, hash = '', opts = {}) {
@@ -564,6 +592,88 @@ const scenes = {
     await page.locator('.ag-topbar').first().screenshot({ path: `${OUT}/detail-kepala.png` });
     await jsClick(page.getByRole('button', { name: /Notifikasi/i }).first());
     await shot(page, 'm42-notifikasi');
+  },
+  // Tahap 3 (v2.77.0): Dompet satu layar, klaim giliran siapa, kosong dan gagal muat.
+  async t3Dompet(open) {
+    const dompet = o => agent(open, '#komisi', { hour: 9, tables: UANG, ...o });
+    const tab = async (page, name) => { await page.getByRole('tab', { name }).first().evaluate(e => e.click()); await page.waitForTimeout(500); };
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['430', { device: LEBAR }], ['gelap', { dark: true }]]) {
+      const { page, ctx } = await dompet(opts);
+      await shot(page, `t3-dompet-${n}`, { tall: true });
+      if (n === '390' || n === '320') {
+        await tab(page, /^Komisi/); await shot(page, `t3-dompet-${n}-komisi`, { tall: true });
+        await tab(page, /^Penarikan/); await shot(page, `t3-dompet-${n}-penarikan`, { tall: true });
+      }
+      if (n === '390') {
+        await tab(page, /^Komisi/); await tab(page, 'Per produk'); await shot(page, 't3-dompet-390-produk', { tall: true });
+        await jsClick(page.getByRole('button', { name: 'Kelola rekening pencairan' })); await shot(page, 't3-lembar-rekening');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+        await jsClick(page.getByRole('button', { name: 'Koin SurePath' })); await shot(page, 't3-lembar-koin');
+        await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+        await jsClick(page.getByRole('button', { name: 'Simulator komisi' })); await shot(page, 't3-lembar-simulator');
+      }
+      await ctx.close();
+    }
+    // Sinyal putus setelah Dompet pernah terbaca.
+    const { page, ctx } = await dompet({});
+    await page.waitForTimeout(800);
+    await page.route('**/rest/v1/**', r => r.fulfill({ status: 500, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"message":"uji"}' }));
+    await dockOf(page).getByText('Profil', { exact: true }).click(); await page.waitForTimeout(1200);
+    await dockOf(page).getByText('Dompet', { exact: true }).click(); await page.waitForTimeout(1800);
+    await shot(page, 't3-dompet-putus', { tall: true });
+    await ctx.close();
+    const gagal = await dompet({ failRest: true }); await shot(gagal.page, 't3-dompet-gagal'); await gagal.ctx.close();
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }]]) {
+      const kosong = await dompet({ tables: NOL, ...opts }); await shot(kosong.page, `t3-dompet-kosong-${n}`, { tall: true }); await kosong.ctx.close();
+    }
+    const besar = await dompet({ device: KECIL, tables: { ...UANG, sp_agent_wallets: [{ ...UANG.sp_agent_wallets[0], balance: 1234567890, total_earned: 98765432100 }] } });
+    await shot(besar.page, 't3-dompet-besar'); await besar.ctx.close();
+    const muat = await dompet({ slow: 9000 }); await shot(muat.page, 't3-dompet-memuat');
+  },
+  async t3Tarik(open) {
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['kosong', { tables: NOL }], ['gagal', { failRest: true }]]) {
+      const { page, ctx } = await agent(open, '#komisi', { hour: 9, tables: UANG, ...opts });
+      await page.evaluate(() => { window.location.hash = 'tarik-dana'; }); await page.waitForTimeout(2000);
+      await shot(page, `t3-tarik-${n}`, { tall: true });
+      await ctx.close();
+    }
+  },
+  async t3Klaim(open) {
+    const klaim = o => open('/agapps#klaim', { role: 'AGENT', hour: 9, tables: { sp_claims: KLAIM }, actions: PENDAMPING, ...o }).then(async o2 => { await dockOf(o2.page).waitFor({ state: 'attached', timeout: 45000 }); await o2.page.waitForTimeout(1500); return o2; });
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['gelap', { dark: true }]]) {
+      const { page, ctx } = await klaim(opts);
+      await shot(page, `t3-klaim-${n}`, { tall: true });
+      await jsClick(page.getByRole('button', { name: 'Buka klaim ini' })); await page.waitForTimeout(900);
+      await shot(page, `t3-klaim-${n}-rinci`, { tall: true });
+      if (n === '390') {
+        await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+        await jsClick(page.getByRole('button', { name: /Budi Santoso/ }).first()); await page.waitForTimeout(900);
+        await shot(page, 't3-klaim-390-tim', { tall: true });
+        await page.keyboard.press('Escape'); await page.waitForTimeout(600);
+        await page.getByRole('tab', { name: /^Selesai/ }).evaluate(e => e.click()); await shot(page, 't3-klaim-390-selesai');
+      }
+      await ctx.close();
+    }
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }]]) { const { page, ctx } = await klaim({ tables: { sp_claims: [] }, ...opts }); await shot(page, `t3-klaim-kosong-${n}`, { tall: true }); await ctx.close(); }
+    const { page } = await klaim({ failRest: true }); await shot(page, 't3-klaim-gagal');
+  },
+  async t3Kosong(open) {
+    const kosong = { tables: NOL, actions: { get_my_orders: { data: [] }, get_my_clients: { data: [] }, get_leaderboard: { data: [] }, get_my_notifications: { data: [] } }, hour: 9 };
+    const gagal = { failRest: true, fail: ['get_my_orders', 'get_leaderboard', 'get_my_notifications'], hour: 9 };
+    for (const [slug, id] of [['polis', 'policy'], ['klien', 'clients'], ['perpanjangan', 'renewals'], ['endorsemen', 'endorsements'], ['peringkat', 'leaderboard'], ['jaringan', 'network']]) {
+      for (const [n, opts] of [['kosong', kosong], ['gagal', gagal], ['kosong-320', { ...kosong, device: KECIL }]]) {
+        const { page, ctx } = await agent(open, `#${slug}`, opts);
+        await page.locator(`[data-screen="${id}"]`).first().waitFor({ state: 'attached', timeout: 15000 }); await page.waitForTimeout(900);
+        await shot(page, `t3-${slug}-${n}`, { tall: true });
+        await ctx.close();
+      }
+    }
+    for (const [n, opts] of [['kosong', kosong], ['gagal', gagal]]) {
+      const { page, ctx } = await agent(open, '', opts);
+      await jsClick(page.getByRole('button', { name: /Notifikasi/i }).first()); await shot(page, `t3-notif-${n}`); await ctx.close();
+    }
+    const { page } = await agent(open, '#klien', { hour: 9 });
+    await page.getByPlaceholder('Cari klien…').fill('zzz'); await shot(page, 't3-klien-cari');
   },
   async berandaGelap(open) { const { page } = await agent(open, '', { dark: true }); await shot(page, 'm11-beranda-gelap'); },
   // Tahap 2 (v2.76.0): Beranda dua wajah.
