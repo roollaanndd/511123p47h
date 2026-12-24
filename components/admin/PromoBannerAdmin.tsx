@@ -167,7 +167,7 @@ const PromoBannerAdmin: React.FC = () => {
             <label className={labelCls}>Headline</label>
             <input
               className={inputCls}
-              placeholder="mis: 🎉 Promo Ramadan — Diskon 30% untuk semua produk!"
+              placeholder={forAgent ? 'mis: Kontes Januari: polis mobil baru' : 'mis: Jam layanan selama libur akhir tahun'}
               value={form.headline ?? ''}
               onChange={e => set({ headline: e.target.value })}
             />

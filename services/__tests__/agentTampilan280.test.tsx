@@ -7,7 +7,7 @@ import { Language } from '../../types';
 
 const api = vi.hoisted(() => ({
   fetchWebsiteSection: vi.fn(), acceptAgreement: vi.fn(), attachAgreementPdf: vi.fn(), getMyAgreement: vi.fn(),
-  uploadAgentAgreementPdfBlob: vi.fn(),
+  uploadAgentAgreementPdfBlob: vi.fn(), upsertWebsiteSection: vi.fn(), uploadSectionImage: vi.fn(),
 }));
 vi.mock('../supabaseService', () => api);
 vi.mock('../agreementPdf', () => ({ generateAgreementPDF: vi.fn(), buildAgreementPdfBlob: vi.fn().mockResolvedValue(new Blob(['pdf'])) }));
@@ -16,6 +16,7 @@ import PaperIcon, { hasPaperIcon, PAPER_ICON_NAMES } from '../../components/agen
 import { AgTile } from '../../components/agent/ui/kit';
 import { AgTopBar } from '../../components/agent/ui/shell';
 import AgentPromoBanner from '../../components/agent/AgentPromoBanner';
+import PromoBannerAdmin from '../../components/admin/PromoBannerAdmin';
 import AgentAgreementGate from '../../components/agent/AgentAgreementGate';
 import { AGREEMENT_CLAUSES, AGREEMENT_META } from '../../components/agent/agreementContent';
 
@@ -95,6 +96,24 @@ describe('Promosi di Beranda', () => {
     render(<AgentPromoBanner lang={Language.ID} owner={owner} />);
     await waitFor(() => expect(api.fetchWebsiteSection).toHaveBeenCalledTimes(2));
     expect(screen.queryByRole('button', { name: /Bonus koin Januari/ })).toBeNull();
+  });
+});
+
+describe('Admin: Promosi Apps Mitra', () => {
+  it('saves the partner promotion under its own key and leaves the site banner alone', async () => {
+    api.upsertWebsiteSection.mockResolvedValue({ section_key: 'promo_banner_agent' });
+    render(<PromoBannerAdmin />);
+    await waitFor(() => expect(api.fetchWebsiteSection).toHaveBeenCalledWith('promo_banner'));
+    fireEvent.click(await screen.findByRole('button', { name: 'Apps Mitra' }));
+    const link = await screen.findByLabelText('Tautan tombol (opsional)');
+    fireEvent.change(link, { target: { value: 'javascript:alert(1)' } });
+    fireEvent.click(screen.getByRole('button', { name: /Simpan/ }));
+    expect(await screen.findByText(/harus diawali https/)).toBeTruthy();
+    expect(api.upsertWebsiteSection).not.toHaveBeenCalled();
+    fireEvent.change(link, { target: { value: 'https://myinsurepath.com/kontes' } });
+    fireEvent.click(screen.getByRole('button', { name: /Simpan/ }));
+    await waitFor(() => expect(api.upsertWebsiteSection).toHaveBeenCalledTimes(1));
+    expect(api.upsertWebsiteSection.mock.calls[0][0]).toMatchObject({ section_key: 'promo_banner_agent', extra_json: { cta_url: 'https://myinsurepath.com/kontes' } });
   });
 });
 
