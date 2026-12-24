@@ -11,3 +11,4 @@ export {
   GlassSkeletonForm,
 } from './GlassSkeleton';
 export * from './GlassIcons';
+export * from './KristalIcon';

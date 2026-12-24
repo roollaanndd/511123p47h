@@ -11,8 +11,8 @@
 //     (glyph near-white, mint, champagne gold) — the retired playful set's
 //     colors (and any cartoon-face leftovers) must never reappear;
 //  4. all three consumers (PathyNavIcon, ManagedPortalIcon, PortalIconManager)
-//     route their fallback through the premium set, so one art direction
-//     covers the whole app;
+//     route their fallback through one set (Kristal since v2.62.0), so one
+//     art direction covers the whole app;
 //  5. RoleScene renders one scene per role on the same gradient language.
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
@@ -108,14 +108,16 @@ describe('premium icon set — Aureate Emerald system', () => {
     expect(on.length).toBeGreaterThan(off.length);
   });
 
-  it('all three consumers route fallbacks through the premium set', () => {
+  // v2.62.0: the three consumers moved to the Kristal family (one icon set for
+  // Agent, Admin, B2B and insurer). The premium set remains for RoleScene.
+  it('all three consumers route fallbacks through the Kristal set', () => {
     for (const rel of [
       'components/shared/PathyNavIcon.tsx',
       'components/shared/ManagedPortalIcon.tsx',
       'components/admin/PortalIconManager.tsx',
     ]) {
       const src = readFileSync(join(__dirname, '..', '..', rel), 'utf8');
-      expect(src, `${rel} must import SurePathPremiumIcon`).toContain('SurePathPremiumIcon');
+      expect(src, `${rel} must use KristalTile`).toContain('KristalTile');
       expect(src, `${rel} must not resurrect the retired playful set`).not.toContain('SurePathIllustrationIcon');
     }
   });

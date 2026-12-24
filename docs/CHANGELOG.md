@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.65.0 - 2026-12-24
+## v2.66.0 - 2026-12-24
 
 ### Unslop: tampilan dan teks yang terasa generik dirapikan (Apps Mitra, B2B, Insurer, Admin)
 
@@ -13,6 +13,19 @@ Hanya tampilan dan teks. Logika, data, harga, aturan bisnis dan alur tidak berub
 - **Login B2B, Insurer, Admin**: klaim yang tidak bisa dibuktikan dihapus ("Dipercaya mitra multifinance", "real-time", "pusat komando", "dari satu layar"), typo "polisi terbit" menjadi "polis terbit", tagline menyebut fitur yang memang ada.
 - **Pesan status**: tanda seru dan pujian dihapus ("Kerja bagus!", "Tersimpan!", "berhasil dikirim!").
 - **Belum diubah, perlu keputusan pemilik**: target bulanan Rp10 juta di Papan peringkat masih angka tetap di kode, dan tarif override cadangan 2% di Jaringan masih dipakai bila tier tidak terbaca.
+
+## v2.65.0 - 2026-12-24
+
+### Ikon custom Kristal untuk semua portal
+
+- **Satu set ikon**: keluarga Kristal (digambar sendiri, grid 24, garis 1,75, satu faset tipis, warna logo) diperluas dari 21 menjadi 49 gambar dan sekarang dipakai di Agent App, Admin, Portal B2B dan Portal Asuransi. Setiap ID Icon Manager punya gambar sesuai artinya (`KRISTAL_BY_ID`).
+- **Agent App**: ikon modul (beranda, polis, dompet, komisi, klien, klaim, jaringan, peringkat, Pathy, produk asuransi, dll.) memakai Kristal; ikon kontrol tetap.
+- **Admin**: menu dan kartu memakai ikon garis Kristal, Lucide hanya cadangan. Icon Manager menampilkan pratinjau ubin Kristal.
+- **B2B dan asuransi**: tab bar memakai Kristal untuk id yang dikenal; aksi cepat Pathy dan Notifikasi di B2B memakai ikon Kristal.
+- **Ubin Kristal** (`KristalTile`, `src/styles/sp-kristal.css`) menggantikan pelat ilustrasi lama sebagai cadangan `ManagedPortalIcon` dan `PathyNavIcon`. Gambar unggahan admin tetap menang.
+- **Gerak hover** halus dan mati dengan reduced-motion.
+- **Rujukan dan lisensi** (metode saja, tanpa kode disalin): sergiobanhos/generate-icons (MIT), pqoqubbw/icons (MIT); dicatat di `docs/ICON_SYSTEM_AUDIT.md`.
+- **Uji**: `services/__tests__/kristalIcons.test.tsx`.
 
 ## v2.64.0 - 2026-12-24
 

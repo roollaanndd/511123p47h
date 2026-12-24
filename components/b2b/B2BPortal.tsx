@@ -11,11 +11,11 @@
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  MessageSquare, ShieldCheck, Bell, CheckCheck, RefreshCw, Sun, Moon, FileCheck, Layers, LayoutGrid, Inbox,
+  MessageSquare, ShieldCheck, CheckCheck, RefreshCw, Sun, Moon, FileCheck, Layers, LayoutGrid, Inbox,
 } from 'lucide-react';
 import {
   IcyBackdrop, GiHome, GiCalendar, GiAnalytics, GiCreate, GiQuote, GiOrderUnit, GiBulkImport, GiSubmission,
-  GiBatches, GiQuotes, GiPayments, GiDocuments, GiWorkshop, GiAudit, GiHelp, GiCompany,
+  GiBatches, GiQuotes, GiPayments, GiDocuments, GiWorkshop, GiAudit, GiHelp, GiCompany, GiPathy, GiBell,
 } from '../shared/glass';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language, UserRole } from '../../types';
@@ -447,14 +447,14 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       id: 'cmd-pathy',
       label: t('Ask Pathy AI Assistant', 'Tanya Asisten Pathy AI'),
       group: t('Quick Action', 'Aksi Cepat'),
-      icon: MessageSquare,
+      icon: GiPathy,
       onRun: openPathy,
     },
     {
       id: 'cmd-notifs',
       label: t('Open Notifications', 'Buka Notifikasi'),
       group: t('Quick Action', 'Aksi Cepat'),
-      icon: Bell,
+      icon: GiBell,
       onRun: () => { setNotifOpen(true); void loadNotifications(); },
     },
     {
