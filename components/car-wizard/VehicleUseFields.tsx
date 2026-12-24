@@ -7,7 +7,7 @@ const Switch: React.FC<{ label: string; hint: string; checked: boolean; onChange
   <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex min-h-[56px] w-full items-center justify-between gap-4 py-2 text-left">
     <span className="min-w-0">
       <span className="block text-sm font-medium text-ds-ink">{label}</span>
-      <span className="block text-xs leading-normal text-ds-ink3">{hint}</span>
+      <span className="block text-xs font-normal leading-normal text-ds-ink3">{hint}</span>
     </span>
     <span aria-hidden className={`relative h-6 w-10 shrink-0 rounded-full transition-colors ${checked ? 'bg-ds-green' : 'bg-neutral-300 dark:bg-white/20'}`}>
       <span className={`absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition-transform ${checked ? 'translate-x-4' : ''}`} />

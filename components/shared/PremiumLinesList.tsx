@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatIDR } from '../car-wizard/WizardUI';
+import { formatIDR, keepAmounts } from '../car-wizard/WizardUI';
 import type { PremiumLine } from '../../services/premiumLines';
 
 /**
@@ -25,7 +25,7 @@ export const PremiumLinesList: React.FC<{
             <p className={line.group === 'discount' ? 'text-brand-700 dark:text-brand-300 font-semibold' : 'text-neutral-600 dark:text-neutral-300'}>
               {line.label}
             </p>
-            {line.note && <p className={md ? 'text-xs leading-normal text-neutral-500 dark:text-neutral-400' : 'text-[11px] leading-4 text-neutral-400'}>{line.note}</p>}
+            {line.note && <p className={md ? 'text-xs leading-normal text-neutral-500 dark:text-neutral-400' : 'text-[11px] leading-4 text-neutral-400'}>{keepAmounts(line.note)}</p>}
           </div>
           <span
             className={`shrink-0 whitespace-nowrap tabular-nums font-semibold ${

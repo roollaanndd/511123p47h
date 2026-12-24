@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { formatIDR } from './WizardUI';
+import { formatIDR, keepAmounts } from './WizardUI';
 import { InsurerLogo, INSURER_BRANDS } from '../shared/InsurerLogos';
 import PremiumLinesList from '../shared/PremiumLinesList';
 import { Button, EmptyState, Skeleton } from '../ui';
@@ -32,7 +32,7 @@ function differenceLine(p: SpInsurerProduct, ev: UwEvaluation | undefined, price
   if (cheapest) return 'Total paling murah';
   if (price && price.loadingPct > 0) return `Termasuk tambahan usia mobil ${price.loadingPct}%`;
   const own = p.uw_rules?.deductibles?.[0];
-  if (own) return `Risiko sendiri: ${own.label.toLowerCase()} ${own.value}`;
+  if (own) return keepAmounts(`Risiko sendiri: ${own.label.toLowerCase()} ${own.value}`);
   const bullet = p.insurer_highlight_bullets?.[0] ?? p.benefits?.[0] ?? p.advantages?.[0];
   if (bullet) return bullet;
   return `Biaya polis ${formatIDR(price?.adminFee ?? p.policy_cost)}`;
@@ -114,7 +114,7 @@ const StepProviders: React.FC<StepProvidersProps> = ({
               type="button"
               aria-pressed={cheapestFirst}
               onClick={() => setCheapestFirst((v) => !v)}
-              className={`min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${cheapestFirst ? 'border-ds-green bg-ds-green-tint text-ds-green' : 'border-ds-border text-ds-ink2 hover:border-ds-border-strong'}`}
+              className={`h-11 shrink-0 rounded-full border px-4 text-sm font-medium transition-colors ${cheapestFirst ? 'border-ds-green bg-ds-green-tint text-ds-green' : 'border-ds-border text-ds-ink2 hover:border-ds-border-strong'}`}
             >
               Termurah dulu
             </button>
@@ -136,7 +136,7 @@ const StepProviders: React.FC<StepProvidersProps> = ({
             const selected = selectedId === p.id;
             const expanded = open === p.id;
             const name = p.insurer_name ?? 'Asuransi';
-            const reasons = (ev?.findings ?? []).filter((f) => f.severity !== 'DECLINE').map((f) => f.message);
+            const reasons = (ev?.findings ?? []).filter((f) => f.severity !== 'DECLINE').map((f) => keepAmounts(f.message));
             return (
               <li key={p.id} className={`rounded-2xl border transition-colors ${selected ? 'border-ds-green bg-ds-green-tint ring-1 ring-inset ring-emerald-700/40' : 'border-ds-border bg-ds-card'}`}>
                 <div className="flex items-stretch">
@@ -148,12 +148,12 @@ const StepProviders: React.FC<StepProvidersProps> = ({
                     <span className="min-w-0 flex-1 sm:flex sm:items-center sm:justify-between sm:gap-4">
                       <span className="block min-w-0">
                         <span className="block text-sm font-medium leading-snug text-ds-ink">{name}</span>
-                        <span className={`hidden text-xs leading-normal sm:block ${ev?.decision === 'REFER' ? 'text-ds-amber' : 'text-ds-ink3'}`}>{differenceLine(p, ev, price, onlyLowest && eligible.length > 1 && price?.totalPayable === lowest)}</span>
+                        <span className={`hidden text-xs font-normal leading-normal sm:block ${ev?.decision === 'REFER' ? 'text-ds-amber' : 'text-ds-ink3'}`}>{differenceLine(p, ev, price, onlyLowest && eligible.length > 1 && price?.totalPayable === lowest)}</span>
                       </span>
                       <span className="block shrink-0 whitespace-nowrap text-base font-bold tabular-nums text-ds-ink">
-                        {formatIDR(price?.totalPayable ?? 0)}<span className="text-xs font-medium text-ds-ink3"> / tahun</span>
+                        {formatIDR(price?.totalPayable ?? 0)}<span className="text-xs font-normal text-ds-ink3"> / tahun</span>
                       </span>
-                      <span className={`block text-xs leading-normal sm:hidden ${ev?.decision === 'REFER' ? 'text-ds-amber' : 'text-ds-ink3'}`}>{differenceLine(p, ev, price, onlyLowest && eligible.length > 1 && price?.totalPayable === lowest)}</span>
+                      <span className={`block text-xs font-normal leading-normal sm:hidden ${ev?.decision === 'REFER' ? 'text-ds-amber' : 'text-ds-ink3'}`}>{differenceLine(p, ev, price, onlyLowest && eligible.length > 1 && price?.totalPayable === lowest)}</span>
                     </span>
                   </button>
                   <button type="button" aria-expanded={expanded} aria-label={`${expanded ? 'Tutup' : 'Lihat'} rincian ${name}`} onClick={() => setOpen(expanded ? null : p.id)} className="flex w-12 shrink-0 items-center justify-center rounded-2xl text-ds-ink3 hover:text-ds-ink">
@@ -161,7 +161,7 @@ const StepProviders: React.FC<StepProvidersProps> = ({
                   </button>
                 </div>
                 {expanded && (
-                  <div className="space-y-4 border-t border-ds-border p-4">
+                  <div className="space-y-4 rounded-b-2xl border-t border-ds-border bg-ds-card p-4">
                     {(p.rating || p.insurer_description) && (
                       <p className="text-sm leading-normal text-ds-ink2">{p.rating ? `Rating ${p.rating.toLocaleString('id-ID')} dari 5. ` : ''}{p.insurer_description}</p>
                     )}
@@ -195,7 +195,7 @@ const StepProviders: React.FC<StepProvidersProps> = ({
       {declined.length > 0 && (
         <details open={eligible.length === 0} className="group rounded-2xl border border-ds-border bg-ds-card">
           <summary className="flex min-h-[48px] cursor-pointer list-none items-center justify-between gap-4 px-4 text-sm font-medium text-ds-ink2 [&::-webkit-details-marker]:hidden">
-            {declined.length} asuransi belum menerima mobil ini
+            {eligible.length === 0 ? `Alasan dari ${declined.length} asuransi` : `${declined.length} asuransi belum menerima mobil ini`}
             <ChevronDown size={20} strokeWidth={1.75} aria-hidden className="shrink-0 transition-transform group-open:rotate-180" />
           </summary>
           <ul className="divide-y divide-ds-border border-t border-ds-border px-4">
@@ -204,7 +204,7 @@ const StepProviders: React.FC<StepProvidersProps> = ({
                 <Logo p={p} />
                 <div className="min-w-0 text-sm leading-normal">
                   <p className="font-medium text-ds-ink">{p.insurer_name}</p>
-                  {assessments[p.id].findings.filter((f) => f.severity === 'DECLINE').map((f) => <p key={f.code} className="text-ds-ink2">{f.message}</p>)}
+                  {assessments[p.id].findings.filter((f) => f.severity === 'DECLINE').map((f) => <p key={f.code} className="text-ds-ink2">{keepAmounts(f.message)}</p>)}
                 </div>
               </li>
             ))}

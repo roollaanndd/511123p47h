@@ -83,9 +83,9 @@ const StepCoverage: React.FC<StepCoverageProps> = ({
       <Section title="Jenis perlindungan">
         <div role="radiogroup" aria-label="Jenis perlindungan" className="grid gap-2 sm:grid-cols-2">
           {TYPES.map(({ type, label, desc }) => (
-            <button key={type} type="button" role="radio" aria-checked={coverage.type === type} onClick={() => setCoverage({ ...coverage, type })} className={`p-4 ${choice(coverage.type === type)}`}>
+            <button key={type} type="button" role="radio" aria-checked={coverage.type === type} onClick={() => setCoverage({ ...coverage, type })} className={`flex flex-col items-start justify-start p-4 ${choice(coverage.type === type)}`}>
               <span className="block text-base font-bold text-ds-ink">{label}</span>
-              <span className="mt-1 block text-sm leading-normal text-ds-ink2">{desc}</span>
+              <span className="mt-1 block text-sm font-normal leading-normal text-ds-ink2">{desc}</span>
             </button>
           ))}
         </div>
@@ -99,7 +99,7 @@ const StepCoverage: React.FC<StepCoverageProps> = ({
             return (
               <li key={id}>
                 <label className="flex cursor-pointer items-start gap-3 py-3">
-                  <input type="checkbox" checked={on} onChange={() => setCoverage({ ...coverage, [id]: !on })} className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-700" />
+                  <input type="checkbox" checked={on} onChange={() => setCoverage({ ...coverage, [id]: !on })} className="mt-0.5 h-5 !min-h-0 w-5 shrink-0 accent-emerald-700" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-medium text-ds-ink">{label}</span>
                     <span className="block text-xs leading-normal text-ds-ink3">{desc}</span>
@@ -119,7 +119,7 @@ const StepCoverage: React.FC<StepCoverageProps> = ({
           {TPL_OPTIONS.map(({ value, label }) => (
             <button key={value} type="button" role="radio" aria-checked={coverage.tpl === value} onClick={() => setCoverage({ ...coverage, tpl: value })} className={`min-h-[56px] px-3 py-2 ${choice(coverage.tpl === value)}`}>
               <span className="block text-sm font-medium text-ds-ink">{value === 0 ? 'Tidak perlu' : label.replace('Juta', 'juta')}</span>
-              <span className="block whitespace-nowrap text-xs tabular-nums text-ds-ink3">{value === 0 ? 'Tanpa tambahan' : tplPrice ? `+ ${formatIDR(tplPrice(value))}` : ''}</span>
+              <span className="block whitespace-nowrap text-xs font-normal tabular-nums text-ds-ink3">{value === 0 ? 'Tanpa tambahan' : tplPrice ? `+ ${formatIDR(tplPrice(value))}` : ''}</span>
             </button>
           ))}
         </div>
@@ -151,7 +151,7 @@ const StepCoverage: React.FC<StepCoverageProps> = ({
                 />
               </Field>
             </div>
-            <Button variant="secondary" className="mt-[26px] min-h-[48px]" loading={checking} disabled={!promoInput.trim()} onClick={() => void handleApplyPromo()}>Pakai</Button>
+            <Button variant="secondary" className="mt-[26px] h-12" loading={checking} disabled={!promoInput.trim()} onClick={() => void handleApplyPromo()}>Pakai</Button>
           </div>
         )}
       </Section>

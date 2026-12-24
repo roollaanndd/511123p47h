@@ -168,6 +168,14 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
 
   const capturedCount = Object.keys(survey.photos).length;
   const analyzing = loading && loadingType === 'SURVEY';
+  // Hasilnya muncul di bawah foto, jadi bawa layar ke sana saat penilaian
+  // dimulai dan selesai.
+  const result = React.useRef<HTMLDivElement>(null);
+  const wasAnalyzing = React.useRef(false);
+  React.useEffect(() => {
+    if (analyzing !== wasAnalyzing.current) result.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+    wasAnalyzing.current = analyzing;
+  }, [analyzing]);
   const verdict = VERDICT[survey.verdict as keyof typeof VERDICT];
   const score: SurveyScore | null = survey.scoreDetail ?? null;
   const scored = survey.verdict === 'CLEAN' || survey.verdict === 'REJECTED';
@@ -245,39 +253,41 @@ const StepSurvey: React.FC<StepSurveyProps> = ({
         </ul>
       </Section>
 
-      {analyzing && (
-        <div role="status" className="flex items-center gap-4 rounded-2xl border border-ds-border bg-ds-card p-4">
-          <Mascot pose="think" size={64} />
-          <div>
-            <p className="text-base font-bold text-ds-ink">Pathy sedang menilai foto</p>
-            <p className="mt-1 text-sm leading-normal text-ds-ink2">Mencocokkan plat, warna, dan kondisi mobil. Tunggu sebentar, jangan tutup halaman ini.</p>
+      <div ref={result} className="space-y-4 empty:hidden">
+        {analyzing && (
+          <div role="status" className="flex items-center gap-4 rounded-2xl border border-ds-border bg-ds-card p-4">
+            <Mascot pose="think" size={64} />
+            <div>
+              <p className="text-base font-bold text-ds-ink">Pathy sedang menilai foto</p>
+              <p className="mt-1 text-sm leading-normal text-ds-ink2">Mencocokkan plat, warna, dan kondisi mobil. Tunggu sebentar, jangan tutup halaman ini.</p>
+            </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {!analyzing && !verdict && analysisError && <Notice tone="error">{analysisError}</Notice>}
+        {!analyzing && !verdict && analysisError && <Notice tone="error">{analysisError}</Notice>}
 
-      {!analyzing && verdict && (
-        <>
-          <Notice
-            tone={verdict.tone}
-            title={scored ? `${verdict.title}: nilai ${survey.score} dari 100` : verdict.title}
-            action={survey.verdict !== 'CLEAN' && <Button variant="secondary" onClick={onAnalyze}>Nilai lagi</Button>}
-          >
-            {survey.verdict === 'MANUAL_REQUIRED' && analysisError ? `${analysisError} ` : ''}{verdict.text}
-            {survey.verdict === 'REJECTED' && survey.rejectionReason && <span className="mt-2 block">{survey.rejectionReason}</span>}
-          </Notice>
-          {survey.verdict !== 'MANUAL_REQUIRED' && (
-            <Section title="Rincian penilaian" hint={`Nilai awal 100, dikurangi poin untuk setiap temuan. Batas lulus ${score?.threshold ?? PASS_THRESHOLD}.`}>
-              {score?.deductions?.length
-                ? <ul className="divide-y divide-ds-border border-y border-ds-border">{score.deductions.map((d, i) => <Deduction key={`${d.code}-${d.slot ?? ''}-${i}`} d={d} />)}</ul>
-                : <p className="text-sm text-ds-ink2">{scored ? 'Tidak ada pengurangan poin.' : 'Belum ada nilai karena sebagian foto belum terbaca.'}</p>}
-              {score?.unread_slots?.length ? <p className="mt-3 text-sm text-ds-ink2">Belum terbaca: {score.unread_slots.map((s) => slotLabel(s) ?? s).join(', ')}.</p> : null}
-              <p className="mt-4 text-xs leading-normal text-ds-ink3"><span className="font-bold">{SURVEY_AI_DISCLAIMER_TITLE}.</span> {SURVEY_AI_DISCLAIMER}</p>
-            </Section>
-          )}
-        </>
-      )}
+        {!analyzing && verdict && (
+          <>
+            <Notice
+              tone={verdict.tone}
+              title={scored ? `${verdict.title}: nilai ${survey.score} dari 100` : verdict.title}
+              action={survey.verdict !== 'CLEAN' && <Button variant="secondary" onClick={onAnalyze}>Nilai lagi</Button>}
+            >
+              {survey.verdict === 'MANUAL_REQUIRED' && analysisError ? `${analysisError} ` : ''}{verdict.text}
+              {survey.verdict === 'REJECTED' && survey.rejectionReason && <span className="mt-2 block">{survey.rejectionReason}</span>}
+            </Notice>
+            {survey.verdict !== 'MANUAL_REQUIRED' && (
+              <Section title="Rincian penilaian" hint={`Nilai awal 100, dikurangi poin untuk setiap temuan. Batas lulus ${score?.threshold ?? PASS_THRESHOLD}.`}>
+                {score?.deductions?.length
+                  ? <ul className="divide-y divide-ds-border border-y border-ds-border">{score.deductions.map((d, i) => <Deduction key={`${d.code}-${d.slot ?? ''}-${i}`} d={d} />)}</ul>
+                  : <p className="text-sm text-ds-ink2">{scored ? 'Tidak ada pengurangan poin.' : 'Belum ada nilai karena sebagian foto belum terbaca.'}</p>}
+                {score?.unread_slots?.length ? <p className="mt-3 text-sm text-ds-ink2">Belum terbaca: {score.unread_slots.map((s) => slotLabel(s) ?? s).join(', ')}.</p> : null}
+                <p className="mt-4 text-xs leading-normal text-ds-ink3"><span className="font-bold">{SURVEY_AI_DISCLAIMER_TITLE}.</span> {SURVEY_AI_DISCLAIMER}</p>
+              </Section>
+            )}
+          </>
+        )}
+      </div>
     </>
   );
 };

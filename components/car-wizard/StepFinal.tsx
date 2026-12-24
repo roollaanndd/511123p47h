@@ -21,7 +21,7 @@ interface StepFinalProps {
 }
 
 const Edit: React.FC<{ what: string; onClick: () => void }> = ({ what, onClick }) => (
-  <button type="button" onClick={onClick} aria-label={`Ubah ${what}`} className="-my-2.5 -mr-2 min-h-[44px] shrink-0 rounded-lg px-2 text-sm font-bold text-ds-green hover:underline">Ubah</button>
+  <button type="button" onClick={onClick} aria-label={`Ubah ${what}`} className="-my-2.5 -mr-2 h-11 shrink-0 rounded-lg px-2 text-sm font-bold text-ds-green hover:underline">Ubah</button>
 );
 
 const StepFinal: React.FC<StepFinalProps> = ({
@@ -41,7 +41,7 @@ const StepFinal: React.FC<StepFinalProps> = ({
         {' '}Anda membayar premi setelah disetujui.
       </Notice>
     )}
-    <Section title="Mobil" action={<Edit what="data mobil" onClick={() => onEdit(0)} />}>
+    <Section title="Data mobil" action={<Edit what="data mobil" onClick={() => onEdit(0)} />}>
       <dl className="divide-y divide-ds-border"><VehicleFacts vehicle={vehicle} /></dl>
     </Section>
     <Section title="Perlindungan" action={<Edit what="perlindungan" onClick={() => onEdit(1)} />}>

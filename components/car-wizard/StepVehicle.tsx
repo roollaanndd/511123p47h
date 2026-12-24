@@ -145,7 +145,7 @@ const StepVehicle: React.FC<StepVehicleProps> = ({
               type="button"
               aria-pressed={entryMode === mode}
               onClick={() => setEntryMode(mode)}
-              className={`min-h-[44px] rounded-lg px-2 text-sm font-medium transition-colors ${
+              className={`h-11 rounded-lg px-2 text-sm font-medium transition-colors ${
                 entryMode === mode ? 'bg-white text-ds-green shadow-sm dark:bg-white/15' : 'text-ds-ink2 hover:text-ds-ink'
               }`}
             >

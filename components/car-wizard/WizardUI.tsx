@@ -24,4 +24,7 @@ export const Badge = ({ children }: { children?: React.ReactNode, color?: string
   </span>
 );
 
+/** Jaga "Rp" dan angkanya tetap satu baris di tengah kalimat. */
+export const keepAmounts = (text: string): string => text.replace(/Rp (?=\d)/g, 'Rp\u00a0');
+
 export { formatIDR };

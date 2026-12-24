@@ -21,7 +21,7 @@ export function extraNames(coverage: any): string[] {
 
 export const VehicleFacts: React.FC<{ vehicle: any }> = ({ vehicle }) => (
   <>
-    <Fact label="Mobil">{[vehicle.brand, vehicle.model].filter(Boolean).join(' ') || 'Belum diisi'}</Fact>
+    <Fact label="Tipe">{[vehicle.brand, vehicle.model].filter(Boolean).join(' ') || 'Belum diisi'}</Fact>
     <Fact label="Tahun">{vehicle.year}</Fact>
     <Fact label="Plat nomor">{vehicle.plate ? <span className="font-mono">{vehicle.plate}</span> : 'Belum diisi'}</Fact>
     <Fact label="Harga mobil">{vehicle.price ? <span className="whitespace-nowrap tabular-nums">{formatIDR(vehicle.price)}</span> : 'Belum diisi'}</Fact>
@@ -33,7 +33,7 @@ export const CoverageFacts: React.FC<{ coverage: any; insurerName?: string | nul
   return (
     <>
       <Fact label="Asuransi">{insurerName ?? 'Belum dipilih'}</Fact>
-      <Fact label="Perlindungan">{coverageName(coverage.type)}</Fact>
+      <Fact label="Jenis">{coverageName(coverage.type)}</Fact>
       <Fact label="Tambahan">{extras.length ? extras.map((x) => <span key={x} className="block">{x}</span>) : 'Tidak ada'}</Fact>
     </>
   );

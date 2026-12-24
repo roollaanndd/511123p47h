@@ -80,7 +80,7 @@ const StepKYC: React.FC<StepKYCProps> = ({ kycData, setKycData, loading, setLoad
           </div>
           <div className="sm:col-span-2">
             <Field id="kyc-address" label="Alamat">
-              <textarea rows={3} autoComplete="street-address" className={`${inputCls} resize-none py-3 uppercase leading-normal`} value={kycData.address} onChange={(e) => setKycData({ ...kycData, address: e.target.value.toUpperCase() })} />
+              <textarea rows={3} autoComplete="street-address" className={`${inputCls} !h-auto resize-none py-3 uppercase leading-normal`} value={kycData.address} onChange={(e) => setKycData({ ...kycData, address: e.target.value.toUpperCase() })} />
             </Field>
           </div>
         </div>

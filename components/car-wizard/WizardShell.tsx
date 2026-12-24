@@ -92,7 +92,7 @@ const WizardShell: React.FC<WizardShellProps> = ({
               </div>
             )}
             <Button
-              className={`min-h-[48px] whitespace-nowrap ${total ? 'px-5' : 'w-full sm:ml-auto sm:w-auto sm:px-8'}`}
+              className={`h-12 whitespace-nowrap ${total ? 'px-5' : 'w-full sm:ml-auto sm:w-auto sm:px-8'}`}
               onClick={action.onClick}
               disabled={action.disabled}
               loading={action.loading}

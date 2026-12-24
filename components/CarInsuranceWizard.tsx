@@ -71,8 +71,20 @@ const STEPS = [
 const APPLICATION_FEE = 6000;
 const POLICY_DELIVERY_FEE = 20000;
 
+const WIZARD_PROGRESS_KEY = 'SUREPATH_CAR_WIZARD_PROGRESS';
+const DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Pembelian yang belum selesai di perangkat ini, paling lama 7 hari. */
+function readDraft(): { vehicle?: any; coverage?: any; uwProfile?: Partial<UwProfile>; step?: number } | null {
+  try {
+    const draft = JSON.parse(localStorage.getItem(WIZARD_PROGRESS_KEY) ?? 'null');
+    return draft?.savedAt && Date.now() - draft.savedAt < DRAFT_MAX_AGE_MS ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
 const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () => void, currentUser?: any, lang: Language }) => {
-  const [step, setStep] = useState(0);
   // v2.53.0 — tanggal efektif dan masa pertanggungan dipilih di langkah Ringkasan.
   const [policyStart, setPolicyStart] = useState<string>(() => localTodayISO());
   const [policyTermYears, setPolicyTermYears] = useState<number>(1);
@@ -107,7 +119,13 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
   // expiring order's vehicle snapshot; consuming it here ONCE at mount
   // pre-fills the vehicle step so renewal doesn't start from scratch.
   const [renewalPrefill] = useState(consumeRenewalPrefill);
+  // Perpanjangan memakai data polis lama, bukan pembelian yang belum selesai.
+  const [draft] = useState(() => (renewalPrefill ? null : readDraft()));
+  // Paling jauh ke langkah pilih asuransi: asuransi, data diri dan foto tidak
+  // disimpan, jadi langkah sesudahnya akan kosong.
+  const [step, setStep] = useState(() => Math.min(Number(draft?.step) || 0, 2));
   const [vehicle, setVehicle] = useState(() => {
+    if (draft?.vehicle) return draft.vehicle;
     const p = renewalPrefill?.vehicle;
     return {
       brand: p?.brand ?? '', model: p?.model ?? '', year: p?.year ?? new Date().getFullYear(), isOther: false,
@@ -135,7 +153,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     return () => { cancelled = true; };
   }, [vehicle.brand, vehicle.model, vehicle.year, vehicle.manualPrice]);
 
-  const [coverage, setCoverage] = useState({
+  const [coverage, setCoverage] = useState(() => draft?.coverage ?? {
     type: InsuranceType.COMPREHENSIVE as InsuranceType,
     flood: false, earthquake: false, srcc: false,
     terrorism: false, authorized: false,
@@ -156,7 +174,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   // v2.19.1 — profil risiko yang dibaca aturan underwriting tiap asuransi,
   // sama dengan wizard Agen. Diisi di langkah Data Mobil.
-  const [uwProfile, setUwProfile] = useState<UwProfile>(DEFAULT_UW_PROFILE);
+  const [uwProfile, setUwProfile] = useState<UwProfile>(() => ({ ...DEFAULT_UW_PROFILE, ...draft?.uwProfile }));
 
   const [kycData, setKycData] = useState({
     name: currentUser?.name || '',
@@ -225,57 +243,13 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     }
   };
 
-  // ── Wizard progress auto-save ─────────────────────────────────────────────
-  // Persists vehicle + coverage + step to localStorage on every change so
-  // users who close the tab or lose connectivity mid-wizard can resume.
-  // Cleared on successful order completion (existing removeItem calls at
-  // lines 331 + 459 already do this).
-  const WIZARD_PROGRESS_KEY = 'SUREPATH_CAR_WIZARD_PROGRESS';
-  const [restoredFromDraft, setRestoredFromDraft] = useState(false);
-
+  // Simpan mobil, perlindungan dan langkahnya di perangkat ini supaya bisa
+  // dilanjutkan. Data diri dan foto sengaja tidak ikut. Dihapus setelah terkirim.
   useEffect(() => {
-    // Perpanjangan memakai data polis lama, bukan pembelian yang belum selesai.
-    if (renewalPrefill) return;
     try {
-      const saved = localStorage.getItem(WIZARD_PROGRESS_KEY);
-      if (saved) {
-        const draft = JSON.parse(saved);
-        // Only restore if the draft is recent (< 7 days old)
-        if (draft.savedAt && (Date.now() - draft.savedAt) < 7 * 24 * 60 * 60 * 1000) {
-          if (draft.vehicle) setVehicle(draft.vehicle);
-          if (draft.coverage) setCoverage(draft.coverage);
-          if (draft.uwProfile) setUwProfile({ ...DEFAULT_UW_PROFILE, ...draft.uwProfile });
-          if (typeof draft.step === 'number' && draft.step > 0) {
-            // Paling jauh ke langkah pilih asuransi: asuransi, data diri dan
-            // foto tidak disimpan, jadi langkah sesudahnya akan kosong.
-            setStep(Math.min(draft.step, 2));
-            setRestoredFromDraft(true);
-          }
-        } else {
-          localStorage.removeItem(WIZARD_PROGRESS_KEY);
-        }
-      }
-    } catch { /* ignore parse errors */ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    // Save on every change (debounced via React's natural render batching)
-    if (restoredFromDraft) {
-      // Don't re-save immediately after restoring — would create a loop
-      setRestoredFromDraft(false);
-      return;
-    }
-    try {
-      localStorage.setItem(WIZARD_PROGRESS_KEY, JSON.stringify({
-        vehicle,
-        coverage,
-        uwProfile,
-        step,
-        savedAt: Date.now(),
-      }));
-    } catch { /* quota exceeded — non-blocking */ }
-  }, [vehicle, coverage, uwProfile, step, restoredFromDraft]);
+      localStorage.setItem(WIZARD_PROGRESS_KEY, JSON.stringify({ vehicle, coverage, uwProfile, step, savedAt: Date.now() }));
+    } catch { /* penyimpanan penuh: pembelian tetap jalan */ }
+  }, [vehicle, coverage, uwProfile, step]);
 
   // v2.19.1 — semua produk aktif dimuat tanpa saringan usia; kelayakan tiap
   // produk (batas usia + aturan underwriting) dinilai di bawah dan produk yang
@@ -614,7 +588,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
       // Arsip dokumen pengajuan (STNK + foto survey + laporan audit) —
       // setelah order sah tersimpan; kegagalan tidak menghentikan alur.
       await archiveOrderDocuments(num);
-      localStorage.removeItem('SUREPATH_CAR_WIZARD_PROGRESS');
+      localStorage.removeItem(WIZARD_PROGRESS_KEY);
       setIsSuccess(true);
     } catch (e) {
       console.error('handlePendingApprovalCheckout:', e);
@@ -755,7 +729,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
       // berjalan setelah invoice agar window.open tetap dalam gesture pengguna.
       await archiveOrderDocuments(order.order_number ?? order.id);
 
-      localStorage.removeItem('SUREPATH_CAR_WIZARD_PROGRESS');
+      localStorage.removeItem(WIZARD_PROGRESS_KEY);
       setIsSuccess(true);
       setShowBurst(true);
     } catch (e) {
@@ -797,7 +771,10 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
           hint: uwProfile.isBrandNew && !uwProfile.bstkDate ? 'Isi tanggal serah terima mobil dulu.' : 'Isi nama perusahaan pembiayaan dulu.',
         };
       case 2:
-        return selectedProduct && selectedEvaluation?.decision !== 'DECLINE' ? goNext : { ...goNext, disabled: true, hint: 'Pilih satu asuransi untuk lanjut.' };
+        return selectedProduct && selectedEvaluation?.decision !== 'DECLINE' ? goNext : {
+          ...goNext, disabled: true,
+          hint: orderedProducts.some((p) => assessments[p.id]?.decision !== 'DECLINE') && hasPrice && !productsLoading ? 'Pilih satu asuransi untuk lanjut.' : null,
+        };
       case 5:
         // v2.26.0 — nilai foto di bawah batas (REJECTED) memblokir: ganti foto
         // yang bermasalah lalu nilai lagi.
@@ -837,7 +814,8 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
 
   return (
     <WizardShell
-      steps={STEPS.map((s) => s.label)}
+      // Pengajuan yang ditinjau dikirim dari langkah Periksa, tanpa langkah Kirim.
+      steps={(step === 6 && needsReview ? STEPS.slice(0, 7) : STEPS).map((s) => s.label)}
       step={step}
       title={current.title}
       subtitle={step === 7 && onlinePayment ? 'Setelah dikirim, Anda dibawa ke halaman pembayaran resmi.' : current.subtitle}

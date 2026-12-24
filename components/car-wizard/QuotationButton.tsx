@@ -49,7 +49,7 @@ const QuotationButton: React.FC<{ vehicle: any; coverage: any; premiumBreakdown:
 
   return (
     <div>
-      <Button variant="secondary" fullWidth className="min-h-[48px]" loading={busy} leftIcon={<FileDown size={18} strokeWidth={1.75} aria-hidden />} onClick={() => void download()}>
+      <Button variant="secondary" fullWidth className="h-12" loading={busy} leftIcon={<FileDown size={18} strokeWidth={1.75} aria-hidden />} onClick={() => void download()}>
         {busy ? 'Menyiapkan PDF' : 'Unduh penawaran (PDF)'}
       </Button>
       {failed && <p role="alert" className="mt-2 text-xs font-medium text-rose-700 dark:text-rose-300">PDF belum bisa dibuat. Coba lagi.</p>}

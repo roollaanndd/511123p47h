@@ -49,11 +49,11 @@ const OrderSubmitted: React.FC<OrderSubmittedProps> = ({ orderNumber, vehicle, p
       {documentNote && <Notice tone="warn" title="Sebagian dokumen belum tersimpan">{documentNote}</Notice>}
 
       {invoiceUrl && (
-        <a href={invoiceUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-[48px] w-full items-center justify-center rounded-xl bg-ds-green px-5 text-sm font-bold text-ds-on-green hover:bg-ds-green-dk">
+        <a href={invoiceUrl} target="_blank" rel="noopener noreferrer" className="flex h-12 w-full items-center justify-center rounded-xl bg-ds-green px-5 text-sm font-bold text-ds-on-green hover:bg-ds-green-dk">
           Buka halaman pembayaran
         </a>
       )}
-      <Button fullWidth className="min-h-[48px]" variant={invoiceUrl ? 'secondary' : 'primary'} onClick={onDone}>Kembali ke beranda</Button>
+      <Button fullWidth className="h-12" variant={invoiceUrl ? 'secondary' : 'primary'} onClick={onDone}>Kembali ke beranda</Button>
     </div>
   </div>
 );

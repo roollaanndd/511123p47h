@@ -124,63 +124,41 @@ flowchart TD
 
 ### 2b. Car Insurance Purchase Wizard (step-by-step)
 
-**Controlling file:** `components/CarInsuranceWizard.tsx` lines 20-29 (STEPS array), lines 361-368 (render switch).
+**Controlling file:** `components/CarInsuranceWizard.tsx` (`STEPS`), layar per langkah di `components/car-wizard/`.
 
 Steps in order (index → id → label):
 
 | # | Step ID | Label |
 |---|---------|-------|
-| 0 | VEHICLE | Data Mobil |
-| 1 | COVERAGE | Pilih Proteksi |
-| 2 | PROVIDERS | Pilih Perusahaan |
-| 3 | KYC | Data Diri |
-| 4 | PRESUMMARY | Cek Pesanan |
-| 5 | SURVEY | Cek Kondisi |
-| 6 | REVIEW | Ringkasan |
-| 7 | PAYMENT | Bayar |
+| 0 | VEHICLE | Data mobil |
+| 1 | COVERAGE | Perlindungan |
+| 2 | PROVIDERS | Asuransi |
+| 3 | KYC | Data diri |
+| 4 | PRESUMMARY | Biaya |
+| 5 | SURVEY | Foto mobil |
+| 6 | REVIEW | Periksa |
+| 7 | PAYMENT | Kirim |
 
 ```mermaid
 flowchart TD
-    W0([Start: buy-car\nCarInsuranceWizard.tsx])
-    W0 --> S0
-
-    S0["Step 0 - VEHICLE (StepVehicle.tsx)\nBrand / model / year from DB or manual\nPlate auto-detect OJK region\nVIN, engine, color, usage\ngetVehicleMarketValue call"]
-    S0 -->|Next| S1
-
-    S1["Step 1 - COVERAGE (StepCoverage.tsx)\nComprehensive vs TLO\nAdd-ons: flood, earthquake, SRCC,\nterrorism, authorized workshop,\nTPL, PA driver, PA passenger\nPremium calc: getOJKRate + EXPANSION_RATES"]
-    S1 -->|Next| S2
-
-    S2["Step 2 - PROVIDERS (StepProviders.tsx)\nSort by RATING or PRICE\nSelect insurer from INSURANCE_PROVIDERS\nconstants.ts"]
-    S2 -->|Next| S3
-
-    S3["Step 3 - KYC (StepKYC.tsx)\nName, KTP number (OCR-assisted),\naddress, email, phone\nPhoto of KTP via Gemini AI extraction"]
-    S3 -->|Next| S4
-
-    S4["Step 4 - PRESUMMARY (StepPreSummary.tsx)\nReview: vehicle data, coverage,\npremium breakdown, KYC summary\nSTNK data shown if extracted"]
-    S4 -->|Next| S5
-
-    S5["Step 5 - SURVEY (StepSurvey.tsx)\nUpload STNK photo - extractStnkData Gemini\nUpload vehicle photos 6 angles\nvalidateVehiclePhoto per slot Gemini\nThen analyzeVehicleSurvey - score 0-100\nverdict: CLEAN / REVIEW_REQUIRED /\nREJECTED / MANUAL_REQUIRED"]
-    S5 --> S5V
-
-    S5V{AI verdict}
-    S5V -- CLEAN or REVIEW_REQUIRED --> S6
-    S5V -- REJECTED --> S5R[Blocked: cannot proceed\nNext disabled survey.score=0]
-    S5V -- MANUAL_REQUIRED --> S5M[Request manual survey\nVIDEO or PHYSICAL\ndate/type selection]
-    S5M --> S6
-
-    S6["Step 6 - REVIEW (StepFinal.tsx)\nFull policy summary:\nvehicle + coverage + AI score + provider\nCheckout button calls handleNext"]
-    S6 -->|Checkout step 7| S7
-
-    S7["Step 7 - PAYMENT (StepPayment.tsx)\nMethod: Bank VA BCA/Mandiri/BNI\nor E-Wallet OVO/DANA/QRIS\nor Pay Later"]
-    S7 --> PAY
-
-    PAY{payment action}
-    PAY -- Pay Now --> PAY1[handlePaymentResult SUCCESS\ncreatePolicyOrder supabaseService\ncreateXenditInvoice paymentService\nopen invoice_url in new tab\norder status: SUBMITTED]
-    PAY -- Pay Later --> PAY2[handlePaymentResult PENDING_PAYMENT\ncreatePolicyOrder only\nno invoice created\norder status: SUBMITTED]
-
-    PAY1 --> SUCCESS[Success screen\norder number shown\nlink to Xendit invoice\nonComplete to CustomerPortal home]
-    PAY2 --> PENDING[Pending screen\norder saved, pay later\nfrom My Policies history]
+    W0([Start: buy-car\nCarInsuranceWizard.tsx dalam WizardShell]) --> S0
+    S0["0 Data mobil (StepVehicle, VehicleUseFields)\nSTNK dibaca OCR, atau isi sendiri\npemakaian mobil untuk syarat asuransi"] --> S1
+    S1["1 Perlindungan (StepCoverage)\nAll Risk atau TLO, tambahan dengan harganya,\nganti rugi orang lain, kode promo"] --> S2
+    S2["2 Asuransi (StepProviders)\nsp_insurer_products lewat gateway\nharga lengkap per asuransi, alasan bila ditolak"] --> S3
+    S3["3 Data diri (StepKYC)\nKTP dibaca OCR, atau isi sendiri"] --> S4
+    S4["4 Biaya (StepPreSummary)\ntanggal mulai, rincian per baris, unduh penawaran"] --> S5
+    S5["5 Foto mobil (StepSurvey, useSurveyAnalysis)\nfoto STNK dan 5 foto mobil, dinilai server"] --> S5V{Hasil}
+    S5V -- REJECTED --> S5
+    S5V -- CLEAN --> S6
+    S5V -- REVIEW_REQUIRED / MANUAL_REQUIRED --> S6
+    S6["6 Periksa (StepFinal)\nsemua data dengan tautan Ubah"] --> S6V{Foto CLEAN dan asuransi ACCEPT?}
+    S6V -- Ya --> S7["7 Kirim (StepPayment)\npetunjuk pembayaran resmi, tanpa rekening"]
+    S6V -- Tidak --> ORDER
+    S7 --> ORDER["create_policy_order (SUBMITTED)\ntautan bayar hanya bila server mengaktifkannya"]
+    ORDER --> DONE["Pengajuan terkirim (OrderSubmitted)"]
 ```
+
+Payload `create_policy_order` dijaga oleh `services/__tests__/customerCarJourney.test.tsx` (fixture `customerCarPayload.golden.json`). Nasabah tidak memerlukan verifikasi agen; akun yang ditolak `_shared/trust.ts` diberi tahu di langkah pertama.
 
 ### 2c. Claims Flow
 

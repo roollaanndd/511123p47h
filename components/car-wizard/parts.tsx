@@ -24,7 +24,7 @@ export const Section: React.FC<{
 );
 
 export const inputCls =
-  'w-full min-h-[48px] rounded-xl border border-ds-border bg-white px-3 text-base text-ds-ink placeholder:text-neutral-400 '
+  'w-full h-12 rounded-xl border border-ds-border bg-white px-3 text-base text-ds-ink placeholder:text-neutral-400 '
   + 'focus:border-ds-green focus:outline-none focus:ring-2 focus:ring-emerald-700/20 '
   + 'aria-[invalid=true]:border-ds-red dark:bg-white/5 dark:placeholder:text-neutral-500';
 
@@ -130,7 +130,7 @@ export const DocumentPhoto: React.FC<{
           if (file) onPick(file);
         }}
       />
-      <Button variant="secondary" fullWidth className="mt-4 min-h-[48px]" loading={busy} onClick={() => input.current?.click()}>
+      <Button variant="secondary" fullWidth className="mt-4 h-12" loading={busy} onClick={() => input.current?.click()}>
         {preview ? `Ganti foto ${name}` : `Foto atau pilih gambar ${name}`}
       </Button>
     </div>

@@ -10,7 +10,7 @@
 
 import React from 'react';
 
-const SHIMMER_CLASS = 'animate-pulse bg-ds-border/60 rounded-md';
+const SHIMMER_CLASS = 'animate-pulse bg-neutral-200 dark:bg-white/10 rounded-md';
 
 export const Skeleton: React.FC<{ className?: string }> = ({ className = '' }) => (
   <div className={`${SHIMMER_CLASS} ${className}`} />

@@ -214,7 +214,7 @@ Sumber: tips UI yang owner kirim 12 Des 2026, diadaptasi ke SurePath. Bila tips 
 | 15 | Pakai design system | Warna dari token (`brand-*`, `jade-*`, `neutral-*`, `--spc-*`, `--ds-*`), bukan hex di komponen. | guard `blue`, debt register `design.md` §15 |
 | 16 | Cincin fokus tetap ada | `outline-none` tanpa `focus:ring-*` otomatis mendapat outline hijau dari `styles.css`. Jangan matikan fokus keyboard. | `styles.css` |
 | 17 | Tidak ada scroll ke samping | `html, body { overflow-x: clip }`. Tabel lebar dibungkus `overflow-x-auto` di dalam kartu. Cek di 360px. | `styles.css`, cek layar |
-| 18 | Tidak ada teks kecil yang tipis | Minimum 11px (`text-2xs`), dan teks ≤ 12px berat ≥ 500. `text-[6–10px]` dilarang di kode baru. | guard `tiny-text` (ratchet) |
+| 18 | Tidak ada teks kecil yang tipis | Minimum 11px (`text-2xs`), dan teks ≤ 12px berat ≥ 500. `text-[6–10px]` dan padanannya dalam rem (di bawah `0.6875rem`) dilarang di kode baru. Pembelian nasabah: minimal 12px. | guard `tiny-text` (ratchet) |
 | 19 | Urgensi dalam kata-kata | "Jatuh tempo besok" lebih jelas daripada titik merah saja. Warna merah selalu disertai teks. | review |
 | 20 | Layar penuh pakai `svh` | `h-screen`/`min-h-screen` sudah = `100svh` lewat config. Jangan tulis `100vh` mentah. | config, guard `raw-vh` |
 | 21 | Bayangan di atas warna ikut ditint | Elemen berwarna (tombol hijau, kartu hero) memakai bayangan hijau tua (`shadow-ds-green`, `rgba(24,112,56,…)`), bukan abu-abu. Elemen putih tetap netral. | review |
