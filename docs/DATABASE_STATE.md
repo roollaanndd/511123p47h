@@ -52,6 +52,8 @@ Lalu hapus izin yang sudah dipenuhi dari `supabase/schema/pending-columns.json` 
 
 `20261224150000_catch_up_missing_columns.sql` mengumpulkan semua yang masih dibutuhkan kode: `sp_policy_orders.promo_code`, perluasan dan paket di `sp_b2b_batch_items`, pembatalan di `sp_b2b_batches`, `pros`/`cons` di `sp_b2b_plans`, tabel `sp_wacrm_webhook_events`, dan perbaikan `sp_audit_log`. Terapkan sebelum men-deploy `data-gateway`. Sampai itu terjadi, fitur-fitur ini menjawab 503 `MIGRATION_PENDING`: order dengan kode promo, impor massal dan order unit B2B, pembatalan batch B2B, simpan paket B2B, dan pesan WhatsApp masuk.
 
+Dua migrasi lain yang juga menunggu, tanpa kolom baru: `20261224160000_manual_commission_atomic.sql` (fungsi `sp_apply_manual_commission`; tanpa ini menyetujui Kredit Manual dijawab 503 `MIGRATION_PENDING`) dan `20261224170000_redact_old_page_views.sql` (menyamarkan token di jalur halaman lama, sesudah `20261224093000`).
+
 Berkas asalnya (`20261113120000`, `20261114120000`, `20261124120000`, `20261201_wacrm_integration`) tidak perlu dijalankan lagi untuk objek itu. `20261202_tc_acceptances.sql` tidak bisa dijalankan (komentar `//` bukan SQL) dan tidak ada kode yang memakai tabelnya.
 
 Periksa juga (baca saja) apakah ada fungsi trigger yang menulis ke kolom audit yang tidak ada. Bila ada, setiap UPDATE di tabelnya gagal sampai migrasi di atas diterapkan:

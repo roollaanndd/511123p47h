@@ -60,8 +60,11 @@ export async function settleOrderCommission(db: any, commission: Row): Promise<S
       .update({ status: 'PAID', paid_at: new Date().toISOString() })
       .eq('id', commission.id).eq('status', 'PENDING').select('*').maybeSingle();
     if (markErr) return dbError(markErr);
-    if (!marked) return refuse(409, 'CONFLICT', 'Status komisi baru saja berubah. Muat ulang halaman.');
-    return { ok: true, row: marked, already_credited: true };
+    if (marked) return { ok: true, row: marked, already_credited: true };
+    // Dicairkan pihak lain di antara dua baca: laporkan keadaan sebenarnya.
+    const { data: current } = await readRow();
+    if (current?.status === 'PAID') return { ok: true, row: current, already_credited: true };
+    return refuse(409, 'CONFLICT', 'Status komisi baru saja berubah. Muat ulang halaman.');
   }
   if (order.commission_credited_at) return refuse(409, 'COMMISSION_ROW_NOT_SETTLED', NOT_THIS_ROW);
 
