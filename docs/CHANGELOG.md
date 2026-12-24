@@ -1,5 +1,14 @@
 # SurePath - Changelog
 
+## v2.63.0 - 2026-12-24
+
+### Admin: kunci Setujui saat foto survei ditolak, selisih pembayaran disebut
+
+- **Foto survei ditolak mengunci persetujuan**: bila pemeriksaan foto survei terakhir sebuah order mobil berstatus DITOLAK (skor di bawah 80), tombol Setujui di Antrean Kerja terkunci dan panel merah menjelaskan alasannya. Admin bisa meminta foto ulang lewat tautan ulasan, atau mencentang pernyataan sudah memeriksa dan menulis alasan minimal 10 huruf; alasan itu tersimpan di catatan reviewer dengan awalan tetap supaya jejaknya terbaca. Server (`admin_update_order`) memegang aturan yang sama dan menolak `APPROVED` tanpa alasan itu dengan kode `PHOTO_REJECTED` (409), jadi Operator portal dan rekomendasi AI juga tidak bisa melewatinya. Rekomendasi AI "Setujui" untuk order seperti ini tidak ikut dikonfirmasi sekaligus. Order motor tidak terpengaruh.
+- **Selisih nominal pembayaran**: kartu pembayaran di detail order kini menyebut kurang bayar atau lebih bayar beserta nominalnya bila jumlah yang dibayar berbeda dari total premi, bukan hanya "lunas".
+- Tombol Mulai Review tidak lagi biru (teal, sesuai warna merek).
+- Tanpa migrasi database. Aturan server aktif setelah edge function `data-gateway` terdeploy (otomatis saat masuk `main` begitu token Supabase di GitHub diperbarui); sampai itu kunci hanya berlaku di layar admin.
+
 ## v2.62.0 - 2026-12-24
 
 ### Admin Fase 2 (bagian 1): Antrean Kerja, direktori Mitra, bar bawah per role
