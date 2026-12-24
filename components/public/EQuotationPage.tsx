@@ -68,7 +68,8 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
   // Penawaran lama bisa menyimpan PAYMENT_GATEWAY. Nilainya tetap dibaca, tetapi
   // selama pembayaran online belum aktif layar tidak menjanjikan tautan otomatis
   // (termasuk teks paymentNote yang ikut tersimpan).
-  const payLater = p.paymentMethod === 'PAYMENT_GATEWAY';
+  // paymentAccountPending dikirim server bila rekeningnya belum resmi (SEC-06).
+  const payLater = p.paymentMethod === 'PAYMENT_GATEWAY' || (p as { paymentAccountPending?: boolean }).paymentAccountPending === true;
   const waNumber = (q?.agent_phone ?? '').replace(/[^0-9]/g, '').replace(/^0/, '62');
   const waLink = useMemo(() => {
     const text = encodeURIComponent(`Halo, saya ingin konfirmasi penawaran asuransi ${q?.quotation_number ?? ''} (${q?.customer_name ?? ''}).`);
@@ -252,7 +253,7 @@ const EQuotationPage: React.FC<Props> = ({ code }) => {
                 <p className="text-base font-bold">Cara pembayaran kami kirim setelah Anda konfirmasi</p>
                 <p className="text-sm leading-relaxed text-emerald-100/85">
                   {q.agent_name ? `${q.agent_name} atau tim SurePath` : 'Tim SurePath'} akan menghubungi Anda dengan nominal dan
-                  cara pembayarannya. Belum ada yang perlu dibayar di halaman ini.
+                  cara pembayarannya. Jangan transfer sebelum menerimanya.
                 </p>
               </>
             ) : (

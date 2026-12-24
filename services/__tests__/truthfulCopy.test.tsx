@@ -25,6 +25,12 @@ describe('halaman penawaran', () => {
     await screen.findByText(/Agen Uji atau tim SurePath akan menghubungi/);
     expect(document.body.textContent).not.toMatch(/\bDOKU\b|otomatis|instan|QRIS|Virtual Account/i);
   });
+  it('rekening yang belum resmi (paymentAccountPending) tidak menampilkan rekening bawaan', async () => {
+    h.q.payload = { paymentMethod: 'INSURER_BANK', paymentAccountPending: true };
+    render(<EQuotationPage code="abcdefgh" />);
+    await screen.findByText(/Jangan transfer sebelum menerimanya/);
+    expect(document.body.textContent).not.toMatch(/BANK BCA|5730/);
+  });
   it('transfer bank tetap menampilkan rekening yang tersimpan', async () => {
     h.q.payload = { paymentMethod: 'INSURER_BANK', bankName: 'BANK UJI', bankAccount: '123', bankAccountName: 'PT Uji' };
     render(<EQuotationPage code="abcdefgh" />);
