@@ -6,6 +6,8 @@ import { usePwaInstall, promptInstall, snoozeInstallOffer } from '../../services
 import { isAppMode } from '../../services/appViewport';
 import InstallAppSheet from '../shared/InstallAppSheet';
 import AgArt, { AgArtName } from './ui/art';
+import PaperScene, { type PaperSceneName } from './ui/PaperScene';
+import { hasSeenWelcome } from './welcomeState';
 
 /* Pengenalan Apps Mitra (v2.17.0).
  *
@@ -18,6 +20,10 @@ import AgArt, { AgArtName } from './ui/art';
  *                            belum terpasang (bukan APK / mode standalone)
  *   4. Langkah pertama     — "Buat penawaran"; bila akun masih diverifikasi,
  *                            "Tambah klien" (Buat terkunci server-side)
+ *
+ * v2.74.0: gambarnya set kertas berlapis yang sama dengan sambutan sebelum masuk
+ * (AgentWelcome). Mitra yang sudah melihat sambutan itu melewati langkah 1 dan 2,
+ * karena isinya sama.
  *
  * Sengaja TIDAK ada langkah izin notifikasi: aplikasi belum punya web push,
  * jadi meminta izin OS hanya menghasilkan izin yang tidak dipakai (dan
@@ -59,7 +65,8 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
   // jalan, langkah "Pasang" tidak boleh hilang dan menggeser indeks.
   const [steps] = useState<StepId[]>(() => {
     const canInstallHere = !isAppMode() && !installed && method !== 'unsupported';
-    return canInstallHere ? ['welcome', 'value', 'install', 'start'] : ['welcome', 'value', 'start'];
+    const intro: StepId[] = hasSeenWelcome() ? [] : ['welcome', 'value'];
+    return canInstallHere ? [...intro, 'install', 'start'] : [...intro, 'start'];
   });
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);
@@ -154,8 +161,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
   };
 
   type Content = {
-    /** Nama file di public/art/agent (tanpa .svg). */
-    art: string;
+    art: PaperSceneName;
     eyebrow: string;
     title: string;
     body: string;
@@ -169,7 +175,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
     switch (step) {
       case 'welcome':
         return {
-          art: 'onb-welcome',
+          art: 'jual',
           eyebrow: t('SurePath Partner', 'Mitra SurePath'),
           title: t(`Welcome, ${firstName}`, `Selamat datang, ${firstName}`),
           body: t(
@@ -180,7 +186,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
         };
       case 'value':
         return {
-          art: 'onb-value',
+          art: 'komisi',
           eyebrow: t('What you can do', 'Yang bisa Anda lakukan'),
           title: t('Everything for selling, in one place', 'Semua untuk berjualan, di satu tempat'),
           body: t('Three things you will use every day:', 'Tiga hal yang akan Anda pakai setiap hari:'),
@@ -211,7 +217,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
           : method === 'browser-menu' ? t('Use the browser menu (⋮), then "Install app".', 'Lewat menu browser (⋮), lalu "Instal aplikasi".')
           : null;
         return {
-          art: 'onb-install',
+          art: 'pasang',
           eyebrow: t('Recommended', 'Disarankan'),
           title: t('Install SurePath on your phone', 'Pasang SurePath di HP Anda'),
           body: t(
@@ -243,7 +249,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
       default:
         return pendingVerification && !canOrder
           ? {
-              art: 'onb-verify',
+              art: 'verifikasi',
               eyebrow: t('Account check', 'Verifikasi akun'),
               title: t('Your account is being verified', 'Akun Anda sedang diverifikasi'),
               body: t(
@@ -254,7 +260,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
               secondary: { label: t('Check status in Profile', 'Cek status di Profil'), onClick: () => finish('profile') },
             }
           : {
-              art: 'onb-start',
+              art: 'penawaran',
               eyebrow: t('First step', 'Langkah pertama'),
               title: t('Send your first quote', 'Kirim penawaran pertama Anda'),
               body: t(
@@ -277,21 +283,9 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
     >
       <style>{AGW_CSS}</style>
 
-      {/* Garis Jalur: bergeser sedikit tiap langkah (paralaks), tergambar sekali saat dibuka. */}
-      <svg className="agw-path" viewBox="0 0 390 520" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
-        <g className="agw-path__shift" style={{ transform: `translateX(${-index * 28}px)` }}>
-          <g className="agw-path__contours" fill="none" strokeWidth="1">
-            <path d="M-40 120 C60 90 140 140 230 112 C300 90 360 70 480 96" />
-            <path d="M-40 168 C70 138 150 188 240 160 C310 138 370 118 480 144" />
-            <path d="M-40 216 C80 186 160 236 250 208 C320 186 380 166 480 192" />
-          </g>
-          <path className="agw-path__line" d="M-20 470 C60 460 110 390 170 340 C236 286 280 300 330 230 C366 180 392 120 480 96"
-            fill="none" stroke="#8DC63F" strokeWidth="2.4" strokeLinecap="round" pathLength={1} />
-        </g>
-      </svg>
-
-      {/* Ilustrasi di ubin kaca */}
+      {/* Ilustrasi kertas; tanahnya diteruskan ke balik lembar isi. */}
       <div className="agw-band" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+        <PaperScene key={`art-${step}`} name={content.art} className={`agw-stage ${dir === 1 ? 'agw-stage--fwd' : 'agw-stage--back'}`} />
         <div className="agw-top">
           {index > 0 ? (
             <button type="button" className="agw-icon-btn" onClick={() => go(index - 1)} aria-label={t('Back', 'Kembali')}>
@@ -305,12 +299,6 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
           {!last ? (
             <button type="button" className="agw-skip" onClick={() => finish()}>{t('Skip', 'Lewati')}</button>
           ) : <span className="agw-icon-spacer" aria-hidden />}
-        </div>
-        <div className={`agw-art ${dir === 1 ? 'agw-in-fwd' : 'agw-in-back'}`} key={`art-${step}`}>
-          <div className="agw-glass">
-            <img src={`/art/agent/${content.art}.svg`} alt="" aria-hidden="true" draggable={false} width={320} height={240} />
-            <span className="agw-glass__sheen" aria-hidden="true" />
-          </div>
         </div>
       </div>
 
@@ -348,7 +336,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
 };
 
 /* Gaya terlingkup `agw-*` (DNA "Jalur Perlindungan", v2.48.0; latar putih dan abu
- * sejak v2.73.0): Garis Jalur, ilustrasi di ubin putih, isi di lembar bawah. Lepas dari
+ * sejak v2.73.0): ilustrasi kertas berlapis di atas, isi di lembar bawah. Lepas dari
  * aturan global portal (.text-white dsb.) yang menimpa kelas utilitas. Ukuran memakai rem supaya ikut ukuran teks
  * sistem; isi tengah menggulir bila teks diperbesar, tombol tetap terlihat. */
 const AGW_CSS = `
@@ -356,11 +344,11 @@ const AGW_CSS = `
   --agw-ink: #171918; --agw-ink-2: #4A4E4C; --agw-ink-3: #666A68;
   --agw-card: #FFFFFF; --agw-sheet: #FFFFFF; --agw-line: rgba(23,25,24,.09); --agw-forest: #187038; --agw-forest-ink: #187038;
   --agw-tint: #EDF6E1; --agw-ease: cubic-bezier(.22,1,.36,1);
-  --agw-bg: linear-gradient(180deg, #FFFFFF 0%, #F6F6F6 46%, #EAEAEA 100%);
-  --agw-on: #171918; --agw-glass: #FFFFFF; --agw-glass-line: rgba(23,25,24,.09); --agw-contour: rgba(23,25,24,.055);
-  --agw-track: rgba(23,25,24,.13); --agw-track-on: #187038; --agw-tile-shadow: 0 24px 48px -30px rgba(23,25,24,.35);
+  /* Pita gambar selalu kertas terang, juga di mode gelap, jadi token ini tidak ditimpa. */
+  --agw-on: #171918; --agw-glass: #FFFFFF; --agw-glass-line: rgba(23,25,24,.09);
+  --agw-track: rgba(23,25,24,.16); --agw-track-on: #187038;
   position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; isolation: isolate;
-  background: var(--agw-bg); color: var(--agw-ink);
+  background: var(--agw-sheet); color: var(--agw-ink);
   font-family: inherit; -webkit-tap-highlight-color: transparent;
   transition: opacity .22s var(--agw-ease); opacity: 1; overscroll-behavior: contain;
 }
@@ -368,20 +356,8 @@ const AGW_CSS = `
   --agw-ink: #ECF2EE; --agw-ink-2: #A6B5AC; --agw-ink-3: #93A49A;
   --agw-card: #1E2521; --agw-sheet: #161B18; --agw-line: rgba(255,255,255,.07); --agw-forest: #2B8040; --agw-forest-ink: #9FCF78;
   --agw-tint: rgba(141,198,63,.14);
-  --agw-bg: radial-gradient(70% 40% at 50% 22%, rgba(141,198,63,.14), transparent 70%), linear-gradient(170deg, #07210F 0%, #0A2E1B 48%, #0E3B22 100%);
-  --agw-on: #FFFFFF; --agw-glass: rgba(255,255,255,.12); --agw-glass-line: rgba(255,255,255,.18); --agw-contour: rgba(255,255,255,.06);
-  --agw-track: rgba(255,255,255,.22); --agw-track-on: #FFFFFF; --agw-tile-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 24px 48px -24px rgba(4,24,12,.6);
 }
 .agw--leaving { opacity: 0; }
-
-/* Garis Jalur di belakang, paralaks per langkah. */
-.agw-path { position: absolute; inset: 0 0 auto 0; z-index: -1; width: 100%; height: 70%; pointer-events: none; }
-.agw-path__contours { stroke: var(--agw-contour); }
-.agw-path__shift { transition: transform .5s var(--agw-ease); }
-.agw-path__line {
-  stroke-dasharray: 1; stroke-dashoffset: 1;
-  animation: agw-draw 1.4s var(--agw-ease) .15s forwards;
-}
 
 .agw-band {
   position: relative; flex: 1 1 auto; display: flex; flex-direction: column; min-height: 11rem;
@@ -407,22 +383,13 @@ const AGW_CSS = `
 }
 .agw-icon-btn:active, .agw-skip:active, .agw-primary:active, .agw-secondary:active { transform: scale(.97); }
 .agw-icon-btn:focus-visible, .agw-skip:focus-visible { outline: 2px solid var(--agw-track-on); outline-offset: 2px; }
-.agw-art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 1rem 0 1.5rem; }
 
-/* Ubin kaca dengan kilau saat langkah berganti. */
-.agw-glass {
-  position: relative; display: grid; place-items: center; height: 100%; max-height: 15rem; aspect-ratio: 4 / 3;
-  padding: 1rem; overflow: hidden; border-radius: 2rem;
-  background: var(--agw-glass);
-  border: 1px solid var(--agw-glass-line);
-  box-shadow: var(--agw-tile-shadow);
-}
-.agw-glass img { width: auto; height: 100%; max-width: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
-.agw-glass__sheen {
-  position: absolute; inset: -20%; pointer-events: none;
-  background: linear-gradient(110deg, transparent 38%, rgba(255,255,255,.4) 50%, transparent 62%);
-  transform: translateX(-120%); animation: agw-sheen .9s var(--agw-ease) .25s forwards;
-}
+/* Panggung kertas mengisi seluruh pita dan 22px di balik lembar isi. Objeknya
+ * tidak naik sampai ke tombol Lewati. */
+.agw .agw-stage { position: absolute; inset: 0 0 -22px 0; z-index: -1; }
+.agw-stage .agp { height: calc(100% - 3rem); }
+.agw-stage--fwd .agp { animation: agw-art-fwd .42s var(--agw-ease) both; }
+.agw-stage--back .agp { animation: agw-art-back .42s var(--agw-ease) both; }
 
 /* Lembar bawah: isi dan tombol. */
 .agw-sheet {
@@ -487,19 +454,16 @@ const AGW_CSS = `
 
 @keyframes agw-in-fwd { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 @keyframes agw-in-back { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
-@keyframes agw-draw { to { stroke-dashoffset: 0; } }
-@keyframes agw-sheen { to { transform: translateX(120%); } }
+@keyframes agw-art-fwd { from { opacity: 0; transform: translateX(calc(-50% + 24px)); } to { opacity: 1; transform: translateX(-50%); } }
+@keyframes agw-art-back { from { opacity: 0; transform: translateX(calc(-50% - 24px)); } to { opacity: 1; transform: translateX(-50%); } }
 @keyframes agw-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .agw-in-fwd { animation: agw-in-fwd .3s var(--agw-ease) both; }
 .agw-in-back { animation: agw-in-back .3s var(--agw-ease) both; }
 .agw-copy.agw-in-fwd, .agw-copy.agw-in-back { animation-delay: .04s; }
 @media (prefers-reduced-motion: reduce) {
   .agw, .agw *, .agw *::after { animation: none !important; transition: none !important; }
-  .agw-path__line { stroke-dashoffset: 0; }
-  .agw-glass__sheen { display: none; }
   .agw-progress span.is-current::after { transform: scaleX(1); }
 }
-@media (max-height: 640px) { .agw-glass { max-height: 9rem; } }
 @media (min-height: 760px) { .agw-body { padding-top: 2rem; } }
 `;
 

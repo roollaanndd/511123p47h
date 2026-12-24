@@ -112,12 +112,13 @@ mengunggah gambar untuk id produk itu (`car_protection`, `moto_protection`,
 `travel_safe`, `personal_safety`, `item_shield`, `family_health`), gambar admin
 yang tampil. Diuji di `onboardingSwipeAndAgentIconsSync.test.tsx`.
 
-### Onboarding mitra (v2.17.0, selesai)
+### Onboarding mitra (v2.17.0, gambar diganti v2.74.0)
 
-Lima adegan 320×240 `onb-welcome`, `onb-value`, `onb-install`, `onb-start`, `onb-verify`
-dari primitif yang sama, digambar untuk duduk di atas pita hutan (objek terang, bayangan
-tanah lebih pekat). Dipakai `components/agent/AgentWelcomeTour.tsx`. Urutan tur dan
-alasannya (termasuk kenapa tidak ada langkah izin notifikasi) ada di komentar atas berkas itu.
+Lima adegan SVG `onb-*` sudah dihapus. Sambutan sebelum masuk (`AgentWelcome`) dan tur setelah
+masuk (`AgentWelcomeTour`) kini memakai set kertas berlapis `public/art/kertas/*.webp`, dibuat
+dengan `scripts/art/kertas/kertas.py` dan ditampilkan lewat `components/agent/ui/PaperScene.tsx`.
+Urutan tur dan alasannya (termasuk kenapa tidak ada langkah izin notifikasi) ada di komentar atas
+`AgentWelcomeTour.tsx`.
 
 ### Fase 2 (direncanakan, belum dibuat)
 

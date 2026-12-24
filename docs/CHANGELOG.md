@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.74.0 - 2026-12-24
+
+### Apps Mitra: layar pengenalan bergambar kertas berlapis
+
+- **Sambutan sebelum masuk** (`AgentWelcome`): tiga layar yang digeser untuk HP yang belum pernah dipakai mitra (jual dari HP, foto STNK, komisi per polis). Tombol Daftar jadi mitra dan Masuk selalu terlihat; "Coba hitung premi dulu" hanya di web. Yang pernah masuk, datang dari tautan email, atau membuka di layar lebar langsung ke formulir seperti sebelumnya.
+- **Ilustrasi kertas berlapis buatan sendiri**, arah yang dipilih pemilik: enam adegan di `public/art/kertas/` dalam dua ukuran, dipilih browser sesuai layar. Garis hijaunya menyambung antar layar, dan tanah kertasnya diteruskan ke balik panel sehingga tidak ada celah di ukuran HP mana pun.
+- **Tur setelah masuk** memakai set gambar yang sama. Mitra yang sudah melihat sambutan tidak mengulang dua langkah pertama. Lima gambar `onb-*.svg` lama dihapus.
+- **Hanya tampilan**: formulir masuk, pendaftaran, perjanjian, dan data yang dikirim tidak berubah.
+- **Uji**: `services/__tests__/agentWelcome.test.tsx`, foto layar di `tests/agentScreens.spec.ts`.
+
 ## v2.73.0 - 2026-12-24
 
 ### Apps Mitra: latar bersih putih dan abu, sheet terang yang blur (Tahap 1)

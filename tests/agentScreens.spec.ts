@@ -270,24 +270,86 @@ test.describe('Apps Mitra bersih · hp', () => {
     expect(seen.blur).toContain('blur(');
   }
 
-  test('layar pembuka lalu formulir masuk', async ({ page }) => {
-    test.setTimeout(90_000);
-    const errors: string[] = [];
-    page.on('pageerror', e => errors.push(e.message));
+  /** Server kosong tanpa sesi: seperti HP yang baru memasang aplikasi. */
+  async function installSignedOut(page: Page) {
     await page.route('**/auth/v1/**', route =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: null, session: null }) }));
     await page.route('**/functions/v1/**', route =>
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null }) }));
     await page.route('**/rest/v1/**', route =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  }
+
+  test('sambutan kertas berlapis lalu formulir masuk', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await installSignedOut(page);
+
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
     const splash = page.locator('.sp-splash');
     if (await splash.isVisible({ timeout: 8_000 }).catch(() => false)) await shot(page, 'pembuka');
-    await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 25_000 });
+    const welcome = page.getByTestId('agent-welcome');
+    await expect(welcome).toBeVisible({ timeout: 25_000 });
+    await page.waitForTimeout(1_200);
+    for (const n of [1, 2, 3]) {
+      await welcome.getByRole('button', { name: `Layar ${n} dari 3` }).click();
+      await page.waitForTimeout(900);
+      await expectSeamlessArt(page, n - 1);
+      await shot(page, `sambutan-${n}`);
+    }
+    await welcome.getByRole('button', { name: 'Masuk' }).click();
+    await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(700);
     await shot(page, 'masuk');
+    // Kunjungan berikutnya langsung ke formulir.
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 25_000 });
+    await expect(welcome).toHaveCount(0);
     expect(errors, errors.join('\n')).toEqual([]);
   });
+
+  /** Gambar termuat, menutup lebar layar, dan diteruskan ke balik panel putih;
+   *  tombol tetap terlihat tanpa menggulir. */
+  async function expectSeamlessArt(page: Page, i: number) {
+    const slide = page.locator('.agx__slide').nth(i);
+    const seen = await slide.evaluate((el) => {
+      const img = el.querySelector('img') as HTMLImageElement;
+      const art = img.getBoundingClientRect();
+      const panel = (el.querySelector('.agx__copy') as HTMLElement).getBoundingClientRect();
+      const box = el.getBoundingClientRect();
+      return { loaded: img.complete && img.naturalWidth > 0, under: art.bottom - panel.top, left: art.left - box.left, right: box.right - art.right, line: panel.top - art.top };
+    });
+    expect(seen.loaded).toBe(true);
+    expect(seen.under).toBeGreaterThanOrEqual(20);
+    expect(seen.left).toBeLessThanOrEqual(0.5);
+    expect(seen.right).toBeLessThanOrEqual(0.5);
+    const welcome = page.getByTestId('agent-welcome');
+    await expect(welcome.getByRole('button', { name: 'Daftar jadi mitra' })).toBeInViewport({ ratio: 1 });
+    await expect(welcome.getByRole('button', { name: 'Masuk' })).toBeInViewport({ ratio: 1 });
+  }
+
+  for (const [w, h] of [[320, 568], [360, 640], [375, 667], [412, 915], [430, 932]] as const) {
+    test(`sambutan utuh di ${w}x${h}`, async ({ page }) => {
+      test.setTimeout(60_000);
+      await page.setViewportSize({ width: w, height: h });
+      await installSignedOut(page);
+      await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+      const welcome = page.getByTestId('agent-welcome');
+      await expect(welcome).toBeVisible({ timeout: 25_000 });
+      await page.waitForTimeout(1_200);
+      const lines: number[] = [];
+      for (const n of [1, 2, 3]) {
+        await welcome.getByRole('button', { name: `Layar ${n} dari 3` }).click();
+        await page.waitForTimeout(800);
+        await expectSeamlessArt(page, n - 1);
+        lines.push(await page.locator('.agx__slide').nth(n - 1).locator('.agx__copy').evaluate(el => Math.round(el.getBoundingClientRect().top)));
+        await shot(page, `sambutan-${w}x${h}-${n}`);
+      }
+      // Panel setinggi di ketiga layar, jadi garis hijaunya menyambung.
+      expect(Math.max(...lines) - Math.min(...lines)).toBeLessThanOrEqual(1);
+    });
+  }
 
   test('layar berisi data, sheet, laci, dan PIN di latar terang', async ({ page }) => {
     test.setTimeout(150_000);
@@ -346,13 +408,34 @@ test.describe('Apps Mitra bersih · hp', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
-  test('tur setelah masuk di latar terang', async ({ page }) => {
+  test('tur setelah masuk memakai gambar kertas yang sama', async ({ page }) => {
     test.setTimeout(60_000);
     await installMocks(page);
     await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('.agw').getByRole('heading', { name: /Selamat datang/ })).toBeVisible({ timeout: 25_000 });
-    await page.waitForTimeout(900);
-    await shot(page, 'tur');
+    const tour = page.locator('.agw');
+    await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toBeVisible({ timeout: 25_000 });
+    for (let n = 1; n <= 4; n += 1) {
+      await page.waitForTimeout(900);
+      const art = tour.locator('.agw-stage img');
+      expect(await art.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+      await shot(page, `tur-${n}`);
+      const next = tour.getByRole('button', { name: /^(Lanjut|Nanti saja)$/ });
+      if (!(await next.count())) break;
+      await next.first().click();
+    }
+  });
+
+  test('tur setelah masuk singkat bagi yang sudah melihat sambutan', async ({ page }) => {
+    test.setTimeout(60_000);
+    await installMocks(page);
+    await page.addInitScript(() => {
+      localStorage.removeItem('SP_ONBOARDED_AGENT');
+      localStorage.setItem('SP_AGENT_WELCOME_SEEN', '1');
+    });
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    const tour = page.locator('.agw');
+    await expect(tour).toBeVisible({ timeout: 25_000 });
+    await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toHaveCount(0);
   });
 });
