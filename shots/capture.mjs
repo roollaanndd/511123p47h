@@ -167,6 +167,24 @@ async function shot(page, name, { tall = false } = {}) {
   await page.screenshot({ path: `${OUT}/${name}.png` });
   writeFileSync(`${OUT}/${name}.txt`, await page.evaluate(() => document.body.innerText).catch(() => ''));
   console.log('shot', name);
+  writeFileSync(`${OUT}/${name}.kontras.txt`, await page.evaluate(() => {
+    const P = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return null; const v = m[1].split(/[ ,/]+/).filter(Boolean).map(Number); return [v[0], v[1], v[2], v[3] ?? 1]; };
+    const over = (f, b) => [0, 1, 2].map(i => f[i] * f[3] + b[i] * (1 - f[3])).concat(1);
+    const L = c => { const v = c.slice(0, 3).map(x => { x /= 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const bgOf = el => { const st = []; for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); let c = P(s.backgroundColor); const g = s.backgroundImage.includes('gradient') ? (s.backgroundImage.match(/rgba?\([^)]+\)/g) || []).map(P).filter(Boolean) : []; if (g.length) { const m = [0, 1, 2, 3].map(i => g.reduce((t, x) => t + x[i], 0) / g.length); st.push(m); if (m[3] > 0.95) break; } if (s.backgroundImage.includes('url(')) return null; if (c && c[3] > 0) { st.push(c); if (c[3] > 0.99) break; } } let b = [255, 255, 255, 1]; for (const x of st.reverse()) b = over(x, b); return b; };
+    const out = [];
+    for (const el of document.querySelectorAll('body *')) {
+      const t = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(' ').trim(); if (!t) continue;
+      const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4 || r.bottom < 0 || r.top > innerHeight) continue;
+      let o = 1; for (let e = el; e; e = e.parentElement) o *= +getComputedStyle(e).opacity; if (o < 0.5) continue;
+      if (el.closest('[aria-hidden="true"],[disabled],svg')) continue;
+      const s = getComputedStyle(el); const c = P(s.color), b = bgOf(el); if (!c || !b) continue; c[3] *= o;
+      const f = over(c, b); const a1 = L(f), a2 = L(b); const k = (Math.max(a1, a2) + 0.05) / (Math.min(a1, a2) + 0.05);
+      const big = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.6 && +s.fontWeight >= 700);
+      if (k < (big ? 3 : 4.5)) out.push(`${k.toFixed(2)} | ${t.slice(0, 50)} | ${s.fontSize} | ${f.slice(0, 3).map(Math.round)} di ${b.slice(0, 3).map(Math.round)} | ${String(el.className).slice(0, 90)}`);
+    }
+    return [...new Set(out)].join('\n');
+  }).catch(e => 'gagal ' + e.message));
   if (!tall) return;
   const size = page.viewportSize();
   const extra = await page.evaluate(() => Math.max(0, ...[document.scrollingElement, ...document.querySelectorAll('*')].map(e => {
