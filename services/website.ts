@@ -14,6 +14,7 @@ import {
   notifySessionExpired,
 } from './db';
 import { createClient } from '@supabase/supabase-js';
+import { redactPath } from './analytics';
 import { createAdminNotification } from './notifications';
 import { recordPathyTurn } from './pathyLog';
 import type {
@@ -77,8 +78,10 @@ export async function resetWebsiteSection(sectionKey: string): Promise<boolean> 
 // ─── Page views / traffic ─────────────────────────────────────────────────────
 
 export async function recordPageView(page: string): Promise<void> {
+  // Tautan e-polis, SPPA, tinjauan dan penawaran adalah kunci akses: yang
+  // dicatat hanya bentuk halamannya (/polis/:token), tidak pernah tokennya.
   await supabase.from('sp_page_views').insert({
-    page,
+    page: redactPath(page),
     ts: new Date().toISOString(),
     user_agent: navigator.userAgent.slice(0, 200),
   });

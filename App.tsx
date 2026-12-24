@@ -15,7 +15,7 @@ import { setActiveBulkRateConfig } from './services/b2bFleetRating';
 import { initVehicleOverrides } from './services/vehicleOverrides';
 import { isStandalone } from './services/pwaInstall';
 import { runPageTransition, usesViewTransition } from './services/pageTransition';
-import { trackPageView } from './services/analytics';
+import { redactLocation, trackPageView } from './services/analytics';
 import TermsModal from './components/TermsModal';
 import AgentPinGate from './components/agent/AgentPinGate';
 import { inject as injectVercelAnalytics } from '@vercel/analytics';
@@ -231,7 +231,10 @@ const App = ({ initialRoute }: AppProps = {}) => {
   }, []);
 
   useEffect(() => {
-    injectVercelAnalytics({ mode: 'auto' });
+    injectVercelAnalytics({
+      mode: 'auto',
+      beforeSend: event => ({ ...event, url: redactLocation(event.url) }),
+    });
     seedDatabase().catch(console.error);
     const saved = localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY);
     let sessionRestored = false;

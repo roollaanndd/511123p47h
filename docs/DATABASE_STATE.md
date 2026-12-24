@@ -240,7 +240,7 @@ Definisi lama setiap objek yang diubah disimpan di tabel `sp_db_object_backup`.
 | `sp_commissions` | Komisi agent | policy terbuka masih aktif |
 | `sp_coin_ledger` | Ledger koin reward | policy terbuka masih aktif |
 | `sp_user_sessions` | Heartbeat sesi | policy "allow all" masih aktif |
-| `sp_page_views` | Analytics halaman | anon insert + auth select (tapi lihat catatan grants!) |
+| `sp_page_views` | Analytics halaman. Jalur bertoken disimpan sebagai `/polis/:token` dst. | anon insert; baca hanya staf setelah migrasi `20261224093000` (belum diterapkan). CMS membaca lewat `admin_traffic_stats` |
 | `sp_quotes`, `sp_product_configs`, `sp_website_config` | Quote publik, harga, CMS landing | publik/terbuka |
 | `sp_withdrawals`, `sp_wallet_transactions` | Penarikan & wallet agent | via gateway / RPC |
 | `sp_user_documents` | Hasil ekstraksi dokumen yang ditunjukkan ke Pathy (**field saja, tanpa gambar**) | **deny-all** → hanya `pathy-agent` (service_role). Diapply ke production 9 Sep 2026 |
