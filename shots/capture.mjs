@@ -229,7 +229,10 @@ const scenes = {
   async pathy(open) { const { page } = await agent(open); await jsClick(page.getByRole('button', { name: /Pathy/ }).first()); await page.waitForTimeout(900); await shot(page, 'm44-pathy'); },
   async endorsemen(open) { const { page } = await agent(open, '#endorsemen'); await page.waitForTimeout(700); await shot(page, 'm45-endorsemen'); },
   async jaringan(open) { const { page } = await agent(open, '#jaringan'); await page.waitForTimeout(700); await shot(page, 'm46-jaringan'); },
-  async kalkulator(open) { const { page } = await agent(open, '#hitung-cepat'); await page.waitForTimeout(700); await shot(page, 'm47-kalkulator', { tall: true }); },
+  async kalkulator(open) { const { page } = await open('/agapps#hitung-cepat', { role: 'AGENT' }); await page.waitForTimeout(6000); await shot(page, 'm47-kalkulator', { tall: true }); },
+  async gelapLembar(open) { const { page } = await agent(open, '#klien', { dark: true }); await jsClick(page.getByRole('button', { name: 'Tambah klien' }).first()); await shot(page, 'm48-gelap-lembar'); },
+  async sandi(open) { const { page } = await agent(open, '#profil'); await page.waitForTimeout(1000); await buttons(page); const b = page.getByRole('button', { name: /sandi|password|PIN/i }).first(); if (await b.count()) { await jsClick(b); await shot(page, 'm49-sandi'); } },
+  async pasang(open) { const { page } = await open('/agapps', { seed: {} }); await page.waitForTimeout(6000); await shot(page, 'm00-masuk-2'); },
   async perjanjian(open) {
     const { page } = await open('/agapps', { role: 'AGENT', seed: { sp_tc_accepted_ids: null }, actions: { get_my_agreement: { data: null, required: true, active_version: 'v1.0-2026' } } });
     await page.waitForTimeout(6000); await shot(page, 'm06-perjanjian');
