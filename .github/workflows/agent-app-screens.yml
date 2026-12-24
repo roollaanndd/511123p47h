@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: t2c
-            ref: 5bb5d47913b6959cc9d609a4db1ed324dfa42177
+          - version: t2d
+            ref: f032991ed7fc8634e4872921efea330c3c91f68f
             only: t2Beranda,t2Jual390,t2Jual320
     steps:
       - uses: actions/checkout@v4

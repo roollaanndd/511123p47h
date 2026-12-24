@@ -275,7 +275,7 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
   const chassis = page.getByPlaceholder('MHF...');
   if (await chassis.isVisible().catch(() => false)) {
     await pickOption(page, 'Kode', 'B', true);
-    await page.getByPlaceholder('1234').fill('1234'); await page.getByPlaceholder('XYZ').fill('SPT');
+    await page.getByPlaceholder('1234', { exact: true }).fill('1234'); await page.getByPlaceholder('XYZ').fill('SPT');
     await chassis.fill('MHFAB8GS0M0123456'); await page.getByPlaceholder('Hitam, Putih, dll').fill('Putih');
     await page.locator('input[data-field="engine"], input[placeholder="..."]').first().fill('1NRF123456');
   }
@@ -575,7 +575,7 @@ const scenes = {
       if (n === '390') { await page.getByRole('tab', { name: 'Menu cepat' }).click(); await page.waitForTimeout(600); await page.evaluate(() => window.scrollTo(0, 380)); await shot(page, 't2-aktif-menu'); }
       await ctx.close();
     }
-    const nol = { profile: { trust_tier: 1, trust_can_order: true, tc_accepted: true, ktp: '3171011003900000' }, tables: NOL, actions: { get_my_orders: { data: [] }, get_my_clients: { data: [] }, get_my_wallet: { data: { balance: 0, pending: 0 } } }, hour: 9 };
+    const nol = { profile: { verified: false, trust_tier: 1, trust_can_order: true, tc_accepted: true, ktp: '3171011003900000' }, tables: NOL, actions: { get_my_orders: { data: [] }, get_my_clients: { data: [] }, get_my_wallet: { data: { balance: 0, pending: 0 } } }, hour: 9 };
     for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['gelap', { dark: true }]]) {
       const { page, ctx } = await agent(open, '', { ...nol, ...opts });
       await shot(page, `t2-baru-${n}`, { tall: true });
@@ -734,7 +734,7 @@ const scenes = {
     const chassis = page.getByPlaceholder('MHF...');
     if (await chassis.isVisible().catch(() => false)) {
       await pickOption(page, 'Kode', 'B', true);
-      await page.getByPlaceholder('1234').fill('1234'); await page.getByPlaceholder('XYZ').fill('SPT');
+      await page.getByPlaceholder('1234', { exact: true }).fill('1234'); await page.getByPlaceholder('XYZ').fill('SPT');
       await chassis.fill('MHFAB8GS0M0123456'); await page.getByPlaceholder('Hitam, Putih, dll').fill('Putih');
       await page.locator('input[data-field="engine"], input[placeholder="..."]').first().fill('1NRF123456');
     }
