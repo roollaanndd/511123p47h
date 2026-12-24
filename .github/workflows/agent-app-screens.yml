@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: bukit2
-            ref: 0de75becbeb38ceef848e9df0ca1aba2314f7a7f
+          - version: bukit3
+            ref: 886b06631e7d68673e56182d96b7561b7e44f1b6
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
@@ -37,7 +37,7 @@ jobs:
           VITE_SUPABASE_URL: https://placeholder.supabase.co
           VITE_SUPABASE_ANON_KEY: placeholder-key
           VERSION: ${{ matrix.version }}
-          ONLY: beranda,dompet,profil,hari,gelap,nol,besar,kerangka,gerak,polis,klien,klaim,peringkat,kalkulator,jaringan,endorsemen,klienDetail,klienBaru,masuk,pin,beliMobil
+          ONLY: hari,gelap,nol,besar,kerangka,gerak,kalkulator,demo,beranda,dompet,profil
           OUT: ${{ github.workspace }}/out/${{ matrix.version }}
         run: |
           mkdir -p "$OUT"
