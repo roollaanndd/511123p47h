@@ -263,10 +263,10 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
   await atas(); await S('2-form-terisi', { tall: true });
   await jsClick(page.getByRole('button', { name: /Pilih Asuransi/ }).last());
   await page.getByText('OONA Insurance').first().waitFor({ timeout: 15000 });
-  if (sembunyi) { await jsClick(page.getByRole('button', { name: 'Sembunyikan estimasi komisi' }).last()); await page.waitForTimeout(400); }
   await S('3-asuransi');
   await page.getByText('OONA Insurance').first().click();
   await page.waitForTimeout(600); await atas();
+  if (sembunyi) { await jsClick(page.getByRole('button', { name: 'Sembunyikan estimasi komisi' }).last()); await page.waitForTimeout(400); }
   await S('3-asuransi-pilih', { tall: true });
   if (sampaiAsuransi) return;
   await jsClick(page.getByRole('button', { name: /Lanjut ke Foto/ }).last());
@@ -575,13 +575,13 @@ const scenes = {
       if (n === '390') { await page.getByRole('tab', { name: 'Menu cepat' }).click(); await page.waitForTimeout(600); await page.evaluate(() => window.scrollTo(0, 380)); await shot(page, 't2-aktif-menu'); }
       await ctx.close();
     }
-    const nol = { profile: { trust_tier: 1 }, tables: NOL, actions: { get_my_orders: { data: [] }, get_my_clients: { data: [] }, get_my_wallet: { data: { balance: 0, pending: 0 } } }, hour: 9 };
+    const nol = { profile: { trust_tier: 1, trust_can_order: true, tc_accepted: true, ktp: '3171011003900000' }, tables: NOL, actions: { get_my_orders: { data: [] }, get_my_clients: { data: [] }, get_my_wallet: { data: { balance: 0, pending: 0 } } }, hour: 9 };
     for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['gelap', { dark: true }]]) {
       const { page, ctx } = await agent(open, '', { ...nol, ...opts });
       await shot(page, `t2-baru-${n}`, { tall: true });
       await ctx.close();
     }
-    const belum = { ...nol, profile: { verified: false, trust_tier: 1, phone: '', ktp_number: null }, actions: { ...nol.actions, get_my_account_trust: { data: { canOrder: false, reasons: ['PHONE_REQUIRED'], tier: 1 } } } };
+    const belum = { ...nol, profile: { verified: false, trust_tier: 1, trust_can_order: false, phone: '', ktp: null }, actions: { ...nol.actions, get_my_account_trust: { data: { canOrder: false, reasons: ['PHONE_REQUIRED'], tier: 1 } } } };
     for (const [n, opts] of [['390', {}], ['320', { device: KECIL }]]) {
       const { page, ctx } = await agent(open, '', { ...belum, ...opts });
       await shot(page, `t2-belum-${n}`, { tall: true });
@@ -595,7 +595,7 @@ const scenes = {
   // Pathy tidak lagi menutupi isi: Dompet, Polis, Profil, foto KTP.
   async t2Pathy(open) {
     const { page } = await agent(open, '', { hour: 9 });
-    await jsClick(page.getByRole('button', { name: 'Tanya Pathy' }));
+    await jsClick(page.locator('.ag-topbar').getByRole('button', { name: 'Tanya Pathy' }));
     await shot(page, 't2-pathy-buka');
     await page.keyboard.press('Escape'); await page.waitForTimeout(500);
     for (const t of ['Dompet', 'Polis', 'Profil']) { await ke(page, t); await page.evaluate(() => { window.scrollTo(0, 99999); }); await shot(page, `t2-ujung-${t.toLowerCase()}`); }
@@ -613,7 +613,7 @@ const scenes = {
   },
   // STNK terbaca: fungsi OCR tidak memakai `action`, jadi jawabannya lewat kunci kosong.
   async t2Pindai(open) {
-    const baca = { status: 'OK', confidence: 0.94, fields: { owner_name: 'BUDI SANTOSO', plate: 'B 1234 SPT', brand: 'TOYOTA', model: 'AVANZA 1.3 E CVT', color: 'PUTIH', year: 2023, vin: 'MHFAB8GS0M0123456', engine_no: '1NRF123456' } };
+    const baca = { status: 'OK', confidence: 0.94, fields: { owner_name: 'BUDI SANTOSO', plate: 'B 1234 SPT', brand: 'TOYOTA', model: 'AVANZA 1.3 E CVT', color: 'PUTIH', year: '2023', vin: 'MHFAB8GS0M0123456', engine_no: '1NRF123456' } };
     const { page } = await agent(open, '#buat', { hour: 9, actions: { '': baca } });
     await bukaJual(page);
     await page.locator('input[type="file"][capture="environment"]').first().setInputFiles(new URL('./mobil.jpg', import.meta.url).pathname);

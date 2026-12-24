@@ -16,10 +16,10 @@ jobs:
       matrix:
         include:
           - version: t2a
-            ref: f2e2651e234d1687075740fdf8697a33df874c23
+            ref: 00473bcd2f83f3d4a22ff97b743a8c43923ba4d7
             only: t2Beranda,t2Pathy,t2Motor,t2Pindai,t2JualBeda
           - version: t2b
-            ref: f2e2651e234d1687075740fdf8697a33df874c23
+            ref: 00473bcd2f83f3d4a22ff97b743a8c43923ba4d7
             only: t2Jual390,t2Jual320,t2Jual430,t2JualGelap,t2JualGagal,t2JualSembunyi
     steps:
       - uses: actions/checkout@v4
