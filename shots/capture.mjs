@@ -258,7 +258,7 @@ const scenes = {
       await f.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Profil', { exact: true }).click(); await foto('6-profil', 2200);
       await f.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('button', { name: 'Buat' }).click(); await foto('7-stnk', 2600);
       await f.getByRole('button', { name: /Buka kamera/ }).click(); await foto('8-pindai', 900); await page.waitForTimeout(2500); await foto('9-selesai', 300);
-      await page.getByText('Malam', { exact: true }).click(); await page.getByText('Gelap', { exact: true }).click(); await f.getByRole('button', { name: /^Tutup/ }).first().click(); await foto('10-malam-gelap', 1500);
+      await page.locator('#sore').check({ force: true }); await f.locator('.ag-topbar button').first().click(); await foto('10-sore', 1500); await page.locator('#malam').check({ force: true }); await foto('11-malam', 900); await page.locator('#gelap').check({ force: true }); await foto('12-gelap', 900); await page.locator('#muat').click(); await foto('13-muat', 500);
       await ctx.close();
     }
     server.closeAllConnections(); server.close();

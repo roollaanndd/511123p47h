@@ -15,9 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: bukit5
+          - version: contoh1
             ref: 9919b26f5b19fb755a1dbd8bdf1db23f18a7366e
-            only: contoh,besar,beranda,profil,kerangka,demo,nol
+            only: contoh
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

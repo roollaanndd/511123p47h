@@ -13,26 +13,27 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
-header{display:flex;align-items:center;gap:8px;padding:8px 12px;overflow-x:auto;scrollbar-width:none;flex:none}
-header::-webkit-scrollbar{display:none}
-h1{margin:0;font:700 15px/1.2 Sora,Inter,sans-serif;flex:none}
-.note{display:none}
+header{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 12px;flex:none}
+h1,.note{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 fieldset{display:flex;gap:2px;margin:0;padding:3px;border:0;border-radius:12px;background:var(--box);flex:none}
 legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 label{position:relative;display:block}
 input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
-label span,button{display:block;min-height:38px;padding:9px 12px;border-radius:9px;font:600 14px/20px Inter,sans-serif;color:var(--sub);white-space:nowrap;transition:background-color .2s,color .2s}
+label span,button{display:block;min-height:38px;padding:9px clamp(6px,2.2vw,12px);border-radius:9px;font:600 14px/20px Inter,sans-serif;color:var(--sub);white-space:nowrap;transition:background-color .2s,color .2s}
 input:checked+span{background:var(--on);color:var(--on-ink)}
 input:focus-visible+span,button:focus-visible{outline:2px solid var(--on);outline-offset:2px}
-button{border:0;border-radius:12px;min-height:44px;background:var(--box);color:var(--ink);cursor:pointer;flex:none;transition:transform .2s}
+button{display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;min-width:44px;min-height:44px;background:var(--box);color:var(--ink);cursor:pointer;flex:none;transition:transform .2s}
+button b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 button:active{transform:scale(.96)}
 .phone{flex:1;min-height:0;display:flex}
 iframe{border:0;width:100%;height:100%;background:#0F4A2B;display:block}
 @media(min-width:760px){
   body{flex-direction:row;justify-content:center;align-items:center;gap:clamp(32px,7vw,96px);padding:24px}
   header{flex-direction:column;align-items:flex-start;gap:16px;width:min(340px,38vw);overflow:visible;padding:0}
-  h1{font-size:40px;line-height:1.05;letter-spacing:-.03em;text-wrap:balance}
-  .note{display:block;margin:0;color:var(--sub);max-width:34ch}
+  h1,.note,button b{position:static;width:auto;height:auto;clip-path:none;margin:0}
+  h1{font:700 40px/1.05 Sora,Inter,sans-serif;letter-spacing:-.03em;text-wrap:balance}
+  .note{color:var(--sub);max-width:34ch}
+  button{padding:9px 16px 9px 12px}button b{font-weight:600}
   .phone{flex:none;width:390px;height:min(844px,calc(100vh - 48px));border-radius:46px;overflow:hidden;box-shadow:0 0 0 10px #0B1A11,0 40px 80px -30px rgba(0,0,0,.6)}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -49,7 +50,7 @@ iframe{border:0;width:100%;height:100%;background:#0F4A2B;display:block}
     <label><input type="radio" name="hari" id="malam" value="malam"><span>Malam</span></label>
   </fieldset>
   <fieldset><legend>Mode gelap</legend><label><input type="checkbox" id="gelap"><span>Gelap</span></label></fieldset>
-  <button type="button" id="muat">Muat ulang</button>
+  <button type="button" id="muat"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg><b>Muat ulang</b></button>
 </header>
 <main class="phone"><iframe id="app" src="app.html" title="Apps Mitra, data contoh"></iframe></main>
 <script>
