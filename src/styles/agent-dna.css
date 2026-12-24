@@ -41,6 +41,11 @@
  * tampil sebelum kartu saldo: daftar langkah mitra baru dan kartu gagal muat
  * (M-01). Kartu itu selalu di atas latar. */
 .ag-notices { position: relative; z-index: 1; }
+/* Kartu langkah memakai kuning 10%; di atas hutan teks gelapnya hilang, jadi
+ * diberi dasar kartu yang pekat. */
+.ag-notices > div > section {
+  background: linear-gradient(rgba(224, 162, 58, 0.1), rgba(224, 162, 58, 0.1)), var(--ds-card, #fff);
+}
 .sp-head-art {
   position: absolute;
   z-index: -1;
