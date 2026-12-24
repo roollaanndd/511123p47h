@@ -1,7 +1,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { ShieldCheck, ArrowUpRight, Search, FileText, CheckCircle, Check, ShieldAlert, RefreshCw, Globe, FileDown, Upload, Plus, UserPlus, ChevronDown, Pencil, X, Clock, AlertCircle, Send, Sparkles, KeyRound, Copy, MailCheck, Trash2, MoreVertical, Loader2 } from 'lucide-react';
-import { db, CustomProduct, User } from '../../db';
+import { ShieldCheck, ArrowUpRight, Search, FileText, CheckCircle, Check, ShieldAlert, RefreshCw, Globe, FileDown, Upload, UserPlus, ChevronDown, Pencil, X, Clock, AlertCircle, Send, Sparkles, KeyRound, Copy, MailCheck, Trash2, MoreVertical, Loader2 } from 'lucide-react';
+import type { User } from '../../db';
 import {
   getAllAgents, getAllClaims, updateAgentVerification, updateAgentCommissionRate, setUserSuspended,
   updateAgentTier, getTierChangeRequests, evaluateAgentTier,
@@ -26,7 +26,7 @@ import { ClaimDecisionDialog, type ClaimDecision } from './ClaimDecisionDialog';
 import { filterAgents, countAgentStatuses, agentStatus, AGENT_STATUS_LABEL, type AgentStatusFilter, type DirectoryAgent } from './agentDirectory';
 import { CLAIM_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
-import { PERMISSION_MENU_IDS, defaultPermissionsFor, SP_ROLE_PERMISSIONS_KEY } from './navigation';
+import { PERMISSION_MENU_IDS, defaultPermissionsFor } from './navigation';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { UserRole } from '../../types';
 import { AdminModal } from './shared/AdminModal';
@@ -792,22 +792,11 @@ const CONFIGURABLE_ROLES = [
 
 const MENU_IDS = PERMISSION_MENU_IDS;
 
-const DEFAULT_PERMISSIONS: Record<string, string[]> = Object.fromEntries(
-  CONFIGURABLE_ROLES.map(role => [role, defaultPermissionsFor(role)]),
-);
-
-function loadPermissions(): Record<string, string[]> {
-  try {
-    const raw = localStorage.getItem(SP_ROLE_PERMISSIONS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch { /* ignore */ }
-  return { ...DEFAULT_PERMISSIONS };
-}
-
+/** Hanya untuk dibaca. Dulu centangnya disimpan di browser pembuka saja. */
 export const RolePermissionsView: React.FC<{ currentUserRole: string }> = ({ currentUserRole }) => {
-  const [perms, setPerms] = useState<Record<string, string[]>>(loadPermissions);
-  const [saved, setSaved] = useState(false);
-
+  const allowedByRole: Record<string, Set<string>> = Object.fromEntries(
+    CONFIGURABLE_ROLES.map(role => [role, new Set(defaultPermissionsFor(role))]),
+  );
   if (currentUserRole !== UserRole.MASTER_ADMIN) {
     return (
       <div className="p-8 text-center text-ds-ink3 font-bold text-sm">
@@ -816,52 +805,14 @@ export const RolePermissionsView: React.FC<{ currentUserRole: string }> = ({ cur
     );
   }
 
-  const toggle = (role: string, menuId: string) => {
-    setPerms(prev => {
-      const current = prev[role] ?? [];
-      const next = current.includes(menuId)
-        ? current.filter(id => id !== menuId)
-        : [...current, menuId];
-      return { ...prev, [role]: next };
-    });
-    setSaved(false);
-  };
-
-  const handleSave = () => {
-    localStorage.setItem(SP_ROLE_PERMISSIONS_KEY, JSON.stringify(perms));
-    // Sidebar shell membaca ulang izin secara live — tanpa reload.
-    window.dispatchEvent(new Event('sp-admin-perms-changed'));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-  };
-
-  const handleReset = () => {
-    setPerms({ ...DEFAULT_PERMISSIONS });
-    localStorage.removeItem(SP_ROLE_PERMISSIONS_KEY);
-    setSaved(false);
-  };
-
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-black uppercase tracking-widest text-sm">Konfigurasi Akses Menu Per Role</h3>
-          <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mt-1">Centang menu yang boleh diakses oleh setiap role</p>
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={handleReset}
-            className="px-5 py-2.5 bg-ds-card2 border border-ds-border text-ds-ink3 rounded-2xl font-black uppercase text-2xs tracking-widest hover:bg-ds-card2 transition-all"
-          >
-            Reset Default
-          </button>
-          <button
-            onClick={handleSave}
-            className={`px-6 py-2.5 rounded-2xl font-black uppercase text-2xs tracking-widest transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-blue-500 hover:bg-blue-600 text-white'}`}
-          >
-            {saved ? 'Tersimpan' : 'Simpan'}
-          </button>
-        </div>
+      <div>
+        <h3 className="text-base font-bold">Akses menu per peran</h3>
+        <p className="mt-1 max-w-2xl text-sm leading-relaxed text-ds-ink3">
+          Daftar ini hanya untuk dibaca. Akses menu mengikuti peran akun, dan server memeriksanya lagi setiap kali data dibuka.
+          Untuk mengubah akses seseorang, ganti perannya di menu Pengguna &amp; Akses.
+        </p>
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-ds-border">
@@ -883,17 +834,12 @@ export const RolePermissionsView: React.FC<{ currentUserRole: string }> = ({ cur
                   {menu.label}
                 </td>
                 {CONFIGURABLE_ROLES.map(role => {
-                  const checked = (perms[role] ?? []).includes(menu.id);
+                  const allowed = allowedByRole[role].has(menu.id);
                   return (
                     <td key={role} className="py-2.5 px-3 text-center">
-                      <label className="inline-flex items-center justify-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggle(role, menu.id)}
-                          className="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
-                        />
-                      </label>
+                      {allowed
+                        ? <Check size={16} strokeWidth={3} className="mx-auto text-ds-green" role="img" aria-label="Boleh" />
+                        : <span className="text-ds-ink3" aria-label="Tidak">–</span>}
                     </td>
                   );
                 })}
@@ -908,48 +854,10 @@ export const RolePermissionsView: React.FC<{ currentUserRole: string }> = ({ cur
 
 export const SettingsView = ({ products, setProducts, currentUserRole }: { products: any[], setProducts: any, currentUserRole?: string }) => {
   const toast = useToast();
-  const [customProducts, setCustomProducts] = useState<CustomProduct[]>([]);
-  const [newProduct, setNewProduct] = useState({ name: '', type: 'INSURANCE', basePremium: 100000, rate: 0.05, description: '' });
-
-  useEffect(() => {
-    db.customProducts.toArray().then(setCustomProducts).catch(e => {
-      console.error('customProducts load error:', e);
-      setCustomProducts([]);
-    });
-  }, []);
-
-  const handleAddCustomProduct = async () => {
-    if (!newProduct.name) {
-      toast.error('Nama produk wajib diisi');
-      return;
-    }
-    try {
-      await db.customProducts.add({ ...newProduct, isActive: true });
-      setNewProduct({ name: '', type: 'INSURANCE', basePremium: 100000, rate: 0.05, description: '' });
-      const list = await db.customProducts.toArray();
-      setCustomProducts(list);
-      toast.success('Produk kustom ditambahkan');
-    } catch (e: any) {
-      console.error('handleAddCustomProduct:', e);
-      toast.error(`Gagal menambah produk: ${e.message ?? e}`);
-    }
-  };
-
   const toggleProduct = (id: string) => {
     // Guard: products prop bisa belum terisi — jangan crash di klik pertama.
     const list = Array.isArray(products) ? products : [];
     setProducts(list.map((p: any) => p.id === id ? { ...p, active: !p.active } : p));
-  };
-
-  const toggleCustomProduct = async (product: CustomProduct) => {
-    try {
-      await db.customProducts.update(product.id!, { isActive: !product.isActive });
-      const list = await db.customProducts.toArray();
-      setCustomProducts(list);
-    } catch (e: any) {
-      console.error('toggleCustomProduct:', e);
-      toast.error(`Gagal toggle produk: ${e.message ?? e}`);
-    }
   };
 
   const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1012,98 +920,6 @@ export const SettingsView = ({ products, setProducts, currentUserRole }: { produ
 
           {currentUserRole === UserRole.MASTER_ADMIN && <BackupView />}
        </div>
-
-       <div className="grid gap-4 mt-8">
-          {/* Dua katalog produk sempat hidup berdampingan: IndexedDB lokal di
-              sini dan sp_product_configs di Katalog > Produk. Yang lokal tidak
-              pernah dilihat agen, jadi admin bisa mengira sudah menambah produk
-              padahal hanya di browsernya sendiri. */}
-          <div className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-            <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
-              Katalog ini hanya tersimpan di browser ini dan tidak dipakai agen.
-              Katalog yang berlaku di semua portal ada di Katalog &amp; Harga → Produk.
-            </p>
-          </div>
-          <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-2">Tambah Produk Baru</h3>
-          <Card className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input 
-                type="text" 
-                placeholder="Nama Produk (Cth: Asuransi Gempa)" 
-                className="w-full bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                value={newProduct.name}
-                onChange={e => setNewProduct({...newProduct, name: e.target.value})}
-              />
-              <select 
-                className="w-full bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono [&>option]:bg-ds-card"
-                value={newProduct.type}
-                onChange={e => setNewProduct({...newProduct, type: e.target.value})}
-              >
-                <option value="INSURANCE">Standard Insurance</option>
-                <option value="SERVICES">Additional Services</option>
-              </select>
-              <div className="relative">
-                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ds-ink3 font-mono">Rp</span>
-                 <input 
-                   type="number" 
-                   placeholder="Basic Premium" 
-                   className="w-full bg-ds-card2 border border-ds-border rounded-xl pl-12 pr-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                   value={newProduct.basePremium}
-                   onChange={e => setNewProduct({...newProduct, basePremium: Number(e.target.value)})}
-                 />
-              </div>
-              <div className="relative">
-                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ds-ink3 font-mono">% Rate</span>
-                 <input 
-                   type="number" 
-                   step="0.01"
-                   placeholder="Multiplier Rate (e.g. 0.05)" 
-                   className="w-full bg-ds-card2 border border-ds-border rounded-xl pl-20 pr-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                   value={newProduct.rate}
-                   onChange={e => setNewProduct({...newProduct, rate: Number(e.target.value)})}
-                 />
-              </div>
-              <input 
-                type="text" 
-                placeholder="Deskripsi Singkat" 
-                className="w-full md:col-span-2 bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                value={newProduct.description}
-                onChange={e => setNewProduct({...newProduct, description: e.target.value})}
-              />
-            </div>
-            <div className="mt-4 flex justify-end">
-               <button 
-                 onClick={handleAddCustomProduct}
-                 className="flex items-center gap-2 px-8 py-3 rounded-2xl text-2xs font-black uppercase tracking-widest transition-all bg-emerald-500 text-white shadow-emerald-500/20 shadow-xl hover:bg-emerald-600 active:scale-95"
-               >
-                 <Plus size={16}/> SIMPAN PRODUK
-               </button>
-            </div>
-          </Card>
-       </div>
-
-       {customProducts.length > 0 && (
-         <div className="grid gap-4 mt-8">
-            <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-2">Daftar Produk Tambahan</h3>
-            {customProducts.map(p => (
-              <Card key={p.id} className="flex items-center justify-between py-6">
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center bg-emerald-500/10 text-ds-green`}><ModuleIcon id="product" size={34}/></div>
-                  <div>
-                    <p className="font-black uppercase text-sm">{p.name}</p>
-                    <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">Rate: {(p.rate || 0) * 100}% | Premium {formatIDR(p.basePremium)}</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => toggleCustomProduct(p)}
-                  className={`px-8 py-3 rounded-2xl text-2xs font-black uppercase tracking-widest transition-all shadow-xl active:scale-95 ${p.isActive ? 'bg-rose-500 text-white shadow-rose-500/20' : 'bg-emerald-500 text-white shadow-emerald-500/20'}`}
-                >
-                  {p.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                </button>
-              </Card>
-            ))}
-         </div>
-       )}
 
        <div className="grid gap-4 mt-8">
           <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-2">Manajemen Modul Platform</h3>
