@@ -42,7 +42,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 12
     container: { image: 'mcr.microsoft.com/playwright:v1.56.1-noble' }
-    strategy: { fail-fast: false, matrix: { bagian: ${{ fromJSON(contains(github.event.head_commit.message, '[cepat]') && '["selidik","menu"]' || '["usulan,lambat","menu","tameng","kecil,kerja","catur","juragan","pertama"]') }} } }
+    strategy:
+      fail-fast: false
+      matrix:
+        bagian: ${{ fromJSON(contains(github.event.head_commit.message, '[cepat]') && '["selidik","menu"]' || '["usulan,lambat","menu","tameng","kecil,kerja","catur","juragan","pertama"]') }}
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
