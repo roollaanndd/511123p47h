@@ -114,6 +114,13 @@ const UJI = {
       const f = await p.evaluate(() => { const a = F.filter(x => x > K), d = a.slice(1).map((x, i) => x - a[i]); return { klik: Math.round(K), pertama: a[0], terlama: Math.max(...d) }; }); catat('pertama', g, k, JSON.stringify(f)); await p.context().close();
     }
   },
+  async selidik(b) {
+    const p = await baru(b, 'selidik'); await tekan(p, '[data-buka=beranda]'); await jeda(2500); const f = p.frames().find(x => x.url().includes('beranda.html'));
+    const ukur = async n => { const l = await p.evaluate(() => { const r = q => { const e = document.querySelector(q); if (!e) return null; const b = e.getBoundingClientRect(); return [b.top, b.height, e.scrollTop].map(Math.round); }; return { if: r('iframe'), lyr: r('.lyr'), layar: r('.layar'), hp: r('.hp'), app: r('#app'), y: scrollY }; }); const d = await f.evaluate(() => { const r = q => { const e = document.querySelector(q); const b = e.getBoundingClientRect(), s = getComputedStyle(e); return [Math.round(b.top), Math.round(b.height), s.overflowY, s.marginTop, s.paddingTop, s.position, s.top]; }; return { html: r('html'), body: r('body'), app: r('.ag-app'), bar: r('.ag-topbar'), av: r('.ag-avatar'), y: scrollY, ih: innerHeight, sh: document.documentElement.scrollHeight }; }); catat('selidik', n, JSON.stringify(l), JSON.stringify(d)); };
+    await ukur('A'); await p.evaluate(() => document.querySelector('.kerangka').remove()); await jeda(200); await ukur('tanpa kerangka');
+    await f.evaluate(() => { for (const s of document.styleSheets) for (let i = s.cssRules.length - 1; i >= 0; i--) if (/scrollbar/.test(s.cssRules[i].selectorText + s.cssRules[i].cssText.slice(0, 60)) && !/ag-/.test(s.cssRules[i].selectorText)) s.deleteRule(i); }); await jeda(200); await ukur('tanpa scrollbar');
+    await f.evaluate(() => document.querySelector('.sm-kartu').scrollIntoView({ block: 'center' })); await jeda(300); await ukur('gulir'); await p.foto('gulir');
+  },
   async kerja(b) {
     const p = await baru(b, 'kerja'); await tekan(p, '[data-buka=kerja]'); await jeda(3400); await p.foto('1-order'); const s1 = await p.locator('.waktu').evaluate(e => e.style.transform); await jeda(700); catat('kerja', 'game berhenti', s1 === await p.locator('.waktu').evaluate(e => e.style.transform)); await tekan(p, '.kerja .btn'); await jeda(500); await p.foto('2-pindah'); await tekan(p, '.lembar .btn'); await jeda(600); catat('kerja', 'jalan lagi', s1 !== await p.locator('.waktu').evaluate(e => e.style.transform)); await p.context().close();
     const q = await baru(b, 'tenang', { reducedMotion: 'reduce' }); await tekan(q, '[data-buka=kerja]'); await jeda(900); await q.foto('tameng'); await q.context().close();

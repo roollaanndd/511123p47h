@@ -142,4 +142,9 @@ const App = (() => {
 
   return { $, $$, el, aman, G, gambar, ikon, simpan, ambil, tenang, tunggu, getar, LAYAR, buka, kembali, keluar, lembar, tutupLembar, pesan, kerja, bersihKerja, atas, namaMain, gantiNama, LAWAN, surat, diam, pilihReaksi, pilihLawan, hp, get nama() { return nama; }, get kini() { return kini; } };
 })();
-if (typeof window !== 'undefined') window.App = App;
+window.App = App;
+// Halaman contoh dimuat ulang saat versinya berganti; layar yang sedang dibuka dikembalikan (permainannya sendiri tersimpan di HP).
+addEventListener('load', () => {
+  const h = window.claude?.hot, mulai = d => { if (d?.layar && App.LAYAR[d.layar]) App.buka(d.layar); };
+  h?.snapshot?.(() => ({ layar: App.nama })); if (h?.ready) h.ready(mulai); else mulai(h?.data);
+});
