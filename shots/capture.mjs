@@ -226,7 +226,7 @@ const scenes = {
       if (await b.count()) { await jsClick(b); await shot(page, `m43-profil-${n}`); await page.reload({ waitUntil: 'domcontentloaded' }); await dockOf(page).waitFor({ state: 'attached', timeout: 45000 }); await page.waitForTimeout(1200); }
     }
   },
-  async pathy(open) { const { page } = await agent(open); await page.getByText(/Tanya Pathy/).first().click(); await page.waitForTimeout(900); await shot(page, 'm44-pathy'); },
+  async pathy(open) { const { page } = await agent(open); await jsClick(page.getByRole('button', { name: /Pathy/ }).first()); await page.waitForTimeout(900); await shot(page, 'm44-pathy'); },
   async endorsemen(open) { const { page } = await agent(open, '#endorsemen'); await page.waitForTimeout(700); await shot(page, 'm45-endorsemen'); },
   async jaringan(open) { const { page } = await agent(open, '#jaringan'); await page.waitForTimeout(700); await shot(page, 'm46-jaringan'); },
   async kalkulator(open) { const { page } = await agent(open, '#hitung-cepat'); await page.waitForTimeout(700); await shot(page, 'm47-kalkulator', { tall: true }); },

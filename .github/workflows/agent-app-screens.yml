@@ -15,10 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: old
-            ref: ae06f793c2729eb5bb23c6098ba3414b9f2b2340
           - version: new
-            ref: c9046d14b0e454d4f53cc3cbf01173e024549cd5
+            ref: c555d584fbf0ddc7c7a03a7dc7c688fcebd077c0
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
