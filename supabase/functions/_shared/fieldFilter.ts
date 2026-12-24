@@ -33,6 +33,20 @@ export function stripAgentEarnings<T extends Record<string, unknown>>(
   });
 }
 
+/**
+ * Kolom klaim yang hanya untuk staf (SEC-12): catatan internal dan laporan
+ * analisis foto per butir, yang mengajari cara menghindari deteksi. Skor dan
+ * status ringkasnya memang ditampilkan ke pemilik klaim.
+ */
+export const CLAIM_INTERNAL_FIELDS = ['admin_notes', 'ai_photo_reports', 'ai_analyzed_at', 'deleted_at'] as const;
+
+/** Salinan klaim untuk pemiliknya, tanpa kolom internal. */
+export function stripClaimInternals<T extends Record<string, unknown>>(row: T): T {
+  const copy: Record<string, unknown> = { ...row };
+  for (const k of CLAIM_INTERNAL_FIELDS) delete copy[k];
+  return copy as T;
+}
+
 /** Kolom rahasia per tabel yang tidak boleh ikut ekspor backup. */
 export const BACKUP_SECRET_COLUMNS: Readonly<Record<string, readonly string[]>> = {
   sp_users: USER_SECRET_COLUMNS,

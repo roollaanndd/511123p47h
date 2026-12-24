@@ -7,11 +7,12 @@
 //   useNavHistory        — in-memory back stack feeding #10
 //   useMediaQuery        — gate touch patterns to the mobile breakpoint
 //   useAutoHideNav       — bottom bar hides on scroll down, returns on scroll up
+//   useStepFooter        — a step footer owns the bottom edge; docks step aside
 //
 // Every hook is reduced-motion neutral: they report state; the components
 // decide whether to animate it.
 
-import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import type React from 'react';
 import {
   AXIS_LOCK_DISTANCE,
@@ -525,4 +526,34 @@ export function useAutoHideNav({
   }, [active, topThreshold, bottomThreshold, hideAfter, showAfter]);
 
   return { hidden: active && hidden, reveal };
+}
+
+/* ── useStepFooter / useStepFooterVisible ───────────────────────────────── */
+// Kaki langkah (StepFlowShell) dan dock sama-sama menempel di dasar layar.
+// Dock z-50 berada di luar <main>, jadi "Lanjut" dan "Kirim Order" tertutup
+// seluruhnya. Selama kaki langkah tampil, dock tidak dirender: keluar lewat
+// tombol kembali di kepala langkah atau menu di bar atas.
+let stepFooters = 0;
+const stepFooterListeners = new Set<() => void>();
+const changeStepFooters = (by: number) => {
+  stepFooters += by;
+  stepFooterListeners.forEach(notify => notify());
+};
+const subscribeStepFooters = (notify: () => void) => {
+  stepFooterListeners.add(notify);
+  return () => { stepFooterListeners.delete(notify); };
+};
+
+/** Dipanggil pemilik kaki langkah selama kakinya tampil. */
+export function useStepFooter(visible: boolean): void {
+  useLayoutEffect(() => {
+    if (!visible) return undefined;
+    changeStepFooters(1);
+    return () => changeStepFooters(-1);
+  }, [visible]);
+}
+
+/** Dipakai setiap dock: true berarti jangan tampil. */
+export function useStepFooterVisible(): boolean {
+  return useSyncExternalStore(subscribeStepFooters, () => stepFooters > 0, () => false);
 }

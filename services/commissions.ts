@@ -19,34 +19,6 @@ export async function getAgentCommissions(agentId: string, strict = false): Prom
   return (data ?? []) as SpCommission[];
 }
 
-export async function addCommission(data: Omit<SpCommission, 'id' | 'created_at'>): Promise<SpCommission | null> {
-  // FIX: previously used supabase (user-JWT) client which fails RLS when admin credits
-  // commission to an agent (RLS requires auth.uid() = agent_id).
-  // Now routes through gateway admin_create_commission (service_role bypasses RLS).
-  // FIX v1.42.0: forward ALL fields including discount_rate, coin_reward, order_number
-  // (previously dropped silently).
-  const { data: result, error } = await callGateway('admin_create_commission', {
-    agent_id:         data.agent_id,
-    client_name:      (data as any).client_name,
-    client_id:        (data as any).client_id,
-    policy_id:        (data as any).policy_id,
-    order_id:         (data as any).order_id,
-    order_number:     (data as any).order_number,
-    product_type:     data.product_type,
-    premium_amount:   data.premium_amount,
-    commission_amount:data.commission_amount,
-    commission_rate:  (data as any).commission_rate,
-    discount_rate:    (data as any).discount_rate,
-    coin_reward:      (data as any).coin_reward,
-    status:           data.status,
-  });
-  if (error) {
-    console.error('addCommission error:', error);
-    return null;
-  }
-  return result as SpCommission;
-}
-
 // ─── Quotes ───────────────────────────────────────────────────────────────────
 
 export async function getAgentQuotes(agentId: string): Promise<SpQuote[]> {
@@ -89,7 +61,7 @@ export async function saveQuote(data: Omit<SpQuote, 'id' | 'created_at'>): Promi
 export async function updateQuoteStatus(id: string, status: SpQuote['status']): Promise<boolean> {
   const { error } = await supabase
     .from('sp_quotes')
-    .update({ status, updated_at: new Date().toISOString() })
+    .update({ status })
     .eq('id', id);
   if (error) {
     console.error('updateQuoteStatus error:', error);

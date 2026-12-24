@@ -12,7 +12,8 @@
 
 import { UserRole } from '../../types';
 
-const ALL_ROLES = Object.values(UserRole);
+// Admin Asuransi tidak punya menu di CMS (SEC-02): peran itu memakai /insurerapp.
+const ALL_ROLES = Object.values(UserRole).filter(r => r !== UserRole.INSURANCE_ADMIN);
 
 export interface NavSection {
   id: string;
@@ -164,8 +165,8 @@ export type AdminMenuItem =
 export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   // OVERVIEW
   { id: '_sep1', isSeparator: true, groupLabel: 'Overview',           roles: ALL_ROLES },
-  { id: 'dashboard',        label: 'Dashboard', roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.INSURANCE_ADMIN] },
-  { id: 'ops_console',      label: 'Konsol Operasi',           roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.INSURANCE_ADMIN] },
+  { id: 'dashboard',        label: 'Dashboard', roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE] },
+  { id: 'ops_console',      label: 'Konsol Operasi',           roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE] },
   { id: 'analytics',        label: 'Analitik',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE] },
   // v2.8.0 — antrean prospek form kontak publik (gap analysis: fitur operator
   // yang belum tercermin di admin; backend list/update_contact_leads sudah ada).
@@ -188,15 +189,15 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   //  - 'inventory' (honest "module not connected" stub) removed from nav — a
   //    dead-end menu item; the component stays for future re-wiring.
   { id: '_sep3', isSeparator: true, groupLabel: 'Polis & Klaim',      roles: ALL_ROLES },
-  { id: 'policy_orders',    label: 'Pesanan Polis',        roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN, UserRole.ADMIN] },
-  { id: 'approvals',        label: 'Review Polis',  roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN, UserRole.ADMIN] },
-  { id: 'claims_admin',     label: 'Antrean Klaim',     roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN] },
-  { id: 'endorsements',     label: 'Endorsement',        roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN, UserRole.ADMIN] },
-  { id: 'documents',        label: 'Dokumen',       roles: [UserRole.MASTER_ADMIN, UserRole.INSURANCE_ADMIN, UserRole.ADMIN] },
+  { id: 'policy_orders',    label: 'Pesanan Polis',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
+  { id: 'approvals',        label: 'Review Polis',  roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
+  { id: 'claims_admin',     label: 'Antrean Klaim',     roles: [UserRole.MASTER_ADMIN] },
+  { id: 'endorsements',     label: 'Endorsement',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
+  { id: 'documents',        label: 'Dokumen',       roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   // MITRA & KOMISI
   { id: '_sep4', isSeparator: true, groupLabel: 'Mitra & Komisi',     roles: ALL_ROLES },
   { id: 'agents',           label: 'Manajemen Mitra',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
-  { id: 'agent_agreements', label: 'Perjanjian Mitra',     roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
+  { id: 'agent_agreements', label: 'Perjanjian Mitra',     roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'tnc_admin',        label: 'Syarat & Ketentuan',   roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'commission_ledger',label: 'Buku Komisi',           roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },
   // v2.7.58 — kredit manual untuk polis offline (two-person rule).
@@ -204,17 +205,17 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   // `credit_approvals`: hanya MASTER_ADMIN yang menyetujui / menolak.
   { id: 'manual_credit',    label: 'Kredit Manual',    roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.ADMIN] },
   { id: 'credit_approvals', label: 'Approval Kredit Manual', roles: [UserRole.MASTER_ADMIN] },
-  { id: 'b2b',              label: 'Pengajuan B2B',       roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
+  { id: 'b2b',              label: 'Pengajuan B2B',       roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   // v2.9.19 — direktori bengkel rekanan. Peran harus sama persis dengan
   // WORKSHOP_DIRECTORY_ROLES di data-gateway/actions/workshopPartners.ts
   // (dikecuali B2B_CLIENT yang punya portal sendiri).
-  { id: 'workshops',        label: 'Direktori Bengkel', roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
+  { id: 'workshops',        label: 'Direktori Bengkel', roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   // PRODUK & ASURANSI
   { id: '_sep5', isSeparator: true, groupLabel: 'Produk & Asuransi',  roles: ALL_ROLES },
   { id: 'product_config',   label: 'Produk',         roles: [UserRole.MASTER_ADMIN] },
   { id: 'tier_promo',       label: 'Tier & Promo',             roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE_MANAGER] },
   { id: 'insurers',         label: 'Perusahaan Asuransi',       roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
-  { id: 'ojk_rates',        label: 'Rate OJK',     roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
+  { id: 'ojk_rates',        label: 'Rate OJK',     roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'b2b_fleet_rates',  label: 'Rate Fleet B2B', roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE_MANAGER] },
   { id: 'b2b_plans',        label: 'Paket B2B',       roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE_MANAGER] },
   // 'financial' absorbs the former 'reports' menu; ADMIN gains access to match
@@ -225,12 +226,12 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   { id: 'vehicle_pricelist',label: 'Database Kendaraan',             roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'website_editor',   label: 'Editor Website',         roles: [UserRole.MASTER_ADMIN] },
   { id: 'portal_icons',     label: 'Icon Manager',       roles: [UserRole.MASTER_ADMIN] },
-  { id: 'ai_admin',         label: 'Asisten AI Admin',             roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
+  { id: 'ai_admin',         label: 'Asisten AI Admin',             roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'ai_finance',       label: 'Asisten AI Keuangan',             roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE] },
   { id: 'pathy_logs',       label: 'Rekaman Pathy',   roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   // v2.8.0 — Pathy sebagai asisten operasional admin (toolset read-only).
   { id: 'pathy_ai',         label: 'Tanya Pathy',           roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
-  { id: 'wa_crm',           label: 'WA CRM & Otomasi',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.INSURANCE_ADMIN] },
+  { id: 'wa_crm',           label: 'WA CRM & Otomasi',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   // v2.11.0 — Email CRM (Resend): template, kampanye, riwayat. Admin inti saja:
   // kampanye menjangkau seluruh pengguna dan riwayat memuat alamat email.
   { id: 'email_crm',        label: 'Email CRM',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
@@ -280,15 +281,14 @@ const BOTTOM_NAV_LABEL: Record<string, string> = {
 
 const FINANCE_ROLES = new Set<string>([UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR]);
 
-export const BOTTOM_NAV_PREFERENCE: Record<'finance' | 'insurer' | 'default', string[]> = {
+export const BOTTOM_NAV_PREFERENCE: Record<'finance' | 'default', string[]> = {
   finance: ['dashboard', 'withdrawals', 'payments', 'commission_ledger', 'financial'],
-  insurer: ['dashboard', 'approvals', 'policy_orders', 'claims_admin'],
   default: ['dashboard', 'approvals', 'claims_admin', 'agents', 'policy_orders'],
 };
 
 /** Empat tujuan bar bawah untuk role ini, hanya yang boleh dibuka. */
 export function bottomNavFor(role: string, allowedLeafIds: ReadonlySet<string>, slots = 4): BottomNavItem[] {
-  const key = FINANCE_ROLES.has(role) ? 'finance' : role === UserRole.INSURANCE_ADMIN ? 'insurer' : 'default';
+  const key = FINANCE_ROLES.has(role) ? 'finance' : 'default';
   const picked: string[] = [];
   for (const id of BOTTOM_NAV_PREFERENCE[key]) {
     if (picked.length >= slots) break;

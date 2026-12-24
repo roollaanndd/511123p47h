@@ -7,7 +7,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { CheckCircle2, XCircle, Eye, FileText, Phone, MapPin, CreditCard, Calendar, ShieldCheck, AlertCircle, Search, X } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentArtKeyframes, SpotProfile, AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast, useConfirmDialog } from '../ui';
+import { SkeletonCard, useToast, useConfirmDialog, OverlayPortal } from '../ui';
 import { useT } from '../../src/i18n';
 import { listAgents, getAgentDetail, verifyAgent, rejectAgent, type OperatorAgent, type AgentDetail } from '../../services/operatorService';
 import { resolveDocumentUrl } from '../../services/storage';
@@ -15,6 +15,7 @@ import { safeExternalUrl } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
 import AgentKycReviewPanel from './AgentKycReviewPanel';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 interface Props {
   operator: any;
@@ -43,6 +44,9 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
   const [agents, setAgents] = useState<OperatorAgent[]>([]);
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  // Saringan yang menghasilkan daftar di layar: daftar status lain bukan pengganti.
+  const [rowsFor, setRowsFor] = useState<string | null>(null);
   const [selected, setSelected] = useState<OperatorAgent | null>(null);
   const [detail, setDetail] = useState<AgentDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -51,18 +55,23 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       // Pass the active tab to the API so the gateway filters server-side.
       // This fixes the bug where VERIFIED and ALL tabs were always empty.
       const data = await listAgents(activeStatus as 'PENDING' | 'VERIFIED' | 'ALL');
       setAgents(data);
+      setRowsFor(activeStatus);
     } catch (e: any) {
       console.error('OperatorAgents load:', e);
+      setLoadFailed(true);
       toast.error(`Gagal memuat agen: ${e.message}`);
     } finally {
       setLoading(false);
     }
   }, [activeStatus, toast]);
+
+  const listOutdated = loadFailed && agents.length > 0 && rowsFor === activeStatus;
 
   useEffect(() => { load(); }, [load, refreshTick]);
 
@@ -199,7 +208,10 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
         className="w-full"
       />
 
-      {filtered.length === 0 ? (
+      {listOutdated && <ListOutdated what="Agen" onRetry={() => void load()} />}
+      {loadFailed && !listOutdated ? (
+        <LoadFailed what="Agen" onRetry={() => void load()} />
+      ) : filtered.length === 0 ? (
         <AgentEmpty
           title="Tidak ada agen"
           desc={activeStatus === 'PENDING'
@@ -233,7 +245,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                         ? 'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400'
                         : 'bg-amber-50 text-ds-amber dark:bg-amber-950/30 dark:text-amber-400'
                     }`}>
-                      {a.verified ? 'Diverifikasi' : 'Pending'}
+                      {a.verified ? 'Terverifikasi' : 'Menunggu'}
                     </span>
                     {a.ktp_document_url && (
                       <span className="text-2xs font-bold text-ds-ink3 flex items-center gap-0.5">
@@ -255,7 +267,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                   onClick={(e) => { triggerAdminRipple(e); setSelected(a); }}
                   className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 flex items-center justify-center gap-1"
                 >
-                  <Eye size={12} /> Inspect
+                  <Eye size={12} /> Detail
                 </button>
                 {!a.verified && (
                   <>
@@ -284,10 +296,11 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
 
       {/* Agent detail + document viewer sheet */}
       {selected && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => setSelected(null)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
-            className={`relative w-full ${SHEET_BG} rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col`}
+            className={`relative mx-auto w-full max-w-4xl ${SHEET_BG} rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col`}
             onClick={e => e.stopPropagation()}
           >
             {/* Drag handle + header */}
@@ -334,7 +347,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                         ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400'
                         : 'bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-400'
                     }`}>
-                      {detail.agent.verified ? 'Verified' : 'Pending'}
+                      {detail.agent.verified ? 'Terverifikasi' : 'Menunggu'}
                     </span>
                   </div>
                 </div>
@@ -435,7 +448,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
 
                 {/* Sticky footer with action buttons */}
                 {!detail.agent.verified && (
-                  <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-28 safe-area-pb`}>
+                  <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]`}>
                     <div className="flex items-center gap-2">
                       <button
                         onClick={() => handleVerify(selected)}
@@ -453,7 +466,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
                   </div>
                 )}
                 {detail.agent.verified && (
-                  <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-28 safe-area-pb`}>
+                  <div className={`shrink-0 border-t ${SHEET_BORDER} ${SHEET_BG} px-5 pt-3 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))]`}>
                     <div className="flex-1 py-3 rounded-xl text-sm font-bold bg-emerald-50 dark:bg-emerald-950/30 text-ds-green dark:text-emerald-400 flex items-center justify-center gap-1.5">
                       <CheckCircle2 size={14} /> Agen Sudah Diverifikasi
                     </div>
@@ -463,14 +476,17 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
             ) : null}
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {/* Lightbox for documents */}
       {lightboxUrl && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center p-4" onClick={() => setLightboxUrl(null)}>
           <button className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 text-white text-xl flex items-center justify-center" aria-label="Tutup">✕</button>
           <img loading="lazy" src={lightboxUrl} alt="Dokumen" className="max-w-full max-h-full object-contain rounded-xl" />
         </div>
+        </OverlayPortal>
       )}
     </div>
   );
@@ -510,7 +526,7 @@ const DetailRow: React.FC<{
   sheetMuted: string;
 }> = ({ label, value, icon, sheetText, sheetMuted }) => (
   <div className="flex justify-between items-center gap-3 px-3 py-2.5 bg-white dark:bg-[#0F1829]">
-    <span className={`text-[10px] font-bold uppercase tracking-widest ${sheetMuted} flex items-center gap-1.5`}>
+    <span className={`text-2xs font-bold uppercase tracking-widest ${sheetMuted} flex items-center gap-1.5`}>
       {icon}{label}
     </span>
     <span className={`text-xs font-medium text-right break-all ${sheetText} max-w-[60%]`}>{value}</span>

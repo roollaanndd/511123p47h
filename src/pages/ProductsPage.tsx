@@ -112,7 +112,7 @@ const ProductsPage: React.FC<SitePageProps> = (props) => {
                     <span style={{ color: accent }}>{t('mobil Anda?', 'insurance premium?')}</span>
                   </h2>
                   <ul className="space-y-1.5 mt-2">
-                    {[t('Tarif resmi OJK batas bawah', 'Official OJK minimum rates'), t('Estimasi all risk & TLO', 'All risk & TLO estimate'), t('Gratis, tanpa daftar', 'Free, no sign-up')].map(it => (
+                    {[t('Nilai tengah tarif OJK', 'Midpoint of OJK rates'), t('Estimasi all risk & TLO', 'All risk & TLO estimate'), t('Gratis, tanpa daftar', 'Free, no sign-up')].map(it => (
                       <li key={it} className="flex items-center gap-2 text-sm" style={{ color: textMuted }}>
                         <CheckCircle size={13} style={{ color: accent }} /> {it}
                       </li>

@@ -11,7 +11,7 @@
 // persetujuan yang tersimpan selalu menunjuk teks yang benar-benar dibaca
 // nasabah. Murni: tanpa impor, aman untuk Deno dan Vite.
 
-export const PURCHASE_TERMS_VERSION = '2026-12-draft-1';
+export const PURCHASE_TERMS_VERSION = '2026-12-draft-2';
 
 export const PURCHASE_TERMS_TITLE = 'Syarat & Ketentuan Pembelian Asuransi melalui SurePath';
 
@@ -41,7 +41,7 @@ export const PURCHASE_TERMS_SECTIONS: readonly PurchaseTermsSection[] = [
     paragraphs: [
       'SPPA adalah permintaan Anda kepada Penanggung untuk menutup asuransi. Isinya: data pemegang polis, data kendaraan, jenis jaminan, periode, rincian premi, dan pernyataan Anda. Penanggung menilai risiko dan menerbitkan polis berdasarkan SPPA ini, sehingga SPPA menjadi bagian yang tidak terpisahkan dari polis.',
       'Bila SPPA diisi oleh agen atas nama Anda, Anda tetap wajib membaca seluruh isinya dan menyetujuinya sendiri sebelum membayar. Bila ada data yang salah, jangan setujui; minta agen memperbaikinya lebih dulu.',
-      'Persetujuan elektronik yang Anda berikan di SurePath (mencentang pernyataan, mengetik nama, lalu memilih "Saya setuju dan lanjut bayar") berlaku sebagai persetujuan Anda atas SPPA dan Syarat & Ketentuan ini. SurePath mencatat waktu persetujuan, versi dokumen, sidik digital isi SPPA, dan sidik perangkat (dalam bentuk tersamar) sebagai bukti.',
+      'Persetujuan elektronik yang Anda berikan di SurePath (mencentang pernyataan, mengetik nama, lalu memilih tombol persetujuan) berlaku sebagai persetujuan Anda atas SPPA dan Syarat & Ketentuan ini. SurePath mencatat waktu persetujuan, versi dokumen, sidik digital isi SPPA, dan sidik perangkat (dalam bentuk tersamar) sebagai bukti.',
     ],
   },
   {
@@ -75,9 +75,9 @@ export const PURCHASE_TERMS_SECTIONS: readonly PurchaseTermsSection[] = [
     id: 'pembayaran',
     heading: '6. Pembayaran',
     paragraphs: [
-      'Pembayaran diproses oleh Xendit (PT Sinar Digital Terdepan), penyedia jasa pembayaran, melalui virtual account, QRIS, dompet digital, atau kartu kredit yang tersedia di halaman pembayaran. SurePath tidak menyimpan data kartu Anda.',
-      'Bayar hanya melalui tautan pembayaran resmi yang dibuka dari halaman SPPA SurePath. Jangan mentransfer premi ke rekening pribadi siapa pun, termasuk rekening agen.',
-      'Tagihan berlaku 24 jam. Pembayaran tercatat setelah dikonfirmasi oleh Xendit. Pembayaran bukan berarti polis sudah terbit (lihat bagian 7).',
+      'Pembayaran dilakukan sesuai petunjuk resmi dari SurePath, melalui penyedia pembayaran resmi yang ditunjuk SurePath, bila tersedia, atau cara lain yang disebut dalam petunjuk itu. SurePath tidak menyimpan data kartu Anda.',
+      'Bayar hanya sesuai petunjuk pembayaran resmi dari SurePath untuk order Anda, dan jangan membayar sebelum menerimanya. Jangan mentransfer premi ke rekening pribadi siapa pun, termasuk rekening agen.',
+      'Batas waktu pembayaran mengikuti yang tertulis pada tagihan resmi. Pembayaran tercatat setelah dikonfirmasi oleh penyedia pembayaran atau SurePath. Pembayaran bukan berarti polis sudah terbit (lihat bagian 7).',
     ],
   },
   {
@@ -95,14 +95,14 @@ export const PURCHASE_TERMS_SECTIONS: readonly PurchaseTermsSection[] = [
     paragraphs: [
       'Bila Penanggung menolak permintaan Anda sebelum polis terbit, seluruh pembayaran (premi dan biaya) dikembalikan ke metode pembayaran atau rekening atas nama Anda.',
       'Pembatalan setelah polis terbit, termasuk besar premi yang dikembalikan, mengikuti ketentuan polis Penanggung. Biaya polis, bea meterai, biaya layanan aplikasi, dan ongkos kirim yang sudah terpakai dapat tidak dikembalikan sesuai ketentuan polis.',
-      'Pengembalian dana diproses melalui Xendit atau transfer bank ke rekening atas nama pemegang polis, dengan target paling lama 14 hari kerja sejak disetujui. Lama dana masuk juga bergantung pada bank atau penerbit kartu.',
+      'Pengembalian dana diproses melalui penyedia pembayaran resmi yang ditunjuk SurePath, bila tersedia, atau transfer bank ke rekening atas nama pemegang polis, dengan target paling lama 14 hari kerja sejak disetujui. Lama dana masuk juga bergantung pada bank atau penerbit kartu.',
     ],
   },
   {
     id: 'data-pribadi',
     heading: '9. Data pribadi',
     paragraphs: [
-      'SurePath memproses data pribadi Anda (identitas, kontak, data kendaraan, foto, dan data pembayaran) sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi, untuk: menyusun SPPA, menilai foto kendaraan, mengirim SPPA dan data pendukung ke Penanggung, memproses pembayaran melalui Xendit, mengirim e-polis, melayani klaim dan keluhan, serta memenuhi kewajiban hukum.',
+      'SurePath memproses data pribadi Anda (identitas, kontak, data kendaraan, foto, dan data pembayaran) sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi, untuk: menyusun SPPA, menilai foto kendaraan, mengirim SPPA dan data pendukung ke Penanggung, memproses pembayaran melalui penyedia pembayaran resmi yang ditunjuk SurePath, bila tersedia, mengirim e-polis, melayani klaim dan keluhan, serta memenuhi kewajiban hukum.',
       'Data Anda dibagikan hanya kepada Penanggung, penyedia pembayaran, dan penyedia layanan yang membantu proses di atas, dengan kewajiban menjaga kerahasiaannya. Agen hanya melihat data nasabahnya sendiri. Data agen tidak dikirim ke Penanggung selain kode agen.',
       'Anda berhak mengakses, memperbaiki, dan meminta penghapusan data, serta menarik persetujuan, melalui halo@myinsurepath.com atau menu Hapus Akun di aplikasi. Penarikan persetujuan tidak membatalkan pemrosesan yang sudah dilakukan sebelumnya dan dapat membuat polis tidak dapat diproses. Data tertentu tetap disimpan selama diwajibkan peraturan.',
     ],
@@ -113,7 +113,7 @@ export const PURCHASE_TERMS_SECTIONS: readonly PurchaseTermsSection[] = [
     paragraphs: [
       'SurePath menerapkan pemeriksaan untuk mencegah kecurangan, antara lain pencocokan identitas kendaraan, deteksi foto ganda atau hasil rekayasa, pencatatan persetujuan, dan pemeriksaan pembayaran.',
       'SurePath dan Penanggung berhak menolak atau menunda pemrosesan, membatalkan pengajuan sebelum polis terbit, dan melaporkan kepada pihak berwenang bila ditemukan indikasi pemalsuan dokumen, penggunaan data orang lain tanpa izin, atau keterangan yang sengaja tidak benar.',
-      'Bila Anda menerima permintaan pembayaran di luar tautan resmi SurePath, atau agen meminta Anda menyetujui SPPA yang datanya tidak sesuai, laporkan ke halo@myinsurepath.com.',
+      'Bila Anda menerima permintaan pembayaran di luar petunjuk resmi SurePath, atau agen meminta Anda menyetujui SPPA yang datanya tidak sesuai, laporkan ke halo@myinsurepath.com.',
     ],
   },
   {

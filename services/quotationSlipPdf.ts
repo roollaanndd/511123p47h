@@ -5,13 +5,14 @@
 // Layout (minimum 3 pages):
 //  Page 1: Full-page premium welcoming cover, visual banner, total highlight, QR & concierge card
 //  Page 2: Customer & vehicle/object details, insurer placement, coverage, clauses & sum insured
-//  Page 3: Itemized premium breakdown, selectable payment routing (SurePath Bank / DOKU Gateway /
+//  Page 3: Itemized premium breakdown, selectable payment routing (SurePath Bank / tautan online /
 //          Insurer Bank Manual Transfer), regulatory notice, subjectivity & terms.
 //
 // Every PDF embeds a unique QR pointing at https://myinsurepath.com/q/{code}
 // (see services/quotationService.ts) where the customer can view the
 // e-quotation and confirm/pay online.
 
+import { displayDate } from '../lib/displayFormat';
 import { isNativeShell } from './appViewport';
 import { shareFile } from './nativeBridge';
 import {
@@ -67,6 +68,9 @@ export interface QuotationObjectField {
   value: string;
   mono?: boolean;
 }
+
+/** Penawaran tidak punya jatuh tempo: nominal dan batas waktunya ada di tagihan resmi. */
+const PAY_WHEN_BILLED = 'Sesuai tagihan resmi';
 
 export interface QuotationSlipData {
   // Quotation metadata
@@ -157,6 +161,7 @@ export interface QuotationSlipData {
   bankNameShort?: string;         // e.g. "BCA"
   bankAccount: string;            // e.g. "5730 - 807 - 807"
   bankAccountName: string;
+  /** Tersimpan di payload lama; tidak lagi dicetak. */
   paymentDueDate: string;
   transferMemo: string;
 
@@ -537,7 +542,7 @@ function drawCoverPage(doc: any, d: QuotationSlipData, ctx: any) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(6.5);
   doc.setTextColor(...COLOR.mintMuted);
-  doc.text('TUJUAN PEMBAYARAN TERPILIH', rightBannerX + 16, bannerY + 89);
+  doc.text('REKENING RESMI (SETELAH TAGIHAN)', rightBannerX + 16, bannerY + 89);
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.2);
@@ -550,7 +555,7 @@ function drawCoverPage(doc: any, d: QuotationSlipData, ctx: any) {
   doc.setTextColor(...COLOR.mintText);
   const paySub =
     payment.paymentMethod === 'PAYMENT_GATEWAY'
-      ? 'DOKU VA · QRIS · Kartu'
+      ? payment.paymentGatewayChannels
       : `${payment.bankNameShort} · ${payment.bankAccount}`;
   doc.text(doc.splitTextToSize(paySub, rightBannerW - 28)[0], rightBannerX + 16, bannerY + 115);
 
@@ -621,7 +626,7 @@ function drawCoverPage(doc: any, d: QuotationSlipData, ctx: any) {
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(6);
   doc.setTextColor(...COLOR.inkMuted);
-  doc.text('Lihat, konfirmasi & bayar online', MARGIN + qrCardW / 2, cardY + 106, { align: 'center' });
+  doc.text('Lihat dan konfirmasi penawaran', MARGIN + qrCardW / 2, cardY + 106, { align: 'center' });
   doc.setFont('courier', 'bold');
   doc.setFontSize(6);
   doc.setTextColor(...COLOR.emeraldDeep);
@@ -682,7 +687,7 @@ function drawCoverPage(doc: any, d: QuotationSlipData, ctx: any) {
   doc.setFontSize(8);
   doc.setTextColor(...COLOR.white);
   const validityText = d.validUntil
-    ? `Berlaku sampai ${d.validUntil} — konfirmasi sebelum tanggal tersebut agar perlindungan tidak terputus.`
+    ? `Berlaku sampai ${displayDate(d.validUntil)} — konfirmasi sebelum tanggal tersebut agar perlindungan tidak terputus.`
     : 'Berlaku 30 (tiga puluh) hari sejak tanggal penerbitan penawaran.';
   doc.text(doc.splitTextToSize(validityText, agW - 32).slice(0, 2), agX + 16, cardY + 101);
 
@@ -963,15 +968,15 @@ function drawPremiumAndPaymentPage(doc: any, d: QuotationSlipData, ctx: any) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.4);
     doc.setTextColor(...COLOR.mintMuted);
-    doc.text('VERIFIKASI PEMBAYARAN', MARGIN + 16, y + 98);
+    doc.text('PETUNJUK PEMBAYARAN', MARGIN + 16, y + 98);
     doc.text('JATUH TEMPO', MARGIN + 190, y + 98);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.setTextColor(...COLOR.lime);
-    doc.text('Otomatis & Instan via DOKU', MARGIN + 16, y + 110);
+    doc.text('Dikirim tim SurePath', MARGIN + 16, y + 110);
     doc.setTextColor(...COLOR.white);
-    doc.text(d.paymentDueDate, MARGIN + 190, y + 110);
+    doc.text(PAY_WHEN_BILLED, MARGIN + 190, y + 110);
 
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(7.1);
@@ -1009,11 +1014,11 @@ function drawPremiumAndPaymentPage(doc: any, d: QuotationSlipData, ctx: any) {
     doc.setTextColor(...COLOR.white);
     doc.text(doc.splitTextToSize(d.transferMemo, leftZoneW - 118)[0], MARGIN + 16, y + 108);
     doc.setTextColor(...COLOR.lime);
-    doc.text(d.paymentDueDate, MARGIN + leftZoneW - 92, y + 108);
+    doc.text(PAY_WHEN_BILLED, MARGIN + leftZoneW - 92, y + 108);
 
-    doc.setFont('helvetica', 'normal');
+    doc.setFont('helvetica', 'bold');
     doc.setFontSize(7);
-    doc.setTextColor(...COLOR.mintText);
+    doc.setTextColor(...COLOR.white);
     doc.text(doc.splitTextToSize(payment.paymentNote, leftZoneW - 24).slice(0, 2), MARGIN + 16, y + 122);
   }
 
@@ -1027,7 +1032,7 @@ function drawPremiumAndPaymentPage(doc: any, d: QuotationSlipData, ctx: any) {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(6.5);
   doc.setTextColor(...COLOR.emeraldDeep);
-  doc.text('KONFIRMASI & BAYAR', qrX + qrBoxW / 2, y + 102, { align: 'center' });
+  doc.text('LIHAT & KONFIRMASI', qrX + qrBoxW / 2, y + 102, { align: 'center' });
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
@@ -1489,7 +1494,7 @@ function drawPremiumTable(doc: any, x: number, y: number, w: number, d: Quotatio
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
   doc.setTextColor(...COLOR.white);
-  doc.text('TOTAL PREMI JATUH TEMPO', x + w - cols[2] - cols[3] - 8, ry + 14.2, { align: 'right' });
+  doc.text('TOTAL PREMI (INDIKATIF)', x + w - cols[2] - cols[3] - 8, ry + 14.2, { align: 'right' });
   doc.setFont('courier', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(...COLOR.lime);

@@ -1,5 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  MULTI_YEAR_MAX_YEARS,
   addMonthsISO,
   allowedTermYears,
   isMultiYearEligible,
@@ -160,5 +163,13 @@ describe('PolicyPeriodSummary helpers', () => {
     expect(periodPhase('2026-12-20', '2027-12-20', 'ID', now).key).toBe('upcoming');
     expect(periodPhase('2026-12-18', '2027-12-18', 'ID', now).label).toBe('Berlaku, sisa 365 hari');
     expect(periodPhase('2025-12-01', '2026-12-01', 'ID', now).key).toBe('ended');
+  });
+});
+
+describe('teks FAQ B2B', () => {
+  it('menyebut batas masa pertanggungan yang sama dengan aturan server', () => {
+    const src = readFileSync(join(process.cwd(), 'components/b2b/B2BFaq.tsx'), 'utf8');
+    expect(src).not.toMatch(/6 tahun|6 years/);
+    expect(src).toContain(`sampai ${MULTI_YEAR_MAX_YEARS} tahun dengan OONA atau Intra Asia`);
   });
 });

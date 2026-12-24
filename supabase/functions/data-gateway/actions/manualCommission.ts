@@ -13,10 +13,10 @@
 //   admin_list_manual_commission_requests — FINANCE_ROLES; filter scope
 //                                           'pending' | 'mine' | 'all'.
 //   master_decide_manual_commission    — MASTER_ADMIN only; approve atau
-//                                        reject. Approve → panggil RPC
-//                                        credit_agent_wallet + sp_coin_ledger
-//                                        + increment_coins_balance, lalu
-//                                        pindah status PENDING→APPROVED→APPLIED.
+//                                        reject. Approve → RPC
+//                                        sp_apply_manual_commission: buku
+//                                        komisi, dompet, koin dan status
+//                                        APPLIED dalam satu transaksi.
 //                                        Reject → PENDING→REJECTED (final).
 //                                        Anti self-approve: decided_by harus
 //                                        beda dari requested_by.
@@ -34,6 +34,7 @@ const CAN_VIEW    = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FIN
 // cukup untuk skala polis fleet terbesar yang pernah kami lihat.
 const MAX_COMMISSION_IDR = 100_000_000;
 const MAX_COIN_AMOUNT    = 1_000_000;
+const ALREADY_DECIDED = 'Permintaan ini baru saja diputuskan orang lain. Muat ulang halaman.';
 
 export async function handleManualCommissionAction(
   action: string,
@@ -201,10 +202,11 @@ export async function handleManualCommissionAction(
             decided_at: new Date().toISOString(),
             decision_note: note,
           })
-          .eq('id', requestId)
+          .eq('id', requestId).eq('status', 'PENDING') // persetujuan bersamaan yang menang tidak ditimpa
           .select('*')
-          .single();
+          .maybeSingle();
         if (updErr) { const _err = safeError(updErr); return json(_err.body, _err.status); }
+        if (!updated) return json({ error: ALREADY_DECIDED, code: 'CONFLICT' }, 409);
 
         db.from('sp_admin_notifications').insert({
           type: 'MANUAL_CREDIT_DECIDED',
@@ -224,105 +226,39 @@ export async function handleManualCommissionAction(
         return json({ data: updated });
       }
 
-      // Jalur APPROVE — tandai APPROVED dulu supaya kegagalan di langkah
-      // credit tidak bisa dieksekusi dua kali (status harus PENDING untuk
-      // bisa masuk sini).
-      const nowIso = new Date().toISOString();
-      const { data: approved, error: aErr } = await db
-        .from('sp_manual_commission_requests')
-        .update({
-          status: 'APPROVED',
-          decided_by: caller.spUser.id,
-          decided_at: nowIso,
-          decision_note: note,
-        })
-        .eq('id', requestId)
-        .eq('status', 'PENDING') // optimistic concurrency
-        .select('*')
-        .single();
-      if (aErr || !approved) {
-        return json({ error: aErr?.message ?? 'Gagal menandai permintaan sebagai APPROVED (sudah diputuskan oleh pihak lain?)' }, 409);
-      }
-
-      // 1) Catat baris sp_commissions sebagai referensi (muncul di
-      //    CommissionLedger, konsisten dengan admin_create_commission).
-      const { data: commissionRow } = await db.from('sp_commissions').insert({
-        agent_id: req.agent_id,
-        client_name: `Manual: ${req.policy_ref ?? 'offline'}`,
-        product_type: 'MANUAL',
-        premium_amount: 0,
-        commission_amount: Number(req.commission_amount),
-        commission_rate: 0,
-        coin_reward: Number(req.coin_amount),
-        status: 'PAID',
-        paid_at: nowIso,
-        created_at: nowIso,
-        updated_at: nowIso,
-      }).select('id').maybeSingle();
-
-      // 2) Kredit wallet via RPC. Reference: id permintaan manual ini.
-      if (Number(req.commission_amount) > 0) {
-        const { error: walletErr } = await db.rpc('credit_agent_wallet', {
-          p_agent_id: req.agent_id,
-          p_amount: Number(req.commission_amount),
-          p_reference_id: String(requestId),
-          p_reference_type: 'MANUAL_COMMISSION',
-          p_description: `Komisi manual: ${req.policy_ref ?? 'offline'} — disetujui ${caller.email}`,
-        });
-        if (walletErr) {
-          // Biarkan status APPROVED — audit terlihat jelas, MASTER_ADMIN
-          // bisa memutuskan apakah retry atau roll back manual.
+      // Jalur APPROVE: buku komisi, dompet, koin dan status berubah dalam satu
+      // transaksi database (migrasi 20261224160000), sekali per permintaan.
+      const { data: result, error: rpcErr } = await db.rpc('sp_apply_manual_commission', {
+        p_request_id: requestId, p_decided_by: caller.spUser.id, p_note: note,
+      });
+      let outcome = result;
+      if (rpcErr) {
+        // Balasan bisa hilang setelah transaksinya selesai: lihat status sebenarnya.
+        const { data: now } = await db.from('sp_manual_commission_requests').select('*').eq('id', requestId).maybeSingle();
+        if (now?.status !== 'APPLIED' || now.decided_by !== caller.spUser.id) {
+          console.error('master_decide_manual_commission: apply failed', requestId, rpcErr.code ?? 'unknown');
+          const _err = safeError(rpcErr, 500);
+          if (_err.body.code === 'MIGRATION_PENDING') return json(_err.body, _err.status);
+          // Kode galat Postgres berarti transaksinya pasti batal. Tanpa kode
+          // (jaringan putus), hasilnya belum diketahui: jangan mengaku batal.
           return json({
-            error: `Permintaan disetujui tetapi gagal memanggil credit_agent_wallet: ${walletErr.message}`,
-            data: approved,
-            code: 'APPROVED_WALLET_FAILED',
+            error: rpcErr.code
+              ? 'Kredit manual gagal dan dibatalkan utuh. Belum ada uang yang bergerak. Coba lagi.'
+              : 'Hasilnya belum pasti karena koneksi terputus. Muat ulang halaman dan lihat statusnya. Menyetujui lagi aman, kredit hanya diberikan sekali.',
+            code: 'MANUAL_CREDIT_FAILED',
           }, 500);
         }
+        outcome = { ok: true, already_applied: false, request: now, wallet_tx_id: now.applied_wallet_tx_id };
       }
-
-      // 3) Koin via sp_coin_ledger + RPC increment_coins_balance.
-      if (Number(req.coin_amount) > 0) {
-        const coins = Math.floor(Number(req.coin_amount));
-        await db.from('sp_coin_ledger').insert({
-          agent_id: req.agent_id,
-          type: 'EARNED',
-          coins,
-          rp_value: coins * 1000,
-          description: `Koin manual: ${req.policy_ref ?? 'offline'} — disetujui ${caller.email}`,
-        });
-        await db.rpc('increment_coins_balance', { p_agent_id: req.agent_id, p_delta: coins });
+      if (!outcome?.ok) {
+        if (outcome?.code === 'FOUR_EYES') return json({ error: 'Anda tidak bisa memutuskan permintaan yang Anda ajukan sendiri (four-eyes).', code: 'FOUR_EYES' }, 403);
+        if (outcome?.code === 'NOT_AGENT') return json({ error: 'Akun tujuan bukan agen lagi, jadi kreditnya tidak bisa diberikan.', code: 'NOT_AGENT' }, 409);
+        return json({ error: ALREADY_DECIDED, code: 'CONFLICT' }, 409);
       }
+      const applied = outcome.request;
+      if (outcome.already_applied) return json({ data: applied, already_applied: true });
 
-      // 4) Ambil wallet tx id yang baru dibuat (reference_id = request id).
-      const { data: walletTx } = await db.from('sp_wallet_transactions')
-        .select('id')
-        .eq('agent_id', req.agent_id)
-        .eq('reference_id', requestId)
-        .eq('reference_type', 'MANUAL_COMMISSION')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      // 5) Pindah ke APPLIED. Simpan id transaksi wallet sebagai audit link.
-      const { data: applied, error: applyErr } = await db
-        .from('sp_manual_commission_requests')
-        .update({
-          status: 'APPLIED',
-          applied_wallet_tx_id: walletTx?.id ?? null,
-          applied_at: new Date().toISOString(),
-        })
-        .eq('id', requestId)
-        .select('*')
-        .single();
-      if (applyErr) {
-        return json({
-          error: `Kredit sukses tetapi gagal menandai APPLIED: ${applyErr.message}`,
-          data: approved,
-          code: 'CREDIT_OK_MARK_FAILED',
-        }, 500);
-      }
-
-      // 6) Notifikasi mitra.
+      // Notifikasi mitra.
       db.from('sp_notifications').insert({
         agent_id: req.agent_id,
         type: 'COMMISSION_EARNED',
@@ -334,7 +270,7 @@ export async function handleManualCommissionAction(
           commission_amount: req.commission_amount,
           coin_amount: req.coin_amount,
           policy_ref: req.policy_ref,
-          commission_id: commissionRow?.id ?? null,
+          commission_id: outcome.commission_id ?? null,
         },
       }).then(() => {}, () => {});
 
@@ -347,7 +283,7 @@ export async function handleManualCommissionAction(
           request_id: requestId,
           outcome: 'APPLIED',
           decided_by: caller.email,
-          wallet_tx_id: walletTx?.id ?? null,
+          wallet_tx_id: outcome.wallet_tx_id ?? null,
         },
       }).then(() => {}, () => {});
 

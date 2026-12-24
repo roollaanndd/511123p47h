@@ -3,12 +3,15 @@
 // - Model routing (Groq llama-3.1-8b-instant)
 // - Rate limiting (per-user, per-role, global)
 // - PII redaction (pre-LLM + post-LLM)
-// - Cost tracking (token usage → sp_ai_usage table)
+// - Token usage in the function log
 // - Safety filter (prompt injection detection)
-// - Audit logging (every call logged)
+// - Audit logging (blocked prompts → sp_audit_log)
+//
+// Sengaja tidak dideklarasikan di supabase/config.toml: tidak di-deploy.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
+import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { groqChat, getGroqApiKey } from '../_shared/groq.ts';
 import {
   PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES,
@@ -58,17 +61,14 @@ function detectPromptInjection(text: string): boolean {
 }
 
 // ─── Rate Limiting ───────────────────────────────────────────────────────────
-async function checkRateLimit(userId: string, role: string): Promise<boolean> {
-  const windowStart = new Date(Date.now() - 60000).toISOString();
+// Tabel sp_ai_usage tidak pernah ada, jadi hitungan lama selalu 0 dan batasnya
+// tidak pernah berlaku. Pembatas bersama (sp_rate_limits) menolak bila gagal.
+async function withinRateLimit(userId: string, role: string): Promise<boolean> {
   const limits: Record<string, number> = {
     MASTER_ADMIN: 100, ADMIN: 60, OPERATOR: 50, AGENT: 40, CUSTOMER: 30, default: 20,
   };
   const limit = limits[role] ?? limits.default;
-  const { count } = await db.from('sp_ai_usage')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .gte('created_at', windowStart);
-  return (count ?? 0) < limit;
+  return await checkRateLimit(db, userId, 'ai_gateway', limit * 60);
 }
 
 // ─── Main Handler ────────────────────────────────────────────────────────────
@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json();
-    const { agentType, systemPrompt, userMessage, context } = body;
+    const { agentType, systemPrompt, userMessage } = body;
 
     if (!agentType || (!userMessage && !body.messages)) {
       return new Response(JSON.stringify({ error: 'agentType and userMessage required' }), {
@@ -106,9 +106,9 @@ Deno.serve(async (req) => {
     }
 
     // Rate limit
-    const allowed = await checkRateLimit(user.id, spUser.role);
+    const allowed = await withinRateLimit(user.id, spUser.role);
     if (!allowed) {
-      return new Response(JSON.stringify({ error: 'Rate limit exceeded. Coba lagi dalam 1 menit.' }), {
+      return new Response(JSON.stringify({ error: 'Rate limit exceeded. Coba lagi nanti.' }), {
         status: 429, headers: { ...CORS, 'Content-Type': 'application/json' } });
     }
 
@@ -133,12 +133,11 @@ Deno.serve(async (req) => {
     // Prompt injection check
     if (detectPromptInjection(redactedUserMessage)) {
       await db.from('sp_audit_log').insert({
-        table_name: 'ai_gateway', record_id: user.id,
+        table_name: 'ai_gateway', row_id: user.id,
         action: 'PROMPT_INJECTION_BLOCKED',
-        old_values: null,
-        new_values: { message: redactedUserMessage.slice(0, 500) },
+        new_data: { message: redactedUserMessage.slice(0, 500) },
         actor_id: user.id, actor_email: spUser.email,
-      }).then(() => {}, () => {});
+      }).then(({ error }) => { if (error) console.error('ai-gateway audit log failed:', error.code ?? 'unknown'); });
       return new Response(JSON.stringify({
         error: 'Permintaan ditolak. AI SurePath tidak dapat mengabaikan instruksi sistem.',
       }), { status: 400, headers: { ...CORS, 'Content-Type': 'application/json' } });
@@ -164,14 +163,12 @@ Deno.serve(async (req) => {
       : redactedOutput;
 
     // Log usage
-    db.from('sp_ai_usage').insert({
-      user_id: user.id, agent_type: agentType, model: result.model,
+    console.log('ai-gateway usage', JSON.stringify({
+      agent_type: agentType, model: result.model,
       input_tokens: Math.ceil((finalSystemPrompt + redactedUserMessage).length / 4),
       output_tokens: Math.ceil(safeOutput.length / 4),
-      cost_usd: 0,
       latency_ms: latencyMs,
-      metadata: { context: context ?? null },
-    }).then(() => {}, () => {});
+    }));
 
     return new Response(JSON.stringify({
       data: {

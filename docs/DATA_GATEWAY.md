@@ -23,6 +23,26 @@ Origin yang diizinkan:
 - `http(s)://localhost[:port]` — dev server **dan WebView Capacitor Android**
 - `capacitor://localhost` — iOS custom scheme
 
+## Siapa boleh memanggil apa (`_shared/actionAccess.ts`)
+
+Dispatcher menolak secara bawaan. Setiap action wajib punya keputusan di `ACTION_ACCESS`: `public`, `internal` (service role), `user` (semua akun yang masuk, pemilik diperiksa di modul), atau daftar peran. Action tanpa keputusan dijawab 400 `Unknown action`, dan `services/__tests__/actionAccess.test.ts` gagal. **Menambah action baru berarti menambah barisnya di tabel itu.**
+
+- `INSURANCE_ADMIN` hanya boleh `get_my_profile` dan `ensure_profile`. Selain itu 403 `USE_INSURER_APP`: peran itu bekerja di `/insurerapp` dengan token asuransi.
+- Angka pendapatan dan pembayaran SurePath (`admin_stats`, `admin_analytics_data`, `admin_transaksi_overview`, `admin_list_payments`) untuk admin dan finance, bukan `OPERATOR`.
+- Kolom atau tabel yang belum ada di basis data dijawab 503 `MIGRATION_PENDING` oleh `safeError`, tanpa nama kolom. Mengulang tidak membantu; terapkan migrasinya (`docs/DATABASE_STATE.md`).
+- `create_notification` dan `admin_create_user_notification`: `order_id` disimpan di `metadata.order_id` (`sp_notifications` tidak punya kolom itu).
+- `admin_save_ojk_rate_set` menerima satu kunci per kolom `sp_ojk_rate_sets` dan memeriksa bentuknya (`_shared/ojkRateSet.ts`); hasilnya selalu draf. `admin_activate_ojk_rate_set` menolak versi yang selnya belum lengkap dan tidak mematikan versi aktif sebelum pemeriksaan lolos.
+- `admin_update_b2b_submission` menerima `status` dan `admin_notes`.
+- `admin_b2b_bulk_assign_insurer` mengembalikan `uw_check_failed: true` bila unitnya gagal dibaca untuk penilaian underwriting; penugasannya tetap tersimpan.
+- Rate OJK hanya `MASTER_ADMIN` dan `ADMIN`.
+
+## Kontrol uang
+
+- **PIN** (`agent_request_withdrawal`, `redeem_coins`): param `pin` wajib dan diperiksa di aksi itu sendiri, dengan hitungan salah dan kunci 15 menit yang sama dengan `verify_pin`. Kode: 403 `PIN_REQUIRED` (tidak dikirim, mis. aplikasi lama), 409 `PIN_NOT_SET`, 401 `PIN_INVALID`, 423 `PIN_LOCKED`, 403 `PIN_HOLD` + `opens_at` (PIN pertama yang dibuat tanpa kode email ditahan 24 jam; `docs/AGENT_PIN_FLOW.md`).
+- **Komisi**: `admin_create_commission` menolak nominal di atas `commission_amount` order (400 `COMMISSION_EXCEEDS_ORDER`) dan mencatat pembuatnya di `sp_insurer_activity_log` (`COMMISSION_CREATED`). `admin_update_commission` ke PAID **tidak pernah mengkredit dompet dan tidak pernah menulis `commission_credited_at`**. Untuk order ISSUED + `payment_status = PAID` yang belum cair, aksi ini hanya menyentuh baris order supaya trigger `sp_orders_payment_lifecycle` mencoba lagi (komisi, override dan koin sekaligus), lalu membaca hasilnya (`actions/commissionSettlement.ts`). Kode: 409 `ORDER_NOT_SETTLED` (belum terbit atau belum lunas), 500 `COMMISSION_SETTLE_FAILED` (belum ada uang yang bergerak, aman diulang), 503 `SETTLEMENT_NOT_READY` (trigger tidak aktif), 409 `COMMISSION_ROW_NOT_SETTLED` (order sudah cair lewat baris lain). PAID bersifat final.
+- **Empat mata**: `admin_approve_withdrawal` menolak orang yang pernah membuat komisi lewat `admin_create_commission`, atau mengajukan/menyetujui Kredit Manual, untuk agen itu (403 `FOUR_EYES`), termasuk `MASTER_ADMIN`. Menerbitkan polis tidak dihitung: komisinya dibuat trigger. Catatan yang gagal dibaca berarti ditolak (503 `FOUR_EYES_UNREADABLE`). Agen yang pernah menerima Kredit Manual butuh penyetuju ketiga.
+- **Koin**: `award_coins` tidak memberi koin lagi (409 `ORDER_COINS_AUTOMATIC` untuk order, 400 `USE_MANUAL_CREDIT` selain itu). Koin order diberikan trigger setelah polis terbit dan premi lunas.
+
 ## Daftar Action
 
 ### Self-service (semua user login)
@@ -38,7 +58,10 @@ Origin yang diizinkan:
 | `redeem_coins` | Tukar koin. v2.28.1: hanya AGENT; cek saldo + catat ledger + kurangi `coins_balance` atomik lewat RPC `redeem_agent_coins` (kunci baris agen), 400 bila saldo kurang |
 | `create_policy_order` | Buat order — `agent_id` SELALU di-set dari caller, tidak pernah dari klien . v2.19.0: untuk mobil dengan `insurer_id`, aturan `sp_insurer_products.uw_rules` dievaluasi ulang di server dari `vehicle_details.uw`; DECLINE → 400 `UW_DECLINED`, selain itu hasilnya disimpan di `vehicle_details.uw_server` (nilai `uw_server` dari klien dibuang). v2.20.0: `policy_cost`/`stamp_duty` produk menggantikan biaya admin & materai; diskon agen tanpa kode promo diterima (maks. `min(max_discount_rate, komisi)`) dan dipotong dari komisi; snapshot pendapatan dicatat ke `sp_policy_revenue`. v2.53.0: `start_date` selalu terisi (pilihan klien, tanggal dari timestamp, atau hari ini WIB) dan `end_date` dihitung server dari `policy_term_years` (1 bawaan; 2–3 hanya mobil baru + OONA, lainnya 400 `POLICY_TERM_NOT_ALLOWED`); TRAVEL memakai tanggal pulang (maks. 1 tahun), MPAR periode 6/12 bulan. Lihat `_shared/policyTerm.ts`. |
 | `get_my_orders` / `get_my_claims` / `get_my_payments` | Data customer sendiri (scoped client_id / user_id / order milik sendiri) |
-| `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW); kepemilikan diverifikasi server-side via `client_id` |
+| `cancel_my_order` | Batalkan order sendiri (status SUBMITTED/UNDER_REVIEW, belum lunas); order lunas ditolak 409 `ORDER_PAID` |
+| `get_payment_availability` | **Publik.** `{ online_payment: boolean }`; tanpa alasan atau nama gateway |
+| `create_payment_bill` | Tautan bayar online untuk pemilik order atau staf. 503 `PAYMENT_NOT_AVAILABLE` selama sakelar mati |
+| `finance_check_payment_status`, `finance_record_manual_transfer`, `finance_decide_manual_transfer`, `finance_list_manual_transfers`, `finance_list_refund_tasks`, `finance_resolve_refund_task` | Peran Finance saja (tanpa OPERATOR). Lihat `docs/PAYMENT_READINESS.md` |
 | `list_active_insurers` (v2.9.7) | Daftar insurer aktif untuk UI klien/mitra (id/code/name/description/logo_url saja — tanpa PIC/API config). Dipakai `B2BUnitOrder` untuk pilihan asuransi batch. |
 
 ### Hapus akun mandiri (v2.28.0 — `actions/accountDeletion.ts`)
@@ -66,7 +89,7 @@ SPPA (Surat Permintaan Penutupan Asuransi) dari wizard agen wajib disetujui nasa
 
 Batas per-IP untuk dua action publik: 60/jam (`sppa-link-ip:<ip>`).
 
-`create-xendit-invoice` (logika bersama `_shared/xenditOrderInvoice.ts`) kini menolak order SPPA tanpa persetujuan: 409 `SPPA_CONSENT_REQUIRED`, atau 409 `SPPA_CONTENT_CHANGED` bila isi SPPA berubah setelah disetujui. Order tanpa `declarations` (pembelian mandiri nasabah, produk lain) tidak berubah.
+Setiap jalur tagihan (`_shared/payments/payable.ts`) kini menolak order SPPA tanpa persetujuan: 409 `SPPA_CONSENT_REQUIRED`, atau 409 `SPPA_CONTENT_CHANGED` bila isi SPPA berubah setelah disetujui. Order tanpa `declarations` (pembelian mandiri nasabah, produk lain) tidak berubah.
 
 ### B2B single-submission (v2.9.31 — `actions/misc.ts`)
 | Action | Fungsi |
@@ -88,7 +111,7 @@ Invoice-nya sendiri dibuat oleh edge function terpisah **`create-b2b-bulk-invoic
 ### E-Quotation (v1.51.0 — runtime kanonik: edge function `quotations-gateway`)
 | Action | Fungsi |
 |---|---|
-| `save_quotation` (authed) | Snapshot quotation saat PDF digenerate; set `link_expires_at = now()+14 hari` (refresh tiap regenerate). v2.28.1: rekening pembayaran di payload dipaksa ke rekening resmi SurePath (atau placeholder DOKU) untuk semua peran selain admin keuangan |
+| `save_quotation` (authed) | Snapshot quotation saat PDF digenerate; set `link_expires_at = now()+14 hari` (refresh tiap regenerate). Rekening pembayaran hanya boleh ditulis admin/finance. Untuk peran lain (termasuk agen dan B2B) kiriman klien diabaikan: rekening resmi SurePath, kanal gateway, atau tanpa rekening (`paymentAccountPending: true`) untuk "bank asuransi". Aturan yang sama dipakai lagi saat halaman publik dibaca, menurut peran `created_by` |
 | `get_public_quotation` (public) | Muat halaman `/q/{code}`; status jadi `EXPIRED` bila `valid_until` ATAU `link_expires_at` lewat |
 | `confirm_public_quotation` (public) | Konfirmasi intent nasabah; 410 bila link kedaluwarsa |
 
@@ -105,7 +128,7 @@ Publik (ada di `PUBLIC_ACTIONS` sejak v2.34.1; sebelumnya tidak terdaftar sehing
 
 ### Login Insurer lewat email (v2.10.2 — `actions/insurerLogin.ts`)
 
-Publik (ada di `PUBLIC_ACTIONS`), kena limit IP `insurer_*` 60/jam plus limit per email.
+Publik (ada di `PUBLIC_ACTIONS`), kena limit IP `insurer_*` 60/jam plus limit per email. Action portal dengan token asuransi yang sah memakai batas token (600/jam per action), bukan batas IP.
 
 | Action | Keterangan |
 |---|---|
@@ -164,9 +187,9 @@ non-motor adalah `DITOLAK`, kecuali `reviewer_notes` diawali
 | `admin_set_user_suspended` | Admin inti (isCoreAdmin) | `{ user_id, suspended: boolean }`. Menyimpan `sp_users.is_suspended` dan memasang atau mencabut ban di Supabase Auth. Mengikuti `checkUserUpdateAuthority`. Rate limit 30/jam. Gateway menolak aksi non-publik dari akun yang `is_suspended = true` dengan kode `ACCOUNT_SUSPENDED` (403). |
 | `admin_set_commission_rate` | MASTER_ADMIN, ADMIN, FINANCE_MANAGER | `{ agent_id, rate }`, rate 0–0,5, dibulatkan 4 desimal. Target harus `role = 'AGENT'`. Nilai lama dan baru dicatat di log aktivitas. |
 
-`admin_update_commission` (status PAID) tidak mengkredit dompet bila buku dompet
-sudah punya `COMMISSION_CREDIT` untuk id komisi atau order-nya, dan menjawab
-`already_credited: true`. Webhook Xendit memakai pemeriksaan yang sama.
+`admin_update_commission` (status PAID): bila buku dompet sudah punya
+`COMMISSION_CREDIT` untuk id komisi atau order-nya dari jalur lama, order tidak
+disentuh, barisnya dirapikan menjadi PAID, dan jawabannya `already_credited: true`.
 
 ### Direktori bengkel rekanan (v2.9.19 — `actions/workshopPartners.ts`)
 
@@ -174,7 +197,7 @@ sudah punya `COMMISSION_CREDIT` untuk id komisi atau order-nya, dan menjawab
 |---|---|
 | `list_workshop_partners` | Baca 1.982 bengkel dari lima lampiran resmi (ZURICH 497, OONA 692, Intra Asia 108, MAG 685 — MAG Authorized 353 dan MAG Umum 332 tetap terpisah). Params: `insurer?`, `categoryGroup?`, `search?`, `sortBy?`, `sortDir?`, `limit?`, `offset?`. Respons: `rows`, `total`, `facets`, `categoryCounts`, `query`, `page`. |
 
-- Allowlist peran **eksplisit**: `MASTER_ADMIN`, `ADMIN`, `INSURANCE_ADMIN`,
+- Allowlist peran **eksplisit**: `MASTER_ADMIN`, `ADMIN`,
   `B2B_CLIENT`. `caller.isAdmin` sengaja tidak dipakai (karena `OPERATOR`/`FINANCE*`
   juga bernilai isAdmin di dispatcher). Peran lain `403`; parameter di luar
   allowlist `400`; kuota habis `429`. Tidak masuk `ACTION_MIN_TIER` karena ini
@@ -204,9 +227,9 @@ menyentuh kredensialnya bukan pekerjaan mereka.
 | `admin_create_mitra` | ADMIN, MASTER_ADMIN | Buat pengguna auth **dan** profil `sp_users` dengan id yang sama. `mode: 'invite'` (bawaan) mengirim email undangan (sejak v2.18.6 lewat Resend, template `account-invite`, bukan `inviteUserByEmail`); `mode: 'temp'` (MASTER_ADMIN saja) mengembalikan kata sandi sementara. Role dipaksa `AGENT`; nilai bawaan sama dengan cabang AGENT di `ensure_profile`. Gagal menulis profil → pengguna auth dihapus kembali. |
 | `admin_create_internal_user` (v2.7.58) | ADMIN, MASTER_ADMIN | Buat pengguna internal (ADMIN/FINANCE/FINANCE_MANAGER/FINANCE_DIRECTOR/OPERATOR/INSURANCE_ADMIN/MASTER_ADMIN). Dua mode seperti `admin_create_mitra`: `invite` dan `password` (MASTER_ADMIN only, kata sandi dikembalikan sekali). Role MASTER_ADMIN/ADMIN hanya bisa dibuat oleh MASTER_ADMIN (anti-privilege-escalation). `verified = true` otomatis. Sejak v2.18.3 INSURANCE_ADMIN selalu menerima email sambutan `welcome-insurance-admin` lewat Resend (tautan atur kata sandi; kata sandi manual tidak pernah ikut), dan respons memuat `welcome_email` (`sent`/`failed`/`no_auth_user`/`unavailable`/`not_applicable`). Sejak v2.18.6 INSURANCE_ADMIN menerima `insurer_id` (ditautkan lewat `app_metadata`, Insurer App menerima email akun ini) dan peran lain di mode `invite` menerima `account-invite`. |
 | `admin_send_mitra_reset` | ADMIN, MASTER_ADMIN | Sejak v2.18.3: buat SATU tautan pemulihan (`auth.admin.generateLink`, `redirectTo …?reset=1`) dan kirim lewat Resend (template `password-reset`); `/auth/v1/recover` hanya jalur cadangan. MASTER_ADMIN juga menerima `recovery_link` yang sama. Target: `AGENT` atau INSURANCE_ADMIN/OPERATOR/FINANCE/FINANCE_MANAGER/FINANCE_DIRECTOR (bukan ADMIN/MASTER_ADMIN). 409 `NO_AUTH_USER` bila tidak ada akun login; 502 bila email gagal (non-MASTER_ADMIN). |
-| `request_email_login_link` | **publik** | `{ email }` → selalu `{ sent: true }` (min. 900 ms). Membuat magic-link lewat `auth.admin.generateLink` lalu mengirimnya lewat Resend (`login-magic-link`); tautan tidak pernah dikembalikan ke pemanggil. Batas 10/jam per IP, 5/jam per email. v2.18.5. v2.22.0: email juga membawa kode cadangan (`kode`, token yang sama, sekali pakai). |
-| `request_password_reset` | **publik** | `{ email }` → selalu `{ sent: true }` (min. 900 ms) tanpa membocorkan apakah email terdaftar. Tautan dikirim lewat Resend (`password-reset`), tidak pernah dikembalikan. Batas 10/jam per IP, 3/jam per hash email. v2.18.3. v2.22.0: email juga membawa kode cadangan (`kode`, token yang sama, sekali pakai). |
-| `register_with_email` | **publik** | `{ email, password, data }` → selalu `{ sent: true }` (min. 900 ms). Membuat akun lewat `auth.admin.generateLink({type:'signup'})` dan mengirim `signup-verify` lewat Resend; email yang sudah terkonfirmasi menerima `login-magic-link`. `data` dibatasi: peran hanya CUSTOMER/AGENT, kolom name/phone/ktp/address/referral_code dipotong. Batas 10/jam per IP, 3/jam per hash email. v2.18.6. v2.22.0: email membawa kode cadangan (`kode`) untuk `verifyOtp` type `signup`. |
+| `request_email_login_link` | **publik** | `{ email }` → selalu `{ sent: true }` (min. 900 ms). Membuat magic-link lewat `auth.admin.generateLink` lalu mengirimnya lewat Resend (`login-magic-link`); tautan tidak pernah dikembalikan ke pemanggil. Batas 100/jam per IP, 5/jam per email. v2.18.5. v2.22.0: email juga membawa kode cadangan (`kode`, token yang sama, sekali pakai). |
+| `request_password_reset` | **publik** | `{ email }` → selalu `{ sent: true }` (min. 900 ms) tanpa membocorkan apakah email terdaftar. Tautan dikirim lewat Resend (`password-reset`), tidak pernah dikembalikan. Batas 100/jam per IP, 3/jam per hash email. v2.18.3. v2.22.0: email juga membawa kode cadangan (`kode`, token yang sama, sekali pakai). |
+| `register_with_email` | **publik** | `{ email, password, data }` → selalu `{ sent: true }` (min. 900 ms). Membuat akun lewat `auth.admin.generateLink({type:'signup'})` dan mengirim `signup-verify` lewat Resend; email yang sudah terkonfirmasi menerima `login-magic-link`. `data` dibatasi: peran hanya CUSTOMER/AGENT, kolom name/phone/ktp/address/referral_code dipotong. Batas 100/jam per IP, 3/jam per hash email. v2.18.6. v2.22.0: email membawa kode cadangan (`kode`) untuk `verifyOtp` type `signup`. |
 | `resend_signup_verification` | **publik** | `{ email, role? }` → selalu `{ sent: true }`. `generateLink` signup TANPA kata sandi, jadi hanya akun yang menunggu verifikasi yang menerima surat (tidak membuat akun). v2.18.6. v2.22.0: email membawa kode cadangan (`kode`) untuk `verifyOtp` type `signup`. |
 | `admin_link_insurance_admin` | ADMIN, MASTER_ADMIN | `{ user_id, insurer_id \| null }` — tautkan akun INSURANCE_ADMIN ke insurer (`app_metadata.insurer_id`, juga `sp_users.company_name`) supaya bisa masuk Insurer App dengan kode email. `null` melepas tautan. v2.18.6. |
 | `admin_set_mitra_temp_password` | MASTER_ADMIN | Setel kata sandi sementara, dikembalikan **sekali** di respons. Menyetel `user_metadata.must_change_password`, yang memaksa layar ganti sandi di login berikutnya. Target harus `role = 'AGENT'`. |
@@ -221,7 +244,7 @@ melewati approval MASTER_ADMIN sebelum menyentuh wallet. Lihat
 |---|---|---|
 | `finance_request_manual_commission` | MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR | Buat baris PENDING di `sp_manual_commission_requests`. Validasi: target = AGENT, min salah satu dari komisi/koin > 0, alasan 10–1000 karakter, batas kewajaran 100jt / 1jt koin. Notifikasi MASTER_ADMIN via `sp_admin_notifications` + Telegram. |
 | `admin_list_manual_commission_requests` | MASTER_ADMIN, ADMIN, FINANCE* | List request dengan filter `scope: 'all' \| 'pending' \| 'mine'` + `status`. Proyeksi mencakup join agent/requester/decider. |
-| `master_decide_manual_commission` | MASTER_ADMIN | Approve atau reject. **Four-eyes**: `caller.id === requested_by` ditolak (CHECK di DB + gate di handler). Approve menandai APPROVED dulu (optimistic concurrency `.eq('status', 'PENDING')`), lalu memanggil `credit_agent_wallet` RPC + `sp_coin_ledger.insert` + `increment_coins_balance` RPC, lalu menandai APPLIED dengan `applied_wallet_tx_id`. Kegagalan di langkah kredit meninggalkan status APPROVED (bukan APPLIED) sebagai jejak audit; tidak ada retry otomatis. |
+| `master_decide_manual_commission` | MASTER_ADMIN | Approve atau reject. **Four-eyes**: `caller.id === requested_by` ditolak (CHECK di DB + gate di handler). Approve memanggil `sp_apply_manual_commission` (migrasi `20261224160000`): buku komisi, dompet, koin dan status APPLIED dalam satu transaksi, sekali per permintaan. Sebelum migrasinya diterapkan: 503 `MIGRATION_PENDING`. Reject dan approve hanya berlaku untuk status PENDING; yang kalah cepat mendapat 409. |
 
 **Tidak ada aksi "lihat kata sandi", dan tidak akan ada.** Supabase Auth
 menyimpan bcrypt hash; tidak ada jalan dari hash ke teks aslinya. Satu-satunya

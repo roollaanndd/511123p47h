@@ -17,7 +17,7 @@ import {
   type VehicleClass, type Zone, type BulkPremiumResult, type FleetCoverage,
   type FleetAddOns,
 } from '../../_shared/b2bFleetRating.ts';
-import { safeError } from '../../_shared/errorMap.ts';
+import { isSchemaError, safeError } from '../../_shared/errorMap.ts';
 import { assessFleetUnits, describeDeclinedUnits, type FleetProductRules, type FleetUnitForUw } from '../../_shared/fleetUnderwriting.ts';
 import { loadActiveBulkRateConfig } from './b2bSettings.ts';
 import { logB2BActivity } from '../../_shared/b2bActivityLog.ts';
@@ -539,6 +539,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         tenor_months: r.tenorMonths,
         financing_value: r.financingValue,
         vehicle_class: r.vehicleClass,
+        commercial_body: r.commercialBody ?? false,
         make: r.make ?? null,
         model: r.model ?? null,
         model_year: r.modelYear ?? null,
@@ -579,8 +580,9 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       const { error: itemsErr } = await db.from('sp_b2b_batch_items').insert(itemRows);
       if (itemsErr) {
         // Roll back the header so a failed import doesn't leave an orphan batch.
-        await db.from('sp_b2b_batches').delete().eq('id', batch.id);
-        { const _err = safeError(itemsErr); return err(_err.body.error, _err.status); }
+        const { error: cleanupErr } = await db.from('sp_b2b_batches').delete().eq('id', batch.id);
+        if (cleanupErr) console.error('b2b_bulk_create_batch: orphan batch header', batch.id, cleanupErr.code ?? 'unknown');
+        { const _err = safeError(itemsErr); return json(_err.body, _err.status); }
       }
 
       // v2.9.28 — rekonsiliasi header vs baris yang benar-benar tersimpan.
@@ -1005,7 +1007,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // Tidak memblokir (penugasan bisa mengikuti kesepakatan khusus armada),
       // tapi jumlah dan alasan unit yang ditolak dikembalikan ke admin dan
       // dicatat di log aktivitas.
-      const { data: uwItems } = await db.from('sp_b2b_batch_items')
+      const { data: uwItems, error: uwErr } = await db.from('sp_b2b_batch_items')
         .select('row_no, vehicle_class, make, model_year, otr, financing_value, commercial_body, vehicle_condition, addons')
         .eq('batch_id', batchId);
       const uwWarning = describeDeclinedUnits(assessFleetUnits(
@@ -1022,6 +1024,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
           paPassengerSeats: Number(r.addons?.paPassengerSeats ?? 0),
         })),
       ));
+      if (uwErr) console.error('admin_b2b_bulk_assign_insurer: units not assessed', batchId, uwErr.code ?? 'unknown');
       const { data, error } = await db.from('sp_b2b_batches').update({
         insurer_id: insurerId, insurer_name: insurer.name, updated_at: new Date().toISOString(),
       }).eq('id', batchId).select().maybeSingle();
@@ -1060,15 +1063,19 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         summary: `Admin menugaskan ${insurer.name} menerbitkan polis untuk ${data.batch_number}.`,
         detail: {
           insurer_id: insurerId, insurer_name: insurer.name, batch_status: data.status,
+          ...(uwErr ? { uw_check_failed: true } : {}),
           ...(uwWarning.count > 0 ? { uw_declined_count: uwWarning.count, uw_declined: uwWarning.message } : {}),
         },
         ip: ctx.reqIp,
         userAgent: ctx.reqUserAgent,
       });
 
-      return ok(uwWarning.count > 0
-        ? { ...data, uw_declined_count: uwWarning.count, uw_declined_message: uwWarning.message }
-        : data);
+      return ok({
+        ...data,
+        // Penugasan tetap tersimpan; layar memberi tahu bahwa unitnya belum dinilai.
+        ...(uwErr ? { uw_check_failed: true } : {}),
+        ...(uwWarning.count > 0 ? { uw_declined_count: uwWarning.count, uw_declined_message: uwWarning.message } : {}),
+      });
     }
 
     // ── Insurer (token-authed): batches assigned to them ────────────────────
@@ -1496,7 +1503,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         updated_at: ts,
       }).eq('id', batchId).eq('status', 'SUBMITTED')
         .select('id, batch_number, status, cancelled_at').maybeSingle();
-      if (uErr) { const _err = safeError(uErr); return err(_err.body.error, _err.status); }
+      if (uErr) { const _err = safeError(uErr); return json(_err.body, _err.status); }
       if (!updated) return err('Status batch sudah berubah. Muat ulang lalu coba lagi.', 409);
 
       await db.from('sp_admin_notifications').insert({
@@ -1552,7 +1559,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         updated_at: ts,
       }).eq('id', batchId).in('status', ['SUBMITTED', 'INVOICED'])
         .select('id, batch_number, status, cancelled_at').maybeSingle();
-      if (uErr) { const _err = safeError(uErr); return err(_err.body.error, _err.status); }
+      if (uErr) { const _err = safeError(uErr); return json(_err.body, _err.status); }
       if (!updated) return err('Status batch sudah berubah. Muat ulang lalu coba lagi.', 409);
 
       // An INVOICED batch may still have a payable Xendit invoice. Cancelling
@@ -1606,13 +1613,16 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
 
       let expired = 0;
       for (const b of stale ?? []) {
-        const { data: upd } = await db.from('sp_b2b_batches').update({
+        const { data: upd, error: updErr } = await db.from('sp_b2b_batches').update({
           status: 'CANCELLED',
           cancelled_at: ts,
           cancelled_by: null,
           cancel_reason: `Kedaluwarsa otomatis: ${days} hari tanpa pembayaran.`,
           updated_at: ts,
         }).eq('id', b.id).eq('status', 'SUBMITTED').select('id').maybeSingle();
+        // Kolom yang belum ada menggagalkan semua batch: berhenti dan katakan itu.
+        if (isSchemaError(updErr)) { const _err = safeError(updErr); return json(_err.body, _err.status); }
+        if (updErr) console.error('admin_b2b_expire_stale_batches: batch not expired', b.id, updErr.code ?? 'unknown');
         if (!upd) continue;
         expired++;
         logB2BActivity(db, {

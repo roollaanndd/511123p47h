@@ -490,7 +490,7 @@ const WebsiteEditorAdmin: React.FC = () => {
           <div className="flex-1" />
           <div className="flex items-center gap-2 px-4 py-2 bg-ds-card2 border border-ds-border rounded-xl">
             <Layout size={12} className="text-ds-green" />
-            <span className="text-2xs text-ds-green font-bold uppercase tracking-widest">Live · Tersimpan di Supabase</span>
+            <span className="text-2xs text-ds-green font-bold uppercase tracking-widest">Tayang di situs setelah disimpan</span>
             <Image size={12} className="text-ds-green" />
           </div>
         </div>

@@ -14,8 +14,6 @@
 // RLS, server-side validation, atau Supabase Vault. Semua fungsi asli tetap
 // berjalan 100% normal.
 
-import { supabase } from './db';
-
 // ═════════════════════════════════════════════════════════════════════════════
 // 1. DECOY / HONEYPOT — endpoint palsu untuk mencatat upaya akses ilegal
 // ═════════════════════════════════════════════════════════════════════════════
@@ -46,20 +44,9 @@ export function decoyAccess(
     timestamp: new Date().toISOString(),
   };
 
-  // Catat ke console (server log) — di produksi, kirim ke audit log / SIEM.
+  // Hanya ke console: RLS sp_audit_log menolak tulisan dari peramban. Akses rute
+  // jebakan yang sungguhan dicatat server (supabase/functions/_shared/security.ts).
   void console.warn('[DECOY] Akses ilegal terdeteksi:', JSON.stringify(attempt));
-
-  // Coba tulis ke audit log jika tersedia (jangan gagalkan response jika error).
-  try {
-    void supabase.from('sp_audit_log').insert({
-      actor: attempt.actor,
-      domain: 'security',
-      action: attempt.action,
-      payload: { target: attempt.target, ip: attempt.ip, user_agent: attempt.userAgent },
-    });
-  } catch {
-    /* swalokan — jangan gagalkan respons decoy karena masalah DB */
-  }
 
   // Respons palsu yang terlihat "valid" tapi tidak berguna untuk attacker.
   const retryAfter = Math.floor(Math.random() * 5) + 1;
@@ -82,7 +69,7 @@ export function handleDecoyRoute(path: string, req: Request): Response {
     userAgent: req.headers.get('user-agent') ?? null,
   });
   // Respons harus TIDAK bisa dibedakan dari 401 asli: tidak ada header yang
-  // menandai ini jebakan. Deteksi tetap jalan lewat tulisan ke sp_audit_log.
+  // menandai ini jebakan. Deteksi tetap jalan lewat log.
   return new Response(JSON.stringify(result), {
     status: 401,
     headers: {
@@ -228,16 +215,6 @@ export function verifySecurityIntegrity(): boolean {
     if (current !== c.expected) {
       ok = false;
       void console.error(`[SECURITY] Integritas gagal: ${c.name} telah dimodifikasi.`);
-      try {
-        void supabase.from('sp_audit_log').insert({
-          actor: null,
-          domain: 'security',
-          action: 'code_tampering_detected',
-          payload: { function: c.name },
-        });
-      } catch {
-        /* swalokan */
-      }
     }
   }
   return ok;

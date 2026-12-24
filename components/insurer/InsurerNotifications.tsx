@@ -4,11 +4,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { FileText, CheckCircle2, AlertTriangle, XCircle, Clock, ShieldCheck } from 'lucide-react';
 import { Language } from '../../types';
-import { SkeletonCard } from '../ui';
+import { SkeletonCard, OverlayPortal } from '../ui';
 import { AgentEmpty } from '../agent/AgentArt';
 import { getInsurerDashboard, type InsurerOrder } from '../../services/insurerService';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
+import LoadFailed from '../shared/LoadFailed';
 
 interface Props {
   authToken: string;
@@ -36,14 +37,17 @@ const COLOR_MAP: Record<string, string> = {
 const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate }) => {
   const [orders, setOrders] = useState<InsurerOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const d = await getInsurerDashboard(authToken);
       setOrders(d.orders.slice(0, 20));
     } catch (e) {
       console.error('InsurerNotifications load:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -63,6 +67,7 @@ const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate 
   };
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-50 flex items-end">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-4xl mx-auto bg-ds-card rounded-t-3xl max-h-[90dvh] flex flex-col">
@@ -90,6 +95,8 @@ const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate 
               <SkeletonCard />
               <SkeletonCard />
             </div>
+          ) : loadFailed ? (
+            <LoadFailed what="Aktivitas" onRetry={() => void load()} />
           ) : orders.length === 0 ? (
             <AgentEmpty
               title="Belum ada aktivitas"
@@ -130,6 +137,7 @@ const InsurerNotifications: React.FC<Props> = ({ authToken, onClose, onNavigate 
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 };
 

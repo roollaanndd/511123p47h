@@ -3,6 +3,8 @@ import React, { useState, useMemo } from 'react';
 import { Globe, MapPin, Users, ChevronRight, ShieldCheck, Info, Check, ChevronLeft, User, AlertCircle, Wallet, ExternalLink, ArrowRight, Loader2 } from 'lucide-react';
 import { createPolicyOrder } from '../services/supabaseService';
 import { createXenditInvoice } from '../services/paymentService';
+import { NO_INVOICE_NOTICE, nonVehicleOrderAmounts, nonVehiclePricing } from '../services/nonVehicleOrder';
+import PremiumLinesList from './shared/PremiumLinesList';
 // Porting missing constants from root constants.ts
 import { TRAVEL_PRICING, TRAVEL_BENEFITS } from '../constants';
 import { TravelState, TravelPlanType, TravelRegion, Language } from '../types';
@@ -63,6 +65,9 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
     
     return band.rates[plan] || 0;
   };
+
+  /** Total di layar = tagihan server: premi paket + bea materai. */
+  const pricing = nonVehiclePricing(travel.selectedPlan ? getPremium(travel.selectedPlan) : 0);
 
   const handleNext = () => setStep(s => Math.min(s + 1, STEPS.length - 1));
   const handleBack = () => setStep(s => Math.max(s - 1, 0));
@@ -168,6 +173,7 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
                   <div>
                     <p className="text-sm font-semibold text-gray-900">{p.replace('_', ' ')}</p>
                     <p className="text-lg font-bold text-emerald-600 font-mono mt-1">{formatIDR(premium)}</p>
+                    <p className="text-xs text-gray-500">Premi, belum termasuk bea materai</p>
                   </div>
                   {travel.selectedPlan === p && (
                     <div className="w-6 h-6 bg-emerald-500 rounded-full flex items-center justify-center text-white shadow-lg">
@@ -307,16 +313,15 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
              <span className="text-sm text-gray-500">Peserta</span>
              <span className="text-sm font-semibold text-gray-900">{travel.participantType}</span>
           </div>
-          <div className="border-t border-gray-200 pt-3 flex justify-between items-center">
-             <span className="text-sm font-bold text-gray-900">Total Premi Net</span>
-             <span className="text-base font-bold text-emerald-600 font-mono">{formatIDR(getPremium(travel.selectedPlan!))}</span>
+          <div className="border-t border-gray-200 pt-2">
+             <PremiumLinesList lines={pricing.lines} total={pricing.total} />
           </div>
        </div>
 
        <div className="bg-emerald-500/10 p-5 rounded-[2rem] border border-emerald-500/20 flex gap-4">
           <Info className="text-emerald-500 flex-shrink-0" size={24}/>
-          <p className="text-[0.6rem] font-bold text-emerald-800 dark:text-emerald-200 leading-relaxed uppercase tracking-wider">
-             Polis digital akan dikirim ke Email & WhatsApp dalam <span className="font-black">60 detik</span> setelah pembayaran divalidasi.
+          <p className="text-xs text-emerald-900 dark:text-emerald-200 leading-relaxed">
+             Polis diterbitkan perusahaan asuransi setelah pembayaran diterima. Perlindungan belum berlaku sebelum polis terbit.
           </p>
        </div>
 
@@ -335,7 +340,7 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
          {isProcessing ? (
            <><Loader2 size={20} className="animate-spin"/><span>Memproses...</span></>
          ) : (
-           <><Wallet size={20}/><span>Beli Sekarang</span></>
+           <><Wallet size={20}/><span>Kirim pesanan</span></>
          )}
        </button>
     </div>
@@ -361,15 +366,10 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
         vehicle_category: 0,
         addons: { region: travel.region, plan: travel.selectedPlan, duration: currentDuration, participantType: travel.participantType, travelerName: travelerData.name, travelerNik: travelerData.nik, travelerBirthDate: travelerData.birthDate, travelerEmail: travelerData.email },
         sum_insured: 0,
-        base_premium: Math.round(premium),
-        addon_premium: 0,
-        admin_fee: 0,
-        stamp_duty: 10000,
-        total_premium: Math.round(premium),
+        ...nonVehicleOrderAmounts(premium),
         ojk_rate: 0,
         discount_rate: 0,
         discount_amount: 0,
-        net_premium: Math.round(premium),
         commission_rate: 0,
         commission_amount: 0,
         coin_reward: 0,
@@ -392,6 +392,8 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
       if (invoice?.invoice_url) {
         setInvoiceUrl(invoice.invoice_url);
         window.open(invoice.invoice_url, '_blank', 'noopener,noreferrer');
+      } else {
+        setError(NO_INVOICE_NOTICE);
       }
       setIsSuccess(true);
     } catch (e) {
@@ -420,9 +422,15 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
             Pesanan <span className="text-emerald-500">Diterima</span>
           </h2>
           <p className="text-[0.7rem] font-bold text-gray-500 uppercase tracking-widest max-w-sm mx-auto leading-relaxed">
-            Pesanan perjalanan berhasil dikirim. Polis akan diterbitkan setelah pembayaran dikonfirmasi.
+            Pesanan perjalanan sudah tersimpan. Polis terbit setelah pembayaran diterima.
           </p>
         </div>
+        {error && (
+          <div role="status" className="w-full max-w-sm mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left">
+            <p className="text-sm font-semibold text-amber-900">Tagihan belum terbit</p>
+            <p className="mt-1 text-xs text-amber-800 leading-relaxed">{error}</p>
+          </div>
+        )}
         <div className="w-full max-w-sm bg-white dark:bg-white/5 border border-black/5 rounded-[3rem] p-8 space-y-4 shadow-xl mb-10">
           <div className="flex justify-between items-center text-[0.6rem] font-black uppercase text-gray-400 tracking-widest">
             <span>No. Pesanan</span>
@@ -490,8 +498,8 @@ const TravelInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCom
 
        <div className="fixed bottom-0 left-0 right-0 px-4 py-4 bg-white border-t border-gray-100 flex items-center justify-between gap-4 flex-shrink-0">
           <div className="flex-1">
-             <p className="text-xs text-gray-500">Trip Premi</p>
-             <p className="text-lg font-bold text-emerald-600 font-mono">{travel.selectedPlan ? formatIDR(getPremium(travel.selectedPlan)) : 'Rp 0'}</p>
+             <p className="text-xs text-gray-500">Total bayar</p>
+             <p className="text-lg font-bold text-emerald-600 font-mono" data-testid="wizard-total">{formatIDR(pricing.total)}</p>
           </div>
           <div className="flex gap-2">
              {step < STEPS.length - 1 && (

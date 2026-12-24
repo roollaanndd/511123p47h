@@ -3,18 +3,21 @@
 // SPPA (Surat Permintaan Penutupan Asuransi) adalah permintaan nasabah kepada
 // perusahaan asuransi. Agen mengisi data atas nama nasabah; di halaman ini
 // nasabah membaca SPPA (baca saja), membaca Syarat & Ketentuan, mencentang
-// persetujuan, mengetik namanya, lalu memilih "Saya setuju dan lanjut bayar".
+// persetujuan, mengetik namanya, lalu menyetujui. Tautan bayar hanya ada bila
+// pembayaran online aktif (docs/PAYMENT_READINESS.md).
 // Server mencatat persetujuan (waktu, versi, sidik isi SPPA, sidik perangkat
-// tersamar) lalu membuat invoice Xendit. Tanpa persetujuan ini order wizard
+// tersamar) lalu, bila aktif, membuat tagihan online. Tanpa persetujuan ini order wizard
 // agen tidak bisa ditagih. NIK, HP dan email tampil tersamar.
 // Halaman noindex (src/seo/seo.ts, public/robots.txt).
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { OFFICIAL_INSTRUCTIONS } from '../../services/paymentService';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   AlertTriangle, Camera, Check, CheckCircle2, ExternalLink, Loader2, Lock, MessageCircle, RefreshCw, ScrollText, ShieldCheck,
 } from 'lucide-react';
 import {
+  CONSENT_BUTTON,
   confirmPublicSppa,
   getPublicSppa,
   type PublicSppa,
@@ -143,7 +146,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
     });
     setSubmitting(false);
     if (r.invoiceUrl) {
-      setDone({ invoiceUrl: r.invoiceUrl, message: 'Persetujuan tersimpan. Membuka halaman pembayaran Xendit…' });
+      setDone({ invoiceUrl: r.invoiceUrl, message: 'Persetujuan tersimpan. Membuka halaman pembayaran resmi…' });
       window.location.assign(r.invoiceUrl);
       return;
     }
@@ -152,7 +155,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
         ? 'Persetujuan Anda tersimpan. Pembayaran dibuka setelah perusahaan asuransi selesai meninjau. Agen Anda akan mengabari.'
         : r.paymentState === 'PAID'
           ? 'Persetujuan tersimpan dan order ini sudah dibayar.'
-          : 'Persetujuan Anda tersimpan.';
+          : `Persetujuan Anda tersimpan. ${OFFICIAL_INSTRUCTIONS.customer}`;
       setDone({ invoiceUrl: null, message: msg });
       return;
     }
@@ -211,6 +214,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
     : null;
   const closed = s.payment_state === 'CLOSED';
   const paid = s.payment_state === 'PAID';
+  const online = s.online_payment === true;
 
   return (
     <div className="sp-equote-light min-h-screen bg-neutral-50">
@@ -233,7 +237,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
       <main className="mx-auto -mt-8 max-w-2xl space-y-4 px-4 pb-16">
         <Card title="Apa itu SPPA?" icon={<ScrollText size={16} className="text-brand-700" aria-hidden />}>
           <p className="text-sm leading-relaxed text-neutral-600">
-            SPPA adalah permintaan Anda kepada perusahaan asuransi untuk menutup asuransi. Agen membantu mengisinya,
+            SPPA adalah permintaan Anda kepada perusahaan asuransi agar kendaraan Anda diasuransikan. Agen membantu mengisinya,
             tetapi Anda yang menyetujui. Perusahaan asuransi menerbitkan polis berdasarkan data di bawah ini, jadi
             pastikan semuanya benar. Data yang tidak benar dapat membuat klaim tidak dibayar.
           </p>
@@ -289,7 +293,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
           </Card>
         )}
 
-        {(agentWa || s.agent_contact?.name) && !paid && (
+        {(agentWa || s.agent_contact?.name) && !paid && !done && !alreadyConsented && (
           <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-700" aria-hidden />
             <div className="min-w-0 flex-1 text-sm text-amber-900">
@@ -397,10 +401,15 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
               )}
             </AnimatePresence>
 
-            {done ? (
+            {!done && alreadyConsented && !online ? (
+              <div role="status" className="mt-4 rounded-xl bg-emerald-50 px-3 py-3 text-sm text-emerald-900">
+                <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={18} className="shrink-0" aria-hidden /> Anda sudah menyetujui SPPA ini.</p>
+                <p className="mt-1 text-xs leading-relaxed">{OFFICIAL_INSTRUCTIONS.customer}</p>
+              </div>
+            ) : done ? (
               <div role="status" className="mt-4 rounded-xl bg-emerald-50 px-3 py-3 text-sm text-emerald-900">
                 <p className="flex items-center gap-2 font-bold">
-                  {done.invoiceUrl ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <CheckCircle2 size={16} aria-hidden />}
+                  {done.invoiceUrl ? <Loader2 size={18} className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <CheckCircle2 size={18} className="shrink-0" aria-hidden />}
                   {done.message}
                 </p>
                 {done.invoiceUrl && (
@@ -418,13 +427,18 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
                 className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-bold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
               >
                 {submitting && <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden />}
-                {alreadyConsented
+                {!online
+                  ? CONSENT_BUTTON.offline
+                  : alreadyConsented
                   ? `Lanjut bayar ${rupiah(order.total_premium)}`
-                  : `Saya setuju dan lanjut bayar ${rupiah(order.total_premium)}`}
+                  : `${CONSENT_BUTTON.online} ${rupiah(order.total_premium)}`}
               </motion.button>
             )}
             <p className="mt-2 text-center text-2xs leading-relaxed text-neutral-500">
-              Pembayaran diproses oleh Xendit. Jangan transfer ke rekening pribadi siapa pun.
+              {online
+                ? 'Pembayaran hanya lewat halaman resmi yang dibuka dari sini. '
+                : done || alreadyConsented ? '' : `${OFFICIAL_INSTRUCTIONS.customer} `}
+              Jangan transfer ke rekening pribadi siapa pun.
             </p>
           </Card>
         )}

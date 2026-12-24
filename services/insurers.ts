@@ -211,10 +211,13 @@ export async function getAllOjkRateSets(): Promise<SpOjkRateSet[]> {
   return (data ?? []) as SpOjkRateSet[];
 }
 
-export async function createOjkRateSet(payload: Omit<SpOjkRateSet, 'id' | 'created_at' | 'updated_at'>): Promise<boolean> {
+/** `error`: alasan dari server, misalnya tarif yang belum lengkap. */
+export interface OjkRateSetResult { ok: boolean; error?: string }
+
+export async function createOjkRateSet(payload: Omit<SpOjkRateSet, 'id' | 'created_at' | 'updated_at'>): Promise<OjkRateSetResult> {
   const { error } = await callGateway('admin_save_ojk_rate_set', payload as any);
-  if (error) { console.error('createOjkRateSet:', error); return false; }
-  return true;
+  if (error) { console.error('createOjkRateSet:', error); return { ok: false, error: String(error) }; }
+  return { ok: true };
 }
 
 export async function updateOjkRateSet(id: string, payload: Partial<SpOjkRateSet>): Promise<boolean> {
@@ -227,10 +230,10 @@ export async function updateOjkRateSet(id: string, payload: Partial<SpOjkRateSet
   return true;
 }
 
-export async function activateOjkRateSet(id: string): Promise<boolean> {
+export async function activateOjkRateSet(id: string): Promise<OjkRateSetResult> {
   const { error } = await callGateway('admin_activate_ojk_rate_set', { rate_set_id: id });
-  if (error) { console.error('activateOjkRateSet:', error); return false; }
-  return true;
+  if (error) { console.error('activateOjkRateSet:', error); return { ok: false, error: String(error) }; }
+  return { ok: true };
 }
 
 export async function deleteOjkRateSet(id: string): Promise<boolean> {

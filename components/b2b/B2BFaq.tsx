@@ -23,9 +23,9 @@ const B2B_FAQS: B2BFaqItem[] = [
     id: 'unit-order',
     category: 'Order & Armada',
     qId: 'Kendaraan apa saja yang bisa dihitung dan dipesan di Order Satuan?',
-    aId: 'Menu Kalkulator & Order Satuan mendukung Mobil (Roda 4), Sepeda Motor (Roda 2), dan Alat Berat. Tersedia jaminan Comprehensive (Mobil & Motor) serta TLO (termasuk Alat Berat), dengan tarif OJK yang dikelola server, opsi polis multi-tahun hingga 6 tahun (depresiasi 10%/tahun), pindai STNK OCR, dan survei foto AI.',
+    aId: 'Menu Kalkulator & Order Satuan mendukung Mobil (Roda 4), Sepeda Motor (Roda 2), dan Alat Berat. Tersedia jaminan Comprehensive (Mobil & Motor) serta TLO (termasuk Alat Berat), dengan tarif OJK yang dikelola server, masa pertanggungan 1 tahun (khusus mobil baru bisa sampai 3 tahun dengan OONA atau Intra Asia, dan Zurich lewat menu Pengajuan; nilai pertanggungan turun 10% per tahun), pindai STNK OCR, dan survei foto AI.',
     qEn: 'Which vehicles are supported in Single-Unit Calculator & Order?',
-    aEn: 'Single-Unit Calculator & Order supports Cars, Motorcycles, and Heavy Equipment. Comprehensive (Cars & Motorcycles) and TLO (all, including Heavy Equipment) are available with server-managed OJK rates, multi-year terms up to 6 years (10%/yr depreciation), STNK OCR, and AI photo survey.',
+    aEn: 'Single-Unit Calculator & Order supports Cars, Motorcycles, and Heavy Equipment. Comprehensive (Cars & Motorcycles) and TLO (all, including Heavy Equipment) are available with server-managed OJK rates, a 1-year term (brand-new cars only: up to 3 years with OONA or Intra Asia, and Zurich through a Submission; the sum insured drops 10% per year), STNK OCR, and AI photo survey.',
   },
   {
     id: 'bulk-import',
@@ -47,17 +47,17 @@ const B2B_FAQS: B2BFaqItem[] = [
     id: 'batch-lifecycle',
     category: 'Penawaran & Polis',
     qId: 'Apa arti status Submitted, Invoiced, Paid, dan Issued pada Batch Armada?',
-    aId: 'Submitted berarti order telah dikirim dan menunggu invoice/review; Invoiced berarti tautan tagihan DOKU sudah terbit dan siap dibayar; Paid berarti pembayaran telah diterima dan asuransi sedang menerbitkan Polis Induk; Issued berarti Polis Induk & Jadwal Kendaraan PDF sudah terbit dan siap diunduh di menu Dokumen atau detail Batch.',
+    aId: 'Submitted berarti order telah dikirim dan menunggu diperiksa; Invoiced berarti tagihan resmi sudah terbit; Paid berarti pembayaran telah diterima dan asuransi sedang menerbitkan Polis Induk; Issued berarti Polis Induk & Jadwal Kendaraan PDF sudah terbit dan siap diunduh di menu Dokumen atau detail Batch.',
     qEn: 'What do Submitted, Invoiced, Paid, and Issued mean on Fleet Batches?',
-    aEn: 'Submitted means the order is logged and awaiting invoice/review; Invoiced means a DOKU payment invoice is ready; Paid means payment is settled and the insurer is issuing the Master Policy; Issued means the Master Policy and Vehicle Schedule PDF are ready to download in Documents or the Batch detail view.',
+    aEn: 'Submitted means the order is logged and awaiting review; Invoiced means the official bill has been issued; Paid means payment is settled and the insurer is issuing the Master Policy; Issued means the Master Policy and Vehicle Schedule PDF are ready to download in Documents or the Batch detail view.',
   },
   {
-    id: 'payments-doku',
+    id: 'payments',
     category: 'Pembayaran & Laporan',
     qId: 'Bagaimana proses pembayaran dan rekonsiliasi tagihan B2B?',
-    aId: 'Semua tagihan batch maupun polis satuan diproses melalui payment gateway resmi DOKU. Buka menu Pembayaran untuk memantau status Lunas, Menunggu, atau Kedaluwarsa, membuka tautan pembayaran langsung, serta melihat bukti tagihan.',
+    aId: 'Tim SurePath mengirim tagihan dan petunjuk pembayaran resmi untuk setiap batch atau polis satuan. Jangan transfer sebelum menerimanya. Status tagihan dan bukti pembayaran bisa dilihat di menu Pembayaran.',
     qEn: 'How do B2B payments and billing reconciliation work?',
-    aEn: 'All batch and single-unit invoices are processed through the official DOKU payment gateway. Open Payments to track Paid, Pending, or Expired statuses, launch direct payment links, and inspect invoice records.',
+    aEn: 'SurePath sends the official bill and payment instructions for every batch or single policy. Do not transfer before you receive them. Track bill status and proof of payment in Payments.',
   },
   {
     id: 'report-export',
@@ -79,9 +79,9 @@ const B2B_FAQS: B2BFaqItem[] = [
     id: 'security-session',
     category: 'Akun & Keamanan',
     qId: 'Bagaimana keamanan akun B2B dan fitur auto-lock 30 menit bekerja?',
-    aId: 'Setiap akun B2B diisolasi secara ketat dengan JWT + Row-Level Security (RLS) sehingga data perusahaan lain tidak pernah bisa diakses. Portal juga otomatis mengunci sesi setelah 30 menit tanpa aktivitas (dengan peringatan 5 menit sebelumnya). Anda dapat mengganti kata sandi kapan saja di menu Profil.',
+    aId: 'Setiap akun B2B hanya bisa membuka data perusahaannya sendiri, dan server memeriksanya di setiap permintaan. Portal otomatis mengunci sesi setelah 30 menit tanpa aktivitas (dengan peringatan 5 menit sebelumnya). Anda dapat mengganti kata sandi kapan saja di menu Profil.',
     qEn: 'How does B2B account security and 30-minute auto-lock work?',
-    aEn: 'Every B2B account is strictly isolated with JWT + Row-Level Security (RLS). The portal automatically locks after 30 minutes of inactivity (with a 5-minute warning). You can update your password anytime from Profile.',
+    aEn: 'Every B2B account can only open its own company data, and the server checks this on every request. The portal automatically locks after 30 minutes of inactivity (with a 5-minute warning). You can update your password anytime from Profile.',
   },
 ];
 
@@ -110,8 +110,8 @@ const B2BFaq: React.FC<Props> = ({ lang, onNavigate }) => {
         title={isEn ? 'Help Center & B2B FAQ' : 'Pusat Bantuan & FAQ B2B'}
         subtitle={
           isEn
-            ? 'Accurate usage guide for fleet orders, bulk imports, DOKU billing, documents, and reporting.'
-            : 'Panduan lengkap order armada, impor massal, pembayaran DOKU, dokumen polis, dan ekspor laporan.'
+            ? 'Accurate usage guide for fleet orders, bulk imports, billing, documents, and reporting.'
+            : 'Panduan lengkap order armada, impor massal, pembayaran, dokumen polis, dan ekspor laporan.'
         }
       />
 
@@ -123,7 +123,7 @@ const B2BFaq: React.FC<Props> = ({ lang, onNavigate }) => {
               type="search"
               value={query}
               onChange={e => setQuery(e.target.value)}
-              placeholder={isEn ? 'Search topics (bulk import, DOKU, Excel, PDF, security)…' : 'Cari topik (impor massal, DOKU, Excel, PDF, keamanan)…'}
+              placeholder={isEn ? 'Search topics (bulk import, payment, Excel, PDF, security)…' : 'Cari topik (impor massal, pembayaran, Excel, PDF, keamanan)…'}
               className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 pl-10 pr-3.5 py-2.5 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             />
           </div>

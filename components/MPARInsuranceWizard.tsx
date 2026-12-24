@@ -6,6 +6,8 @@ import { MPARState, Language } from '../types';
 import { analyzeVehicleSurvey } from '../services/geminiService';
 import { createPolicyOrder } from '../services/supabaseService';
 import { createXenditInvoice } from '../services/paymentService';
+import { NO_INVOICE_NOTICE, nonVehicleOrderAmounts, nonVehiclePricing } from '../services/nonVehicleOrder';
+import PremiumLinesList from './shared/PremiumLinesList';
 import ModuleIcon from './shared/ModuleIcon';
 import CoveragePeriodCard from './shared/CoveragePeriodCard';
 import { localTodayISO, addMonthsISO } from '../supabase/functions/_shared/policyTerm';
@@ -68,6 +70,9 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
     return 0;
   }, [mpar]);
 
+  /** Total di layar = tagihan server: premi + bea materai. */
+  const pricing = nonVehiclePricing(currentPremium);
+
   const handleActivate = async () => {
     if (isProcessing || currentPremium === 0) return;
     if (forClient && !isClientContactComplete(clientContact)) return;
@@ -87,15 +92,10 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
         vehicle_category: 0,
         addons: { category: mpar.category, subCategory: mpar.subCategory, itemName: mpar.itemName, serialNumber: mpar.serialNumber, periodMonths: mpar.periodMonths, aiScore },
         sum_insured: mpar.itemPrice,
-        base_premium: Math.round(currentPremium),
-        addon_premium: 0,
-        admin_fee: 0,
-        stamp_duty: 10000,
-        total_premium: Math.round(currentPremium),
+        ...nonVehicleOrderAmounts(currentPremium),
         ojk_rate: 0,
         discount_rate: 0,
         discount_amount: 0,
-        net_premium: Math.round(currentPremium),
         commission_rate: 0,
         commission_amount: 0,
         coin_reward: 0,
@@ -118,6 +118,8 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
       if (invoice?.invoice_url) {
         setInvoiceUrl(invoice.invoice_url);
         window.open(invoice.invoice_url, '_blank', 'noopener,noreferrer');
+      } else {
+        setSubmitError(NO_INVOICE_NOTICE);
       }
       setIsSuccess(true);
     } catch (e) {
@@ -267,6 +269,7 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
                       : formatIDR(currentPremium)
                     }
                  </p>
+                 <p className="text-xs text-gray-500">Premi, belum termasuk bea materai</p>
               </div>
             </button>
           ))}
@@ -383,10 +386,7 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
             <span className="text-sm text-gray-500">Durasi</span>
             <span className="text-sm font-semibold text-gray-900">{mpar.periodMonths} Bulan</span>
           </div>
-          <div className="flex justify-between py-2">
-            <span className="text-sm font-bold text-gray-900">Total Premi Net</span>
-            <span className="text-base font-bold text-emerald-600 font-mono">{formatIDR(currentPremium)}</span>
-          </div>
+          <PremiumLinesList className="pt-1" lines={pricing.lines} total={pricing.total} />
        </div>
 
        {forClient && (
@@ -410,7 +410,7 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
            {isProcessing ? (
              <><Loader2 size={18} className="animate-spin"/><span>Memproses...</span></>
            ) : (
-             <><Wallet size={18}/><span>Bayar Sekarang</span></>
+             <><Wallet size={18}/><span>Kirim pesanan</span></>
            )}
          </button>
        </div>
@@ -428,9 +428,15 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
             Pesanan <span className="text-emerald-500">Diterima</span>
           </h2>
           <p className="text-sm text-gray-500 max-w-sm mx-auto leading-relaxed">
-            Proteksi barang berhasil didaftarkan. Polis aktif setelah pembayaran dikonfirmasi.
+            Pesanan sudah tersimpan. Polis terbit setelah pembayaran diterima.
           </p>
         </div>
+        {submitError && (
+          <div role="status" className="w-full max-w-sm mb-6 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left">
+            <p className="text-sm font-semibold text-amber-900">Tagihan belum terbit</p>
+            <p className="mt-1 text-xs text-amber-800 leading-relaxed">{submitError}</p>
+          </div>
+        )}
         <div className="mx-5 rounded-2xl bg-gray-50 border border-gray-100 p-4 w-full max-w-sm mb-10">
           <div className="flex justify-between py-2 border-b border-gray-100">
             <span className="text-sm text-gray-500">No. Pesanan</span>
@@ -496,8 +502,8 @@ const MPARInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onCompl
        <div className="fixed bottom-0 left-0 right-0 px-5 pb-8 pt-4 bg-white border-t border-gray-100">
           <div className="flex items-center justify-between gap-4 mb-3">
              <div>
-               <p className="text-xs text-gray-500">Net Premium</p>
-               <p className="text-base font-bold text-emerald-600 font-mono">{formatIDR(currentPremium)}</p>
+               <p className="text-xs text-gray-500">Total bayar</p>
+               <p className="text-base font-bold text-emerald-600 font-mono" data-testid="wizard-total">{formatIDR(pricing.total)}</p>
              </div>
              <div className="flex gap-3">
                {step > 0 && (

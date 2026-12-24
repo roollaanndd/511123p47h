@@ -77,7 +77,8 @@ const BARE_POLICY = {
   order_number: 'ORD/2026/0001',
   policy_number: 'POL-2026-0001',
   product_name: 'Car Protection',
-  product_type: 'CAR',
+  vehicle_type: 'CAR',
+  product_code: 'CAR_INSURANCE',
   status: 'ISSUED',
   insurer_name: 'PT Asuransi Contoh',
   coverage_type: 'COMPREHENSIVE',
@@ -202,6 +203,12 @@ describe('check_coverage', () => {
 // ─── start_claim ─────────────────────────────────────────────────────────────
 
 describe('start_claim', () => {
+  it('memakai jenis kendaraan order: motor mendapat formulir motor', async () => {
+    const motor = { ...BARE_POLICY, vehicle_type: 'MOTORCYCLE', product_code: 'MOTORCYCLE_INSURANCE' };
+    const { result } = await run('start_claim', { peril: 'collision', incident_date: '2026-06-10' }, ctx({ sp_policy_orders: [motor] }));
+    expect(result).toMatchObject({ prefill: { product_type: 'MOTOR', claim_type: 'MOTOR' } });
+  });
+
   it('prepares a claim without ever writing one', async () => {
     const c = ctx({ sp_policy_orders: [BARE_POLICY] });
     const { result, card } = await run('start_claim',

@@ -47,5 +47,5 @@ export function adminNotifTimeAgo(iso: string): string {
   if (m < 60) return `${m} mnt lalu`;
   const h = Math.floor(m / 60);
   if (h < 24) return `${h} jam lalu`;
-  return `${Math.floor(h / 24)} hr lalu`;
+  return `${Math.floor(h / 24)} hari lalu`;
 }

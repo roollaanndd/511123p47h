@@ -16,7 +16,7 @@ import { ShieldCheck, Lock, FileCheck } from 'lucide-react';
 export const OjkBadge: React.FC<{ className?: string; compact?: boolean }> = ({ className = '', compact = false }) => (
   <div
     className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ds-green-tint border border-ds-green/30 ${className}`}
-    title="Bekerja sama dengan perusahaan asuransi berijin OJK"
+    title="Bekerja sama dengan perusahaan asuransi berizin OJK"
   >
     <ShieldCheck size={12} className="text-ds-green" />
     <span className="text-2xs font-black uppercase tracking-wider text-ds-green-dk">

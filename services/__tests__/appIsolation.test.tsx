@@ -11,7 +11,7 @@ vi.mock('../../routes/RevampedPortalLoader', () => ({
 }));
 
 import { AppIsolationGuard, territoryAppForPath, userAllowedInApp } from '../../src/app/routes/isolation';
-import { effectiveAppsFor, hasAppAccess } from '../../src/app/routeHelpers';
+import { effectiveAppsFor, hasAppAccess, rolePath } from '../../src/app/routeHelpers';
 import type { AppRouteProps } from '../../src/app/routeHelpers';
 import { Language } from '../../types';
 
@@ -131,7 +131,7 @@ describe('AppIsolationGuard — other roles stay in their own app', () => {
 
 describe('AppIsolationGuard — deliberate exemptions preserved', () => {
   it('admin roles are exempt everywhere (CMS catch-all is intended)', () => {
-    for (const role of ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR', 'INSURANCE_ADMIN']) {
+    for (const role of ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR']) {
       stayedPut(mount('/admin', { role, name: 'A' }));
       stayedPut(mount('/custapp', { role, name: 'A' }));
     }
@@ -175,6 +175,29 @@ describe('AppIsolationGuard — v2.8.9 agen tak bisa masuk app nasabah', () => {
     const { props } = mount('/custapp', agent);
     await waitFor(() => expect(props.navigate).toHaveBeenCalledWith('/agapps'));
     stayedPut(mount('/agapps', agent));
+  });
+});
+
+describe('AppIsolationGuard: Admin Asuransi hanya di /insurerapp (SEC-02)', () => {
+  const ins = { role: 'INSURANCE_ADMIN', name: 'Sari', email: 'sari@asuransi.co.id', allowed_apps: ['ADMIN', 'CUSTOMER'] };
+
+  it.each(['/admin', '/admin/komisi', '/custapp', '/agapps', '/operatorapp', '/login', '/select-app', '/'])(
+    '%s dialihkan ke /insurerapp', async (path) => {
+      const { props } = mount(path, ins);
+      await waitFor(() => expect(props.navigate).toHaveBeenCalledWith('/insurerapp'));
+    });
+
+  it('allowed_apps lama tidak membuka CMS atau app lain', () => {
+    expect(rolePath(ins)).toBe('/insurerapp');
+    expect(effectiveAppsFor(ins)).toEqual(['INSURER']);
+    for (const app of ['ADMIN', 'CUSTOMER', 'AGENT', 'OPERATOR', 'B2B'] as const) {
+      expect(hasAppAccess(ins, app), app).toBe(false);
+      expect(userAllowedInApp(ins, app), app).toBe(false);
+    }
+  });
+
+  it('halaman QR dan pembayaran tetap bisa dibuka', () => {
+    stayedPut(mount('/q/SOME-CODE', ins));
   });
 });
 

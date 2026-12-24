@@ -66,6 +66,7 @@ import { AgentInstallNudge } from './AgentInstallNudge';
 import { recordAsk } from '../../services/agentInstall';
 import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTapHaptics } from '../ui/useHaptic';
+import { OverlayScope } from '../ui';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import { useDarkMode } from '../shared/theme';
 
@@ -235,6 +236,11 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationPopup, setNotificationPopup] = useState<SpNotification | null>(null);
+  useEffect(() => {
+    if (!notificationPopup) return undefined;
+    const id = window.setTimeout(() => setNotificationPopup(null), 6_000);
+    return () => window.clearTimeout(id);
+  }, [notificationPopup]);
   const seenNotificationIds = useRef<Set<string>>(new Set());
   // #7 Laci akun push-over (dibuka dari avatar).
   const [accountOpen, setAccountOpen] = useState(false);
@@ -700,6 +706,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             lang={lang}
             agentTier={agentTier}
             walletBalance={walletBalance}
+            pendingVerification={pendingVerification}
           />
         );
       case 'policy':
@@ -839,6 +846,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const slideOffset = screenDir === 'back' ? -24 : 24;
 
   return (
+    <OverlayScope className="sp-modern-app sp-agent-premium ag-app font-sans text-ds-ink dark:text-ds-dk-ink">
     <div
       data-screen={activeTab}
       className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"
@@ -914,6 +922,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           <AgHomeSkeleton label={t('Loading your dashboard…', 'Memuat dashboard…')} />
         ) : (
           <>
+            {/* .ag-notices duduk di atas latar hutan Beranda (agent-dna.css). */}
+            <div className="ag-notices">
             <PlatformBroadcastBanner target="agent" wrapperClassName="px-5 pt-2" />
             {dataLoadError && (
               <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-5 mb-4 mt-3 p-4">
@@ -934,6 +944,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
                 />
               </div>
             )}
+            </div>
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={`${activeTab}-${tabKey}`}
@@ -1047,7 +1058,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         />
       )}
 
-      {notificationPopup && !showNotifications && !showOnboarding && (
+      {/* Tidak tampil saat mengisi formulir atau menarik dana: kartunya menutupi
+          rekening tujuan dan tombol. Angka di lonceng tetap memberi tahu. */}
+      {notificationPopup && !showNotifications && !showOnboarding && !focusMode && activeTab !== 'wallet' && (
         <div className="fixed right-4 z-[60] w-[min(22rem,calc(100vw-2rem))] animate-in fade-in slide-in-from-bottom-2"
           style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${focusMode ? '1.25rem' : '6.75rem'})` }}
           role="status" aria-live="polite">
@@ -1077,6 +1090,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       {/* Beranda sudah punya kartu "Tanya Pathy"; peluncur melayang hanya di layar lain. */}
       <PathyChat lang={lang} hideLauncher={activeTab === 'home'} currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
     </div>
+    </OverlayScope>
   );
 };
 

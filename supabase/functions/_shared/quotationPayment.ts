@@ -1,13 +1,13 @@
-// quotationPayment.ts — server-side guard for the bank details shown on the
-// public e-quotation page (/q/{code}).
+// quotationPayment.ts: rekening yang tampil di halaman penawaran resmi (/q/{code}).
 //
-// Audit 2026-12-13: any signed-in account (self-signup customers included)
-// could publish a SurePath-branded e-quotation whose "transfer to" block held
-// an arbitrary bank account — payment-redirection phishing on the official
-// domain. Only staff, agents, B2B clients and insurer staff may set a custom
-// account (agents choose "Rekening Bank Asuransi" for insurer billing). For
-// every other role the server writes the official channels itself and drops
-// whatever the client sent.
+// SEC-06: halaman itu memakai domain SurePath, jadi rekening di sana dipercaya
+// nasabah. Rekening hanya boleh berasal dari admin atau finance. Kiriman agen,
+// klien B2B dan peran lain diabaikan: server menulis sendiri rekening resmi
+// SurePath atau kanal gateway, dan untuk "bank asuransi" tidak menampilkan
+// rekening sama sekali (belum ada rekening asuransi yang dikelola admin).
+//
+// Fungsi ini dipakai dua kali, saat menyimpan dan saat halaman publik dibaca,
+// supaya penawaran lama yang memuat ketikan agen ikut aman.
 
 export const SUREPATH_BANK = {
   bankName: 'BANK BCA',
@@ -16,38 +16,46 @@ export const SUREPATH_BANK = {
   bankAccountName: 'PT. Ruang Proteksi Indonesia',
 } as const;
 
-const DOKU_PLACEHOLDER_ACCOUNT = 'Bayar via QR / Link E-Quotation';
+/** Teks kanal gateway, sama dengan services/quotationPayment.ts. */
+const GATEWAY_CHANNEL = {
+  bankName: 'DOKU Payment Gateway',
+  bankNameShort: 'DOKU',
+  bankAccount: 'Bayar via QR / Link E-Quotation',
+  bankAccountName: 'Verifikasi Otomatis Instan — PT. Ruang Proteksi Indonesia',
+} as const;
 
-// Roles accountable for the payment details they publish.
-export const QUOTATION_BANK_EDITOR_ROLES = [
+/** Peran yang bertanggung jawab atas rekening yang mereka tulis. */
+export const QUOTATION_BANK_EDITOR_ROLES: readonly string[] = [
   'MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR',
-  'INSURANCE_ADMIN', 'OPERATOR', 'AGENT', 'B2B_CLIENT',
 ];
 
-const BANK_FIELDS = ['bankName', 'bankNameShort', 'bankAccount', 'bankAccountName'] as const;
-
-function norm(v: unknown): string {
-  return String(v ?? '').replace(/\s+/g, '').toLowerCase();
-}
+const norm = (v: unknown): string => String(v ?? '').replace(/\s+/g, '').toLowerCase();
 
 /**
- * Returns the payload to store. Roles outside QUOTATION_BANK_EDITOR_ROLES keep
- * the payment-gateway placeholder if that is what they chose; anything else is
- * replaced with the official SurePath account.
+ * Payload dengan blok pembayaran yang aman untuk `role` (peran pembuat
+ * penawaran). `paymentAccountPending: true` berarti tidak ada rekening untuk
+ * ditampilkan dan nasabah menunggu instruksi pembayaran resmi.
  */
 export function enforceQuotationPayment(
   payload: Record<string, unknown>,
   role: string | null | undefined,
 ): Record<string, unknown> {
   if (role && QUOTATION_BANK_EDITOR_ROLES.includes(role)) return payload;
+
   const out: Record<string, unknown> = { ...payload };
-  const isGateway = norm(out.bankAccount) === norm(DOKU_PLACEHOLDER_ACCOUNT);
-  if (isGateway) return out;
-  const matchesOfficial = norm(out.bankAccount) === norm(SUREPATH_BANK.bankAccount)
-    && norm(out.bankAccountName) === norm(SUREPATH_BANK.bankAccountName);
-  if (matchesOfficial) return out;
-  for (const f of BANK_FIELDS) out[f] = SUREPATH_BANK[f];
-  out.paymentMethod = 'SUREPATH_BANK';
-  out.paymentMethodLabel = 'Transfer Rekening Resmi SurePath';
-  return out;
+  // Keduanya teks bebas yang tampil tepat di bawah rekening.
+  delete out.paymentNote;
+  if (out.transferMemo !== undefined) out.transferMemo = String(out.quotationNumber ?? '').slice(0, 40);
+
+  if (out.paymentMethod === 'INSURER_BANK') {
+    return { ...out, bankName: null, bankNameShort: null, bankAccount: null, bankAccountName: null, paymentAccountPending: true };
+  }
+  const gateway = out.paymentMethod === 'PAYMENT_GATEWAY' || norm(out.bankAccount) === norm(GATEWAY_CHANNEL.bankAccount);
+  return {
+    ...out,
+    ...(gateway ? GATEWAY_CHANNEL : SUREPATH_BANK),
+    paymentMethod: gateway ? 'PAYMENT_GATEWAY' : 'SUREPATH_BANK',
+    paymentMethodLabel: gateway ? 'Petunjuk Pembayaran Resmi' : 'Transfer Rekening Resmi SurePath',
+    paymentAccountPending: false,
+  };
 }

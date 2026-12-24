@@ -24,7 +24,7 @@ sengaja **tidak** dikirim ke klien.
 
 **Server (sumber kebenaran)**
 
-- `sp_users.pin_hash`, `pin_salt`, `pin_set_at`, `pin_failed_attempts`,
+- `sp_users.pin_hash` (format v2, lihat di bawah), `pin_salt`, `pin_set_at`, `pin_failed_attempts`,
   `pin_locked_until`, `app_downloaded_at`.
 - `sp_pin_resets` — OTP reset dalam bentuk hash, `expires_at`, `attempts`,
   `used_at`. RLS deny-all; semua akses lewat service-role `data-gateway`.
@@ -53,6 +53,57 @@ terjadi di gateway dengan JWT pengguna yang sedang login.
 - OTP reset: 6 digit, TTL 10 menit, maksimal 5 attempt, sekali pakai.
 - Jejak di `sp_activity_log` hanya nama aksi + status + HTTP status + kunci
   parameter. Nilai `pin` dan `code` tidak pernah masuk kolom `detail`.
+
+### Format hash dan kunci server
+
+Pemilik sesi bisa membaca `pin_hash` dan `pin_salt` barisnya sendiri lewat REST
+(izin SELECT tabel tidak diubah karena klien memakai `select('*')`). Enam digit
+hanya sejuta kemungkinan, jadi hash biasa bisa ditebak di luar server tanpa kena
+batas 5 kali salah. Karena itu:
+
+| Format | Isi `pin_hash` (selalu 44 karakter) | Ciri |
+| --- | --- | --- |
+| v1, lama | base64 PBKDF2 | berakhir `=` |
+| v2, sekarang | `2` + base64 HMAC-SHA256(kunci lada, v1) tanpa `=` | tidak berakhir `=` |
+
+- Kunci lada diturunkan dari `SUPABASE_SERVICE_ROLE_KEY` dengan label
+  `pin-pepper-v1` (cara yang sama dengan tautan SPPA, label berbeda). Tidak
+  pernah disimpan di database.
+- Hash v1 dinaikkan ke v2 saat agen membuka aplikasi (`get_my_profile`, tanpa
+  PIN) atau saat PIN benar dimasukkan. `pin_set_at` tidak berubah.
+- **Sisa risiko:** hash v1 yang sudah terbaca orang lain sebelum dinaikkan tetap
+  bisa ditebak. Bila ada dugaan kebocoran, minta agen membuat ulang PIN lewat
+  kode email. Yang belum dinaikkan: `select count(*) from sp_users where pin_hash like '%='`.
+- **Rollback kode:** gateway versi lama tidak mengenal v2 dan akan menjawab "PIN
+  salah". Agen yang sudah dinaikkan harus membuat ulang PIN lewat kode email.
+
+### Rotasi kunci
+
+Mengganti service-role key ikut mengganti kunci lada. Tanpa langkah di bawah,
+semua PIN dijawab "salah" lalu terkunci.
+
+1. Sebelum mengganti kunci, simpan service-role key yang lama sebagai secret
+   edge function `PIN_PEPPER_PREVIOUS`.
+2. Ganti service-role key. PIN dicek dengan kunci baru, lalu kunci lama; yang
+   cocok dengan kunci lama langsung ditulis ulang dengan kunci baru.
+3. Setelah 30 hari, hapus `PIN_PEPPER_PREVIOUS`. Agen yang belum membuka
+   aplikasi selama itu membuat ulang PIN lewat kode email.
+
+Bila kunci lama diganti karena **bocor**, jangan pakai langkah 1: kosongkan PIN
+(`update sp_users set pin_hash=null, pin_salt=null, pin_set_at=null`) supaya
+setiap agen membuat PIN baru.
+
+## Penahanan 24 jam untuk PIN pertama
+
+`set_pin` hanya butuh sesi, jadi sesi yang dicuri bisa membuat PIN sendiri.
+Karena itu PIN yang dibuat lewat `set_pin` belum bisa dipakai menarik dana atau
+menukar koin selama 24 jam sejak `pin_set_at`: 403 `PIN_HOLD` dengan `opens_at`.
+Membuka kunci aplikasi (`verify_pin`) tidak ditahan.
+
+PIN dari kode email tidak ditahan. Pembedanya tanpa kolom baru: `reset_pin`
+menulis `sp_pin_resets.used_at` sama persis dengan `sp_users.pin_set_at`. Bila
+riwayat itu gagal dibaca, aksi uang ditolak. Kode email diklaim lebih dulu dan
+hanya bisa dipakai sekali.
 
 ## Idle watcher
 

@@ -1,0 +1,48 @@
+# Alarm selisih versi: server produksi vs main.
+#
+# Web terbit otomatis lewat Vercel, edge function lewat workflow lain. Bila yang
+# kedua gagal, layar baru memanggil server lama tanpa ada yang tahu (terjadi
+# 18-24 Des 2026). Workflow ini membaca health GET publik data-gateway dan
+# membandingkan cap rilisnya dengan isi main. Merah berarti berbeda.
+#
+# Tidak memakai secret apa pun.
+name: Edge version drift
+
+on:
+  workflow_run:
+    workflows: ['Deploy Edge Functions']
+    types: [completed]
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-version-drift
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    name: Server sama dengan main?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Bandingkan versi hidup dengan main
+        env:
+          # Sesudah deploy yang gagal tidak ada masa tunggu. Selain itu beri 30
+          # menit, supaya deploy yang masih berjalan tidak dianggap selisih.
+          GRACE: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success') && '0' || '30' }}
+        run: node scripts/edge-release.mjs drift --grace-minutes "$GRACE"

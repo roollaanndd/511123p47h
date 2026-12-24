@@ -86,6 +86,7 @@ const verifyJwtFalseAllowlist = new Map([
   ['insurer-reminder-cron', 'Scheduled job; must enforce its own trusted scheduler/secret check.'],
   ['renewal-reminder-cron', 'Scheduled job; authenticates via constant-time x-cron-secret check (fail-closed).'],
   ['doku-webhook', 'Authenticates server callbacks with the Doku X-SIGNATURE (HMAC-SHA512).'],
+  ['xendit-webhook', 'Authenticates the Xendit callback token in the adapter; answers 503 while no provider is registered.'],
   ['insurer-partner-api', 'Authenticates partner insurer API calls via SHA-256 hashed per-insurer Bearer API keys (sp_ins_live_*) + OpenAPI spec.'],
 ]);
 
@@ -129,6 +130,15 @@ for (const [fn, reason] of verifyJwtFalseAllowlist) {
     problems.push(`JWT-disabled exception "${fn}" must explicitly set verify_jwt = false.`);
   }
   if (!reason.trim()) problems.push(`JWT-disabled exception "${fn}" needs a non-empty rationale.`);
+}
+
+// Fungsi uang yang versi lamanya pernah hidup di produksi tanpa sakelar. Bila
+// tidak dideklarasikan, workflow melewatinya dan versi lama itu tetap jalan.
+for (const fn of ['create-xendit-invoice', 'xendit-webhook', 'xendit-disburse', 'create-doku-invoice', 'doku-webhook', 'doku-disburse', 'create-b2b-bulk-invoice']) {
+  if (!declared.has(fn)) {
+    problems.push(`"${fn}" menyentuh uang dan wajib dideklarasikan di ${CONFIG}.`,
+      `    → Tanpa itu, versi lama tanpa sakelar tetap hidup di produksi. Lihat docs/PAYMENT_READINESS.md bagian 9.`);
+  }
 }
 
 if (problems.length > 0) fail(problems);

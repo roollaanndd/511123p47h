@@ -2,11 +2,12 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { CheckCheck } from 'lucide-react';
 import { Language } from '../../types';
-import { SkeletonCard, useToast } from '../ui';
+import { SkeletonCard, useToast, OverlayPortal } from '../ui';
 import { AgentEmpty } from '../agent/AgentArt';
 import { listNotifications, markNotificationRead, markAllNotificationsRead, type OperatorNotification } from '../../services/operatorService';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
+import LoadFailed from '../shared/LoadFailed';
 
 interface Props {
   lang: Language;
@@ -64,14 +65,17 @@ const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
   const toast = useToast();
   const [items, setItems] = useState<OperatorNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       const data = await listNotifications(false, 100);
       setItems(data);
     } catch (e: any) {
       console.error('OperatorNotifications load:', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -114,6 +118,7 @@ const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
   };
 
   return (
+    <OverlayPortal>
     <div className="fixed inset-0 z-50 flex items-end">
       <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={onClose} />
       <div className="relative w-full max-w-4xl mx-auto bg-ds-card rounded-t-3xl max-h-[90vh] flex flex-col">
@@ -159,6 +164,8 @@ const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
               <SkeletonCard />
               <SkeletonCard />
             </div>
+          ) : loadFailed ? (
+            <LoadFailed what="Notifikasi" onRetry={() => void load()} />
           ) : items.length === 0 ? (
             <AgentEmpty
               title="Belum ada notifikasi"
@@ -199,6 +206,7 @@ const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
         </div>
       </div>
     </div>
+    </OverlayPortal>
   );
 };
 

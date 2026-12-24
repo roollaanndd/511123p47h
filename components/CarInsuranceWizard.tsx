@@ -1,10 +1,9 @@
-
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
-import { Car, ChevronLeft, ChevronRight, ShieldCheck, CheckCircle2, ArrowRight, Clock, AlertTriangle, ExternalLink } from 'lucide-react';
 import { InsuranceType, Language } from '../types';
 import { DamageIssue, PhotoFlag } from '../services/geminiService';
 import {
   createPolicyOrder,
+  getMyAccountTrust,
   listPurchasableInsurerProducts,
   getVehicleMarketValue,
   type SpInsurerProduct,
@@ -12,12 +11,14 @@ import {
 import { assessInsurerProduct, sortByEligibility, applyUwLoading } from '../services/purchaseEligibility';
 import { combineTermBreakdowns } from '../services/policyTermPricing';
 import { allowedTermYears, localTodayISO, policyEndISO, termSchedule } from '../supabase/functions/_shared/policyTerm';
+import { formatIDR } from './car-wizard/WizardUI';
 import CoveragePeriodCard from './shared/CoveragePeriodCard';
 import { priceCustomerCarProduct, type CustomerCarPricing } from '../services/customerCarPricing';
-import { buildPremiumLines } from '../services/premiumLines';
+import type { PromoTerms } from '../supabase/functions/_shared/promoDiscount';
+import { buildPremiumLines, type PremiumLine } from '../services/premiumLines';
 import { useMyTierCoinRate } from '../hooks/useMyTierCoinRate';
 import type { UwEvaluation, UwInput } from '../supabase/functions/_shared/underwriting';
-import UnderwritingProfileCard, {
+import {
   DEFAULT_UW_PROFILE,
   isUwProfileComplete,
   legacyUsageFor,
@@ -29,12 +30,13 @@ import {
   type Zone,
 } from '../services/ojkRates';
 import { lookupPlate } from '../services/plateCodes';
-import { createXenditInvoice } from '../services/paymentService';
+import { createPaymentBill } from '../services/paymentService';
+import { useOnlinePayment } from '../hooks/useOnlinePayment';
 import { attachOrderDocuments } from '../services/orderDocuments';
 import { consumeRenewalPrefill } from '../services/renewalHandoff';
 
-// Import Steps
 import StepVehicle from './car-wizard/StepVehicle';
+import VehicleUseFields from './car-wizard/VehicleUseFields';
 import StepCoverage from './car-wizard/StepCoverage';
 import StepProviders from './car-wizard/StepProviders';
 import StepKYC from './car-wizard/StepKYC';
@@ -42,18 +44,26 @@ import StepPreSummary from './car-wizard/StepPreSummary';
 import StepSurvey from './car-wizard/StepSurvey';
 import StepFinal from './car-wizard/StepFinal';
 import StepPayment from './car-wizard/StepPayment';
+import OrderSubmitted from './car-wizard/OrderSubmitted';
+import QuotationButton from './car-wizard/QuotationButton';
+import WizardShell from './car-wizard/WizardShell';
+import { CoverageFacts, PeriodFact, VehicleFacts } from './car-wizard/orderFacts';
+import { Fact, Notice, Section } from './car-wizard/parts';
+import { MIN_SURVEY_PHOTOS, useSurveyAnalysis } from './car-wizard/useSurveyAnalysis';
+import PremiumLinesList from './shared/PremiumLinesList';
 import SuccessBurst from './shared/SuccessBurst';
 
 const STEPS = [
-  { id: 'VEHICLE', label: 'Data Mobil' },
-  { id: 'COVERAGE', label: 'Pilih Proteksi' },
-  { id: 'PROVIDERS', label: 'Pilih Perusahaan' },
-  { id: 'KYC', label: 'Data Diri' },
-  { id: 'PRESUMMARY', label: 'Cek Pesanan' },
-  { id: 'SURVEY', label: 'Cek Kondisi' },
-  { id: 'REVIEW', label: 'Ringkasan' },
-  { id: 'PAYMENT', label: 'Bayar' }
+  { id: 'VEHICLE', label: 'Data mobil', title: 'Mobil apa yang dilindungi?', subtitle: 'Foto STNK supaya terisi sendiri, atau isi datanya di bawah.' },
+  { id: 'COVERAGE', label: 'Perlindungan', title: 'Pilih perlindungan', subtitle: 'Totalnya di bagian bawah berubah mengikuti pilihan Anda.' },
+  { id: 'PROVIDERS', label: 'Asuransi', title: 'Pilih asuransi', subtitle: 'Harga sudah termasuk semua biaya. Buka panah untuk melihat rinciannya.' },
+  { id: 'KYC', label: 'Data diri', title: 'Polis atas nama siapa?', subtitle: 'Foto KTP supaya terisi sendiri, atau isi datanya di bawah.' },
+  { id: 'PRESUMMARY', label: 'Biaya', title: 'Tanggal mulai dan biaya', subtitle: 'Pilih kapan perlindungan mulai, lalu periksa rincian biayanya.' },
+  { id: 'SURVEY', label: 'Foto mobil', title: 'Foto kondisi mobil', subtitle: 'Asuransi perlu melihat keadaan mobil sebelum menerbitkan polis.' },
+  { id: 'REVIEW', label: 'Periksa', title: 'Periksa lagi', subtitle: 'Pastikan semuanya benar. Pilih Ubah bila ada yang salah.' },
+  { id: 'PAYMENT', label: 'Kirim', title: 'Kirim pengajuan', subtitle: 'Belum ada yang perlu dibayar sekarang.' },
 ];
+
 
 // SurePath platform application fee — flat per transaction, kept in sync with
 // the agent VehicleUnderwritingWizard (which also adds Rp 5,000). Not sourced
@@ -62,22 +72,30 @@ const STEPS = [
 const APPLICATION_FEE = 6000;
 const POLICY_DELIVERY_FEE = 20000;
 
+const WIZARD_PROGRESS_KEY = 'SUREPATH_CAR_WIZARD_PROGRESS';
+const DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Pembelian yang belum selesai di perangkat ini, paling lama 7 hari. */
+function readDraft(): { vehicle?: any; coverage?: any; uwProfile?: Partial<UwProfile>; step?: number } | null {
+  try {
+    const draft = JSON.parse(localStorage.getItem(WIZARD_PROGRESS_KEY) ?? 'null');
+    return draft?.savedAt && Date.now() - draft.savedAt < DRAFT_MAX_AGE_MS ? draft : null;
+  } catch {
+    return null;
+  }
+}
+
 const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () => void, currentUser?: any, lang: Language }) => {
-  const [step, setStep] = useState(0);
   // v2.53.0 — tanggal efektif dan masa pertanggungan dipilih di langkah Ringkasan.
   const [policyStart, setPolicyStart] = useState<string>(() => localTodayISO());
   const [policyTermYears, setPolicyTermYears] = useState<number>(1);
-  const isAgentVerified = currentUser?.verified === true;
   const tierCoinRate = useMyTierCoinRate(Boolean(currentUser?.id));
   const [loading, setLoading] = useState(false);
   const [loadingType, setLoadingType] = useState<'KTP' | 'STNK' | 'SURVEY' | null>(null);
   const [entryMode, setEntryMode] = useState<'DATABASE' | 'MANUAL'>('DATABASE');
-  const [showBreakdown, setShowBreakdown] = useState(false);
-  const [showProviderBreakdown, setShowProviderBreakdown] = useState(false);
-  const [sortBy, setSortBy] = useState<'RATING' | 'PRICE'>('RATING');
   const [isSuccess, setIsSuccess] = useState(false);
   const [showBurst, setShowBurst] = useState(false);
-  const [isPayLater, setIsPayLater] = useState(false);
+  const onlinePayment = useOnlinePayment();
   const [isPendingApproval, setIsPendingApproval] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
@@ -86,12 +104,29 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
   // away believing they had bought a policy they had never been billed for.
   const [invoiceFailed, setInvoiceFailed] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  // Server yang memutuskan akun mana yang boleh mengirim pesanan (_shared/trust.ts).
+  // Di sini hanya diberitahukan lebih awal; memilih dan menghitung premi tetap terbuka.
+  const [accountBlock, setAccountBlock] = useState<string | null>(null);
+  useEffect(() => {
+    if (!currentUser?.id) return;
+    let cancelled = false;
+    getMyAccountTrust()
+      .then((trust) => { if (!cancelled && trust && !trust.canOrder) setAccountBlock(trust.reasons[0] ?? 'Akun belum terverifikasi.'); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [currentUser?.id]);
 
   // One-tap renewal (v2.8.12): the customer portal's RenewalCard parks the
   // expiring order's vehicle snapshot; consuming it here ONCE at mount
   // pre-fills the vehicle step so renewal doesn't start from scratch.
   const [renewalPrefill] = useState(consumeRenewalPrefill);
+  // Perpanjangan memakai data polis lama, bukan pembelian yang belum selesai.
+  const [draft] = useState(() => (renewalPrefill ? null : readDraft()));
+  // Paling jauh ke langkah pilih asuransi: asuransi, data diri dan foto tidak
+  // disimpan, jadi langkah sesudahnya akan kosong.
+  const [step, setStep] = useState(() => Math.min(Number(draft?.step) || 0, 2));
   const [vehicle, setVehicle] = useState(() => {
+    if (draft?.vehicle) return draft.vehicle;
     const p = renewalPrefill?.vehicle;
     return {
       brand: p?.brand ?? '', model: p?.model ?? '', year: p?.year ?? new Date().getFullYear(), isOther: false,
@@ -119,14 +154,15 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     return () => { cancelled = true; };
   }, [vehicle.brand, vehicle.model, vehicle.year, vehicle.manualPrice]);
 
-  const [coverage, setCoverage] = useState({
+  // Draf lama menyimpan persen hasil hitungan, bukan isi kodenya; kodenya diminta lagi.
+  const [coverage, setCoverage] = useState(() => (draft?.coverage && !draft.coverage.promoTerms ? { ...draft.coverage, promoCode: '', promoTerms: null } : draft?.coverage) ?? {
     type: InsuranceType.COMPREHENSIVE as InsuranceType,
     flood: false, earthquake: false, srcc: false,
     terrorism: false, authorized: false,
     tpl: 0,
     paDriver: 0,
     paPassenger: 0,
-    promo: '', promoCode: '', discount: 0, discountType: 'PERCENT' as 'NOMINAL' | 'PERCENT'
+    promoCode: '', promoTerms: null as PromoTerms | null,
   });
 
   // ── CMS-backed insurer products ────────────────────────────────────────────
@@ -135,10 +171,12 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
   // from sp_insurer_products joined with sp_insurers (logos, names).
   const [availableProducts, setAvailableProducts] = useState<SpInsurerProduct[]>([]);
   const [productsLoadError, setProductsLoadError] = useState(false);
+  const [productsLoading, setProductsLoading] = useState(false);
+  const [productsAttempt, setProductsAttempt] = useState(0);
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   // v2.19.1 — profil risiko yang dibaca aturan underwriting tiap asuransi,
   // sama dengan wizard Agen. Diisi di langkah Data Mobil.
-  const [uwProfile, setUwProfile] = useState<UwProfile>(DEFAULT_UW_PROFILE);
+  const [uwProfile, setUwProfile] = useState<UwProfile>(() => ({ ...DEFAULT_UW_PROFILE, ...draft?.uwProfile }));
 
   const [kycData, setKycData] = useState({
     name: currentUser?.name || '',
@@ -148,7 +186,6 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     phone: currentUser?.phone || '',
     photo: null as string | null,
   });
-  const [verifiedFields, setVerifiedFields] = useState<Set<string>>(new Set());
 
   const [stnkResult, setStnkResult] = useState({
     ownerName: '',
@@ -200,70 +237,32 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
         survey: survey,
       });
       if (res.failed.length > 0) {
-        setDocArchiveNote(`Sebagian dokumen gagal diarsipkan (${res.failed.join(', ')}). Tim kami akan menghubungimu bila diperlukan.`);
+        setDocArchiveNote(`Belum tersimpan: ${res.failed.join(', ')}. Tim kami menghubungi Anda bila diperlukan.`);
       }
     } catch (e) {
       console.warn('[CarInsuranceWizard] arsip dokumen gagal:', e);
+      setDocArchiveNote('Foto dan dokumen belum tersimpan. Pesanan tetap tercatat, dan tim kami menghubungi Anda untuk memintanya lagi.');
     }
   };
 
-  // ── Wizard progress auto-save ─────────────────────────────────────────────
-  // Persists vehicle + coverage + step to localStorage on every change so
-  // users who close the tab or lose connectivity mid-wizard can resume.
-  // Cleared on successful order completion (existing removeItem calls at
-  // lines 331 + 459 already do this).
-  const WIZARD_PROGRESS_KEY = 'SUREPATH_CAR_WIZARD_PROGRESS';
-  const [restoredFromDraft, setRestoredFromDraft] = useState(false);
-
+  // Simpan mobil, perlindungan dan langkahnya di perangkat ini supaya bisa
+  // dilanjutkan. Data diri dan foto sengaja tidak ikut. Dihapus setelah terkirim.
   useEffect(() => {
-    // Restore on mount
     try {
-      const saved = localStorage.getItem(WIZARD_PROGRESS_KEY);
-      if (saved) {
-        const draft = JSON.parse(saved);
-        // Only restore if the draft is recent (< 7 days old)
-        if (draft.savedAt && (Date.now() - draft.savedAt) < 7 * 24 * 60 * 60 * 1000) {
-          if (draft.vehicle) setVehicle(draft.vehicle);
-          if (draft.coverage) setCoverage(draft.coverage);
-          if (typeof draft.step === 'number' && draft.step > 0) {
-            // Restore to the step they were on, but not past the survey step
-            // (5) — re-doing the survey is safer than resuming mid-photo.
-            setStep(Math.min(draft.step, 4));
-            setRestoredFromDraft(true);
-          }
-        } else {
-          localStorage.removeItem(WIZARD_PROGRESS_KEY);
-        }
-      }
-    } catch { /* ignore parse errors */ }
-     
-  }, []);
-
-  useEffect(() => {
-    // Save on every change (debounced via React's natural render batching)
-    if (restoredFromDraft) {
-      // Don't re-save immediately after restoring — would create a loop
-      setRestoredFromDraft(false);
-      return;
-    }
-    try {
-      localStorage.setItem(WIZARD_PROGRESS_KEY, JSON.stringify({
-        vehicle,
-        coverage,
-        step,
-        savedAt: Date.now(),
-      }));
-    } catch { /* quota exceeded — non-blocking */ }
-  }, [vehicle, coverage, step, restoredFromDraft]);
+      localStorage.setItem(WIZARD_PROGRESS_KEY, JSON.stringify({ vehicle, coverage, uwProfile, step, savedAt: Date.now() }));
+    } catch { /* penyimpanan penuh: pembelian tetap jalan */ }
+  }, [vehicle, coverage, uwProfile, step]);
 
   // v2.19.1 — semua produk aktif dimuat tanpa saringan usia; kelayakan tiap
   // produk (batas usia + aturan underwriting) dinilai di bawah dan produk yang
   // tidak memenuhi syarat tetap tampil, terkunci, dengan alasannya.
+  const hasPrice = vehicle.price > 0;
   useEffect(() => {
-    if (!vehicle.price || vehicle.price <= 0) return;
+    if (!hasPrice) return;
     let cancelled = false;
     const coverageType = coverage.type === InsuranceType.COMPREHENSIVE ? 'COMPREHENSIVE' : 'TLO';
     setProductsLoadError(false);
+    setProductsLoading(true);
     listPurchasableInsurerProducts('CAR', coverageType)
       .then((products) => {
         if (cancelled) return;
@@ -276,10 +275,11 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
       })
       .catch(() => {
         if (!cancelled) { setAvailableProducts([]); setProductsLoadError(true); }
-      });
+      })
+      .finally(() => { if (!cancelled) setProductsLoading(false); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vehicle.price, coverage.type]);
+  }, [hasPrice, coverage.type, productsAttempt]);
 
   const uwInput = useMemo<UwInput>(() => ({
     make: vehicle.brand,
@@ -371,12 +371,51 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     if (!ojkCalc) return out;
     for (const p of availableProducts) {
       out[p.id] = priceCustomerCarProduct(
-        ojkCalc, p, coverage.discount || 0, assessments[p.id]?.loadingPct ?? 0,
+        ojkCalc, p, coverage.promoTerms ?? null, assessments[p.id]?.loadingPct ?? 0,
         APPLICATION_FEE, POLICY_DELIVERY_FEE,
       );
     }
     return out;
-  }, [ojkCalc, availableProducts, assessments, coverage.discount]);
+  }, [ojkCalc, availableProducts, assessments, coverage.promoTerms]);
+
+  // v2.27.0 — rincian per baris (tidak digabung); jumlahnya = totalPayable.
+  const linesFor = useCallback((
+    calc: NonNullable<typeof ojkCalc>, priced: CustomerCarPricing, years: number,
+  ): PremiumLine[] => buildPremiumLines({
+    sumInsured: vehicle.price,
+    coverage: calc.coverageType,
+    baseRate: calc.rate,
+    basePremium: priced.basicPremiumBeforeLoading,
+    loadingPct: priced.loadingPct,
+    loadingAmount: priced.loadingAmount,
+    addonsDetail: calc.addonsDetail,
+    tplLimit: coverage.tpl,
+    paPassengerSeats: coverage.paPassenger > 0 ? 4 : 0,
+    authorizedWorkshop: coverage.authorized,
+    adminFee: priced.adminFee,
+    stampDuty: priced.stampDuty,
+    applicationFee: APPLICATION_FEE,
+    deliveryFee: POLICY_DELIVERY_FEE,
+    discountAmount: priced.discountAmount,
+    discountRate: priced.discountRateApplied,
+    termYears: years,
+    // Nasabah membeli sendiri, jadi dasar potongannya kode promo, bukan komisi agen.
+  }).lines.map((line) => (line.group === 'discount' ? { ...line, label: 'Diskon kode promo', note: coverage.promoCode || undefined } : line)),
+  [vehicle.price, coverage]);
+
+  // Harga tiap perluasan, supaya nasabah tahu tambahannya sebelum memilih.
+  const extraPrices = useMemo(() => {
+    if (!hasPrice) return null;
+    const { flood, earthquake, riot, terrorism } = calcPremium(
+      'CAR', coverage.type === InsuranceType.COMPREHENSIVE ? 'COMPREHENSIVE' : 'TLO', vehicle.price, (parseInt(vehicle.region) as Zone) || 3,
+      { flood: true, earthquake: true, riot: true, terrorism: true, tplLimit: 0, paDriver: false, paPassengerSeats: 0 },
+    ).addonsDetail;
+    return { flood, earthquake, srcc: riot, terrorism };
+  }, [hasPrice, coverage.type, vehicle.price, vehicle.region]);
+  const tplPrice = useCallback((limit: number) => calcPremium(
+    'CAR', 'COMPREHENSIVE', vehicle.price, 3,
+    { flood: false, earthquake: false, riot: false, terrorism: false, tplLimit: limit, paDriver: false, paPassengerSeats: 0 },
+  ).addonsDetail.tpl, [vehicle.price]);
 
   const premiumBreakdown = useMemo(() => {
     if (!vehicle.price || !ojkCalc) return null;
@@ -388,7 +427,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     const priced = priceCustomerCarProduct(
       calc,
       selectedProduct,
-      coverage.discount || 0,
+      coverage.promoTerms ?? null,
       selectedEvaluation?.loadingPct ?? 0,
       APPLICATION_FEE,
       POLICY_DELIVERY_FEE,
@@ -414,26 +453,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
 
     const expansionTotal = priced.expansionTotal;
 
-    // v2.27.0 — rincian per baris (tidak digabung); jumlahnya = totalPayable.
-    const premiumLines = buildPremiumLines({
-      sumInsured: vehicle.price,
-      coverage: calc.coverageType,
-      baseRate: calc.rate,
-      basePremium: priced.basicPremiumBeforeLoading,
-      loadingPct: priced.loadingPct,
-      loadingAmount: priced.loadingAmount,
-      addonsDetail: calc.addonsDetail,
-      tplLimit: coverage.tpl,
-      paPassengerSeats: coverage.paPassenger > 0 ? 4 : 0,
-      authorizedWorkshop: coverage.authorized,
-      adminFee,
-      stampDuty,
-      applicationFee: APPLICATION_FEE,
-      deliveryFee: POLICY_DELIVERY_FEE,
-      discountAmount,
-      discountRate: discountRateApplied,
-      termYears,
-    }).lines;
+    const premiumLines = linesFor(calc, priced, termYears);
 
     return {
       premiumLines,
@@ -464,7 +484,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
       commissionRate: priced.commissionRate,
       maxDiscountPercent: maxDiscountRate * 100,
     };
-  }, [vehicle.price, ojkCalc, termCalc, termYears, coverage, selectedProduct, selectedEvaluation?.loadingPct]);
+  }, [vehicle.price, ojkCalc, termCalc, termYears, coverage, selectedProduct, selectedEvaluation?.loadingPct, linesFor]);
 
   const handleNext = () => setStep(s => Math.min(s + 1, STEPS.length - 1));
   const handleBack = () => setStep(s => Math.max(s - 1, 0));
@@ -489,9 +509,10 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
   };
   const orderErrorMessage = (e: unknown) => {
     const msg = e instanceof Error ? e.message : '';
-    return msg.startsWith('Tidak memenuhi syarat underwriting')
+    // Penolakan aturan dari server sudah berupa kalimat untuk nasabah.
+    return /^(Tidak memenuhi syarat underwriting|Kode promo|Kuota kode promo|Minimum pembelian|Masa pertanggungan|Kendaraan berusia)|Selesaikan verifikasi akun/.test(msg)
       ? msg
-      : 'Gagal memproses pesanan. Silakan coba lagi.';
+      : 'Pengajuan belum terkirim. Periksa koneksi internet, lalu coba lagi.';
   };
 
   // Pending-approval checkout: create order with SUBMITTED status, skip Xendit invoice
@@ -569,7 +590,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
       // Arsip dokumen pengajuan (STNK + foto survey + laporan audit) —
       // setelah order sah tersimpan; kegagalan tidak menghentikan alur.
       await archiveOrderDocuments(num);
-      localStorage.removeItem('SUREPATH_CAR_WIZARD_PROGRESS');
+      localStorage.removeItem(WIZARD_PROGRESS_KEY);
       setIsSuccess(true);
     } catch (e) {
       console.error('handlePendingApprovalCheckout:', e);
@@ -582,8 +603,9 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
   // Produk yang hasil underwriting-nya REFER (perlu review asuransi) selalu
   // lewat jalur persetujuan, walau survey bersih.
   const needsUnderwriterReview = selectedEvaluation?.decision === 'REFER';
+  const needsReview = survey.verdict !== 'CLEAN' || needsUnderwriterReview;
   const handleCheckout = () => {
-    if (survey.verdict === 'CLEAN' && !needsUnderwriterReview) {
+    if (!needsReview) {
       handleNext(); // go to payment step
     } else {
       handlePendingApprovalCheckout();
@@ -609,14 +631,12 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     });
   };
 
-  const handlePaymentResult = async (_method: string, resultStatus: 'SUCCESS' | 'PENDING_PAYMENT') => {
+  // Pesanan selalu dikirim; tautan bayar menyusul hanya bila server mengaktifkannya.
+  const handleSubmitOrder = async () => {
     if (!premiumBreakdown || !selectedProduct) return;
     setLoading(true);
     setSubmitError(null);
     try {
-      const payLaterMode = resultStatus === 'PENDING_PAYMENT';
-      setIsPayLater(payLaterMode);
-
       const commissionAmount = Math.round(
         (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) *
         premiumBreakdown.commissionRate,
@@ -690,27 +710,17 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
 
       setOrderNumber(order.order_number ?? order.id);
 
-      // Create Xendit invoice for immediate payment
       let link: string | null = null;
       let failed = false;
-      if (!payLaterMode) {
-        const invoice = await createXenditInvoice({
-          order_id: order.id,
-          order_number: order.order_number ?? order.id,
-          client_name: kycData.name,
-          client_email: kycData.email || undefined,
-          client_phone: kycData.phone || undefined,
-          product_name: order.product_name,
-          total_premium: order.total_premium,
-        });
-        if (invoice?.invoice_url) {
-          link = invoice.invoice_url;
+      if (onlinePayment) {
+        const result = await createPaymentBill(order.id);
+        if (result.ok === true) {
+          link = result.bill.invoice_url;
           window.open(link, '_blank', 'noopener,noreferrer');
         } else {
-          // The order is real and saved — throwing here would be a lie and would
-          // tempt the customer into re-submitting a duplicate. Say plainly that
-          // billing failed and send them somewhere they can still pay.
-          failed = true;
+          // Pesanan sudah tersimpan. Melempar di sini membuat nasabah mengirim
+          // ulang pesanan yang sama; cukup katakan tautannya belum ada.
+          failed = result.code !== 'PAYMENT_NOT_AVAILABLE';
         }
       }
 
@@ -721,10 +731,9 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
       // berjalan setelah invoice agar window.open tetap dalam gesture pengguna.
       await archiveOrderDocuments(order.order_number ?? order.id);
 
-      localStorage.removeItem('SUREPATH_CAR_WIZARD_PROGRESS');
+      localStorage.removeItem(WIZARD_PROGRESS_KEY);
       setIsSuccess(true);
-      // No confetti over a purchase nobody was billed for.
-      if (!failed) setShowBurst(true);
+      setShowBurst(true);
     } catch (e) {
       console.error('handlePaymentResult:', e);
       setSubmitError(orderErrorMessage(e));
@@ -733,179 +742,156 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     }
   };
 
+  const analysis = useSurveyAnalysis({ survey, setSurvey, stnkResult, vehicle, photoValidation, setLoading, setLoadingType });
+
   if (isSuccess) {
-     const iconBg = isPendingApproval ? 'bg-amber-500' : isPayLater ? 'bg-amber-400' : 'bg-emerald-500';
-     const burstTitle = isPendingApproval ? 'Pengajuan Terkirim!' : isPayLater ? 'Pesanan Dibuat!' : 'Pembayaran Berhasil!';
-     const burstSub = isPendingApproval
-       ? 'Pengajuan kamu sedang direview tim kami.'
-       : isPayLater ? 'Selesaikan pembayaran lewat link tagihan.' : 'Polis kamu segera diproses. Terima kasih!';
-     const statusLabel = isPendingApproval ? 'Menunggu Persetujuan' : isPayLater ? 'Menunggu Pembayaran' : 'Diproses';
-     const statusBadgeCls = isPendingApproval ? 'bg-amber-50 text-amber-600 border-amber-200' : isPayLater ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-blue-50 text-blue-600 border-blue-200';
-     return (
-        <div className="bg-white min-h-screen pb-28 flex flex-col items-center justify-center p-8 text-center animate-fade-in">
-           {showBurst && <SuccessBurst title={burstTitle} subtitle={burstSub} onDone={() => setShowBurst(false)} />}
-           <div className={`w-24 h-24 ${iconBg} rounded-2xl flex items-center justify-center text-white shadow-2xl mb-8`}>
-              {isPendingApproval ? <Clock size={56} strokeWidth={2.5}/> : isPayLater ? <Clock size={56} strokeWidth={2.5}/> : <ShieldCheck size={56} strokeWidth={2.5}/>}
-           </div>
-
-           <div className="space-y-4 mb-12">
-              <h2 className="text-2xl font-bold text-gray-900">
-                 Pesanan <span className={isPendingApproval || isPayLater ? "text-amber-500" : "text-emerald-500"}>{isPendingApproval ? "Diajukan" : isPayLater ? "Tersimpan" : "Diterima"}</span>
-              </h2>
-              <p className="text-sm text-gray-500 max-w-sm mx-auto leading-relaxed">
-                 {isPendingApproval
-                   ? "Pesanan diajukan untuk ditinjau oleh admin/tim asuransi. Halaman pembayaran akan terbuka setelah foto disetujui. Pantau status melalui email atau aplikasi."
-                   : isPayLater
-                   ? "Pesanan tersimpan. Selesaikan pembayaran di menu Pesanan Saya untuk mengaktifkan perlindungan."
-                   : "Pesanan berhasil dikirim ke penanggung. Tim kami akan memproses polis Anda setelah pembayaran dikonfirmasi."}
-              </p>
-           </div>
-
-           {isPendingApproval && (
-              <div className="mx-5 rounded-2xl bg-amber-50 border border-amber-200 p-4 w-full max-w-sm mb-6 text-left space-y-2">
-                 <div className="flex items-center gap-2 mb-2">
-                    <AlertTriangle size={16} className="text-amber-500 shrink-0"/>
-                    <span className="text-xs font-black text-amber-700 uppercase tracking-widest">Perlu Persetujuan Foto</span>
-                 </div>
-                 <p className="text-xs text-amber-700/80 leading-relaxed">
-                    Foto kendaraan kamu sedang dalam proses review manual. Setelah disetujui, kamu akan mendapat notifikasi dan dapat melanjutkan ke pembayaran.
-                 </p>
-              </div>
-           )}
-
-           <div className="mx-5 rounded-2xl bg-gray-50 border border-gray-100 p-4 w-full max-w-sm mb-10">
-              <div className="flex justify-between py-2 border-b border-gray-100">
-                 <span className="text-sm text-gray-500">No. Pesanan</span>
-                 <span className="text-sm font-semibold text-gray-900 font-mono">{orderNumber ?? '—'}</span>
-              </div>
-              <div className="flex justify-between py-2 border-b border-gray-100">
-                 <span className="text-sm text-gray-500">Status</span>
-                 <span className={`px-3 py-1 rounded-lg border text-xs font-semibold ${statusBadgeCls}`}>
-                    {statusLabel}
-                 </span>
-              </div>
-              <div className="flex justify-between py-2">
-                 <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-gray-100 rounded-lg flex items-center justify-center text-gray-500"><Car size={16}/></div>
-                    <div className="text-left">
-                       <p className="text-sm font-semibold text-gray-900">{vehicle.brand} {vehicle.model}</p>
-                       <p className="text-xs text-gray-400">{vehicle.plate}</p>
-                    </div>
-                 </div>
-                 {isPendingApproval ? <AlertTriangle size={18} className="text-amber-500"/> : isPayLater ? <AlertTriangle size={18} className="text-amber-500"/> : <CheckCircle2 size={18} className="text-emerald-500"/>}
-              </div>
-           </div>
-
-           <div className="w-full max-w-sm space-y-4">
-              {invoiceFailed && (
-                 <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left space-y-2">
-                    <p className="text-xs font-black uppercase tracking-widest text-amber-700 flex items-center gap-2">
-                       <AlertTriangle size={14}/> Pesanan tersimpan, tagihan belum terbit
-                    </p>
-                    <p className="text-[0.7rem] text-amber-800 leading-relaxed">
-                       Pesanan <span className="font-bold">{orderNumber}</span> sudah tercatat, tapi halaman pembayaran
-                       gagal dibuat. <span className="font-bold">Polis kamu belum aktif sampai premi dibayar.</span>{' '}
-                       Buka menu Polis untuk mencoba membayar lagi, atau hubungi tim SurePath dengan menyebut nomor pesanan di atas.
-                    </p>
-                 </div>
-              )}
-              {!docArchiveNote && (
-                 <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-100 text-left">
-                    <p className="text-xs font-black uppercase tracking-widest text-emerald-700 mb-1">
-                       Dokumen Tersimpan
-                    </p>
-                    <p className="text-[0.7rem] text-emerald-800/80 leading-relaxed">
-                       Foto STNK, foto survey, dan laporan hasil audit foto sudah terarsip pada dokumen pesanan{' '}
-                       <span className="font-bold font-mono">{orderNumber}</span> dan dapat ditelusuri tim kami.
-                    </p>
-                 </div>
-              )}
-              {docArchiveNote && (
-                 <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left space-y-2">
-                    <p className="text-xs font-black uppercase tracking-widest text-amber-700 flex items-center gap-2">
-                       <AlertTriangle size={14}/> Arsip dokumen parsial
-                    </p>
-                    <p className="text-[0.7rem] text-amber-800 leading-relaxed">{docArchiveNote}</p>
-                 </div>
-              )}
-              {invoiceUrl && (
-                 <a
-                   href={invoiceUrl}
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   className="w-full h-12 rounded-xl bg-emerald-500 text-white font-semibold text-sm active:bg-emerald-600 transition-all flex items-center justify-center gap-3"
-                 >
-                   Buka Halaman Pembayaran <ExternalLink size={18}/>
-                 </a>
-              )}
-              <button
-                onClick={onComplete}
-                className="w-full h-12 rounded-xl bg-gray-900 text-white font-semibold text-sm active:bg-gray-800 transition-all flex items-center justify-center gap-3"
-              >
-                Kembali ke Beranda <ArrowRight size={18}/>
-              </button>
-           </div>
-        </div>
-     );
+    return (
+      <>
+        {showBurst && <SuccessBurst title="Pengajuan terkirim" subtitle="Nomor pesanan sudah tercatat." onDone={() => setShowBurst(false)} />}
+        <OrderSubmitted
+          orderNumber={orderNumber}
+          vehicle={vehicle}
+          pendingApproval={isPendingApproval}
+          invoiceUrl={invoiceUrl}
+          invoiceFailed={invoiceFailed}
+          documentNote={docArchiveNote}
+          onDone={onComplete}
+        />
+      </>
+    );
   }
 
+  const photoCount = Object.keys(survey.photos).length;
+  const analyzing = loading && loadingType === 'SURVEY';
+  const goNext = { label: 'Lanjut', onClick: handleNext };
+  // Satu tombol utama per langkah, dengan alasan bila belum bisa dipakai.
+  const { hint = null, ...action }: { label: string; onClick: () => void; disabled?: boolean; loading?: boolean; hint?: string | null } = (() => {
+    switch (step) {
+      case 0:
+        return isUwProfileComplete(uwProfile) ? goNext : {
+          ...goNext, disabled: true,
+          hint: uwProfile.isBrandNew && !uwProfile.bstkDate ? 'Isi tanggal serah terima mobil dulu.' : 'Isi nama perusahaan pembiayaan dulu.',
+        };
+      case 2:
+        return selectedProduct && selectedEvaluation?.decision !== 'DECLINE' ? goNext : {
+          ...goNext, disabled: true,
+          hint: orderedProducts.some((p) => assessments[p.id]?.decision !== 'DECLINE') && hasPrice && !productsLoading ? 'Pilih satu asuransi untuk lanjut.' : null,
+        };
+      case 5:
+        // v2.26.0 — nilai foto di bawah batas (REJECTED) memblokir: ganti foto
+        // yang bermasalah lalu nilai lagi.
+        if (analyzing) return { label: 'Menilai foto', onClick: () => {}, loading: true };
+        if (survey.verdict === '') {
+          return photoCount >= MIN_SURVEY_PHOTOS
+            ? { label: 'Nilai foto', onClick: () => void analysis.run() }
+            : { label: 'Nilai foto', onClick: () => {}, disabled: true, hint: `Tambahkan minimal ${MIN_SURVEY_PHOTOS} foto mobil dulu.` };
+        }
+        return survey.verdict === 'REJECTED' ? { ...goNext, disabled: true, hint: 'Ganti foto yang bermasalah dulu.' } : goNext;
+      case 6:
+        return needsReview ? { label: 'Kirim pengajuan', onClick: handleCheckout, loading } : { ...goNext, onClick: handleCheckout };
+      case 7:
+        return { label: onlinePayment ? 'Kirim dan lanjut bayar' : 'Kirim pengajuan', onClick: () => void handleSubmitOrder(), loading };
+      default:
+        return goNext;
+    }
+  })();
+
+  const lines = premiumBreakdown?.premiumLines ?? [];
+  const total = premiumBreakdown?.totalPayable ?? 0;
+  const current = STEPS[step];
+  const aside = step >= 6 ? (
+    <Section title="Rincian biaya">
+      <PremiumLinesList size="md" lines={lines} total={total} className="border-t border-ds-border" />
+    </Section>
+  ) : (
+    <Section title="Pilihan Anda">
+      <dl className="divide-y divide-ds-border">
+        <VehicleFacts vehicle={vehicle} />
+        {step >= 1 && <CoverageFacts coverage={coverage} insurerName={selectedProduct?.insurer_name} />}
+        {step >= 4 && <Fact label="Pemegang polis">{kycData.name || 'Belum diisi'}</Fact>}
+        {step >= 5 && <PeriodFact start={policyStart} end={policyEnd} />}
+      </dl>
+    </Section>
+  );
+
   return (
-    <div className="bg-white min-h-screen pb-28">
-       {/* HEADER SECTION */}
-       <div className="bg-white px-5 pt-12 pb-4 border-b border-gray-100 flex items-center gap-3">
-          <button onClick={step > 0 ? handleBack : onComplete} className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-600 active:bg-gray-200 transition-colors flex-shrink-0">
-            <ChevronLeft size={20}/>
-          </button>
-          <h3 className="text-base font-semibold text-gray-900">{STEPS[step].label}</h3>
-       </div>
-
-       {/* STEP PROGRESS BAR — premium segmented track */}
-       <div className="px-5 pt-3 pb-4">
-         {/* Segmented pill track */}
-         <div className="flex gap-1 mb-3">
-           {STEPS.map((_s, i) => (
-             <div
-               key={i}
-               className={`flex-1 h-1.5 rounded-full transition-all duration-500 ${
-                 i < step
-                   ? 'bg-gradient-to-r from-emerald-400 to-emerald-500'
-                   : i === step
-                   ? 'bg-emerald-500 shadow-[0_0_8px_rgba(0,193,106,0.5)]'
-                   : 'bg-gray-100'
-               }`}
-             />
-           ))}
-         </div>
-         {/* Step label + counter */}
-         <div className="flex items-baseline justify-between">
-           <span className="text-sm font-bold text-gray-900">{STEPS[step].label}</span>
-           <span className="text-[0.6rem] font-bold text-gray-400 uppercase tracking-widest">Langkah {step + 1}/{STEPS.length}</span>
-         </div>
-       </div>
-
-       {/* MAIN CONTENT AREA */}
-       <div className="px-5 py-4">
-          {renewalPrefill && step === 0 && (
-            <div className="mb-4 flex items-center gap-2.5 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.07] px-4 py-3">
-              <ShieldCheck size={16} className="text-emerald-500 shrink-0" />
-              <p className="text-xs text-ds-ink2 m-0">
-                Perpanjangan polis <strong>{renewalPrefill.orderNumber}</strong>
-                {renewalPrefill.productName ? ` · ${renewalPrefill.productName}` : ''} — data kendaraan dari polis sebelumnya sudah dimuat. Periksa dan lanjutkan.
-              </p>
-            </div>
+    <WizardShell
+      // Pengajuan yang ditinjau dikirim dari langkah Periksa, tanpa langkah Kirim.
+      steps={(step === 6 && needsReview ? STEPS.slice(0, 7) : STEPS).map((s) => s.label)}
+      step={step}
+      title={current.title}
+      subtitle={step === 7 && onlinePayment ? 'Setelah dikirim, Anda dibawa ke halaman pembayaran resmi.' : current.subtitle}
+      onBack={step > 0 ? handleBack : onComplete}
+      total={hasPrice && premiumBreakdown ? {
+        label: `${selectedProduct ? 'Total' : 'Perkiraan'} ${termYears > 1 ? `${termYears} tahun` : 'per tahun'}`,
+        value: formatIDR(total),
+      } : null}
+      action={action}
+      hint={hint}
+      aside={aside}
+    >
+      {accountBlock && (step === 0 || step >= 6) && (
+        <Notice tone="warn" title="Akun belum bisa mengirim pengajuan">
+          {accountBlock} Anda tetap bisa memilih asuransi dan melihat harganya.
+        </Notice>
+      )}
+      {step === 0 && (
+        <>
+          {renewalPrefill && (
+            <Notice title={`Perpanjangan polis ${renewalPrefill.orderNumber}`}>
+              Data mobil diambil dari polis sebelumnya. Periksa lagi, lalu lanjut.
+            </Notice>
           )}
-          {step === 0 && (
-            <div className="mb-4">
-              <UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={new Date().toISOString().slice(0, 10)} />
-            </div>
-          )}
-          {step === 0 && <StepVehicle vehicle={vehicle} setVehicle={setVehicle} entryMode={entryMode} setEntryMode={setEntryMode} handlePlateChange={handlePlateChange} formatInputCurrency={(val) => new Intl.NumberFormat('id-ID').format(parseInt(val || "0"))} loading={loading} setLoading={setLoading} loadingType={loadingType} setLoadingType={setLoadingType} setStnkResult={setStnkResult} />}
-          {step === 1 && <StepCoverage coverage={coverage} setCoverage={setCoverage} premiumBreakdown={premiumBreakdown} maxDiscountPercent={premiumBreakdown?.maxDiscountPercent ?? 25} />}
-          {step === 2 && <StepProviders sortBy={sortBy} setSortBy={setSortBy} sortedProviders={orderedProducts} assessments={assessments} prices={productPrices} loadError={productsLoadError} selectedProviderId={selectedProductId} setSelectedProviderId={setSelectedProductId} premiumBreakdown={premiumBreakdown} isAgentVerified={isAgentVerified} tierCoinRate={tierCoinRate} showProviderBreakdown={showProviderBreakdown} setShowProviderBreakdown={setShowProviderBreakdown} />}
-          {step === 3 && <StepKYC kycData={kycData} setKycData={setKycData} loading={loading} setLoading={setLoading} loadingType={loadingType} setLoadingType={setLoadingType} verifiedFields={verifiedFields} setVerifiedFields={setVerifiedFields} />}
-          {step === 4 && (
+          <StepVehicle
+            vehicle={vehicle}
+            setVehicle={setVehicle}
+            entryMode={entryMode}
+            setEntryMode={setEntryMode}
+            handlePlateChange={handlePlateChange}
+            formatInputCurrency={(val) => new Intl.NumberFormat('id-ID').format(parseInt(val || '0'))}
+            loading={loading}
+            setLoading={setLoading}
+            loadingType={loadingType}
+            setLoadingType={setLoadingType}
+            setStnkResult={setStnkResult}
+            stnkPhoto={survey.stnk}
+            onStnkPhoto={(stnk) => setSurvey((prev) => ({ ...prev, stnk }))}
+          />
+          <VehicleUseFields value={uwProfile} onChange={setUwProfile} todayIso={localTodayISO()} />
+        </>
+      )}
+      {step === 1 && (
+        <StepCoverage
+          coverage={coverage}
+          setCoverage={setCoverage}
+          premiumBreakdown={premiumBreakdown}
+          extraPrices={extraPrices}
+          tplPrice={tplPrice}
+        />
+      )}
+      {step === 2 && (
+        <StepProviders
+          products={orderedProducts}
+          assessments={assessments}
+          prices={productPrices}
+          linesFor={(p) => (ojkCalc && productPrices[p.id] ? linesFor(ojkCalc, productPrices[p.id], 1) : [])}
+          loading={productsLoading}
+          loadError={productsLoadError}
+          onRetry={() => setProductsAttempt((n) => n + 1)}
+          hasPrice={hasPrice}
+          onEditVehicle={() => setStep(0)}
+          selectedId={selectedProductId}
+          onSelect={setSelectedProductId}
+        />
+      )}
+      {step === 3 && <StepKYC kycData={kycData} setKycData={setKycData} loading={loading} setLoading={setLoading} loadingType={loadingType} setLoadingType={setLoadingType} />}
+      {step === 4 && (
+        <StepPreSummary
+          lines={lines}
+          total={total}
+          termYears={termYears}
+          period={(
             <CoveragePeriodCard
-              className="mb-4"
               startDate={policyStart}
               onStartDateChange={setPolicyStart}
               termYears={termYears}
@@ -914,64 +900,45 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
               lang={lang === Language.EN ? 'EN' : 'ID'}
             />
           )}
-          {step === 4 && <StepPreSummary vehicle={vehicle} coverage={coverage} premiumBreakdown={premiumBreakdown} showBreakdown={showBreakdown} setShowBreakdown={setShowBreakdown} stnkResult={stnkResult} kycData={kycData} />}
-          {step === 5 && <StepSurvey survey={survey} setSurvey={setSurvey} stnkResult={stnkResult} setStnkResult={setStnkResult} loading={loading} setLoading={setLoading} loadingType={loadingType} setLoadingType={setLoadingType} photoValidation={photoValidation} setPhotoValidation={setPhotoValidation} vehicle={vehicle} />}
-          {step === 6 && <StepFinal vehicle={vehicle} stnkResult={stnkResult} coverage={coverage} survey={survey} premiumBreakdown={premiumBreakdown} handleFinalPayment={handleNext} setStep={setStep} lang={lang} />}
-          {step === 7 && <StepPayment premiumBreakdown={premiumBreakdown} onPaymentSuccess={handlePaymentResult} loading={loading} />}
+          quotation={<QuotationButton vehicle={vehicle} coverage={coverage} premiumBreakdown={premiumBreakdown} clientName={kycData.name || stnkResult.ownerName} />}
+        />
+      )}
+      {step === 5 && (
+        <StepSurvey
+          survey={survey}
+          setSurvey={setSurvey}
+          setStnkResult={setStnkResult}
+          loading={loading}
+          setLoading={setLoading}
+          loadingType={loadingType}
+          setLoadingType={setLoadingType}
+          photoValidation={photoValidation}
+          setPhotoValidation={setPhotoValidation}
+          vehicle={vehicle}
+          analysisError={analysis.error}
+          onPhotosChange={analysis.clearError}
+          onAnalyze={() => void analysis.run()}
+        />
+      )}
+      {step === 6 && (
+        <StepFinal
+          vehicle={vehicle}
+          coverage={coverage}
+          kycData={kycData}
+          survey={survey}
+          insurerName={selectedProduct?.insurer_name}
+          policyStart={policyStart}
+          policyEnd={policyEnd}
+          lines={lines}
+          total={total}
+          needsReview={needsReview}
+          onEdit={setStep}
+        />
+      )}
+      {step === 7 && <StepPayment totalPayable={total} onlinePayment={onlinePayment} />}
 
-          {submitError && (
-            <div className="mt-4 bg-rose-50 p-4 rounded-xl border border-rose-200 flex gap-3 items-center">
-              <p className="text-xs text-rose-700 leading-relaxed">{submitError}</p>
-            </div>
-          )}
-       </div>
-
-       {/* FOOTER */}
-       {step < 7 && (
-         <div className="fixed bottom-0 left-0 right-0 px-5 pb-8 pt-4 bg-white border-t border-gray-100">
-            <div className="flex items-center justify-between gap-4 mb-3">
-               <div className="flex flex-col min-w-0">
-                  <span className="text-xs text-gray-500">Premi Kamu</span>
-                  <p className="text-base font-bold text-emerald-600 font-mono">
-                     {premiumBreakdown ? new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(premiumBreakdown.totalPayable) : 'Rp 0'}
-                  </p>
-               </div>
-
-               <div className="flex items-center gap-3">
-                  {step > 0 && (
-                     <button
-                       onClick={handleBack}
-                       aria-label="Kembali"
-                       className="w-10 h-10 rounded-xl bg-gray-100 flex items-center justify-center text-gray-600 active:bg-gray-200 transition-colors flex-shrink-0"
-                     >
-                        <ChevronLeft size={20} />
-                     </button>
-                  )}
-
-                  <button
-                     onClick={step === 6 ? handleCheckout : handleNext}
-                     disabled={
-                       (step === 0 && !isUwProfileComplete(uwProfile)) ||
-                       (step === 2 && (!isAgentVerified || !selectedProduct || selectedEvaluation?.decision === 'DECLINE')) ||
-                       // v2.26.0 — skor foto di bawah 80 (DITOLAK) memblokir:
-                       // ganti foto yang bermasalah lalu nilai ulang.
-                       (step === 5 && (survey.verdict === '' || survey.verdict === 'REJECTED' || (loading && loadingType === 'SURVEY')))
-                     }
-                     className="w-full h-12 rounded-xl bg-emerald-500 text-white font-semibold text-sm active:bg-emerald-600 transition-all disabled:opacity-40 flex items-center justify-center gap-2 px-6"
-                  >
-                     {step === 6 ? (
-                        survey.verdict === 'CLEAN' && !needsUnderwriterReview
-                          ? <>Lanjut ke Pembayaran <ArrowRight size={16}/></>
-                          : <>Ajukan untuk Persetujuan <ArrowRight size={16}/></>
-                     ) : (
-                        <>Lanjut <ChevronRight size={16}/></>
-                     )}
-                  </button>
-               </div>
-            </div>
-         </div>
-       )}
-    </div>
+      {submitError && step >= 6 && <Notice tone="error" title="Pengajuan belum terkirim">{submitError.replace(/^Pengajuan belum terkirim\. /, '')}</Notice>}
+    </WizardShell>
   );
 };
 

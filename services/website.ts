@@ -14,6 +14,7 @@ import {
   notifySessionExpired,
 } from './db';
 import { createClient } from '@supabase/supabase-js';
+import { redactPath } from './analytics';
 import { createAdminNotification } from './notifications';
 import { recordPathyTurn } from './pathyLog';
 import type {
@@ -77,8 +78,10 @@ export async function resetWebsiteSection(sectionKey: string): Promise<boolean> 
 // ─── Page views / traffic ─────────────────────────────────────────────────────
 
 export async function recordPageView(page: string): Promise<void> {
+  // Tautan e-polis, SPPA, tinjauan dan penawaran adalah kunci akses: yang
+  // dicatat hanya bentuk halamannya (/polis/:token), tidak pernah tokennya.
   await supabase.from('sp_page_views').insert({
-    page,
+    page: redactPath(page),
     ts: new Date().toISOString(),
     user_agent: navigator.userAgent.slice(0, 200),
   });
@@ -131,42 +134,16 @@ export async function getOnlineUsers(): Promise<OnlineUsersResult> {
 
 // ─── Security stats ───────────────────────────────────────────────────────────
 
-export function getFailedLoginAttempts(): number {
-  let total = 0;
-  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (!key?.startsWith('sp_rate_limit_')) continue;
-    try {
-      const val = JSON.parse(localStorage.getItem(key) ?? '{}');
-      if (val.resetAt && val.resetAt > cutoff) total += val.count ?? 0;
-    } catch { /* ignore */ }
-  }
-  return total;
-}
-
-export function getRateLimitBlocks(): Array<{ email: string; attempts: number; until: number }> {
-  const entries: Array<{ email: string; attempts: number; until: number }> = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const key = localStorage.key(i);
-    if (!key?.startsWith('sp_rate_limit_')) continue;
-    try {
-      const val = JSON.parse(localStorage.getItem(key) ?? '{}');
-      const email = key.replace('sp_rate_limit_', '');
-      entries.push({ email, attempts: val.count ?? 0, until: val.resetAt ?? 0 });
-    } catch { /* ignore */ }
-  }
-  return entries.sort((a, b) => b.attempts - a.attempts);
-}
-
+// Login gagal tidak dicatat server, jadi tidak ada angkanya di sini. Versi lama
+// menghitungnya dari localStorage admin yang sedang membuka layar (hampir
+// selalu 0) dan memberi rasa aman palsu (DSK-12).
 export async function getSecurityStats(): Promise<SecurityStats> {
-  const { data } = await callGateway('admin_security_stats', {});
+  const { data, error } = await callGateway('admin_security_stats', {});
+  if (error) throw new Error(typeof error === 'string' ? error : 'Gagal memuat data keamanan.');
   const d = (data as any) ?? {};
   return {
-    failedLogins24h: getFailedLoginAttempts(),
     activeSessionsCount: d.activeSessionsCount ?? 0,
     lastLoginAt: d.lastLoginAt ?? null,
-    blockedEntries: getRateLimitBlocks(),
   };
 }
 
@@ -958,7 +935,8 @@ export async function listContactLeads(
   status?: 'NEW' | 'CONTACTED' | 'CLOSED',
 ): Promise<ContactLead[]> {
   const { data, error } = await callGateway('list_contact_leads', status ? { status } : {});
-  if (error) { console.error('listContactLeads:', error); return []; }
+  // Dilempar, bukan []: antrean yang gagal dimuat bukan antrean kosong.
+  if (error) { console.error('listContactLeads:', error); throw new Error(String(error)); }
   return (data?.leads ?? []) as ContactLead[];
 }
 

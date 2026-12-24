@@ -15,6 +15,7 @@ import {
 } from '../../services/opsInsurerSecurity';
 import { AdminCountUp, AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import InsurerHero from './InsurerHero';
+import LoadFailed from '../shared/LoadFailed';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 
 interface Props {
@@ -127,6 +128,11 @@ const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
     rows: allPayments,
   });
   void sanitizeCsvCell;
+
+  // Belum pernah berhasil dimuat: jangan tampilkan total Rp 0 atau "Tidak ada pembayaran".
+  if (!loading && loadError && allPayments.length === 0) {
+    return <div className="px-5 pt-5"><LoadFailed what="Pembayaran" onRetry={() => void load()} /></div>;
+  }
 
   if (loading) {
     return (

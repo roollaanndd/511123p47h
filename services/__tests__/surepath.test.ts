@@ -171,40 +171,6 @@ describe('Plate Codes', () => {
   });
 });
 
-// ─── Tests: Promo Code Service ───────────────────────────────────────────────
-
-describe('Promo Code Service', () => {
-  it('promoToDiscountPercent should return 0 for invalid validation', async () => {
-    const { promoToDiscountPercent } = await import('../promoCodeService');
-    const result = promoToDiscountPercent({ valid: false } as any, 500000);
-    expect(result).toBe(0);
-  });
-
-  it('promoToDiscountPercent should calculate percent discount', async () => {
-    const { promoToDiscountPercent } = await import('../promoCodeService');
-    const result = promoToDiscountPercent({ valid: true, discountType: 'PERCENT', discountValue: 10 } as any, 500000);
-    expect(result).toBe(10);
-  });
-
-  it('promoToDiscountPercent should cap at maxDiscountPercent', async () => {
-    const { promoToDiscountPercent } = await import('../promoCodeService');
-    const result = promoToDiscountPercent({ valid: true, discountType: 'PERCENT', discountValue: 50 } as any, 500000, 25);
-    expect(result).toBe(25);
-  });
-
-  it('promoToDiscountPercent should return 0 for missing discountType', async () => {
-    const { promoToDiscountPercent } = await import('../promoCodeService');
-    const result = promoToDiscountPercent({ valid: true, discountValue: 10 } as any, 500000);
-    expect(result).toBe(0);
-  });
-
-  it('promoToDiscountPercent should return 0 for zero order total NOMINAL', async () => {
-    const { promoToDiscountPercent } = await import('../promoCodeService');
-    const result = promoToDiscountPercent({ valid: true, discountType: 'NOMINAL', discountValue: 50000 } as any, 0);
-    expect(result).toBe(0);
-  });
-});
-
 // ─── Tests: AuthService (synchronous) ────────────────────────────────────────
 
 import { checkRateLimit, recordFailedAttempt, clearRateLimit } from '../authService';

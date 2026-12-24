@@ -8,6 +8,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
+import { OverlayPortal } from '../../ui/OverlayPortal';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -265,7 +266,10 @@ export const AgBottomSheet: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  // Di dalam halaman lembar ini terkurung: judulnya di bawah kepala layar dan
+  // dock tetap bisa dipilih di atasnya. OverlayPortal menaruhnya di atas semua.
   return (
+    <OverlayPortal>
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center">
@@ -321,6 +325,7 @@ export const AgBottomSheet: React.FC<{
         </div>
       )}
     </AnimatePresence>
+    </OverlayPortal>
   );
 };
 

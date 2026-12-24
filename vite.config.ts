@@ -3,6 +3,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { PORTAL_SHELLS, PORTAL_SHELL_PATTERNS } from './services/pwaNavigation';
+import { createPrecacheAllowlist, PRECACHE_STATIC } from './scripts/pwa-precache.mjs';
 
 // Navigasi ke /agapps, /custapp, /operatorapp, /admin dilayani dari jaringan
 // (Vercel menulis ulang ke cangkang HTML-nya sendiri), bukan dari index.html.
@@ -12,6 +13,7 @@ const PORTAL_NAV_RE = new RegExp(
 );
 
 export default defineConfig(() => {
+    const precache = createPrecacheAllowlist();
     return {
       server: {
         port: 3000,
@@ -19,15 +21,12 @@ export default defineConfig(() => {
       },
       plugins: [
         react(),
+        precache.plugin,
         VitePWA({
           injectRegister: null,
           registerType: 'autoUpdate',
           manifest: false,
-          includeAssets: [
-            'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512.png',
-            'manifest.webmanifest', 'manifest-customer.webmanifest', 'manifest-agent.webmanifest',
-            'manifest-operator.webmanifest', 'manifest-admin.webmanifest',
-          ],
+          includeAssets: PRECACHE_STATIC.filter(file => file !== 'index.html'),
           workbox: {
             maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
             skipWaiting: true,
@@ -37,19 +36,11 @@ export default defineConfig(() => {
             // manifest sendiri; tanpa denylist ini Chrome membaca manifest situs
             // di /agapps dan tidak pernah menawarkan pasang Apps Mitra.
             navigateFallbackDenylist: PORTAL_SHELL_PATTERNS,
-            globIgnores: [
-              '**/AgentPortal-*.js', '**/AdminPortal-*.js', '**/AdminViews-*.js',
-              '**/OperatorPortal-*.js', '**/InsurerPortal-*.js', '**/CustomerPortal-*.js',
-              '**/B2BPortal-*.js', '**/CarInsuranceWizard-*.js', '**/ClaimManager-*.js',
-              '**/InsurerAdmin-*.js', '**/AgentArt-*.js', '**/AnalyticsDashboard-*.js',
-              '**/jspdf*.js', '**/stnkOcr-*.js', '**/geminiService-*.js',
-              '**/html2canvas*.js', '**/index.es-*.js', '**/purify.es-*.js',
-              '**/quotationSlipAdapter-*.js', '**/quotationService-*.js', '**/aiGateway-*.js',
-              '**/logo.jpg', '**/play-store-*.png', '**/screenshot-*.png',
-              // v2.64.0: pembaca C2PA (WASM ±9,3 MB) hanya untuk foto survei,
-              // diunduh saat dibutuhkan. Jangan dipra-cache untuk semua pengunjung.
-              '**/c2pa_bg-*.wasm', '**/c2pa_bg-*.js', '**/c2pa_worker-*.js', '**/c2paReader-*.js',
-            ],
+            // Alamat berkas (/sitemap.xml, /llms.txt) tetap dilayani apa adanya.
+            navigateFallbackAllowlist: [/^(?!.*\.[a-z0-9]{2,12}(?:\?|$))/i],
+            // Hanya cangkang situs dan beranda yang diunduh di awal; lihat
+            // scripts/pwa-precache.mjs. Yang lain di-cache saat dibuka.
+            manifestTransforms: [precache.transform],
             runtimeCaching: [
               {
                 urlPattern: PORTAL_NAV_RE,

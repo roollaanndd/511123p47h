@@ -77,7 +77,7 @@ ${UNTRUSTED_INPUT_NOTICE}`;
         if (!isB2BStaff(caller)) return json({ error: 'Forbidden: admin only' }, 403);
         const subId = String(params.submission_id ?? '');
         if (!subId) return json({ error: 'submission_id required' }, 400);
-        const ALLOWED = ['status', 'notes', 'quoted_premium', 'assigned_to'];
+        const ALLOWED = ['status', 'admin_notes'];
         const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
         for (const k of ALLOWED) { if (k in params) updates[k] = params[k]; }
         const { data, error } = await db.from('sp_b2b_submissions').update(updates).eq('id', subId).select().maybeSingle();
@@ -426,7 +426,9 @@ ${UNTRUSTED_INPUT_NOTICE}`;
               message: messageText,
             },
             read: false,
-          }).then(() => {}, () => {});
+          }).then(({ error: notifErr }: { error: { code?: string } | null }) => {
+            if (notifErr) console.error('wacrm_webhook_event: admin notification failed', notifErr.code ?? 'unknown');
+          }, () => {});
         }
 
         // For conversation.created, also notify admins
@@ -442,7 +444,9 @@ ${UNTRUSTED_INPUT_NOTICE}`;
               conversation_id: data.conversation_id ? String(data.conversation_id).slice(0, 128) : null,
             },
             read: false,
-          }).then(() => {}, () => {});
+          }).then(({ error: notifErr }: { error: { code?: string } | null }) => {
+            if (notifErr) console.error('wacrm_webhook_event: admin notification failed', notifErr.code ?? 'unknown');
+          }, () => {});
         }
 
         return json({ data: { status: 'ok', webhook_event_id: safeEventId, event: safeEvent } });

@@ -327,7 +327,11 @@ export const isServiceTool = (name: string) => NAMES.has(name);
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
-const POLICY_COLUMNS = `${ORDER_COLUMNS},id,addons,vehicle_details,product_type`;
+const POLICY_COLUMNS = `${ORDER_COLUMNS},id,addons,vehicle_details,vehicle_type,product_code`;
+
+/** sp_policy_orders tidak punya product_type; jenisnya ada di vehicle_type, kode atau nama produk. */
+const isMotorOrder = (r: Record<string, unknown>) =>
+  /MOTOR/i.test(String(r.vehicle_type || r.product_code || r.product_name || ''));
 
 /**
  * Resolves which policy a question is about: the one the user named, or their
@@ -509,7 +513,7 @@ async function startClaim(args: Record<string, unknown>, ctx: ToolContext): Prom
     ? 'NEEDS_REVIEW'
     : (cov.indication ?? (cov.covered ? 'LIKELY_COVERED' : 'LIKELY_NOT_COVERED'));
 
-  const productKey = String(row.product_type ?? row.product_name ?? 'CAR').toUpperCase().includes('MOTOR') ? 'MOTOR' : 'CAR';
+  const productKey = isMotorOrder(row) ? 'MOTOR' : 'CAR';
   const docs = CLAIM_DOCS[productKey] ?? CLAIM_DOCS.CAR;
 
   const data = {
@@ -632,7 +636,7 @@ async function renewalCheck(args: Record<string, unknown>, ctx: ToolContext): Pr
   const renewals = rows.map(r => {
     const sumInsured = Number(r.sum_insured ?? 0);
     const vd = (r.vehicle_details ?? {}) as Record<string, unknown>;
-    const isMotor = String(r.product_type ?? r.product_name ?? '').toUpperCase().includes('MOTOR');
+    const isMotor = isMotorOrder(r);
     const coverage = String(r.coverage_type ?? '').toUpperCase().includes('TLO') ? 'TLO' : 'COMPREHENSIVE';
     const province = str(vd.province ?? vd.provinsi, 60);
 

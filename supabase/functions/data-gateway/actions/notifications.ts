@@ -6,6 +6,12 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
+/** sp_notifications tidak punya kolom order_id: nomor order disimpan di metadata. */
+function withOrderId(params: Record<string, any>): Record<string, unknown> | null {
+  const metadata = params.metadata && typeof params.metadata === 'object' && !Array.isArray(params.metadata) ? params.metadata : null;
+  return params.order_id ? { ...metadata, order_id: String(params.order_id) } : metadata;
+}
+
 export async function handleNotificationsAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
   const { db, params, caller, sendTelegram, logActivity, checkRateLimit, RESEND_KEY } = ctx;
 
@@ -57,8 +63,7 @@ export async function handleNotificationsAction(action: string, ctx: GatewayCont
           title: String(params.title ?? ''),
           body: String(params.body ?? ''),
           read: false,
-          metadata: params.metadata ?? null,
-          order_id: params.order_id ?? null,
+          metadata: withOrderId(params),
         }).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
@@ -75,8 +80,7 @@ export async function handleNotificationsAction(action: string, ctx: GatewayCont
           title: String(params.title ?? '').slice(0, 200),
           body: String(params.body ?? '').slice(0, 1000),
           read: false,
-          metadata: params.metadata ?? null,
-          order_id: params.order_id ?? null,
+          metadata: withOrderId(params),
         }).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
@@ -94,7 +98,8 @@ export async function handleNotificationsAction(action: string, ctx: GatewayCont
     case 'admin_mark_notification_read': {
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
         if (!params.notification_id) return json({ error: 'notification_id required' }, 400);
-        await db.from('sp_admin_notifications').update({ read: true }).eq('id', params.notification_id);
+        const { error } = await db.from('sp_admin_notifications').update({ read: true }).eq('id', params.notification_id);
+        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data: { success: true } });
       }
 

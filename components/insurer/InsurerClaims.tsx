@@ -12,7 +12,7 @@ import {
   Search, ShieldCheck, X, XCircle,
 } from 'lucide-react';
 import { Language } from '../../types';
-import { useToast, useHaptic } from '../ui';
+import { useToast, useHaptic, OverlayPortal } from '../ui';
 import { GlassSkeletonList } from '../shared/glass';
 import { AgentEmpty } from '../agent/AgentArt';
 import InsurerHero from './InsurerHero';
@@ -360,6 +360,7 @@ const ClaimSheet: React.FC<{
   const overSum = mode === 'APPROVE' && parsedAmount !== null && sumInsured !== null && parsedAmount > sumInsured;
 
   return (
+    <OverlayPortal>
     <motion.div
       className="fixed inset-0 z-50 flex items-end sm:items-center sm:justify-center"
       initial={{ opacity: 0 }}
@@ -614,6 +615,7 @@ const ClaimSheet: React.FC<{
         </div>
       )}
     </motion.div>
+    </OverlayPortal>
   );
 };
 

@@ -47,7 +47,7 @@ function timeAgo(iso: string | undefined, lang: Language): string {
   if (m < 60) return id ? `${m} mnt lalu` : `${m}m ago`;
   const h = Math.floor(m / 60);
   if (h < 24) return id ? `${h} jam lalu` : `${h}h ago`;
-  return id ? `${Math.floor(h / 24)} hr lalu` : `${Math.floor(h / 24)}d ago`;
+  return id ? `${Math.floor(h / 24)} hari lalu` : `${Math.floor(h / 24)}d ago`;
 }
 
 const NotificationDrawer: React.FC<NotificationDrawerProps> = ({

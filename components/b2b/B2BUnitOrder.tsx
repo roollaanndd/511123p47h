@@ -3,7 +3,7 @@
 // (sp_b2b_fleet_rate_sets — dikelola admin di CMS: Katalog & Harga → Rate Fleet
 // B2B). Satu order = satu batch dengan 1 item, sehingga seluruh pipeline yang
 // sudah teruji terpakai tanpa jalur baru: recompute otoritatif server
-// (actions/b2bBulk.ts → b2b_bulk_create_batch), invoice Xendit per batch
+// (actions/b2bBulk.ts → b2b_bulk_create_batch), tagihan per batch
 // (create-b2b-bulk-invoice), sampai penerbitan polis induk (admin_b2b_bulk_issue).
 //
 // Angka di layar hanya PREVIEW — matematika premi tidak pernah dipercaya dari
@@ -13,7 +13,7 @@
 //
 // v2.8.23 — tiga hal yang hanya ada di order unit:
 //   • Tanggal efektif pertanggungan (hari ini s/d 60 hari ke depan).
-//   • Multi-tahun sampai 6 tahun: begitu jangka waktu lewat 12 bulan, nilai
+//   • Multi-tahun (mobil baru, maks. 3 tahun, lihat _shared/policyTerm.ts): begitu jangka waktu lewat 12 bulan, nilai
 //     pertanggungan menyusut 10% per tahun dan jadwal per tahunnya tampil.
 //   • Diskon bisa diturunkan dari plafon rate set, dan klien memilih apakah
 //     diskon itu tertera di polis.
@@ -29,6 +29,8 @@
 //     ada di daftar bisa diketik manual.
 
 import React, { useEffect, useMemo, useState } from 'react';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
+import OfficialPaymentNote from '../shared/OfficialPaymentNote';
 import {
   Car, Bike, Construction, Loader2, CheckCircle2, AlertTriangle, ExternalLink,
   Info, CalendarDays, TrendingDown, ShieldCheck, ShieldAlert,
@@ -232,6 +234,10 @@ const B2BUnitOrder: React.FC<Props> = ({
     tplLimit: 0, authorizedWorkshop: false, paDriver: false, paPassengerSeats: 0,
   });
   const [plans, setPlans] = useState<SpB2BPlan[]>([]);
+  const [plansFailed, setPlansFailed] = useState(false);
+  const loadPlans = () => listActiveB2BPlans()
+    .then(ps => { setPlans(ps); setPlansFailed(false); })
+    .catch(() => setPlansFailed(true));
   const [planId, setPlanId] = useState<string>(initialDraft?.planId ?? '');
   // Satu array untuk SEMUA lampiran: foto (BEKAS), BSTK/faktur (BARU),
   // copy polis, dan STNK hasil pemindaian. Slot menentukan kewajibannya.
@@ -264,7 +270,7 @@ const B2BUnitOrder: React.FC<Props> = ({
 
   useEffect(() => {
     let alive = true;
-    listActiveB2BPlans().then(ps => { if (alive) setPlans(ps); });
+    void loadPlans();
     listActiveInsurers()
       .then(ins => { if (alive) setInsurers(ins); })
       .finally(() => { if (alive) setLoadingInsurers(false); });
@@ -283,6 +289,7 @@ const B2BUnitOrder: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [error, setError] = useState('');
+  const onlinePayment = useOnlinePayment();
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
   const [batchResult, setBatchResult] = useState<{ batchId: string; batchNumber: string; total: number; period: string } | null>(null);
@@ -865,12 +872,13 @@ const B2BUnitOrder: React.FC<Props> = ({
           </p>
           <p className="text-2xs text-ds-ink3 leading-relaxed">
             {t(
-              'The server has re-priced this order against the active fleet rate set. Next: pay the invoice — the policy is issued after payment is confirmed.',
-              'Server sudah menghitung ulang order ini terhadap rate set yang aktif. Selanjutnya: bayar invoice — polis terbit setelah pembayaran dikonfirmasi.',
+              'The server has re-priced this order with the active fleet rates. The policy is issued after payment is received.',
+              'Harga order ini sudah dihitung ulang dengan tarif armada yang aktif. Polis terbit setelah pembayaran diterima.',
             )}
           </p>
           {(() => {
             const safeInvoice = safeExternalUrl(invoiceUrl);
+            if (!onlinePayment) return <OfficialPaymentNote audience="customer" english={lang === Language.EN} />;
             return safeInvoice ? (
               <a
                 href={safeInvoice}
@@ -1269,6 +1277,12 @@ const B2BUnitOrder: React.FC<Props> = ({
 
   const renderPlanInsurerAddonsSection = () => (
     <div className="space-y-2.5">
+      {plansFailed && (
+        <div role="alert" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
+          <span>{t('Insurance plans could not be loaded. Your quote uses the standard rate for now.', 'Pilihan paket asuransi gagal dimuat. Untuk sementara penawaran memakai tarif standar.')}</span>
+          <button type="button" onClick={() => void loadPlans()} className="min-h-[44px] px-2 font-bold underline">{t('Try again', 'Coba lagi')}</button>
+        </div>
+      )}
       {plans.length > 0 && (
         <StepInfoDrawer
           title={t('Insurance plan (optional)', 'Paket asuransi (opsional)')}
@@ -1784,7 +1798,7 @@ const B2BUnitOrder: React.FC<Props> = ({
         !isLastStep
           ? t('Continue', 'Lanjut')
           : isQuoteMode
-            ? t('Proceed to Official Order', 'Lanjut Jadi Order Resmi')
+            ? t('Turn into Order', 'Jadikan Order')
             : t('Submit Order', 'Kirim Order')
       }
       nextLoading={!isQuoteMode && isLastStep && submitting}

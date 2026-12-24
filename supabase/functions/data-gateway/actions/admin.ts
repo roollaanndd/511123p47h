@@ -5,7 +5,11 @@ import type { GatewayContext, ActionResult } from './types.ts';
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
 import { stripUserSecrets, checkUserUpdateAuthority } from '../../_shared/identity.ts';
+import { settleOrderCommission } from './commissionSettlement.ts';
+import { COMMISSION_CREATED_ACTION } from './wallet.ts';
 import { redactBackupRows } from '../../_shared/fieldFilter.ts';
+import { r2ConfigFromEnv } from '../../_shared/r2.ts';
+import { purgeUserFiles } from './accountFilePurge.ts';
 import { createInvitedAuthUser, sendAccountInvite } from './signupEmail.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -353,17 +357,31 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           .maybeSingle();
         if (fetchErr) { const _err = safeError(fetchErr); return json(_err.body, _err.status); }
         if (!target) return json({ error: 'Pengguna tidak ditemukan' }, 404);
-        if (target.role === 'MASTER_ADMIN' && caller.role !== 'MASTER_ADMIN') {
-          return json({ error: 'Hanya MASTER_ADMIN yang bisa menghapus MASTER_ADMIN' }, 403);
-        }
+        // SEC-16: aturan wewenang yang sama dengan mengubah dan menonaktifkan akun.
+        const verdict = checkUserUpdateAuthority({
+          callerRole: caller.role,
+          callerIds: [caller.authId, ...(caller.ownerIds ?? [])],
+          targetId: String(target.id),
+          targetRole: target.role,
+        });
+        if (!verdict.ok) return json({ error: verdict.error }, verdict.status);
         // sp_users.id adalah sama dengan auth.users.id untuk akun paska-ensure_profile.
         // Jika ada pre-ensure_profile legacy (sp_users.id ≠ auth.id), hapus sp_users saja —
         // auth record mungkin tidak ketemu; biarkan silently fail.
         const { error: delProfileErr } = await db.from('sp_users').delete().eq('id', params.user_id);
         if (delProfileErr) { const _err = safeError(delProfileErr); return json(_err.body, _err.status); }
         await db.auth.admin.deleteUser(String(target.id)).catch(() => {});
-        logActivity(null, null, 'admin_delete_user', { target_id: target.id, email: target.email, role: target.role });
-        return json({ data: { id: target.id, email: target.email, name: target.name } });
+        // Foto KTP dan berkas KYC ikut dihapus. Dilakukan setelah profil terhapus:
+        // bila penghapusan profil ditolak basis data, berkasnya harus tetap ada.
+        let filesDeleted = true;
+        try {
+          await purgeUserFiles(db, String(target.id), r2ConfigFromEnv());
+        } catch (e) {
+          filesDeleted = false;
+          console.error('admin_delete_user: file purge failed', e instanceof Error ? e.message : 'unknown');
+        }
+        logActivity(null, null, 'admin_delete_user', { target_id: target.id, email: target.email, role: target.role, files_deleted: filesDeleted });
+        return json({ data: { id: target.id, email: target.email, name: target.name, files_deleted: filesDeleted } });
       }
 
     case 'admin_stats': {
@@ -437,42 +455,38 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         if (!params.commission_id || !params.status) return json({ error: 'commission_id and status required' }, 400);
         const VALID = ['PENDING', 'PAID', 'CANCELLED'];
         if (!VALID.includes(String(params.status))) return json({ error: 'Invalid status' }, 400);
-        // v2.22.1 — status lama dibaca dulu supaya menandai PAID dua kali
-        // (atau baris yang sudah PAID oleh webhook pembayaran) tidak
-        // mengkreditkan dompet agen dua kali.
-        const { data: before } = await db.from('sp_commissions').select('status, agent_id, order_id').eq('id', params.commission_id).maybeSingle();
+        const newStatus = String(params.status);
+        const { data: before, error: beforeErr } = await db.from('sp_commissions').select('*').eq('id', params.commission_id).maybeSingle();
+        if (beforeErr) { const _err = safeError(beforeErr); return json(_err.body, _err.status); }
         if (!before) return json({ error: 'Komisi tidak ditemukan' }, 404);
-        const wasPaid = String((before as any)?.status ?? '') === 'PAID';
-        // v2.41.0 — satu jalur kredit per komisi. Webhook pembayaran
-        // mengkredit dompet dengan referensi order; tombol "Bayar" dengan
-        // referensi id komisi. Bila salah satunya sudah tercatat di buku
-        // dompet, baris boleh ditandai PAID tapi dompet tidak dikredit lagi.
-        let alreadyCredited = false;
-        if (params.status === 'PAID' && !wasPaid) {
-          const refs = [String(params.commission_id), ...((before as any).order_id ? [String((before as any).order_id)] : [])];
-          const { data: prior } = await db.from('sp_wallet_transactions')
-            .select('id').eq('agent_id', String((before as any).agent_id)).eq('type', 'COMMISSION_CREDIT')
-            .in('reference_id', refs).limit(1).maybeSingle();
-          alreadyCredited = !!prior;
+        // PAID bersifat final: uangnya sudah di dompet. Memundurkan status
+        // membuka jalan untuk mengkredit komisi yang sama sekali lagi.
+        if (before.status === 'PAID') {
+          return newStatus === 'PAID'
+            ? json({ data: before, already_credited: true })
+            : json({ error: 'Komisi ini sudah dibayar dan tidak bisa diubah lagi.' }, 409);
         }
-        const updates: Record<string, unknown> = { status: params.status, updated_at: new Date().toISOString() };
-        if (params.status === 'PAID' && !wasPaid) updates.paid_at = new Date().toISOString();
-        const { data, error } = await db.from('sp_commissions').update(updates).eq('id', params.commission_id).select().maybeSingle();
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
 
-        // FIX: when admin marks commission as PAID, also credit the agent wallet (previously skipped)
-        if (params.status === 'PAID' && !wasPaid && !alreadyCredited && data) {
-          const c = data as any;
-          if (c.agent_id && c.commission_amount) {
-            db.rpc('credit_agent_wallet', {
-              p_agent_id: c.agent_id,
-              p_amount: Number(c.commission_amount),
-              p_reference_id: String(c.id),
-              p_reference_type: 'COMMISSION',
-              p_description: `Komisi ${c.product_type ?? ''} — ${c.client_name ?? 'Nasabah'}`,
-            }).then(() => {}, (e: any) => console.warn('credit_agent_wallet failed:', e?.message));
-          }
+        let data = before;
+        let alreadyCredited = false;
+        if (newStatus === 'PAID') {
+          // Trigger database yang mencairkan; lihat commissionSettlement.ts.
+          const settled = await settleOrderCommission(db, before);
+          if (settled.ok === false) return json(settled.body, settled.status);
+          data = settled.row;
+          alreadyCredited = settled.already_credited;
+        } else {
+          // .eq('status', before.status): dari dua klik bersamaan hanya satu yang menang.
+          const { data: updated, error } = await db.from('sp_commissions')
+            .update({ status: newStatus }).eq('id', before.id).eq('status', before.status).select().maybeSingle();
+          if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+          if (!updated) return json({ error: 'Status komisi baru saja berubah. Muat ulang halaman.' }, 409);
+          data = updated;
         }
+        logActivity(null, before.order_id ?? null, 'COMMISSION_STATUS_CHANGED', {
+          actor_id: caller.ownerId, target_id: before.id, agent_id: before.agent_id,
+          from: before.status, to: newStatus, amount: before.commission_amount, already_credited: alreadyCredited,
+        });
         return json({ data, already_credited: alreadyCredited });
       }
 
@@ -506,9 +520,13 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         }
         if (!params.order_id) return json({ error: 'order_id required' }, 400);
         const { data: commOrder } = await db.from('sp_policy_orders')
-          .select('id, agent_id').eq('id', String(params.order_id)).maybeSingle();
+          .select('id, agent_id, commission_amount').eq('id', String(params.order_id)).maybeSingle();
         if (!commOrder || !commOrder.agent_id || String(commOrder.agent_id) !== String(params.agent_id)) {
           return json({ error: 'Order tidak ditemukan untuk agen ini' }, 404);
+        }
+        // SEC-04: batasnya komisi yang dihitung server saat order dibuat.
+        if (commAmount > Number(commOrder.commission_amount ?? 0)) {
+          return json({ error: 'Nominal melebihi komisi order ini.', code: 'COMMISSION_EXCEEDS_ORDER' }, 400);
         }
         const { data: commAgent } = await db.from('sp_users')
           .select('role').eq('id', String(commOrder.agent_id)).maybeSingle();
@@ -541,7 +559,6 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         const insertRow: Record<string, unknown> = {
           agent_id:         String(params.agent_id),
           client_name:      params.client_name      ? String(params.client_name).slice(0, 200)    : null,
-          client_id:        params.client_id        ? String(params.client_id)                    : null,
           policy_id:        params.policy_id        ? String(params.policy_id)                    : null,
           order_id:         params.order_id         ? String(params.order_id)                     : null,
           order_number:     params.order_number     ? String(params.order_number).slice(0, 100)   : null,
@@ -553,17 +570,24 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           coin_reward:      coinReward,
           status:           commStatus,
           created_at:       new Date().toISOString(),
-          updated_at:       new Date().toISOString(),
         };
 
         const { data, error } = await db.from('sp_commissions').insert(insertRow).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        logActivity(null, null, 'admin_create_commission', {
-          target_id: (data as any)?.id ?? null,
-          agent_id: String(params.agent_id),
-          commission_amount: commAmount,
-          status: commStatus,
+        // Pembuat komisi tidak boleh menyetujui pencairannya (wallet.ts), jadi
+        // catatan ini wajib tersimpan. Tanpa catatan, komisinya dibatalkan.
+        const { error: auditErr } = await db.from('sp_insurer_activity_log').insert({
+          insurer_id: null, order_id: String(params.order_id), action: COMMISSION_CREATED_ACTION,
+          details: {
+            actor_id: caller.ownerId, target_id: data?.id ?? null, agent_id: String(params.agent_id),
+            commission_amount: commAmount, status: commStatus,
+          },
         });
+        if (auditErr) {
+          console.error('admin_create_commission: audit write failed', auditErr.code ?? 'unknown');
+          await db.from('sp_commissions').update({ status: 'CANCELLED' }).eq('id', data?.id);
+          return json({ error: 'Komisi gagal dicatat. Coba lagi.' }, 500);
+        }
 
         // Notify the agent
         if (data) {
@@ -575,7 +599,9 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
             body: `Komisi Rp ${Number(c.commission_amount ?? 0).toLocaleString('id-ID')} untuk polis ${c.product_type ?? ''} ${c.client_name ?? ''} tercatat dan akan masuk ke dompet setelah pembayaran nasabah dikonfirmasi.`,
             read: false,
             metadata: { commission_id: c.id, amount: c.commission_amount, status: c.status },
-          }).then(() => {}, () => {});
+          }).then(({ error: notifErr }: { error: { code?: string } | null }) => {
+            if (notifErr) console.error('admin_create_commission: agent notification failed', notifErr.code ?? 'unknown');
+          }, () => {});
         }
         return json({ data });
       }
@@ -587,9 +613,11 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
         const [ordersRes, agentsRes, claimsRes, paymentsRes] = await Promise.all([
           db.from('sp_policy_orders').select('status, total_premium, product_code, agent_id, created_at').gte('created_at', yearStart),
           db.from('sp_users').select('id, name').eq('role', 'AGENT').eq('verified', true),
-          db.from('sp_claims').select('claim_amount, total_premium').gte('created_at', yearStart),
+          db.from('sp_claims').select('amount_estimated, amount_approved').gte('created_at', yearStart),
           db.from('sp_payments').select('status').gte('created_at', yearStart),
         ]);
+        const failed = [ordersRes, agentsRes, claimsRes, paymentsRes].find((r) => r.error);
+        if (failed) { const _err = safeError(failed.error); return json(_err.body, _err.status); }
         return json({ data: { orders: ordersRes.data ?? [], agents: agentsRes.data ?? [], claims: claimsRes.data ?? [], payments: paymentsRes.data ?? [] } });
       }
 

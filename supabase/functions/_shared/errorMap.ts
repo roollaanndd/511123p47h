@@ -32,7 +32,8 @@ export type ErrorCode =
   | 'CONFLICT'            // 409 — already exists / unique violation
   | 'RATE_LIMITED'        // 429
   | 'INTERNAL_ERROR'      // 500 — our bug, never leak detail
-  | 'UPSTREAM_ERROR';     // 502 — third-party down (Xendit, Resend, Storage)
+  | 'UPSTREAM_ERROR'      // 502 — third-party down (Xendit, Resend, Storage)
+  | 'MIGRATION_PENDING';  // 503 — code expects a table/column this database does not have yet
 
 export interface PublicError {
   error: string;
@@ -74,6 +75,13 @@ function scrub(msg: string): string {
   // Cap length as safety belt
   return out.length > 200 ? out.slice(0, 200) + '…' : out;
 }
+
+// PostgREST "not in the schema cache" (PGRST202 function, PGRST204 column, PGRST205 table) and the
+// Postgres equivalents. Retrying never helps, so the caller must hear that the
+// database update is missing instead of a generic "coba lagi".
+const SCHEMA_CODES = new Set(['PGRST202', 'PGRST204', 'PGRST205', '42703', '42P01', '42883']);
+export const isSchemaError = (err: unknown): boolean =>
+  SCHEMA_CODES.has(String((err as { code?: unknown } | null | undefined)?.code ?? ''));
 
 function mapPg(pgCode: string | undefined, defaultStatus: number): { code: ErrorCode; status: number } {
   if (!pgCode) return { code: statusToCode(defaultStatus), status: defaultStatus };
@@ -118,6 +126,14 @@ export function safeError(err: unknown, defaultStatus = 400): { body: PublicErro
   const raw = err as { message?: string; code?: string } | null | undefined;
   const pgCode = typeof raw?.code === 'string' ? raw.code : undefined;
   const msg = typeof raw?.message === 'string' ? raw.message : String(err ?? '');
+
+  if (isSchemaError(err)) {
+    console.error('[errorMap] schema mismatch:', pgCode, msg.slice(0, 200));
+    return {
+      body: { error: 'Fitur ini belum bisa dipakai karena pembaruan basis data belum diterapkan. Hubungi tim SurePath.', code: 'MIGRATION_PENDING' },
+      status: 503,
+    };
+  }
 
   const { code, status } = mapPg(pgCode, defaultStatus);
   return {

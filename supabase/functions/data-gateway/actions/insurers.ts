@@ -4,6 +4,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { clayPatch, parseHighlightBullets } from './clayFields.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
+import { missingOjkRates, parseOjkRateSet } from '../../_shared/ojkRateSet.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 import { detectRasterMime, matchesFileSignature, normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
@@ -33,7 +34,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // Validasi token insurer: hash-first, fallback plaintext bila kolom hash belum
 // ada di database produksi (migration belum jalan). Semua filter .or() hanya
 // menerima nilai yang lolos validasi UUID/hex — tidak ada input mentah.
-async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
+export async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
   if (!UUID_RE.test(token)) return { data: null, error: null as { message: string } | null };
   const tokenHash = await sha256Hex(token);
   const byHash = await db.from('sp_insurer_auth_tokens')
@@ -573,13 +574,11 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
 
     case 'admin_save_ojk_rate_set': {
         if (!caller.isRateAdmin) return json({ error: 'Forbidden: rate admin only' }, 403);
-        const { data, error } = await db.from('sp_ojk_rate_sets').insert({
-          version: String(params.version ?? ''),
-          source_reference: String(params.source_reference ?? ''),
-          effective_date: String(params.effective_date ?? new Date().toISOString().slice(0, 10)),
-          is_active: false,
-          rates: params.rates ?? {},
-        }).select().single();
+        const parsed = parseOjkRateSet(params);
+        if ('error' in parsed) return json({ error: parsed.error, code: 'VALIDATION_FAILED' }, 400);
+        const { data, error } = await db.from('sp_ojk_rate_sets')
+          .insert({ ...parsed.row, is_active: false, created_by: caller.ownerId })
+          .select().single();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
       }
@@ -588,9 +587,27 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (!caller.isRateAdmin) return json({ error: 'Forbidden: rate admin only' }, 403);
         const rateSetId = String(params.rate_set_id ?? '');
         if (!rateSetId) return json({ error: 'rate_set_id required' }, 400);
-        await db.from('sp_ojk_rate_sets').update({ is_active: false }).eq('is_active', true);
-        const { data, error } = await db.from('sp_ojk_rate_sets').update({ is_active: true, updated_at: new Date().toISOString() }).eq('id', rateSetId).select().maybeSingle();
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        // Diperiksa sebelum versi lama dimatikan: versi yang hilang atau belum
+        // lengkap akan membuat kalkulator tanpa tarif.
+        const { data: next, error: readErr } = await db.from('sp_ojk_rate_sets').select('*').eq('id', rateSetId).maybeSingle();
+        if (readErr) { const _err = safeError(readErr); return json(_err.body, _err.status); }
+        if (!next) return json({ error: 'Versi tarif tidak ditemukan', code: 'NOT_FOUND' }, 404);
+        const missing = missingOjkRates(next);
+        if (missing.length > 0) {
+          return json({ error: `Tarif belum lengkap: ${missing.join(', ')}. Lengkapi dulu sebelum diaktifkan.`, code: 'VALIDATION_FAILED' }, 400);
+        }
+        const now = new Date().toISOString();
+        const { data: replaced, error: offErr } = await db.from('sp_ojk_rate_sets')
+          .update({ is_active: false, updated_at: now }).eq('is_active', true).neq('id', rateSetId).select('id');
+        if (offErr) { const _err = safeError(offErr); return json(_err.body, _err.status); }
+        const { data, error } = await db.from('sp_ojk_rate_sets').update({ is_active: true, updated_at: now }).eq('id', rateSetId).select().maybeSingle();
+        if (error) {
+          for (const old of replaced ?? []) {
+            const { error: undoErr } = await db.from('sp_ojk_rate_sets').update({ is_active: true }).eq('id', old.id);
+            if (undoErr) console.error('admin_activate_ojk_rate_set: no active rate set left', undoErr.code ?? 'unknown');
+          }
+          const _err = safeError(error); return json(_err.body, _err.status);
+        }
         return json({ data });
       }
 
@@ -819,11 +836,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
-        // ── Rate limit per insurer (200 req/hour) ───────────────────────────
-        const insurerAllowed = await checkRateLimit(`insurer:${authToken.insurer_id}`, 200);
-        if (!insurerAllowed) {
-          return json({ error: 'Rate limit exceeded untuk insurer ini. Coba lagi dalam 1 jam.' }, 429);
-        }
+        // Batas laju per token ada di dispatcher (allowInsurerRequest, PLT-09).
         // Load insurer
         const { data: insurer, error: insErr } = await db.from('sp_insurers')
           .select('id, code, name, description, highlight_bullets, featured, logo_url, admin_name, admin_email, pic_name, pic_email, pic_phone')
@@ -1030,9 +1043,6 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
-        const allowed = await checkRateLimit(`insurer:${authToken.insurer_id}`, 200);
-        if (!allowed) return json({ error: 'Rate limit exceeded' }, 429);
-
         const { data: assignments, error: assignmentErr } = await db.from('sp_b2b_submission_insurers')
           .select('id, submission_id, insurer_id, status, decision_notes, authorization_confirmed_at, created_at, updated_at, quoted_at')
           .eq('insurer_id', authToken.insurer_id)
@@ -1316,9 +1326,6 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
-        if (checkRateLimit && !(await checkRateLimit(`insurer:${authToken.insurer_id}`, 200))) {
-          return json({ error: 'Rate limit exceeded untuk insurer ini. Coba lagi dalam 1 jam.' }, 429);
-        }
         const insurerId = String(authToken.insurer_id);
         const { data: orders, error: ordErr } = await db.from('sp_policy_orders')
           .select(INSURER_CLAIM_POLICY_SELECT)
@@ -1768,6 +1775,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (!(await checkRateLimit(`insurer_profile:${authToken.insurer_id}`, 40))) {
           return json({ error: 'Terlalu banyak pembaruan profil. Coba lagi nanti.' }, 429);
         }
+        let picEmailRequested = false;
         const updates: Record<string, unknown> = {};
         if ('description' in params) {
           const desc = params.description === null ? null : String(params.description ?? '').trim();
@@ -1793,7 +1801,22 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             return json({ error: 'Format email PIC tidak valid.' }, 400);
           }
-          updates.pic_email = email || null;
+          // SEC-14: kode masuk dikirim ke alamat ini, jadi pemegang token tidak
+          // boleh menggantinya sendiri. Perubahannya diteruskan ke admin.
+          const { data: current, error: curErr } = await db.from('sp_insurers')
+            .select('name, pic_email').eq('id', authToken.insurer_id).maybeSingle();
+          if (curErr) { const _err = safeError(curErr); return json(_err.body, _err.status); }
+          if (email.toLowerCase() !== String(current?.pic_email ?? '').trim().toLowerCase()) {
+            picEmailRequested = true;
+            await db.from('sp_admin_notifications').insert({
+              type: 'INSURER_PIC_EMAIL_REQUEST',
+              title: 'Asuransi minta ganti email PIC',
+              body: `${String(current?.name ?? 'Asuransi')} meminta email PIC diganti menjadi ${email || '(kosong)'}. Pastikan ke kontak lama sebelum mengubahnya di menu Asuransi.`,
+              read: false,
+              metadata: { insurer_id: authToken.insurer_id, requested_email: email || null },
+            });
+            logActivity(authToken.insurer_id, null, 'PIC_EMAIL_CHANGE_REQUESTED', { email: authToken.email });
+          }
         }
         if ('pic_phone' in params) {
           updates.pic_phone = String(params.pic_phone ?? '').trim().slice(0, 40) || null;
@@ -1859,6 +1882,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           }
         }
         if (Object.keys(updates).length === 0) {
+          if (picEmailRequested) return json({ data: { pic_email_requested: true } });
           return json({ error: 'Tidak ada perubahan profil yang dikirim.' }, 400);
         }
         const { data: updatedInsurer, error: updErr } = await db.from('sp_insurers')
@@ -1868,7 +1892,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           .maybeSingle();
         if (updErr) { const _err = safeError(updErr); return json(_err.body, _err.status); }
         logActivity(authToken.insurer_id, null, 'PROFILE_UPDATED', { fields: Object.keys(updates) });
-        return json({ data: updatedInsurer });
+        return json({ data: { ...updatedInsurer, ...(picEmailRequested ? { pic_email_requested: true } : {}) } });
       }
 
     default:

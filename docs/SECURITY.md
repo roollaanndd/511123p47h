@@ -65,9 +65,9 @@ required · 📋 Explicitly documented
 
 - Supabase Auth bcrypt (platform default) for email/password accounts.
 - Agent PIN: `_shared/pin.ts` — PBKDF2-SHA-256 with per-user salt
-  (`pin_salt`), 210k iterations. `pin_hash` + `pin_salt` never exposed
-  to client (`get_my_profile` deletes them from response at
-  `data-gateway/actions/users.ts:33`).
+  (`pin_salt`), 210k iterations, lalu HMAC dengan kunci server (`docs/AGENT_PIN_FLOW.md`). `get_my_profile`
+  menghapus `pin_hash` dan `pin_salt` dari jawabannya, tetapi pemilik sesi masih
+  bisa membacanya lewat REST; karena itulah hash-nya dikunci dengan kunci server.
 
 ### 6. ✅ Server-side validation
 
@@ -124,8 +124,9 @@ required · 📋 Explicitly documented
 
 ### 12. ✅ Rate limiting
 
-- Gateway dispatcher rate-limits per IP (60/hr) and per insurer token
-  (200/hr) at `data-gateway/index.ts:188` and in `_shared/rateLimit.ts`.
+- Gateway dispatcher rate-limits per IP (60/hr) and, for a valid
+  insurer token, per token (600/hr per action) via `allowInsurerRequest` in
+  `_shared/rateLimit.ts`.
 - Exceeds → HTTP 429 with explanatory message.
 
 ### 13. ✅ Restrict CORS

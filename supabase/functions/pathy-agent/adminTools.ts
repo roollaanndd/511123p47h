@@ -169,7 +169,7 @@ async function adminSearchOrders(args: Record<string, unknown>, ctx: ToolContext
   const { data, error } = await ctx.db
     .from('sp_policy_orders')
     .select(ORDER_COLUMNS)
-    .or(`order_number.ilike.%${safe}%,policy_number.ilike.%${safe}%,client_name.ilike.%${safe}%,plate_number.ilike.%${safe}%`)
+    .or(`order_number.ilike.%${safe}%,policy_number.ilike.%${safe}%,client_name.ilike.%${safe}%,vehicle_details->>plate.ilike.%${safe}%`)
     .order('created_at', { ascending: false })
     .limit(limit);
   if (error) return { result: { error: 'Pencarian gagal. Coba kata kunci lain.' } };
@@ -205,7 +205,7 @@ async function adminContactLeads(args: Record<string, unknown>, ctx: ToolContext
 
   const { data, error } = await ctx.db
     .from('sp_contact_leads')
-    .select('id,name,email,phone,subject,message,status,created_at')
+    .select('id,name,email,phone,message,status,created_at')
     .eq('status', status)
     .order('created_at', { ascending: false })
     .limit(limit);

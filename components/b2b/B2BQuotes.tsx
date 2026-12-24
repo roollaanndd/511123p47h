@@ -234,7 +234,7 @@ const B2BQuotes: React.FC<Props> = ({
             )}
             {q.status === 'PENDING' && expiringSoon && (
               <span className="block text-2xs font-bold text-amber-600">
-                {days === 0 ? t('Ends today', 'Berakhir hari ini') : t(`${days}d left`, `${days} hr lagi`)}
+                {days === 0 ? t('Ends today', 'Berakhir hari ini') : t(`${days}d left`, `${days} hari lagi`)}
               </span>
             )}
           </div>

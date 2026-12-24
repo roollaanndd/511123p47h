@@ -192,9 +192,9 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
               <span className="text-neutral-500 flex items-center gap-1.5"><Lock size={11} /> {t('Idle auto-lock', 'Kunci otomatis')}</span>
               <span className="font-bold text-emerald-700">30 {t('min', 'mnt')}</span>
             </div>
-            <div className="flex items-center justify-between">
-              <span className="text-neutral-500 flex items-center gap-1.5"><CheckCircle2 size={11} /> {t('Encrypted gateway', 'Gateway terenkripsi')}</span>
-              <span className="font-bold text-emerald-700">RLS + JWT</span>
+            <div className="flex items-center justify-between gap-3 text-right">
+              <span className="text-neutral-500 flex items-center gap-1.5 text-left"><CheckCircle2 size={11} /> {t('Who can see your data', 'Yang bisa melihat data')}</span>
+              <span className="font-bold text-emerald-700">{t('Your company, SurePath, and the insurers you use', 'Perusahaan Anda, SurePath, dan asuransi terkait')}</span>
             </div>
           </div>
 

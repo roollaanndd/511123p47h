@@ -64,6 +64,7 @@ const PUBLIC_PAYLOAD_FIELDS = [
   'premiumAfterDiscount', 'policyFee', 'stampDuty', 'totalPremium',
   'subjectivityList', 'termsList',
   'bankName', 'bankAccount', 'bankAccountName', 'paymentDueDate', 'transferMemo',
+  'paymentAccountPending',
   'agentName', 'agentPhone', 'validUntil',
 ];
 
@@ -137,7 +138,7 @@ Deno.serve(async (req) => {
         if (typeof rawPayload !== 'object' || rawPayload === null || Array.isArray(rawPayload)) {
           return json({ error: 'Invalid quotation payload' }, 400);
         }
-        // Audit 2026-12-13: only accountable roles may publish a custom bank account.
+        // SEC-06: rekening dari agen/B2B diabaikan (_shared/quotationPayment.ts).
         const payload = enforceQuotationPayment(rawPayload as Record<string, unknown>, spUser.role as string | null);
         if (new TextEncoder().encode(JSON.stringify(payload)).length > 65_536) {
           return json({ error: 'Quotation payload terlalu besar (maks 64 KB)' }, 413);
@@ -195,11 +196,17 @@ Deno.serve(async (req) => {
 
         const { data: q, error } = await db
           .from('sp_quotations')
-          .select('code, quotation_number, product_type, product_name, status, payload, customer_name, insurer_name, agent_name, agent_phone, total_premium, valid_until, link_expires_at, confirmed_at, created_at')
+          .select('code, quotation_number, product_type, product_name, status, payload, customer_name, insurer_name, agent_name, agent_phone, total_premium, valid_until, link_expires_at, confirmed_at, created_at, created_by')
           .eq('code', code)
           .maybeSingle();
         if (error) return dbError(error);
         if (!q) return json({ error: 'Quotation not found' }, 404);
+
+        // SEC-06: penawaran lama bisa memuat rekening ketikan agen, jadi blok
+        // pembayaran disaring lagi menurut peran pembuatnya saat dibaca.
+        const { data: creator } = q.created_by
+          ? await db.from('sp_users').select('role').eq('id', q.created_by).maybeSingle()
+          : { data: null };
 
         if (q.status === 'SENT') {
           db.from('sp_quotations')
@@ -227,7 +234,7 @@ Deno.serve(async (req) => {
             link_expires_at: q.link_expires_at,
             confirmed_at: q.confirmed_at,
             created_at: q.created_at,
-            payload: publicPayload(q.payload),
+            payload: publicPayload(enforceQuotationPayment(q.payload ?? {}, creator?.role)),
           },
         });
       }

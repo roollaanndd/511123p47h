@@ -37,6 +37,7 @@ describe('SurePath B2B ↔ ArnasDon/wacrm integration & security', () => {
     // atau staf asuransi yang ditautkan.
     const allowed = proxySrc.match(/const ALLOWED_ROLES = new Set\(\[([^\]]+)\]\)/)?.[1] ?? '';
     expect(allowed).not.toContain("'B2B_CLIENT'");
+    expect(allowed).not.toContain("'INSURANCE_ADMIN'");
     expect(allowed).toContain("'MASTER_ADMIN'");
     expect(proxySrc).toContain('insurerIdFromAppMetadata(userData.user.app_metadata)');
     expect(proxySrc).not.toContain("'CUSTOMER'");

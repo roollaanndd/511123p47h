@@ -62,7 +62,7 @@ const HOME_FAQ: Record<string, unknown> = {
         "name": "Bagaimana cara beli asuransi mobil online di SurePath?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Beli asuransi mobil online di SurePath sangat mudah: 1) Foto STNK Anda, AI kami akan otomatis mengisi data kendaraan. 2) Pilih jenis perlindungan (All Risk atau TLO) dan add-on seperti banjir, gempa, SRCC. 3) Pilih perusahaan asuransi dan bandingkan premi. 4) Bayar online lewat metode yang tampil saat checkout. Polis diterbitkan oleh perusahaan asuransi setelah pembayaran dan persetujuan."
+          "text": "Beli asuransi mobil online di SurePath sangat mudah: 1) Foto STNK Anda, AI kami akan otomatis mengisi data kendaraan. 2) Pilih jenis perlindungan (All Risk atau TLO) dan add-on seperti banjir, gempa, SRCC. 3) Pilih perusahaan asuransi dan bandingkan premi. 4) Kirim pesanan, lalu bayar sesuai instruksi dari agen atau tim SurePath. Polis diterbitkan oleh perusahaan asuransi setelah pembayaran dan persetujuan."
         }
       },
       {
@@ -78,7 +78,7 @@ const HOME_FAQ: Record<string, unknown> = {
         "name": "Apa perbedaan Asuransi All Risk dan TLO?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Asuransi All Risk (Comprehensive) menanggung kerusakan akibat tabrakan, goresan, banjir, gempa, huru-hara, dan kehilangan total. Asuransi TLO (Total Loss Only) hanya menanggung kerusakan total (biaya perbaikan ≥ 75% nilai kendaraan) atau kehilangan. All Risk lebih mahal tapi proteksinya lebih lengkap. TLO lebih murah dan cocok untuk kendaraan tua."
+          "text": "Asuransi All Risk (Comprehensive) menanggung kerusakan sebagian maupun total akibat tabrakan, pencurian, dan kebakaran. Banjir, gempa, dan huru-hara adalah perluasan yang bisa ditambahkan. Asuransi TLO (Total Loss Only) hanya menanggung kerusakan total (biaya perbaikan ≥ 75% nilai kendaraan) atau kehilangan. All Risk lebih mahal tapi proteksinya lebih lengkap. TLO lebih murah dan cocok untuk kendaraan tua."
         }
       },
       {
@@ -102,12 +102,12 @@ const HOME_FAQ: Record<string, unknown> = {
         "name": "Metode pembayaran apa saja yang tersedia?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Pembayaran dilakukan online lewat metode yang tampil saat checkout, seperti e-wallet, QRIS, virtual account, atau kartu. Pembayaran diproses oleh penyedia layanan pembayaran pihak ketiga, dan SurePath tidak menyimpan nomor kartu Anda."
+          "text": "Untuk saat ini pembayaran lewat transfer bank, sesuai instruksi dari agen atau tim SurePath. Pembayaran online belum tersedia. Jangan transfer ke rekening pribadi siapa pun."
         }
       },
       {
         "@type": "Question",
-        "name": "Apakah SurePath bekerja sama dengan perusahaan asuransi berijin OJK?",
+        "name": "Apakah SurePath bekerja sama dengan perusahaan asuransi berizin OJK?",
         "acceptedAnswer": {
           "@type": "Answer",
           "text": "PT Ruang Proteksi Indonesia bekerja sama dengan perusahaan-perusahaan asuransi yang berizin dan diawasi oleh OJK. SurePath adalah platform teknologi yang memfasilitasi akses ke produk asuransi; SurePath sendiri bukan perusahaan asuransi dan bukan pialang. Tarif premi yang digunakan mengikuti SEOJK No. 6/SEOJK.05/2017. Mitra asuransi kami meliputi Zurich, Tugu, Sinar Mas, Sompo, dan Intra Asia."
@@ -135,7 +135,7 @@ const HOME_FAQ: Record<string, unknown> = {
 const HOME: SeoDescriptor = {
   title: 'SurePath | Beli Asuransi Online Lebih Mudah dengan AI',
   description:
-    'SurePath adalah platform teknologi untuk membeli asuransi online. Polis dari perusahaan asuransi mitra berizin OJK. Bandingkan premi, bayar online, klaim lewat HP.',
+    'SurePath adalah platform teknologi untuk membeli asuransi online. Polis dari perusahaan asuransi mitra berizin OJK. Bandingkan premi, pesan online, ajukan klaim lewat HP.',
   path: '/',
   ogType: 'website',
   jsonLd: HOME_FAQ,
@@ -361,7 +361,7 @@ const PAGES: Record<string, SeoDescriptor> = {
   '/security': {
     path: '/security',
     title: 'Keamanan Data & Sistem | SurePath',
-    description: 'Bagaimana SurePath menjaga keamanan data dan transaksi Anda: koneksi terenkripsi, pembayaran lewat penyedia bersertifikat PCI-DSS, dan akses data yang diperiksa di server.',
+    description: 'Bagaimana SurePath menjaga keamanan data dan transaksi Anda: koneksi terenkripsi, dokumen yang disimpan privat, dan akses data yang diperiksa di server.',
   },
   '/cookie': {
     path: '/cookie',

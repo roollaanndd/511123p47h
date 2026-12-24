@@ -4,7 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   hashPin, isValidPin, makePinRecord, newOtp, newPinSalt,
-  timingSafeEqual, verifyPin,
+  isLegacyPinHash, pepperPinHash, timingSafeEqual, verifyPin, verifyPinRecord,
 } from '../../supabase/functions/_shared/pin';
 
 describe('isValidPin — tepat 6 digit angka', () => {
@@ -23,32 +23,55 @@ describe('isValidPin — tepat 6 digit angka', () => {
   });
 });
 
-describe('makePinRecord / verifyPin — PBKDF2 210k + salt 16 byte', () => {
-  it('menghasilkan hash 32 byte (44 base64) dan salt 16 byte (24 base64)', async () => {
-    const rec = await makePinRecord('123456');
+const KEY = 'secret-server-uji';
+const legacy = async (pin: string) => { const salt = newPinSalt(); return { hash: await hashPin(pin, salt), salt }; };
+
+describe('catatan PIN v2: PBKDF2 210k + salt 16 byte + kunci server', () => {
+  it('hash tetap 44 karakter dan salt 24, sesuai CHECK di tabel', async () => {
+    const rec = await makePinRecord('123456', KEY);
     expect(rec.hash).toHaveLength(44);
     expect(rec.salt).toHaveLength(24);
-    expect(rec.hash).not.toContain('123456');
+    expect(rec.hash).toMatch(/^2[A-Za-z0-9+/]{43}$/);
+    expect(isLegacyPinHash(rec.hash)).toBe(false);
   });
 
   it('salt acak: PIN sama dua kali menghasilkan hash berbeda', async () => {
-    const a = await makePinRecord('123456');
-    const b = await makePinRecord('123456');
+    const a = await makePinRecord('123456', KEY);
+    const b = await makePinRecord('123456', KEY);
     expect(a.salt).not.toBe(b.salt);
     expect(a.hash).not.toBe(b.hash);
   });
 
-  it('verifikasi benar/salah, dan deterministik untuk salt sama', async () => {
-    const rec = await makePinRecord('135790');
-    expect(await verifyPin('135790', rec.hash, rec.salt)).toBe(true);
-    expect(await verifyPin('135791', rec.hash, rec.salt)).toBe(false);
-    expect(await hashPin('135790', rec.salt)).toBe(rec.hash);
+  it('PIN benar tidak bisa dicocokkan dengan hash dan salt saja, tanpa kunci server', async () => {
+    const rec = await makePinRecord('135790', KEY);
+    expect(await verifyPin('135790', rec.hash, rec.salt)).toBe(false);
+    expect((await verifyPinRecord('135790', rec.hash, rec.salt, ['kunci-lain'])).ok).toBe(false);
+    expect(await verifyPinRecord('135790', rec.hash, rec.salt, [KEY])).toEqual({ ok: true, upgrade: null });
+    expect((await verifyPinRecord('135791', rec.hash, rec.salt, [KEY])).ok).toBe(false);
   });
 
-  it('salt rusak atau hash salah tidak melempar, cukup gagal', async () => {
-    const rec = await makePinRecord('111111');
-    expect(await verifyPin('111111', rec.hash, 'bukan-base64')).toBe(false);
-    expect(await verifyPin('111111', 'x'.repeat(44), rec.salt)).toBe(false);
+  it('format lama diterima dan dinaikkan; hasilnya sama dengan membungkus tanpa PIN', async () => {
+    const old = await legacy('135790');
+    expect(isLegacyPinHash(old.hash)).toBe(true);
+    const r = await verifyPinRecord('135790', old.hash, old.salt, [KEY]);
+    expect(r).toEqual({ ok: true, upgrade: await pepperPinHash(old.hash, KEY) });
+    expect(await verifyPinRecord('135790', r.upgrade!, old.salt, [KEY])).toEqual({ ok: true, upgrade: null });
+    expect(await verifyPinRecord('135791', old.hash, old.salt, [KEY])).toEqual({ ok: false, upgrade: null });
+  });
+
+  it('rotasi: hash dari kunci lama diterima sekali lalu ditulis ulang dengan kunci baru', async () => {
+    const rec = await makePinRecord('135790', KEY);
+    const r = await verifyPinRecord('135790', rec.hash, rec.salt, ['kunci-baru', KEY]);
+    expect(r.ok).toBe(true);
+    expect(await verifyPinRecord('135790', r.upgrade!, rec.salt, ['kunci-baru'])).toEqual({ ok: true, upgrade: null });
+  });
+
+  it('salt rusak, hash salah atau kunci kosong tidak meloloskan apa pun', async () => {
+    const rec = await makePinRecord('111111', KEY);
+    expect((await verifyPinRecord('111111', rec.hash, 'bukan-base64', [KEY])).ok).toBe(false);
+    expect((await verifyPinRecord('111111', 'x'.repeat(44), rec.salt, [KEY])).ok).toBe(false);
+    expect((await verifyPinRecord('111111', rec.hash, rec.salt, [])).ok).toBe(false);
+    await expect(makePinRecord('111111', '')).rejects.toThrow();
   });
 });
 

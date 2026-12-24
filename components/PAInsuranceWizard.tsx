@@ -3,6 +3,8 @@ import React, { useState, useMemo } from 'react';
 import { User, GraduationCap, Briefcase, ChevronRight, ChevronLeft, Check, Wallet, ShieldCheck, Heart, ExternalLink, ArrowRight, Loader2 } from 'lucide-react';
 import { createPolicyOrder } from '../services/supabaseService';
 import { createXenditInvoice } from '../services/paymentService';
+import { benefitToRupiah, NO_INVOICE_NOTICE, nonVehicleOrderAmounts, nonVehiclePricing } from '../services/nonVehicleOrder';
+import PremiumLinesList from './shared/PremiumLinesList';
 import { PA_PLANS } from '../constants';
 import { PAState, Language } from '../types';
 import ModuleIcon from './shared/ModuleIcon';
@@ -46,6 +48,9 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
   const plans = paData.category === 'GENERAL' ? PA_PLANS.GENERAL : PA_PLANS.STUDENT;
   const selectedPlanData = useMemo(() => plans.find(p => p.code === paData.planCode), [paData.planCode, plans]);
 
+  /** Total di layar = tagihan server: premi paket + bea materai. */
+  const pricing = nonVehiclePricing(selectedPlanData?.premium ?? 0);
+
   const handleNext = () => setStep(s => Math.min(s + 1, STEPS.length - 1));
   const handleBack = () => setStep(s => Math.max(s - 1, 0));
 
@@ -67,16 +72,11 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
         zone: 1,
         vehicle_category: 0,
         addons: { category: paData.category, planCode: paData.planCode, beneficiaryName: paData.beneficiaryName, beneficiaryRelation: paData.beneficiaryRelation, period },
-        sum_insured: selectedPlanData.benefit ? parseInt(String(selectedPlanData.benefit).replace(/\D/g, '')) * 1000000 : 0,
-        base_premium: Math.round(selectedPlanData.premium),
-        addon_premium: 0,
-        admin_fee: 0,
-        stamp_duty: 10000,
-        total_premium: Math.round(selectedPlanData.premium),
+        sum_insured: benefitToRupiah(selectedPlanData.benefit),
+        ...nonVehicleOrderAmounts(selectedPlanData.premium),
         ojk_rate: 0,
         discount_rate: 0,
         discount_amount: 0,
-        net_premium: Math.round(selectedPlanData.premium),
         commission_rate: 0,
         commission_amount: 0,
         coin_reward: 0,
@@ -102,7 +102,7 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
       } else {
         // The order exists, so keep it and keep the success screen — but say
         // plainly that nobody has been billed yet, instead of implying cover.
-        setSubmitError('Pesanan tersimpan, tapi halaman pembayaran gagal dibuat. Polis belum aktif sampai premi dibayar — coba lagi dari menu Polis, atau hubungi tim SurePath dengan menyebut nomor pesanan.');
+        setSubmitError(NO_INVOICE_NOTICE);
       }
       setIsSuccess(true);
     } catch (e) {
@@ -190,7 +190,7 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
                   </div>
                   <div className="text-right">
                      <p className="text-lg font-bold text-emerald-600 font-mono mt-1">{formatIDR(p.premium)}</p>
-                     <p className="text-xs text-gray-500">Premi Tahunan</p>
+                     <p className="text-xs text-gray-500">Premi setahun, belum termasuk bea materai</p>
                      {paData.planCode === p.code && (
                        <div className="flex justify-end mt-1">
                           <div className="w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center text-white">
@@ -343,9 +343,8 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
              <span className="text-sm text-gray-500">Santunan</span>
              <span className="text-sm font-semibold text-gray-900">Rp {selectedPlanData?.benefit}</span>
           </div>
-          <div className="border-t border-gray-200 pt-3 flex justify-between items-center">
-             <span className="text-sm font-bold text-gray-900">Total Premi Net</span>
-             <span className="text-base font-bold text-emerald-600 font-mono">{formatIDR(selectedPlanData?.premium || 0)}</span>
+          <div className="border-t border-gray-200 pt-2">
+             <PremiumLinesList lines={pricing.lines} total={pricing.total} />
           </div>
        </div>
 
@@ -363,7 +362,7 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
          {isProcessing ? (
            <><Loader2 size={20} className="animate-spin"/><span>Memproses...</span></>
          ) : (
-           <><Wallet size={20}/><span>Beli Sekarang</span></>
+           <><Wallet size={20}/><span>Kirim pesanan</span></>
          )}
        </button>
     </div>
@@ -380,7 +379,7 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
             Pesanan <span className="text-emerald-500">Diterima</span>
           </h2>
           <p className="text-[0.7rem] font-bold text-gray-500 uppercase tracking-widest max-w-sm mx-auto leading-relaxed">
-            Pengajuan kecelakaan diri berhasil dikirim. Polis aktif setelah pembayaran dikonfirmasi.
+            Pesanan sudah tersimpan. Polis terbit setelah pembayaran diterima.
           </p>
         </div>
         {submitError && (
@@ -459,8 +458,8 @@ const PAInsuranceWizard = ({ onComplete, currentUser, lang: _lang }: { onComplet
 
        <div className="fixed bottom-0 left-0 right-0 px-4 py-4 bg-white border-t border-gray-100 flex items-center justify-between gap-4 flex-shrink-0">
           <div className="flex-1">
-             <p className="text-xs text-gray-500">Net Premium</p>
-             <p className="text-lg font-bold text-emerald-600 font-mono">{selectedPlanData ? formatIDR(selectedPlanData.premium) : 'Rp 0'}</p>
+             <p className="text-xs text-gray-500">Total bayar</p>
+             <p className="text-lg font-bold text-emerald-600 font-mono" data-testid="wizard-total">{formatIDR(pricing.total)}</p>
           </div>
           <div className="flex gap-2">
              {step < STEPS.length - 1 && (

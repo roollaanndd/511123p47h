@@ -678,10 +678,10 @@ const ClaimDetail: React.FC<{ claim: SpClaim | null; lang: Language; onClose: ()
             </div>
           )}
 
-          {claim.admin_notes && (
+          {claim.adjuster_notes && (
             <div className="rounded-[12px] p-4" style={{ background: 'var(--spc-surface-2)' }}>
               <p className="mb-1 text-[13px] font-bold" style={{ color: 'var(--spc-text)' }}>Catatan tim klaim</p>
-              <p className="ag-body">{claim.admin_notes}</p>
+              <p className="ag-body">{claim.adjuster_notes}</p>
             </div>
           )}
         </div>

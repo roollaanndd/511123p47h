@@ -1,11 +1,71 @@
 # SurePath — Keadaan Database (Live vs Repo)
 
-> ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
+> ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**. Jangan jalankan `db push` atau `migration repair`; baca runbook di bawah.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
+
+## Menyamakan riwayat migrasi (runbook, belum dijalankan)
+
+Keadaan per 24 Des 2026: 116 versi di produksi, 110 berkas di repo, hanya 5 versi yang sama. 14 versi dipakai lebih dari satu berkas, sedangkan kolom versi di riwayat Supabase unik. Tidak tercatat di riwayat **bukan** berarti belum diterapkan, dan sebaliknya.
+
+**Jangan pernah menjalankan `supabase migration repair --status reverted ...`**, walau disarankan pesan galat CLI. Perintah itu membuat 105 berkas lama dianggap tertunda, lalu `db push` atau integrasi GitHub menjalankannya ke produksi: sebagian berhenti di tengah, sebagian membuka lagi akses uang dan data yang sudah ditutup. Penolakan CLI yang sekarang justru melindungi produksi.
+
+**Tahap 1, tanpa menulis ke produksi**
+
+1. **Matikan dulu** "Deploy to production" di integrasi GitHub Supabase (Project Settings > Integrations). Begitu riwayat cocok, integrasi itu bisa menjalankan SQL otomatis pada setiap merge.
+2. Ekspor skema, data, dan tabel `supabase_migrations.schema_migrations`. Simpan di luar project.
+3. Coba langkah 4 dan 5 di project Supabase buangan lebih dulu. Perilaku `migration fetch` pada riwayat ini belum pernah diuji.
+4. Di cabang git: pindahkan berkas yang versinya tidak ada di produksi ke `supabase/migrations_archive/`, lalu `supabase migration fetch` untuk mengambil 116 berkas dari riwayat produksi. Ini satu-satunya saat berkas lama boleh dipindah. `scripts/migrations-legacy.json` ikut diperbarui.
+5. `supabase db push --dry-run` harus menyatakan tidak ada yang tertunda. Bila ada, berhenti.
+6. Periksa objek setiap berkas arsip di produksi satu per satu (tabel, kolom, policy, fungsi, grant). Yang belum ada ditulis sebagai migrasi **baru** 14 digit yang aman diulang, dan diterapkan hanya dengan persetujuan pemilik. Mulai dari: `20261114120000_b2b_plans_pros_cons`, `20261207100000_production_readiness_22_hardening`, `20261111140000_b2b_quotes_submissions_hardening`.
+7. Rollback: batalkan commit repo. Produksi tidak tersentuh.
+
+**Tahap 2, baseline, sesudah ada staging**
+
+1. Dump skema produksi menjadi satu berkas baseline. Repo saat ini tidak bisa membangun database dari nol: tidak ada `CREATE TABLE` untuk tabel inti seperti `sp_users` dan `sp_policy_orders`.
+2. Uji di project kosong sampai `supabase db diff` kosong.
+3. Baru sesudah itu ubah tabel riwayat. `repair` hanya mengubah riwayat, bukan skema.
+4. Rollback: pulihkan isi tabel riwayat dari ekspor Tahap 1.
+
+**Sementara itu:** CI (`scripts/check-migrations.mjs`) menolak migrasi baru yang versinya bukan 14 digit atau sudah dipakai. Berkas lama dibekukan di `scripts/migrations-legacy.json` dan tidak boleh diganti nama.
+
+## Snapshot kolom produksi
+
+`supabase/schema/production-columns.json` berisi nama tabel dan kolom `sp_*` di produksi (24 Des 2026), tanpa data. `scripts/check-db-columns.mjs` membandingkannya dengan semua kode; CI dan `npm run lint` gagal bila kode membaca, menulis atau menyaring kolom yang tidak ada. `services/__tests__/helpers/fakeDb.ts` memakai snapshot yang sama, jadi uji gateway menolak kolom yang salah seperti PostgREST.
+
+**Memperbarui snapshot** (sesudah migrasi diterapkan). Jalankan kueri baca ini di SQL editor produksi, lalu simpan hasilnya sebagai berkas itu:
+
+```sql
+select jsonb_pretty(jsonb_object_agg(table_name, cols order by table_name))
+from (
+  select table_name, jsonb_agg(column_name order by column_name) as cols
+  from information_schema.columns
+  where table_schema = 'public' and table_name like 'sp\_%'
+  group by table_name
+) t;
+```
+
+Lalu hapus izin yang sudah dipenuhi dari `supabase/schema/pending-columns.json` (penjaga mengingatkan yang mana).
+
+**Menambah kolom baru**: tulis migrasinya, lalu daftarkan `{ "column": "sp_x.kolom", "migration": "<berkas>", "reason": "<fitur>" }` di `pending-columns.json`. `files` membatasi izin ke berkas tertentu. Penjaga tidak melihat nama tabel dinamis, objek yang langsung diteruskan dari input, argumen RPC, dan SQL di dalam fungsi basis data.
+
+## Kolom yang belum ada di produksi (24 Des 2026) — **MENUNGGU APPLY**
+
+`20261224150000_catch_up_missing_columns.sql` mengumpulkan semua yang masih dibutuhkan kode: `sp_policy_orders.promo_code`, perluasan dan paket di `sp_b2b_batch_items`, pembatalan di `sp_b2b_batches`, `pros`/`cons` di `sp_b2b_plans`, tabel `sp_wacrm_webhook_events`, dan perbaikan `sp_audit_log`. Terapkan sebelum men-deploy `data-gateway`. Sampai itu terjadi, fitur-fitur ini menjawab 503 `MIGRATION_PENDING`: order dengan kode promo, impor massal dan order unit B2B, pembatalan batch B2B, simpan paket B2B, dan pesan WhatsApp masuk.
+
+Dua migrasi lain yang juga menunggu, tanpa kolom baru: `20261224160000_manual_commission_atomic.sql` (fungsi `sp_apply_manual_commission`; tanpa ini menyetujui Kredit Manual dijawab 503 `MIGRATION_PENDING`) dan `20261224170000_redact_old_page_views.sql` (menyamarkan token di jalur halaman lama, sesudah `20261224093000`).
+
+Berkas asalnya (`20261113120000`, `20261114120000`, `20261124120000`, `20261201_wacrm_integration`) tidak perlu dijalankan lagi untuk objek itu. `20261202_tc_acceptances.sql` tidak bisa dijalankan (komentar `//` bukan SQL) dan tidak ada kode yang memakai tabelnya.
+
+Periksa juga (baca saja) apakah ada fungsi trigger yang menulis ke kolom audit yang tidak ada. Bila ada, setiap UPDATE di tabelnya gagal sampai migrasi di atas diterapkan:
+
+```sql
+select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.prosrc ~* 'sp_audit_log\s*\([^)]*\m(record_id|old_values|new_values)\M';
+```
 
 ## Temuan 16 Des 2026 (v2.34.1) — **MENUNGGU APPLY**
 
-- `20261114120000_b2b_plans_pros_cons.sql` **belum diterapkan** di produksi: kolom `sp_b2b_plans.pros`/`cons` tidak ada, sehingga `list_active_b2b_plans` (daftar paket di Portal B2B) gagal 400 → gateway 500.
+- `20261114120000_b2b_plans_pros_cons.sql` **belum diterapkan** di produksi: kolom `sp_b2b_plans.pros`/`cons` tidak ada. Daftar paket sudah tetap tampil tanpa kedua kolom itu; menyimpan paket menunggu `20261224150000`.
 - `20261219_insurer_logos_mime.sql`: bucket `insurer-logos` di produksi tanpa `allowed_mime_types` (NULL), file apa pun bisa tersimpan publik. Migrasi membatasi ke PNG/JPG/WebP, 2 MB. Bucket belum berisi objek (unggah logo insurer selalu gagal sebelum v2.34.1).
 - `sp_vehicle_overrides` sengaja tidak bisa dibaca anon (RLS + tanpa grant). Klien sejak v2.34.1 tidak lagi query tanpa sesi.
 
@@ -240,7 +300,7 @@ Definisi lama setiap objek yang diubah disimpan di tabel `sp_db_object_backup`.
 | `sp_commissions` | Komisi agent | policy terbuka masih aktif |
 | `sp_coin_ledger` | Ledger koin reward | policy terbuka masih aktif |
 | `sp_user_sessions` | Heartbeat sesi | policy "allow all" masih aktif |
-| `sp_page_views` | Analytics halaman | anon insert + auth select (tapi lihat catatan grants!) |
+| `sp_page_views` | Analytics halaman. Jalur bertoken disimpan sebagai `/polis/:token` dst. | anon insert; baca hanya staf setelah migrasi `20261224093000` (belum diterapkan). CMS membaca lewat `admin_traffic_stats` |
 | `sp_quotes`, `sp_product_configs`, `sp_website_config` | Quote publik, harga, CMS landing | publik/terbuka |
 | `sp_withdrawals`, `sp_wallet_transactions` | Penarikan & wallet agent | via gateway / RPC |
 | `sp_user_documents` | Hasil ekstraksi dokumen yang ditunjukkan ke Pathy (**field saja, tanpa gambar**) | **deny-all** → hanya `pathy-agent` (service_role). Diapply ke production 9 Sep 2026 |

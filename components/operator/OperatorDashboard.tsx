@@ -3,7 +3,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { TrendingUp, Clock, Eye, RefreshCw, ChevronRight } from 'lucide-react';
 import { Language } from '../../types';
 import { SectionLabel } from '../shared/cards';
-import { SkeletonCard, useToast } from '../ui';
+import { Button, EmptyState, SkeletonCard, useToast } from '../ui';
 import { useT } from '../../src/i18n';
 import { getQueueSummary, listPendingAgents, type QueueSummary, type OperatorAgent } from '../../services/operatorService';
 import { listContactLeads } from '../../services/supabaseService';
@@ -31,7 +31,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
   const [pendingAgents, setPendingAgents] = useState<OperatorAgent[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
-  const [newLeadCount, setNewLeadCount] = useState(0);
+  const [newLeadCount, setNewLeadCount] = useState<number | null>(0);
   const [leadsOpen, setLeadsOpen] = useState(false);
 
   const load = useCallback(async () => {
@@ -40,11 +40,11 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
       const [sum, agents, newLeads] = await Promise.all([
         getQueueSummary(),
         listPendingAgents(),
-        listContactLeads('NEW'),
+        listContactLeads('NEW').catch(() => null),
       ]);
       setSummary(sum);
       setPendingAgents(agents);
-      setNewLeadCount(newLeads.length);
+      setNewLeadCount(newLeads === null ? null : newLeads.length);
       setUpdatedAt(new Date());
     } catch (e: any) {
       console.error('OperatorDashboard load:', e);
@@ -62,6 +62,20 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
         <SkeletonCard />
         <SkeletonCard />
         <SkeletonCard />
+      </div>
+    );
+  }
+
+  // Gagal bukan "antrean bersih": tanpa ringkasan tidak ada angka yang boleh tampil.
+  if (!summary) {
+    return (
+      <div className="px-5 pt-5">
+        <EmptyState
+          pose="oops"
+          title="Antrean gagal dimuat"
+          description="Jumlah pengajuan yang menunggu belum diketahui. Periksa koneksi internet, lalu coba lagi."
+          action={<Button variant="primary" onClick={() => void load()}>Coba lagi</Button>}
+        />
       </div>
     );
   }
@@ -91,9 +105,9 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
   const ringDashOffset = ringCircumference * (1 - healthPct / 100);
 
   const queueCards = [
-    { label: 'Polis Pending',         value: summary?.pendingOrders ?? 0,      iconId: 'policy_orders', sub: 'menunggu konfirmasi', tab: 'orders' },
-    { label: 'Klaim Pending',         value: summary?.pendingClaims ?? 0,      iconId: 'claims_admin',  sub: 'butuh tinjauan',      tab: 'claims' },
-    { label: 'Penarikan Pending',     value: summary?.pendingWithdrawals ?? 0, iconId: 'withdrawals',   sub: 'tinjau / tolak',      tab: 'withdrawals' },
+    { label: 'Polis menunggu',         value: summary?.pendingOrders ?? 0,      iconId: 'policy_orders', sub: 'menunggu konfirmasi', tab: 'orders' },
+    { label: 'Klaim menunggu',         value: summary?.pendingClaims ?? 0,      iconId: 'claims_admin',  sub: 'butuh tinjauan',      tab: 'claims' },
+    { label: 'Penarikan menunggu',     value: summary?.pendingWithdrawals ?? 0, iconId: 'withdrawals',   sub: 'tinjau / tolak',      tab: 'withdrawals' },
     { label: 'Agen Perlu Verifikasi', value: summary?.pendingAgents ?? 0,      iconId: 'agents',        sub: 'KYC & perjanjian',    tab: 'agents' },
   ];
 
@@ -103,7 +117,7 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
     { id: 'claims',      label: 'Klaim',        iconId: 'claims_admin',  count: summary?.pendingClaims ?? 0,      onClick: () => onNavigate('claims') },
     { id: 'withdrawals', label: 'Penarikan',    iconId: 'withdrawals',   count: summary?.pendingWithdrawals ?? 0, onClick: () => onNavigate('withdrawals') },
     { id: 'agents',      label: 'Verifikasi',   iconId: 'agents',        count: summary?.pendingAgents ?? 0,      onClick: () => onNavigate('agents') },
-    { id: 'leads',       label: 'Prospek',      iconId: 'notifications', count: newLeadCount,                     onClick: () => setLeadsOpen(true) },
+    { id: 'leads',       label: 'Prospek',      iconId: 'notifications', count: newLeadCount ?? 0,                     onClick: () => setLeadsOpen(true) },
   ];
 
   return (
@@ -323,11 +337,11 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-sm font-bold text-ds-ink">
-                {newLeadCount > 0 ? `${newLeadCount} prospek baru menunggu` : 'Tidak ada prospek baru'}
+                {newLeadCount === null ? 'Prospek gagal dimuat' : newLeadCount > 0 ? `${newLeadCount} prospek baru menunggu` : 'Tidak ada prospek baru'}
               </p>
               <p className="text-2xs text-ds-ink3">Dari formulir kontak myinsurepath.com</p>
             </div>
-            {newLeadCount > 0 ? (
+            {newLeadCount ? (
               <span className="shrink-0 text-2xs font-bold bg-amber-400/90 text-emerald-950 px-2.5 py-0.5 rounded-full tabular-nums">
                 {newLeadCount}
               </span>

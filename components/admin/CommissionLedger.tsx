@@ -103,7 +103,7 @@ const CommissionLedger: React.FC = () => {
   // FIX 2026-10-26 (financial integrity): mutations previously swallowed
   // errors (`if (!error)` with no else), and "Bayar Semua PENDING" wrote
   // sp_commissions DIRECTLY via the anon client — bypassing the data-gateway
-  // and therefore the server-side credit_agent_wallet RPC, so agents' wallets
+  // and therefore the server-side settlement, so agents' wallets
   // were never credited for bulk-paid commissions. Bulk pay now routes each
   // row through admin_update_commission (the same path as the single "Bayar"
   // button), with a confirmation dialog and a per-row result summary.
@@ -120,14 +120,14 @@ const CommissionLedger: React.FC = () => {
           r.id === id ? { ...r, status: 'PAID', paid_at: new Date().toISOString() } : r
         )
       );
-      toast.info('Komisi ditandai dibayar. Saldo mitra sudah dikredit sebelumnya, jadi tidak dikredit lagi.');
+      toast.info('Komisi ini sudah dibayar sebelumnya, jadi saldo mitra tidak dikredit lagi.');
     } else {
       setRows(prev =>
         prev.map(r =>
           r.id === id ? { ...r, status: 'PAID', paid_at: new Date().toISOString() } : r
         )
       );
-      toast.success('Komisi ditandai dibayar — saldo mitra dikreditkan.');
+      toast.success('Komisi sudah cair ke dompet mitra.');
     }
     setSaving(prev => {
       const next = new Set(prev);
@@ -157,8 +157,8 @@ const CommissionLedger: React.FC = () => {
     if (pending.length === 0) return;
     const total = pending.reduce((s, r) => s + r.commission_amount, 0);
     const ok = await confirm({
-      title: 'Bayar Semua Komisi Pending?',
-      description: `${pending.length} komisi senilai ${formatIDR(total)} akan ditandai PAID dan saldo mitra dikreditkan oleh server per baris. Proses berjalan satu per satu melalui data-gateway.`,
+      title: 'Cairkan semua komisi yang menunggu?',
+      description: `${pending.length} komisi senilai ${formatIDR(total)} akan diperiksa satu per satu. Komisi hanya cair bila polisnya sudah terbit dan preminya lunas.`,
       confirmLabel: 'Bayar Semua',
       variant: 'primary',
     });

@@ -7,6 +7,7 @@ import {
   createSppaLink,
   recordAgentAttestation,
 } from '../../../services/sppaConsent';
+import { isOnlinePaymentAvailable } from '../../../services/paymentService';
 import {
   AGENT_ATTESTATION_ITEMS,
   type AgentAttestationKey,
@@ -17,8 +18,8 @@ import PurchaseTermsView from '../../shared/PurchaseTermsView';
  * Serah-terima SPPA setelah order diajukan (langkah Bayar di wizard agen).
  *
  * Jalur utama: agen mengirim tautan /sppa/:token ke WhatsApp nasabah. Nasabah
- * membaca SPPA + Syarat & Ketentuan, menyetujui sendiri, lalu membayar via
- * Xendit. Server menolak membuat invoice tanpa persetujuan ini.
+ * membaca SPPA + Syarat & Ketentuan dan menyetujui sendiri. Server menolak
+ * membuat tagihan tanpa persetujuan ini.
  *
  * Cadangan: nasabah membayar di HP agen. Agen wajib mengisi atestasi terpisah
  * (tersimpan bersama kode agen) sebelum invoice dibuat. Atestasi lebih lemah
@@ -32,7 +33,7 @@ interface Props {
   vehicleLabel: string;
   /** true = order menunggu tinjauan; pembayaran belum dibuka. */
   waitingReview?: boolean;
-  /** Dipanggil setelah atestasi tersimpan: buat/buka invoice Xendit. */
+  /** Dipanggil setelah atestasi tersimpan. Kosong = pembayaran online belum aktif. */
   onPayOnDevice?: () => Promise<void>;
   payLoading?: boolean;
   payError?: string;
@@ -64,13 +65,13 @@ const SppaHandoffPanel: React.FC<Props> = ({
     if (!orderId || sharing) return;
     setSharing(true);
     setShareError('');
-    const { link, error } = await createSppaLink(orderId);
+    const [{ link, error }, onlinePayment] = await Promise.all([createSppaLink(orderId), isOnlinePaymentAvailable()]);
     setSharing(false);
     if (!link) {
       setShareError(error ?? 'Tautan SPPA gagal dibuat. Coba lagi.');
       return;
     }
-    const message = buildSppaShareMessage({ clientName, orderNumber, vehicle: vehicleLabel, url: link.url });
+    const message = buildSppaShareMessage({ clientName, orderNumber, vehicle: vehicleLabel, url: link.url, onlinePayment });
     const wa = buildSppaWhatsAppUrl(clientPhone, message) ?? `https://wa.me/?text=${encodeURIComponent(message)}`;
     window.open(wa, '_blank', 'noopener,noreferrer');
     setShared(true);
@@ -98,8 +99,10 @@ const SppaHandoffPanel: React.FC<Props> = ({
         </p>
         <p className="mt-1 text-2xs leading-relaxed text-brand-800/85 dark:text-brand-200/80">
           {waitingReview
-            ? 'Kirim SPPA sekarang agar nasabah bisa membaca dan menyetujuinya. Pembayaran terbuka setelah tinjauan selesai.'
-            : 'Nasabah membuka tautan, membaca SPPA dan Syarat & Ketentuan, lalu memilih "Saya setuju dan lanjut bayar". Tagihan Xendit dibuat setelah itu.'}
+            ? 'Kirim SPPA sekarang agar nasabah bisa membaca dan menyetujuinya. Pengajuan tetap diperiksa dulu.'
+            : onPayOnDevice
+              ? 'Nasabah membuka tautan, membaca SPPA dan Syarat & Ketentuan, menyetujuinya, lalu membayar di halaman resmi.'
+              : 'Nasabah membuka tautan, membaca SPPA dan Syarat & Ketentuan, lalu menyetujuinya sendiri.'}
         </p>
       </div>
 

@@ -1,6 +1,7 @@
 // orders.ts — 10 actions
 // Auto-generated from data-gateway/index.ts split
 // Deploy-path diagnostic marker (v2.7.16 r6): runs after second secret update.
+import { promoDiscount } from '../../_shared/promoDiscount.ts';
 import type { GatewayContext, ActionResult } from './types.ts';
 import { resolveAgentFundedDiscount } from '../../_shared/policyRevenue.ts';
 import { computeAgentEarnings, premiumBase, resolveTierCoinRate, type TierCoinRow } from '../../_shared/agentEarnings.ts';
@@ -20,6 +21,11 @@ import { agentKycDataComplete } from '../../_shared/trust.ts';
 import { photoRejected, hasPhotoOverride } from '../../_shared/photoGuard.ts';
 import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
 import { stripAgentContactFromClient } from '../../_shared/clientContact.ts';
+import { loadRateSet } from '../../_shared/ojk.ts';
+import { checkMotorPremium } from '../../_shared/motorPremiumCheck.ts';
+import { isPaid } from '../../_shared/payments/payable.ts';
+import { createRefundTask } from '../../_shared/payments/refunds.ts';
+import { handlePaymentsAction } from './payments.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 // Audit v2.7.14 (P1-A): FILTER INJECTION GUARD untuk nilai yang diinterpolasi
@@ -101,16 +107,26 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         const ownerFilter = caller.ownerIds
           .flatMap((id) => [`agent_id.eq.${id}`, `client_id.eq.${id}`])
           .join(',');
+        // F13: order yang sudah dibayar tidak bisa dibatalkan sendiri. Syaratnya
+        // juga ada di UPDATE supaya pembayaran yang masuk bersamaan tetap menang.
         const { data, error } = await db
           .from('sp_policy_orders')
           .update({ status: 'CANCELLED', updated_at: new Date().toISOString() })
           .eq('id', params.order_id)
           .or(ownerFilter)
           .in('status', ['SUBMITTED', 'UNDER_REVIEW'])
+          .neq('payment_status', 'PAID')
           .select()
           .maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        if (!data) return json({ error: 'Order not found or cannot be cancelled' }, 404);
+        if (!data) {
+          const { data: mine } = await db.from('sp_policy_orders').select('payment_status')
+            .eq('id', params.order_id).or(ownerFilter).maybeSingle();
+          if (mine && isPaid(mine)) {
+            return json({ error: 'Order ini sudah dibayar, jadi tidak bisa dibatalkan sendiri. Hubungi tim SurePath untuk pengembalian dana.', code: 'ORDER_PAID' }, 409);
+          }
+          return json({ error: 'Order not found or cannot be cancelled' }, 404);
+        }
         return json({ data: stripAgentEarnings([data], caller.ownerIds)[0] });
       }
 
@@ -319,7 +335,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
         // Fetch current row for notification targeting
         const { data: current } = await db.from('sp_policy_orders')
-          .select('id, agent_id, client_name, client_phone, client_email, product_name, order_number, status, total_premium, policy_number, vehicle_type, vehicle_details')
+          .select('id, agent_id, client_name, client_phone, client_email, product_name, order_number, status, payment_status, commission_credited_at, total_premium, policy_number, vehicle_type, vehicle_details')
           .eq('id', String(params.order_id))
           .maybeSingle();
 
@@ -330,6 +346,29 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             error: 'Foto survei order ini ditolak. Minta foto ulang, atau setujui dengan alasan tertulis di Antrean Kerja.',
             code: 'PHOTO_REJECTED',
           }, 409);
+        }
+
+        // F13: membatalkan atau menolak order LUNAS wajib beralasan dan membuat
+        // tugas refund untuk Finance. Tidak ada uang yang dipindahkan di sini.
+        // Tugas disimpan dulu: bila gagal, order tidak ikut dibatalkan.
+        const closing = (s === 'CANCELLED' || s === 'REJECTED') && (current as any)?.status !== s;
+        if (closing && isPaid(current as any)) {
+          const reason = String(params.cancel_reason ?? params.reviewer_notes ?? '').trim();
+          if (reason.length < 10) {
+            return json({ error: 'Order ini sudah dibayar. Tulis alasan pembatalan (minimal 10 karakter) supaya Finance bisa memproses pengembalian dana.', code: 'REASON_REQUIRED' }, 400);
+          }
+          updates.cancel_reason = reason.slice(0, 500);
+          const cur = current as any;
+          try {
+            await createRefundTask(db, {
+              reason: 'ORDER_CANCELLED', note: `Alasan: ${reason}`, amount: Number(cur.total_premium),
+              orderId: cur.id, label: cur.order_number, createdBy: caller.spUser?.id ?? null,
+              commissionCredited: Boolean(cur.commission_credited_at),
+            });
+          } catch (e) {
+            console.error('[admin_update_order]', e instanceof Error ? e.message : String(e));
+            return json({ error: 'Tugas pengembalian dana gagal dibuat, jadi order belum dibatalkan. Coba lagi atau hubungi tim teknis.', code: 'REFUND_TASK_FAILED' }, 503);
+          }
         }
 
         const { data, error } = await db.from('sp_policy_orders').update(updates).eq('id', params.order_id).select().maybeSingle();
@@ -723,6 +762,21 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           }
         }
 
+        // SEC-07 — premi dasar kendaraan dihitung ulang di server.
+        const premiumCheck = checkMotorPremium(await loadRateSet(db), {
+          vehicleType: p.vehicle_type, coverageType, sumInsured: p.sum_insured, zone: p.zone,
+          province: vdIn?.province, basePremium: p.base_premium,
+          serverLoadingPct: uwServer ? Number(uwServer.loading_pct) || 0 : null,
+          clientLoadingPct: (vdIn?.uw as Record<string, unknown> | undefined)?.loading_pct,
+          termYears: policyTermYears, startISO: policyStart,
+        });
+        if (premiumCheck?.verdict === 'REJECT') {
+          return json({
+            error: 'Premi di bawah tarif minimum OJK. Tarif mungkin sudah diperbarui: muat ulang aplikasi, lalu hitung ulang.',
+            code: 'PREMIUM_BELOW_OJK',
+          }, 409);
+        }
+
         // v2.49.0 — copy polis sebelumnya pengganti foto survei hanya untuk
         // produk yang menerimanya, dan hanya polis dari asuransi yang diizinkan
         // admin (bawaan: OONA saja). Diperiksa ulang di sini supaya order lewat
@@ -806,7 +860,10 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // server-derived — never taken from the request payload.
           client_id: resolvedClientId,
           status: 'SUBMITTED',                   // force — never trust client status
-          payment_status: 'UNPAID',              // server-managed 30-day agent billing status
+          payment_status: 'UNPAID',
+          // Termin 30 hari sejak order dibuat. Trigger produksi hanya mengisi
+          // termin 14 hari bila kolom ini kosong, jadi 30 hari yang berlaku.
+          // Pilihan termin: keputusan owner no. 1, docs/PAYMENT_READINESS.md.
           payment_due_at: new Date(Date.now() + 30 * 86_400_000).toISOString(),
           client_name:       String(p.client_name ?? '').slice(0, 200),
           client_phone:      p.client_phone      ? String(p.client_phone).slice(0, 30)    : null,
@@ -824,7 +881,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // (pemeriksaan di atas / fungsi verify-survey-photos); nilai kiriman
           // klien dengan nama yang sama selalu dibuang.
           vehicle_details:   p.vehicle_details && typeof p.vehicle_details === 'object'
-                             ? (({ uw_server: _ignored, photo_verification: _ignoredPv, insured: _rawInsured, declarations: _rawDecl, policy_term_years: _rawTerm, ...rest }) => ({
+                             ? (({ uw_server: _ignored, photo_verification: _ignoredPv, premium_check: _ignoredPc, insured: _rawInsured, declarations: _rawDecl, policy_term_years: _rawTerm, ...rest }) => ({
                                  // Catatan persetujuan SPPA & sidik pengajuan hanya
                                  // ditulis server (actions/sppa.ts, baris di bawah).
                                  ...stripSppaServerFields(rest),
@@ -835,6 +892,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                                  ...(insured ? { insured } : {}),
                                  ...(declarations ? { declarations } : {}),
                                  ...(uwServer ? { uw_server: uwServer } : {}),
+                                 // SEC-07: hanya disimpan bila perlu dilihat staf.
+                                 ...(premiumCheck?.verdict === 'REVIEW' ? { premium_check: { ...premiumCheck, checked_at: new Date().toISOString() } } : {}),
                                  // v2.53.0 — masa pertanggungan, selalu dari server.
                                  policy_term_years: policyTermYears,
                                  // Sidik tersamar perangkat agen saat mengajukan, untuk
@@ -993,15 +1052,12 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             }
           }
 
-          if (promoRow.discount_type === 'PERCENT') {
-            const promoRate = Math.min(Math.max(0, Number(promoRow.discount_value) / 100), insurerMaxDiscount);
-            insertRow.discount_rate = promoRate;
-            insertRow.discount_amount = Math.round(grossTotal * promoRate);
-          } else {
-            const nominalDiscount = Math.max(0, Number(promoRow.discount_value));
-            insertRow.discount_rate = grossTotal > 0 ? Math.min(nominalDiscount, grossTotal) / grossTotal : 0;
-            insertRow.discount_amount = Math.min(nominalDiscount, grossTotal);
-          }
+          const discount = promoDiscount(
+            { type: promoRow.discount_type === 'PERCENT' ? 'PERCENT' : 'NOMINAL', value: Number(promoRow.discount_value) },
+            grossTotal, insurerMaxDiscount,
+          );
+          insertRow.discount_rate = discount.rate;
+          insertRow.discount_amount = discount.amount;
           insertRow.promo_code = promoRow.code;
         } else if (clientDiscountRate > 0 && caller.spUser.role === 'AGENT' && productFound) {
           // v2.20.0 — "komisi = diskon": agen memberi diskon dari komisinya
@@ -1114,6 +1170,17 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           read: false,
           metadata: { order_id: order.id, order_number: order.order_number, status: order.status },
         }).then(() => {}, () => {});
+        if (premiumCheck?.verdict === 'REVIEW') {
+          const rp = (n: number | null) => (n === null ? 'tidak bisa dihitung' : `Rp ${n.toLocaleString('id-ID')}`);
+          db.from('sp_admin_notifications').insert({
+            type: 'PREMIUM_REVIEW',
+            title: `Periksa premi (${order.order_number ?? ''})`,
+            body: `Premi dasar yang dikirim ${rp(premiumCheck.submitted_base)}, hitungan server ${rp(premiumCheck.expected_base)}.${premiumCheck.reasons.includes('ZONE_UNKNOWN') ? ' Wilayah kendaraan tidak dikenal, jadi zona tarifnya perlu dipastikan.' : ''} Periksa sebelum order disetujui.`,
+            order_id: order.id,
+            read: false,
+            metadata: { ...premiumCheck },
+          }).then(() => {}, () => {});
+        }
         sendTelegram(
           `Order Polis Baru - SurePath\n\n` +
           `No. Order: ${order.order_number ?? order.id}\n` +
@@ -1309,6 +1376,6 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
       }
 
     default:
-      return null; // Not handled by this module
+      return await handlePaymentsAction(action, ctx); // null bila bukan aksi pembayaran
   }
 }

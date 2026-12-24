@@ -55,6 +55,10 @@ Jangan "merapikan" id ini — `sp_clients`, `sp_commissions`, dll mereferensikan
 5. Agent baru harus **diverifikasi admin** sebelum dianggap aktif penuh.
 
 ### 3. Login email+password (`AuthGate.tsx` → `handleLogin`)
+Semua jalur masuk menyusun `SUREPATH_SESSION` lewat `services/sessionUser.ts`, jadi `verified`,
+`tier` dan `agent_code` dari server sudah ada sejak login. NIK, nomor HP dan alamat tidak disimpan
+di sesi. `verified` hanya bermakna untuk Mitra; izin membuat order diputuskan `_shared/trust.ts`.
+
 1. `signInWithPassword` → `resolveAndLogin` → `buildUserObj`.
 2. `buildUserObj` **membaca saja** (`get_my_profile` via `fetchMyProfileForLogin`), tidak
    membuat. Tiga kemungkinan:

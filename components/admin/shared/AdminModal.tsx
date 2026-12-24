@@ -18,6 +18,7 @@
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
+import { OverlayPortal } from '../../ui';
 
 export type AdminModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 export type AdminModalTone = 'default' | 'prominent';
@@ -97,6 +98,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   }, [onClose, dismissible]);
 
   return (
+    <OverlayPortal>
     <div
       className="fixed inset-0 adm-dvh-full flex items-center justify-center p-3 sm:p-5"
       style={{ zIndex }}
@@ -126,7 +128,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               className="font-bold tracking-tight text-base sm:text-lg flex items-center gap-2.5"
             >
               {icon && <span className="text-ds-green shrink-0">{icon}</span>}
-              <span className="truncate">{title}</span>
+              <span className="min-w-0 text-balance break-words">{title}</span>
             </h3>
             {subtitle && (
               <p className="mt-1 text-xs sm:text-[13px] text-slate-500 dark:text-ds-ink3 leading-relaxed">
@@ -159,6 +161,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         )}
       </motion.div>
     </div>
+    </OverlayPortal>
   );
 };
 

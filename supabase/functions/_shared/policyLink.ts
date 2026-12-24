@@ -40,13 +40,13 @@ function fromB64url(s: string): Uint8Array | null {
   }
 }
 
-async function hmac(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
+export async function hmac(key: Uint8Array, data: Uint8Array): Promise<Uint8Array> {
   const k = await crypto.subtle.importKey('raw', key as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
   return new Uint8Array(await crypto.subtle.sign('HMAC', k, data as BufferSource));
 }
 
-/** Kunci tautan diturunkan dari secret, bukan secret itu sendiri. */
-async function deriveKey(secret: string, label: string = POLICY_LINK_LABEL): Promise<Uint8Array> {
+/** Kunci diturunkan dari secret dan label, bukan secret itu sendiri. */
+export async function deriveKey(secret: string, label: string = POLICY_LINK_LABEL): Promise<Uint8Array> {
   if (!secret) throw new Error('policy link secret missing');
   return hmac(enc.encode(secret), enc.encode(label));
 }

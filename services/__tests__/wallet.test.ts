@@ -31,19 +31,13 @@ vi.mock('../db', () => ({
   }),
 }));
 
-import { awardCoins, redeemCoins, approveWithdrawal, rejectWithdrawal, applyReferralCode, updateAgentTier } from '../wallet';
+import { redeemCoins, approveWithdrawal, rejectWithdrawal, applyReferralCode, updateAgentTier } from '../wallet';
 
 describe('Wallet Service', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('awardCoins calls gateway', async () => {
-    await awardCoins('agent-1', 100, 'order-1', 'Test award');
-    // Should not throw
-    expect(true).toBe(true);
-  });
-
   it('redeemCoins returns true on success', async () => {
-    const result = await redeemCoins('agent-1', 50, 'Test redeem');
+    const result = await redeemCoins('agent-1', 50, 'Test redeem', '482915');
     expect(result).toBe(true);
   });
 

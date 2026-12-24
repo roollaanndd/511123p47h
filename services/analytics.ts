@@ -121,8 +121,19 @@ export function track(event: AnalyticsEvent, params?: Record<string, unknown>): 
 const SENSITIVE_PARAMS = /^(token|t|code|key|access_token|refresh_token|review_token|otp|sig|signature)$/i;
 const TOKEN_SEGMENT = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z0-9_-]{20,})$/i;
 
+/** Halaman publik yang segmen keduanya adalah kunci akses, berapa pun panjangnya. */
+const TOKEN_ROUTE = /^\/(sppa|polis|review|q|payment)\/(?!(?:success|failed)\/?$)[^/]+/i;
+/** Slug artikel: huruf kecil dan angka dipisah tanda hubung, bukan token. */
+const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)+$/;
+const UUID_SEGMENT = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+
+/** Jalur halaman tanpa token, kode, query dan hash. Aman untuk statistik. */
 export function redactPath(path: string): string {
-  return path.split('/').map((seg) => (TOKEN_SEGMENT.test(seg) ? ':id' : seg)).join('/');
+  return path.split(/[?#]/)[0]
+    .replace(TOKEN_ROUTE, (_m, route: string) => `/${route.toLowerCase()}/:token`)
+    .split('/')
+    .map((seg) => (TOKEN_SEGMENT.test(seg) && (UUID_SEGMENT.test(seg) || !SLUG.test(seg)) ? ':token' : seg))
+    .join('/');
 }
 
 export function redactLocation(href: string): string {

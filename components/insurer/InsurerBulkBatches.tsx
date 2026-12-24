@@ -17,6 +17,7 @@ import { GlassSkeletonList } from '../shared/glass';
 import { listInsurerBulkBatches, uploadInsurerBulkMasterPolicy, type InsurerBulkBatch as BulkBatch } from '../../services/insurerService';
 import { safeExternalUrl, validatePolicyPdfFile } from '../../services/opsInsurerSecurity';
 import { triggerAdminRipple } from '../admin/dashboard/ui';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 const fmtIDR = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtDate = (s: string) => new Date(s).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -30,6 +31,7 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
   const toast = useToast();
   const [batches, setBatches] = useState<BulkBatch[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [issuingId, setIssuingId] = useState<string | null>(null);
   const [policyNumber, setPolicyNumber] = useState('');
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -37,10 +39,12 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
 
   const load = useCallback(async () => {
     setLoading(true);
+    setLoadFailed(false);
     try {
       setBatches(await listInsurerBulkBatches(authToken));
     } catch (e: any) {
       toast.error(`Gagal memuat batch: ${e.message}`);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -88,6 +92,8 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
     );
   }
 
+  if (loadFailed && batches.length === 0) return <LoadFailed what="Batch B2B" onRetry={() => void load()} />;
+
   if (batches.length === 0) {
     return (
       <div className="text-center py-16 text-ds-ink3">
@@ -100,6 +106,7 @@ const InsurerBulkBatches: React.FC<Props> = ({ authToken, refreshTick }) => {
 
   return (
     <div className="py-1 space-y-3">
+      {loadFailed && <ListOutdated what="Batch B2B" onRetry={() => void load()} />}
       {batches.map(b => {
         const safeMasterUrl = safeExternalUrl(b.master_policy_signed_url);
         return (

@@ -18,22 +18,23 @@
 // ./haptics so the global tap listener (useTapHaptics) never vibrates twice
 // for a press a component already handled.
 
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 import { installTapHaptics, vibrate as vibrateCore, type HapticPattern } from './haptics';
 
 export type { HapticPattern } from './haptics';
 
-export function useHaptic() {
-  const vibrate = useCallback((pattern: HapticPattern) => { vibrateCore(pattern); }, []);
+// Satu objek untuk semua pemakai: aman ditaruh di dependensi hook.
+const HAPTIC = {
+  tap: () => { vibrateCore('tap'); },
+  selection: () => { vibrateCore('selection'); },
+  success: () => { vibrateCore('success'); },
+  warning: () => { vibrateCore('warning'); },
+  error: () => { vibrateCore('error'); },
+  raw: (pattern: HapticPattern) => { vibrateCore(pattern); },
+};
 
-  return {
-    tap: () => vibrate('tap'),
-    selection: () => vibrate('selection'),
-    success: () => vibrate('success'),
-    warning: () => vibrate('warning'),
-    error: () => vibrate('error'),
-    raw: vibrate,
-  };
+export function useHaptic() {
+  return HAPTIC;
 }
 
 /**

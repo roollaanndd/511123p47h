@@ -101,8 +101,9 @@ export async function getExpiringPolicies(
 export async function createPolicyOrder(data: Omit<SpPolicyOrder, 'id' | 'order_number' | 'created_at' | 'updated_at'>): Promise<SpPolicyOrder | null> {
   // Route through the gateway: the owner (agent_id) is derived server-side from
   // the authenticated caller, so any client-supplied agent_id is ignored.
-  const { data: result, error } = await callGateway('create_policy_order', data as unknown as Record<string, unknown>);
-  if (error) { console.error('createPolicyOrder:', error); throw new Error(error); }
+  const { data: result, error, code } = await callGateway('create_policy_order', data as unknown as Record<string, unknown>);
+  // `code` ikut dilempar supaya layar bisa menawarkan jalan keluar (mis. PREMIUM_BELOW_OJK).
+  if (error) { console.error('createPolicyOrder:', error); throw Object.assign(new Error(error), { code }); }
   return (result as SpPolicyOrder) ?? null;
 }
 
@@ -111,8 +112,13 @@ export async function getAgentOrders(_agentId: string): Promise<SpPolicyOrder[]>
   // read always returned an empty list, so agents never saw their own orders
   // ("pengajuan tidak tersimpan"). Ownership is derived server-side; the
   // param is kept for signature stability.
+  // Galat dilempar, bukan diubah menjadi daftar kosong: "gagal memuat" dan
+  // "belum ada order" adalah dua hal berbeda bagi agen (M-06).
   const { data, error } = await callGateway('get_my_orders');
-  if (error) { console.error('getAgentOrders:', error); return []; }
+  if (error) {
+    console.error('getAgentOrders:', error);
+    throw new Error(typeof error === 'string' ? error : 'Gagal memuat order.');
+  }
   return (data ?? []) as SpPolicyOrder[];
 }
 

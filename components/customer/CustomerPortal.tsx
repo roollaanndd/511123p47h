@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import '../../src/styles/portal-modernization.css';
-import { ShieldCheck, Plane, AlertCircle, ArrowRight, RefreshCw, House, ShieldPlus, FileWarning, History } from 'lucide-react';
+import { Shield, ShieldCheck, Plane, AlertCircle, ArrowRight, RefreshCw, House, ShieldPlus, FileWarning, History } from 'lucide-react';
 import { Language } from '../../types';
 import { IcPathy } from '../shared/CustomerIcons';
 import PortalHeader from '../shared/PortalHeader';
@@ -29,8 +29,9 @@ import { HeroCard, AICard, StatCard, SectionLabel, FeaturedCard } from '../share
 import { EmptyStateSearch } from '../shared/Illustrations';
 import { ClayCard, ReferralCard, SkeletonList } from '../ui';
 import PromoBanner from '../PromoBanner';
-import { buildRenewalQueue, TIER_LABEL_ID, TIER_LABEL_EN, TIER_COLOR, formatEndDate } from '../../services/renewalEngine';
+import { buildRenewalQueue, daysUntil, TIER_LABEL_ID, TIER_LABEL_EN, TIER_COLOR, formatEndDate } from '../../services/renewalEngine';
 import { parkRenewalPrefill } from '../../services/renewalHandoff';
+import { customerProtection, customerOrderStatusLabel, isActivePolicy, issuedPhase } from '../../services/customerProtection';
 import ClaimTimeline from '../shared/ClaimTimeline';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
@@ -88,7 +89,6 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
 
   const [activePage, setActivePage] = useState('home');
   const [darkMode, setDarkMode] = useDarkMode();
-  const [latestPolicy, setLatestPolicy] = useState<SpPolicyOrder | null>(null);
   const [customerPolicies, setCustomerPolicies] = useState<SpPolicyOrder[]>([]);
   const [customerClaims, setCustomerClaims] = useState<SpClaim[]>([]);
   const [notifications, setNotifications] = useState<SpNotification[]>([]);
@@ -96,6 +96,9 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
   const [refreshing, setRefreshing] = useState(false);
   const [initialLoaded, setInitialLoaded] = useState(false);
   const [dataLoadError, setDataLoadError] = useState(false);
+  // Khusus daftar order: tanpa data ini beranda tidak boleh menyimpulkan
+  // "belum ada polis" maupun "aktif".
+  const [ordersFailed, setOrdersFailed] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<SpPolicyOrder | null>(null);
 
   const loadCustomerData = useCallback(async () => {
@@ -116,8 +119,9 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
       const hasError = [orders, claims, notifs].some(result => result.status === 'rejected');
       if (orders.status === 'fulfilled') {
         setCustomerPolicies(orders.value);
-        setLatestPolicy(orders.value[0] ?? null);
+        setOrdersFailed(false);
       } else {
+        setOrdersFailed(true);
         console.error('Error loading customer policies:', orders.reason);
       }
       if (claims.status === 'fulfilled') setCustomerClaims(claims.value);
@@ -213,26 +217,68 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
   const renderContent = () => {
     switch (activePage) {
       case 'home': {
-        const coverageLabels = Array.from(new Set(customerPolicies.map(p => {
+        // Tiga keadaan jujur dari data order: belum punya polis, sedang
+        // diproses, aktif sampai tanggal (services/customerProtection.ts).
+        // Tidak ada skor: angka lama berasal dari nilai bawaan, bukan data.
+        const protection = customerProtection(customerPolicies);
+        const active = protection.kind === 'ACTIVE' ? protection : null;
+        const activeList = active?.policies ?? [];
+        const coverageLabels = Array.from(new Set(activeList.map(p => {
           const code = (p.product_code ?? '').toUpperCase();
           if (p.vehicle_type === 'CAR' || code.includes('CAR') || code.includes('AUTO')) return t('Vehicle Protection', 'Proteksi Kendaraan');
           if (code.includes('TRAVEL')) return t('Travel Protection', 'Proteksi Perjalanan');
-          if (code.includes('PA')) return t('Personal Accident', 'Kecelakaan Diri');
           if (code.includes('MPAR') || code.includes('GADGET')) return t('Property & Gadget', 'Properti & Gadget');
+          if (code.includes('PA')) return t('Personal Accident', 'Kecelakaan Diri');
           if (code.includes('HEALTH')) return t('Health Protection', 'Proteksi Kesehatan');
-          return p.product_name || t('Active Protection', 'Proteksi Aktif');
+          return p.product_name || t('Insurance', 'Asuransi');
         }))).slice(0, 3);
-        const totalPremium = customerPolicies.reduce((s, p) => s + (p.total_premium ?? 0), 0);
-        const homeDaysLeft = latestPolicy?.end_date
-          ? Math.max(0, Math.ceil((new Date(latestPolicy.end_date).getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
-          : 0;
-        // The tile used to read "SISA HARI / 365 / ke perpanjangan", which only
-        // restated its own label — and "perpanjangan" is 12 letters in a tile
-        // 71px wide, so it broke mid-word ("perpanjang / an"). The renewal date
-        // fits, and tells the customer something the label does not.
-        const homeRenewalDate = latestPolicy?.end_date
-          ? new Date(latestPolicy.end_date).toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-          : null;
+        const totalPremium = activeList.reduce((s, p) => s + (p.total_premium ?? 0), 0);
+        const longDate = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`)
+          .toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+        const daysLeft = active ? Math.max(0, daysUntil(active.until) ?? 0) : 0;
+        const statusOf = (o: SpPolicyOrder) => {
+          const label = customerOrderStatusLabel(o);
+          return t(label.en, label.id);
+        };
+        const hero = !initialLoaded && customerPolicies.length === 0
+          ? { title: t('Loading your policy status', 'Memuat status polis'), body: t('One moment.', 'Sebentar, data sedang diambil.'), cta: null }
+          : ordersFailed && customerPolicies.length === 0
+            ? {
+                title: t('Policy status could not be loaded', 'Status polis belum bisa dimuat'),
+                body: t('Check your connection, then try again. Your policies are not affected.', 'Periksa koneksi, lalu coba lagi. Polis Anda tidak berubah.'),
+                cta: { label: t('Try again', 'Coba lagi'), onClick: () => { void loadCustomerData(); } },
+              }
+            : protection.kind === 'ACTIVE'
+              ? {
+                  title: t(`Active until ${longDate(protection.until)}`, `Aktif sampai ${longDate(protection.until)}`),
+                  body: protection.policies.length > 1
+                    ? t(`${protection.policies.length} active policies. The date above is the earliest to end.`, `${protection.policies.length} polis berlaku. Tanggal di atas adalah yang paling dekat berakhir.`)
+                    : protection.nearest.product_name,
+                  cta: { label: t('View my policies', 'Lihat polis saya'), onClick: () => navigate('history') },
+                }
+              : protection.kind === 'ISSUED'
+                ? {
+                    title: protection.startsOn
+                      ? t(`Policy issued, starts ${longDate(protection.startsOn)}`, `Polis terbit, mulai berlaku ${longDate(protection.startsOn)}`)
+                      : t('Policy issued', 'Polis sudah terbit'),
+                    body: protection.startsOn
+                      ? t('You are not covered until that date.', 'Sebelum tanggal itu perlindungan belum berlaku.')
+                      : t('Check the coverage period in your e-policy.', 'Lihat masa berlakunya di e-polis Anda.'),
+                    cta: { label: t('View my policies', 'Lihat polis saya'), onClick: () => navigate('history') },
+                  }
+                : protection.kind === 'PROCESSING'
+                  ? {
+                      title: t('Your application is in progress', 'Pengajuan sedang diproses'),
+                      body: `${protection.order.product_name}: ${statusOf(protection.order)}. ${t('You are not covered until the insurer issues the policy.', 'Perlindungan belum berlaku sampai asuransi menerbitkan polis.')}`,
+                      cta: { label: t('See application status', 'Lihat status pengajuan'), onClick: () => navigate('history') },
+                    }
+                  : {
+                      title: protection.endedOn ? t('No active policy', 'Tidak ada polis yang berlaku') : t('No policy yet', 'Belum ada polis'),
+                      body: protection.endedOn
+                        ? t(`Your last policy ended on ${longDate(protection.endedOn)}.`, `Polis terakhir Anda berakhir ${longDate(protection.endedOn)}.`)
+                        : t('Choose a product to see the price first.', 'Pilih produk untuk melihat harganya dulu.'),
+                      cta: { label: t('See products', 'Lihat produk'), onClick: () => navigate('products') },
+                    };
         // Retention circle (roadmap #2): the renewal queue drives the
         // countdown card below — most urgent expiring policy first.
         const renewalQueue = buildRenewalQueue(customerPolicies);
@@ -247,11 +293,6 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     <h3 className="text-2xl font-black text-ds-ink tracking-tight leading-tight">
                       {currentUser?.name?.split(' ')[0]}
                     </h3>
-{typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) && (
-                    <span className="px-2 py-0.5 rounded-full text-2xs font-black text-white" style={{ background: '#187038' }}>
-                      {Math.max(0, Math.min(100, currentUser.trustScore))}
-                    </span>
-                    )}
                   </div>
                 </div>
                 <button
@@ -267,105 +308,51 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 </button>
               </div>
 
-              {/* AVG-Style Polished White Protection Hub (no dark slab in light mode) */}
-              <section className="relative overflow-hidden rounded-[26px] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-5 text-slate-900 dark:text-white shadow-[0_16px_40px_-18px_rgba(28, 28, 28,0.12)]">
-                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-[#00C16A] to-transparent opacity-80" />
-                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 -top-12 h-32 bg-[radial-gradient(ellipse_at_top,rgba(0,193,106,0.10),transparent_70%)]" />
-
-                <div className="relative z-10 flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/80 dark:border-emerald-500/25 bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-                    <ShieldCheck size={13} className="text-emerald-600 dark:text-emerald-400" />
-                    <span>{latestPolicy ? t('Protection Active', 'Proteksi Aktif') : t('Protection Status', 'Status Proteksi')}</span>
+              {/* Status perlindungan: hanya dari order, tanpa skor */}
+              <section
+                aria-label={t('Protection status', 'Status perlindungan')}
+                data-state={protection.kind}
+                className="rounded-[26px] border border-slate-200/80 dark:border-white/10 bg-white dark:bg-ds-card2 p-5 text-slate-900 dark:text-white shadow-[0_16px_40px_-18px_rgba(28,28,28,0.12)]"
+              >
+                <div className="flex items-start gap-3">
+                  <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-2xl ${active ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300'}`}>
+                    {active ? <ShieldCheck size={22} aria-hidden /> : <Shield size={22} aria-hidden />}
                   </span>
-                  <span className="text-[11px] font-semibold text-slate-400">
-                    {customerPolicies.length > 0
-                      ? t(`${customerPolicies.length} active`, `${customerPolicies.length} polis aktif`)
-                      : t('Ready to protect', 'Siap lindungi')}
-                  </span>
-                </div>
-
-                {/* Centered AVG-Style Dual-Ring Circular Protection Gauge */}
-                <div className="relative z-10 mt-5 flex flex-col items-center text-center">
-                  <div className="relative h-[116px] w-[116px]">
-                    <div aria-hidden="true" className="absolute inset-2 rounded-full bg-emerald-50/75 dark:bg-emerald-500/10" />
-                    <svg viewBox="0 0 100 100" className="relative h-full w-full -rotate-90" role="img" aria-label={t('Protection score meter', 'Meter skor proteksi')}>
-                      <circle cx="50" cy="50" r="42" fill="none" stroke="rgba(28, 28, 28,0.07)" strokeWidth="7" className="dark:stroke-white/10" />
-                      {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (
-                        <circle
-                          cx="50" cy="50" r="42" fill="none" stroke="#00C16A" strokeWidth="7" strokeLinecap="round"
-                          strokeDasharray={263.89}
-                          strokeDashoffset={263.89 * (1 - Math.max(0, Math.min(100, currentUser.trustScore)) / 100)}
-                          className="transition-[stroke-dashoffset] duration-1000 ease-out motion-reduce:transition-none"
-                        />
-                      ) : (
-                        <circle
-                          cx="50" cy="50" r="42" fill="none" stroke="#00C16A" strokeWidth="7" strokeLinecap="round"
-                          strokeDasharray={263.89}
-                          strokeDashoffset={263.89 * (latestPolicy ? 0.15 : 0.65)}
-                          className="transition-[stroke-dashoffset] duration-1000 ease-out motion-reduce:transition-none"
-                        />
-                      )}
-                    </svg>
-                    <div className="absolute inset-0 flex flex-col items-center justify-center">
-                      {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (
-                        <>
-                          <span className="text-[1.85rem] font-black leading-none tracking-tight text-slate-900 dark:text-white tabular-nums">
-                            {Math.round(Math.max(0, Math.min(100, currentUser.trustScore)))}
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-lg font-bold leading-snug tracking-tight text-slate-900 dark:text-white">{hero.title}</h4>
+                    <p className="mt-1 text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">{hero.body}</p>
+                    {active && coverageLabels.length > 0 && (
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {coverageLabels.map(label => (
+                          <span key={label} className="rounded-full border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                            {label}
                           </span>
-                          <span className="mt-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">/ 100</span>
-                        </>
-                      ) : (
-                        <ShieldCheck size={34} className="text-emerald-600 dark:text-emerald-400" />
-                      )}
-                    </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-
-                  <h4 className="mt-3.5 text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                    {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore)
-                      ? (currentUser.trustScore >= 80
-                          ? t('You are well protected', 'Kamu terlindungi dengan baik')
-                          : currentUser.trustScore >= 50
-                            ? t('Good start — strengthen coverage', 'Perlindungan baik — bisa ditingkatkan')
-                            : t('Build your protection shield', 'Mulai bangun perisai proteksi'))
-                      : (latestPolicy ? t('Your protection is active', 'Proteksi kamu aktif') : t('Protect what matters most', 'Lindungi aset berhargamu'))}
-                  </h4>
-                  <p className="mt-1 max-w-[18rem] text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                    {latestPolicy
-                      ? t('All active policy documents & claim tools are ready in one tap.', 'Seluruh e-Polis aktif dan layanan klaim siap Anda buka kapan saja.')
-                      : t('Choose vehicle, travel, or personal protection with instant OJK pricing.', 'Pilih proteksi kendaraan, perjalanan, atau diri dengan tarif resmi OJK.')}
-                  </p>
-
-                  {latestPolicy && coverageLabels.length > 0 && (
-                    <div className="mt-3 flex flex-wrap items-center justify-center gap-1.5">
-                      {coverageLabels.map(label => (
-                        <span key={label} className="rounded-full border border-slate-200/80 dark:border-white/10 bg-slate-50 dark:bg-white/5 px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
-                          {label}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* AVG Signature Full-Pill Primary CTA */}
+                </div>
+                {hero.cta && (
                   <button
                     type="button"
-                    onClick={() => navigate(latestPolicy ? 'history' : 'products')}
-                    className="mt-4 inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#00C46C] to-[#2B8040] px-6 text-sm font-semibold text-white shadow-[0_12px_24px_-10px_rgba(0,168,89,0.42)] hover:brightness-105 active:scale-[0.98] transition-[filter,transform]"
+                    onClick={hero.cta.onClick}
+                    className="mt-4 inline-flex w-full min-h-12 items-center justify-center gap-2 rounded-full bg-ds-green px-6 text-sm font-semibold text-ds-on-green hover:brightness-105 active:scale-[0.98] transition-[filter,transform]"
                   >
-                    <span>{latestPolicy ? t('View My Policies', 'Lihat Riwayat Polis') : t('Explore Protection Plans', 'Mulai Proteksi Sekarang')}</span>
-                    <ArrowRight size={15} />
+                    <span>{hero.cta.label}</span>
+                    <ArrowRight size={15} aria-hidden />
                   </button>
-                </div>
+                )}
               </section>
 
-              {/* My Protection — 3 metrics */}
-              {latestPolicy && (
+              {/* Angka polis yang berlaku saja */}
+              {active && (
                 <div>
                   <SectionLabel>{t('My Protection', 'Proteksi Saya')}</SectionLabel>
                   <ClayCard padding="md" variant="default">
                     <div className="grid grid-cols-3 gap-3">
-                      <StatCard label={t('Total Premium', 'Total Premi')} value={formatIDRCompact(totalPremium)} sub={t('all policies', 'semua polis')} />
-                      <StatCard label={t('Active', 'Aktif')} value={customerPolicies.length} sub={t('policies', 'polis')} />
-                      <StatCard label={t('Days Left', 'Sisa Hari')} value={homeDaysLeft} sub={homeRenewalDate ?? t('no date yet', 'belum ada')} progress={(homeDaysLeft / 365) * 100} />
+                      <StatCard label={t('Total Premium', 'Total Premi')} value={formatIDRCompact(totalPremium)} sub={t('active policies', 'polis berlaku')} />
+                      <StatCard label={t('Active', 'Aktif')} value={activeList.length} sub={t('policies', 'polis')} />
+                      <StatCard label={t('Days Left', 'Sisa Hari')} value={daysLeft} sub={formatEndDate(active.until, lang === Language.EN ? 'EN' : 'ID')} progress={Math.min(100, (daysLeft / 365) * 100)} />
                     </div>
                   </ClayCard>
                 </div>
@@ -436,7 +423,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                     {
                       id: 'history',
                       label: t('My Policies', 'Polis Saya'),
-                      sub: customerPolicies.length > 0 ? t(`${customerPolicies.length} policies`, `${customerPolicies.length} polis tersimpan`) : t('e-Policy & receipts', 'e-Polis & kwitansi'),
+                      sub: customerPolicies.length > 0 ? t(`${customerPolicies.length} applications & policies`, `${customerPolicies.length} pengajuan & polis`) : t('Applications & e-policies', 'Pengajuan & e-polis'),
                       iconId: 'policy' as const,
                       tint: 'bg-ds-card2',
                       onClick: () => navigate('history'),
@@ -473,16 +460,16 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
 
               {/* Pathy AI card */}
               <AICard
-                message={latestPolicy
+                message={active
                   ? t(
-                      `Hi ${currentUser?.name?.split(' ')[0]}, your ${latestPolicy.product_name} is active. File a claim anytime by uploading incident photos.`,
-                      `Halo ${currentUser?.name?.split(' ')[0]}, polis ${latestPolicy.product_name} kamu aktif. Lapor klaim kapan saja dengan mengunggah foto kejadian.`
+                      `Hi ${currentUser?.name?.split(' ')[0]}, your ${active.nearest.product_name} is active until ${longDate(active.until)}. To file a claim, upload photos of the incident.`,
+                      `Halo ${currentUser?.name?.split(' ')[0]}, polis ${active.nearest.product_name} kamu aktif sampai ${longDate(active.until)}. Untuk lapor klaim, unggah foto kejadiannya.`
                     )
                   : t(
                       'Apply for motor, travel, or property protection online and track claims from one place.',
                       'Ajukan proteksi kendaraan, perjalanan, atau barang secara online dan pantau klaim dari satu tempat.'
                     )}
-                suggestion={latestPolicy && !travelSoon ? { label: t('Add baggage delay coverage', 'Tambah proteksi bagasi'), onClick: () => navigate('buy-travel') } : undefined}
+                suggestion={active && !travelSoon ? { label: t('Add baggage delay coverage', 'Tambah proteksi bagasi'), onClick: () => navigate('buy-travel') } : undefined}
                 cta={{ label: t('Chat with Pathy', 'Chat dengan Pathy'), onClick: openPathy }}
               />
 
@@ -523,8 +510,8 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                           <p className="text-sm font-bold text-ds-ink truncate">{p.product_name}</p>
                           <p className="text-2xs text-ds-ink3">{new Date(p.created_at ?? '').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
                         </div>
-                        <span className={`text-2xs font-semibold px-2 py-0.5 rounded-full ${p.status === 'ISSUED' ? 'bg-ds-green-tint text-ds-green' : 'bg-ds-amber-lt text-ds-amber'}`}>
-                          {p.status}
+                        <span className={`text-2xs font-semibold px-2 py-0.5 rounded-full ${isActivePolicy(p) ? 'bg-ds-green-tint text-ds-green' : ['REJECTED', 'CANCELLED'].includes(p.status) || issuedPhase(p) === 'ENDED' ? 'bg-ds-card2 text-ds-ink3' : 'bg-ds-amber-lt text-ds-amber'}`}>
+                          {statusOf(p)}
                         </span>
                       </div>
                     ))}
@@ -629,16 +616,15 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
         );
 
       case 'history': {
-        const totalValue = customerPolicies.reduce((s, p) => s + (p.total_premium ?? 0), 0);
-        const activePolicies = customerPolicies.filter(p => p.status === 'ISSUED');
+        const activePolicies = customerPolicies.filter(p => isActivePolicy(p));
+        const totalValue = activePolicies.reduce((s, p) => s + (p.total_premium ?? 0), 0);
         const pendingClaims = customerClaims.filter(c => c.status === 'SUBMITTED' || c.status === 'UNDER_REVIEW');
-        const policyStatusMap: Record<string,{label:string;cls:string}> = {
-          SUBMITTED:    { label: t('Pending Review','Menunggu Review'), cls: 'bg-ds-amber-lt text-ds-amber' },
-          UNDER_REVIEW: { label: t('Under Review','Sedang Dikaji'),    cls: 'bg-ds-blue-lt text-ds-blue' },
-          APPROVED:     { label: t('Approved','Disetujui'),             cls: 'bg-ds-blue-lt text-ds-blue' },
-          ISSUED:       { label: t('Active','Polis Aktif'),             cls: 'bg-ds-green-tint text-ds-green' },
-          REJECTED:     { label: t('Rejected','Ditolak'),               cls: 'bg-ds-red-lt text-ds-red' },
-          CANCELLED:    { label: t('Cancelled','Dibatalkan'),           cls: 'bg-ds-card2 text-ds-ink3' },
+        const policyStatusCls: Record<string, string> = {
+          SUBMITTED:    'bg-ds-amber-lt text-ds-amber',
+          UNDER_REVIEW: 'bg-ds-blue-lt text-ds-blue',
+          APPROVED:     'bg-ds-blue-lt text-ds-blue',
+          REJECTED:     'bg-ds-red-lt text-ds-red',
+          CANCELLED:    'bg-ds-card2 text-ds-ink3',
         };
         const claimStatusMap: Record<string,{label:string;cls:string}> = {
           SUBMITTED:    { label: t('Submitted','Diajukan'),       cls: 'bg-ds-amber-lt text-ds-amber' },
@@ -655,7 +641,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 <p className="text-xs font-semibold text-white/80 mb-3">{t('My Protection Wallet', 'Dompet Proteksi Saya')}</p>
                 <div className="flex gap-6">
                   <div>
-                    <p className="text-2xs text-white/70">{t('Total Premium', 'Total Premi')}</p>
+                    <p className="text-2xs text-white/70">{t('Active policy premium', 'Premi polis berlaku')}</p>
                     <p className="text-xl font-bold text-white tabular-nums">{formatIDR(totalValue)}</p>
                   </div>
                   <div className="w-px bg-white/15" />
@@ -665,30 +651,11 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                   </div>
                   <div className="w-px bg-white/15" />
                   <div>
-                    <p className="text-2xs text-white/70">{t('Pending', 'Proses')}</p>
+                    <p className="text-2xs text-white/70">{t('Claims in review', 'Klaim diproses')}</p>
                     <p className="text-xl font-bold tabular-nums" style={{ color: '#F5B942' }}>{pendingClaims.length}</p>
                   </div>
                 </div>
               </HeroCard>
-
-              {/* Protection score — consistent with the home dashboard */}
-              <section className="relative overflow-hidden rounded-3xl border border-emerald-500/15 bg-gradient-to-r from-[#0B4539] to-[#08785A] p-4 text-white shadow-[0_12px_32px_rgba(3,72,53,0.14)]">
-                <div className="flex items-center gap-3">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-white/15 bg-white/10">
-                    <ModuleIcon id="security" size={38} />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-2xs font-semibold text-emerald-100/85">{t('Protection score','Skor proteksi')}</p>
-                    <p className="mt-0.5 text-sm font-bold">{typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? (currentUser.trustScore >= 80 ? t('Strong account score','Skor akun kuat') : currentUser.trustScore >= 50 ? t('Room to improve','Masih bisa ditingkatkan') : t('Build your protection profile','Lengkapi profil proteksi')) : t('Score not available','Skor belum tersedia')}</p>
-                    <p className="mt-0.5 text-[11px] text-white/75">{t('Account score · not a measure of policy benefits','Skor akun · bukan ukuran manfaat polis')}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-2xl font-bold leading-none tabular-nums">{typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) ? Math.round(Math.max(0,Math.min(100,currentUser.trustScore))) : '—'}</p>
-                    <p className="mt-1 text-2xs font-semibold text-white/70">/ 100</p>
-                  </div>
-                </div>
-                {typeof currentUser?.trustScore === 'number' && Number.isFinite(currentUser.trustScore) && <div className="mt-4 h-1.5 overflow-hidden rounded-full bg-white/15"><div className="h-full rounded-full bg-emerald-300 transition-[width] duration-1000 ease-out motion-reduce:transition-none" style={{width:`${Math.max(0,Math.min(100,currentUser.trustScore))}%`}} /></div>}
-              </section>
 
               {/* Policies */}
               <div className="space-y-3">
@@ -711,18 +678,22 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                 ) : customerPolicies.length === 0 ? (
                   <div className="p-8 bg-ds-card rounded-2xl border border-dashed border-ds-border flex flex-col items-center text-center gap-3">
                     <EmptyStateSearch size={100} />
-                    <p className="text-ds-ink2 text-sm font-semibold">{t('No policies yet.', 'Belum ada polis.')}</p>
-                    <button onClick={() => navigate('products')} className="px-5 py-2 bg-ds-green text-ds-on-green rounded-xl font-semibold text-xs shadow-ds-green active:scale-95 transition-transform">
-                      {t('Browse Plans', 'Lihat Paket')}
+                    <p className="text-ds-ink2 text-sm font-semibold">{ordersFailed ? t('Policies could not be loaded.', 'Daftar polis belum bisa dimuat.') : t('No policies yet.', 'Belum ada polis.')}</p>
+                    <button onClick={() => (ordersFailed ? void loadCustomerData() : navigate('products'))} className="px-5 py-2 bg-ds-green text-ds-on-green rounded-xl font-semibold text-xs shadow-ds-green active:scale-95 transition-transform">
+                      {ordersFailed ? t('Try again', 'Coba lagi') : t('Browse Plans', 'Lihat Paket')}
                     </button>
                   </div>
                 ) : customerPolicies.map((p, i) => {
                   const pDesc: Record<string,string> = {
-                    SUBMITTED:'Menunggu konfirmasi penanggung', UNDER_REVIEW:'Sedang dikaji oleh penanggung',
-                    APPROVED:'Disetujui — menunggu penerbitan polis', ISSUED:'Polis aktif & berlaku',
+                    SUBMITTED:'Menunggu diperiksa', UNDER_REVIEW:'Sedang diperiksa oleh penanggung',
+                    APPROVED:'Disetujui, menunggu polis diterbitkan. Perlindungan belum berlaku',
                     REJECTED:'Pengajuan ditolak oleh penanggung', CANCELLED:'Pengajuan dibatalkan',
                   };
-                  const meta = policyStatusMap[p.status] ?? { label: p.status, cls: 'bg-ds-card2 text-ds-ink3' };
+                  const label = customerOrderStatusLabel(p);
+                  const meta = {
+                    label: t(label.en, label.id),
+                    cls: isActivePolicy(p) ? 'bg-ds-green-tint text-ds-green' : policyStatusCls[p.status] ?? 'bg-ds-card2 text-ds-ink3',
+                  };
                   return (
                     <div key={i} onClick={() => setSelectedOrder(p)} className="sp-glass rounded-2xl p-4 flex items-center justify-between cursor-pointer active:scale-[0.98] transition-transform">
                       <div className="flex items-center gap-3">
@@ -731,7 +702,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
                         </div>
                         <div>
                           <p className="text-sm font-bold text-ds-ink">{p.policy_number ?? p.order_number ?? p.id.slice(0,8).toUpperCase()}</p>
-                          <p className="text-xs text-ds-ink3">{p.product_code}{p.end_date ? ` · ${t('Exp','Exp')} ${new Date(p.end_date).toLocaleDateString('id-ID')}` : ''}</p>
+                          <p className="text-xs text-ds-ink3">{p.product_code}{p.end_date ? ` · ${t('until','s.d.')} ${new Date(p.end_date).toLocaleDateString('id-ID')}` : ''}</p>
                           {pDesc[p.status] && <p className="text-2xs text-ds-ink3 mt-0.5">{pDesc[p.status]}</p>}
                         </div>
                       </div>
@@ -790,7 +761,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
       case 'profile':
         return (
           <PageTransition>
-            <UserProfile currentUser={currentUser} lang={lang} onLogout={onLogout} />
+            <UserProfile currentUser={currentUser} lang={lang} onLogout={onLogout} orders={customerPolicies} customerClaims={customerClaims} dataReady={initialLoaded && !dataLoadError} />
           </PageTransition>
         );
 
@@ -825,7 +796,7 @@ const CustomerPortal: React.FC<Props> = ({ currentUser, onLogout, lang, products
   };
 
   return (
-    <div className="sp-modern-app min-h-screen bg-[#F7F9FB] dark:bg-ds-dk-bg text-ds-ink transition-colors duration-300 font-sora">
+    <div className={`sp-modern-app min-h-screen ${isFullscreen ? '!pb-0' : ''} bg-[#F7F9FB] dark:bg-ds-dk-bg text-ds-ink transition-colors duration-300 font-sora`}>
       <div aria-hidden className="sp-ambient" />
       {showOnboarding && (
         <OnboardingFlow role="CUSTOMER" lang={lang === Language.EN ? 'EN' : 'ID'} onComplete={() => setShowOnboarding(false)} />

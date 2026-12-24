@@ -18,7 +18,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { setActiveBulkRateConfig, type BulkRateConfig } from '../../_shared/b2bFleetRating.ts';
 import { clayPatch } from './clayFields.ts';
 
-import { safeError } from '../../_shared/errorMap.ts';
+import { isSchemaError, safeError } from '../../_shared/errorMap.ts';
 import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const CAN_EDIT_RATES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE_MANAGER'];
@@ -49,6 +49,19 @@ export async function loadActiveBulkRateConfig(db: GatewayContext['db']): Promis
   if (data?.rates && isValidRateConfig(data.rates)) {
     setActiveBulkRateConfig(data.rates);
   }
+}
+
+/**
+ * Paket seperti yang dilihat klien B2B. Baris dibaca dengan select('*') lalu
+ * disaring di sini, supaya kolom yang migrasinya belum diterapkan (pros/cons,
+ * 20261114120000) menjadi daftar kosong dan bukan menggagalkan semua paket.
+ */
+function publicPlan(p: Record<string, unknown>) {
+  return {
+    id: p.id, code: p.code, name: p.name, description: p.description ?? null, loading_rate: p.loading_rate,
+    benefits: p.benefits ?? [], pros: p.pros ?? [], cons: p.cons ?? [],
+    sort_order: p.sort_order ?? 0, accent_color: p.accent_color ?? null, icon: p.icon ?? null, featured: p.featured ?? false,
+  };
 }
 
 export async function handleB2BSettingsAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -121,16 +134,16 @@ export async function handleB2BSettingsAction(action: string, ctx: GatewayContex
     // Dikelola admin di dashboard (admin_*), dibaca klien B2B (list_active_b2b_plans).
     case 'list_active_b2b_plans': {
       if (!caller.spUser && !caller.isAdmin) return json({ error: 'No profile' }, 403);
-      const { data, error } = await db.from('sp_b2b_plans').select('id, code, name, description, loading_rate, benefits, pros, cons, sort_order, accent_color, icon, featured').eq('is_active', true).order('sort_order', { ascending: true });
+      const { data, error } = await db.from('sp_b2b_plans').select('*').eq('is_active', true).order('sort_order', { ascending: true });
       if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-      return json({ data: data ?? [] });
+      return json({ data: (data ?? []).map(publicPlan) });
     }
 
     case 'admin_list_b2b_plans': {
       if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
       const { data, error } = await db.from('sp_b2b_plans').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false });
       if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-      return json({ data: data ?? [] });
+      return json({ data: (data ?? []).map((p: Record<string, unknown>) => ({ ...p, pros: p.pros ?? [], cons: p.cons ?? [] })) });
     }
 
     case 'admin_save_b2b_plan': {
@@ -179,7 +192,9 @@ export async function handleB2BSettingsAction(action: string, ctx: GatewayContex
       const id = String(params.id ?? '');
       if (!id) return json({ error: 'id required' }, 400);
       // Cek apakah paket masih dipakai; kalau ya, non-aktifkan saja, jangan hapus.
-      const { count } = await db.from('sp_b2b_batch_items').select('id', { head: true, count: 'exact' }).eq('plan_id', id);
+      const { count, error: usageErr } = await db.from('sp_b2b_batch_items').select('id', { head: true, count: 'exact' }).eq('plan_id', id);
+      // Kolom plan_id belum ada berarti belum ada unit yang memakai paket apa pun.
+      if (usageErr && !isSchemaError(usageErr)) { const _err = safeError(usageErr); return json(_err.body, _err.status); }
       if ((count ?? 0) > 0) {
         await db.from('sp_b2b_plans').update({ is_active: false, updated_at: new Date().toISOString() }).eq('id', id);
         return json({ data: { success: true, deactivated: true } });

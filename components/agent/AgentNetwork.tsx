@@ -97,7 +97,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
   // order details are private; downline stats come from override transactions)
   useEffect(() => {
     if (downlines.length === 0) return;
-    getAgentOrders(agentId).then(setAllOrders);
+    getAgentOrders(agentId).then(setAllOrders).catch(() => { /* rincian opsional; jaringan tetap tampil */ });
   }, [downlines, agentId]);
 
   // v2.50.0: tautan langsung ke Apps Mitra (/agapps), bukan halaman depan

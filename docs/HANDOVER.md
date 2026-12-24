@@ -130,7 +130,7 @@ the Supabase Cron schedule + `CRON_SECRET` secret.
 - **Agent legal gate**: New agents must accept the agency agreement
   (`sp_agent_agreements`, immutable, e-signed with name + KTP) before app access.
 - **Rate limiting** (v1.23.0+) — IP-based (60 req/hr) and insurer-token-based
-  (200 req/hr) limits enforced at the gateway via `sp_rate_limits` + the
+  (600 req/hr per action for a valid token) limits enforced at the gateway via `sp_rate_limits` + the
   `increment_rate_limit()` RPC. Exceeding the limit returns HTTP 429.
 - **Activity logging** (v1.23.0+) — every insurer action (login, decision,
   payment, policy upload) is appended to `sp_insurer_activity_log` for audit.

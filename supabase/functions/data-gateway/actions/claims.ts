@@ -4,6 +4,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { stripClaimInternals } from '../../_shared/fieldFilter.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleClaimsAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -24,7 +25,7 @@ export async function handleClaimsAction(action: string, ctx: GatewayContext): P
           .order('created_at', { ascending: false })
           .limit(100);
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-        return json({ data });
+        return json({ data: (data ?? []).map(stripClaimInternals) });
       }
 
     case 'submit_claim': {
@@ -237,7 +238,7 @@ export async function handleClaimsAction(action: string, ctx: GatewayContext): P
             metadata: { claim_id: (data as any).id, user_id: caller.authId },
           }).then(() => {}, () => {});
         }
-        return json({ data });
+        return json({ data: stripClaimInternals(data) });
       }
 
     case 'admin_list_claims': {

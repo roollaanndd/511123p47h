@@ -1,5 +1,28 @@
 # SurePath - Changelog
 
+## v2.73.0 - 2026-12-24
+
+### Perbaikan menyeluruh: fitur yang selalu gagal, akses, uang, layar jujur, dan kesiapan pembayaran
+
+**Lima migrasi menyertai rilis ini dan belum diterapkan**: `20261224093000`, `20261224120000`, `20261224150000`, `20261224160000`, `20261224170000`. Terapkan sebelum data-gateway versi ini di-deploy. Urutan lengkap di `docs/DEPLOYMENT.md`.
+
+- **Fitur yang selama ini selalu gagal di produksi** karena kode memakai kolom yang tidak ada: order dengan kode promo, semua impor massal dan order unit B2B, pembatalan batch B2B, simpan paket B2B, ubah dan catat komisi oleh admin, simpan tarif OJK, notifikasi admin ke agen, jejak kejadian keamanan. Sebagian diperbaiki di kode, sebagian menunggu migrasi `20261224150000`. Selama kolomnya belum ada, layar menjawab "pembaruan basis data belum diterapkan" (`MIGRATION_PENDING`), bukan galat umum.
+- **Penjaga kolom basis data** (`scripts/check-db-columns.mjs`) di `npm run lint` dan CI membandingkan semua kode dengan daftar kolom produksi.
+- **Akses**: gateway menolak secara bawaan; setiap aksi punya daftar peran di `_shared/actionAccess.ts`. Akun Admin Asuransi hanya bekerja di `/insurerapp`. `server.ts` tidak lagi menyetujui order otomatis.
+- **Beli mobil untuk nasabah** dirombak mengikuti tampilan wizard agen: satu tombol per langkah, asuransi dalam daftar ringkas, rincian dengan dasar hitungnya, teks minimal 12px. Payload order tidak berubah, kecuali potongan promo.
+- **Nasabah yang baru masuk tidak lagi tertahan** di langkah pilih asuransi. Sesi kini membawa nilai profil server di semua jalur login (`services/sessionUser.ts`), dan nasabah tidak lagi diperiksa dengan aturan verifikasi agen.
+- **Order unit B2B bisa diselesaikan dari HP**; tombol Lanjut dan Kirim Order dulu tertutup menu bawah.
+- **Total di layar sama dengan tagihan**: kode promo memakai satu rumus di layar dan server (`_shared/promoDiscount.ts`, promo nominal ikut batas produk), dan perpanjangan mengirim biaya aplikasi serta ongkos kirim.
+- **Komisi order hanya dicairkan trigger database.** Tombol Bayar di admin meminta trigger mencoba lagi, tidak mengkredit sendiri. Kredit manual berjalan dalam satu transaksi. Koin order diberikan saat polis terbit dan premi lunas.
+- **Fungsi Xendit lama di produksi akan tertimpa** versi yang menjawab 503 sampai gateway didaftarkan.
+- **Kendali uang**: PIN untuk tarik dana dan tukar koin, komisi manual tidak bisa mengkredit dua kali, rekening di penawaran hanya dari sumber resmi server, premi di bawah tarif minimum OJK ditolak.
+- **Kesiapan pembayaran** (`docs/PAYMENT_READINESS.md`): inti pembayaran yang netral gateway, uji kontrak untuk adapter, tugas pengembalian dana, transfer manual dengan persetujuan dua orang. **Semua sakelar mati**; tidak ada gateway yang dihubungi. Komisi hanya dicairkan oleh trigger database, sekali.
+- **Layar jujur**: tidak ada lagi janji DOKU/VA/QRIS, polis contoh, angka pertumbuhan karangan, atau pesan sukses sebelum server menjawab. Halaman pembiayaan (belum diluncurkan) hanya untuk admin.
+- **Layar yang memblokir**: tombol Setujui di Portal Asuransi versi desktop, laci dan dialog admin, lembar aksi operator, beranda agen baru, toast yang menumpuk, daftar gagal dimuat yang mengaku kosong.
+- **Nilai pertanggungan**: PA "7,5 Juta" tersimpan 7.500.000 (dulu 75.000.000), produk kustom tidak lagi mengarang nilai dari premi.
+- **Offline dan pembaruan**: service worker mendaftarkan rute lagi, prapemuatan 1,5 MB, tanpa muat ulang mendadak saat rilis.
+- **Rilis**: workflow edge function ditulis ulang (daftar dari `config.toml`, mengejar deploy yang tertinggal, uji asap), penjaga nama migrasi, build Android gagal bila secret kosong.
+
 ## v2.72.0 - 2026-12-24
 
 ### App iPhone (proyek iOS) dan fitur native untuk app toko

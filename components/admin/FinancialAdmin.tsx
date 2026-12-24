@@ -398,7 +398,7 @@ const FinancialAdmin: React.FC = () => {
             Keuangan <span className="text-ds-green">&amp; Laporan</span>
           </h2>
           <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">
-            Data real-time dari Supabase
+            Dihitung dari order, komisi dan pembayaran yang tercatat
           </p>
         </div>
         <div className="flex bg-ds-card2 p-1 rounded-2xl border border-ds-border gap-1 flex-wrap">

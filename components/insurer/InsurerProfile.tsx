@@ -127,6 +127,10 @@ const InsurerProfile: React.FC<Props> = ({ authToken, lang, onLogout, insurerNam
       });
       setProfile(updated);
       setBullets(cleanedBullets.length > 0 ? cleanedBullets : ['']);
+      if (updated.pic_email_requested) {
+        setPicEmail(updated.pic_email ?? '');
+        toast.info('Email PIC dipakai untuk masuk, jadi perubahannya kami teruskan ke tim SurePath untuk dikonfirmasi.');
+      }
       toast.success('Profil & info singkat berhasil disimpan dan langsung tersinkron ke kartu pilihan asuransi.');
     } catch (err: any) {
       toast.error(err?.message ?? 'Gagal menyimpan profil.');

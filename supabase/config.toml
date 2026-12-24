@@ -17,15 +17,11 @@
 # ikut tertimpa saat deploy.
 #
 # NILAI verify_jwt DI BAWAH awalnya cerminan persis produksi per 10 Sep 2026
-# (dibaca lewat Management API). v2.5.2 sengaja menyimpang di DUA tempat, dan
-# keduanya adalah perbaikan cacat yang dijelaskan di komentarnya masing-masing:
+# (dibaca lewat Management API). v2.5.2 sengaja menambah send-insurer-email,
+# yang dipanggil klien tetapi belum pernah ter-deploy (lihat komentarnya).
 #
-#   • xendit-webhook  true → false  (produksi salah; akan gagal di pembayaran
-#                                    pertama karena callback ditolak platform)
-#   • send-insurer-email            (belum pernah ter-deploy padahal dipanggil
-#                                    klien; alur review insurer mati di ujung)
-#
-# Selain dua itu, berkas ini tetap menuliskan keadaan yang sudah berjalan.
+# Workflow "Deploy Edge Functions" mengambil daftar fungsi dari berkas ini
+# (scripts/edge-release.mjs). Yang tidak dideklarasikan tidak ikut di-deploy.
 # Ubah nilainya hanya dengan sengaja, bukan sebagai efek samping.
 
 project_id = "uyjgeteelnswphyzkjwi"
@@ -105,9 +101,27 @@ verify_jwt = true
 [functions.doku-webhook]
 verify_jwt = false
 
-#!undeclared create-xendit-invoice — digantikan oleh create-doku-invoice.
-#!undeclared xendit-disburse — digantikan oleh doku-disburse.
-#!undeclared xendit-webhook — digantikan oleh doku-webhook.
+# ── Xendit: dideklarasikan supaya versi LAMA di produksi tertimpa ───────────
+#
+# Fakta produksi 24 Des 2026: ketiganya hidup dengan kode lama TANPA sakelar,
+# dan Vault berisi XENDIT_SECRET_KEY. Selama belum tertimpa, menyetujui
+# penarikan bisa benar-benar mentransfer uang, dan webhook lama ikut mengkredit
+# komisi di luar trigger database. Versi di repo ini menjawab 503 sampai
+# gateway didaftarkan (docs/PAYMENT_READINESS.md), jadi deploy ini MEMATIKAN,
+# bukan menyalakan. Jangan kembalikan ke #!undeclared dan jangan menghapus
+# foldernya sebelum fungsinya dihapus dari dashboard Supabase.
+#
+# xendit-webhook: verify_jwt = false karena callback Xendit tidak membawa JWT;
+# keasliannya diperiksa adapter (token callback, gagal tertutup).
+[functions.create-xendit-invoice]
+verify_jwt = true
+
+[functions.xendit-disburse]
+verify_jwt = true
+
+[functions.xendit-webhook]
+verify_jwt = false
+
 #!undeclared wacrm-webhook — menunggu server wacrm eksternal aktif & WACRM_WEBHOOK_SECRET di Supabase Secrets.
 
 # wacrm-proxy — server-side proxy terautentikasi untuk ArnasDon/wacrm (/api/v1).

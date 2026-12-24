@@ -5,7 +5,7 @@
 // harus membaca dan menyetujui sendiri isi SPPA sebelum pembayaran dibuka.
 // Modul ini murni (Web Crypto saja) dan dipakai bersama oleh:
 //   • data-gateway (aksi sppa: get/confirm publik, atestasi agen),
-//   • _shared/xenditOrderInvoice.ts (gerbang sebelum invoice Xendit dibuat),
+//   • _shared/payments/payable.ts (gerbang sebelum tagihan dibuat),
 //   • klien (halaman /sppa/:token, lembar atestasi agen, cetak SPPA).
 //
 // Catatan bukti yang disimpan server di vehicle_details.sppa_consent:

@@ -308,15 +308,16 @@ const B2BCard: React.FC<{ sub: SpB2BSubmission; insurers: InsurerOption[]; onUpd
   const changeStatus = async (s: string) => {
     setStatus(s as SpB2BSubmission['status']);
     setUpdatingStatus(true);
-    await updateB2BSubmissionStatus(sub.id, s);
+    const saved = await updateB2BSubmissionStatus(sub.id, s);
     setUpdatingStatus(false);
-    onToast('Status updated');
+    if (!saved) { setStatus(status); onToast('Status belum tersimpan. Coba lagi.'); return; }
+    onToast('Status tersimpan');
     onUpdated();
   };
 
   const saveNotes = async () => {
-    await updateB2BSubmissionStatus(sub.id, status, notes);
-    onToast('Notes saved');
+    const saved = await updateB2BSubmissionStatus(sub.id, status, notes);
+    onToast(saved ? 'Catatan tersimpan' : 'Catatan belum tersimpan. Coba lagi.');
   };
 
   const docs: { doc_type?: string; filename?: string }[] = (sub.submission_data?.documents as unknown[])?.map?.(d => d as { doc_type?: string; filename?: string }) ?? [];
@@ -706,7 +707,9 @@ const BulkBatchCard: React.FC<{ batch: SpB2BBatch; insurers: InsurerOption[]; on
     if (result) {
       onToast(result.uw_declined_count
         ? `Insurer ditugaskan, tapi ${result.uw_declined_count} unit tidak memenuhi syarat underwriting asuransi ini. ${result.uw_declined_message ?? ''}`
-        : 'Insurer ditugaskan — batch kini terlihat di dashboard mereka.');
+        : result.uw_check_failed
+          ? 'Insurer ditugaskan, tapi syarat underwriting unitnya belum bisa diperiksa. Periksa manual sebelum lanjut.'
+          : 'Insurer ditugaskan — batch kini terlihat di dashboard mereka.');
       onUpdated();
     }
     else onToast('Gagal menugaskan insurer.');

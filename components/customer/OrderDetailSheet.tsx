@@ -6,6 +6,7 @@ import { buildStoredOrderLines } from '../../services/premiumLines';
 import { cancelMyOrder, type SpPolicyOrder } from '../../services/supabaseService';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromCustomerOrder } from '../../services/quotationSlipAdapter';
+import { customerOrderStatusLabel, isActivePolicy } from '../../services/customerProtection';
 import { useToast, useConfirmDialog } from '../ui';
 import ModuleIcon from '../shared/ModuleIcon';
 import { SecureDocLink } from '../shared/SecureDoc';
@@ -18,11 +19,13 @@ interface Props {
   onResubmit: (page: string) => void;
 }
 
+// Tahap di linimasa. "Aktif" tidak dipakai di sini: polis terbit belum tentu
+// berlaku hari ini (lihat customerOrderStatusLabel untuk label statusnya).
 const policyStatusMap: Record<string, { label: string; cls: string }> = {
   SUBMITTED:    { label: 'Menunggu Review',  cls: 'bg-ds-amber-lt text-ds-amber' },
   UNDER_REVIEW: { label: 'Sedang Dikaji',    cls: 'bg-ds-amber-lt text-ds-amber' },
   APPROVED:     { label: 'Disetujui',        cls: 'bg-ds-amber-lt text-ds-amber' },
-  ISSUED:       { label: 'Polis Aktif',      cls: 'bg-ds-green-tint text-ds-green' },
+  ISSUED:       { label: 'Polis Terbit',     cls: 'bg-ds-card2 text-ds-ink3' },
   REJECTED:     { label: 'Ditolak',          cls: 'bg-ds-red-lt text-ds-red' },
   CANCELLED:    { label: 'Dibatalkan',       cls: 'bg-ds-card2 text-ds-ink3' },
 };
@@ -51,7 +54,11 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
     }
   };
 
-  const meta = policyStatusMap[order.status] ?? { label: order.status, cls: 'bg-ds-card2 text-ds-ink3' };
+  const statusLabel = customerOrderStatusLabel(order);
+  const meta = {
+    label: t(statusLabel.en, statusLabel.id),
+    cls: isActivePolicy(order) ? 'bg-ds-green-tint text-ds-green' : policyStatusMap[order.status]?.cls ?? 'bg-ds-card2 text-ds-ink3',
+  };
   const isTerminal = order.status === 'REJECTED' || order.status === 'CANCELLED';
   const canCancel = order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW';
   const resubmitPage = order.vehicle_type === 'CAR' ? 'buy-car' : 'products';

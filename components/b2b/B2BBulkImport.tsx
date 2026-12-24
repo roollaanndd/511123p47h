@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
+import OfficialPaymentNote from '../shared/OfficialPaymentNote';
 import {
   Upload, Loader2, CheckCircle2, AlertTriangle, ChevronLeft, ChevronRight,
   ExternalLink, FileSpreadsheet, FileDown, X, Filter,
@@ -73,6 +75,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
   const [submitting, setSubmitting] = useState(false);
   const [batchResult, setBatchResult] = useState<{ batchId: string; batchNumber: string } | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
+  const onlinePayment = useOnlinePayment();
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [insurers, setInsurers] = useState<SpInsurer[]>([]);
   const [preferredInsurerId, setPreferredInsurerId] = useState('');
@@ -716,7 +719,9 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 {t('Batch', 'Batch')} <span className="font-mono font-bold text-neutral-900">{batchResult.batchNumber}</span> {t('has been created.', 'telah dibuat.')}
               </p>
 
-              {!safeInvoiceHref ? (
+              {!onlinePayment ? (
+                <OfficialPaymentNote audience="customer" english={lang === Language.EN} />
+              ) : !safeInvoiceHref ? (
                 <B2BButton
                   variant="success"
                   loading={invoiceLoading}

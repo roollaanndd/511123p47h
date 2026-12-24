@@ -19,7 +19,7 @@ import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import PortalTabBar, { type PortalTab } from '../shared/PortalTabBar';
 import { AdminStyles } from '../admin/dashboard/ui';
 import { supabase } from '../../services/supabaseService';
-import { useToast } from '../ui';
+import { useToast, OverlayScope } from '../ui';
 import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
 import OperatorDashboard from './OperatorDashboard';
 import OperatorOrders from './OperatorOrders';
@@ -173,6 +173,7 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
   };
 
   return (
+    <OverlayScope className="sp-modern-app sp-operator-premium font-sans antialiased text-ds-ink dark:text-ds-dk-ink">
     <div className="sp-modern-app sp-operator-premium min-h-screen bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans antialiased">
       <AdminStyles />
       <div aria-hidden className="sp-ambient" />
@@ -228,6 +229,7 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
         />
       )}
     </div>
+    </OverlayScope>
   );
 };
 
