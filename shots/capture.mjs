@@ -333,10 +333,15 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
 }
 const scenes = {
   async v280Admin(open) {
-    const { page } = await open('/admin', { role: 'MASTER_ADMIN', device: { viewport: { width: 1280, height: 900 } } }); await page.waitForTimeout(6000); await buttons(page);
-    for (const re of [/Website/i, /Konten|Situs/i]) { const b = page.getByRole('button', { name: re }).first(); if (await b.count()) { await jsClick(b); await page.waitForTimeout(1800); } }
-    await buttons(page); const p = page.getByRole('button', { name: /Promo Banner/ }).first(); if (await p.count()) { await jsClick(p); await page.waitForTimeout(1200); await jsClick(page.getByRole('button', { name: 'Apps Mitra' }).first()); }
-    await shot(page, 'v280-admin', { tall: true });
+    const { page } = await open('/admin', { role: 'MASTER_ADMIN', device: { viewport: { width: 1280, height: 900 } } }); await page.waitForTimeout(6000);
+    for (const re of [/^Platform$/, /Konten Web|Editor Website/, /Editor Website/]) { const x = page.getByRole('button', { name: re }).first(); if (await x.count()) { await jsClick(x); await page.waitForTimeout(1500); } }
+    await buttons(page); const p = page.getByRole('button', { name: /Promo Banner/ }).first(); if (await p.count()) { await jsClick(p); await page.waitForTimeout(1500); await jsClick(page.getByRole('button', { name: 'Apps Mitra' }).first()); }
+    await shot(page, 'v280-admin');
+  },
+  async v280Ikon(open) {
+    const PROMO = { sp_website_config: [] };
+    const { page } = await agent(open, '', { hour: 9, tables: PROMO, actions: { get_my_tier_progress: { data: { currentTier: TANGGA[0], nextTier: TANGGA[1], policiesCount: 2, totalPremium: 14_190_400 } } } });
+    await page.getByRole('tab', { name: 'Menu cepat' }).click(); await page.waitForTimeout(700); await page.evaluate(() => window.scrollTo(0, 380)); await shot(page, 'v280-ikon');
   },
   // v2.80.0: ikon kertas, Promosi, poster, kepala alur beli, perjanjian, draf.
   async v280Beranda(open) {

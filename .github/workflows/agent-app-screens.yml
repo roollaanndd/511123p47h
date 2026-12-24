@@ -15,12 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: v280g
+          - version: v280i
             ref: 6511b55d32f8ffb1906ac266f8b1a8c3eb4f2dcb
-            only: v280Beranda,v280Admin
-          - version: v280h
-            ref: 6511b55d32f8ffb1906ac266f8b1a8c3eb4f2dcb
-            only: v280Deal,v280Beli
+            only: v280Admin,v280Ikon
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
