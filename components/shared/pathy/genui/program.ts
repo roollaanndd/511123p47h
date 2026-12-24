@@ -1,5 +1,5 @@
 /**
- * Pathy generative UI (v2.66.0) — the parts that do not need OpenUI itself.
+ * Pathy generative UI (v2.69.0) — the parts that do not need OpenUI itself.
  *
  * Pathy can answer with a small OpenUI Lang program that LAYS OUT cards the
  * server already computed (premium comparison, quote card, next-step chips).

@@ -1,5 +1,5 @@
 /**
- * Pathy generative UI library (v2.66.0) — the ONLY components a Pathy OpenUI
+ * Pathy generative UI library (v2.69.0) — the ONLY components a Pathy OpenUI
  * program may use.
  *
  * Trust split, same as the classic cards: data from the server, layout from

@@ -462,7 +462,7 @@ export interface PathyCard {
     // oleh pathy-agent; PathyChat merakitnya dari data lokal/deterministik):
     | 'greet' | 'briefing' | 'quote_flow' | 'resume_prompt' | 'renewal_care';
   data: any;
-  /** v2.66.0 — urutan kartu di giliran ("c1", "c2", …) agar program OpenUI Pathy bisa merujuknya. */
+  /** v2.69.0 — urutan kartu di giliran ("c1", "c2", …) agar program OpenUI Pathy bisa merujuknya. */
   id?: string;
 }
 
@@ -495,7 +495,7 @@ export interface PathyReply {
    */
   disclaimer?: string;
   /**
-   * v2.66.0 — OpenUI Lang program that lays out this turn's cards, already
+   * v2.69.0 — OpenUI Lang program that lays out this turn's cards, already
    * checked by pathy-agent/genui.ts. It references cards by id and carries no
    * prices of its own; components/shared/pathy/genui renders it.
    */

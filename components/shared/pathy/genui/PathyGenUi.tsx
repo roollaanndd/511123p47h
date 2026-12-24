@@ -1,5 +1,5 @@
 /**
- * Renders the generative part of one Pathy turn (v2.66.0). Lazy-loaded by
+ * Renders the generative part of one Pathy turn (v2.69.0). Lazy-loaded by
  * PathyChat, so the OpenUI renderer only downloads when a turn has a premium
  * card or a Pathy program.
  *
