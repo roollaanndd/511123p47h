@@ -101,6 +101,13 @@ describe('penawaran publik', () => {
   });
 });
 
+describe('PDF penawaran', () => {
+  it('tidak mencetak jatuh tempo atau ajakan bayar', () => {
+    const src = readFileSync('services/quotationSlipPdf.ts', 'utf8');
+    expect(src).not.toMatch(/doc\.text\(d\.paymentDueDate|bayar online|KONFIRMASI & BAYAR|PREMI JATUH TEMPO/);
+  });
+});
+
 describe('displayFormat', () => {
   it('membaca angka dan tanggal dari berbagai bentuk', () => {
     const rp = (v: unknown) => displayRupiah(v).replace(/\u00a0/g, ' ');

@@ -95,7 +95,7 @@ Uji kontrak: `services/__tests__/payments/providerContract.ts` (sukses, ganda, t
 **Sebelum produksi:**
 
 - [ ] Kunci produksi dan `DOKU_ENV` = `production`; alamat notifikasi di dashboard produksi
-- [ ] Nama gateway di S&K pembelian dan kebijakan privasi disesuaikan (naikkan `PURCHASE_TERMS_VERSION`)
+- [ ] Nama gateway di S&K pembelian dan kebijakan privasi disesuaikan (naikkan `PURCHASE_TERMS_VERSION`). Sejak `2026-12-draft-2` teksnya netral: "penyedia pembayaran resmi yang ditunjuk SurePath, bila tersedia". Perlu ditinjau konsultan hukum
 - [ ] Hapus fungsi gateway yang tidak dipilih dari Supabase
 - [ ] Satu transaksi sungguhan bernilai kecil, dicocokkan sampai mutasi bank, lalu direfund
 - [ ] Finance tahu siapa memeriksa notifikasi `REFUND_TASK` dan `SETTLEMENT_NOT_RUN` setiap hari

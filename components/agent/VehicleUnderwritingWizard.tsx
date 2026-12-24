@@ -2970,7 +2970,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         nextLabel={currentMeta.nextLabel}
         nextDisabled={currentMeta.canNext === false}
         hideFooter={step === 5}
-        livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Perkiraan'}
+        livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Premi'}
         livePremiumValue={
           liveBreakdown
             ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : liveBreakdown.total))
