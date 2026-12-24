@@ -126,7 +126,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
           setInsurersError(
             t(
               'Could not load insurer list. You can still submit — SurePath will route the quote.',
-              'Daftar penanggung tidak dapat dimuat. Anda tetap bisa mengirim pengajuan — SurePath yang akan merutekan.',
+              'Daftar penanggung tidak dapat dimuat. Anda tetap bisa mengirim pengajuan, dan SurePath akan meneruskannya ke penanggung.',
             ),
           );
         }

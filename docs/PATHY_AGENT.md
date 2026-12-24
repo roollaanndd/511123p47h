@@ -47,7 +47,7 @@ browser ──(Supabase JWT)──▶ pathy-agent ──▶ Groq openai/gpt-oss-
     "cards": [{ "id": "c1", "type": "policies", "data": { "policies": [ … ] } }],
     "toolsUsed": ["get_my_policies"],
     "disclaimer": "Aku AI — jawabanku bisa keliru… Keputusan … ada pada pihak asuransi…",
-    "ui": "root = Answer([q])\nq = QuoteCard(\"c1\", \"tlo\")",   // opsional, v2.67.0 — lihat "Kartu generatif"
+    "ui": "root = Answer([q])\nq = QuoteCard(\"c1\", \"tlo\")",   // opsional, v2.69.0 — lihat "Kartu generatif"
     "model": "pathy-surepath-v3",   // ID publik; model asli tidak pernah dikirim ke klien
     "latencyMs": 2140
   }
@@ -158,7 +158,7 @@ Model tidak pernah diizinkan menghitung premi sendiri — system prompt mewajibk
 - Setiap perubahan prompt, tool atau model diuji otomatis oleh promptfoo: lihat `docs/AI_EVALS.md`.
 - Hasil tool hanya membawa kolom kendaraan yang ada di `VEHICLE_FIELDS` (`common.ts`), bukan isi `vehicle_details` utuh. `services/__tests__/pathyCommissionLeak.test.ts` menjalankan setiap tool untuk setiap role non-agen dan memastikan tidak ada angka komisi, koin atau pendapatan SurePath yang keluar.
 
-## Kartu generatif (OpenUI, v2.67.0)
+## Kartu generatif (OpenUI, v2.69.0)
 
 Pathy bisa menata kartu premi dengan program **OpenUI Lang** (`@openuidev/react-lang` 1.4.1, MIT, versi dikunci). Yang ditata hanya kartu yang sudah dihitung server; program tidak pernah membawa angka.
 

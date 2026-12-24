@@ -117,7 +117,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
       });
 
       if (!newOrder) {
-        setErr(t('Failed to create renewal order.', 'Gagal membuat order renewal.'));
+        setErr(t('Failed to create renewal order.', 'Gagal membuat order perpanjangan.'));
         setSaving(false);
         return;
       }
@@ -137,7 +137,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
       const msg = e instanceof Error ? e.message : '';
       setErr(msg.startsWith('Tidak memenuhi syarat underwriting')
         ? msg
-        : t('Failed to create renewal order. Please try again.', 'Gagal membuat order renewal. Silakan coba lagi.'));
+        : t('Failed to create renewal order. Please try again.', 'Gagal membuat order perpanjangan. Coba lagi.'));
       setSaving(false);
     }
   };
@@ -147,7 +147,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
       <div className="ag-rise w-full max-w-md bg-white dark:bg-ds-card rounded-[24px] border border-slate-100 dark:border-white/10 shadow-lg overflow-hidden" style={{ transformOrigin: 'bottom center' }}>
         <div className="flex items-center justify-between px-5 pt-5 pb-4 border-b border-slate-100 dark:border-white/10 text-left">
           <div>
-            <p className="font-bold text-[20px] leading-[1.2] tracking-tight">{t('Process Renewal', 'Proses Renewal')}</p>
+            <p className="font-bold text-[20px] leading-[1.2] tracking-tight">{t('Renew policy', 'Perpanjang polis')}</p>
             <p className="text-[14px] text-slate-500 mt-1">{order.client_name}</p>
           </div>
           <button onClick={onClose} className="ag-press w-9 h-9 rounded-full bg-slate-100 dark:bg-white/10 flex items-center justify-center" aria-label={t('Close', 'Tutup')}>
@@ -185,7 +185,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
         )}
         {declined && renewal && (
           <div role="alert" className="mx-5 mb-2 rounded-xl border border-rose-200 dark:border-rose-400/30 bg-rose-50 dark:bg-rose-500/10 p-3">
-            <p className="flex items-center gap-2 text-xs font-black text-rose-700 dark:text-rose-300"><Lock size={13}/> {t('Not eligible for renewal with this insurer', 'Tidak bisa diperpanjang di asuransi ini')}</p>
+            <p className="flex items-center gap-2 text-xs font-bold text-rose-700 dark:text-rose-300"><Lock size={13}/> {t('Not eligible for renewal with this insurer', 'Tidak bisa diperpanjang di asuransi ini')}</p>
             <ul className="mt-1 space-y-0.5">
               {renewal.evaluation.findings.filter(f => f.severity === 'DECLINE').map((f, i) => (
                 <li key={i} className="text-xs text-rose-700 dark:text-rose-300">{f.message}</li>
@@ -206,7 +206,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
           {done ? (
             <div className="flex items-center gap-2 justify-center py-3 text-brand-700 dark:text-brand-300 font-black text-sm">
               <CheckCircle size={18} />
-              {t('Renewal order created!', 'Order renewal berhasil dibuat!')}
+              {t('Renewal order created.', 'Order perpanjangan dibuat.')}
             </div>
           ) : (
             <button
@@ -214,7 +214,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
               disabled={saving || blocked}
               className="w-full py-3.5 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl font-bold text-sm tracking-tight disabled:opacity-60 active:scale-[0.98] motion-reduce:active:scale-100 transition"
             >
-              {saving ? t('Creating…', 'Membuat…') : t('Create Renewal Order', 'Buat Order Renewal')}
+              {saving ? t('Creating…', 'Membuat…') : t('Create renewal order', 'Buat order perpanjangan')}
             </button>
           )}
         </div>

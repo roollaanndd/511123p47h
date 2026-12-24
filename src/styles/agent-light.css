@@ -603,6 +603,28 @@ html.dark .ag-app .ag-dock__pill {
   transition: filter 180ms cubic-bezier(.2,.8,.2,1), box-shadow 180ms cubic-bezier(.2,.8,.2,1);
 }
 .ag-app .ag-dna-vault__cta:hover:not(:disabled) { filter: brightness(1.03); }
+.ag-app .ag-dna-vault__cta:disabled { opacity: 0.45; cursor: not-allowed; filter: none; }
+/* Aksi kedua di dalam kartu brankas (Kalkulator premi, v2.60.0): kaca putih
+   tipis di atas hijau hutan, setinggi tombol utama, tanpa warna baru. */
+.ag-app .ag-dna-vault__ghost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 0.75rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.9375rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  transition: background-color 180ms cubic-bezier(.2,.8,.2,1), border-color 180ms cubic-bezier(.2,.8,.2,1);
+}
+.ag-app .ag-dna-vault__ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); border-color: rgba(255, 255, 255, 0.34); }
+.ag-app .ag-dna-vault__ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+.ag-app .ag-dna-vault__ghost:focus-visible { outline: 2px solid #D8F0B5; outline-offset: 3px; }
 .ag-app .ag-dna-vault__cta:focus-visible,
 .ag-app .ag-dna-vault__eye:focus-visible { outline: 2px solid var(--spc-accent, #187038); outline-offset: 3px; }
 .ag-app .ag-wallet-panel { animation: ag-wallet-panel-in 180ms cubic-bezier(.22,1,.36,1) both; }
@@ -611,7 +633,8 @@ html.dark .ag-app .ag-dock__pill {
   .ag-app .ag-wallet-panel { animation: ag-fade 160ms ease-out both; }
   .ag-app .ag-dna-vault__eye,
   .ag-app .ag-dna-vault__stat,
-  .ag-app .ag-dna-vault__cta { transition: none !important; }
+  .ag-app .ag-dna-vault__cta,
+  .ag-app .ag-dna-vault__ghost { transition: none !important; }
 }
 .ag-app .sp-agent-commission .ag-commission__cta {
   border-radius: 16px;

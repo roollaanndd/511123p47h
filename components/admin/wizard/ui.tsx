@@ -392,7 +392,7 @@ export const PasswordField: React.FC<{
               }}
               aria-label="Salin"
               className="p-1.5 rounded-md text-slate-400 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors"
-              title={copied ? 'Tersalin!' : 'Salin'}
+              title={copied ? 'Tersalin' : 'Salin'}
             >
               {copied ? <Check size={13} className="text-emerald-600" /> : <Copy size={13} />}
             </button>

@@ -761,7 +761,7 @@ const AdminWaCrmView: React.FC = () => {
               <div className="py-12 text-center space-y-2 text-ds-ink3">
                 <Radio size={24} className="mx-auto opacity-50" />
                 <p className="text-xs font-bold text-ds-ink2">Belum ada broadcast dijalankan di sesi ini</p>
-                <p className="text-[11px]">Pilih segmen Agen/Nasabah lalu pilih Kirim Broadcast untuk melihat status real-time.</p>
+                <p className="text-2xs">Pilih segmen Agen atau Nasabah, lalu pilih Kirim Broadcast. Jumlah pesan terkirim, sampai dan dibaca tampil di sini.</p>
               </div>
             )}
           </div>

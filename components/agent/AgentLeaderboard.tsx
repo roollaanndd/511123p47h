@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, TrendingUp, Star } from 'lucide-react';
+import { RefreshCw, Star } from 'lucide-react';
 import { Language } from '../../types';
 import { getLeaderboard, getAgentStats, type AgentStats } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { AgArt } from './ui/art';
 import AgIcon from './ui/AgIcon';
-import { AgCountUp } from './ui/kit';
+import { AgChip, AgCountUp, AgGlass, AgSkeleton } from './ui/kit';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import type { SpAgentTier } from '../../services/dbTypes';
 import ModuleIcon from '../shared/ModuleIcon';
@@ -123,7 +123,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
         <AgentArtKeyframes />
         <AgentHero
           title={t('Leaderboard', 'Papan Peringkat')}
-          subtitle={t('Top performing partners this month.', 'Mitra dengan performa terbaik bulan ini.')}
+          subtitle={t('The 10 partners with the most paid commission this month.', '10 mitra dengan komisi cair terbanyak bulan ini.')}
           art={<AgArt name="hero-rank" width={152} className="ag-herocard__art" />}
           tone="night"
         >
@@ -141,28 +141,28 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
       <div className="px-4 pt-5 pb-5 max-w-lg mx-auto space-y-5">
 
         {/* Monthly Target Card with circular progress */}
-        <div className="sp-glass rounded-[20px] p-4">
-          <p className="text-[0.9375rem] font-bold text-ds-ink mb-4">
-            {t('My Monthly Target', 'Target Bulanan Saya')}
-          </p>
+        <AgGlass strong className="p-4">
+          <h2 className="text-base font-bold mb-4" style={{ color: 'var(--ag-ink)' }}>
+            {t('My monthly target', 'Target bulanan saya')}
+          </h2>
           <div className="flex items-center gap-5">
             <div className="relative flex-shrink-0">
               <CircularProgress value={progress} size={110} color={color} />
               <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-                <span className="font-black text-xl leading-none text-ds-ink"><AgCountUp value={Math.round(progress)} format={n => `${n}%`} /></span>
-                <span className="text-2xs text-ds-ink3 font-bold mt-0.5">
+                <span className="ag-num font-bold text-xl leading-none" style={{ color: 'var(--ag-ink)' }}><AgCountUp value={Math.round(progress)} format={n => `${n}%`} /></span>
+                <span className="text-2xs font-semibold mt-0.5" style={{ color: 'var(--ag-ink3)' }}>
                   {t('done', 'tercapai')}
                 </span>
               </div>
             </div>
             <div className="flex-1 space-y-2">
               <div>
-                <p className="text-2xs text-ds-ink3 font-bold">{t('Earned', 'Komisi Bulan Ini')}</p>
-                <p className="ag-num font-black text-xl tracking-tight text-ds-ink"><AgCountUp value={myCommission} format={formatIDR} /></p>
+                <p className="text-xs font-semibold" style={{ color: 'var(--ag-ink3)' }}>{t('Paid commission this month', 'Komisi cair bulan ini')}</p>
+                <p className="ag-num font-bold text-xl tracking-tight" style={{ color: 'var(--ag-ink)' }}><AgCountUp value={myCommission} format={formatIDR} /></p>
               </div>
               <div>
-                <p className="text-2xs text-ds-ink3 font-bold">{t('Target', 'Target')}</p>
-                <p className="ag-num font-bold text-sm text-ds-ink2">{formatIDR(MONTHLY_TARGET)}</p>
+                <p className="text-xs font-semibold" style={{ color: 'var(--ag-ink3)' }}>{t('Target', 'Target')}</p>
+                <p className="ag-num font-bold text-sm" style={{ color: 'var(--ag-ink2)' }}>{formatIDR(MONTHLY_TARGET)}</p>
               </div>
               {myTier && (
                 <div
@@ -170,54 +170,56 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                   style={{ background: tint(color, '14'), borderColor: tint(color, '33') }}
                 >
                   <AgIcon name="medal" size={14} style={{ color }} />
-                  <span className="text-2xs font-black" style={{ color }}>
+                  <span className="text-xs font-bold" style={{ color }}>
                     {myTier.name}
                   </span>
                 </div>
               )}
             </div>
           </div>
-        </div>
+        </AgGlass>
 
         {/* My Rank Card */}
-        <div className="rounded-[20px] border p-4 shadow-ds-sm" style={{ background: tint(color, '0d'), borderColor: tint(color, '33') }}>
-          <div className="flex items-start justify-between">
-            <div className="flex-1">
-              <p className="text-2xs font-black mb-1" style={{ color }}>
-                {t('My Rank', 'Peringkat Saya')}
-              </p>
-              {myRank ? (
+        <AgGlass strong className="p-4">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-base font-bold mb-1" style={{ color: 'var(--ag-ink)' }}>
+                {t('My rank', 'Peringkat saya')}
+              </h2>
+              {loading ? (
+                <AgSkeleton className="h-10 w-24 rounded-xl" />
+              ) : myRank ? (
                 <div className="flex items-baseline gap-2">
-                  <span className="font-black text-5xl tracking-tighter" style={{ color }}>#{myRank}</span>
-                  <span className="text-sm font-bold opacity-60" style={{ color }}>/ {leaderboard.length}</span>
+                  <span className="ag-num font-bold text-[40px] leading-none tracking-tight" style={{ color: 'var(--ag-ink)' }}>#{myRank}</span>
+                  <span className="text-sm font-semibold" style={{ color: 'var(--ag-ink3)' }}>{t(`of ${leaderboard.length}`, `dari ${leaderboard.length}`)}</span>
                 </div>
               ) : (
-                <p className="font-black text-2xl tracking-tight" style={{ color }}>
-                  {loading ? '…' : t('Not ranked yet', 'Belum ada peringkat')}
+                <p className="font-bold text-xl" style={{ color: 'var(--ag-ink)' }}>
+                  {t('Not in the top 10 yet', 'Belum masuk 10 besar')}
                 </p>
               )}
-              <p className="text-sm font-medium mt-2 leading-relaxed max-w-[220px] opacity-80" style={{ color }}>
+              <p className="text-sm mt-2 leading-relaxed" style={{ color: 'var(--ag-ink2)' }}>
                 {nextTier
                   ? t(
-                      `Keep going — reach ${nextTier.name} for even better benefits!`,
-                      `Terus semangat — capai ${nextTier.name} untuk benefit lebih baik!`,
+                      `Next tier: ${nextTier.name} (${thresholdLabel(nextTier, lang)}).`,
+                      `Tier berikutnya: ${nextTier.name} (${thresholdLabel(nextTier, lang)}).`,
                     )
-                  : t('You\'ve reached the top tier — amazing work!', 'Kamu sudah di tier tertinggi — kerja luar biasa!')}
+                  : t('You are in the highest tier.', 'Anda sudah di tier tertinggi.')}
               </p>
             </div>
-            <div className="w-14 h-14 rounded-2xl bg-white/40 flex items-center justify-center flex-shrink-0">
-              <ModuleIcon id="tier_promo" glyph="trophy" size={40} />
-            </div>
+            <span className="ag-tile h-14 w-14 shrink-0" aria-hidden="true">
+              <ModuleIcon id="tier_promo" glyph="trophy" size={36} />
+            </span>
           </div>
-        </div>
+        </AgGlass>
 
         {/* Tier legend — dynamic, admin-configured; default tier excluded so
             apps match the admin Agents summary (AdminViews) one-for-one. */}
         {upgradeTiers.length > 0 && (
-          <div className="sp-glass rounded-[20px] p-4">
-            <p className="text-[0.9375rem] font-bold text-ds-ink mb-3">
-              {t('Tier Requirements', 'Syarat Tier')}
-            </p>
+          <AgGlass strong className="p-4">
+            <h2 className="text-base font-bold mb-3" style={{ color: 'var(--ag-ink)' }}>
+              {t('Tier requirements', 'Syarat tier')}
+            </h2>
             <div className="grid grid-cols-2 gap-2">
               {upgradeTiers.map(tierDef => {
                 const active = myTier?.code === tierDef.code;
@@ -233,35 +235,35 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                   >
                     <div className="flex items-center gap-1.5">
                       <AgIcon name="medal" size={14} style={{ color: tierDef.color }} />
-                      <span className="text-2xs font-black" style={{ color: tierDef.color }}>{tierDef.name}</span>
-                      {active && <Star size={10} style={{ color: tierDef.color }} className="ml-auto" fill="currentColor" />}
+                      <span className="text-xs font-bold" style={{ color: 'var(--ag-ink)' }}>{tierDef.name}</span>
+                      {active && (
+                        <span className="ml-auto inline-flex items-center gap-1 text-2xs font-semibold" style={{ color: 'var(--ag-ink2)' }}>
+                          <Star size={12} style={{ color: tierDef.color }} fill="currentColor" aria-hidden="true" />
+                          {t('Yours', 'Tier Anda')}
+                        </span>
+                      )}
                     </div>
-                    <p className="text-2xs font-bold mt-0.5 opacity-70" style={{ color: tierDef.color }}>{thresholdLabel(tierDef, lang)}</p>
+                    <p className="text-2xs font-semibold mt-0.5" style={{ color: 'var(--ag-ink2)' }}>{thresholdLabel(tierDef, lang)}</p>
                   </div>
                 );
               })}
             </div>
-          </div>
+          </AgGlass>
         )}
 
         {/* Top Agents Leaderboard List */}
-        <div className="sp-glass rounded-[20px] overflow-hidden">
-          <div className="px-4 pt-4 pb-3 flex items-center justify-between">
-            <p className="text-[0.9375rem] font-bold text-ds-ink">
-              {t('Top Partners', 'Mitra Terbaik')}
-            </p>
-            <div className="flex items-center gap-1 text-ds-ink2">
-              <TrendingUp size={14} />
-              <span className="text-2xs font-black">
-                {t('This Month', 'Bulan Ini')}
-              </span>
-            </div>
+        <AgGlass strong className="overflow-hidden">
+          <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-3">
+            <h2 className="text-base font-bold" style={{ color: 'var(--ag-ink)' }}>
+              {t('Top 10 partners', '10 mitra teratas')}
+            </h2>
+            <AgChip tone="mute">{t('This month', 'Bulan ini')}</AgChip>
           </div>
 
           {loading ? (
-            <div className="px-4 pb-4 space-y-3">
+            <div className="px-4 pb-4 space-y-3" role="status" aria-label={t('Loading leaderboard', 'Memuat papan peringkat')}>
               {Array.from({ length: 5 }).map((_, i) => (
-                <div key={i} className="h-14 bg-ds-card2 rounded-2xl animate-pulse" />
+                <AgSkeleton key={i} className="h-14 w-full rounded-2xl" />
               ))}
             </div>
           ) : leaderboard.length === 0 ? (
@@ -269,8 +271,8 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
               art={<AgArt name="hero-rank" width={136} className="ag-empty-art" />}
               title={t('No data yet', 'Belum ada data')}
               desc={t(
-                'Convert quotes to policies to appear on the leaderboard.',
-                'Konversikan penawaran ke polis untuk muncul di papan peringkat.',
+                'The list fills once commissions this month are paid out.',
+                'Daftar terisi setelah ada komisi yang cair bulan ini.',
               )}
             />
           ) : (
@@ -309,7 +311,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                         {entry.agent_name}
                         {isMe && (
                           <span className="ml-1 text-2xs font-bold opacity-70">
-                            {t('(You)', '(Kamu)')}
+                            {t('(You)', '(Anda)')}
                           </span>
                         )}
                       </p>
@@ -333,7 +335,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
               })}
             </div>
           )}
-        </div>
+        </AgGlass>
 
         <div className="h-4" />
       </div>

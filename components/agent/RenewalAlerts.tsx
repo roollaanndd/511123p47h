@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { AlertTriangle, ChevronRight, Phone } from 'lucide-react';
+import { ChevronRight, Phone } from 'lucide-react';
+import { AgChip, AgGlass, AgTile, type AgChipTone } from './ui/kit';
 import { Language } from '../../types';
 import { getExpiringPolicies, type SpPolicy } from '../../services/supabaseService';
 
@@ -11,13 +12,6 @@ interface Props {
 
 type ExpiringPolicy = SpPolicy & { client_name_resolved: string };
 
-const productBadge: Record<string, string> = {
-  CAR: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
-  TRAVEL: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
-  PA: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
-  MPAR: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',
-};
-
 function daysUntil(dateStr: string): number {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -26,10 +20,11 @@ function daysUntil(dateStr: string): number {
   return Math.round((end.getTime() - today.getTime()) / 86400000);
 }
 
-function daysPillClass(days: number): string {
-  if (days <= 7) return 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-400';
-  if (days <= 14) return 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400';
-  return 'bg-yellow-100 text-yellow-700 dark:bg-yellow-500/20 dark:text-yellow-400';
+/** Merah ≤7 hari, oranye ≤14 hari, netral sisanya. Teks selalu menyebut harinya. */
+function daysTone(days: number): AgChipTone {
+  if (days <= 7) return 'danger';
+  if (days <= 14) return 'spark';
+  return 'mute';
 }
 
 function buildWAMessage(policy: ExpiringPolicy, days: number): string {
@@ -70,58 +65,54 @@ const RenewalAlerts: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
   const extra = policies.length - 3;
 
   return (
-    <div className="bg-white dark:bg-slate-900 rounded-[20px] border border-amber-200 dark:border-amber-500/20 shadow-sm overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-4 pb-2">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-amber-400/20 rounded-2xl flex items-center justify-center">
-            <AlertTriangle size={16} className="text-ds-amber" />
-          </div>
-          <div>
-            <p className="font-bold text-[0.9375rem] tracking-tight">
-              {t('Renewal Alerts', 'Pengingat Renewal')}
+    <AgGlass strong className="overflow-hidden">
+      <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <AgTile icon="renewals" size={36} tone="sun" />
+          <div className="min-w-0">
+            <h2 className="text-base font-bold leading-tight" style={{ color: 'var(--ag-ink)' }}>
+              {t('Policies ending soon', 'Polis segera berakhir')}
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--ag-ink3)' }}>
+              {t(`${policies.length} in the next 30 days`, `${policies.length} dalam 30 hari ke depan`)}
             </p>
           </div>
-          <span className="ml-1 px-2 py-0.5 bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-400 text-2xs font-black rounded-full">
-            {policies.length}
-          </span>
         </div>
         <button
+          type="button"
           onClick={() => onNavigate('clients')}
-          className="flex items-center gap-1 text-brand-700 dark:text-brand-300 text-xs font-bold"
+          className="ag-btn ag-btn--quiet ag-press -mr-2 shrink-0"
         >
-          {t('View All', 'Lihat Semua')} <ChevronRight size={14} />
+          {t('View all', 'Lihat semua')} <ChevronRight size={14} aria-hidden="true" />
         </button>
       </div>
 
-      {/* Policy list */}
-      <div className="divide-y divide-slate-50 dark:divide-white/5 pb-3">
+      <div className="pb-2">
         {visible.map((policy) => {
           const days = daysUntil(policy.end_date);
           const clientLabel = policy.client_name_resolved || policy.policy_number || '-';
 
           return (
-            <div key={policy.id} className="flex items-center gap-3 px-4 py-3">
+            <div key={policy.id} className="ag-row">
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm leading-tight truncate">{clientLabel}</p>
-                <div className="flex items-center gap-2 mt-1 flex-wrap">
-                  <span className={`text-2xs font-black px-2 py-0.5 rounded-full ${productBadge[policy.type] ?? 'bg-slate-100 text-slate-500'}`}>
-                    {policy.type}
-                  </span>
-                  <span className={`text-2xs font-black px-2 py-0.5 rounded-full ${daysPillClass(days)}`}>
+                <p className="font-semibold text-sm leading-tight truncate" style={{ color: 'var(--ag-ink)' }}>{clientLabel}</p>
+                <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                  <AgChip tone="mute">{policy.type}</AgChip>
+                  <AgChip tone={daysTone(days)}>
                     {days <= 0
-                      ? t('Expires today', 'Habis hari ini')
-                      : t(`${days}d left`, `${days} hari lagi`)}
-                  </span>
+                      ? t('Ends today', 'Berakhir hari ini')
+                      : t(`${days} days left`, `${days} hari lagi`)}
+                  </AgChip>
                 </div>
               </div>
               <a
                 href={buildWAMessage(policy, days)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 px-3 py-2 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl text-xs font-bold min-h-[40px] flex-shrink-0 active:scale-95 transition-transform"
+                aria-label={t(`Contact ${clientLabel} on WhatsApp`, `Hubungi ${clientLabel} lewat WhatsApp`)}
+                className="ag-btn ag-btn--glass ag-btn--sm ag-press shrink-0"
               >
-                <Phone size={11} />
+                <Phone size={14} aria-hidden="true" />
                 {t('Contact', 'Hubungi')}
               </a>
             </div>
@@ -129,18 +120,18 @@ const RenewalAlerts: React.FC<Props> = ({ agentId, lang, onNavigate }) => {
         })}
       </div>
 
-      {/* Extra count */}
       {extra > 0 && (
         <div className="px-4 pb-4">
           <button
+            type="button"
             onClick={() => onNavigate('clients')}
-            className="text-xs font-black text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 transition-colors"
+            className="ag-btn ag-btn--quiet ag-btn--sm ag-press -ml-2"
           >
-            +{extra} {t('more', 'lainnya')}
+            {t(`${extra} more`, `${extra} lainnya`)}
           </button>
         </div>
       )}
-    </div>
+    </AgGlass>
   );
 };
 
