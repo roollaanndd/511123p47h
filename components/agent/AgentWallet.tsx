@@ -644,7 +644,7 @@ const AgentWalletView: React.FC<{
           <div key={tab} className="ag-wallet-panel">
             {tab === 'ledger' && <LedgerPanel txns={data.txns} hidden={hidden} en={en} t={t} onSell={sell} />}
             {tab === 'commissions' && <CommissionPanel rows={data.commissions} filter={filter} onFilter={setFilter} hidden={hidden} en={en} t={t} onSell={sell} onRetry={() => void reload()} busy={phase === 'loading'} />}
-            {tab === 'withdrawals' && <WithdrawalPanel rows={data.withdrawals} txns={data.txns} hidden={hidden} en={en} t={t} canWithdraw={canWithdraw && !stale} onWithdraw={withdraw} onSell={sell} />}
+            {tab === 'withdrawals' && <WithdrawalPanel rows={data.withdrawals} txns={data.txns} withdrawn={Math.max(0, (data.wallet?.total_withdrawn ?? 0) - openTotal)} hidden={hidden} en={en} t={t} canWithdraw={canWithdraw && !stale} onWithdraw={withdraw} onSell={sell} />}
           </div>
         </div>
       </div>

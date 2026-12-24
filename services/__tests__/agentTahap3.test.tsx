@@ -128,6 +128,7 @@ describe('Dompet: satu layar', () => {
     expect(screen.queryByText('Budi')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Lihat penarikan' }));
     expect(await screen.findByText(/•••• 7890/)).toBeTruthy();
+    expect(screen.getByText('Sudah sampai di rekening Rp 5.500.000')).toBeTruthy();
     expect(document.body.textContent).not.toContain('1234567890');
     fireEvent.click(screen.getByRole('button', { name: 'Tarik dana' }));
     expect(onNavigate).toHaveBeenCalledWith('wallet');

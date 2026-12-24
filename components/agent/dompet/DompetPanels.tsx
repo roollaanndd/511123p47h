@@ -188,7 +188,9 @@ export const CommissionPanel: React.FC<{
 export const WithdrawalPanel: React.FC<{
   rows: Withdrawal[]; txns: WalletTransaction[]; hidden: boolean; en: boolean; t: Tr;
   canWithdraw: boolean; onWithdraw: () => void; onSell: () => void;
-}> = ({ rows, txns, hidden, en, t, canWithdraw, onWithdraw, onSell }) => {
+  /** Yang sudah sampai di rekening: catatan dompet dikurangi yang masih berjalan. */
+  withdrawn: number;
+}> = ({ rows, txns, withdrawn, hidden, en, t, canWithdraw, onWithdraw, onSell }) => {
   const [limit, setLimit] = useState(8);
   if (rows.length === 0) {
     return (
@@ -203,6 +205,7 @@ export const WithdrawalPanel: React.FC<{
   }
   return (
     <section aria-label={t('Withdrawals', 'Riwayat penarikan')} className="space-y-3">
+      <ListBar note={t(`In your bank account so far: ${hidden ? 'Rp ••••' : IDR(withdrawn)}`, `Sudah sampai di rekening ${hidden ? 'Rp ••••' : IDR(withdrawn)}`)} />
       {rows.slice(0, limit).map(wd => {
         const { label, tone } = withdrawalStatus(wd.status);
         const stage = withdrawalStage(String(wd.status ?? ''));
