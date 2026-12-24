@@ -1,0 +1,26 @@
+Kendaraan klien
+
+Jual polis motor
+
+Langkah 1/5: Kendaraan
+
+Kendaraan
+Asuransi
+Foto
+Nasabah
+Kirim
+Mobil
+Motor
+
+Jual polis motor
+
+Foto STNK klien
+
+Merek, tahun, plat, dan wilayah terisi sendiri. Anda tinggal memeriksa.
+
+Ketuk untuk memotret STNK
+Foto STNK
+Pilih dari galeri
+Tanpa STNK, isi data kendaraan sendiri
+
+Foto STNK disimpan bersama order ini. Semua data yang terbaca tetap bisa Anda ubah.

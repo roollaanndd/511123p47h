@@ -1,0 +1,25 @@
+GAGAL t2Pathy: locator.waitFor: Error: strict mode violation: getByRole('button', { name: 'Tanya Pathy' }) resolved to 2 elements: |     1) <button type="button" aria-haspopup="dialog" aria-label="Tanya Pathy" class="ag-iconbtn ag-iconbtn--pathy ag-press ag-ripple shrink-0">…</button> aka getByRole('button', { name: 'Tanya Pathy' }).first() |     2) <button type="button" aria-label="Tanya Pathy" class="ag-press mt-4 flex w-full items-center justify-between gap-3 rounded-full py-1.5 pl-4 pr-1.5 text-left">…</button> aka getByRole('main').getByRole('button', { name: 'Tanya Pathy' }) |  | Call log: |   - waiting for getByRole('button', { name: 'Tanya Pathy' })
+shot t2-aktif-390
+shot t2-beda-1-pindai
+shot t2-aktif-menu
+shot t2-beda-2-form-kosong
+shot t2-beda-2-form-terisi
+shot t2-aktif-320
+shot t2-beda-3-asuransi
+shot t2-beda-3-asuransi-pilih
+OK t2JualBeda 17s
+shot t2-aktif-430
+shot t2-motor-pindai
+shot t2-motor-form
+OK t2Motor 7s
+shot t2-aktif-gelap
+GAGAL t2Pindai: locator.waitFor: Timeout 15000ms exceeded. | Call log: |   - waiting for getByText('STNK terbaca') to be visible | 
+shot t2-baru-390
+shot t2-baru-320
+shot t2-baru-gelap
+shot t2-belum-390
+shot t2-belum-390-semua
+shot t2-belum-320
+shot t2-belum-320-semua
+shot t2-gagal-muat
+OK t2Beranda 59s
