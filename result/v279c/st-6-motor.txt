@@ -1,0 +1,191 @@
+Kendaraan klien
+
+Jual polis motor
+
+Langkah 1/5: Kendaraan
+
+Kendaraan
+Asuransi
+Foto
+Nasabah
+Kirim
+STNK terbaca
+
+Cocokkan dengan STNK asli.
+
+Foto ulang
+Nomor polisi
+D 2345 ABC
+Tahun
+2022
+Merek dan tipe di STNK
+Yamaha NMAX 155
+Pemilik
+SITI
+Nomor rangka
+MH3SG3190NK123456
+Nomor mesin
+G3E4E123456
+Warna
+Belum terbaca
+
+Tipe yang paling mirip
+
+NMAX 155
+Nilai pasar Rp 27.800.000
+AEROX 155 CONNECTED
+Nilai pasar Rp 26.800.000
+
+Tidak ada yang cocok? Pilih dari daftar lengkap di bawah.
+
+1
+Kendaraan & wilayah
+
+Menentukan kategori OJK, zona tarif, dan nilai pasar.
+
+Merek
+Yamaha
+Model
+NMAX 155
+Tahun
+Pilih tahun...
+2026
+2025
+2024
+2023
+2022
+2021
+2020
+2019
+2018
+2017
+2016
+2015
+2014
+2013
+2012
+2011
+2010
+2009
+2008
+2007
+2006
+2005
+2004
+2003
+2002
+2001
+2000
+Varian (opsional)
+Penggunaan
+Pribadi / Keluarga
+Komersial / Niaga
+Sosial & Keagamaan
+Nilai pasar tahun 2022
+Rp 27.800.000
+
+Rentang wajar ±5%: Rp 26.410.000 sampai Rp 29.190.000
+
+Kode plat / provinsi
+Zona 2 — Jakarta, Jabar, Banten
+D
+Pilih provinsi...
+Aceh
+Bali
+Banten
+Bengkulu
+DI Yogyakarta
+DKI Jakarta
+Gorontalo
+Jambi
+Jawa Barat
+Jawa Tengah
+Jawa Timur
+Kalimantan Barat
+Kalimantan Selatan
+Kalimantan Tengah
+Kalimantan Timur
+Kalimantan Utara
+Kepulauan Bangka Belitung
+Kepulauan Riau
+Lampung
+Maluku
+Maluku Utara
+Nusa Tenggara Barat
+Nusa Tenggara Timur
+Papua
+Papua Barat
+Papua Barat Daya
+Papua Pegunungan
+Papua Selatan
+Papua Tengah
+Riau
+Sulawesi Barat
+Sulawesi Selatan
+Sulawesi Tengah
+Sulawesi Tenggara
+Sulawesi Utara
+Sumatera Barat
+Sumatera Selatan
+Sumatera Utara
+Uang pertanggungan
+Rp
+2
+Jaminan & perluasan
+
+Pilih jaminan utama dan perluasan risiko sesuai kebutuhan.
+
+All Risk
+
+Lecet, tabrakan, hingga hilang
+
+TLO
+
+Rusak di atas 75% atau hilang
+
+Perluasan jaminan risiko (opsional)
+
+Banjir & Angin Topan
+
++0,15%
+
+Gempa & Tsunami
+
++0,12%
+
+Huru-Hara (SRCC)
+
++0,05%
+
+Terorisme & Sabotase
+
++0,05%
+
+Bengkel Resmi (Authorized Garage / ATPM)
+
+Perbaikan di bengkel resmi merek/dealer · mengikuti batas usia kendaraan asuransi
+
++0,20%
+
+TPL pihak ketiga & kecelakaan diri (opsional)
+
+Kecelakaan Diri Pengemudi (PA Driver)
+Rp 50rb
+TPL (pihak ketiga)
+Tidak Ada
+Rp 10 Juta
+Rp 25 Juta
+Rp 50 Juta
+PA penumpang (0–7 kursi)
+
+Tarif referensi OJK · All Risk
+
+Rp 994.520 / thn
+
+Rate 3,34% · Zona 2 · termasuk biaya polis, meterai, dan layanan aplikasi. Nilai akhir mengikuti asuransi pilihan di langkah berikutnya.
+
+Premi
+
+Rp 994.520
+
+Pilih Asuransi
