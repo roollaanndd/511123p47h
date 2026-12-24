@@ -870,19 +870,19 @@
   color: var(--sp-admin-ink-3);
   opacity: 1;
 }
-:root:not(.dark) .sp-admin-root main :where(table thead) {
+:root:not(.dark) .sp-admin-root :is(main, sp-overlay) :where(table thead) {
   background: #F2F8F5;
 }
-:root:not(.dark) .sp-admin-root main :where(th) {
+:root:not(.dark) .sp-admin-root :is(main, sp-overlay) :where(th) {
   color: var(--sp-admin-ink-3);
   letter-spacing: .055em;
 }
-:root:not(.dark) .sp-admin-root main :where(td) {
+:root:not(.dark) .sp-admin-root :is(main, sp-overlay) :where(td) {
   border-color: var(--sp-admin-line-2);
 }
 /* AA: teks putih di atas emerald-600 (#2B8040) hanya 3.3:1 — tombol primer admin
    memakai setengah gelapnya emerald-700 yang lolos (dipertahankan dari pass lama). */
-:root:not(.dark) .sp-admin-root main :where(button.bg-ds-green) {
+:root:not(.dark) .sp-admin-root :is(main, sp-overlay) :where(button.bg-ds-green) {
   background-color: #187038;
 }
 .sp-admin-root :where(.bg-emerald-500, .bg-emerald-600) {
@@ -891,7 +891,7 @@
 .sp-admin-root :where(.hover\:bg-emerald-500:hover, .hover\:bg-emerald-600:hover) {
   background-color: #036249 !important;
 }
-.sp-admin-root main :where(h1, h2, h3) {
+.sp-admin-root :is(main, sp-overlay) :where(h1, h2, h3) {
   letter-spacing: -.025em;
   color: var(--sp-admin-ink);
 }

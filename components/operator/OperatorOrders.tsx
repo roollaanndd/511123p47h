@@ -5,7 +5,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { FileText, Search, X, CheckCircle2, XCircle, Eye, Clock, ImageIcon, ExternalLink, Phone, CreditCard, AlertTriangle, Download } from 'lucide-react';
 import { Language } from '../../types';
 import { AgentArtKeyframes, SpotOrders, AgentEmpty } from '../agent/AgentArt';
-import { SkeletonCard, useToast, useConfirmDialog } from '../ui';
+import { SkeletonCard, useToast, useConfirmDialog, OverlayPortal } from '../ui';
 import { useT } from '../../src/i18n';
 import {
   listOrders,
@@ -460,6 +460,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
 
       {/* Detail sheet — rebuilt with explicit dark mode + document viewer */}
       {selectedOrder && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => setSelectedOrder(null)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
@@ -702,18 +703,22 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {/* Lightbox for vehicle photo */}
       {lightboxUrl && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-[60] bg-black/95 flex items-center justify-center p-4" onClick={() => setLightboxUrl(null)}>
           <button className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 text-white text-xl flex items-center justify-center" aria-label="Tutup">✕</button>
           <img loading="lazy" src={lightboxUrl} alt="Foto kendaraan" className="max-w-full max-h-full object-contain rounded-xl" />
         </div>
+        </OverlayPortal>
       )}
 
       {/* FIX v1.42.0: in-app modal for policy number input (replaces native prompt) */}
       {issueModal && (
+        <OverlayPortal>
         <div className="fixed inset-0 z-[70] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-4">
           <div className={`w-full sm:max-w-md ${SHEET_BG} ${SHEET_TEXT} rounded-2xl border ${SHEET_BORDER} shadow-2xl`}>
             <div className="p-5">
@@ -749,6 +754,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
     </div>
   );

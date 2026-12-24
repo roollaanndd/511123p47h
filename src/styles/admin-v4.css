@@ -170,35 +170,35 @@
 }
 
 /* ── Tipografi di seluruh area kerja admin ─────────────────────────────── */
-:root:not(.dark) .adm4 main .uppercase:not(.adm4-keep-caps),
+:root:not(.dark) .adm4 :is(main, sp-overlay) .uppercase:not(.adm4-keep-caps),
 :root:not(.dark) .adm4 .fixed .uppercase:not(.adm4-keep-caps) {
   text-transform: none !important;
   letter-spacing: 0 !important;
 }
-:root:not(.dark) .adm4 main .font-black { font-weight: 650; }
-:root:not(.dark) .adm4 main .font-extrabold { font-weight: 600; }
-:root:not(.dark) .adm4 main .text-2xs { font-size: 12px; line-height: 1.45; }
-:root:not(.dark) .adm4 main :where(h1, h2, h3) { letter-spacing: -0.015em; }
+:root:not(.dark) .adm4 :is(main, sp-overlay) .font-black { font-weight: 650; }
+:root:not(.dark) .adm4 :is(main, sp-overlay) .font-extrabold { font-weight: 600; }
+:root:not(.dark) .adm4 :is(main, sp-overlay) .text-2xs { font-size: 12px; line-height: 1.45; }
+:root:not(.dark) .adm4 :is(main, sp-overlay) :where(h1, h2, h3) { letter-spacing: -0.015em; }
 
 /* ── Permukaan: kartu kaca buram mengilap (Frosted Glossy Glass) ────────── */
-:root:not(.dark) .adm4 main :where(.rounded-2xl, .rounded-3xl, .rounded-\[28px\], .rounded-\[24px\], .adm-concentric-card, .adm-concentric-shell):where(.bg-ds-card, .bg-white, [class*="bg-white/"]) {
+:root:not(.dark) .adm4 :is(main, sp-overlay) :where(.rounded-2xl, .rounded-3xl, .rounded-\[28px\], .rounded-\[24px\], .adm-concentric-card, .adm-concentric-shell):where(.bg-ds-card, .bg-white, [class*="bg-white/"]) {
   background-color: var(--adm4-card) !important;
   -webkit-backdrop-filter: blur(14px) saturate(145%);
   backdrop-filter: blur(14px) saturate(145%);
   border-color: var(--adm4-line) !important;
   box-shadow: var(--adm4-shadow) !important;
 }
-:root:not(.dark) .adm4 main :where(.rounded-3xl, [class*="rounded-[1.5"], [class*="rounded-[1.75"], [class*="rounded-[2"], [class*="rounded-[3"], .rounded-\[28px\], .rounded-\[24px\]) { border-radius: 18px !important; }
-:root:not(.dark) .adm4 main :where(.rounded-2xl) { border-radius: 14px; }
-:root:not(.dark) .adm4 main .cursor-pointer.bg-ds-card2:hover { border-color: rgba(24, 112, 56, 0.22) !important; box-shadow: var(--adm4-shadow-hover) !important; }
-:root:not(.dark) .adm4 main :where(button, a).adm-ripple:hover,
-:root:not(.dark) .adm4 main :where(button, a)[class*="hover:-translate-y"]:hover {
+:root:not(.dark) .adm4 :is(main, sp-overlay) :where(.rounded-3xl, [class*="rounded-[1.5"], [class*="rounded-[1.75"], [class*="rounded-[2"], [class*="rounded-[3"], .rounded-\[28px\], .rounded-\[24px\]) { border-radius: 18px !important; }
+:root:not(.dark) .adm4 :is(main, sp-overlay) :where(.rounded-2xl) { border-radius: 14px; }
+:root:not(.dark) .adm4 :is(main, sp-overlay) .cursor-pointer.bg-ds-card2:hover { border-color: rgba(24, 112, 56, 0.22) !important; box-shadow: var(--adm4-shadow-hover) !important; }
+:root:not(.dark) .adm4 :is(main, sp-overlay) :where(button, a).adm-ripple:hover,
+:root:not(.dark) .adm4 :is(main, sp-overlay) :where(button, a)[class*="hover:-translate-y"]:hover {
   transform: translateY(-1px) !important;
   box-shadow: var(--adm4-shadow-hover) !important;
   border-color: rgba(24, 112, 56, 0.24) !important;
 }
 /* Kartu/baris abu besar → kartu kaca buram bergaris (abu tetap untuk chip & input). */
-:root:not(.dark) .adm4 main :where(.rounded-2xl, .rounded-3xl, [class*="rounded-[1."], [class*="rounded-[2"], [class*="rounded-[3"]).bg-ds-card2:where(.p-3, .p-4, .p-5, .p-6, [class*="px-4"], [class*="px-5"]):not(input):not(select):not(textarea) {
+:root:not(.dark) .adm4 :is(main, sp-overlay) :where(.rounded-2xl, .rounded-3xl, [class*="rounded-[1."], [class*="rounded-[2"], [class*="rounded-[3"]).bg-ds-card2:where(.p-3, .p-4, .p-5, .p-6, [class*="px-4"], [class*="px-5"]):not(input):not(select):not(textarea) {
   background-color: var(--adm4-card) !important;
   -webkit-backdrop-filter: blur(14px) saturate(145%);
   backdrop-filter: blur(14px) saturate(145%);
@@ -206,7 +206,7 @@
   box-shadow: var(--adm4-shadow);
 }
 /* Kotak ikon berwarna-warni di kartu → kotak kaca netral, ikon hijau hutan. */
-:root:not(.dark) .adm4 main :where(.bg-ds-green-tint, .bg-ds-amber-lt, .bg-ds-blue-lt, .bg-ds-purple-lt, .bg-lime-50, .bg-rose-50, .bg-emerald-50, .bg-amber-50, .bg-blue-50, .bg-violet-50, .bg-sky-50):where(.w-8, .w-9, .w-10, .w-11, .w-12) {
+:root:not(.dark) .adm4 :is(main, sp-overlay) :where(.bg-ds-green-tint, .bg-ds-amber-lt, .bg-ds-blue-lt, .bg-ds-purple-lt, .bg-lime-50, .bg-rose-50, .bg-emerald-50, .bg-amber-50, .bg-blue-50, .bg-violet-50, .bg-sky-50):where(.w-8, .w-9, .w-10, .w-11, .w-12) {
   background: rgba(24, 112, 56, 0.08) !important;
   color: var(--adm4-forest) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(24, 112, 56, 0.14);

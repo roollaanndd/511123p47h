@@ -82,6 +82,7 @@ import PathyAiView from './PathyAiView';
 import ContactLeadsAdmin from './ContactLeadsAdmin';
 import AdminWorkspaceSwitcher from './AdminWorkspaceSwitcher';
 import ModuleIcon from '../shared/ModuleIcon';
+import { OverlayPortal, OverlayScope } from '../ui';
 import { AdminToastProvider, AdminStyles, AdminPageSkeleton, AdminIconSwap, ADMIN_ICON_STROKE, ADMIN_VIEW_SKELETON_VARIANT } from './dashboard/ui';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 
@@ -957,6 +958,7 @@ const AdminPortal = ({
 
   return (
     <AdminToastProvider>
+    <OverlayScope className="sp-modern-app sp-admin-root adm4 font-sans text-ds-ink">
     <AdminStyles />
     <IconStyleProvider value="line">
     <div className={`sp-modern-app sp-admin-root adm4 flex h-[100dvh] overflow-hidden font-sans ${rootBg}`}>
@@ -1005,11 +1007,13 @@ const AdminPortal = ({
 
       {/* ── Privacy shield (v2.8.8) — reaksi atas PrintScreen / Ctrl+P ──────── */}
       {privacyShield && (
+        <OverlayPortal layer="shield">
         <div className="sp-fade-in pointer-events-none fixed inset-0 z-[1200] bg-emerald-950/95 backdrop-blur-md flex flex-col items-center justify-center gap-2.5 text-center px-6">
           <ShieldAlert size={40} className="text-emerald-300" />
           <p className="text-base font-black text-white">Tangkapan layar dinonaktifkan</p>
           <p className="text-xs text-emerald-200/80">Konten dashboard SurePath dilindungi.</p>
         </div>
+        </OverlayPortal>
       )}
 
       {/* ── Desktop sidebar ────────────────────────────────────────────────── */}
@@ -1031,6 +1035,7 @@ const AdminPortal = ({
 
       {/* ── Command palette (Ctrl/Cmd+K) — replaces the old dead search input ── */}
       {paletteVisible && (
+        <OverlayPortal layer="palette">
         <div
           className={`fixed inset-0 adm-dvh-full z-[1100] flex items-start justify-center pt-[12dvh] px-4 transition-opacity duration-150 ${paletteOpen ? 'opacity-100' : 'opacity-0'}`}
           onMouseDown={() => setPaletteOpen(false)}
@@ -1083,10 +1088,12 @@ const AdminPortal = ({
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {/* ── Shortcut overlay (?) ──────────────────────────────────────────── */}
       {shortcutsOpen && (
+        <OverlayPortal layer="palette">
         <div className="fixed inset-0 adm-dvh-full z-[1100] flex items-start justify-center pt-[16dvh] px-4" onMouseDown={() => setShortcutsOpen(false)}>
           <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" />
           <div
@@ -1116,6 +1123,7 @@ const AdminPortal = ({
             </div>
           </div>
         </div>
+        </OverlayPortal>
       )}
 
       {/* ── Main ───────────────────────────────────────────────────────────── */}
@@ -1394,6 +1402,7 @@ const AdminPortal = ({
       </main>
     </div>
     </IconStyleProvider>
+    </OverlayScope>
     </AdminToastProvider>
   );
 };
@@ -1444,8 +1453,11 @@ const AdminSectionNavButton: React.FC<{
   );
 };
 
-/* v2.9.6 — Transisi halaman admin: fade + slide-up + blur ringan, mirrors
- * B2BPortal pattern. mode="wait" memastikan layar lama keluar dulu. CSS
+/* v2.9.6 — Transisi halaman admin: fade + slide-up, mirrors B2BPortal pattern.
+ * JANGAN memakai `filter` di sini: `filter: blur(0px)` yang tertinggal di
+ * pembungkus menjadikannya acuan `position: fixed`, sehingga setiap modal di
+ * dalam halaman terdorong keluar layar (DSK-03, DESIGN_SYSTEM §17.2).
+ * mode="wait" memastikan layar lama keluar dulu. CSS
  * sp-page-enter lama digantikan di sini sehingga durasi + kurva konsisten
  * dengan seluruh dashboard dan dihormati prefers-reduced-motion. */
 const AdminPageTransition: React.FC<{ pageKey: string; children: React.ReactNode }> = ({ pageKey, children }) => {
@@ -1454,9 +1466,9 @@ const AdminPageTransition: React.FC<{ pageKey: string; children: React.ReactNode
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={pageKey}
-        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8, filter: 'blur(4px)' }}
-        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, filter: 'blur(0px)' }}
-        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4, filter: 'blur(2px)' }}
+        initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
+        animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0 }}
+        exit={reduce ? { opacity: 0 } : { opacity: 0, y: -4 }}
         transition={reduce ? { duration: 0 } : { duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}
       >
         {children}

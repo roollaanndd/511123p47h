@@ -17,6 +17,7 @@ export { IconButton, type IconButtonProps } from './IconButton';
 export { Card, type CardProps } from './Card';
 export { ToastProvider, useToast } from './Toast';
 export { ConfirmDialogProvider, useConfirmDialog, usePromptDialog } from './ConfirmDialog';
+export { OverlayPortal, OverlayScope, type OverlayPortalProps } from './OverlayPortal';
 export { Skeleton, SkeletonCard, SkeletonList, SkeletonText } from './Skeleton';
 // EmptyState lived here with a generic grey icon box and never had a single
 // call site. The app's actual empty state is `AgentEmpty` in

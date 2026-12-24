@@ -14,7 +14,7 @@ import {
 } from '../../services/supabaseService';
 import { safeWhatsAppLink } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
-import { useToast } from '../ui';
+import { useToast, OverlayPortal } from '../ui';
 
 interface Props {
   open: boolean;
@@ -65,6 +65,7 @@ const OperatorContactLeads: React.FC<Props> = ({ open, onClose }) => {
   };
 
   return (
+    <OverlayPortal>
     <AnimatePresence>
       {open && (
         <motion.div
@@ -201,6 +202,7 @@ const OperatorContactLeads: React.FC<Props> = ({ open, onClose }) => {
         </motion.div>
       )}
     </AnimatePresence>
+    </OverlayPortal>
   );
 };
 
