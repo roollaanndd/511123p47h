@@ -15,9 +15,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: t3e
-            ref: af541edd4a9bc21e5234e63a1ac59f63b1248c1b
-            only: t3Dompet,t3Tarik
+          - version: t4a
+            ref: 4b19fed87dc7506b77d3112104e531b5df414569
+            only: t4Peringkat,t4Profil
+          - version: t4lama
+            ref: cd992e525f5ec84adaec1841a6994353603a709a
+            only: t4Peringkat,t4Profil
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

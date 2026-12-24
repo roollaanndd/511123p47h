@@ -264,6 +264,11 @@ const TIER = [
   { code: 'SILVER', name: 'Silver', rank: 2, is_default: false, emoji: '', color: '#6B7280', is_active: true },
   { code: 'GOLD', name: 'Gold', rank: 3, is_default: false, emoji: '', color: '#9A6A12', is_active: true },
 ];
+const tingkat = (code, name, rank, min, prem, coin, l1, l2) => ({ id: code, code, name, rank, color: '#8b5cf6', emoji: null, min_policies_count: min, min_premium_amount: prem, coin_bonus_rate: coin, l1_override_rate: l1, l2_override_rate: l2, benefits: {}, requires_approval: false, approval_roles: [], is_default: rank === 0, is_active: true });
+const TANGGA = [tingkat('STANDARD', 'Standard', 0, null, null, 0, 0.02, 0), tingkat('STAR', 'Mitra Bintang', 1, 10, 150_000_000, 0.10, 0.03, 0.01), tingkat('ELITE', 'Mitra Elite', 2, 25, 400_000_000, 0.15, 0.04, 0.02)];
+const NAMA = ['Dewi Lestari', 'Bagus Pratama', 'Siti Rahmawati', 'Andi Wijaya', 'Rina Prasetyawati', 'Hendra Gunawan', 'Maya Sari', 'Yusuf Hidayat', 'Lina Marlina', 'Tono Sugiarto'];
+const PAPAN = n => NAMA.slice(0, n).map((agent_name, i) => ({ agent_id: i === 4 ? 'uji-AGENT' : `mitra-${i}`, agent_name, agent_code: `SP-AGT-00${30 + i}`, tier: ['ELITE', 'ELITE', 'STAR', 'STAR', 'STANDARD', 'STANDARD', 'STAR', 'STANDARD', 'STANDARD', 'STANDARD'][i], total_commission: [8_240_000, 6_915_000, 4_380_500, 2_172_300, 1_752_300, 1_410_000, 980_000, 655_000, 420_000, 185_000][i] }));
+const AKSI4 = () => ({ get_tier_definitions: { data: TANGGA }, get_leaderboard: { data: PAPAN(10) }, get_my_tier_progress: { data: { currentTier: TANGGA[0], nextTier: TANGGA[1], policiesCount: 7, totalPremium: 62_400_000 } } });
 const PANJANG = { name: 'Raden Ayu Kusumaningrum Wiryodiningrat Prasetyawati', tier: 'GOLD', agent_tier: 'GOLD' };
 const ke = async (page, tab, wait = 1500) => { await dockOf(page).getByText(tab, { exact: true }).click(); await page.waitForTimeout(wait); };
 const bukaJual = async page => {
@@ -679,6 +684,38 @@ const scenes = {
     for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['kosong', { tables: NOL, actions: { get_my_orders: { data: [] } } }]]) {
       const { page, ctx } = await agent(open, '#polis', { hour: 9, ...opts }); await page.waitForTimeout(800);
       await shot(page, `t3-polis-isi-${n}`, { tall: true }); await ctx.close();
+    }
+  },
+  async t4Peringkat(open) {
+    const kasus = [
+      ['390', {}], ['320', { device: KECIL }], ['430', { device: LEBAR }], ['gelap', { dark: true, hour: 20 }],
+      ['luar', { actions: { get_leaderboard: { data: PAPAN(10).map(r => (r.agent_id === 'uji-AGENT' ? { ...r, agent_id: 'lain' } : r)) } } }],
+      ['satu', { actions: { get_leaderboard: { data: PAPAN(10).filter(r => r.agent_id === 'uji-AGENT') } } }],
+      ['kosong', { actions: { get_leaderboard: { data: [] } } }],
+      ['puncak', { profile: { tier: 'ELITE', agent_tier: 'ELITE' }, actions: { get_leaderboard: { data: PAPAN(10).map((r, i) => (i === 0 ? { ...r, agent_id: 'uji-AGENT' } : { ...r, agent_id: `x${i}` })) }, get_my_tier_progress: { data: { currentTier: TANGGA[2], nextTier: null, policiesCount: 41, totalPremium: 612_000_000 } } } }],
+      ['panjang', { device: KECIL, actions: { get_leaderboard: { data: PAPAN(10).map((r, i) => ({ ...r, agent_name: i % 2 ? PANJANG.name : r.agent_name, total_commission: r.total_commission * 1000 })) } } }],
+      ['gagal', { fail: ['get_leaderboard', 'get_my_tier_progress'] }],
+    ];
+    for (const [n, opts] of kasus) {
+      const { page, ctx } = await agent(open, '#peringkat', { hour: 9, ...opts, actions: { ...AKSI4(), ...(opts.actions ?? {}) } });
+      await page.waitForTimeout(1200);
+      await shot(page, `t4-peringkat-${n}`, { tall: true }); await ctx.close();
+    }
+    const { page, ctx } = await open('/agapps#peringkat', { role: 'AGENT', hour: 9, slow: 2500, actions: AKSI4() });
+    await dockOf(page).waitFor({ state: 'attached', timeout: 45000 });
+    await page.locator('.agb-podium').waitFor({ timeout: 15000 }).catch(() => {});
+    await shot(page, 't4-peringkat-memuat'); await ctx.close();
+  },
+  async t4Profil(open) {
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['gelap', { dark: true, hour: 20 }], ['bintang', { profile: { tier: 'STAR', agent_tier: 'STAR' }, actions: { get_my_tier_progress: { data: { currentTier: TANGGA[1], nextTier: TANGGA[2], policiesCount: 26, totalPremium: 412_000_000 } } } }], ['gagal', { fail: ['get_my_tier_progress'] }]]) {
+      const { page, ctx } = await agent(open, '#profil', { hour: 9, ...opts, actions: { ...AKSI4(), ...(opts.actions ?? {}) } });
+      await page.waitForTimeout(1200);
+      await shot(page, `t4-profil-${n}`, { tall: true });
+      if (n === '390') {
+        await page.getByRole('switch', { name: 'Mode gelap' }).scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await shot(page, 't4-profil-tampilan');
+        await page.getByRole('button', { name: 'Menu akun' }).first().click(); await page.waitForTimeout(700); await shot(page, 't4-laci-akun');
+      }
+      await ctx.close();
     }
   },
   async berandaGelap(open) { const { page } = await agent(open, '', { dark: true }); await shot(page, 'm11-beranda-gelap'); },
