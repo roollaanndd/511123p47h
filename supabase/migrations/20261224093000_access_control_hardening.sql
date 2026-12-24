@@ -13,7 +13,12 @@
 --   3. DELETE dan TRUNCATE dicabut dari anon/authenticated di tabel sensitif.
 --      Penghapusan sah berjalan lewat gateway (service_role).
 --   4. sp_page_views: hanya staf yang membaca, dan token di jalur halaman
---      disamarkan, untuk baris lama maupun kiriman bundle lama.
+--      disamarkan untuk kiriman bundle lama. Baris lama disamarkan migrasi
+--      terpisah 20261224170000 supaya kunci di sini tidak ditahan lama.
+--
+-- Kebijakan RLS (termasuk storage.objects) butuh kunci eksklusif sebentar.
+-- lock_timeout membuat migrasi gagal cepat bila tabelnya sedang sibuk, bukan
+-- mengantre dan menahan semua permintaan. Bila gagal: ulangi, tidak ada sisa.
 --
 -- Efek langkah 1 untuk INSURANCE_ADMIN (dari repo; tidak ada peran lain yang
 -- berubah). Mereka kehilangan akses REST langsung ke:
@@ -39,7 +44,8 @@
 --      DROP FUNCTION public.sp_redact_page_view();
 --      DROP POLICY sp_page_views_staff_select ON public.sp_page_views;
 --      CREATE POLICY ... FOR SELECT TO authenticated USING (true);
---      Token yang sudah disamarkan tidak bisa dikembalikan (memang tujuannya).
+
+SET lock_timeout = '5s';
 
 -- ── 1. is_admin() ───────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION public.is_admin()
@@ -155,10 +161,6 @@ CREATE TRIGGER trg_sp_page_views_redact
   BEFORE INSERT OR UPDATE OF page ON public.sp_page_views
   FOR EACH ROW EXECUTE FUNCTION public.sp_redact_page_view();
 
--- Baris lama: trigger di atas yang menyamarkan.
-UPDATE public.sp_page_views SET page = page
-WHERE page ~* '^/(sppa|polis|review|q|payment)/' OR page ~ '[?#]' OR page ~ '/[A-Za-z0-9_-]{20,}(/|$)';
-
 ALTER TABLE public.sp_page_views ENABLE ROW LEVEL SECURITY;
 
 DO $$
@@ -187,3 +189,5 @@ CREATE POLICY sp_page_views_staff_select ON public.sp_page_views
 REVOKE ALL ON public.sp_page_views FROM PUBLIC, anon, authenticated;
 GRANT INSERT ON public.sp_page_views TO anon, authenticated;
 GRANT SELECT ON public.sp_page_views TO authenticated;
+
+RESET lock_timeout;
