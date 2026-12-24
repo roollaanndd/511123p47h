@@ -7,6 +7,8 @@ import { safeError } from '../../_shared/errorMap.ts';
 import { stripUserSecrets, checkUserUpdateAuthority } from '../../_shared/identity.ts';
 import { COMMISSION_CREATED_ACTION } from './wallet.ts';
 import { redactBackupRows } from '../../_shared/fieldFilter.ts';
+import { r2ConfigFromEnv } from '../../_shared/r2.ts';
+import { purgeUserFiles } from './accountFilePurge.ts';
 import { createInvitedAuthUser, sendAccountInvite } from './signupEmail.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -354,17 +356,31 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
           .maybeSingle();
         if (fetchErr) { const _err = safeError(fetchErr); return json(_err.body, _err.status); }
         if (!target) return json({ error: 'Pengguna tidak ditemukan' }, 404);
-        if (target.role === 'MASTER_ADMIN' && caller.role !== 'MASTER_ADMIN') {
-          return json({ error: 'Hanya MASTER_ADMIN yang bisa menghapus MASTER_ADMIN' }, 403);
-        }
+        // SEC-16: aturan wewenang yang sama dengan mengubah dan menonaktifkan akun.
+        const verdict = checkUserUpdateAuthority({
+          callerRole: caller.role,
+          callerIds: [caller.authId, ...(caller.ownerIds ?? [])],
+          targetId: String(target.id),
+          targetRole: target.role,
+        });
+        if (!verdict.ok) return json({ error: verdict.error }, verdict.status);
         // sp_users.id adalah sama dengan auth.users.id untuk akun paska-ensure_profile.
         // Jika ada pre-ensure_profile legacy (sp_users.id ≠ auth.id), hapus sp_users saja —
         // auth record mungkin tidak ketemu; biarkan silently fail.
         const { error: delProfileErr } = await db.from('sp_users').delete().eq('id', params.user_id);
         if (delProfileErr) { const _err = safeError(delProfileErr); return json(_err.body, _err.status); }
         await db.auth.admin.deleteUser(String(target.id)).catch(() => {});
-        logActivity(null, null, 'admin_delete_user', { target_id: target.id, email: target.email, role: target.role });
-        return json({ data: { id: target.id, email: target.email, name: target.name } });
+        // Foto KTP dan berkas KYC ikut dihapus. Dilakukan setelah profil terhapus:
+        // bila penghapusan profil ditolak basis data, berkasnya harus tetap ada.
+        let filesDeleted = true;
+        try {
+          await purgeUserFiles(db, String(target.id), r2ConfigFromEnv());
+        } catch (e) {
+          filesDeleted = false;
+          console.error('admin_delete_user: file purge failed', e instanceof Error ? e.message : 'unknown');
+        }
+        logActivity(null, null, 'admin_delete_user', { target_id: target.id, email: target.email, role: target.role, files_deleted: filesDeleted });
+        return json({ data: { id: target.id, email: target.email, name: target.name, files_deleted: filesDeleted } });
       }
 
     case 'admin_stats': {

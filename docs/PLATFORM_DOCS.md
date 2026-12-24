@@ -120,7 +120,7 @@ Browser / Mobile (PWA)
 | `FINANCE` | AdminPortal | `/admin` | Financial reports, ledger |
 | `FINANCE_MANAGER` | AdminPortal | `/admin` | Financial reports, ledger |
 | `FINANCE_DIRECTOR` | AdminPortal | `/admin` | Financial reports, ledger |
-| `INSURANCE_ADMIN` | AdminPortal | `/admin` | Insurer management |
+| `INSURANCE_ADMIN` | InsurerPortal | `/insurerapp` | Order, klaim dan pembayaran perusahaannya sendiri |
 | `OPERATOR` *(v1.18)* | OperatorPortal | `/operatorapp` | Approve polis/klaim/penarikan, verifikasi agen |
 | `AGENT` | AgentPortal | `/agapps` | CRM, quotes, commissions |
 | `CUSTOMER` | CustomerPortal | `/custapp` | Buy products, file claims |
@@ -336,7 +336,7 @@ Defined in `db.ts`. Stores local data client-side.
 ### Admin Login
 1. Navigate to `/admin` → `AdminLogin` renders
 2. Email + password submitted → `supabase.auth.signInWithPassword()`, profile fetched via the data-gateway
-3. Role (or `allowed_apps`) checked against `[MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR, INSURANCE_ADMIN]`
+3. Role (or `allowed_apps`) checked against `[MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR]`
 4. Session uses the real Supabase `access_token` — the legacy Dexie/PBKDF2 fallback and its unsigned mock-JWT generator (`createSessionToken()`) have been removed
 
 ### Session Persistence
