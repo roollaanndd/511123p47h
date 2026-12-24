@@ -37,7 +37,10 @@ export function collectHomeFiles(bundle) {
   return files;
 }
 
-/** Plugin Vite yang mencatat berkas beranda, dan penyaring manifest untuk Workbox. */
+/**
+ * Plugin Vite yang mencatat berkas beranda, dan penyaring manifest untuk Workbox.
+ * @returns {{ plugin: import('vite').Plugin, transform: import('workbox-build').ManifestTransform }}
+ */
 export function createPrecacheAllowlist() {
   const allowed = new Set(PRECACHE_STATIC);
   return {
