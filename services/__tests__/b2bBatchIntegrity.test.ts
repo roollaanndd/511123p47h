@@ -151,8 +151,7 @@ describe('batch total reconciliation', () => {
 describe('gateway wiring contracts', () => {
   const root = process.cwd();
   const bulk = readFileSync(join(root, 'supabase/functions/data-gateway/actions/b2bBulk.ts'), 'utf8');
-  const invoice = readFileSync(join(root, 'supabase/functions/create-b2b-bulk-invoice/index.ts'), 'utf8');
-  const webhook = readFileSync(join(root, 'supabase/functions/xendit-webhook/index.ts'), 'utf8');
+  const effects = readFileSync(join(root, 'supabase/functions/_shared/payments/effects.ts'), 'utf8');
 
   it('rate-limits batch creation per client', () => {
     expect(bulk).toContain('checkRateLimit(`b2b:${clientId}`, 30)');
@@ -190,15 +189,11 @@ describe('gateway wiring contracts', () => {
     }
   });
 
-  it('reuses a live invoice instead of minting a second one', () => {
-    expect(invoice).toContain(".in('status', ['PENDING', 'INVOICED'])");
-    expect(invoice).toContain('reused: true');
-    expect(invoice).toContain(".eq('status', 'SUBMITTED')\n      .select('id')");
-  });
+  // Memakai ulang tagihan yang hidup diuji langsung di payments/core.test.ts.
 
   it('notifies the client in-app when their batch is paid online', () => {
-    expect(webhook).toContain('agent_id: batch.client_id');
-    expect(webhook).toContain("type:     'B2B_BULK_PAID_CLIENT'");
+    expect(effects).toContain('agent_id: batch.client_id');
+    expect(effects).toContain("type: 'B2B_BULK_PAID_CLIENT'");
   });
 });
 

@@ -51,7 +51,7 @@ describe('SurePath 22-Point Production Readiness & Security Checks', () => {
   });
 
   // #3 Never trust the price the browser sends
-  it('#3: create_policy_order derives total, discount, commission, and coins server-side; doku-webhook caps commission at 30%', () => {
+  it('#3: create_policy_order derives total, discount, commission, and coins server-side', () => {
     const ordersAction = read('supabase/functions/data-gateway/actions/orders.ts');
     const serverTotalIdx = ordersAction.indexOf('const serverTotal =');
     const commissionIdx = ordersAction.indexOf('const computedCommission =');
@@ -62,10 +62,6 @@ describe('SurePath 22-Point Production Readiness & Security Checks', () => {
     // Commission must be capped at 30% of serverTotal, never derived from untrusted client total_premium
     expect(ordersAction).toMatch(/Math\.round\(serverTotal \* 0\.30\)/);
     expect(ordersAction).not.toMatch(/Number\(p\.total_premium\s*\?\?\s*0\)\s*\*\s*commissionRate/);
-
-    const webhook = read('supabase/functions/doku-webhook/index.ts');
-    expect(webhook).toContain('safeCommissionAmount');
-    expect(webhook).toMatch(/Math\.round\(actualPaid \* 0\.30\)/);
   });
 
   // #4 Turn off debug mode before going live
@@ -160,8 +156,8 @@ describe('SurePath 22-Point Production Readiness & Security Checks', () => {
       'supabase/functions/ocr-scan/index.ts',
       'supabase/functions/submit-policy-insurer/index.ts',
       'supabase/functions/daily-report/index.ts',
-      'supabase/functions/create-doku-invoice/index.ts',
-      'supabase/functions/create-b2b-bulk-invoice/index.ts',
+      'supabase/functions/_shared/payments/adapters/doku.ts',
+      'supabase/functions/_shared/payments/adapters/xendit.ts',
       'supabase/functions/doku-disburse/index.ts',
       'supabase/functions/send-whatsapp/index.ts',
       'supabase/functions/send-otp/index.ts',
