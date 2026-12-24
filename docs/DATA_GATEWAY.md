@@ -152,6 +152,12 @@ non-master menghapus MASTER_ADMIN; menghapus `sp_users` + akun auth),
 `admin_update_commission`, `admin_list_notifications`, `admin_mark_notification_read`,
 `admin_create_notification`, `admin_security_stats`, `admin_traffic_stats`.
 
+`admin_update_order` (v2.63.0): status `APPROVED` ditolak dengan kode
+`PHOTO_REJECTED` (409) bila `vehicle_details.photo_verification.status` order
+non-motor adalah `DITOLAK`, kecuali `reviewer_notes` diawali
+`[Foto survei ditolak, tetap disetujui dengan alasan]` dan diikuti alasan minimal
+10 huruf (`_shared/photoGuard.ts`).
+
 ### Status akun dan tarif komisi (v2.42.0 — `actions/admin.ts`)
 | Action | Role | Keterangan |
 |---|---|---|
