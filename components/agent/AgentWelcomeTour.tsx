@@ -6,7 +6,6 @@ import { usePwaInstall, promptInstall, snoozeInstallOffer } from '../../services
 import { isAppMode } from '../../services/appViewport';
 import InstallAppSheet from '../shared/InstallAppSheet';
 import AgArt, { AgArtName } from './ui/art';
-import { hasSeenPhotoWelcome } from './photoWelcomeState';
 
 /* Pengenalan Apps Mitra (v2.17.0).
  *
@@ -19,9 +18,6 @@ import { hasSeenPhotoWelcome } from './photoWelcomeState';
  *                            belum terpasang (bukan APK / mode standalone)
  *   4. Langkah pertama     — "Buat penawaran"; bila akun masih diverifikasi,
  *                            "Tambah klien" (Buat terkunci server-side)
- *
- * v2.73.0: mitra yang sudah melihat sambutan berfoto sebelum mendaftar
- * (AgentPhotoWelcome) melewati langkah 1 dan 2, karena isinya sama.
  *
  * Sengaja TIDAK ada langkah izin notifikasi: aplikasi belum punya web push,
  * jadi meminta izin OS hanya menghasilkan izin yang tidak dipakai (dan
@@ -63,8 +59,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
   // jalan, langkah "Pasang" tidak boleh hilang dan menggeser indeks.
   const [steps] = useState<StepId[]>(() => {
     const canInstallHere = !isAppMode() && !installed && method !== 'unsupported';
-    const intro: StepId[] = hasSeenPhotoWelcome() ? [] : ['welcome', 'value'];
-    return canInstallHere ? [...intro, 'install', 'start'] : [...intro, 'start'];
+    return canInstallHere ? ['welcome', 'value', 'install', 'start'] : ['welcome', 'value', 'start'];
   });
   const [index, setIndex] = useState(0);
   const [dir, setDir] = useState<1 | -1>(1);

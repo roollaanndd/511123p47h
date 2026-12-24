@@ -14,7 +14,6 @@ Permintaan pemilik 24 Desember 2026: latar kehijauan di semua layar diganti lata
 - **Emas** hanya untuk uang yang masih menunggu (`#8A5C0C` untuk teks).
 - **Di balik sheet, laci, dan dialog**: beri lapisan latarnya kelas `sp-scrim`. Di Apps Mitra hasilnya putih 58% dan kabur 10 px, tidak pernah hitam. Jangan menulis `bg-black/..` baru tanpa kelas itu, dan jangan menaikkan kabur di atas 12 px (HP kelas menengah).
 - **Sheet** baru memakai `AgBottomSheet`, atau `OverlayPortal` bila bentuknya khusus, supaya tidak terkurung di bawah dock.
-- **Foto orang** hanya di sambutan sebelum masuk, dari `public/art/photo/` dengan baris di `public/art/LICENSE.md`. Orang di foto stok tidak diberi nama, kutipan, atau angka hasil, dan contoh angka diberi label Contoh.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 

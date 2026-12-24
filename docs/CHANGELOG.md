@@ -2,13 +2,11 @@
 
 ## v2.73.0 - 2026-12-24
 
-### Apps Mitra: latar bersih putih dan abu, sheet terang yang blur, sambutan berfoto (Tahap 1)
+### Apps Mitra: latar bersih putih dan abu, sheet terang yang blur (Tahap 1)
 
 - **Latar bersih di semua layar** (permintaan pemilik): nuansa kehijauan di kepala layar, Beranda, kartu saldo, kartu brankas, kartu kepala layar, Profil, dan Hitung cepat diganti putih dan abu netral (`src/styles/agent-clean.css`, dimuat paling akhir). Hijau SurePath tinggal di tombol, tab aktif, ikon, dan satu Garis Jalur; emas hanya untuk uang yang menunggu. Semua teks minimal 4,5:1. Mode gelap tidak berubah.
 - **Sheet, laci, dan dialog tidak lagi menggelapkan layar**: di Apps Mitra latar di belakangnya tetap terang dan hanya kabur 10 px (kelas `.sp-scrim` di `styles.css`). Perangkat tanpa `backdrop-filter` atau dengan pengurangan transparansi mendapat latar abu terang yang solid. Portal lain tidak berubah.
 - **Sheet selalu di atas dock dan kepala layar**: `AgBottomSheet`, ganti kata sandi, dan hapus akun dirender lewat `OverlayPortal`.
-- **Sambutan berfoto sebelum masuk** (`AgentPhotoWelcome`): tiga layar yang bisa digeser dengan foto asli berlisensi (`public/art/LICENSE.md`), tombol Daftar jadi mitra, Coba hitung premi dulu, dan Masuk selalu terlihat. Hanya di HP yang belum pernah dipakai mitra; tautan email, pesan galat, dan layar lebar langsung ke formulir. Angka contoh diberi label Contoh.
-- **Tur setelah masuk lebih singkat** bagi yang sudah melihat sambutan: langkah yang isinya sama dilewati.
 - **Layar pembuka, PIN, tur, kartu pasang, dan laci notifikasi** ikut terang. Bilah status HP kini putih.
 - **Huruf disimpan sendiri** (`public/fonts`, Inter, Sora, JetBrains Mono, lisensi OFL): Apps Mitra tidak lagi menunggu server Google Fonts dan tetap rapi saat luring. Poster video situs tidak lagi ikut diunduh di Apps Mitra.
 - **Dirapikan**: tombol Pathy tidak menutupi unggah foto di alur beli, label premi dan komisi tidak lagi patah di bilah bawah, status dan nama produk di Dompet dan Klien berbahasa Indonesia, sapaan selalu "Anda".

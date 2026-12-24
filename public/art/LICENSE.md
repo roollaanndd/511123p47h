@@ -28,14 +28,9 @@ Sudah ada di repo sebelum catatan ini dibuat. Pemilik perlu memastikan asalnya. 
 | File | Sumber | Lisensi | Tanggal | Ditambahkan oleh |
 |---|---|---|---|---|
 | `components/shared/dna/spGlyphPaths.ts` (27 ikon duotone, hanya path yang dipakai, dibuat ulang lewat `scripts/art/build-sp-glyphs.mjs`) | https://github.com/phosphor-icons/core (`@phosphor-icons/core@2.1.1`, gaya duotone) | MIT, salinan di `public/art/licenses/phosphor-icons-MIT.txt` | 2026-12-16 | Claude untuk SurePath |
-| `photo/mitra-1.webp` (sambutan Apps Mitra, layar 1; dipotong dan diperkecil) | https://unsplash.com/photos/92W3YA_TJ0Q, Fajar Herlambang STUDIO | Lisensi Unsplash (gratis untuk komersial, tanpa wajib atribusi): https://unsplash.com/license | 24 Des 2026 | Claude (v2.73.0) |
-| `photo/mitra-2.webp` (sambutan Apps Mitra, layar 2; dipotong dan diperkecil) | https://unsplash.com/photos/u53GoREaqkw, Yudha Aprilian | Lisensi Unsplash (gratis untuk komersial, tanpa wajib atribusi): https://unsplash.com/license | 24 Des 2026 | Claude (v2.73.0) |
-| `photo/mitra-3.webp` (sambutan Apps Mitra, layar 3; dipotong, diperkecil, tulisan merek di topi dihapus) | https://unsplash.com/photos/yWCIbVfdlbQ, Adhitya Anzaroktavian | Lisensi Unsplash (gratis untuk komersial, tanpa wajib atribusi): https://unsplash.com/license | 24 Des 2026 | Claude (v2.73.0) |
 | `/fonts/inter-latin-var.woff2` | https://github.com/rsms/inter (`@fontsource-variable/inter`, subset latin) | SIL OFL 1.1, salinan di `public/art/licenses/inter-OFL.txt` | 24 Des 2026 | Claude (v2.73.0) |
 | `/fonts/sora-latin-var.woff2` | https://github.com/sora-xor/sora-font (`@fontsource-variable/sora`, subset latin) | SIL OFL 1.1, salinan di `public/art/licenses/sora-OFL.txt` | 24 Des 2026 | Claude (v2.73.0) |
 | `/fonts/jetbrains-mono-latin-var.woff2` | https://github.com/JetBrains/JetBrainsMono (`@fontsource-variable/jetbrains-mono`, subset latin) | SIL OFL 1.1, salinan di `public/art/licenses/jetbrains-mono-OFL.txt` | 24 Des 2026 | Claude (v2.73.0) |
-
-Foto orang di sambutan Apps Mitra adalah model foto stok, bukan mitra SurePath. Jangan diberi nama, kutipan, atau angka hasil.
 
 ## Logo pihak ketiga
 

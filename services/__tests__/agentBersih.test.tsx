@@ -1,20 +1,9 @@
 // v2.73.0 "Bersih" (Tahap 1 proposal Apps Mitra): latar putih dan abu netral
 // di semua layar, sheet dan dialog di atas latar terang yang hanya kabur, dan
-// sambutan berfoto sebelum masuk.
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+// huruf yang disimpan di aplikasi.
+import { describe, it, expect } from 'vitest';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-
-const native = vi.hoisted(() => ({ value: false }));
-vi.mock('../appViewport', async (load) => ({
-  ...(await load<typeof import('../appViewport')>()),
-  isNativeShell: () => native.value,
-}));
-
-import AgentPhotoWelcome from '../../components/agent/AgentPhotoWelcome';
-import { PHOTO_WELCOME_KEY, hasSeenPhotoWelcome, shouldShowPhotoWelcome } from '../../components/agent/photoWelcomeState';
-import { onboardingKey } from '../../components/onboardingState';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
@@ -107,68 +96,15 @@ describe('Sheet dan dialog di atas latar terang yang kabur', () => {
   });
 });
 
-describe('Sambutan berfoto', () => {
-  const wide = (matches: boolean) => vi.stubGlobal('matchMedia', (q: string) => ({
-    matches: q.includes('max-width') ? !matches : false, media: q, addEventListener: () => {}, removeEventListener: () => {},
-  }));
-
-  beforeEach(() => { localStorage.clear(); native.value = false; wide(false); window.history.replaceState(null, '', '/agapps'); });
-  afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
-
-  it('shows only on a phone that has never been used by a partner', () => {
-    expect(shouldShowPhotoWelcome()).toBe(true);
-    wide(true);
-    expect(shouldShowPhotoWelcome()).toBe(false);
-    wide(false);
-    localStorage.setItem(onboardingKey('AGENT'), '1');
-    expect(shouldShowPhotoWelcome()).toBe(false);
-    localStorage.clear();
-    localStorage.setItem('sb-abc-auth-token', '{}');
-    expect(shouldShowPhotoWelcome()).toBe(false);
-    localStorage.clear();
-    localStorage.setItem(PHOTO_WELCOME_KEY, '1');
-    expect(shouldShowPhotoWelcome()).toBe(false);
-  });
-
-  it.each(['/agapps?reset=1', '/agapps?type=signup&token_hash=x', '/agapps#access_token=x', '/agapps?error=access_denied'])(
-    'goes straight to the form for an email link (%s)', (url) => {
-      window.history.replaceState(null, '', url);
-      expect(shouldShowPhotoWelcome()).toBe(false);
-    });
-
-  it('keeps register, sign in and the free calculator one step away on every slide', () => {
-    const onLogin = vi.fn();
-    const onRegister = vi.fn();
-    render(<AgentPhotoWelcome lang="ID" onLogin={onLogin} onRegister={onRegister} />);
-    expect(screen.getByRole('heading', { level: 1, name: 'Jual asuransi dari HP Anda' })).toBeTruthy();
-    expect(screen.getAllByRole('button', { name: /^Layar \d dari 3$/ })).toHaveLength(3);
-    expect(screen.getByRole('link', { name: 'Coba hitung premi dulu' }).getAttribute('href')).toBe('/kalkulator');
-    fireEvent.click(screen.getByRole('button', { name: 'Masuk' }));
-    expect(onLogin).toHaveBeenCalledTimes(1);
-    expect(hasSeenPhotoWelcome()).toBe(true);
-    fireEvent.click(screen.getByRole('button', { name: 'Daftar jadi mitra' }));
-    expect(onRegister).toHaveBeenCalledTimes(1);
-  });
-
-  it('hides the website link inside the store app, which has no website pages', () => {
-    native.value = true;
-    render(<AgentPhotoWelcome lang="ID" onLogin={vi.fn()} onRegister={vi.fn()} />);
-    expect(screen.queryByRole('link', { name: 'Coba hitung premi dulu' })).toBeNull();
-  });
-
-  it('labels sample numbers as examples and records a licence for every photo and font', () => {
-    const src = read('components/agent/AgentPhotoWelcome.tsx');
-    expect(src).toContain('Contoh tampilan komisi');
-    expect(src).toContain('Contoh STNK yang terbaca');
+describe('Huruf disimpan di aplikasi', () => {
+  it('serves the three fonts from the app with a licence on record, and no Google Fonts request', () => {
     const licence = read('public/art/LICENSE.md');
-    for (const file of ['photo/mitra-1.webp', 'photo/mitra-2.webp', 'photo/mitra-3.webp']) {
-      expect(licence).toContain(file);
-      expect(statSync(join(ROOT, 'public/art', file)).size).toBeLessThan(60_000);
-    }
+    const html = read('agent.html');
     for (const font of ['inter-latin-var.woff2', 'sora-latin-var.woff2', 'jetbrains-mono-latin-var.woff2']) {
       expect(licence).toContain(font);
       expect(existsSync(join(ROOT, 'public/fonts', font))).toBe(true);
-      expect(read('agent.html')).toContain(`/fonts/${font}`);
+      expect(html).toContain(`/fonts/${font}`);
     }
+    expect(html).not.toMatch(/fonts\.(googleapis|gstatic)\.com/);
   });
 });

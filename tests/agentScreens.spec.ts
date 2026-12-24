@@ -270,7 +270,7 @@ test.describe('Apps Mitra bersih · hp', () => {
     expect(seen.blur).toContain('blur(');
   }
 
-  test('sambutan berfoto lalu formulir masuk', async ({ page }) => {
+  test('layar pembuka lalu formulir masuk', async ({ page }) => {
     test.setTimeout(90_000);
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -280,30 +280,12 @@ test.describe('Apps Mitra bersih · hp', () => {
       route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null }) }));
     await page.route('**/rest/v1/**', route =>
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
     const splash = page.locator('.sp-splash');
     if (await splash.isVisible({ timeout: 8_000 }).catch(() => false)) await shot(page, 'pembuka');
-    const welcome = page.getByTestId('agent-photo-welcome');
-    await expect(welcome).toBeVisible({ timeout: 25_000 });
-    await page.waitForTimeout(1_200);
-    for (const n of [1, 2, 3]) {
-      await welcome.getByRole('button', { name: `Layar ${n} dari 3` }).click();
-      await page.waitForTimeout(900);
-      const photo = welcome.locator('.agx__slide').nth(n - 1).locator('img');
-      expect(await photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
-      await expect(welcome.getByRole('button', { name: 'Daftar jadi mitra' })).toBeInViewport();
-      await expect(welcome.getByRole('button', { name: 'Masuk' })).toBeInViewport();
-      await shot(page, `sambutan-${n}`);
-    }
-    await welcome.getByRole('button', { name: 'Masuk' }).click();
-    await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 25_000 });
     await page.waitForTimeout(700);
     await shot(page, 'masuk');
-    // Kunjungan berikutnya langsung ke formulir.
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 25_000 });
-    await expect(welcome).toHaveCount(0);
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
@@ -364,18 +346,13 @@ test.describe('Apps Mitra bersih · hp', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
-  test('tur setelah masuk singkat bagi yang sudah melihat sambutan', async ({ page }) => {
+  test('tur setelah masuk di latar terang', async ({ page }) => {
     test.setTimeout(60_000);
     await installMocks(page);
-    await page.addInitScript(() => {
-      localStorage.removeItem('SP_ONBOARDED_AGENT');
-      localStorage.setItem('SP_AGENT_PHOTO_WELCOME', '1');
-    });
+    await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
-    const tour = page.locator('.agw');
-    await expect(tour).toBeVisible({ timeout: 25_000 });
-    await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toHaveCount(0);
+    await expect(page.locator('.agw').getByRole('heading', { name: /Selamat datang/ })).toBeVisible({ timeout: 25_000 });
     await page.waitForTimeout(900);
-    await shot(page, 'tur-singkat');
+    await shot(page, 'tur');
   });
 });
