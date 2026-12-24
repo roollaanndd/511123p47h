@@ -1,5 +1,23 @@
 # SurePath - Changelog
 
+## v2.72.0 - 2026-12-24
+
+### App iPhone (proyek iOS) dan fitur native untuk app toko
+
+- **Proyek iOS baru** `ios/` (Capacitor 8, Swift Package Manager): khusus iPhone, layar potret, bundle `com.myinsurepath.os`, nama SurePath, ikon 1024 dan splash dari logo, izin kamera dan galeri berbahasa Indonesia, skema `com.myinsurepath.os://` untuk login dan kembali dari pembayaran, `ITSAppUsesNonExemptEncryption = false`, dan manifes privasi `PrivacyInfo.xcprivacy` (tanpa pelacakan).
+- **Versi iOS ikut APP_VERSION**: `scripts/sync-android-version.mjs` kini juga menyetel `MARKETING_VERSION` dan nomor build iOS (sama dengan versionCode Android); `--check` gagal bila melenceng. Skrip baru `npm run build:ios`.
+- **Build iOS di CI**: workflow `iOS native build` (macos-26, Xcode 26) membangun app iPhone tanpa tanda tangan dan memeriksa bundle ID, versi, manifes privasi dan aset web. Tanda tangan dan TestFlight menunggu akun Apple Developer pemilik.
+- **Plugin native** (`@capacitor/app`, `browser`, `filesystem`, `share`, `haptics`, `splash-screen`) lewat satu modul `services/nativeBridge.ts`, tanpa mengubah layar satu per satu:
+  - Unduhan CSV, PDF penawaran, perjanjian Mitra dan QR referral di app membuka lembar bagikan sistem (simpan ke File, WhatsApp, email). Sebelumnya WebView mengabaikan unduhan tanpa pesan.
+  - Tautan ke situs lain dan halaman pembayaran dibuka di browser dalam app; WhatsApp, telepon dan email dibuka di app sistemnya.
+  - Tombol back Android mundur di riwayat app, dan di layar pertama menaruh app di latar belakang.
+  - Deep link `com.myinsurepath.os://…` dan `https://myinsurepath.com/…` diarahkan ke halaman app.
+  - Splash ditutup setelah React tampil; event `sp:native-resume` saat kembali ke app atau menutup browser dalam app.
+- **Getar di app memakai mesin haptic sistem**. Di iPhone (WebView tanpa `navigator.vibrate`) app sebelumnya tidak bergetar sama sekali.
+- **Service worker tidak didaftarkan di app toko**: berkas app sudah ada di paket, dan cache service worker hanya berisiko menampilkan UI lama setelah update toko.
+- **Belum termasuk**: notifikasi push (butuh Firebase dan kunci APNs), kunci biometrik, Universal Links/App Links (butuh Team ID Apple dan sidik jari Play App Signing). Status lengkap di `docs/STORE_RELEASE.md`.
+- **Uji**: `services/__tests__/nativeBridge.test.ts`.
+
 ## v2.71.0 - 2026-12-24
 
 ### Admin: backup otomatis di browser dihapus, backup manual terenkripsi

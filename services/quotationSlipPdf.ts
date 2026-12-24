@@ -12,6 +12,8 @@
 // (see services/quotationService.ts) where the customer can view the
 // e-quotation and confirm/pay online.
 
+import { isNativeShell } from './appViewport';
+import { shareFile } from './nativeBridge';
 import {
   resolveQuotationPayment,
   type QuotationPaymentMethod,
@@ -351,28 +353,15 @@ export async function generateQuotationSlipPDF(data: QuotationSlipData): Promise
 }
 
 /**
- * Menyerahkan PDF yang sudah jadi ke pengguna (browser download + Capacitor WebView fallback).
+ * Menyerahkan PDF yang sudah jadi ke pengguna: unduhan biasa di browser,
+ * lembar bagikan sistem (simpan ke File, WhatsApp, email) di app Android/iOS.
  */
 function deliverPdf(doc: any, filename: string): void {
-  const isNativeShell =
-    typeof window !== 'undefined' &&
-    !!(window as any).Capacitor?.isNativePlatform?.();
-
-  if (!isNativeShell) {
+  if (!isNativeShell()) {
     doc.save(filename);
     return;
   }
-
-  try {
-    const url = URL.createObjectURL(doc.output('blob'));
-    const opened = window.open(url, '_blank');
-    if (!opened) {
-      window.location.href = url;
-    }
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
-  } catch {
-    doc.save(filename);
-  }
+  void shareFile(doc.output('blob'), filename);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

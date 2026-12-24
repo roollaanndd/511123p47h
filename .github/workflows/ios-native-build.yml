@@ -1,0 +1,131 @@
+name: iOS native build
+
+# Builds the SurePath iPhone app from the checked-out source on every change
+# that can affect it, so a broken iOS build shows up in the pull request and
+# not on the day of a TestFlight upload. The build is UNSIGNED: signing and
+# the TestFlight upload need the owner's Apple Developer account (certificate,
+# provisioning profile, App Store Connect API key) and are added once those
+# secrets exist. See docs/STORE_RELEASE.md.
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'components/**'
+      - 'services/**'
+      - 'src/**'
+      - 'styles.css'
+      - 'index.tsx'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'capacitor.config.ts'
+      - 'ios/**'
+      - 'scripts/sync-android-version.mjs'
+      - '.github/workflows/ios-native-build.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'components/**'
+      - 'services/**'
+      - 'src/**'
+      - 'styles.css'
+      - 'index.tsx'
+      - 'index.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vite.config.ts'
+      - 'capacitor.config.ts'
+      - 'ios/**'
+      - 'scripts/sync-android-version.mjs'
+      - '.github/workflows/ios-native-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-native-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ios:
+    name: Build SurePath iOS app
+    # Apple requires apps uploaded from 28 Apr 2026 to be built with Xcode 26.
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Show Xcode
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      - name: Check version sources are in step
+        run: node scripts/sync-android-version.mjs --check
+
+      - name: Build web UI and sync native iOS assets
+        run: npm run build:ios
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL || 'https://placeholder.supabase.co' }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY || 'placeholder-key' }}
+
+      - name: Build for iPhone (device, unsigned)
+        working-directory: ios/App
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild \
+            -project App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build | tee build/xcodebuild.log | grep -E '^(\*\*|error:|warning: .*deprecated)|BUILD' || true
+          grep -q '\*\* BUILD SUCCEEDED \*\*' build/xcodebuild.log
+
+      - name: Verify app bundle
+        shell: bash
+        run: |
+          APP=ios/App/build/DerivedData/Build/Products/Release-iphoneos/App.app
+          test -d "$APP"
+          test -s "$APP/public/index.html"
+          grep -q 'assets/index-' "$APP/public/index.html"
+          test -s "$APP/PrivacyInfo.xcprivacy"
+          test -s "$APP/capacitor.config.json"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist" | grep -qx 'com.myinsurepath.os'
+          VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Info.plist")
+          BUILD=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$APP/Info.plist")
+          EXPECTED=$(node -e "console.log(require('fs').readFileSync('src/version.ts','utf8').match(/APP_VERSION\s*=\s*['\"]([^'\"]+)/)[1])")
+          test "$VERSION" = "$EXPECTED"
+          echo "iOS app bundle OK: version $VERSION build $BUILD"
+          {
+            echo '## SurePath iOS build'
+            echo
+            echo "- Version $VERSION (build $BUILD), bundle com.myinsurepath.os"
+            echo '- Built unsigned for iPhone with Xcode from this runner; web UI rebuilt from the checked-out source.'
+            echo '- Signing and TestFlight upload are not configured yet (owner Apple Developer account needed).'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-xcodebuild-log
+          path: ios/App/build/xcodebuild.log
+          if-no-files-found: ignore
