@@ -1,8 +1,9 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, Clock, Calendar } from 'lucide-react';
-import { AmbientBgVideo } from './site/siteKit';
+import SiteLayout from './site/SiteLayout';
+import { SitePageProps } from './site/siteKit';
 
-interface Props { slug?: string; onBack: () => void; onSignIn: () => void; navigate: (path: string) => void; }
+interface Props extends SitePageProps { slug?: string; onBack: () => void; }
 
 type IlloKey = 'shieldCar' | 'claim' | 'tariff' | 'agent' | 'travel';
 
@@ -14,6 +15,8 @@ interface Article {
 
 // Hijau daun logo (hex agar sufiks alpha `${GREEN}22` valid; dulu hsl() → CSS tidak valid).
 const GREEN = '#8DC63F';
+// Teks hijau di latar putih: hijau hutan logo (kontras AA).
+const INK_GREEN = '#187038';
 
 /* ── Illustrated SVG covers (self-contained, no external images) ─────────────── */
 const Illo: React.FC<{ kind: IlloKey; tint: string }> = ({ kind, tint }) => {
@@ -142,7 +145,8 @@ const ARTICLES: Article[] = [
 const BLOG_CSS = `
 @keyframes blogfade { from { opacity:0; transform: translateY(16px); } to { opacity:1; transform: none; } }
 .blog-card { transition: transform .35s cubic-bezier(.22,1,.36,1), box-shadow .35s ease, border-color .35s ease; }
-.blog-card:hover { transform: translateY(-6px); box-shadow: 0 24px 48px -24px rgba(141,198,63,0.35); border-color: rgba(141,198,63,0.4) !important; }
+.blog-card:hover { transform: translateY(-4px); box-shadow: 0 2px 4px rgba(16,24,20,.05), 0 24px 48px -16px rgba(16,24,20,.20) !important; }
+.blog-card:active { transform: scale(.98); transition-duration: .1s; }
 .blog-card:hover .blog-illo { transform: scale(1.06); }
 .blog-illo { transition: transform .5s cubic-bezier(.22,1,.36,1); }
 .blog-readmore { transition: gap .25s ease; }
@@ -157,7 +161,7 @@ const BLOG_CSS = `
 
 function CategoryBadge({ cat }: { cat: string }) {
   return (
-    <span style={{ background: 'rgba(141,198,63,0.12)', color: GREEN, border: `1px solid rgba(141,198,63,0.3)`, borderRadius: 6, padding: '3px 11px', fontSize: 11, fontWeight: 700, letterSpacing: 0.3, textTransform: 'uppercase' }}>
+    <span style={{ background: 'rgba(141,198,63,0.12)', color: INK_GREEN, border: `1px solid rgba(141,198,63,0.3)`, borderRadius: 6, padding: '3px 11px', fontSize: 12, fontWeight: 600 }}>
       {cat}
     </span>
   );
@@ -179,9 +183,7 @@ function SchemaScript({ a }: { a: Article }) {
 /* ── Article Detail ───────────────────────────────────────────────────────── */
 function ArticleView({ a, onBack, onSignIn }: { a: Article; onBack: () => void; onSignIn: () => void }) {
   return (
-    <div style={{ minHeight: '100vh', background: 'transparent', color: '#e5e7eb', fontFamily: 'Inter, sans-serif', position: 'relative', isolation: 'isolate' }}>
-      <AmbientBgVideo src="/bg2.mp4" />
-      <div aria-hidden style={{ position: 'fixed', inset: 0, background: 'rgba(6,9,18,0.82)', pointerEvents: 'none', zIndex: 1 }} />
+    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#141816', fontFamily: 'Inter, sans-serif', position: 'relative', isolation: 'isolate' }}>
 
       <style>{BLOG_CSS}</style>
       <SchemaScript a={a} />
@@ -203,25 +205,25 @@ function ArticleView({ a, onBack, onSignIn }: { a: Article; onBack: () => void; 
       </div>
 
       <div style={{ maxWidth: 720, margin: '0 auto', padding: '28px 24px 80px' }}>
-        <div style={{ display: 'flex', gap: 16, color: '#9ca3af', fontSize: 13, marginBottom: 28, paddingBottom: 24, borderBottom: '1px solid #1f2937' }}>
+        <div style={{ display: 'flex', gap: 16, color: '#4A504C', fontSize: 13, marginBottom: 28, paddingBottom: 24, borderBottom: '1px solid #E6E8E6' }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Clock size={14} />{a.readTime}</span>
           <span style={{ display: 'flex', alignItems: 'center', gap: 5 }}><Calendar size={14} />{a.date}</span>
         </div>
-        <p style={{ color: '#d1d5db', fontSize: 17, lineHeight: 1.7, marginBottom: 36, fontWeight: 500 }}>{a.excerpt}</p>
+        <p style={{ color: '#2E3430', fontSize: 17, lineHeight: 1.7, marginBottom: 36, fontWeight: 500 }}>{a.excerpt}</p>
         {a.sections.map((s, i) => (
           <div key={i} style={{ marginBottom: 30 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-              <span style={{ width: 26, height: 26, flexShrink: 0, borderRadius: 8, background: 'rgba(141,198,63,0.12)', color: GREEN, border: '1px solid rgba(141,198,63,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800 }}>{i + 1}</span>
-              <h2 style={{ fontSize: 20, fontWeight: 700, color: '#fff', margin: 0 }}>{s.h}</h2>
+              <span style={{ width: 26, height: 26, flexShrink: 0, borderRadius: 8, background: 'rgba(141,198,63,0.12)', color: INK_GREEN, border: '1px solid rgba(141,198,63,0.3)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800 }}>{i + 1}</span>
+              <h2 style={{ fontSize: 20, fontWeight: 700, color: '#141816', margin: 0 }}>{s.h}</h2>
             </div>
-            <p style={{ color: '#d1d5db', lineHeight: 1.78, fontSize: 15, paddingLeft: 36 }}>{s.p}</p>
+            <p style={{ color: '#2E3430', lineHeight: 1.78, fontSize: 15, paddingLeft: 36 }}>{s.p}</p>
           </div>
         ))}
         {/* CTA */}
         <div style={{ marginTop: 48, background: 'linear-gradient(135deg,rgba(141,198,63,0.14),rgba(141,198,63,0.04))', border: '1px solid rgba(141,198,63,0.25)', borderRadius: 18, padding: 36, textAlign: 'center' }}>
-          <h3 style={{ color: '#fff', fontSize: 22, fontWeight: 800, marginBottom: 8, letterSpacing: '-0.02em' }}>Mau coba hitung premi kamu?</h3>
-          <p style={{ color: '#9ca3af', marginBottom: 22, fontSize: 14 }}>Bandingkan penawaran dari perusahaan asuransi berizin OJK, gratis dan tanpa daftar dulu.</p>
-          <button onClick={onSignIn} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: GREEN, color: '#000', border: 'none', borderRadius: 12, padding: '13px 30px', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
+          <h3 style={{ color: '#141816', fontSize: 22, fontWeight: 800, marginBottom: 8, letterSpacing: '-0.02em' }}>Mau coba hitung premi kamu?</h3>
+          <p style={{ color: '#4A504C', marginBottom: 22, fontSize: 14 }}>Bandingkan penawaran dari perusahaan asuransi berizin OJK, gratis dan tanpa daftar dulu.</p>
+          <button onClick={onSignIn} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#187038', color: '#fff', border: 'none', borderRadius: 12, padding: '13px 30px', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
             Hitung Sekarang <ArrowRight size={16} />
           </button>
         </div>
@@ -235,21 +237,21 @@ function ArticleView({ a, onBack, onSignIn }: { a: Article; onBack: () => void; 
 function FeaturedCard({ a, onSelect }: { a: Article; onSelect: () => void }) {
   return (
     <a href={`/blog/${a.slug}`} onClick={e => { e.preventDefault(); onSelect(); }} className="blog-card blog-featured"
-      style={{ cursor: 'pointer', background: '#101511', border: '1px solid #1f2937', borderRadius: 20, overflow: 'hidden', textDecoration: 'none', color: 'inherit' }}>
+      style={{ cursor: 'pointer', background: '#ffffff', border: '1px solid #E6E8E6', boxShadow: '0 1px 2px rgba(16,24,20,.05), 0 10px 30px -10px rgba(16,24,20,.14)', borderRadius: 20, overflow: 'hidden', textDecoration: 'none', color: 'inherit' }}>
       <div className="blog-featured-illo" style={{ position: 'relative', minHeight: 240, overflow: 'hidden' }}>
         <div className="blog-illo" style={{ position: 'absolute', inset: 0 }}><Illo kind={a.illo} tint={a.tint} /></div>
       </div>
       <div style={{ padding: 32, display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <CategoryBadge cat={a.category} />
-          <span style={{ fontSize: 11, fontWeight: 700, color: GREEN, letterSpacing: 0.5, textTransform: 'uppercase' }}>★ Unggulan</span>
+          <span style={{ fontSize: 11, fontWeight: 700, color: INK_GREEN, letterSpacing: 0.5, textTransform: 'uppercase' }}>★ Unggulan</span>
         </div>
-        <h2 style={{ fontSize: 'clamp(20px,3vw,26px)', fontWeight: 800, color: '#fff', lineHeight: 1.25, margin: 0, letterSpacing: '-0.02em' }}>{a.title}</h2>
-        <p style={{ color: '#9ca3af', fontSize: 14.5, lineHeight: 1.65, margin: 0 }}>{a.excerpt}</p>
+        <h2 style={{ fontSize: 'clamp(20px,3vw,26px)', fontWeight: 800, color: '#141816', lineHeight: 1.25, margin: 0, letterSpacing: '-0.02em' }}>{a.title}</h2>
+        <p style={{ color: '#4A504C', fontSize: 14.5, lineHeight: 1.65, margin: 0 }}>{a.excerpt}</p>
         <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginTop: 4 }}>
-          <span style={{ fontSize: 12, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 5 }}><Clock size={13} />{a.readTime}</span>
-          <span style={{ fontSize: 12, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 5 }}><Calendar size={13} />{a.date}</span>
-          <span className="blog-readmore" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, color: GREEN, fontWeight: 700, fontSize: 14 }}>
+          <span style={{ fontSize: 12, color: '#6B716D', display: 'flex', alignItems: 'center', gap: 5 }}><Clock size={13} />{a.readTime}</span>
+          <span style={{ fontSize: 12, color: '#6B716D', display: 'flex', alignItems: 'center', gap: 5 }}><Calendar size={13} />{a.date}</span>
+          <span className="blog-readmore" style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 6, color: INK_GREEN, fontWeight: 700, fontSize: 14 }}>
             Baca <ArrowRight size={15} />
           </span>
         </div>
@@ -261,17 +263,17 @@ function FeaturedCard({ a, onSelect }: { a: Article; onSelect: () => void }) {
 function ArticleCard({ a, onSelect }: { a: Article; onSelect: () => void }) {
   return (
     <a href={`/blog/${a.slug}`} onClick={e => { e.preventDefault(); onSelect(); }} className="blog-card"
-      style={{ cursor: 'pointer', background: '#101511', border: '1px solid #1f2937', borderRadius: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', textDecoration: 'none', color: 'inherit' }}>
+      style={{ cursor: 'pointer', background: '#ffffff', border: '1px solid #E6E8E6', boxShadow: '0 1px 2px rgba(16,24,20,.05), 0 10px 30px -10px rgba(16,24,20,.14)', borderRadius: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column', textDecoration: 'none', color: 'inherit' }}>
       <div style={{ position: 'relative', height: 150, overflow: 'hidden' }}>
         <div className="blog-illo" style={{ position: 'absolute', inset: 0 }}><Illo kind={a.illo} tint={a.tint} /></div>
         <div style={{ position: 'absolute', top: 12, left: 12 }}><CategoryBadge cat={a.category} /></div>
       </div>
       <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 10, flex: 1 }}>
-        <h2 style={{ fontSize: 16.5, fontWeight: 700, color: '#fff', lineHeight: 1.35, margin: 0, letterSpacing: '-0.01em' }}>{a.title}</h2>
-        <p style={{ color: '#9ca3af', fontSize: 13.5, lineHeight: 1.6, margin: 0, flex: 1 }}>{a.excerpt}</p>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, paddingTop: 12, borderTop: '1px solid #1a1f1b' }}>
-          <span style={{ fontSize: 12, color: '#6b7280', display: 'flex', alignItems: 'center', gap: 5 }}><Clock size={12} />{a.readTime}</span>
-          <span className="blog-readmore" style={{ display: 'flex', alignItems: 'center', gap: 5, color: GREEN, fontSize: 13, fontWeight: 700 }}>
+        <h2 style={{ fontSize: 16.5, fontWeight: 700, color: '#141816', lineHeight: 1.35, margin: 0, letterSpacing: '-0.01em' }}>{a.title}</h2>
+        <p style={{ color: '#4A504C', fontSize: 13.5, lineHeight: 1.6, margin: 0, flex: 1 }}>{a.excerpt}</p>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, paddingTop: 12, borderTop: '1px solid #E6E8E6' }}>
+          <span style={{ fontSize: 12, color: '#6B716D', display: 'flex', alignItems: 'center', gap: 5 }}><Clock size={12} />{a.readTime}</span>
+          <span className="blog-readmore" style={{ display: 'flex', alignItems: 'center', gap: 5, color: INK_GREEN, fontSize: 13, fontWeight: 700 }}>
             Baca <ArrowRight size={13} />
           </span>
         </div>
@@ -280,26 +282,21 @@ function ArticleCard({ a, onSelect }: { a: Article; onSelect: () => void }) {
   );
 }
 
-function BlogListing({ onBack, onSelect }: { onBack: () => void; onSelect: (slug: string) => void }) {
+function BlogListing({ onSelect }: { onBack: () => void; onSelect: (slug: string) => void }) {
   const [featured, ...rest] = ARTICLES;
   return (
-    <div style={{ minHeight: '100vh', background: 'transparent', color: '#e5e7eb', fontFamily: 'Inter, sans-serif', position: 'relative', isolation: 'isolate' }}>
-      <AmbientBgVideo src="/bg2.mp4" />
-      <div aria-hidden style={{ position: 'fixed', inset: 0, background: 'rgba(6,9,18,0.82)', pointerEvents: 'none', zIndex: 1 }} />
+    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#141816', fontFamily: 'Inter, sans-serif', position: 'relative', isolation: 'isolate' }}>
 
       <style>{BLOG_CSS}</style>
-      <div style={{ position: 'relative', zIndex: 10, maxWidth: 1040, margin: '0 auto', padding: '48px 24px 80px' }}>
-        <button onClick={onBack} style={{ display: 'flex', alignItems: 'center', gap: 6, color: GREEN, background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, marginBottom: 36, fontSize: 15 }}>
-          <ArrowLeft size={16} /> Kembali
-        </button>
+      <div style={{ position: 'relative', zIndex: 10, maxWidth: 1040, margin: '0 auto', padding: '104px 20px 80px' }}>
 
         {/* Header */}
         <div style={{ marginBottom: 36, maxWidth: 640 }}>
-          <span style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.28em', textTransform: 'uppercase', color: GREEN }}>SurePath Journal</span>
-          <h1 style={{ fontSize: 'clamp(30px,6vw,42px)', fontWeight: 800, color: '#fff', margin: '12px 0 12px', letterSpacing: '-0.03em', lineHeight: 1.05 }}>
-            Tips & panduan asuransi<br />yang <span style={{ color: GREEN }}>gampang dipahami</span>
+          <span style={{ fontSize: 14, fontWeight: 600, color: INK_GREEN }}>SurePath Journal</span>
+          <h1 style={{ fontSize: 'clamp(30px,6vw,42px)', fontWeight: 700, color: '#141816', margin: '8px 0 12px', letterSpacing: '-0.025em', lineHeight: 1.05, fontFamily: 'Sora, Inter, sans-serif' }}>
+            Tips dan panduan asuransi yang gampang dipahami.
           </h1>
-          <p style={{ color: '#9ca3af', fontSize: 16, lineHeight: 1.6 }}>Edukasi, tarif resmi OJK, dan cara klaim — semua dikupas tuntas biar kamu makin yakin sebelum beli.</p>
+          <p style={{ color: '#4A504C', fontSize: 16, lineHeight: 1.6 }}>Edukasi, tarif resmi OJK, dan cara klaim — semua dikupas tuntas biar kamu makin yakin sebelum beli.</p>
         </div>
 
         {/* Featured */}
@@ -324,13 +321,16 @@ function BlogListing({ onBack, onSelect }: { onBack: () => void; onSelect: (slug
 // router never re-ran, resolveSeo() never saw the article path, and every article
 // was indexed and shared under the listing's title, description and JSON-LD. The
 // per-article metadata in src/seo/seo.ts (BLOG_POSTS) was written but unreachable.
-const BlogPage: React.FC<Props> = ({ slug, onBack, onSignIn, navigate }) => {
+const BlogPage: React.FC<Props> = (props) => {
+  const { slug, onBack, onSignIn, navigate } = props;
   const article = slug ? ARTICLES.find(a => a.slug === slug) : undefined;
-
-  if (article) {
-    return <ArticleView a={article} onBack={() => navigate('/blog')} onSignIn={onSignIn} />;
-  }
-  return <BlogListing onBack={onBack} onSelect={s => navigate(`/blog/${s}`)} />;
+  return (
+    <SiteLayout {...props} active="blog">
+      {article
+        ? <div style={{ paddingTop: 64 }}><ArticleView a={article} onBack={() => navigate('/blog')} onSignIn={onSignIn} /></div>
+        : <BlogListing onBack={onBack} onSelect={s => navigate(`/blog/${s}`)} />}
+    </SiteLayout>
+  );
 };
 
 export default BlogPage;

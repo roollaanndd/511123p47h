@@ -1,0 +1,155 @@
+/* Website marketing "kertas berlapis" (v2.75). Satu keluarga dengan Apps Mitra
+ * (src/styles/agent-paper.css): latar putih bersih, kertas bertingkat hijau,
+ * bayangan lembut ala Apple, tekan yang terasa. Komponen: src/pages/site/kertas.tsx.
+ * Warna hanya dari logo: hijau hutan, hijau daun, putih, abu netral. */
+
+:root {
+  --sk-forest: #187038;
+  --sk-forest-deep: #0F4724;
+  --sk-leaf: #7DB843;
+  --sk-leaf-soft: #EEF6E2;
+  --sk-ink: #141816;
+  --sk-ink2: #4A504C;
+  --sk-ink3: #6B716D;
+  --sk-line: #E6E8E6;
+  --sk-canvas: #FFFFFF;
+  --sk-canvas2: #F6F7F6;
+  --sk-paper: #F3F3F3;
+  --sk-r-card: 24px;
+  --sk-r-btn: 14px;
+  --sk-shadow-1: 0 1px 1px rgba(16, 24, 20, .04), 0 2px 6px rgba(16, 24, 20, .05);
+  --sk-shadow-2: 0 1px 2px rgba(16, 24, 20, .05), 0 10px 30px -10px rgba(16, 24, 20, .14);
+  --sk-shadow-3: 0 2px 4px rgba(16, 24, 20, .05), 0 24px 48px -16px rgba(16, 24, 20, .20);
+  --sk-spring: cubic-bezier(.22, 1, .36, 1);
+}
+
+.sk-root { background: var(--sk-canvas); color: var(--sk-ink); font-family: Inter, system-ui, sans-serif; }
+.sk-root h1, .sk-root h2, .sk-root h3, .sk-display { font-family: Sora, Inter, system-ui, sans-serif; letter-spacing: -0.025em; }
+
+/* ── Tata letak ─────────────────────────────────────────────────────────── */
+.sk-wrap { max-width: 1160px; margin: 0 auto; padding: 0 20px; }
+@media (min-width: 768px) { .sk-wrap { padding: 0 32px; } }
+.sk-section { padding: 72px 0; }
+@media (min-width: 1024px) { .sk-section { padding: 112px 0; } }
+.sk-section--alt { background: var(--sk-canvas2); }
+.sk-eyebrow { display: block; font-size: 14px; font-weight: 600; color: var(--sk-forest); margin-bottom: 10px; }
+.sk-h1 { font-size: clamp(2.4rem, 7.2vw, 4.25rem); line-height: 1.02; font-weight: 700; color: var(--sk-ink); margin: 0; }
+.sk-h2 { font-size: clamp(1.75rem, 4.6vw, 2.75rem); line-height: 1.08; font-weight: 700; color: var(--sk-ink); margin: 0; }
+.sk-h3 { font-size: 1.125rem; line-height: 1.3; font-weight: 700; color: var(--sk-ink); margin: 0; }
+.sk-lead { font-size: clamp(1.0625rem, 1.8vw, 1.25rem); line-height: 1.6; color: var(--sk-ink2); }
+.sk-body { font-size: 1rem; line-height: 1.65; color: var(--sk-ink2); }
+.sk-small { font-size: .875rem; line-height: 1.55; color: var(--sk-ink3); }
+.sk-head { max-width: 640px; margin-bottom: 40px; }
+.sk-head--center { margin-left: auto; margin-right: auto; text-align: center; }
+
+/* ── Tombol: tekan mengecil sedikit lalu memantul ───────────────────────── */
+.sk-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 52px; padding: 0 24px; border-radius: var(--sk-r-btn);
+  font-weight: 600; font-size: 1rem; text-decoration: none; cursor: pointer; border: 0;
+  transition: transform .35s var(--sk-spring), box-shadow .25s ease, background-color .2s ease;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.sk-btn:active { transform: scale(.965); transition-duration: .08s; }
+.sk-btn--primary { background: var(--sk-forest); color: #fff; box-shadow: 0 1px 2px rgba(15, 71, 36, .25), 0 8px 20px -8px rgba(24, 112, 56, .55); }
+.sk-btn--primary:hover { background: #156331; }
+.sk-btn--ghost { background: #fff; color: var(--sk-forest); box-shadow: inset 0 0 0 1px var(--sk-line), var(--sk-shadow-1); }
+.sk-btn--ghost:hover { box-shadow: inset 0 0 0 1px #D5D9D5, var(--sk-shadow-2); }
+@media (max-width: 400px) { .sk-btn { padding: 0 18px; font-size: .9375rem; } }
+.sk-btn--sm { min-height: 40px; padding: 0 16px; font-size: .875rem; border-radius: 12px; }
+.sk-link { color: var(--sk-forest); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
+.sk-link svg { transition: transform .3s var(--sk-spring); }
+.sk-link:hover svg { transform: translateX(3px); }
+
+/* ── Kartu: kertas putih, garis rambut, bayangan berlapis ───────────────── */
+.sk-card {
+  position: relative; background: #fff; border-radius: var(--sk-r-card);
+  box-shadow: inset 0 0 0 1px var(--sk-line), var(--sk-shadow-2);
+  transition: transform .45s var(--sk-spring), box-shadow .3s ease;
+}
+a.sk-card, button.sk-card { text-decoration: none; color: inherit; display: block; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+a.sk-card:hover, button.sk-card:hover { transform: translateY(-3px); box-shadow: inset 0 0 0 1px var(--sk-line), var(--sk-shadow-3); }
+a.sk-card:active, button.sk-card:active { transform: scale(.98); transition-duration: .1s; }
+.sk-card__pad { padding: 24px; }
+@media (min-width: 768px) { .sk-card__pad { padding: 28px; } }
+
+/* Panggung gambar kertas (adegan Apps Mitra) di dalam kartu */
+.sk-stage { background: var(--sk-paper); border-radius: 18px; overflow: hidden; aspect-ratio: 7 / 5; position: relative; }
+.sk-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 70%; }
+
+/* Ikon kertas */
+.sk-ikon { display: block; width: 72px; height: 72px; flex-shrink: 0; }
+.sk-ikon--lg { width: 112px; height: 112px; }
+.sk-ikon--sm { width: 56px; height: 56px; }
+.sk-ikon img { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* ── Bingkai video kertas berlapis ─────────────────────────────────────────
+ * Gambar bingkai (WebP transparan) menutupi video. Lubangnya diputar -2,5°,
+ * jadi videonya ikut diputar agar pas di balik lubang. */
+.sk-frame { position: relative; width: 100%; aspect-ratio: 1 / 1; isolation: isolate; }
+.sk-frame__video {
+  position: absolute; left: 10.2%; top: 8.1%; width: 79.6%; height: 75%;
+  transform: rotate(-2.5deg); overflow: hidden; border-radius: 6%;
+  background: #DDEBC9 center / cover no-repeat;
+}
+.sk-frame__video video, .sk-frame__video img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sk-frame__art { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; user-select: none; z-index: 1; }
+.sk-frame__chip {
+  position: absolute; z-index: 2; background: #fff; border-radius: 16px; padding: 10px 14px;
+  box-shadow: var(--sk-shadow-3); align-items: center; gap: 10px;
+  font-size: 13px; line-height: 1.3; color: var(--sk-ink);
+}
+.sk-frame__chip b { display: block; font-family: Sora, Inter, sans-serif; font-size: 15px; }
+
+/* ── Header ─────────────────────────────────────────────────────────────── */
+.sk-nav { position: fixed; top: 0; left: 0; right: 0; z-index: 50; transition: background-color .25s ease, box-shadow .25s ease; view-transition-name: sp-site-nav; }
+.sk-nav--solid { background: rgba(255, 255, 255, .86); -webkit-backdrop-filter: saturate(1.6) blur(18px); backdrop-filter: saturate(1.6) blur(18px); box-shadow: 0 1px 0 var(--sk-line); }
+.sk-nav__in { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.sk-nav__links a { font-size: 15px; font-weight: 500; color: var(--sk-ink2); text-decoration: none; padding: 8px 2px; position: relative; }
+.sk-nav__links a[aria-current="page"] { color: var(--sk-ink); }
+.sk-nav__links a[aria-current="page"]::after { content: ""; position: absolute; left: 2px; right: 2px; bottom: 0; height: 2px; border-radius: 2px; background: var(--sk-leaf); }
+.sk-menu { position: absolute; top: 64px; left: 12px; right: 12px; background: #fff; border-radius: 22px; box-shadow: inset 0 0 0 1px var(--sk-line), var(--sk-shadow-3); padding: 8px; transform-origin: top right; animation: sk-pop .32s var(--sk-spring); }
+.sk-menu a, .sk-menu button.sk-menu__row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; padding: 0 14px; border-radius: 14px; font-size: 16px; font-weight: 500; color: var(--sk-ink); text-decoration: none; background: none; border: 0; }
+.sk-menu a:active { background: var(--sk-canvas2); }
+@keyframes sk-pop { from { opacity: 0; transform: scale(.96) translateY(-6px); } to { opacity: 1; transform: none; } }
+
+/* ── Footer ─────────────────────────────────────────────────────────────── */
+.sk-footer { background: var(--sk-canvas2); border-top: 1px solid var(--sk-line); }
+.sk-footer a { color: var(--sk-ink2); text-decoration: none; }
+.sk-footer a:hover { color: var(--sk-ink); }
+.sk-footer details summary { list-style: none; cursor: pointer; }
+.sk-footer details summary::-webkit-details-marker { display: none; }
+
+/* ── Garis hijau jalur: tergambar saat digulir ──────────────────────────── */
+.sk-jalur path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.6s var(--sk-spring); }
+.sk-jalur.is-in path { stroke-dashoffset: 0; }
+
+/* ── Muncul saat digulir ────────────────────────────────────────────────── */
+.sk-reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .9s var(--sk-spring); }
+.sk-reveal.is-in { opacity: 1; transform: none; }
+
+/* ── Ponsel untuk tangkapan layar aplikasi ──────────────────────────────── */
+.sk-phone { position: relative; width: 100%; max-width: 280px; aspect-ratio: 390 / 844; border-radius: 44px; background: #0F1411; padding: 9px; box-shadow: var(--sk-shadow-3), inset 0 0 0 1.5px #2A322D; }
+.sk-phone img { width: 100%; height: 100%; object-fit: cover; border-radius: 36px; display: block; background: #fff; }
+
+/* ── Tombol WhatsApp tenang: muncul setelah hero, tanpa popup ──────────── */
+.sk-wa { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 40; width: 52px; height: 52px; border-radius: 999px; background: #fff; color: var(--sk-forest); display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--sk-line), var(--sk-shadow-3); transition: transform .45s var(--sk-spring), opacity .3s ease; }
+.sk-wa[data-hidden="true"] { opacity: 0; transform: translateY(16px) scale(.9); pointer-events: none; }
+.sk-wa:active { transform: scale(.92); }
+
+/* Catatan: kelas sk-* yang memberi display ditimpa kelas Tailwind seperti hidden
+ * hanya bila dibungkus elemen lain, karena berkas ini dimuat setelah Tailwind. */
+
+/* Kerangka tunggu saat bagian lazy belum siap */
+.sk-skel { background: linear-gradient(90deg, #F1F2F1 0%, #F8F9F8 50%, #F1F2F1 100%); background-size: 200% 100%; animation: sk-shimmer 1.4s ease-in-out infinite; border-radius: 16px; }
+@keyframes sk-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+
+/* Perpindahan halaman halus (View Transitions) */
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; animation-timing-function: var(--sk-spring); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-reveal { opacity: 1; transform: none; transition: none; }
+  .sk-jalur path { stroke-dashoffset: 0; transition: none; }
+  .sk-btn, .sk-card, .sk-wa, .sk-menu { transition: none; animation: none; }
+  .sk-skel { animation: none; }
+}

@@ -100,8 +100,21 @@ function spliceHead(block) {
   return `${shell.slice(0, from + START.length)}\n    ${block}\n    ${shell.slice(to)}`;
 }
 
-function pageHtml(descriptor) {
-  return spliceHead(headTags(descriptor).map(renderTag).join('\n    '));
+// Halaman pemasaran yang hero-nya memakai video dalam bingkai kertas. Gambar
+// bingkai adalah elemen terbesar di layar pertama (LCP), tetapi baru diminta
+// setelah bundle selesai dijalankan. Preload di HTML awal membuat unduhannya
+// berjalan bersamaan dengan bundle. Hanya rute ini, supaya halaman masuk dan
+// legal tidak ikut mengunduh gambar yang tidak dipakai.
+const FRAME_ROUTE = /^\/(products|product\/[^/]+|how-it-works|ai|about|contact|partnership|careers)?$/;
+const FRAME_PRELOAD =
+  '<link rel="preload" as="image" fetchpriority="high" href="/art/situs/bingkai-700.webp" ' +
+  'imagesrcset="/art/situs/bingkai-700.webp 700w, /art/situs/bingkai-1000.webp 1000w, /art/situs/bingkai-1400.webp 1400w" ' +
+  'imagesizes="(min-width: 1024px) 560px, 66vw">';
+
+function pageHtml(descriptor, path) {
+  const tags = headTags(descriptor).map(renderTag);
+  if (FRAME_ROUTE.test(path)) tags.push(FRAME_PRELOAD);
+  return spliceHead(tags.join('\n    '));
 }
 
 // The fallback shell, served by vercel.json's catch-all for every path with no
@@ -153,7 +166,7 @@ for (const { path } of entries) {
     path === '/' ? join(distDir, 'index.html') : join(distDir, path, 'index.html');
 
   mkdirSync(dirname(outFile), { recursive: true });
-  writeFileSync(outFile, pageHtml(descriptor));
+  writeFileSync(outFile, pageHtml(descriptor, path));
   written += 1;
 }
 

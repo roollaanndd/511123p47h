@@ -4,8 +4,9 @@ import {
   Lock, ScrollText, Shield, ArrowRight,
 } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
+import { PageHero, PaperStage, AppPhone } from './site/kertas';
 import { Mascot } from '../../components/ui/Mascot';
-import { SitePageProps, useSiteTheme, Reveal3D, use3DTilt, SectionLabel } from './site/siteKit';
+import { SitePageProps, useSiteTheme, Reveal3D } from './site/siteKit';
 import { Language } from '../../types';
 import { STATIC_CONTENT, Loc } from './staticPagesContent';
 
@@ -16,14 +17,14 @@ interface Props extends SitePageProps {
 type Meta = { Icon: React.FC<{ size?: number; style?: React.CSSProperties }>; color: string; color2: string; label: Loc };
 
 const META: Record<string, Meta> = {
-  careers:     { Icon: Briefcase,  color: '#14776b', color2: '#187038', label: ['Karir', 'Careers'] },
-  agents:      { Icon: Award,      color: '#d97706', color2: '#b45309', label: ['Program Mitra', 'Partner Program'] },
-  partnership: { Icon: Handshake,  color: '#14776b', color2: '#3fa898', label: ['Kemitraan', 'Partnership'] },
-  privacy:     { Icon: Lock,       color: '#525252', color2: '#14776b', label: ['Legal', 'Legal'] },
-  terms:       { Icon: ScrollText, color: '#525252', color2: '#187038', label: ['Legal', 'Legal'] },
-  security:    { Icon: Shield,     color: '#187038', color2: '#14776b', label: ['Keamanan', 'Security'] },
-  cookie:      { Icon: Shield,     color: '#525252', color2: '#d97706', label: ['Legal', 'Legal'] },
-  refund:      { Icon: ScrollText, color: '#525252', color2: '#187038', label: ['Legal', 'Legal'] },
+  careers:     { Icon: Briefcase,  color: '#187038', color2: '#7DB843', label: ['Karir', 'Careers'] },
+  agents:      { Icon: Award,      color: '#187038', color2: '#7DB843', label: ['Program Mitra', 'Partner Program'] },
+  partnership: { Icon: Handshake,  color: '#187038', color2: '#7DB843', label: ['Kemitraan', 'Partnership'] },
+  privacy:     { Icon: Lock,       color: '#187038', color2: '#7DB843', label: ['Legal', 'Legal'] },
+  terms:       { Icon: ScrollText, color: '#187038', color2: '#7DB843', label: ['Legal', 'Legal'] },
+  security:    { Icon: Shield,     color: '#187038', color2: '#7DB843', label: ['Keamanan', 'Security'] },
+  cookie:      { Icon: Shield,     color: '#187038', color2: '#7DB843', label: ['Legal', 'Legal'] },
+  refund:      { Icon: ScrollText, color: '#187038', color2: '#7DB843', label: ['Legal', 'Legal'] },
 };
 
 // ── Scroll progress bar — thin accent line that fills as you read ─────────────
@@ -46,16 +47,6 @@ const ScrollProgress: React.FC<{ color: string; color2: string }> = ({ color, co
   );
 };
 
-// ── Tilt card — 3D mouse-tracking wrapper (one hook instance per card) ────────
-const TiltCard: React.FC<{ children: React.ReactNode; className?: string; style?: React.CSSProperties }> = ({ children, className = '', style }) => {
-  const { ref, onMove, onLeave } = use3DTilt();
-  return (
-    <div ref={ref} onMouseMove={onMove} onMouseLeave={onLeave} className={`card-3d ${className}`} style={style}>
-      {children}
-    </div>
-  );
-};
-
 const StaticInfoPage: React.FC<Props> = (props) => {
   const { pageId, lang, navigate, onSignIn, darkMode } = props;
   const content = STATIC_CONTENT[pageId];
@@ -66,7 +57,7 @@ const StaticInfoPage: React.FC<Props> = (props) => {
 
   if (!content || !meta) {
     return (
-      <SiteLayout {...props} bgVideo="/bg1.mp4">
+      <SiteLayout {...props}>
         <div className="min-h-[60vh] flex items-center justify-center">
           <div className="text-center flex flex-col items-center">
             <Mascot pose="search" size={120} className="mb-3" />
@@ -80,7 +71,7 @@ const StaticInfoPage: React.FC<Props> = (props) => {
     );
   }
 
-  const { Icon, color, color2 } = meta;
+  const { color, color2 } = meta;
   const cta = content.ctaLabel;
   // careers/partnership use mailto; everything else opens the app sign-in.
   const mailtoFor: Record<string, string> = {
@@ -94,39 +85,43 @@ const StaticInfoPage: React.FC<Props> = (props) => {
   };
 
   return (
-    <SiteLayout {...props} bgVideo="/bg1.mp4">
+    <SiteLayout {...props}>
       <ScrollProgress color={color} color2={color2} />
 
       {/* ═══ Hero ═══ */}
-      <section className="relative pt-32 pb-20 px-6 overflow-hidden" style={{ background: th.videoBg2 }}>
-        <Reveal3D className="relative max-w-3xl mx-auto text-center">
-          <div className="inline-flex w-16 h-16 rounded-2xl items-center justify-center mb-6"
-            style={{ background: `${color}14`, border: `1px solid ${color}30` }}>
-            <Icon size={28} style={{ color }} />
-          </div>
-          <div><SectionLabel darkMode={darkMode}>{L(meta.label)}</SectionLabel></div>
-          <h1 className="font-bold tracking-tight mb-5 leading-[1.08]" style={{ fontSize: 'clamp(2.2rem,5.5vw,3.4rem)', color: th.textMain }}>
-            {L(content.title)}
-          </h1>
-          <p className="text-base leading-relaxed max-w-xl mx-auto" style={{ color: th.textMuted }}>{L(content.subtitle)}</p>
-        </Reveal3D>
-      </section>
+      {pageId === 'agents' ? (
+        <PageHero
+          eyebrow={L(meta.label)}
+          title={L(content.title)}
+          lead={L(content.subtitle)}
+          actions={cta ? <button onClick={handleCta} className="sk-btn sk-btn--primary">{L(cta)} <ArrowRight size={18} /></button> : undefined}
+          art={
+            <div className="relative flex justify-center lg:justify-end">
+              <PaperStage name="komisi" className="absolute inset-x-0 top-[12%] bottom-[12%] hidden sm:block" />
+              <AppPhone src="/art/situs/app-mitra-pengenalan.webp" alt={isEN ? 'SurePath Mitra app welcome screen' : 'Layar pengenalan aplikasi SurePath Mitra'} className="relative w-[230px] sm:w-[260px] lg:mr-16" />
+            </div>
+          }
+        />
+      ) : pageId === 'partnership' || pageId === 'careers' ? (
+        <PageHero
+          eyebrow={L(meta.label)}
+          title={L(content.title)}
+          lead={L(content.subtitle)}
+          actions={cta ? <button onClick={handleCta} className="sk-btn sk-btn--primary">{L(cta)} <ArrowRight size={18} /></button> : undefined}
+          video="bg3"
+          videoLabel={isEN ? 'The SurePath office' : 'Ruang kantor SurePath'}
+        />
+      ) : (
+        <PageHero compact eyebrow={L(meta.label)} title={L(content.title)} lead={L(content.subtitle)} />
+      )}
 
       {/* ═══ Sections ═══ */}
-      <section className="pb-24 px-6">
+      <section className="pb-24 px-5 pt-4">
         <div className="max-w-3xl mx-auto space-y-6">
           {content.sections.map((s, i) => (
-            <Reveal3D key={i} delay={i * 70} from={i % 2 === 0 ? 'left' : 'right'}>
-              <TiltCard className="spx-card relative p-7 sm:p-8 rounded-3xl overflow-hidden"
-                style={{ background: th.cardBg, border: `1px solid ${th.cardBorder}`, boxShadow: th.cardShadow, ['--spx-accent' as string]: color }}>
-                <div className="relative flex items-center gap-4 mb-5">
-                  {/* Numbered chip */}
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center font-semibold text-sm tabular-nums flex-shrink-0"
-                    style={{ background: `${color}12`, border: `1px solid ${color}28`, color }}>
-                    {String(i + 1).padStart(2, '0')}
-                  </div>
-                  <h2 className="text-lg font-bold tracking-tight" style={{ color: th.textMain }}>{L(s.heading)}</h2>
-                </div>
+            <Reveal3D key={i} delay={i * 50}>
+              <div className="sk-card sk-card__pad">
+                <h2 className="sk-h3 mb-4" style={{ fontSize: 20 }}>{L(s.heading)}</h2>
 
                 {/* Loc is itself a tuple (array), so check the first element to tell
                     a list of Locs apart from a single paragraph Loc. */}
@@ -147,7 +142,7 @@ const StaticInfoPage: React.FC<Props> = (props) => {
                 ) : (
                   <p className="relative text-sm leading-[1.8]" style={{ color: th.textMuted }}>{L(s.body as Loc)}</p>
                 )}
-              </TiltCard>
+              </div>
             </Reveal3D>
           ))}
 
@@ -159,9 +154,7 @@ const StaticInfoPage: React.FC<Props> = (props) => {
                 <p className="relative text-sm font-semibold mb-5" style={{ color: th.textMuted }}>
                   {isEN ? 'Ready to take the next step?' : 'Siap melangkah lebih jauh?'}
                 </p>
-                <button onClick={handleCta}
-                  className="group relative inline-flex items-center gap-2.5 px-8 py-3.5 rounded-xl text-sm font-semibold text-white transition-opacity hover:opacity-90 active:scale-[0.98]"
-                  style={{ background: color }}>
+                <button onClick={handleCta} className="sk-btn sk-btn--primary">
                   {L(cta)}
                   <ArrowRight size={16} className="transition-transform duration-200 group-hover:translate-x-1" />
                 </button>

@@ -5,6 +5,7 @@ import {
   EyeOff, ShieldCheck, UserCheck, Info,
 } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
+import { PageHero } from './site/kertas';
 import { SitePageProps, useT, useSiteTheme, Reveal, SectionLabel } from './site/siteKit';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -26,7 +27,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
   // Capabilities that are live and wired in the product today.
   const CAPABILITIES = [
     {
-      Icon: ScanLine, color: '#14776b',
+      Icon: ScanLine, color: '#187038',
       title: t('Smart Scan dokumen kendaraan', 'Smart Scan for vehicle documents'),
       desc: t(
         'Foto STNK Anda, dan sistem kami membaca data kendaraan lalu mengisinya ke formulir. Hasilnya tidak langsung dipercaya begitu saja: nomor polisi dicocokkan ke kode wilayah, merek dan model dicocokkan ke daftar kendaraan yang kami punya, dan nomor rangka diperiksa formatnya. Semua kolom tetap bisa Anda koreksi sebelum lanjut.',
@@ -35,7 +36,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       who: t('Nasabah & Mitra', 'Customers & Partners'),
     },
     {
-      Icon: ImageOff, color: '#dc2626',
+      Icon: ImageOff, color: '#187038',
       title: t('Pemeriksaan keaslian foto klaim', 'Claim photo authenticity checks'),
       desc: t(
         'Setiap foto klaim melewati tiga pemeriksaan terpisah: metadata foto (waktu pengambilan dan jejak penyuntingan), pencocokan sidik gambar terhadap foto klaim sebelumnya untuk menemukan foto yang dipakai ulang, dan pemeriksaan visual terhadap tanda-tanda manipulasi. Hasilnya berupa skor keaslian yang membantu tim kami, bukan penolakan otomatis.',
@@ -44,7 +45,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       who: t('Nasabah', 'Customers'),
     },
     {
-      Icon: Calculator, color: '#16a34a',
+      Icon: Calculator, color: '#187038',
       title: t('ClaimSense — estimasi biaya perbaikan', 'ClaimSense — repair cost estimates'),
       desc: t(
         'Dari deskripsi kerusakan dan data kendaraan Anda, sistem menyusun perkiraan biaya per komponen dengan mengacu pada tabel harga suku cadang dan biaya jasa yang kami kelola sendiri. Angka yang keluar bersifat indikatif untuk membantu Anda bersiap — keputusan dan besaran klaim final tetap hak perusahaan asuransi.',
@@ -53,7 +54,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       who: t('Nasabah', 'Customers'),
     },
     {
-      Icon: ClipboardCheck, color: '#7c3aed',
+      Icon: ClipboardCheck, color: '#187038',
       title: t('Survei kendaraan berbasis foto', 'Photo-based vehicle survey'),
       desc: t(
         'Untuk pengajuan polis, foto kendaraan dinilai pada enam aspek terpisah — kecocokan identitas kendaraan dengan data yang Anda isi, kondisi bodi, cat, kaca, interior, dan indikasi ketidakwajaran. AI hanya mencatat temuan dari pilihan yang sudah ditetapkan; skornya dihitung dari tabel potongan tetap, sehingga foto yang sama selalu mendapat skor yang sama. Skor di bawah 80, atau temuan yang termasuk kategori tolak, membuat pengajuan ditolak otomatis. Bila sebagian foto belum bisa dibaca, hasilnya ditandai belum dapat dinilai, bukan lolos.',
@@ -62,7 +63,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       who: t('Nasabah & Mitra', 'Customers & Partners'),
     },
     {
-      Icon: MessageSquare, color: '#14776b',
+      Icon: MessageSquare, color: '#187038',
       title: t('Pathy — asisten digital SurePath', 'Pathy — the SurePath digital assistant'),
       desc: t(
         'Pathy menjawab pertanyaan seputar produk, status polis, dan proses klaim dalam bahasa sehari-hari. Ruang lingkupnya dibatasi: Pathy bisa membaca polis dan klaim Anda, menghitung perkiraan premi, dan menyiapkan penawaran saat Anda memintanya, tetapi tidak memberi nasihat medis atau finansial, tidak menjanjikan persetujuan, dan tidak dapat membayar, membatalkan polis, atau menyetujui klaim.',
@@ -71,7 +72,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       who: t('Nasabah & Mitra', 'Customers & Partners'),
     },
     {
-      Icon: Stethoscope, color: '#ef4444',
+      Icon: Stethoscope, color: '#187038',
       title: t('Asisten informasi kesehatan', 'Health information assistant'),
       desc: t(
         'Membantu Anda memahami istilah dalam asuransi kesehatan dan pertanyaan kesehatan umum. Ini bukan diagnosa medis dan bukan pengganti konsultasi dokter — pengingat itu selalu tampil di layar percakapan.',
@@ -80,7 +81,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       who: t('Nasabah', 'Customers'),
     },
     {
-      Icon: FileCheck2, color: '#d97706',
+      Icon: FileCheck2, color: '#187038',
       title: t('Pembacaan kuitansi medis', 'Medical receipt reading'),
       desc: t(
         'Untuk klaim kesehatan, foto kuitansi atau tagihan rumah sakit dibaca untuk mengambil nama fasilitas, tanggal, total biaya, dan rincian tagihan — sehingga Anda tidak perlu mengetik ulang. Data hasil pembacaan tetap diverifikasi sebelum diproses.',
@@ -89,7 +90,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       who: t('Nasabah', 'Customers'),
     },
     {
-      Icon: ShieldAlert, color: '#737373',
+      Icon: ShieldAlert, color: '#187038',
       title: t('Pemeriksaan internal polis & keuangan', 'Internal policy & finance checks'),
       desc: t(
         'Di sisi operasional, sistem kami menyusun ringkasan risiko untuk setiap pengajuan polis dan menandai anomali pada data transaksi serta komisi. Ini adalah alat bantu tim internal — pendapat kedua untuk penelaah kami, bukan pengambil keputusan.',
@@ -176,24 +177,18 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
   ];
 
   return (
-    <SiteLayout {...props} active="ai" bgVideo="/bg3.mp4">
+    <SiteLayout {...props} active="ai">
 
-      {/* ─── Header ─── */}
-      <section className="pt-36 pb-14 px-5 text-center" style={{ background: videoBg2 }}>
-        <Reveal>
-          <SectionLabel darkMode={props.darkMode}>{t('Teknologi AI', 'AI Technology')}</SectionLabel>
-          <h1 className="font-bold leading-tight tracking-tight mb-4" style={{ fontSize: 'clamp(2rem,5vw,3.25rem)', color: textMain }}>
-            {t('AI yang bekerja di ', 'AI that works in the ')}
-            <span style={{ color: accent }}>{t('balik layar', 'background')}</span>
-          </h1>
-          <p className="text-base max-w-2xl mx-auto leading-relaxed" style={{ color: textMuted }}>
-            {t(
-              'Kami memakai AI untuk menghapus pekerjaan yang membosankan dan mudah salah — mengetik ulang dokumen, menunggu survei, menebak-nebak biaya. Bukan untuk menggantikan orang yang memutuskan.',
-              'We use AI to remove the tedious, error-prone work — retyping documents, waiting for surveys, guessing at costs. Not to replace the people who decide.',
-            )}
-          </p>
-        </Reveal>
-      </section>
+      <PageHero
+        eyebrow={t('Teknologi AI', 'AI technology')}
+        title={t('AI yang bekerja di balik layar.', 'AI that works in the background.')}
+        lead={t(
+          'Kami memakai AI untuk menghapus pekerjaan yang membosankan dan mudah salah: mengetik ulang dokumen, menunggu survei, menebak biaya. Bukan untuk menggantikan orang yang memutuskan.',
+          'We use AI to remove the tedious, error-prone work: retyping documents, waiting for surveys, guessing at costs. Not to replace the people who decide.',
+        )}
+        video="hero"
+        videoLabel={t('Perisai SurePath dari garis cahaya', 'The SurePath shield drawn in light')}
+      />
 
       {/* ─── Capabilities ─── */}
       <section className="pb-24 px-5" style={{ background: videoBg2, borderTop: `1px solid ${cardBorder}` }}>
@@ -222,7 +217,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
                     </div>
                     <div className="flex-1">
                       <h3 className="font-bold text-base leading-tight mb-1" style={{ color: textMain }}>{c.title}</h3>
-                      <span className="text-2xs font-bold uppercase tracking-[0.18em]" style={{ color: c.color }}>{c.who}</span>
+                      <span className="text-2xs font-bold " style={{ color: c.color }}>{c.who}</span>
                     </div>
                   </div>
                   <p className="text-sm leading-relaxed" style={{ color: textMuted }}>{c.desc}</p>
@@ -239,7 +234,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
           <Reveal>
             <SectionLabel darkMode={props.darkMode}>{t('Bedanya di Mana', 'What Changes')}</SectionLabel>
             <h2 className="font-bold leading-tight tracking-tight mb-10" style={{ fontSize: 'clamp(1.5rem,3.5vw,2.25rem)', color: textMain }}>
-              {t('Pekerjaan yang ', 'The work we ')}<span style={{ color: accent }}>{t('kami hilangkan', 'take away')}</span>
+              {t('Pekerjaan yang ', 'The work we ')}{t('kami hilangkan', 'take away')}
             </h2>
           </Reveal>
 
@@ -250,13 +245,13 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
                   style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
                   <p className="font-bold text-sm" style={{ color: textMain }}>{row.step}</p>
                   <div className="flex items-start gap-2.5">
-                    <span className="text-2xs font-bold uppercase tracking-[0.18em] mt-1 flex-shrink-0" style={{ color: textMuted, opacity: 0.7 }}>
+                    <span className="text-2xs font-bold  mt-1 flex-shrink-0" style={{ color: textMuted, opacity: 0.7 }}>
                       {t('Dulu', 'Before')}
                     </span>
                     <p className="text-sm leading-relaxed" style={{ color: textMuted }}>{row.before}</p>
                   </div>
                   <div className="flex items-start gap-2.5">
-                    <span className="text-2xs font-bold uppercase tracking-[0.18em] mt-1 flex-shrink-0" style={{ color: accent }}>
+                    <span className="text-2xs font-bold  mt-1 flex-shrink-0" style={{ color: accent }}>
                       {t('Kini', 'Now')}
                     </span>
                     <p className="text-sm leading-relaxed font-medium" style={{ color: textMain }}>{row.after}</p>
@@ -274,7 +269,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
           <Reveal>
             <SectionLabel darkMode={props.darkMode}>{t('Batas & Pengaman', 'Limits & Safeguards')}</SectionLabel>
             <h2 className="font-bold leading-tight tracking-tight mb-3" style={{ fontSize: 'clamp(1.5rem,3.5vw,2.25rem)', color: textMain }}>
-              {t('Bagaimana AI kami ', 'How our AI is ')}<span style={{ color: accent }}>{t('dijaga', 'kept in check')}</span>
+              {t('Bagaimana AI kami ', 'How our AI is ')}{t('dijaga', 'kept in check')}
             </h2>
             <p className="text-sm max-w-2xl mb-12 leading-relaxed" style={{ color: textMuted }}>
               {t(
@@ -330,7 +325,7 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
           <Reveal>
             <SectionLabel darkMode={props.darkMode}>{t('Coba Sendiri', 'Try It Yourself')}</SectionLabel>
             <h2 className="font-bold leading-tight tracking-tight mb-5" style={{ fontSize: 'clamp(1.75rem,4vw,2.75rem)', color: textMain }}>
-              {t('Rasakan bedanya ', 'Feel the difference ')}<span style={{ color: accent }}>{t('tanpa daftar', 'without signing up')}</span>
+              {t('Rasakan bedanya ', 'Feel the difference ')}{t('tanpa daftar', 'without signing up')}
             </h2>
             <p className="text-sm mb-8 max-w-xl mx-auto leading-relaxed" style={{ color: textMuted }}>
               {t(
