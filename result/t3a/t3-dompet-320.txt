@@ -1,0 +1,70 @@
+R
+
+SurePath Mitra · SP-AGT-0021
+
+Dompet
+
+Dompet
+Peringkat
+
+Siap ditarik
+
+Rp
+2.752.300
+Tarik dana
+Menunggu klien membayar
+2 komisi
+Rp
+3.050.190
+Sedang dicairkan
+1 penarikan
+Rp
+500.000
+Total komisi masuk
+Sejak akun dibuat
+Rp
+6.250.000
+Rekening
+BCA ••7890
+Koin
+300
+Simulator
+Hitung
+Riwayat
+Komisi
+2
+Penarikan
+1
+
+6 mutasi terakhir
+
+Unduh CSV
+Hari ini
+Komisi masuk
+Order SP-UJI-0003 · 01.22
++Rp 1.752.300
+Kemarin
+Koin masuk
+Penukaran 120 koin · 00.10
++Rp 120.000
+23 Desember
+Penarikan dana
+21.46
+−Rp 500.000
+16 Desember
+Dana penarikan kembali
+Withdrawal dikembalikan · 02.34
++Rp 750.000
+15 Desember
+Penarikan dana
+02.34
+−Rp 750.000
+13 Desember
+Komisi masuk
+Order SP-UJI-0001 · 02.34
++Rp 1.380.000
+Beranda
+Polis
+Buat
+Dompet
+Profil
