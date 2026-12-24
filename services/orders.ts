@@ -106,13 +106,17 @@ export async function createPolicyOrder(data: Omit<SpPolicyOrder, 'id' | 'order_
   return (result as SpPolicyOrder) ?? null;
 }
 
-export async function getAgentOrders(_agentId: string): Promise<SpPolicyOrder[]> {
+export async function getAgentOrders(_agentId: string, strict = false): Promise<SpPolicyOrder[]> {
   // FIX v1.50.0: sp_policy_orders is deny-all (gateway only) — the old direct
   // read always returned an empty list, so agents never saw their own orders
   // ("pengajuan tidak tersimpan"). Ownership is derived server-side; the
   // param is kept for signature stability.
   const { data, error } = await callGateway('get_my_orders');
-  if (error) { console.error('getAgentOrders:', error); return []; }
+  if (error) {
+    console.error('getAgentOrders:', error);
+    if (strict) throw error;
+    return [];
+  }
   return (data ?? []) as SpPolicyOrder[];
 }
 
@@ -217,7 +221,7 @@ export async function getAdminFinancialReports(year: number): Promise<{
 
 // ─── Renewal Engine ───────────────────────────────────────────────────────────
 
-export async function getExpiringOrders(_agentId: string, days: number): Promise<SpPolicyOrder[]> {
+export async function getExpiringOrders(_agentId: string, days: number, strict = false): Promise<SpPolicyOrder[]> {
   // FIX v1.50.0: sp_policy_orders is deny-all (gateway only) — fetch own
   // orders via the gateway and filter the expiry window client-side.
   const today = new Date();
@@ -228,7 +232,11 @@ export async function getExpiringOrders(_agentId: string, days: number): Promise
   const futureStr = future.toISOString().split('T')[0];
 
   const { data, error } = await callGateway('get_my_orders');
-  if (error) { console.error('getExpiringOrders:', error); return []; }
+  if (error) {
+    console.error('getExpiringOrders:', error);
+    if (strict) throw error;
+    return [];
+  }
   return ((data ?? []) as SpPolicyOrder[])
     .filter(o => o.status === 'ISSUED' && !!o.end_date && o.end_date >= todayStr && o.end_date <= futureStr)
     .sort((a, b) => (a.end_date ?? '').localeCompare(b.end_date ?? ''));
@@ -283,13 +291,17 @@ export async function createEndorsement(
   return result as SpEndorsement;
 }
 
-export async function getAgentEndorsements(agentId: string): Promise<SpEndorsement[]> {
+export async function getAgentEndorsements(agentId: string, strict = false): Promise<SpEndorsement[]> {
   const { data, error } = await supabase
     .from('sp_endorsements')
     .select('*')
     .eq('agent_id', agentId)
     .order('created_at', { ascending: false });
-  if (error) { console.error('getAgentEndorsements:', error); return []; }
+  if (error) {
+    console.error('getAgentEndorsements:', error);
+    if (strict) throw error;
+    return [];
+  }
   return (data ?? []) as SpEndorsement[];
 }
 

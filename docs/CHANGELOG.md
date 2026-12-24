@@ -1,5 +1,21 @@
 # SurePath - Changelog
 
+## v2.77.0 - 2026-12-25
+
+### Apps Mitra: Dompet satu layar, klaim dengan giliran siapa, layar kosong yang jujur
+
+- **Komisi dan Tarik dana jadi satu Dompet.** Dulu dua layar dengan saldo yang sama. Sekarang yang siap ditarik ada di atas dengan satu tombol, lalu tiga lapisan bukit: menunggu klien membayar, sedang dicairkan, dan total komisi masuk. Dua yang pertama bisa diketuk untuk membuka daftarnya.
+- **Riwayat per hari** dengan kata sehari-hari ("Komisi masuk", "Dana penarikan kembali"). Daftar komisi bisa disaring yang menunggu, dibayar, atau per produk. Unduh CSV tetap ada.
+- **Penarikan menunjukkan sampai mana**: diajukan, disetujui, ditransfer, cair. Bila ditolak atau gagal, alasannya tampil dan disebutkan bila dananya sudah kembali ke saldo.
+- **Rekening, Koin, dan Simulator** pindah ke tiga ubin kecil; isinya di lembar dari bawah. Nomor rekening selalu disamarkan.
+- **Saat sinyal putus**, saldo terakhir tetap terlihat dengan jamnya, dan Tarik dana dikunci sampai saldo terbaca lagi. Angka itu hanya disimpan di memori selama aplikasi terbuka, tidak pernah di HP.
+- **Klaim menunjukkan giliran siapa**: Anda, tim klaim, asuransi, atau selesai. Klaim yang menunggu mitra ada paling atas dengan tombol untuk menghubungi pendamping SurePath. Rinciannya memuat perjalanan klaim, dokumen yang biasanya diminta, dan kabar siap kirim ke nasabah lewat WhatsApp.
+- **Dibetulkan: catatan pemeriksa klaim tidak pernah tampil** di Apps Mitra, jadi permintaan dokumen dan alasan penolakan tidak terlihat. Kini tampil di kartu dan rincian klaim.
+- **Dibetulkan: gagal muat terlihat seperti "belum ada data"** di order, klaim, klien, perpanjangan, endorsemen, peringkat, jaringan, dan notifikasi. Kini tertulis belum bisa dimuat, dengan tombol coba lagi.
+- **Layar kosong** punya tiga gambar kertas baru (klaim, klien, peringkat), satu kalimat apa yang akan muncul, dan paling banyak satu tombol. Alat cari dan saring baru tampil setelah ada isinya.
+- **Tidak berubah**: isi, biaya, batas, syarat, dan persetujuan penarikan; masuk, PIN, izin, dan akses data. Tidak ada perubahan server dan tidak ada paket baru.
+- **Uji**: `services/__tests__/agentTahap3.test.tsx`, `tests/agentScreens.spec.ts`.
+
 ## v2.76.0 - 2026-12-25
 
 ### Apps Mitra: jual polis dari kamera, Beranda dua wajah, Pathy di bar atas

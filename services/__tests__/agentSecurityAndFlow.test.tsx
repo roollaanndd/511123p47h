@@ -5,7 +5,7 @@
 //     and quotations.ts (rate limits, bounds, cross-tenant quotation overwrite
 //     protection, safeError usage).
 //  3. Workflow bug fixes:
-//     - AgentCommission "Minta Pencairan" stays enabled when pending == 0
+//     - "Tarik dana" di Dompet tetap aktif saat pending == 0
 //       (withdrawable funds come from PAID wallet balance, not PENDING).
 //     - AgentHome passes onNavigate to AgentPromoBanner so the Wallet promo
 //       slide routes to 'wallet' instead of falling back to 'quotes'.
@@ -44,6 +44,10 @@ vi.mock('../supabaseService', async () => {
   const actual = await vi.importActual<typeof import('../supabaseService')>('../supabaseService');
   return {
     ...actual,
+    // v2.77.0: Komisi dan Dompet satu layar, dibaca dalam satu putaran.
+    supabase: { auth: { getSession: vi.fn().mockResolvedValue({ data: { session: { user: { id: 'agent-1' } } } }) } },
+    getMyWallet: vi.fn().mockResolvedValue({ balance: 500_000, total_earned: 500_000, total_withdrawn: 0 }),
+    getMyWalletTransactions: vi.fn().mockResolvedValue([]),
     getAgentCommissions: vi.fn().mockResolvedValue([
       {
         id: 'c-paid-1',
@@ -70,7 +74,7 @@ vi.mock('../supabaseService', async () => {
   };
 });
 
-import AgentCommission from '../../components/agent/AgentCommission';
+import AgentWalletView from '../../components/agent/AgentWallet';
 import AgentPromoBanner from '../../components/agent/AgentPromoBanner';
 
 describe('agentSecurity — client-side security utilities', () => {
@@ -167,15 +171,14 @@ describe('Agent UI — workflow & security regressions', () => {
     vi.clearAllMocks();
   });
 
-  // v2.51.0: tombol di kartu Komisi bernama "Tarik Dana", sama dengan Dompet.
-  it('AgentCommission keeps "Minta Pencairan" enabled even when pending commission is 0 and navigates to wallet', async () => {
+  it('Dompet keeps "Tarik dana" enabled even when pending commission is 0 and opens the withdrawal form', async () => {
     const onNavigate = vi.fn();
-    render(<AgentCommission agentId="agent-1" lang={Language.ID} onNavigate={onNavigate} />);
-    const btn = await screen.findByRole('button', { name: /minta pencairan|tarik ke dompet|^tarik dana$/i });
+    render(<AgentWalletView agentId="agent-1" lang={Language.ID} onNavigate={onNavigate} />);
+    const btn = await screen.findByRole('button', { name: /^tarik dana$/i });
     expect((btn as HTMLButtonElement).disabled).toBe(false);
     fireEvent.click(btn);
     expect(onNavigate).toHaveBeenCalledWith('wallet');
-    // v2.51.0: rekening pencairan selalu terlihat di layar Komisi.
+    // v2.51.0: rekening pencairan selalu terlihat di Dompet.
     expect(screen.getByRole('button', { name: /kelola rekening pencairan/i })).toBeTruthy();
   });
 

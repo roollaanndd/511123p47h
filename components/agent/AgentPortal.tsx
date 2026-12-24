@@ -54,8 +54,8 @@ import AgentHome from './AgentHome';
 import AgentCRM from './AgentCRM';
 import AgentQuoteBuilder from './AgentQuoteBuilder';
 import AgentQuickQuote from './quick/AgentQuickQuote';
-import AgentCommission from './AgentCommission';
-import AgentWalletView from './AgentWallet';
+import AgentWalletView, { AgentWithdraw } from './AgentWallet';
+import { forgetDompet } from './dompet/useDompet';
 import AgentLeaderboard from './AgentLeaderboard';
 import AgentClaims from './AgentClaims';
 import { AgentNotifications, type SpNotification } from './AgentNotifications';
@@ -132,14 +132,14 @@ function lockedScreens(pending: boolean, canOrder: boolean): Record<string, stri
 
 // Polis tab: order tracking + quote builder toggle
 /** Layar dengan kepala bukit kertas (ui/BukitHero). */
-const HERO_SCREENS = new Set(['home', 'commission', 'wallet', 'profile']);
+const HERO_SCREENS = new Set(['home', 'commission', 'profile']);
 
 /**
  * Layar dalam tidak punya tab sendiri di dock. Seperti aplikasi native,
  * indikator dock tetap menunjuk tab induknya supaya mitra selalu tahu sedang
  * berada di bagian mana (v2.17.1). v2.47.0: induknya mengikuti kelompok
- * bagian — Klaim, Perpanjangan dan Endorsemen di Polis; Tarik dana dan
- * Peringkat di Dompet; Jaringan di Profil.
+ * bagian — Klaim, Perpanjangan dan Endorsemen di Polis; Peringkat di Dompet;
+ * Jaringan di Profil. v2.77.0: Komisi dan Tarik dana jadi satu layar Dompet.
  */
 const DOCK_PARENT: Record<string, string> = {
   clients: 'home',
@@ -158,11 +158,12 @@ const DOCK_PARENT: Record<string, string> = {
  */
 const AGENT_SEGMENT_GROUPS: Record<'policy' | 'commission', string[]> = {
   policy: ['policy', 'claims', 'renewals', 'endorsements'],
-  commission: ['commission', 'wallet', 'leaderboard'],
+  commission: ['commission', 'leaderboard'],
 };
 
 /** Alur fokus: tanpa dock, dengan tombol tutup di kiri atas. */
-const AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick']);
+// v2.77.0: Tarik dana juga alur fokus; Dompet satu layar, formulirnya terpisah.
+const AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick', 'wallet']);
 
 /** Layar turunan tanpa kelompok: tombol kembali menggantikan avatar. */
 const AGENT_BACK_SCREENS = new Set(['clients', 'network']);
@@ -260,6 +261,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const dayPart = useDayPart();
   const myTierLayers = tierLayers(myTierDef);
   useEffect(() => { warmHeroArt(myTierLayers, dayPart); }, [myTierLayers, dayPart]);
+  // Angka Dompet terakhir hanya hidup selama portal terbuka (keluar akun = hilang).
+  useEffect(() => forgetDompet, []);
   const [stats, setStats] = useState<AgentStats>({
     totalCommissionMonth: 0,
     totalCommissionAllTime: 0,
@@ -601,8 +604,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     quotes: t('New quote', 'Buat Penawaran'),
     quick: t('Quick quote', 'Hitung cepat'),
     claims: t('Claims', 'Klaim'),
-    commission: t('Commission', 'Komisi'),
-    wallet: t('Wallet', 'Dompet'),
+    commission: t('Wallet', 'Dompet'),
+    wallet: t('Withdraw', 'Tarik dana'),
     leaderboard: t('Ranking', 'Peringkat'),
     renewals: t('Renewals', 'Perpanjangan'),
     network: t('Network', 'Jaringan'),
@@ -627,7 +630,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     menu[0],
     { id: 'policy',     label: t('Policies & quotes', 'Polis & Penawaran'), icon: 'policy',     managedId: 'policy' },
     { id: 'quotes',     label: t('New quote', 'Buat Penawaran'),            icon: 'plus',       managedId: 'quotes' },
-    { id: 'commission', label: t('Commission', 'Komisi'),                   icon: 'commission', managedId: 'commission' },
+    { id: 'commission', label: t('Commission & wallet', 'Komisi & dompet'), icon: 'commission', managedId: 'commission' },
     ...menu.slice(1, -1),
     { id: 'profile',    label: t('Profile & account', 'Profil & Akun'),     icon: 'profile',    managedId: 'profile' },
     menu[menu.length - 1],
@@ -656,7 +659,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       sc('sc-pa', t('Personal accident quote', 'Penawaran kecelakaan diri'), 'health', () => handleTabChange('quotes:PA')),
     ],
     commission: [
-      sc('sc-commission', t('Commission', 'Komisi'), 'commission', () => handleTabChange('commission')),
+      sc('sc-commission', t('Wallet', 'Dompet'), 'wallet', () => handleTabChange('commission')),
       sc('sc-withdraw', t('Withdraw', 'Tarik dana'), 'withdraw', () => handleTabChange('wallet')),
       sc('sc-rank', t('Ranking', 'Peringkat'), 'rank', () => handleTabChange('leaderboard')),
     ],
@@ -770,9 +773,9 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       case 'claims':
         return <AgentClaims agentId={agent?.id ?? ''} lang={lang} />;
       case 'commission':
-        return <AgentCommission agentId={agent?.id ?? ''} lang={lang} onNavigate={handleTabChange} availableBalance={walletBalance} notices={notices} />;
+        return <AgentWalletView agentId={agent?.id ?? ''} lang={lang} onNavigate={handleTabChange} notices={notices} />;
       case 'wallet':
-        return <AgentWalletView notices={notices} />;
+        return <AgentWithdraw agentId={agent?.id ?? ''} onNavigate={handleTabChange} onBack={goBack} />;
       case 'leaderboard':
         return (
           <AgentLeaderboard
@@ -838,8 +841,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     claims: t('Claims', 'Klaim'),
     renewals: t('Renewals', 'Perpanjangan'),
     endorsements: t('Endorsements', 'Endorsemen'),
-    commission: t('Commission', 'Komisi'),
-    wallet: t('Withdraw', 'Tarik dana'),
+    commission: t('Wallet', 'Dompet'),
     leaderboard: t('Ranking', 'Peringkat'),
   };
   const segGroup = segmentGroupOf(activeTab);
@@ -853,7 +855,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const notices = (
     <div className="ag-notices">
     <PlatformBroadcastBanner target="agent" wrapperClassName="px-4 pt-2" />
-    {dataLoadError && (
+    {/* Dompet membaca datanya sendiri dan punya pesan galat sendiri. */}
+    {dataLoadError && activeTab !== 'commission' && (
       <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-4 mb-4 mt-3 p-4">
         <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{t('Some dashboard data could not be refreshed.', 'Sebagian data dashboard belum berhasil dimuat.')}</p>
         <p className="ag-caption mt-1">{t('You can keep using available sections or retry the refresh.', 'Anda tetap bisa menggunakan bagian yang tersedia atau mencoba memuat ulang.')}</p>

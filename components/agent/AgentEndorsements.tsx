@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Language } from '../../types';
 import {
   createEndorsement,
@@ -8,9 +8,9 @@ import {
   type SpPolicyOrder,
 } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
+import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
-import { AgBottomSheet, AgButton, AgScreenSkeleton } from './ui/kit';
+import { AgBottomSheet, AgButton, AgEmpty, AgLoadError, AgScreenSkeleton } from './ui/kit';
 
 interface Props {
   agentId: string;
@@ -49,6 +49,8 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
   const [endorsements, setEndorsements] = useState<SpEndorsement[]>([]);
   const [issuedOrders, setIssuedOrders] = useState<SpPolicyOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  // Gagal muat tidak boleh tampil sebagai "belum ada".
+  const [loadError, setLoadError] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
@@ -60,17 +62,25 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
   const [formNewValue, setFormNewValue] = useState('');
   const [formDescription, setFormDescription] = useState('');
 
-  useEffect(() => {
+  const loadData = useCallback(async () => {
     if (!agentId) return;
     setLoading(true);
-    Promise.all([
-      getAgentEndorsements(agentId),
-      getAgentOrders(agentId),
-    ]).then(([endsm, orders]) => {
+    try {
+      const [endsm, orders] = await Promise.all([
+        getAgentEndorsements(agentId, true),
+        getAgentOrders(agentId, true),
+      ]);
       setEndorsements(endsm);
       setIssuedOrders(orders.filter((o) => o.status === 'ISSUED'));
-    }).finally(() => setLoading(false));
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, [agentId]);
+
+  useEffect(() => { void loadData(); }, [loadData]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -137,12 +147,19 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
       )}
 
       {/* List */}
-      {endorsements.length === 0 ? (
-        <div className="bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 rounded-[20px]">
-          <AgentEmpty
-            art={<AgArt name="hero-endorse" width={136} className="ag-empty-art" />}
+      {loadError ? (
+        <AgLoadError
+          title={t('Requests could not be loaded', 'Daftar permintaan belum bisa dimuat')}
+          body={t('Check your connection, then try again.', 'Periksa koneksi internet, lalu coba lagi.')}
+          retryLabel={t('Try again', 'Coba lagi')}
+          onRetry={() => void loadData()}
+        />
+      ) : endorsements.length === 0 ? (
+        <div className="ag-glass overflow-hidden">
+          <AgEmpty
+            scene="verifikasi"
             title={t('No endorsement requests yet', 'Belum ada permintaan endorsemen')}
-            desc={t('Submit a request to amend an issued policy.', 'Ajukan permintaan untuk mengubah polis yang sudah diterbitkan.')}
+            body={t('Ask here when an issued policy needs a new address, plate, or cover.', 'Ajukan di sini saat alamat, pelat, atau jaminan pada polis yang sudah terbit perlu diubah.')}
           />
         </div>
       ) : (

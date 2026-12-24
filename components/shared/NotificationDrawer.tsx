@@ -22,6 +22,8 @@ export interface NotificationDrawerProps {
   onNavigate?: (page: string) => void;
   /** Portal-specific empty-state illustration; falls back to a plain one */
   emptyArt?: React.ComponentType<{ title: string; desc: string }>;
+  /** Tampilan gagal muat milik portal; tanpa ini dipakai teks dan tombol polos. */
+  errorArt?: React.ComponentType<{ title: string; desc: string; onRetry: () => void }>;
 }
 
 const TYPE_META: Record<SpNotification['type'], { Icon: any; color: string }> = {
@@ -51,17 +53,25 @@ function timeAgo(iso: string | undefined, lang: Language): string {
 }
 
 const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
-  userId, lang, onClose, onNavigate, emptyArt: EmptyArt,
+  userId, lang, onClose, onNavigate, emptyArt: EmptyArt, errorArt: ErrorArt,
 }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
   const [notifications, setNotifications] = useState<SpNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  // Gagal muat tidak boleh tampil sebagai "semua sudah terbaca".
+  const [loadError, setLoadError] = useState(false);
 
   const load = useCallback(async () => {
-    const data = await getNotifications(userId);
-    setNotifications(data);
-    setLoading(false);
+    setLoading(true);
+    try {
+      setNotifications(await getNotifications(userId, true));
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, [userId]);
 
   useEffect(() => { load(); }, [load]);
@@ -128,6 +138,22 @@ const NotificationDrawer: React.FC<NotificationDrawerProps> = ({
             <div className="flex justify-center py-12">
               <div className="w-8 h-8 rounded-full border-4 border-ds-green/20 border-t-ds-green animate-spin motion-reduce:animate-none" />
             </div>
+          ) : loadError ? (
+            ErrorArt ? (
+              <ErrorArt
+                title={t('Notifications could not be loaded', 'Notifikasi belum bisa dimuat')}
+                desc={t('Check your connection, then try again.', 'Periksa koneksi internet, lalu coba lagi.')}
+                onRetry={() => void load()}
+              />
+            ) : (
+              <div role="alert" className="flex flex-col items-center text-center gap-2 py-14 px-8">
+                <p className="text-sm font-bold text-ds-ink">{t('Notifications could not be loaded', 'Notifikasi belum bisa dimuat')}</p>
+                <p className="text-xs text-ds-ink3">{t('Check your connection, then try again.', 'Periksa koneksi internet, lalu coba lagi.')}</p>
+                <button type="button" onClick={() => void load()} className="mt-2 min-h-[44px] px-5 rounded-full border border-ds-border text-sm font-bold text-ds-ink">
+                  {t('Try again', 'Coba lagi')}
+                </button>
+              </div>
+            )
           ) : notifications.length === 0 ? (
             EmptyArt ? (
               <EmptyArt

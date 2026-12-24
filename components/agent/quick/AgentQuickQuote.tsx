@@ -22,7 +22,7 @@ import { PremiumLinesList } from '../../shared/PremiumLinesList';
 import { useToast } from '../../ui';
 import VehicleUnderwritingWizard from '../VehicleUnderwritingWizard';
 import {
-  AgBottomSheet, AgButton, AgCountUp, AgEmpty, AgIcon, AgPageHeader, AgSegmentedTabs, AgSkeleton,
+  AgBottomSheet, AgButton, AgCountUp, AgEmpty, AgIcon, AgLoadError, AgPageHeader, AgSegmentedTabs, AgSkeleton,
   type AgIconName,
 } from '../ui/kit';
 import AgStepHeader from '../ui/AgStepHeader';
@@ -608,7 +608,7 @@ const StartView: React.FC<{
             <AgSkeleton className="h-[76px] w-full" style={{ borderRadius: 16 }} />
           </div>
         ) : listError ? (
-          <div className="aqq-card"><AgEmpty icon="warning" title="Hitungan tersimpan gagal dimuat" body="Periksa koneksi lalu coba lagi." action={{ label: 'Coba lagi', onClick: onRetryList }} /></div>
+          <AgLoadError title="Hitungan tersimpan belum bisa dimuat" onRetry={onRetryList} />
         ) : savedList.length === 0 ? (
           <div className="aqq-card"><AgEmpty icon="calculator" title="Belum ada hitungan" body="Hitungan yang Anda simpan muncul di sini, siap dilanjutkan saat nasabah setuju." /></div>
         ) : (
@@ -953,7 +953,7 @@ const InsurersView: React.FC<{
           {[0, 1, 2].map(i => <AgSkeleton key={i} className="h-[148px] w-full" style={{ borderRadius: 18 }} />)}
         </div>
       ) : error ? (
-        <div className="aqq-card"><AgEmpty icon="warning" title="Asuransi gagal dimuat" body={error} action={{ label: 'Coba lagi', onClick: onRetry }} /></div>
+        <AgLoadError title="Daftar asuransi belum bisa dimuat" onRetry={onRetry} />
       ) : rows.length === 0 ? (
         <div className="aqq-card"><AgEmpty icon="policy" title="Belum ada asuransi aktif" body="Belum ada produk asuransi mobil aktif untuk jaminan ini. Coba jaminan lain." action={{ label: 'Ubah jaminan', onClick: onChangeCoverage }} /></div>
       ) : (

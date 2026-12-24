@@ -1,5 +1,14 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.76.0 Apps Mitra Tahap 2: satu langkah)
+**Updated:** 2026-12-25 (v2.77.0 Apps Mitra Tahap 3: Dompet dan klaim)
+
+## 25 Des 2026 — v2.77.0 Apps Mitra Tahap 3 dari 4
+
+- `AgentCommission.tsx` dihapus. Rute `commission` = Dompet (`AgentWalletView`), rute `wallet` = formulir Tarik dana (`AgentWithdraw`), keduanya di `AgentWallet.tsx` dan membaca `dompet/useDompet.ts`. Alamat `#komisi` dan `#tarik-dana` tetap.
+- Kata dan hitungan Dompet di `lib/dompet.ts`, giliran klaim di `lib/agentClaimFlow.ts` (`claimTurn`, `claimNote`, `claimJourney`); keduanya tanpa DOM.
+- `getAgentClaims`, `getAgentOrders`, `getAgentEndorsements`, `getExpiringOrders`, `getLeaderboard`, `getAgentDownlineTree`, `getOverrideTransactions` punya parameter `strict`. Tanpa itu perilakunya tetap (galat menjadi daftar kosong), dipakai portal lain.
+- Temuan: Apps Mitra dulu tidak pernah menampilkan `adjuster_notes`, jadi permintaan dokumen dan alasan tolak tidak terlihat mitra.
+- Tidak ada perubahan server, migrasi, atau izin. `ClaimTimeline` kini hanya dipakai portal nasabah.
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.3.
 
 ## 25 Des 2026 — v2.76.0 Apps Mitra Tahap 2 dari 4
 

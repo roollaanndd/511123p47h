@@ -199,14 +199,126 @@ export const VERDICT_COPY: Record<ClaimVerdict, { label: string; body: string; t
 export const AI_DISCLAIMER =
   'Hasil analisa AI bisa keliru. Keputusan akhir tetap oleh tim klaim SurePath dan perusahaan asuransi.';
 
-/** Langkah berikutnya yang dijelaskan ke mitra, per status klaim. */
-export function nextStepCopy(status: SpClaim['status']): string {
-  switch (status) {
-    case 'SUBMITTED': return 'Klaim sudah diterima. Tim klaim akan memeriksa data dan foto, lalu menghubungi nasabah bila ada yang kurang.';
-    case 'UNDER_REVIEW': return 'Klaim sedang diverifikasi bersama perusahaan asuransi. Siapkan dokumen asli bila diminta.';
-    case 'APPROVED': return 'Klaim disetujui. Pembayaran atau perbaikan sedang diproses.';
-    case 'PAID': return 'Klaim sudah dibayar. Tidak ada langkah lanjutan.';
-    case 'REJECTED': return 'Klaim ditolak. Lihat catatan tim klaim untuk alasannya.';
-    default: return 'Klaim sudah ditutup.';
+/** Kelompok produk sebuah klaim, untuk ikon dan daftar dokumennya. */
+export function claimGroupOf(claim: Pick<SpClaim, 'product_type' | 'claim_type'>): ClaimProductGroup {
+  const p = String(claim.product_type ?? '').toUpperCase();
+  if (/MOTOR|CAR|MOBIL|COMPREHENSIVE|TLO/.test(p)) return 'VEHICLE';
+  if (p.includes('TRAVEL')) return 'TRAVEL';
+  if (p.includes('MPAR') || p.includes('GADGET')) return 'MPAR';
+  if (p.includes('LIFE')) return 'LIFE';
+  if (p === 'PA' || p.startsWith('PA_') || p.startsWith('PA-')) return 'PA';
+  const type = String(claim.claim_type ?? '').toUpperCase();
+  if (CLAIM_TYPES.VEHICLE.some(o => o.code === type)) return 'VEHICLE';
+  return 'OTHER';
+}
+
+/* ── Giliran siapa (v2.77.0) ────────────────────────────────────────────────
+ * Status saja tidak menjawab yang ditanyakan mitra dan nasabahnya: siapa yang
+ * harus bergerak sekarang. Semuanya dibaca dari kolom yang sudah ada; layar ini
+ * tidak mengubah status klaim. */
+
+export type ClaimTurnWho = 'agent' | 'team' | 'insurer' | 'done';
+export interface ClaimTurn {
+  who: ClaimTurnWho;
+  /** "Giliran Anda", "Giliran tim klaim", … */
+  label: string;
+  title: string;
+  body: string;
+}
+
+/** Catatan pemeriksa. Kolomnya `adjuster_notes`; `admin_notes` dari baris lama.
+ *  Catatan mesin ("AI Admin … fraud: 12/100") bukan untuk mitra. */
+export function claimNote(claim: Pick<SpClaim, 'adjuster_notes' | 'admin_notes'>): string | null {
+  const note = String(claim.adjuster_notes ?? '').trim() || String(claim.admin_notes ?? '').trim();
+  return note && !/^AI Admin\b/i.test(note) ? note : null;
+}
+
+export const isClaimOpen = (claim: Pick<SpClaim, 'status'>) =>
+  claim.status === 'SUBMITTED' || claim.status === 'UNDER_REVIEW' || claim.status === 'APPROVED';
+
+/** Penolakan menjadi giliran mitra selama dua minggu, sesudah itu riwayat biasa. */
+const REJECTED_TURN_DAYS = 14;
+
+export function claimTurn(
+  claim: Pick<SpClaim, 'status' | 'adjuster_notes' | 'admin_notes' | 'created_at' | 'updated_at'>,
+  now: number = Date.now(),
+): ClaimTurn {
+  const note = claimNote(claim);
+  switch (claim.status) {
+    case 'SUBMITTED':
+    case 'UNDER_REVIEW':
+      if (note) {
+        return {
+          who: 'agent', label: 'Giliran Anda', title: 'Ada catatan dari pemeriksa klaim',
+          body: 'Bila ada yang diminta, siapkan bersama nasabah, lalu kirim ke tim SurePath.',
+        };
+      }
+      return claim.status === 'SUBMITTED'
+        ? { who: 'team', label: 'Giliran tim klaim', title: 'Data dan foto sedang diperiksa', body: 'Belum ada yang perlu Anda kirim. Minta nasabah menyiapkan dokumen asli.' }
+        : { who: 'insurer', label: 'Giliran asuransi', title: 'Klaim sedang diverifikasi', body: 'Tim klaim memeriksanya bersama perusahaan asuransi. Dokumen asli bisa diminta sewaktu-waktu.' };
+    case 'APPROVED':
+      return { who: 'insurer', label: 'Giliran asuransi', title: 'Disetujui, menunggu dibayar', body: 'Pembayaran atau perbaikan sedang diproses.' };
+    case 'PAID':
+      return { who: 'done', label: 'Selesai', title: 'Klaim sudah dibayar', body: 'Tidak ada langkah lanjutan.' };
+    case 'REJECTED': {
+      const at = new Date(claim.updated_at ?? claim.created_at ?? NaN).getTime();
+      const recent = Number.isFinite(at) && now - at <= REJECTED_TURN_DAYS * 86_400_000;
+      const body = note ? 'Alasannya ada di catatan pemeriksa.' : 'Tanyakan alasannya ke tim SurePath sebelum mengabari nasabah.';
+      return recent
+        ? { who: 'agent', label: 'Giliran Anda', title: 'Klaim ditolak, kabari nasabah', body }
+        : { who: 'done', label: 'Selesai', title: 'Klaim ditolak', body };
+    }
+    default:
+      return { who: 'done', label: 'Selesai', title: 'Klaim sudah ditutup', body: 'Tidak ada langkah lanjutan.' };
   }
+}
+
+export interface ClaimStop { id: string; title: string; hint?: string; state: 'done' | 'now' | 'todo' | 'off' }
+
+/** Perjalanan klaim. Server hanya menyimpan dua tanggal, jadi hanya dua itu yang ditulis. */
+export function claimJourney(claim: Pick<SpClaim, 'status' | 'created_at' | 'updated_at'>): ClaimStop[] {
+  const sent = claim.created_at ? formatDateId(claim.created_at) : undefined;
+  const moved = claim.updated_at && String(claim.updated_at).slice(0, 10) !== String(claim.created_at ?? '').slice(0, 10)
+    ? `Diperbarui ${formatDateId(claim.updated_at)}` : undefined;
+  if (claim.status === 'REJECTED') {
+    return [
+      { id: 'sent', title: 'Dilaporkan', hint: sent, state: 'done' },
+      { id: 'check', title: 'Diperiksa', state: 'done' },
+      { id: 'off', title: 'Ditolak', hint: moved, state: 'off' },
+    ];
+  }
+  const names = [
+    { id: 'sent', title: 'Dilaporkan' }, { id: 'check', title: 'Diperiksa' },
+    { id: 'ok', title: 'Disetujui' }, { id: 'paid', title: 'Dibayar' },
+  ];
+  // Jumlah tahap yang sudah lewat. Yang berikutnya adalah tahap yang berjalan.
+  const passed = { SUBMITTED: 1, UNDER_REVIEW: 1, APPROVED: 3, PAID: 4, CLOSED: 4 }[claim.status as string] ?? 1;
+  return names.map((n, i) => ({
+    ...n,
+    hint: i === 0 ? sent : i === Math.min(passed, 3) ? moved : undefined,
+    state: i < passed ? 'done' : i === passed ? 'now' : 'todo',
+  }));
+}
+
+/** Dokumen yang umum diminta. Hanya pengingat; permintaan resminya dari asuransi. */
+export const CLAIM_DOCUMENTS: Record<ClaimProductGroup, readonly string[]> = {
+  VEHICLE: ['Polis dan STNK', 'SIM pengemudi saat kejadian', 'KTP pemegang polis', 'Surat keterangan polisi, bila ada pihak lain atau kendaraan hilang'],
+  TRAVEL: ['Paspor dan tiket perjalanan', 'Surat dari maskapai, hotel, atau rumah sakit', 'Kuitansi asli'],
+  PA: ['KTP nasabah', 'Surat keterangan dokter atau rumah sakit', 'Kuitansi asli'],
+  MPAR: ['Bukti pembelian', 'Foto kerusakan', 'Surat keterangan polisi, bila barang hilang'],
+  LIFE: ['KTP nasabah dan ahli waris', 'Surat keterangan dokter atau rumah sakit'],
+  OTHER: ['Polis dan KTP nasabah', 'Bukti kejadian'],
+};
+
+/** Kabar status untuk nasabah, siap dikirim lewat WhatsApp. */
+export function claimClientMessage(claim: Pick<SpClaim, 'status' | 'client_name' | 'claim_number'>): string {
+  const no = claim.claim_number ? ` nomor ${claim.claim_number}` : '';
+  const line = {
+    SUBMITTED: `Laporan klaim${no} sudah masuk dan sedang diperiksa tim klaim. Mohon siapkan dokumen aslinya, karena bisa diminta berikutnya.`,
+    UNDER_REVIEW: `Klaim${no} sedang diverifikasi bersama perusahaan asuransi. Mohon siapkan dokumen aslinya bila diminta.`,
+    APPROVED: `Klaim${no} sudah disetujui. Pembayaran atau perbaikannya sedang diproses.`,
+    PAID: `Klaim${no} sudah dibayarkan.`,
+    REJECTED: `Klaim${no} belum bisa disetujui. Saya akan jelaskan alasan dan pilihan berikutnya.`,
+  }[claim.status as string] ?? `Klaim${no} sudah ditutup.`;
+  return `Halo ${String(claim.client_name ?? '').trim() || 'Bapak/Ibu'}, saya ingin mengabarkan klaim Anda. ${line}`;
 }

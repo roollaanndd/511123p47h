@@ -9,6 +9,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
 import { OverlayPortal } from '../../ui/OverlayPortal';
+import PaperScene, { type PaperSceneName } from './PaperScene';
 import BukitHero, { AgHeroRidge, AgHeroScene, AgHeroStrata, AgTierBadge, useDayPart } from './BukitHero';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
@@ -408,21 +409,50 @@ export const AgRow: React.FC<{
     : <div className={cx('ag-row', className)}>{body}</div>;
 };
 
-/* ── Keadaan kosong ─────────────────────────────────────────────────────── */
+/* ── Keadaan kosong dan gagal muat ──────────────────────────────────────── */
+/* v2.77.0: satu bentuk untuk seluruh Apps Mitra. Layar utama memakai adegan
+ * kertas (`scene`), bagian kecil di dalam layar cukup ikonnya (`icon`). Yang
+ * kosong selalu punya satu jalan keluar: satu tombol, bukan jalan buntu. */
 export const AgEmpty: React.FC<{
-  icon: AgIconName;
   title: string;
   body?: string;
-  action?: { label: string; onClick: () => void };
-  /** Ilustrasi pengganti ubin ikon (mis. <AgArt name="hero-wallet" />). */
-  art?: React.ReactNode;
+  action?: { label: string; onClick: () => void; icon?: AgIconName };
+  /** Adegan kertas berlapis, untuk layar yang seluruhnya kosong. */
+  scene?: PaperSceneName;
+  icon?: AgIconName;
   tone?: AgTone;
-}> = ({ icon, title, body, action, art, tone }) => (
-  <div className="flex flex-col items-start gap-2 px-5 py-7 text-left">
-    {art ?? <AgTile icon={icon} size={52} tone={tone} />}
-    <p className="mt-2 text-[16px] font-bold leading-[1.25]" style={{ color: 'var(--ag-ink)' }}>{title}</p>
-    {body && <p className="ag-body max-w-[24rem]">{body}</p>}
-    {action && <AgButton variant="glass" size="sm" onClick={action.onClick} className="mt-2">{action.label}</AgButton>}
+  className?: string;
+}> = ({ icon = 'box', title, body, action, scene, tone, className }) => (
+  <div className={cx('agb-empty', className)} data-scene={scene ? 'true' : undefined}>
+    {scene ? <PaperScene name={scene} className="agb-empty__art" /> : <AgTile icon={icon} size={48} tone={tone} className="agb-empty__tile" />}
+    <div className="agb-empty__text">
+      <p className="agb-empty__title">{title}</p>
+      {body && <p className="agb-empty__body">{body}</p>}
+      {action && (
+        <AgButton variant={scene ? 'primary' : 'glass'} size={scene ? 'md' : 'sm'} icon={action.icon} onClick={action.onClick} className="agb-empty__action">
+          {action.label}
+        </AgButton>
+      )}
+    </div>
+  </div>
+);
+
+/** Gagal muat: apa yang belum tampil, lalu tombol untuk mencoba lagi. */
+export const AgLoadError: React.FC<{
+  title: string;
+  body?: string;
+  onRetry: () => void;
+  retryLabel?: string;
+  busy?: boolean;
+  className?: string;
+}> = ({ title, body = 'Periksa koneksi internet, lalu coba lagi.', onRetry, retryLabel = 'Coba lagi', busy, className }) => (
+  <div role="alert" className={cx('ag-glass agb-empty', className)}>
+    <span className="agb-today__icon agb-empty__tile" data-tone="spark" aria-hidden="true"><AgIcon name="offline" size={22} managedId={false} /></span>
+    <div className="agb-empty__text">
+      <p className="agb-empty__title">{title}</p>
+      <p className="agb-empty__body">{body}</p>
+      <AgButton size="sm" loading={busy} onClick={onRetry} className="agb-empty__action">{retryLabel}</AgButton>
+    </div>
   </div>
 );
 

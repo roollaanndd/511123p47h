@@ -7,7 +7,9 @@ import '../../../src/styles/agent-paper.css';
  * saat layar digeser, dan tanahnya diteruskan sampai ke balik panel di bawahnya
  * supaya tidak ada celah di ukuran HP mana pun. */
 
-export type PaperSceneName = 'jual' | 'stnk' | 'komisi' | 'penawaran' | 'pasang' | 'verifikasi';
+export type PaperSceneName =
+  | 'jual' | 'stnk' | 'komisi' | 'penawaran' | 'pasang' | 'verifikasi'
+  | 'klaim' | 'klien' | 'peringkat';
 
 export interface PaperSceneProps {
   name: PaperSceneName;

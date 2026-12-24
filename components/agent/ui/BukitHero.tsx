@@ -103,6 +103,9 @@ export interface AgStratum {
   value: React.ReactNode;
   /** Emas hanya untuk uang yang masih menunggu. */
   waiting?: boolean;
+  /** Lapisan yang bisa diketuk membuka daftarnya (v2.77.0). */
+  onOpen?: () => void;
+  openLabel?: string;
 }
 
 /** Lapisan bukit yang masing-masing memuat satu angka (Dompet). */
@@ -116,7 +119,15 @@ export const AgHeroStrata: React.FC<{ items: AgStratum[]; label: string }> = ({ 
           <div key={s.id} className="agb-layer" data-layer={i + 1} style={{ ['--i' as string]: i }}>
             <AgPaperEdge shape={(i % 4) as 0 | 1 | 2 | 3} />
             <dt className="agb-layer__label">{s.label}{s.hint && <span className="agb-layer__hint">{s.hint}</span>}</dt>
-            <dd className="agb-layer__value" data-waiting={s.waiting || undefined}>{s.value}</dd>
+            <dd className="agb-layer__value" data-waiting={s.waiting || undefined}>
+              {s.value}
+              {s.onOpen && (
+                <>
+                  <svg className="agb-layer__chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5.500 6.500 6.500L9 18.500" /></svg>
+                  <button type="button" className="agb-layer__hit" onClick={s.onOpen} aria-label={s.openLabel ?? s.label} />
+                </>
+              )}
+            </dd>
           </div>
         ))}
       </dl>

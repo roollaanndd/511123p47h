@@ -3,10 +3,10 @@ import { RefreshCw, Star } from 'lucide-react';
 import { Language } from '../../types';
 import { getLeaderboard, getAgentStats, type AgentStats } from '../../services/supabaseService';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
+import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
 import AgIcon from './ui/AgIcon';
-import { AgChip, AgCountUp, AgGlass, AgListSkeleton, AgSkeleton } from './ui/kit';
+import { AgChip, AgCountUp, AgEmpty, AgGlass, AgListSkeleton, AgLoadError, AgSkeleton } from './ui/kit';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import type { SpAgentTier } from '../../services/dbTypes';
 import ModuleIcon from '../shared/ModuleIcon';
@@ -78,6 +78,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
   const [leaderboard, setLeaderboard] = useState<LeaderEntry[]>([]);
   const [stats, setStats] = useState<AgentStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const { tiers } = useTierDefinitions();
 
   const MONTHLY_TARGET = 10000000;
@@ -87,11 +88,14 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
     setLoading(true);
     try {
       const [lb, st] = await Promise.all([
-        getLeaderboard(),
-        getAgentStats(agentId),
+        getLeaderboard(true),
+        getAgentStats(agentId, true),
       ]);
       setLeaderboard(lb);
       setStats(st);
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -140,7 +144,18 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
 
       <div className="px-4 pt-5 pb-5 max-w-lg mx-auto space-y-5">
 
-        {/* Monthly Target Card with circular progress */}
+        {loadError && !loading && (
+          <AgLoadError
+            title={t('Latest figures could not be loaded', 'Angka terbaru belum bisa dimuat')}
+            body={t('Check your connection, then try again.', 'Periksa koneksi internet, lalu coba lagi.')}
+            retryLabel={t('Try again', 'Coba lagi')}
+            onRetry={() => void loadData()}
+          />
+        )}
+
+        {/* Target bulanan disembunyikan selama angkanya belum terbaca, supaya
+            gagal muat tidak terlihat sebagai Rp 0. */}
+        {(stats || !loadError) && (
         <AgGlass strong className="p-4">
           <h2 className="text-base font-bold mb-4" style={{ color: 'var(--ag-ink)' }}>
             {t('My monthly target', 'Target bulanan saya')}
@@ -178,8 +193,10 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
             </div>
           </div>
         </AgGlass>
+        )}
 
         {/* My Rank Card */}
+        {(leaderboard.length > 0 || !loadError) && (
         <AgGlass strong className="p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1">
@@ -195,7 +212,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                 </div>
               ) : (
                 <p className="font-bold text-xl" style={{ color: 'var(--ag-ink)' }}>
-                  {t('Not in the top 10 yet', 'Belum masuk 10 besar')}
+                  {leaderboard.length === 0 ? t('No ranking yet this month', 'Belum ada peringkat bulan ini') : t('Not in the top 10 yet', 'Belum masuk 10 besar')}
                 </p>
               )}
               <p className="text-sm mt-2 leading-relaxed" style={{ color: 'var(--ag-ink2)' }}>
@@ -212,6 +229,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
             </span>
           </div>
         </AgGlass>
+        )}
 
         {/* Tier legend — dynamic, admin-configured; default tier excluded so
             apps match the admin Agents summary (AdminViews) one-for-one. */}
@@ -252,6 +270,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
         )}
 
         {/* Top Agents Leaderboard List */}
+        {(leaderboard.length > 0 || !loadError) && (
         <AgGlass strong className="overflow-hidden">
           <div className="px-4 pt-4 pb-3 flex items-center justify-between gap-3">
             <h2 className="text-base font-bold" style={{ color: 'var(--ag-ink)' }}>
@@ -263,12 +282,12 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
           {loading ? (
             <div className="pb-2"><AgListSkeleton rows={5} label={t('Loading leaderboard', 'Memuat papan peringkat')} /></div>
           ) : leaderboard.length === 0 ? (
-            <AgentEmpty
-              art={<AgArt name="hero-rank" width={136} className="ag-empty-art" />}
-              title={t('No data yet', 'Belum ada data')}
-              desc={t(
+            <AgEmpty
+              scene="peringkat"
+              title={t('The top spot is still open', 'Puncak bulan ini masih kosong')}
+              body={t(
                 'The list fills once commissions this month are paid out.',
-                'Daftar terisi setelah ada komisi yang cair bulan ini.',
+                'Daftar terisi begitu ada komisi yang cair bulan ini.',
               )}
             />
           ) : (
@@ -332,6 +351,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
             </div>
           )}
         </AgGlass>
+        )}
 
         <div className="h-4" />
       </div>
