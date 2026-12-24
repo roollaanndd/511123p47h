@@ -1,8 +1,10 @@
 // _shared/surveyPhotoForensics.ts — rincian forensik per foto survei.
 //
-// Murni (tanpa impor), dipakai edge function verify-survey-photos, data-gateway
+// Murni (hanya mengimpor modul murni _shared/surveyPhotoC2pa.ts), dipakai edge function verify-survey-photos, data-gateway
 // (redaksi untuk asuransi) dan aplikasi (panel temuan per foto, laporan PDF).
 //
+import { c2paForInsurer, c2paNoteText, sanitizeC2paSummary, type C2paSummary } from './surveyPhotoC2pa.ts';
+
 // Isi berkas ini TIDAK memengaruhi skor. Skor hanya dari tabel RULES
 // (_shared/surveyPhotoRules.ts). Yang ada di sini:
 //   - catatan forensik 0 poin (informasi untuk underwriter), dan
@@ -26,6 +28,8 @@ export interface ForensicPhotoInput {
     device?: string | null;
     gps?: { lat: number; lng: number } | null;
     aiMarkers?: string[] | null;
+    /** Ringkasan Content Credentials (C2PA), v2.62.0. */
+    c2pa?: unknown;
     /** Hanya pada data yang sudah diredaksi. */
     hasGps?: boolean;
     hasDevice?: boolean;
@@ -43,7 +47,8 @@ export type ForensicNoteCode =
   | 'NOTE_NON_CAMERA_FORMAT'
   | 'NOTE_DUPLICATE'
   | 'NOTE_SAME_AS_SLOT'
-  | 'NOTE_AI_UNREAD';
+  | 'NOTE_AI_UNREAD'
+  | 'NOTE_C2PA';
 
 export interface ForensicNote {
   code: ForensicNoteCode;
@@ -71,6 +76,8 @@ export function forensicNotes(photo: ForensicPhotoInput): ForensicNote[] {
   if (markers.length > 0) {
     notes.push({ code: 'NOTE_AI_MARKER', tone: 'warn', text: `Penanda AI di data berkas: ${markers.slice(0, 3).join(', ')}.` });
   }
+  const c2pa = c2paNoteText(sanitizeC2paSummary(m.c2pa));
+  if (c2pa) notes.push({ code: 'NOTE_C2PA', ...c2pa });
   if (s(m.software)) {
     notes.push({ code: 'NOTE_EDIT_SOFTWARE', tone: 'info', text: `Aplikasi pembuat tercatat: ${s(m.software, 80)}.` });
   }
@@ -140,6 +147,7 @@ export interface SharedPhotoMeta {
   aiMarkers: string[];
   hasGps: boolean;
   hasDevice: boolean;
+  c2pa: C2paSummary | null;
 }
 
 export interface SharedPhotoDetail {
@@ -153,6 +161,7 @@ export interface SharedPhotoDetail {
 }
 
 function sharedMeta(m: ForensicPhotoInput['meta'], keepFileName: boolean): SharedPhotoMeta {
+  const c2pa = sanitizeC2paSummary(m?.c2pa);
   const meta = m ?? {};
   const out: SharedPhotoMeta = {
     originalMime: s(meta.originalMime, 40) || null,
@@ -161,6 +170,7 @@ function sharedMeta(m: ForensicPhotoInput['meta'], keepFileName: boolean): Share
     aiMarkers: Array.isArray(meta.aiMarkers) ? meta.aiMarkers.filter((x) => typeof x === 'string').slice(0, 5).map((x) => x.slice(0, 60)) : [],
     hasGps: meta.hasGps ?? Boolean(meta.gps && Number.isFinite(meta.gps.lat) && Number.isFinite(meta.gps.lng)),
     hasDevice: meta.hasDevice ?? Boolean(s(meta.device)),
+    c2pa: keepFileName ? c2pa : c2paForInsurer(c2pa),
   };
   if (keepFileName) out.fileName = s(meta.fileName, 120) || null;
   return out;
