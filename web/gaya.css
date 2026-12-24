@@ -63,6 +63,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:2.5px solid var(--hijau);o
 .layar{position:absolute;inset:0}
 .lyr{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);animation:masuk .34s var(--keluar) both}
 @keyframes masuk{from{opacity:0;transform:translateX(26px)}}
+.kerangka{position:absolute;inset:0;display:grid;grid-template-rows:42% repeat(3,1fr);gap:16px;padding-bottom:16px}.kerangka i{background:linear-gradient(180deg,#0F4728,#17693D);border-radius:0 0 50% 50%/0 0 26px 26px}.kerangka b{margin:0 16px;border-radius:22px;background:var(--isi);animation:kilau 1.2s ease-in-out infinite alternate}
+@keyframes kilau{to{opacity:.55}}
+.lyr iframe{position:relative;opacity:0;transition:opacity .3s}.lyr iframe.siap{opacity:1}
 .lyr iframe{border:0;width:100%;height:100%;display:block;background:var(--bg)}
 .atas{position:relative;z-index:6;display:flex;align-items:center;gap:8px;padding:8px 12px;min-height:58px;flex:none}
 .atas h1{font-size:18px;font-weight:700;flex:1;line-height:1.2}
@@ -247,11 +250,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:2.5px solid var(--hijau);o
 .jj .ush.rusak img.u{filter:grayscale(1) brightness(.82) contrast(.9);transform:rotate(13deg) translateY(6%);animation:none}
 .jj .ush .tm{position:absolute;width:52%;right:-14%;bottom:-6%}
 .jj .ush .rt{position:absolute;left:50%;top:14%;transform:translate(-50%,0);width:30px;height:30px;border-radius:50%;background:#B3362A;color:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.35)}.jj .ush .rt .ic{width:17px;height:17px}
-.jj .mbl{position:absolute;width:14.4%;z-index:5;transform:translate(-50%,-50%);pointer-events:none}
+.jj .mbl{position:absolute;width:13.6%;z-index:5;transform:translate(-50%,-50%);pointer-events:none}
 .jj .mbl img{filter:drop-shadow(0 2px 2px rgba(0,0,0,.18))}
 .jj .zona{position:absolute;font:700 clamp(11px,3.3cqw,12.5px)/1 Sora,Inter,sans-serif;color:#24432F;background:rgba(255,255,255,.86);padding:1.2cqw 2.2cqw;border-radius:99px;transform:translate(-50%,-50%);z-index:2}
 .jj .naikan{position:absolute;z-index:8;transform:translate(-50%,-50%);font:750 17px/1 Sora,sans-serif;color:#fff;background:#14532F;border-radius:99px;padding:7px 11px;display:flex;gap:5px;align-items:center;animation:terbang2 1.25s var(--keluar) both;pointer-events:none;white-space:nowrap}
-.jj .naikan img{width:19px}
+.jj .naikan{width:max-content}.jj .naikan img{width:19px;flex:none}
 @keyframes terbang2{0%{opacity:0;margin-top:10px}20%{opacity:1}75%{opacity:1}100%{opacity:0;margin-top:-34px}}
 .jj .badai{position:absolute;z-index:9;width:42%;transform:translate(-50%,-50%);animation:badai 1.5s var(--keluar) both;pointer-events:none}
 @keyframes badai{0%{opacity:0;transform:translate(-50%,-120%) scale(.7)}30%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}75%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.12)}}

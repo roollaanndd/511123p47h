@@ -19,7 +19,7 @@
     const usahaEl = {};
     const ukur = new ResizeObserver(() => { const W = bungkus.clientWidth - 16, H = bungkus.clientHeight - 8; if (W > 0 && H > 0) { const w = Math.min(W, H * 358 / 450, 520); peta.style.width = `${w}px`; peta.style.height = `${w * 450 / 358}px`; } }); ukur.observe(bungkus);
 
-    function taruhMobil(p, idx, arah) { const k = ((idx % 144) + 144) % 144, a = jalur[Math.floor(k)], b = jalur[(Math.floor(k) + 1) % 144], f = k % 1, dua = s.orang[0].di === s.orang[1].di && Number.isInteger(k) ? (p ? 3.4 : -3.4) : 0; letak(mobil[p], [a[0] + (b[0] - a[0]) * f + dua, a[1] + (b[1] - a[1]) * f + dua * .5]); if (arah) mobil[p].style.setProperty('--ar', arah); const im = $('img', mobil[p]); if (arah) im.style.transform = `scaleX(${arah})`; }
+    function taruhMobil(p, idx, arah) { const k = ((idx % 144) + 144) % 144, turun = Number.isInteger(k) && s.usaha[k / 8] ? 3.6 : 0, a = jalur[Math.floor(k)], b = jalur[(Math.floor(k) + 1) % 144], f = k % 1, dua = s.orang[0].di === s.orang[1].di && Number.isInteger(k) ? (p ? 3.4 : -3.4) : 0; letak(mobil[p], [a[0] + (b[0] - a[0]) * f + dua, a[1] + (b[1] - a[1]) * f + dua * .5 + turun]); if (arah) mobil[p].style.setProperty('--ar', arah); const im = $('img', mobil[p]); if (arah) im.style.transform = `scaleX(${arah})`; }
     async function jalanMobil(p, dari, n) {
       const a = dari * 8, z = a + n * 8, lama = tenang.matches ? 1 : 230 * n + 120, t0 = performance.now(); mobil[p].style.zIndex = 6;
       await new Promise(r => { const f = t => { if (!hidup) return r(); const x = Math.min(1, (t - t0) / lama), e = x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2, k = a + (z - a) * e, q = jalur[Math.floor(k) % 144], w = jalur[(Math.floor(k) + 2) % 144], dx = w[0] - q[0]; taruhMobil(p, k + (x < 1 ? .0001 : 0), Math.abs(dx) > .35 ? (dx > 0 ? 1 : -1) : 0); if (x < 1) requestAnimationFrame(f); else { taruhMobil(p, z % 144); r(); } }; requestAnimationFrame(f); });
@@ -33,8 +33,9 @@
         e = el(`<div class="ush${u.rusak ? ' rusak' : ''}" data-k="${k}">${gambar(`${NAMA_T[u.t]}-${RUPA[u.p]}`, u.t === 1 ? 240 : 264, u.t === 1 ? 240 : 312, 'u')}${u.tameng ? gambar('tameng', 264, 288, 'tm') : ''}${u.rusak ? `<span class="rt">${ikon('palu')}</span>` : ''}</div>`); if (sama) $('.u', e).style.animation = 'none';
         letak(e, petak[i]); peta.append(e); usahaEl[i] = e;
       }
+      [0, 1].forEach(p => taruhMobil(p, s.orang[p].di * 8));
     }
-    const namaP = p => (g?.mode === 'berdua' ? ['Hijau', 'Oranye'][p] : p === g?.saya ? (g.tukar ? App.LAWAN : App.namaMain()) : g?.mode === 'robot' ? 'Komputer' : g?.tukar ? App.namaMain() : App.LAWAN);
+    const namaP = p => (!g ? (p ? 'Lawan' : App.namaMain()) : g?.mode === 'berdua' ? ['Hijau', 'Oranye'][p] : p === g?.saya ? (g.tukar ? App.LAWAN : App.namaMain()) : g?.mode === 'robot' ? 'Komputer' : g?.tukar ? App.namaMain() : App.LAWAN);
     function papanAtas() {
       chip.forEach((c, p) => { const o = s.orang[p], k = J.skor(s, p); c.style.setProperty('--w', TEKS[p]); c.dataset.giliran = String(!s.selesai && !!g && s.giliran === p); c.innerHTML = `${gambar('mobil-' + RUPA[p], 264, 156)}<div><b>${aman(namaP(p))}</b><div class="n"><span aria-label="${k.total} poin">${ikon('bintang')}${k.total}</span><span aria-label="${o.bahan} bahan">${gambar('peti', 132, 132)}${o.bahan}</span></div></div>`; });
       const r = J.ramalan(s); if (!r || s.selesai) { ramal.innerHTML = '<span>Musim selesai</span>'; ramal.dataset.dekat = 'false'; $('.put', root).textContent = ''; return; } $('.put', root).textContent = g ? `Putaran ${s.putaran} dari ${J.PUTARAN}` : '';

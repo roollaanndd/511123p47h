@@ -94,8 +94,9 @@ const App = (() => {
 
   /* ── Beranda contoh: tampilan asli v2.78.0 dengan satu kartu baru ── */
   LAYAR.beranda = root => {
-    root.innerHTML = `<iframe src="beranda.html" title="Beranda Apps Mitra"></iframe>`;
-    const f = $('iframe', root), dengar = e => { if (e.source === f.contentWindow && e.data === 'spg:main') buka('ruang'); if (e.source === f.contentWindow && e.data === 'spg:lain') pesan('Di contoh ini hanya kartu "Sambil menunggu" yang bisa dibuka.'); if (e.source === f.contentWindow && e.data === 'spg:tutup') keluar(); };
+    root.innerHTML = `<div class="kerangka" aria-hidden="true"><i></i><b></b><b></b><b></b></div><iframe src="beranda.html" title="Beranda Apps Mitra"></iframe>`;
+    const f = $('iframe', root); f.onload = () => f.classList.add('siap');
+    const dengar = e => { if (e.source === f.contentWindow && e.data === 'spg:main') buka('ruang'); if (e.source === f.contentWindow && e.data === 'spg:lain') pesan('Di contoh ini hanya kartu "Sambil menunggu" yang bisa dibuka.'); if (e.source === f.contentWindow && e.data === 'spg:tutup') keluar(); };
     addEventListener('message', dengar); return { tutup: () => removeEventListener('message', dengar) };
   };
 

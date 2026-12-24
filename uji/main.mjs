@@ -44,7 +44,7 @@ const UJI = {
   async menu(b) {
     for (const [k, x] of [['terang', {}], ['gelap', { colorScheme: 'dark' }], ['kecil', { viewport: { width: 360, height: 640 } }]]) {
       const p = await baru(b, `menu-${k}`, x); await tekan(p, '[data-buka=beranda]'); await jeda(2500); const f = p.frameLocator('iframe'); await f.locator('.sm-kartu').waitFor(); await p.foto('1-beranda');
-      await f.locator('.sm-kartu').evaluate(e => e.scrollIntoView({ block: 'center' })); await jeda(500); await p.foto('2-kartu'); await f.locator('.sm-kartu').tap(); await jeda(700); await p.foto('3-ruang');
+      await f.locator('.sm-kartu').evaluate(e => e.scrollIntoView({ block: 'center' })); await jeda(500); if (k === 'terang') { await f.locator('.sm-kartu').evaluate(() => { scrollTo(0, scrollY - 60); }); await jeda(400); } await p.foto('2-kartu'); await f.locator('.sm-kartu').tap(); await jeda(700); await p.foto('3-ruang');
       await p.locator('.ruang').evaluate(e => e.scrollTo(0, 9999)); await jeda(200); await p.foto('4-ruang-bawah'); await tekan(p, '[data-a=ajak]'); await tekan(p, '[data-a=nama]'); await jeda(350); catat('menu', await p.locator('.nm').textContent(), await p.locator('.saklar').getAttribute('aria-checked')); await p.context().close();
     }
   },
@@ -108,9 +108,9 @@ const UJI = {
     await p.evaluate(() => { App.simpan('juragan', null); App.keluar(); App.buka('juragan'); }); await jeda(400); await tekan(p, '[data-j=wa]'); await jeda(500); await p.locator('.krt button').first().tap(); await jeda(1800); if (await p.locator('.aks').count()) await p.locator('.aks .tutup').tap(); await jeda(1500); await p.foto(`${foto++}-wa`); await teks(p, 'Lihat HP lawan'); await jeda(600); await p.foto(`${foto++}-wa-lawan`); await tekan(p, '[data-a=cuaca]'); await jeda(500); await p.foto(`${foto++}-ramalan`); await p.context().close();
   },
   async pertama(b) {
-    for (const g of ['tameng', 'catur', 'juragan', 'beranda']) for (const [k, tunda] of [['dingin', 0], ['hangat', 2500]]) {
+    for (const g of ['catur', 'beranda']) for (const [k, tunda] of [['dingin', 0]]) {
       const p = await baru(b, `pertama-${g}-${k}`); await jeda(tunda); await p.evaluate(() => { window.F = []; const t0 = performance.now(); const f = t => { F.push(Math.round(t - t0)); if (F.length < 90) requestAnimationFrame(f); }; document.addEventListener('click', () => { window.K = performance.now() - t0; }, { once: true, capture: true }); requestAnimationFrame(f); });
-      await tekan(p, `[data-buka=${g}]`); const t0 = Date.now(); for (const ms of [250, 700, 1500]) { await jeda(Math.max(0, ms - (Date.now() - t0))); await p.screenshot({ path: `${OUT}/pertama-${g}-${k}-${ms}.png` }); }
+      await tekan(p, `[data-buka=${g}]`); const t0 = Date.now(); for (const ms of [400, 3000]) { await jeda(Math.max(0, ms - (Date.now() - t0))); await p.screenshot({ path: `${OUT}/pertama-${g}-${k}-${ms}.png` }); }
       const f = await p.evaluate(() => { const a = F.filter(x => x > K), d = a.slice(1).map((x, i) => x - a[i]); return { klik: Math.round(K), pertama: a[0], terlama: Math.max(...d) }; }); catat('pertama', g, k, JSON.stringify(f)); await p.context().close();
     }
   },
