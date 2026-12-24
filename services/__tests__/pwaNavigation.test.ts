@@ -3,7 +3,7 @@ import { readFileSync } from 'fs';
 import path from 'path';
 import { PORTAL_SHELLS, PORTAL_SHELL_PATTERNS, portalShellFor } from '../pwaNavigation';
 
-// v2.67.0: service worker dulu menjawab navigasi /agapps dengan index.html situs,
+// v2.68.0: service worker dulu menjawab navigasi /agapps dengan index.html situs,
 // sehingga Chrome membaca manifest situs dan tidak pernah menawarkan pasang
 // Apps Mitra. Uji ini menjaga daftar cangkang portal tetap sama dengan
 // vercel.json dan setiap cangkang tetap menautkan manifestnya sendiri.

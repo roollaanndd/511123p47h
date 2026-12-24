@@ -172,7 +172,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
   const navigate = useCallback((path: string) => {
     const from = window.location.pathname;
     window.history.pushState({}, '', path);
-    // v2.67.0: antar halaman situs berganti dengan transisi halus (View Transitions);
+    // v2.68.0: antar halaman situs berganti dengan transisi halus (View Transitions);
     // portal dan browser lain tetap langsung. Lihat services/pageTransition.ts.
     runPageTransition(from, path, () => {
       setCurrentPath(path);

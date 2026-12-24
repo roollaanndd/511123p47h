@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.67.0 - 2026-12-24
+## v2.68.0 - 2026-12-24
 
 ### Pasang Apps Mitra berfungsi lagi, transisi halus dan skeleton di situs
 
@@ -11,6 +11,19 @@
 - **Skeleton loading di situs**: layar pemuat penuh "Menyiapkan ruang kamu" saat halaman situs diunduh diganti skeleton berbentuk halaman (navbar, judul, paragraf, tombol, kartu; versi artikel untuk blog dan info) dengan kilau yang berhenti bila pengurangan gerak aktif.
 - Tanpa perubahan logika, harga, alur, database atau edge function.
 - Uji: `services/__tests__/pwaNavigation.test.ts`, `services/__tests__/pageTransition.test.ts`.
+## v2.67.0 - 2026-12-24
+
+### Unslop: tampilan dan teks yang terasa generik dirapikan (Apps Mitra, B2B, Insurer, Admin)
+
+Hanya tampilan dan teks. Logika, data, harga, aturan bisnis dan alur tidak berubah.
+
+- **Apps Mitra, Kalkulator premi**: memakai kit mitra (kartu kaca, tab bergeser, chip) dan kartu brankas hijau hutan untuk angka premi, sama dengan Dompet. Rincian premi dasar dan perluasan tampil sebagai dua kotak dengan tarifnya. Pilihan perluasan, batas TPL dan kursi PA menyatakan keadaannya (`aria-pressed`), tinggi sentuh minimal 40 px, tidak ada lagi teks 11 px. Teks "Instan" dan "Simulasi cepat 1 layar" diganti kalimat biasa; "1k" untuk kursi PA diganti angka dengan label "(kursi)".
+- **Apps Mitra, Papan peringkat**: subjudul menyebut faktanya (10 mitra dengan komisi cair terbanyak bulan ini). "Belum ada peringkat" menjadi "Belum masuk 10 besar". Kalimat penyemangat ("Terus semangat", "kerja luar biasa!") diganti tier berikutnya dengan syaratnya. Warna tier tetap untuk ikon, teks memakai token tinta agar terbaca.
+- **Apps Mitra, Jaringan**: emoji tier diganti ikon medali, teks pudar (opacity 40 sampai 50%) diganti token tinta yang lolos kontras, keadaan kosong memakai `AgEmpty`, riwayat override memakai `AgRow`, tombol buka downline 44 px dengan label untuk pembaca layar.
+- **Apps Mitra, Perpanjangan**: istilah "Renewal" menjadi "Perpanjangan". Blok angka di atas daftar dihapus karena mengulang angka di tab filter, dan labelnya "≤14 hari" padahal menghitung 8 sampai 14 hari. Setiap kartu punya satu tombol utama (Perpanjang); pengingat WA jadi tombol kedua. Kartu "Polis segera berakhir" di Beranda memakai kartu kaca dan chip hari.
+- **Login B2B, Insurer, Admin**: klaim yang tidak bisa dibuktikan dihapus ("Dipercaya mitra multifinance", "real-time", "pusat komando", "dari satu layar"), typo "polisi terbit" menjadi "polis terbit", tagline menyebut fitur yang memang ada.
+- **Pesan status**: tanda seru dan pujian dihapus ("Kerja bagus!", "Tersimpan!", "berhasil dikirim!").
+- **Belum diubah, perlu keputusan pemilik**: target bulanan Rp10 juta di Papan peringkat masih angka tetap di kode, dan tarif override cadangan 2% di Jaringan masih dipakai bila tier tidak terbaca.
 
 ## v2.66.0 - 2026-12-24
 

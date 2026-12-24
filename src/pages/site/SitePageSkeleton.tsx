@@ -1,7 +1,7 @@
 import React from 'react';
 import { Language } from '../../../types';
 
-// ─── Skeleton halaman situs (v2.67.0) ────────────────────────────────────────
+// ─── Skeleton halaman situs (v2.68.0) ────────────────────────────────────────
 //
 // Halaman situs dimuat terpisah (lazy). Sebelum versi ini, setiap pindah halaman
 // menampilkan layar pemuat portal penuh ("Menyiapkan ruang kamu") selama potongan

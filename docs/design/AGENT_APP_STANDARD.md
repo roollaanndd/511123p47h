@@ -39,7 +39,7 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 
 ### 0.3 Aturan kunjungan pertama
 
-- Sebelum masuk, formulir login tidak boleh tertutup: tidak ada lembar "Pasang aplikasi" yang menutupi layar dan tidak ada notifikasi "Pembaruan tersedia" (`auth.tsx`, `AppUpdateNotification.tsx`). Sejak v2.67.0 (permintaan owner 24 Des 2026) boleh ada satu kartu pasang kecil di bawah layar (`AgentInstallBanner`): logo SurePath, satu tombol Pasang, bisa ditutup, tunda 7 hari per versi. Tombolnya menjalankan pemasangan asli atau membuka panduan bergambar.
+- Sebelum masuk, formulir login tidak boleh tertutup: tidak ada lembar "Pasang aplikasi" yang menutupi layar dan tidak ada notifikasi "Pembaruan tersedia" (`auth.tsx`, `AppUpdateNotification.tsx`). Sejak v2.68.0 (permintaan owner 24 Des 2026) boleh ada satu kartu pasang kecil di bawah layar (`AgentInstallBanner`): logo SurePath, satu tombol Pasang, bisa ditutup, tunda 7 hari per versi. Tombolnya menjalankan pemasangan asli atau membuka panduan bergambar.
 - Setelah masuk, paling banyak satu gangguan per kunjungan, dan baru setelah perjanjian dan tur selesai (`AgentInstallNudge`).
 - Angka di Beranda hanya dari data nyata. Tidak ada angka perkiraan seperti "Estimasi GWP" (dihapus v2.33.0).
 

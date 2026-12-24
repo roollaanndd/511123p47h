@@ -1,4 +1,4 @@
-// ─── Navigasi service worker per portal (v2.67.0) ────────────────────────────
+// ─── Navigasi service worker per portal (v2.68.0) ────────────────────────────
 //
 // Kenapa modul ini ada: vite-plugin-pwa memasang NavigationRoute bawaan yang
 // menjawab SETIAP navigasi dengan `index.html` dari precache. Begitu service

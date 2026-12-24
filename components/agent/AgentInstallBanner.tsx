@@ -7,7 +7,7 @@ import {
 } from '../../services/pwaInstall';
 import InstallAppSheet from '../shared/InstallAppSheet';
 
-// ─── Ajakan pasang di layar masuk Apps Mitra (v2.67.0) ───────────────────────
+// ─── Ajakan pasang di layar masuk Apps Mitra (v2.68.0) ───────────────────────
 //
 // Sebelum versi ini, /agapps sengaja tidak menawarkan pasang sebelum login
 // (lembar penuh menutupi formulir masuk), sementara skrip di agent.html memanggil

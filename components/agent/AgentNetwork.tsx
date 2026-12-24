@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Copy, Check, Share2, ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
+import AgIcon from './ui/AgIcon';
 import { Language } from '../../types';
 import {
   getAgentDownlineTree,
@@ -14,7 +15,7 @@ import {
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
-import { AgScreenSkeleton } from './ui/kit';
+import { AgEmpty, AgGlass, AgRow, AgScreenSkeleton } from './ui/kit';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
 import ModuleIcon from '../shared/ModuleIcon';
 import QRCode from 'qrcode';
@@ -42,10 +43,11 @@ function TierBadge({ tier, tiers }: { tier?: string | null; tiers: SpAgentTier[]
   if (!cfg || cfg.is_default) return null;
   return (
     <span
-      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-2xs font-bold"
-      style={{ background: cfg.color + '22', color: cfg.color, border: `1px solid ${cfg.color}44` }}
+      className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-2xs font-semibold"
+      style={{ background: 'var(--ag-surface2)', color: 'var(--ag-ink2)', border: '1px solid var(--ag-hairline)' }}
     >
-      {cfg.emoji} {cfg.name}
+      <AgIcon name="medal" size={12} style={{ color: cfg.color }} aria-hidden="true" />
+      {cfg.name}
     </span>
   );
 }
@@ -207,27 +209,23 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       <AgentArtKeyframes />
       <AgentHero
         title={t('Partner Network', 'Jaringan Mitra')}
-        subtitle={t('Grow your team and earn override commission.', 'Kembangkan tim Anda dan dapatkan komisi override.')}
+        subtitle={t('Invite new partners and track the override from their sales.', 'Undang mitra baru dan pantau override dari penjualan mereka.')}
         art={<AgArt name="hero-network" width={156} className="ag-herocard__art" />}
         tone="forest"
       />
 
       {/* ── My Tier Card ─────────────────────────────────────────────────── */}
       {tierCfg && !isDefaultTier ? (
-        <div
-          className="rounded-[20px] p-4 border"
-          style={{
-            background: `linear-gradient(135deg, ${tierCfg.color}14, ${tierCfg.color}08)`,
-            borderColor: tierCfg.color + '33',
-          }}
-        >
+        <AgGlass strong className="p-4">
           <div className="flex items-center gap-3 mb-4">
-            {tierCfg.emoji && <span className="text-3xl">{tierCfg.emoji}</span>}
+            <span className="ag-tile h-11 w-11 shrink-0" aria-hidden="true">
+              <AgIcon name="medal" size={22} style={{ color: tierCfg.color }} />
+            </span>
             <div>
-              <p className="text-2xs font-black opacity-50 mb-0.5">
-                {t('Your Tier', 'Tier Anda')}
+              <p className="text-xs font-semibold mb-0.5" style={{ color: 'var(--ag-ink3)' }}>
+                {t('Your tier', 'Tier Anda')}
               </p>
-              <p className="font-black text-lg" style={{ color: tierCfg.color }}>{tierCfg.name}</p>
+              <p className="font-bold text-lg" style={{ color: 'var(--ag-ink)' }}>{tierCfg.name}</p>
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2">
@@ -238,45 +236,45 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             ].map(({ label, value }) => (
               <div
                 key={label}
-                className="rounded-xl p-2.5 text-center"
-                style={{ background: tierCfg.color + '14', border: `1px solid ${tierCfg.color}22` }}
+                className="rounded-xl p-2.5 text-left"
+                style={{ background: 'var(--ag-surface2)', border: '1px solid var(--ag-hairline)' }}
               >
-                <p className="font-black text-sm" style={{ color: tierCfg.color }}>{value}</p>
-                <p className="text-2xs font-bold opacity-50 mt-0.5">{label}</p>
+                <p className="ag-num font-bold text-sm" style={{ color: 'var(--ag-ink)' }}>{value}</p>
+                <p className="text-2xs font-semibold mt-0.5" style={{ color: 'var(--ag-ink3)' }}>{label}</p>
               </div>
             ))}
           </div>
-          <p className="text-2xs mt-3 opacity-40 text-center">
+          <p className="text-xs mt-3 leading-snug" style={{ color: 'var(--ag-ink3)' }}>
             {t(
               'Override is % of downline\'s commission. Coins are a % of premium set by your tier.',
-              'Override adalah % dari komisi downline. Koin = % dari premi sesuai tier Anda.',
+              'Override dihitung dari komisi downline. Koin dihitung dari premi sesuai tier Anda.',
             )}
           </p>
-        </div>
+        </AgGlass>
       ) : (
-        <div className="sp-glass rounded-[20px] p-4 flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-ds-card2 flex items-center justify-center text-ds-ink3 flex-shrink-0">
-            <ModuleIcon id="network" glyph="network" size={26} />
-          </div>
+        <AgGlass strong className="p-4 flex items-center gap-3">
+          <span className="ag-tile h-11 w-11 shrink-0" aria-hidden="true">
+            <ModuleIcon id="network" glyph="network" size={24} />
+          </span>
           <div>
-            <p className="text-xs font-black text-ds-ink">{tierCfg?.name ?? 'Standard'}</p>
-            <p className="text-2xs text-ds-ink3">
+            <p className="text-sm font-bold" style={{ color: 'var(--ag-ink)' }}>{tierCfg?.name ?? 'Standard'}</p>
+            <p className="text-xs" style={{ color: 'var(--ag-ink3)' }}>
               {t(
                 `${((tierCfg?.l1_override_rate ?? 0.02) * 100).toFixed(0)}% override on L1 downline commission.`,
                 `${((tierCfg?.l1_override_rate ?? 0.02) * 100).toFixed(0)}% override dari komisi downline L1.`,
               )}
             </p>
           </div>
-        </div>
+        </AgGlass>
       )}
 
       {/* ── Referral Code Card ──────────────────────────────────────────── */}
       <div className="ag-dna-vault ag-dna-vault--referral">
         <span className="ag-dna-vault__sheen" aria-hidden />
-        <p className="text-sm font-bold opacity-80 mb-1">
-          {t('Your Referral Code', 'Kode Referral Anda')}
+        <p className="ag-dna-vault__eyebrow mb-1">
+          {t('Your referral code', 'Kode referral Anda')}
         </p>
-        <div className="text-3xl font-black tracking-wide my-3 bg-white/10 rounded-2xl py-3 px-4 text-center">
+        <div className="ag-num text-3xl font-bold tracking-wide my-3 bg-white/10 rounded-2xl py-3 px-4 text-center">
           {referralCode ?? '—'}
         </div>
 
@@ -285,12 +283,12 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             <img src={qrDataUrl} alt={t('Referral QR code', 'Kode QR referral')} width={92} height={92}
               className="rounded-xl bg-white p-1.5 shrink-0" draggable={false} />
             <div className="flex-1 min-w-0">
-              <p className="text-2xs font-black opacity-70 m-0">
+              <p className="text-xs font-bold m-0">
                 {t('Scan to register', 'Scan untuk daftar')}
               </p>
-              <p className="text-2xs opacity-60 m-0 break-all leading-snug">{referralLink}</p>
+              <p className="ag-dna-vault__meta m-0 break-all leading-snug">{referralLink}</p>
               <a href={qrDataUrl} download={`SurePath-QR-${referralCode}.png`}
-                className="inline-flex items-center gap-1.5 mt-2 py-1.5 px-3 bg-white/20 hover:bg-white/30 rounded-xl font-bold text-xs transition">
+                className="ag-press inline-flex items-center gap-1.5 mt-2 min-h-[40px] px-3 bg-white/20 hover:bg-white/30 rounded-xl font-semibold text-xs transition">
                 {t('Save QR', 'Simpan QR')}
               </a>
             </div>
@@ -301,15 +299,15 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
           <button
             onClick={copyCode}
             disabled={!referralCode}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-full font-black text-xs transition disabled:opacity-50"
+            className="ag-dna-vault__ghost ag-press flex-1"
           >
             {copied ? <Check size={14} /> : <Copy size={14} />}
-            {copied ? t('Copied!', 'Tersalin!') : t('Copy link', 'Salin Tautan')}
+            {copied ? t('Copied', 'Tersalin') : t('Copy link', 'Salin tautan')}
           </button>
           <button
             onClick={shareWhatsApp}
             disabled={!referralCode}
-            className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-white/20 hover:bg-white/30 rounded-full font-black text-xs transition disabled:opacity-50"
+            className="ag-dna-vault__ghost ag-press flex-1"
           >
             <Share2 size={14} />
             {t('Share', 'Bagikan')}
@@ -326,39 +324,37 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
 
         <div className="flex justify-between mt-4 pt-4 border-t border-white/20">
           <div className="text-center">
-            <p className="text-2xl font-black">{l1Count}</p>
-            <p className="text-2xs opacity-70">{t('L1 Downlines', 'Downline L1')}</p>
+            <p className="ag-num text-2xl font-bold">{l1Count}</p>
+            <p className="ag-dna-vault__label">{t('L1 downlines', 'Downline L1')}</p>
           </div>
           <div className="text-center">
-            <p className="text-2xl font-black">{l2Count}</p>
-            <p className="text-2xs opacity-70">{t('L2 Downlines', 'Downline L2')}</p>
+            <p className="ag-num text-2xl font-bold">{l2Count}</p>
+            <p className="ag-dna-vault__label">{t('L2 downlines', 'Downline L2')}</p>
           </div>
           <div className="text-center">
-            <p className="ag-num text-lg font-black">{formatIDR(totalOverride)}</p>
-            <p className="text-2xs opacity-70">{t('Override Earned', 'Override Diperoleh')}</p>
+            <p className="ag-num text-lg font-bold">{formatIDR(totalOverride)}</p>
+            <p className="ag-dna-vault__label">{t('Total override', 'Total override')}</p>
           </div>
         </div>
       </div>
 
       {/* ── Downline Tree (2 levels) ────────────────────────────────────── */}
       <div>
-        <h3 className="text-[0.9375rem] font-bold text-ds-ink mb-3">
-          {t('My Network', 'Jaringan Saya')} ({l1Count + l2Count} {t('agents', 'agen')})
+        <h3 className="text-base font-bold mb-3" style={{ color: 'var(--ag-ink)' }}>
+          {t('My network', 'Jaringan saya')} ({l1Count + l2Count} {t('agents', 'agen')})
         </h3>
 
         {downlines.length === 0 ? (
-          <div className="bg-ds-card2 border border-ds-border rounded-[20px] p-6 text-center">
-            <ModuleIcon id="network" glyph="network" size={56} className="mx-auto mb-3" />
-            <p className="text-sm font-bold text-ds-ink2">
-              {t('No downlines yet', 'Belum ada downline')}
-            </p>
-            <p className="text-[11px] text-ds-ink3 mt-1">
-              {t(
-                'Share your referral code to recruit agents and earn override commissions.',
-                'Bagikan kode referral Anda untuk merekrut agen dan dapatkan komisi override.',
+          <AgGlass strong>
+            <AgEmpty
+              icon="network"
+              title={t('No downlines yet', 'Belum ada downline')}
+              body={t(
+                'Partners who register with your link appear here.',
+                'Mitra yang mendaftar lewat tautan Anda akan tampil di sini.',
               )}
-            </p>
-          </div>
+            />
+          </AgGlass>
         ) : (
           <div className="ag-stagger space-y-2">
             {downlines.map(dl => {
@@ -370,20 +366,20 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
               return (
                 <div key={dl.id}>
                   {/* L1 row */}
-                  <div className="sp-glass rounded-2xl p-4">
+                  <AgGlass strong className="p-4">
                     <div className="flex items-center gap-3">
                       {/* Avatar */}
-                      <div className="w-10 h-10 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center font-black text-sm flex-shrink-0">
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm flex-shrink-0" style={{ background: 'var(--ag-surface2)', color: 'var(--ag-ink)' }} aria-hidden="true">
                         {getInitials(dl.name)}
                       </div>
 
                       {/* Info */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="font-black text-sm text-ds-ink truncate">{dl.name}</p>
+                          <p className="font-bold text-sm text-ds-ink truncate">{dl.name}</p>
                           <TierBadge tier={dl.tier} tiers={tiers} />
                         </div>
-                        <p className="text-2xs font-bold text-ds-ink3">{dl.agent_code ?? '—'}</p>
+                        <p className="text-2xs font-semibold text-ds-ink3">{dl.agent_code ?? '—'}</p>
                         <p className="text-2xs text-ds-ink3">
                           {t('Joined', 'Bergabung')} {fmtDate(dl.created_at)}
                         </p>
@@ -391,7 +387,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
 
                       {/* Stats */}
                       <div className="text-right flex-shrink-0">
-                        <p className="text-xs font-black text-ds-ink">{l1Orders.length} {t('policies', 'polis')}</p>
+                        <p className="text-xs font-bold text-ds-ink">{l1Orders.length} {t('policies', 'polis')}</p>
                         <p className="text-2xs text-ds-ink font-bold ag-num">{formatIDR(l1GWP)}</p>
                         <p className="text-2xs text-ds-ink3">{t('GWP this month', 'GWP bulan ini')}</p>
                       </div>
@@ -399,12 +395,17 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                       {/* Expand toggle (only if has L2) */}
                       {dl2Count > 0 && (
                         <button
+                          type="button"
                           onClick={() => setExpanded(prev => ({ ...prev, [dl.id]: !isOpen }))}
-                          className="w-7 h-7 rounded-full bg-ds-card2 border border-ds-border flex items-center justify-center flex-shrink-0"
+                          aria-expanded={isOpen}
+                          aria-label={isOpen
+                            ? t(`Hide ${dl.name}'s downlines`, `Tutup downline ${dl.name}`)
+                            : t(`Show ${dl.name}'s downlines`, `Lihat downline ${dl.name}`)}
+                          className="ag-iconbtn ag-press !w-11 !h-11 shrink-0"
                         >
                           {isOpen
-                            ? <ChevronUp size={12} className="text-ds-ink3" />
-                            : <ChevronDown size={12} className="text-ds-ink3" />
+                            ? <ChevronUp size={16} className="text-ds-ink3" aria-hidden="true" />
+                            : <ChevronDown size={16} className="text-ds-ink3" aria-hidden="true" />
                           }
                         </button>
                       )}
@@ -418,9 +419,9 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                           const l2GWP    = agentGWPMonth(l2.id);
                           return (
                             <div key={l2.id} className="flex items-center gap-2">
-                              <ChevronRight size={10} className="text-ds-ink3 flex-shrink-0" />
+                              <ChevronRight size={12} className="text-ds-ink3 flex-shrink-0" aria-hidden="true" />
                               <div className="flex-1 flex items-center gap-2.5 bg-ds-card2 rounded-xl p-2.5">
-                                <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white flex items-center justify-center font-black text-2xs flex-shrink-0">
+                                <div className="w-7 h-7 rounded-full flex items-center justify-center font-bold text-2xs flex-shrink-0" style={{ background: 'var(--ag-glass-strong)', color: 'var(--ag-ink)' }} aria-hidden="true">
                                   {getInitials(l2.name)}
                                 </div>
                                 <div className="flex-1 min-w-0">
@@ -447,7 +448,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                         +{dl2Count} {t('indirect downline', 'downline tidak langsung')}
                       </p>
                     )}
-                  </div>
+                  </AgGlass>
                 </div>
               );
             })}
@@ -457,45 +458,47 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
 
       {/* ── Override Commission History ─────────────────────────────────── */}
       <div>
-        <h3 className="text-[0.9375rem] font-bold text-ds-ink mb-3">
-          {t('Override Commission History', 'Riwayat Komisi Override')}
+        <h3 className="text-base font-bold mb-3" style={{ color: 'var(--ag-ink)' }}>
+          {t('Override commission history', 'Riwayat komisi override')}
         </h3>
 
         {overrideTxns.length === 0 ? (
-          <div className="bg-ds-card2 border border-ds-border rounded-[20px] p-5 text-center">
-            <ModuleIcon id="commission" size={48} className="mx-auto mb-2" />
-            <p className="text-xs text-ds-ink3">{t('No override commissions yet', 'Belum ada komisi override')}</p>
-          </div>
+          <AgGlass strong>
+            <AgEmpty
+              icon="commission"
+              title={t('No override commissions yet', 'Belum ada komisi override')}
+              body={t(
+                'Override is credited when a downline\'s policy is issued.',
+                'Override masuk saat polis dari downline Anda terbit.',
+              )}
+            />
+          </AgGlass>
         ) : (
-          <div className="ag-stagger space-y-2">
+          <AgGlass strong className="ag-stagger overflow-hidden">
             {overrideTxns.slice(0, 15).map(tx => (
-              <div
+              <AgRow
                 key={tx.id}
-                className="sp-glass rounded-2xl px-4 py-3 flex items-center justify-between"
-              >
-                <div>
-                  <p className="text-xs font-bold text-ds-ink">
-                    {tx.description ?? t('Override commission', 'Komisi override')}
-                  </p>
-                  <p className="text-2xs text-ds-ink3">{fmtDate(tx.created_at)}</p>
-                </div>
-                <span className="ag-num text-sm font-bold text-brand-700 dark:text-brand-300">+{formatIDR(tx.amount)}</span>
-              </div>
+                title={tx.description ?? t('Override commission', 'Komisi override')}
+                subtitle={fmtDate(tx.created_at)}
+                trailing={<span className="ag-num text-sm font-bold shrink-0" style={{ color: 'var(--ag-green-ink)' }}>+{formatIDR(tx.amount)}</span>}
+              />
             ))}
-          </div>
+          </AgGlass>
         )}
       </div>
 
       {/* ── How It Works ────────────────────────────────────────────────── */}
-      <div className="sp-glass rounded-[20px] overflow-hidden">
+      <AgGlass strong className="overflow-hidden">
         <button
+          type="button"
           onClick={() => setHowOpen(!howOpen)}
-          className="w-full flex items-center justify-between px-4 py-4"
+          aria-expanded={howOpen}
+          className="w-full min-h-[52px] flex items-center justify-between px-4 py-3 ag-press"
         >
-          <span className="text-[0.9375rem] font-bold text-ds-ink">
-            {t('How It Works', 'Cara Kerja')}
+          <span className="text-base font-bold" style={{ color: 'var(--ag-ink)' }}>
+            {t('How override works', 'Cara kerja override')}
           </span>
-          {howOpen ? <ChevronUp size={16} className="text-ds-ink3" /> : <ChevronDown size={16} className="text-ds-ink3" />}
+          {howOpen ? <ChevronUp size={16} className="text-ds-ink3" aria-hidden="true" /> : <ChevronDown size={16} className="text-ds-ink3" aria-hidden="true" />}
         </button>
 
         {howOpen && (
@@ -517,8 +520,11 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                       tierCounts), jadi jumlah tier di apps & admin identik. */}
                   {tiers.filter(row => !row.is_default).map(row => (
                     <tr key={row.code}>
-                      <td className="py-2 pr-3 font-black" style={{ color: row.color }}>
-                        {row.emoji} {row.name}
+                      <td className="py-2 pr-3 font-bold text-ds-ink">
+                        <span className="inline-flex items-center gap-1.5">
+                          <AgIcon name="medal" size={14} style={{ color: row.color }} aria-hidden="true" />
+                          {row.name}
+                        </span>
                       </td>
                       <td className="py-2 px-2 text-center font-bold text-ds-ink2">{row.coin_bonus_rate > 0 ? `${(row.coin_bonus_rate * 100).toFixed(0)}%` : '—'}</td>
                       <td className="py-2 px-2 text-center font-bold text-ds-ink2">{row.l1_override_rate > 0 ? `${(row.l1_override_rate * 100).toFixed(0)}%` : '—'}</td>
@@ -537,7 +543,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             </div>
           </div>
         )}
-      </div>
+      </AgGlass>
     </div>
   );
 };

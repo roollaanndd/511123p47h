@@ -195,32 +195,32 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
 
   return (
     <LoginSplitShell
-      eyebrow="Authorized Access Only"
+      eyebrow="Khusus akun administrator"
       portalTitle="Admin Portal"
-      portalSubtitle="Masuk dengan akun administrator terdaftar untuk mengakses CMS & pusat komando."
+      portalSubtitle="Masuk dengan akun administrator yang terdaftar di SurePath."
       heroHeadline={
         <>
-          Pusat komando
+          Operasional dan keuangan
           <br />
-          <span className="text-ds-admin-lime">operasional &amp; keuangan.</span>
+          <span className="text-ds-admin-lime">SurePath.</span>
         </>
       }
-      heroDescription="Pantau premi, kelola produk & tarif OJK, audit aktivitas, dan kendalikan seluruh kanal distribusi SurePath dari satu layar."
+      heroDescription="Order dan premi, komisi mitra, produk dan tarif OJK, serta log audit setiap perubahan."
       features={[
         {
           icon: <BarChart3 size={17} />,
-          title: 'Analitik & rekonsiliasi real-time',
-          desc: 'Visibilitas penuh premi, pencairan komisi, dan performa mitra secara langsung.',
+          title: 'Premi dan pencairan komisi',
+          desc: 'Laporan premi, pengajuan tarik dana mitra, dan persetujuan bertingkat sesuai nominal.',
         },
         {
           icon: <SlidersHorizontal size={17} />,
-          title: 'Kontrol produk & tarif OJK',
-          desc: 'Konfigurasi rate, promo tier, dan aturan underwriting terpusat.',
+          title: 'Produk dan tarif OJK',
+          desc: 'Tarif, tier mitra, promo, dan aturan underwriting per asuransi.',
         },
         {
           icon: <ShieldCheck size={17} />,
-          title: 'RBAC berlapis & jejak audit',
-          desc: 'Setiap perubahan sensitif diverifikasi server-side dan tercatat otomatis.',
+          title: 'Hak akses per peran dan log audit',
+          desc: 'Perubahan sensitif diperiksa di server dan tercatat di log audit.',
         },
       ]}
       sessionLabel="Admin Session"
