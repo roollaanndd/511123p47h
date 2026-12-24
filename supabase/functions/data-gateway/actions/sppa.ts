@@ -2,14 +2,14 @@
 //
 //   create_sppa_link               (login: agen pemilik / admin)
 //   get_public_sppa                (publik, token HMAC 7 hari)
-//   confirm_public_sppa            (publik, token HMAC) → catat persetujuan → invoice Xendit
+//   confirm_public_sppa            (publik, token HMAC) → catat persetujuan → tagihan online bila aktif
 //   record_sppa_agent_attestation  (login: agen pemilik) — cadangan bila nasabah
 //                                  membayar di perangkat agen
 //
 // SPPA adalah permintaan nasabah kepada penanggung. Agen mengisi wizard atas
 // nama nasabah, jadi pembayaran order wizard baru dibuka setelah ada catatan
 // persetujuan di vehicle_details.sppa_consent yang sidiknya sama dengan isi
-// order saat itu (gerbang di _shared/xenditOrderInvoice.ts). Catatan hanya
+// order saat itu (gerbang di _shared/payments/payable.ts). Catatan hanya
 // ditulis di sini; create_policy_order membuang nilai kiriman klien.
 // Lihat docs/SPPA.md.
 
@@ -17,7 +17,10 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 import { issueSppaLink, checkSppaLink, consentFingerprintSecret } from '../../_shared/policyLinkServer.ts';
 import { agentCodeFor } from '../../_shared/insurerView.ts';
-import { createOrReuseOrderInvoice } from '../../_shared/xenditOrderInvoice.ts';
+import { createOrReuseBill } from '../../_shared/payments/bills.ts';
+import { billDeps } from '../../_shared/payments/effects.ts';
+import { isPaid } from '../../_shared/payments/payable.ts';
+import { resolveOnlinePayment } from '../../_shared/payments/settings.ts';
 import { PURCHASE_TERMS_VERSION } from '../../_shared/purchaseTerms.ts';
 import {
   SPPA_ORDER_COLUMNS,
@@ -41,11 +44,14 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 const ORDER_SELECT = Array.from(new Set([
   'id', 'agent_id', 'client_id', 'status', 'deleted_at', 'updated_at', 'created_at',
-  'ojk_rate', 'discount_rate', ...SPPA_ORDER_COLUMNS,
+  'ojk_rate', 'discount_rate', 'payment_status', ...SPPA_ORDER_COLUMNS,
 ])).join(', ');
 
-/** Status yang masih boleh menerima persetujuan SPPA. */
-const CONSENTABLE_STATUS = new Set(['SUBMITTED', 'UNDER_REVIEW', 'APPROVED']);
+/**
+ * Status yang masih boleh menerima persetujuan SPPA. ISSUED ikut: di produksi
+ * polis terbit dulu baru dibayar, dan tagihan butuh persetujuan ini.
+ */
+const CONSENTABLE_STATUS = new Set(['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ISSUED']);
 
 const INVALID_LINK = 'Tautan SPPA tidak valid atau sudah kedaluwarsa. Minta tautan baru ke agen Anda.';
 
@@ -57,7 +63,8 @@ const obj = (v: unknown): Row => (v && typeof v === 'object' && !Array.isArray(v
 /** Tahap pembayaran untuk halaman publik. */
 // deno-lint-ignore no-explicit-any
 async function paymentState(db: any, order: Row): Promise<'OPEN' | 'PAID' | 'WAITING_REVIEW' | 'CLOSED'> {
-  if (order.status === 'ISSUED') return 'PAID';
+  // Terbit bukan berarti lunas: hanya catatan pembayaran yang menentukan.
+  if (isPaid(order)) return 'PAID';
   if (order.status === 'CANCELLED' || order.status === 'REJECTED') return 'CLOSED';
   const { data: paid } = await db.from('sp_payments')
     .select('id')
@@ -66,7 +73,9 @@ async function paymentState(db: any, order: Row): Promise<'OPEN' | 'PAID' | 'WAI
     .limit(1)
     .maybeSingle();
   if (paid) return 'PAID';
-  return order.status === 'SUBMITTED' ? 'OPEN' : 'WAITING_REVIEW';
+  // Tahap review tidak lagi menahan pembayaran (F2). WAITING_REVIEW tetap ada
+  // di tipe untuk aplikasi lama, tetapi tidak dikirim lagi.
+  return 'OPEN';
 }
 
 /** Ringkasan persetujuan yang aman ditampilkan (tanpa sidik perangkat). */
@@ -226,6 +235,7 @@ export async function handleSppaAction(action: string, ctx: GatewayContext): Pro
           terms_version: PURCHASE_TERMS_VERSION,
           consent: publicConsent(rec, contentHash),
           payment_state: await paymentState(db, order),
+          online_payment: (await resolveOnlinePayment(db)).online,
           agent_contact: agentContact,
           link_expires_at: verdict.expiresAt,
         },
@@ -319,20 +329,25 @@ export async function handleSppaAction(action: string, ctx: GatewayContext): Pro
       if (payState !== 'OPEN') {
         return json({ data: { consent: publicConsent(consent, contentHash), payment_state: payState, invoice_url: null } });
       }
-      const outcome = await createOrReuseOrderInvoice(db, String(order.id));
+      const outcome = await createOrReuseBill(billDeps(db), { kind: 'order', id: String(order.id) });
+      // Pembayaran online belum dibuka bukan kegagalan: persetujuan selesai.
+      if (!outcome.ok && outcome.code === 'PAYMENT_NOT_AVAILABLE') {
+        return json({ data: { consent: publicConsent(consent, contentHash), payment_state: payState, online_payment: false, invoice_url: null } });
+      }
       if (!outcome.ok) {
         // Persetujuan tetap tercatat; pembayaran bisa dicoba lagi.
         return json({
           data: { consent: publicConsent(consent, contentHash), payment_state: payState, invoice_url: null },
           error: 'Persetujuan tersimpan, tetapi tagihan belum bisa dibuat. Coba lagi sebentar lagi.',
-          code: outcome.body.code ?? 'INVOICE_FAILED',
+          code: outcome.code,
         }, outcome.status >= 500 ? 502 : outcome.status);
       }
       return json({
         data: {
           consent: publicConsent(consent, contentHash),
           payment_state: payState,
-          invoice_url: outcome.body.invoice_url,
+          online_payment: true,
+          invoice_url: outcome.bill.invoice_url,
         },
       });
     }
@@ -356,7 +371,7 @@ export async function handleSppaAction(action: string, ctx: GatewayContext): Pro
       if (!requiresSppaConsent(order.vehicle_details)) {
         return json({ error: 'Order ini tidak memakai SPPA digital.' }, 409);
       }
-      if (order.status !== 'SUBMITTED') {
+      if (!CONSENTABLE_STATUS.has(String(order.status)) || isPaid(order)) {
         return json({ error: 'Order ini sudah tidak menunggu pembayaran.' }, 409);
       }
       if (String(params.terms_version ?? '') !== PURCHASE_TERMS_VERSION) {

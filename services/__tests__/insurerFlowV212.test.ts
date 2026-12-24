@@ -92,9 +92,9 @@ describe('insurer tidak menerima data agen', () => {
 
 describe('sinkronisasi alur', () => {
   it('webhook pembayaran otomatis mengemail PIC penanggung', () => {
-    for (const f of ['xendit-webhook', 'doku-webhook']) {
-      expect(read(`supabase/functions/${f}/index.ts`)).toContain('dispatchInsurerReviewEmail(');
-    }
+    // Kedua webhook memakai kabar yang sama lewat _shared/payments.
+    expect(read('supabase/functions/_shared/payments/effects.ts')).toContain('dispatchInsurerReviewEmail(');
+    expect(read('supabase/functions/_shared/payments/endpoint.ts')).toContain('onPaid: onPaymentApplied');
   });
   it('keputusan dan unggah e-polis insurer mengabari nasabah dan agen', () => {
     const src = read('supabase/functions/data-gateway/actions/insurers.ts');

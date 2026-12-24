@@ -85,20 +85,12 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
 });
 
 describe('Pillar B — Operations Autopilot Phase 2 (doku-webhook & daily-report)', () => {
-  it('keeps B2B PAID and EXPIRED branches at top-level (not trapped inside PAID && order_id) and wires WA autopilot in doku-webhook', () => {
-    const webhook = readRepo('supabase/functions/doku-webhook/index.ts');
-
-    // Critical regression guard: B2B PAID + EXPIRED branches must be 4-space top-level inside try { ... }
-    expect(webhook).toMatch(/\n {4}if \(status === 'PAID' && payment\.order_id\)/);
-    expect(webhook).toMatch(/\n {4}if \(status === 'PAID' && payment\.batch_id\)/);
-    expect(webhook).toMatch(/\n {4}if \(status === 'EXPIRED' && payment\.order_id\)/);
-    expect(webhook).toMatch(/\n {4}if \(status === 'EXPIRED' && payment\.batch_id\)/);
-
-    // Automated WhatsApp notifications aligned with Admin WA Automation rule keys
-    expect(webhook).toContain("import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';");
-    expect(webhook).toContain("event_type: 'PAYMENT_CONFIRMED'");
-    expect(webhook).toContain("event_type: 'INSURER_FOLLOWUP'");
-    expect(webhook).toContain("action: 'AUTO_DISPATCHED_AFTER_PAYMENT'");
+  it('mengirim WhatsApp otomatis setelah pembayaran, dengan kunci aturan WA admin', () => {
+    // Cabang order/batch dan PAID/EXPIRED diuji langsung di payments/core.test.ts.
+    const effects = readRepo('supabase/functions/_shared/payments/effects.ts');
+    expect(effects).toContain("event_type: 'PAYMENT_CONFIRMED'");
+    expect(effects).toContain("event_type: 'INSURER_FOLLOWUP'");
+    expect(effects).toContain("action: 'AUTO_DISPATCHED_AFTER_PAYMENT'");
   });
 
   it('adds finance/SLA reconciliation telemetry and WhatsApp Executive Morning Brief to daily-report', () => {

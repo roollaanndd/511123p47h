@@ -29,7 +29,8 @@ import {
   type Zone,
 } from '../services/ojkRates';
 import { lookupPlate } from '../services/plateCodes';
-import { createXenditInvoice } from '../services/paymentService';
+import { createPaymentBill } from '../services/paymentService';
+import { useOnlinePayment } from '../hooks/useOnlinePayment';
 import { attachOrderDocuments } from '../services/orderDocuments';
 import { consumeRenewalPrefill } from '../services/renewalHandoff';
 
@@ -43,6 +44,7 @@ import StepSurvey from './car-wizard/StepSurvey';
 import StepFinal from './car-wizard/StepFinal';
 import StepPayment from './car-wizard/StepPayment';
 import SuccessBurst from './shared/SuccessBurst';
+import OfficialPaymentNote from './shared/OfficialPaymentNote';
 
 const STEPS = [
   { id: 'VEHICLE', label: 'Data Mobil' },
@@ -52,7 +54,7 @@ const STEPS = [
   { id: 'PRESUMMARY', label: 'Cek Pesanan' },
   { id: 'SURVEY', label: 'Cek Kondisi' },
   { id: 'REVIEW', label: 'Ringkasan' },
-  { id: 'PAYMENT', label: 'Bayar' }
+  { id: 'PAYMENT', label: 'Kirim Pengajuan' }
 ];
 
 // SurePath platform application fee — flat per transaction, kept in sync with
@@ -77,7 +79,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
   const [sortBy, setSortBy] = useState<'RATING' | 'PRICE'>('RATING');
   const [isSuccess, setIsSuccess] = useState(false);
   const [showBurst, setShowBurst] = useState(false);
-  const [isPayLater, setIsPayLater] = useState(false);
+  const onlinePayment = useOnlinePayment();
   const [isPendingApproval, setIsPendingApproval] = useState(false);
   const [orderNumber, setOrderNumber] = useState<string | null>(null);
   const [invoiceUrl, setInvoiceUrl] = useState<string | null>(null);
@@ -609,14 +611,12 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     });
   };
 
-  const handlePaymentResult = async (_method: string, resultStatus: 'SUCCESS' | 'PENDING_PAYMENT') => {
+  // Pesanan selalu dikirim; tautan bayar menyusul hanya bila server mengaktifkannya.
+  const handleSubmitOrder = async () => {
     if (!premiumBreakdown || !selectedProduct) return;
     setLoading(true);
     setSubmitError(null);
     try {
-      const payLaterMode = resultStatus === 'PENDING_PAYMENT';
-      setIsPayLater(payLaterMode);
-
       const commissionAmount = Math.round(
         (premiumBreakdown.basicPremium + premiumBreakdown.expansionTotal) *
         premiumBreakdown.commissionRate,
@@ -690,27 +690,17 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
 
       setOrderNumber(order.order_number ?? order.id);
 
-      // Create Xendit invoice for immediate payment
       let link: string | null = null;
       let failed = false;
-      if (!payLaterMode) {
-        const invoice = await createXenditInvoice({
-          order_id: order.id,
-          order_number: order.order_number ?? order.id,
-          client_name: kycData.name,
-          client_email: kycData.email || undefined,
-          client_phone: kycData.phone || undefined,
-          product_name: order.product_name,
-          total_premium: order.total_premium,
-        });
-        if (invoice?.invoice_url) {
-          link = invoice.invoice_url;
+      if (onlinePayment) {
+        const result = await createPaymentBill(order.id);
+        if (result.ok === true) {
+          link = result.bill.invoice_url;
           window.open(link, '_blank', 'noopener,noreferrer');
         } else {
-          // The order is real and saved — throwing here would be a lie and would
-          // tempt the customer into re-submitting a duplicate. Say plainly that
-          // billing failed and send them somewhere they can still pay.
-          failed = true;
+          // Pesanan sudah tersimpan. Melempar di sini membuat nasabah mengirim
+          // ulang pesanan yang sama; cukup katakan tautannya belum ada.
+          failed = result.code !== 'PAYMENT_NOT_AVAILABLE';
         }
       }
 
@@ -723,8 +713,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
 
       localStorage.removeItem('SUREPATH_CAR_WIZARD_PROGRESS');
       setIsSuccess(true);
-      // No confetti over a purchase nobody was billed for.
-      if (!failed) setShowBurst(true);
+      setShowBurst(true);
     } catch (e) {
       console.error('handlePaymentResult:', e);
       setSubmitError(orderErrorMessage(e));
@@ -734,30 +723,26 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
   };
 
   if (isSuccess) {
-     const iconBg = isPendingApproval ? 'bg-amber-500' : isPayLater ? 'bg-amber-400' : 'bg-emerald-500';
-     const burstTitle = isPendingApproval ? 'Pengajuan Terkirim!' : isPayLater ? 'Pesanan Dibuat!' : 'Pembayaran Berhasil!';
-     const burstSub = isPendingApproval
-       ? 'Pengajuan kamu sedang direview tim kami.'
-       : isPayLater ? 'Selesaikan pembayaran lewat link tagihan.' : 'Polis kamu segera diproses. Terima kasih!';
-     const statusLabel = isPendingApproval ? 'Menunggu Persetujuan' : isPayLater ? 'Menunggu Pembayaran' : 'Diproses';
-     const statusBadgeCls = isPendingApproval ? 'bg-amber-50 text-amber-600 border-amber-200' : isPayLater ? 'bg-amber-50 text-amber-600 border-amber-200' : 'bg-blue-50 text-blue-600 border-blue-200';
+     // Layar ini tidak pernah menyebut lunas: yang tahu hanya server, setelah
+     // pembayaran benar-benar diterima.
+     const statusLabel = isPendingApproval ? 'Menunggu persetujuan' : 'Menunggu pembayaran';
      return (
         <div className="bg-white min-h-screen pb-28 flex flex-col items-center justify-center p-8 text-center animate-fade-in">
-           {showBurst && <SuccessBurst title={burstTitle} subtitle={burstSub} onDone={() => setShowBurst(false)} />}
-           <div className={`w-24 h-24 ${iconBg} rounded-2xl flex items-center justify-center text-white shadow-2xl mb-8`}>
-              {isPendingApproval ? <Clock size={56} strokeWidth={2.5}/> : isPayLater ? <Clock size={56} strokeWidth={2.5}/> : <ShieldCheck size={56} strokeWidth={2.5}/>}
+           {showBurst && <SuccessBurst title="Pengajuan terkirim" subtitle="Nomor pesanan sudah tercatat." onDone={() => setShowBurst(false)} />}
+           <div className="w-24 h-24 bg-emerald-600 rounded-2xl flex items-center justify-center text-white mb-8">
+              <CheckCircle2 size={56} strokeWidth={2.5}/>
            </div>
 
            <div className="space-y-4 mb-12">
               <h2 className="text-2xl font-bold text-gray-900">
-                 Pesanan <span className={isPendingApproval || isPayLater ? "text-amber-500" : "text-emerald-500"}>{isPendingApproval ? "Diajukan" : isPayLater ? "Tersimpan" : "Diterima"}</span>
+                 Pengajuan terkirim
               </h2>
               <p className="text-sm text-gray-500 max-w-sm mx-auto leading-relaxed">
                  {isPendingApproval
-                   ? "Pesanan diajukan untuk ditinjau oleh admin/tim asuransi. Halaman pembayaran akan terbuka setelah foto disetujui. Pantau status melalui email atau aplikasi."
-                   : isPayLater
-                   ? "Pesanan tersimpan. Selesaikan pembayaran di menu Pesanan Saya untuk mengaktifkan perlindungan."
-                   : "Pesanan berhasil dikirim ke penanggung. Tim kami akan memproses polis Anda setelah pembayaran dikonfirmasi."}
+                   ? 'Tim kami dan perusahaan asuransi memeriksa foto dan data kendaraan dulu. Anda diberi tahu setelah disetujui, lalu bisa membayar premi.'
+                   : invoiceUrl
+                   ? 'Selesaikan pembayaran di halaman resmi yang terbuka. Polis diproses setelah pembayaran kami terima.'
+                   : 'Pesanan tersimpan. Polis diproses setelah premi dibayar.'}
               </p>
            </div>
 
@@ -780,7 +765,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
               </div>
               <div className="flex justify-between py-2 border-b border-gray-100">
                  <span className="text-sm text-gray-500">Status</span>
-                 <span className={`px-3 py-1 rounded-lg border text-xs font-semibold ${statusBadgeCls}`}>
+                 <span className={`px-3 py-1 rounded-lg border text-xs font-semibold ${'bg-amber-50 text-amber-700 border-amber-200'}`}>
                     {statusLabel}
                  </span>
               </div>
@@ -792,20 +777,20 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
                        <p className="text-xs text-gray-400">{vehicle.plate}</p>
                     </div>
                  </div>
-                 {isPendingApproval ? <AlertTriangle size={18} className="text-amber-500"/> : isPayLater ? <AlertTriangle size={18} className="text-amber-500"/> : <CheckCircle2 size={18} className="text-emerald-500"/>}
+<Clock size={18} className="text-amber-500" aria-hidden/>
               </div>
            </div>
 
            <div className="w-full max-w-sm space-y-4">
+              {!invoiceUrl && !invoiceFailed && <OfficialPaymentNote audience="customer" />}
               {invoiceFailed && (
                  <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left space-y-2">
                     <p className="text-xs font-black uppercase tracking-widest text-amber-700 flex items-center gap-2">
-                       <AlertTriangle size={14}/> Pesanan tersimpan, tagihan belum terbit
+                       <AlertTriangle size={14}/> Tautan pembayaran belum ada
                     </p>
                     <p className="text-[0.7rem] text-amber-800 leading-relaxed">
-                       Pesanan <span className="font-bold">{orderNumber}</span> sudah tercatat, tapi halaman pembayaran
-                       gagal dibuat. <span className="font-bold">Polis kamu belum aktif sampai premi dibayar.</span>{' '}
-                       Buka menu Polis untuk mencoba membayar lagi, atau hubungi tim SurePath dengan menyebut nomor pesanan di atas.
+                       Pesanan <span className="font-bold">{orderNumber}</span> sudah tercatat, tetapi tautan pembayarannya
+                       belum bisa dibuat. Tim SurePath akan mengirimkannya. <span className="font-bold">Perlindungan belum berlaku sampai polis terbit.</span>
                     </p>
                  </div>
               )}
@@ -916,8 +901,8 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
           )}
           {step === 4 && <StepPreSummary vehicle={vehicle} coverage={coverage} premiumBreakdown={premiumBreakdown} showBreakdown={showBreakdown} setShowBreakdown={setShowBreakdown} stnkResult={stnkResult} kycData={kycData} />}
           {step === 5 && <StepSurvey survey={survey} setSurvey={setSurvey} stnkResult={stnkResult} setStnkResult={setStnkResult} loading={loading} setLoading={setLoading} loadingType={loadingType} setLoadingType={setLoadingType} photoValidation={photoValidation} setPhotoValidation={setPhotoValidation} vehicle={vehicle} />}
-          {step === 6 && <StepFinal vehicle={vehicle} stnkResult={stnkResult} coverage={coverage} survey={survey} premiumBreakdown={premiumBreakdown} handleFinalPayment={handleNext} setStep={setStep} lang={lang} />}
-          {step === 7 && <StepPayment premiumBreakdown={premiumBreakdown} onPaymentSuccess={handlePaymentResult} loading={loading} />}
+          {step === 6 && <StepFinal vehicle={vehicle} stnkResult={stnkResult} coverage={coverage} survey={survey} premiumBreakdown={premiumBreakdown} handleFinalPayment={handleCheckout} setStep={setStep} lang={lang} />}
+          {step === 7 && <StepPayment totalPayable={premiumBreakdown?.totalPayable ?? 0} onlinePayment={onlinePayment} onSubmit={() => void handleSubmitOrder()} loading={loading} />}
 
           {submitError && (
             <div className="mt-4 bg-rose-50 p-4 rounded-xl border border-rose-200 flex gap-3 items-center">
@@ -961,7 +946,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
                   >
                      {step === 6 ? (
                         survey.verdict === 'CLEAN' && !needsUnderwriterReview
-                          ? <>Lanjut ke Pembayaran <ArrowRight size={16}/></>
+                          ? <>Lanjut <ArrowRight size={16}/></>
                           : <>Ajukan untuk Persetujuan <ArrowRight size={16}/></>
                      ) : (
                         <>Lanjut <ChevronRight size={16}/></>

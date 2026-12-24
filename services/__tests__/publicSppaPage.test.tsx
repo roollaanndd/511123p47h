@@ -41,6 +41,7 @@ const SPPA = {
   terms_version: '2026-12-draft-1',
   consent: null,
   payment_state: 'OPEN',
+  online_payment: true,
   agent_contact: { name: 'Andi', phone: '081200000001' },
   link_expires_at: '2026-12-23T08:00:00Z',
 };
@@ -90,6 +91,28 @@ describe('PublicSppaPage', () => {
     const button = await screen.findByRole('button', { name: /^Lanjut bayar/i });
     expect((button as HTMLButtonElement).disabled).toBe(false);
     expect(screen.queryByLabelText(/Ketik nama lengkap Anda/i)).toBeNull();
+  });
+
+  it('tanpa pembayaran online: menyetujui tetap bisa, tanpa janji halaman bayar', async () => {
+    getPublicSppa.mockResolvedValue({ ok: true, sppa: { ...SPPA, online_payment: undefined } });
+    confirmPublicSppa.mockResolvedValue({ ok: true, invoiceUrl: null, paymentState: 'OPEN', consent: { method: 'CUSTOMER_LINK' }, error: null, code: null });
+    render(<PublicSppaPage token={TOKEN} />);
+    const button = await screen.findByRole('button', { name: 'Saya setuju dengan SPPA ini' });
+    expect(document.body.textContent).not.toMatch(/diproses oleh Xendit|setuju dan lanjut bayar/i);
+    for (const item of CUSTOMER_CONSENT_ITEMS) fireEvent.click(screen.getByText(item.label));
+    fireEvent.change(screen.getByLabelText(/Ketik nama lengkap Anda/i), { target: { value: 'Siti Rahma' } });
+    fireEvent.click(button);
+    expect(await screen.findByText(/Persetujuan Anda tersimpan\..*petunjuk pembayaran resmi/i)).toBeTruthy();
+  });
+
+  it('sudah setuju dan pembayaran online mati: tidak ada tombol yang tidak berguna', async () => {
+    getPublicSppa.mockResolvedValue({
+      ok: true,
+      sppa: { ...SPPA, online_payment: false, consent: { method: 'CUSTOMER_LINK', consented_at: '2026-12-16T09:00:00Z', terms_version: '2026-12-draft-1', matches_current: true } },
+    });
+    render(<PublicSppaPage token={TOKEN} />);
+    expect(await screen.findByText('Anda sudah menyetujui SPPA ini.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /bayar|setuju/i })).toBeNull();
   });
 
   it('shows a clear message for an invalid link', async () => {

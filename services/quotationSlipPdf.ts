@@ -5,7 +5,7 @@
 // Layout (minimum 3 pages):
 //  Page 1: Full-page premium welcoming cover, visual banner, total highlight, QR & concierge card
 //  Page 2: Customer & vehicle/object details, insurer placement, coverage, clauses & sum insured
-//  Page 3: Itemized premium breakdown, selectable payment routing (SurePath Bank / DOKU Gateway /
+//  Page 3: Itemized premium breakdown, selectable payment routing (SurePath Bank / tautan online /
 //          Insurer Bank Manual Transfer), regulatory notice, subjectivity & terms.
 //
 // Every PDF embeds a unique QR pointing at https://myinsurepath.com/q/{code}
@@ -550,7 +550,7 @@ function drawCoverPage(doc: any, d: QuotationSlipData, ctx: any) {
   doc.setTextColor(...COLOR.mintText);
   const paySub =
     payment.paymentMethod === 'PAYMENT_GATEWAY'
-      ? 'DOKU VA · QRIS · Kartu'
+      ? payment.paymentGatewayChannels
       : `${payment.bankNameShort} · ${payment.bankAccount}`;
   doc.text(doc.splitTextToSize(paySub, rightBannerW - 28)[0], rightBannerX + 16, bannerY + 115);
 
@@ -963,13 +963,13 @@ function drawPremiumAndPaymentPage(doc: any, d: QuotationSlipData, ctx: any) {
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(6.4);
     doc.setTextColor(...COLOR.mintMuted);
-    doc.text('VERIFIKASI PEMBAYARAN', MARGIN + 16, y + 98);
+    doc.text('PETUNJUK PEMBAYARAN', MARGIN + 16, y + 98);
     doc.text('JATUH TEMPO', MARGIN + 190, y + 98);
 
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(8);
     doc.setTextColor(...COLOR.lime);
-    doc.text('Otomatis & Instan via DOKU', MARGIN + 16, y + 110);
+    doc.text('Dikirim tim SurePath', MARGIN + 16, y + 110);
     doc.setTextColor(...COLOR.white);
     doc.text(d.paymentDueDate, MARGIN + 190, y + 110);
 

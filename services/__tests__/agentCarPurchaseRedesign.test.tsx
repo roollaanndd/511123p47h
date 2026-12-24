@@ -227,7 +227,7 @@ describe('Agent Car Purchase Redesign — OJK Prudence, Flow, Admin Sync & Secur
     // tautan Xendit langsung). Invoice tetap lewat safeAgentUrl; pesan WA lewat
     // safeWhatsAppUrl (encodeURIComponent + nomor digit saja).
     expect(wizard).toContain('SppaHandoffPanel');
-    expect(wizard).toContain('safeAgentUrl(result?.invoice_url)');
+    expect(wizard).toContain('safeAgentUrl(result.bill.invoice_url)');
     expect(wizard).toContain('Lihat Status Order');
     const handoff = read('components/agent/purchase/SppaHandoffPanel.tsx');
     expect(handoff).toContain('Kirim SPPA ke nasabah via WA');

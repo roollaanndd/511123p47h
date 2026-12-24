@@ -10,6 +10,8 @@
 //   - Smooth AnimatePresence transition between list and detail views.
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useOnlinePayment } from '../../hooks/useOnlinePayment';
+import OfficialPaymentNote from '../shared/OfficialPaymentNote';
 import {
   ChevronLeft, ExternalLink, FileDown, CheckCircle2, Clock,
   AlertTriangle, RefreshCw, XCircle, Copy, Check, Plus, Filter,
@@ -83,6 +85,7 @@ const B2BBulkBatches: React.FC<Props> = ({
     payment: { invoice_url: string | null; status: string } | null;
   } | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const onlinePayment = useOnlinePayment();
   const [invoiceLoading, setInvoiceLoading] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState('');
@@ -357,7 +360,10 @@ const B2BBulkBatches: React.FC<Props> = ({
             </div>
 
             <div className="flex items-center gap-2 flex-wrap">
-              {batch.status === 'SUBMITTED' && !allClients && (
+              {batch.status === 'SUBMITTED' && !allClients && !onlinePayment && (
+                <OfficialPaymentNote audience="customer" english={lang === Language.EN} className="max-w-md" />
+              )}
+              {batch.status === 'SUBMITTED' && !allClients && onlinePayment && (
                 <B2BButton variant="primary" onClick={handleInvoice} loading={invoiceLoading}>
                   {t('Create Invoice', 'Buat Invoice')}
                 </B2BButton>
