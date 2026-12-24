@@ -37,7 +37,7 @@ Kunci anon Supabase di riwayat memang publik dan dilindungi RLS, tidak perlu dig
 
 ### 1.2 Admin Login
 - Separate `AdminLogin` route — blocked from viewing main app login even when an agent is already authenticated
-- Admin routes (`/admin`, `/admin/*`) only accessible to roles: `MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR, INSURANCE_ADMIN`
+- Admin routes (`/admin`, `/admin/*`) only accessible to roles: `MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR`. `INSURANCE_ADMIN` dibawa ke `/insurerapp`
 - `VITE_ADMIN_KEY` demo bypass: env-only, never committed to source, set manually in Vercel Dashboard
 
 ### 1.3 Insurer Portal
@@ -46,7 +46,7 @@ Kunci anon Supabase di riwayat memang publik dan dilindungi RLS, tidak perlu dig
 - Portal loads via `?token=` URL parameter — never stored in localStorage
 
 ### 1.4 Data B2B lintas klien (sejak v2.30.1)
-- `isAdmin` di data-gateway memuat INSURANCE_ADMIN. Staf perusahaan asuransi yang ditautkan (`app_metadata.insurer_id`) **bukan** staf B2B: aksi B2B lintas klien memakai `isB2BStaff()` di `supabase/functions/_shared/b2bAccess.ts`, dan kebijakan RLS/storage B2B memakai `NOT public.jwt_insurer_linked()`.
+- `isAdmin` di data-gateway tidak lagi memuat INSURANCE_ADMIN (SEC-02, lihat `_shared/actionAccess.ts`). Staf perusahaan asuransi yang ditautkan (`app_metadata.insurer_id`) **bukan** staf B2B: aksi B2B lintas klien memakai `isB2BStaff()` di `supabase/functions/_shared/b2bAccess.ts`, dan kebijakan RLS/storage B2B memakai `NOT public.jwt_insurer_linked()`.
 - Jalur dokumen pengajuan yang ditandatangani server untuk insurer wajib `<client_id>/<submission_id>/…` (`isSubmissionDocumentPath`).
 - Proxy WA CRM (`wacrm-proxy`) memakai satu API key bersama, jadi hanya tim SurePath yang boleh; klien B2B dan staf asuransi ditolak.
 - Berkas sumber impor massal (`<uid>/bulk-source/…`) tidak bisa ditimpa atau dihapus pemiliknya.

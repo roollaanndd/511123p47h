@@ -154,7 +154,8 @@ export interface PublicQuotation {
   link_expires_at?: string | null;
   confirmed_at: string | null;
   created_at: string;
-  payload: Partial<QuotationSlipData>;
+  /** paymentAccountPending: belum ada rekening resmi untuk ditampilkan (SEC-06). */
+  payload: Partial<QuotationSlipData> & { paymentAccountPending?: boolean };
 }
 
 export const getPublicQuotation = (code: string) =>

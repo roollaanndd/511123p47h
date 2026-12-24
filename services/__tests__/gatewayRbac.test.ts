@@ -73,8 +73,7 @@ describe('data-gateway RBAC', () => {
     ['actions/admin.ts', 'admin_update_user'],
   ];
 
-  // Rate OJK mengubah harga semua produk; INSURANCE_ADMIN memegang menu itu,
-  // jadi ia tetap boleh — yang dicabut adalah OPERATOR/peran lain.
+  // Rate OJK mengubah harga semua produk: hanya admin inti (SEC-02).
   const RATE_ONLY: Array<[string, string]> = [
     ['actions/insurers.ts', 'admin_save_ojk_rate_set'],
     ['actions/insurers.ts', 'admin_activate_ojk_rate_set'],

@@ -51,6 +51,30 @@ export async function loadActiveBulkRateConfig(db: GatewayContext['db']): Promis
   }
 }
 
+/**
+ * Paket seperti yang dilihat klien B2B. Baris dibaca dengan select('*') lalu
+ * disaring di sini, supaya kolom yang migrasinya belum diterapkan (pros/cons,
+ * 20261114120000) menjadi daftar kosong dan bukan menggagalkan semua paket.
+ */
+function publicPlan(p: Record<string, unknown>) {
+  return {
+    id: p.id, code: p.code, name: p.name, description: p.description ?? null, loading_rate: p.loading_rate,
+    benefits: p.benefits ?? [], pros: p.pros ?? [], cons: p.cons ?? [],
+    sort_order: p.sort_order ?? 0, accent_color: p.accent_color ?? null, icon: p.icon ?? null, featured: p.featured ?? false,
+  };
+}
+
+/** Kolom yang belum ada = migrasi belum diterapkan; admin perlu tahu itu, bukan "coba lagi". */
+function planSaveError(error: { code?: string; message?: string }): { body: unknown; status: number } {
+  if (error.code === 'PGRST204' || error.code === '42703') {
+    return {
+      status: 503,
+      body: { error: 'Paket belum bisa disimpan: migrasi basis data 20261114120000 belum diterapkan.', code: 'MIGRATION_PENDING' },
+    };
+  }
+  return safeError(error);
+}
+
 export async function handleB2BSettingsAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
   const { db, params } = ctx;
   // v2.28.2: di modul B2B, "admin" berarti staf SurePath. Akun asuransi yang
@@ -121,16 +145,16 @@ export async function handleB2BSettingsAction(action: string, ctx: GatewayContex
     // Dikelola admin di dashboard (admin_*), dibaca klien B2B (list_active_b2b_plans).
     case 'list_active_b2b_plans': {
       if (!caller.spUser && !caller.isAdmin) return json({ error: 'No profile' }, 403);
-      const { data, error } = await db.from('sp_b2b_plans').select('id, code, name, description, loading_rate, benefits, pros, cons, sort_order, accent_color, icon, featured').eq('is_active', true).order('sort_order', { ascending: true });
+      const { data, error } = await db.from('sp_b2b_plans').select('*').eq('is_active', true).order('sort_order', { ascending: true });
       if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-      return json({ data: data ?? [] });
+      return json({ data: (data ?? []).map(publicPlan) });
     }
 
     case 'admin_list_b2b_plans': {
       if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
       const { data, error } = await db.from('sp_b2b_plans').select('*').order('sort_order', { ascending: true }).order('created_at', { ascending: false });
       if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
-      return json({ data: data ?? [] });
+      return json({ data: (data ?? []).map((p: Record<string, unknown>) => ({ ...p, pros: p.pros ?? [], cons: p.cons ?? [] })) });
     }
 
     case 'admin_save_b2b_plan': {
@@ -166,11 +190,11 @@ export async function handleB2BSettingsAction(action: string, ctx: GatewayContex
       };
       if (params.id) {
         const { data, error } = await db.from('sp_b2b_plans').update(payload).eq('id', String(params.id)).select().maybeSingle();
-        if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+        if (error) { const _err = planSaveError(error); return json(_err.body, _err.status); }
         return json({ data });
       }
       const { data, error } = await db.from('sp_b2b_plans').insert({ ...payload, created_by: caller.spUser?.id ?? null }).select().single();
-      if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
+      if (error) { const _err = planSaveError(error); return json(_err.body, _err.status); }
       return json({ data });
     }
 

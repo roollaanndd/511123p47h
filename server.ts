@@ -4,7 +4,6 @@ import { createServer as createViteServer } from "vite";
 import cors from 'cors';
 import crypto from 'crypto';
 import { groqChat, getGroqApiKey } from './supabase/functions/_shared/groq.ts';
-import { runAIAdminTick } from './services/aiAdminEngine';
 
 // --- Security headers middleware (production/self-host) ---
 //
@@ -373,10 +372,12 @@ function hashText(text: string): string {
 }
 
 // ─── Admin gate for internal /api/* endpoints (FIX audit 2026-10-28, P1-B) ──
-// /api/ai-audit-log, /api/ai-cache-stats, /api/ai-admin/*, /api/aistudio-test
+// /api/ai-audit-log, /api/ai-cache-stats, /api/aistudio-test
 // previously had NO authentication while the server binds 0.0.0.0 — anyone on
-// the network could read internal AI telemetry, trigger a business action
-// (ai-admin/run), or burn paid Gemini tokens (aistudio-test). The public
+// the network could read internal AI telemetry or burn paid Gemini tokens
+// (aistudio-test). The engine that approved orders and claims with a service
+// key was removed (SEC-20): this server never decides on orders, claims or money.
+// The public
 // client only ever calls /api/ai-gateway (rate-limited), so all other /api
 // routes can require a shared secret without breaking the app.
 //
@@ -405,9 +406,6 @@ function requireAdminSecret(req: any, res: any): boolean {
   }
   return true;
 }
-
-// ─── AI Admin Engine Interval Handle ─────────────────────────────────────────
-let adminInterval: NodeJS.Timeout | null = null;
 
 // ════════════════════════════════════════════════════════════════════════════
 // MAIN SERVER
@@ -691,36 +689,6 @@ async function startServer() {
     res.json({ data: entries, totalCached: responseCache.size });
   });
 
-  // ─── AI Admin Engine — Manual trigger + status (gated, audit P1-B) ────────
-  app.post("/api/ai-admin/run", async (req, res) => {
-    if (!requireAdminSecret(req, res)) return;
-    try {
-      console.log('[API] AI Admin manual tick triggered');
-      const results = await runAIAdminTick();
-      const summary = {
-        totalAutoApproved: results.reduce((s, r) => s + r.autoApproved, 0),
-        totalFlagged: results.reduce((s, r) => s + r.flagged, 0),
-        totalNotified: results.reduce((s, r) => s + r.notified, 0),
-        tasks: results,
-      };
-      res.json({ success: true, data: summary });
-    } catch (e: any) {
-      console.error('[API] AI Admin manual tick failed:', e?.name ?? 'Error');
-      res.status(500).json({ error: isProduction ? 'AI Admin execution failed' : (e?.message ?? 'Error') });
-    }
-  });
-
-  app.get("/api/ai-admin/status", (req, res) => {
-    if (!requireAdminSecret(req, res)) return;
-    res.json({
-      running: adminInterval !== null,
-      intervalMinutes: 5,
-      lastRun: aiAuditLog.length > 0 ? aiAuditLog[aiAuditLog.length - 1].timestamp : null,
-      totalDecisions: aiAuditLog.length,
-      kbVersion: KB_VERSION,
-    });
-  });
-
   // Payment Gateway Proxy (Simulated Midtrans/Stripe)
   // P3 (audit 2026-10-28): this endpoint hands out fake payment tokens
   // (`mok_…`). It must never answer in production unless an operator
@@ -798,13 +766,6 @@ async function startServer() {
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Neural Backend running on port ${PORT}`);
-    // Start AI Admin Engine — runs every 5 minutes
-    adminInterval = setInterval(() => {
-      runAIAdminTick().catch(e => console.error('[AI Admin] Tick error:', e));
-    }, 5 * 60 * 1000);
-    // Run immediately on startup (after 10s delay to let DB warm up)
-    setTimeout(() => runAIAdminTick().catch(e => console.error('[AI Admin] Initial tick error:', e)), 10000);
-    console.log('[AI Admin] Engine started — running every 5 minutes');
   });
 }
 

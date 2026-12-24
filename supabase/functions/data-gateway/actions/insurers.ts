@@ -33,7 +33,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // Validasi token insurer: hash-first, fallback plaintext bila kolom hash belum
 // ada di database produksi (migration belum jalan). Semua filter .or() hanya
 // menerima nilai yang lolos validasi UUID/hex — tidak ada input mentah.
-async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
+export async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
   if (!UUID_RE.test(token)) return { data: null, error: null as { message: string } | null };
   const tokenHash = await sha256Hex(token);
   const byHash = await db.from('sp_insurer_auth_tokens')
@@ -819,11 +819,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
-        // ── Rate limit per insurer (200 req/hour) ───────────────────────────
-        const insurerAllowed = await checkRateLimit(`insurer:${authToken.insurer_id}`, 200);
-        if (!insurerAllowed) {
-          return json({ error: 'Rate limit exceeded untuk insurer ini. Coba lagi dalam 1 jam.' }, 429);
-        }
+        // Batas laju per token ada di dispatcher (allowInsurerRequest, PLT-09).
         // Load insurer
         const { data: insurer, error: insErr } = await db.from('sp_insurers')
           .select('id, code, name, description, highlight_bullets, featured, logo_url, admin_name, admin_email, pic_name, pic_email, pic_phone')
@@ -1030,9 +1026,6 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
-        const allowed = await checkRateLimit(`insurer:${authToken.insurer_id}`, 200);
-        if (!allowed) return json({ error: 'Rate limit exceeded' }, 429);
-
         const { data: assignments, error: assignmentErr } = await db.from('sp_b2b_submission_insurers')
           .select('id, submission_id, insurer_id, status, decision_notes, authorization_confirmed_at, created_at, updated_at, quoted_at')
           .eq('insurer_id', authToken.insurer_id)
@@ -1316,9 +1309,6 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
         if (!authToken) return json({ error: 'Invalid token' }, 404);
         if (new Date(authToken.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
-        if (checkRateLimit && !(await checkRateLimit(`insurer:${authToken.insurer_id}`, 200))) {
-          return json({ error: 'Rate limit exceeded untuk insurer ini. Coba lagi dalam 1 jam.' }, 429);
-        }
         const insurerId = String(authToken.insurer_id);
         const { data: orders, error: ordErr } = await db.from('sp_policy_orders')
           .select(INSURER_CLAIM_POLICY_SELECT)
@@ -1768,6 +1758,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (!(await checkRateLimit(`insurer_profile:${authToken.insurer_id}`, 40))) {
           return json({ error: 'Terlalu banyak pembaruan profil. Coba lagi nanti.' }, 429);
         }
+        let picEmailRequested = false;
         const updates: Record<string, unknown> = {};
         if ('description' in params) {
           const desc = params.description === null ? null : String(params.description ?? '').trim();
@@ -1793,7 +1784,22 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             return json({ error: 'Format email PIC tidak valid.' }, 400);
           }
-          updates.pic_email = email || null;
+          // SEC-14: kode masuk dikirim ke alamat ini, jadi pemegang token tidak
+          // boleh menggantinya sendiri. Perubahannya diteruskan ke admin.
+          const { data: current, error: curErr } = await db.from('sp_insurers')
+            .select('name, pic_email').eq('id', authToken.insurer_id).maybeSingle();
+          if (curErr) { const _err = safeError(curErr); return json(_err.body, _err.status); }
+          if (email.toLowerCase() !== String(current?.pic_email ?? '').trim().toLowerCase()) {
+            picEmailRequested = true;
+            await db.from('sp_admin_notifications').insert({
+              type: 'INSURER_PIC_EMAIL_REQUEST',
+              title: 'Asuransi minta ganti email PIC',
+              body: `${String(current?.name ?? 'Asuransi')} meminta email PIC diganti menjadi ${email || '(kosong)'}. Pastikan ke kontak lama sebelum mengubahnya di menu Asuransi.`,
+              read: false,
+              metadata: { insurer_id: authToken.insurer_id, requested_email: email || null },
+            });
+            logActivity(authToken.insurer_id, null, 'PIC_EMAIL_CHANGE_REQUESTED', { email: authToken.email });
+          }
         }
         if ('pic_phone' in params) {
           updates.pic_phone = String(params.pic_phone ?? '').trim().slice(0, 40) || null;
@@ -1859,6 +1865,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           }
         }
         if (Object.keys(updates).length === 0) {
+          if (picEmailRequested) return json({ data: { pic_email_requested: true } });
           return json({ error: 'Tidak ada perubahan profil yang dikirim.' }, 400);
         }
         const { data: updatedInsurer, error: updErr } = await db.from('sp_insurers')
@@ -1868,7 +1875,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           .maybeSingle();
         if (updErr) { const _err = safeError(updErr); return json(_err.body, _err.status); }
         logActivity(authToken.insurer_id, null, 'PROFILE_UPDATED', { fields: Object.keys(updates) });
-        return json({ data: updatedInsurer });
+        return json({ data: { ...updatedInsurer, ...(picEmailRequested ? { pic_email_requested: true } : {}) } });
       }
 
     default:

@@ -6,9 +6,36 @@ import type { GatewayContext, ActionResult } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { requirePinForMoney } from './agentPin.ts';
 import { checkWithdrawalLedger } from '../../_shared/withdrawalIntegrity.ts';
 import { agentKycState, kycWithdrawalMessage } from '../../_shared/agentKyc.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
+
+/** Baris audit yang ditulis admin_create_commission (actions/admin.ts). */
+export const COMMISSION_CREATED_ACTION = 'COMMISSION_CREATED';
+
+/**
+ * Apakah pemanggil pernah mencatat komisi manual untuk agen ini. Saldo dompet
+ * bercampur, jadi pemeriksaannya per agen, bukan per rupiah. Komisi yang dibuat
+ * otomatis oleh basis data tidak punya pembuat dan tidak menghalangi siapa pun.
+ * Null berarti catatannya tidak bisa dibaca (pemanggil harus menolak).
+ */
+async function createdCommissionFor(db: any, actorIds: string[], agentId: string): Promise<boolean | null> {
+  const { data, error } = await db.from('sp_insurer_activity_log').select('id')
+    .eq('action', COMMISSION_CREATED_ACTION)
+    .in('details->>actor_id', actorIds)
+    .eq('details->>agent_id', agentId)
+    .limit(1).maybeSingle();
+  if (error) return null;
+  if (data) return true;
+  // Sebelum catatan di atas ada, satu-satunya jejak pembuat adalah log dispatcher.
+  const { data: old } = await db.from('sp_activity_log').select('id')
+    .eq('action', 'admin_create_commission').eq('status', 'OK')
+    .in('actor_id', actorIds)
+    .like('detail', `%agent_id=${agentId}%`)
+    .limit(1).maybeSingle();
+  return !!old;
+}
 
 export async function handleWalletAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
   const { db, params, caller, sendTelegram, logActivity, checkRateLimit, RESEND_KEY } = ctx;
@@ -86,6 +113,18 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         // Four-eyes: nobody may sign the same withdrawal twice.
         if ([wd.l1_approved_by, wd.l2_approved_by].includes(caller.authId)) {
           return json({ error: 'Approval requires a different approver' }, 403);
+        }
+
+        // SEC-04: pembuat komisi agen ini tidak boleh ikut mencairkannya.
+        {
+          const made = await createdCommissionFor(db, caller.ownerIds, String(wd.agent_id));
+          if (made === null) return json({ error: 'Pemeriksaan empat mata gagal dibaca. Coba lagi.' }, 503);
+          if (made) {
+            return json({
+              error: 'Anda pernah mencatat komisi untuk agen ini, jadi penarikannya harus disetujui orang lain.',
+              code: 'FOUR_EYES',
+            }, 403);
+          }
         }
 
         const ts = new Date().toISOString();
@@ -236,6 +275,9 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         if (!Number.isInteger(coins) || coins <= 0 || coins > 10_000_000) {
           return json({ error: 'Jumlah koin harus berupa bilangan bulat positif.' }, 400);
         }
+        // SEC-05: koin bernilai rupiah, jadi PIN diperiksa di aksi yang sama.
+        const coinPin = await requirePinForMoney(ctx);
+        if (coinPin) return coinPin;
         // Audit 2026-12-13: saldo dicek dan dipotong dalam satu transaksi
         // terkunci (redeem_agent_coins). Versi lama membaca ledger lalu
         // menyisipkan baris terpisah, sehingga dua permintaan bersamaan bisa
@@ -348,6 +390,11 @@ export async function handleWalletAction(action: string, ctx: GatewayContext): P
         const DOKU_FEE = 5000;
         const net_amount = amount - DOKU_FEE;
         if (net_amount <= 0) return json({ error: 'Jumlah terlalu kecil setelah biaya transfer' }, 400);
+
+        // SEC-05: sesi yang terbuka saja tidak cukup untuk memindahkan uang.
+        // PIN diperiksa di sini, sebelum baris penarikan atau saldo disentuh.
+        const wdPin = await requirePinForMoney(ctx);
+        if (wdPin) return wdPin;
 
         // FIX v2.7.56 (audit): tangga persetujuan selalu mulai dari L1.
         // Sebelumnya initial_status = tier final nominal (>=10jt → PENDING_L2,

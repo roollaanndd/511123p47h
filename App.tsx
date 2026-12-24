@@ -15,7 +15,7 @@ import { setActiveBulkRateConfig } from './services/b2bFleetRating';
 import { initVehicleOverrides } from './services/vehicleOverrides';
 import { isStandalone } from './services/pwaInstall';
 import { runPageTransition, usesViewTransition } from './services/pageTransition';
-import { trackPageView } from './services/analytics';
+import { redactLocation, trackPageView } from './services/analytics';
 import TermsModal from './components/TermsModal';
 import AgentPinGate from './components/agent/AgentPinGate';
 import { inject as injectVercelAnalytics } from '@vercel/analytics';
@@ -27,15 +27,16 @@ import AppUpdateNotification from './components/AppUpdateNotification';
 import { APP_VERSION } from './src/version';
 import { resolveSeo, applyDocumentHead } from './src/seo/seo';
 import { AppRoutes } from './src/app/routes/index';
-import { effectiveAppsFor, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
+import { effectiveAppsFor, INSURER_APP_PATH, isInsurerAccount, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
 import { verifySecurityIntegrity } from './services/security';
 
-const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.INSURANCE_ADMIN];
+const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR];
 
 const effectiveApps = effectiveAppsFor;
 
 const rolePath = (user: any) => {
   if (user?.role === UserRole.B2B_CLIENT) return '/b2bapps';
+  if (isInsurerAccount(user)) return INSURER_APP_PATH;
   const allowed = effectiveApps(user);
   if (allowed.length > 1) return '/select-app';
   if (allowed.length === 1) {
@@ -230,7 +231,10 @@ const App = ({ initialRoute }: AppProps = {}) => {
   }, []);
 
   useEffect(() => {
-    injectVercelAnalytics({ mode: 'auto' });
+    injectVercelAnalytics({
+      mode: 'auto',
+      beforeSend: event => ({ ...event, url: redactLocation(event.url) }),
+    });
     seedDatabase().catch(console.error);
     const saved = localStorage.getItem(SESSION_KEY) ?? sessionStorage.getItem(SESSION_KEY);
     let sessionRestored = false;

@@ -3,7 +3,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { insurerIdFromAppMetadata } from './b2bAccess.ts';
 
-const ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR', 'INSURANCE_ADMIN'];
+// INSURANCE_ADMIN bukan staf SurePath (SEC-02): peran itu hanya memakai /insurerapp.
+const ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
 
 export interface AuthCaller {
   authId: string;

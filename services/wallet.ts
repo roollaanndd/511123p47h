@@ -51,9 +51,9 @@ export async function awardCoins(
 }
 
 export async function redeemCoins(
-  _agentId: string, coins: number, description: string
+  _agentId: string, coins: number, description: string, pin: string
 ): Promise<boolean> {
-  const { error } = await callGateway('redeem_coins', { coins, description });
+  const { error } = await callGateway('redeem_coins', { coins, description, pin });
   if (error) { console.error('redeemCoins:', error); return false; }
   return true;
 }
@@ -111,6 +111,8 @@ export async function requestWithdrawal(params: {
   bank_code: string;
   account_number: string;
   account_holder_name: string;
+  /** PIN 6 digit agen, diperiksa server di aksi yang sama (SEC-05). */
+  pin: string;
 }): Promise<{ success: boolean; withdrawal_id?: string; error?: string; code?: string; missing?: string[] }> {
   // FIX v2.9.18 — Cek T&C terhadap user.id terautentikasi (sebelumnya keliru
   // mengecek params.account_holder_name sehingga selalu gagal untuk semua agen).
@@ -136,6 +138,7 @@ export async function requestWithdrawal(params: {
     bank_code: params.bank_code,
     account_number: params.account_number,
     account_holder_name: params.account_holder_name,
+    pin: params.pin,
   });
   const { data, error } = res;
   // v2.44.0: foto verifikasi belum lengkap. `code` dan `missing` diteruskan

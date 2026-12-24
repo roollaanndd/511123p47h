@@ -33,3 +33,42 @@ export async function checkRateLimit(
     return false;
   }
 }
+
+/** Permintaan per jam per action dari IP tanpa token asuransi yang sah. */
+export const INSURER_IP_PER_HOUR = 60;
+/**
+ * Permintaan per jam per action untuk satu token asuransi yang sah (PLT-09).
+ * Tab portal memuat ulang tiap 60 detik = 60 per jam, jadi 600 cukup untuk
+ * 10 tab dengan token yang sama (tautan undangan sering dipakai bersama).
+ */
+export const INSURER_TOKEN_PER_HOUR = 600;
+
+/**
+ * Batas laju action portal asuransi. Token sah memakai kuotanya sendiri, jadi
+ * staf di kantor yang sama tidak saling menghabiskan kuota IP. Token kosong,
+ * asal, atau kedaluwarsa (termasuk saat tabel token gagal dibaca) tetap kena
+ * batas IP, supaya menebak token tetap mahal.
+ */
+export async function allowInsurerRequest(o: {
+  token: string;
+  ip: string;
+  findToken: (token: string) => Promise<{ data: { id: string; expires_at: string } | null; error: unknown }>;
+  check: (identifier: string, limit: number) => Promise<boolean>;
+}): Promise<boolean> {
+  if (o.token) {
+    const { data, error } = await o.findToken(o.token);
+    if (!error && data && new Date(data.expires_at).getTime() > Date.now()) {
+      return o.check(`insurer-token:${data.id}`, INSURER_TOKEN_PER_HOUR);
+    }
+  }
+  return o.check(`ip:${o.ip}`, INSURER_IP_PER_HOUR);
+}
+
+/**
+ * Daftar akun, atur ulang sandi dan tautan masuk: batas per IP per action
+ * (PLT-10). Satu IP bisa berarti satu kantor, satu acara rekrutmen, atau satu
+ * NAT operator seluler. 100 per jam cukup untuk 50 orang yang masing-masing
+ * mencoba dua kali. Yang mencegah banjir email ke satu korban adalah batas per
+ * EMAIL (3 sampai 5 per jam), dan itu tidak berubah.
+ */
+export const AUTH_EMAIL_PER_IP_PER_HOUR = 100;

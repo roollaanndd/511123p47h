@@ -49,7 +49,7 @@ These actions use token-based auth (review token or insurer auth token) passed i
 | `get_user_profile` | `user_id?` | `sp_users row` | Get user profile (self or admin) |
 | `update_fcm_token` | `token` | `{ ok }` | Store FCM push token |
 | `award_coins` | `agent_id, coins, order_id, description` | `{ ok }` | Award coins (admin only). Idempoten per (agent_id, order_id): order yang sudah dapat koin mengembalikan `already_awarded` |
-| `redeem_coins` | `coins, description` | `{ ok }` | Redeem coins (self) |
+| `redeem_coins` | `coins, description, pin` | `{ ok }` | Redeem coins (self) |
 | `get_leaderboard` | — | `leaderboard[]` | Get agent leaderboard |
 | `create_policy_order` | `order data...` | `sp_policy_orders row` | Create new policy order |
 | `pathy_chat` | `message` | `{ reply }` | AI chat lama (butuh `ANTHROPIC_API_KEY`, tidak diset → 503). **Deprecated** — Pathy kini lewat edge function `pathy-agent`, lihat `docs/PATHY_AGENT.md`. |
@@ -85,7 +85,7 @@ field itu hanya tersedia lewat `admin_get_b2b_user` saat modal edit dibuka.
 |---|---|---|
 | `list_workshop_partners` | `insurer?` (`ALL`/`ZURICH`/`OONA`/`INTRA_ASIA`/`MAG`), `categoryGroup?` (`all`/`authorized`/`umum`/`other`), `search?` (maks. 120 char), `sortBy?` (`name`/`city`/`province`/`brand`/`category`/`insurer`), `sortDir?` (`asc`/`desc`), `limit?` (1–2000, default 2000), `offset?` | Baca direktori 1.982 bengkel rekanan. Respons: `rows`, `total` (setelah filter), `facets` (jumlah global per asuransi/kategori), `categoryCounts` (jumlah kategori pada asuransi yang dipilih, sebelum filter kategori), `query`, `page`. |
 
-- Diizinkan hanya MASTER_ADMIN, ADMIN, INSURANCE_ADMIN, dan B2B_CLIENT.
+- Diizinkan hanya MASTER_ADMIN, ADMIN, dan B2B_CLIENT.
   `caller.isAdmin` sengaja tidak dipakai.
 - Dataset adalah modul statis di edge function, bukan tabel PostgREST dan bukan
   aset di bundle frontend. Tidak ada migrasi DB untuk fitur ini.
@@ -176,7 +176,7 @@ field itu hanya tersedia lewat `admin_get_b2b_user` saat modal edit dibuka.
 | Scope | Limit | Window |
 |---|---|---|
 | Per IP (public actions) | 60 requests | 1 hour |
-| Per insurer token | 200 requests | 1 hour |
+| Per insurer token (sah) | 600 requests per action | 1 hour |
 | Fail-closed on DB error | ✅ | Blocks on error |
 
 ## Error Codes

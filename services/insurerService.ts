@@ -415,8 +415,8 @@ export interface UpdateInsurerProfilePayload {
 export async function updateInsurerProfile(
   token: string,
   payload: UpdateInsurerProfilePayload,
-): Promise<InsurerProfile> {
-  const { data, error } = await callGatewayToken<InsurerProfile>('insurer_update_profile', {
+): Promise<InsurerProfile & { pic_email_requested?: boolean }> {
+  const { data, error } = await callGatewayToken<InsurerProfile & { pic_email_requested?: boolean }>('insurer_update_profile', {
     token,
     ...payload,
   });

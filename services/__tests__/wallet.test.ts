@@ -43,7 +43,7 @@ describe('Wallet Service', () => {
   });
 
   it('redeemCoins returns true on success', async () => {
-    const result = await redeemCoins('agent-1', 50, 'Test redeem');
+    const result = await redeemCoins('agent-1', 50, 'Test redeem', '482915');
     expect(result).toBe(true);
   });
 

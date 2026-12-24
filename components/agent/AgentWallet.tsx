@@ -15,6 +15,7 @@ import { AgGlass, AgEmpty, AgChip, AgPageHeader, AgButton, AgBottomSheet, AgSegm
 import AgIcon from './ui/AgIcon';
 import { AgArt } from './ui/art';
 import AgentKycSheet from './AgentKycSheet';
+import WithdrawPinSheet, { type PinRejection } from './WithdrawPinSheet';
 import { getAgentKycStatus, type AgentKycStatus } from '../../services/agentKyc';
 import {
   BANK_OPTIONS as BANKS, bankName, loadDeviceAccounts, saveDeviceAccounts, mergeAccounts,
@@ -147,6 +148,7 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
   const [showTnC, setShowTnC] = useState(false);
+  const [showPin, setShowPin] = useState(false);
   const [addingNew, setAddingNew] = useState(savedAccounts.length === 0);
   // Rekening terakhir dipakai langsung terpilih, supaya Mitra tinggal isi jumlah.
   useEffect(() => {
@@ -192,7 +194,8 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
   useEffect(() => { if (err) errShake.shake(); // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [err]);
 
-  const doSubmit = async () => {
+  /** Galat PIN dikembalikan ke lembar PIN; sisanya ditampilkan di formulir. */
+  const doSubmit = async (pin: string): Promise<PinRejection | null> => {
     setErr('');
     setLoading(true);
     try {
@@ -201,7 +204,10 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
         bank_code: bankCode,
         account_number: accNum.trim(),
         account_holder_name: accName.trim(),
+        pin,
       });
+      if (res.code?.startsWith('PIN_')) return { code: res.code, error: res.error ?? 'PIN belum benar. Coba lagi.' };
+      setShowPin(false);
       if (res.success) {
         const existing = savedAccounts.find(a => a.account_number === accNum.trim() && a.bank_code === bankCode);
         if (!existing) {
@@ -216,10 +222,12 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
       }
     } catch (err) {
       console.error('Error submitting withdrawal:', err);
+      setShowPin(false);
       setErr('Permintaan penarikan tidak berhasil. Periksa koneksi dan coba kembali.');
     } finally {
       setLoading(false);
     }
+    return null;
   };
 
   const handleSubmitClick = () => {
@@ -248,9 +256,10 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
         open={showTnC}
         amount={amt}
         fee={fee}
-        onAccept={() => { setShowTnC(false); void doSubmit(); }}
+        onAccept={() => { setShowTnC(false); setShowPin(true); }}
         onCancel={() => setShowTnC(false)}
       />
+      <WithdrawPinSheet open={showPin} amountLabel={IDR(amt)} onSubmit={doSubmit} onClose={() => setShowPin(false)} />
       <AgentKycSheet
         open={showKyc}
         reason="withdrawal"

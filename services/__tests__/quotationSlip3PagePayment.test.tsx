@@ -110,7 +110,7 @@ describe('Executive 3-page quotation slip PDF & selectable payment routing', () 
     await expect(buildQuotationSlipDocument(slip)).rejects.toThrow(/Logo resmi Penanggung belum dikonfigurasi/i);
   });
 
-  it('QuotationPaymentSelector switches between all 3 modes and reveals insurer bank fields', () => {
+  it('QuotationPaymentSelector switches between all 3 modes and never asks for an account number (SEC-06)', () => {
     const onChange = vi.fn();
     const { rerender } = render(
       <QuotationPaymentSelector
@@ -124,27 +124,11 @@ describe('Executive 3-page quotation slip PDF & selectable payment routing', () 
     expect(onChange).toHaveBeenCalledWith({ method: 'PAYMENT_GATEWAY' });
 
     fireEvent.click(screen.getByRole('button', { name: /Bank Asuransi/i }));
-    expect(onChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        method: 'INSURER_BANK',
-        bankAccountName: 'PT Zurich Asuransi Indonesia Tbk',
-      }),
-    );
+    expect(onChange).toHaveBeenCalledWith({ method: 'INSURER_BANK' });
 
     rerender(
-      <QuotationPaymentSelector
-        value={{
-          method: 'INSURER_BANK',
-          bankName: 'BANK MANDIRI',
-          bankAccount: '122-00-0998877-1',
-          bankAccountName: 'PT Zurich Asuransi Indonesia Tbk',
-        }}
-        onChange={onChange}
-        insurerName="PT Zurich Asuransi Indonesia Tbk"
-      />,
+      <QuotationPaymentSelector value={{ method: 'INSURER_BANK' }} onChange={onChange} insurerName="PT Zurich Asuransi Indonesia Tbk" />,
     );
-
-    expect(screen.getByDisplayValue('BANK MANDIRI')).toBeTruthy();
-    expect(screen.getByDisplayValue('122-00-0998877-1')).toBeTruthy();
+    expect(screen.queryAllByRole('textbox')).toHaveLength(0);
   });
 });

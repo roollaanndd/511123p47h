@@ -18,7 +18,6 @@ const ADMIN_ROLES = [
   UserRole.FINANCE,
   UserRole.FINANCE_MANAGER,
   UserRole.FINANCE_DIRECTOR,
-  UserRole.INSURANCE_ADMIN,
 ];
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 
@@ -68,7 +67,10 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
       }
 
       const allowedApps: string[] = Array.isArray(spUser.allowed_apps) ? spUser.allowed_apps : [];
-      const canAccessAdmin = ADMIN_ROLES.includes(spUser.role as UserRole) || allowedApps.includes('ADMIN');
+      // SEC-02: Admin Asuransi tidak masuk CMS. Sesinya diteruskan supaya
+      // rolePath membawanya ke /insurerapp, dengan penjelasan di layar itu.
+      const insurerAccount = spUser.role === UserRole.INSURANCE_ADMIN;
+      const canAccessAdmin = insurerAccount || ADMIN_ROLES.includes(spUser.role as UserRole) || allowedApps.includes('ADMIN');
       if (!canAccessAdmin) {
         await supabase.auth.signOut();
         recordFailedAttempt(normalEmail);

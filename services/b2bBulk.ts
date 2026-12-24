@@ -682,15 +682,16 @@ export interface SpB2BPlan {
   updated_at: string;
 }
 
+/** Melempar galat server: daftar kosong berarti memang tidak ada paket. */
 export async function listActiveB2BPlans(): Promise<SpB2BPlan[]> {
   const { data, error } = await callGateway('list_active_b2b_plans', {});
-  if (error) { console.error('listActiveB2BPlans:', error); return []; }
+  if (error) { console.error('listActiveB2BPlans:', error); throw new Error(error); }
   return (data ?? []) as SpB2BPlan[];
 }
 
 export async function adminListB2BPlans(): Promise<SpB2BPlan[]> {
   const { data, error } = await callGateway('admin_list_b2b_plans', {});
-  if (error) { console.error('adminListB2BPlans:', error); return []; }
+  if (error) { console.error('adminListB2BPlans:', error); throw new Error(error); }
   return (data ?? []) as SpB2BPlan[];
 }
 
@@ -708,9 +709,9 @@ export async function adminSaveB2BPlan(input: {
   accent_color?: string | null;
   icon?: string;
   featured?: boolean;
-}): Promise<SpB2BPlan | null> {
+}): Promise<SpB2BPlan> {
   const { data, error } = await callGateway('admin_save_b2b_plan', input);
-  if (error) { console.error('adminSaveB2BPlan:', error); return null; }
+  if (error) { console.error('adminSaveB2BPlan:', error); throw new Error(error); }
   return data as SpB2BPlan;
 }
 
