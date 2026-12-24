@@ -1,0 +1,8 @@
+shot t390-1
+shot t390-2
+shot t390-3
+shot t360-1
+shot t360-2
+shot t360-3
+OK tur 12s
+GAGAL sambutan: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByTestId('agent-welcome') to be visible | 
