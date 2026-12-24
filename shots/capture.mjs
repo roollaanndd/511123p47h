@@ -85,7 +85,7 @@ const browser = await chromium.launch();
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 };
 
-async function open(path, { role, device = PHONE, profile = {}, dark = false, fail = [], failRest = false, seed = {}, unlocked = true, actions = {}, splash = false, firstRun = false } = {}) {
+async function open(path, { role, device = PHONE, profile = {}, dark = false, fail = [], failRest = false, seed = {}, unlocked = true, actions = {}, splash = false, firstRun = false, tables = {}, slow = 0, hour = null } = {}) {
   const ctx = await browser.newContext({ ...device, locale: 'id-ID', timezoneId: 'Asia/Jakarta', serviceWorkers: 'block' });
   const page = await ctx.newPage();
   const sent = new Set();
@@ -110,14 +110,15 @@ async function open(path, { role, device = PHONE, profile = {}, dark = false, fa
     if (action === 'get_my_profile' || action === 'get_user_profile') return r.fulfill(json(200, { data: { ...user, pin_configured: true, trust_tier: 3, ...profile } }));
     return r.fulfill(json(200, { data: DATA[action] ?? null }));
   });
-  await page.route('**/rest/v1/**', r => {
+  await page.route('**/rest/v1/**', async r => {
     const url = new URL(r.request().url());
     const table = url.pathname.split('/').pop();
     const single = (r.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
     if (table === 'sp_users') return r.fulfill(json(200, single ? { ...user, tc_accepted: true, pin_configured: true } : [{ ...user, tc_accepted: true }]));
     if (failRest) return r.fulfill(json(500, { message: 'uji' }));
     if (table === 'sp_vehicle_overrides') return r.fulfill(json(200, []));
-    const rows = role === 'AGENT' ? TABLES[table] ?? [] : [];
+    if (slow) await new Promise(ok => { setTimeout(ok, slow); });
+    const rows = role === 'AGENT' ? tables[table] ?? TABLES[table] ?? [] : [];
     const res = json(200, single ? rows[0] ?? null : rows);
     res.headers['access-control-expose-headers'] = 'content-range';
     res.headers['content-range'] = rows.length ? `0-${rows.length - 1}/${rows.length}` : '*/0';
@@ -157,6 +158,7 @@ async function open(path, { role, device = PHONE, profile = {}, dark = false, fa
     };
   }, [user, dark, seed, unlocked, !role && path === '/agapps', splash, firstRun]);
   page.on('pageerror', e => console.log('  pageerror:', String(e).slice(0, 200)));
+  if (hour !== null) { const d = new Date(now + 7 * 36e5); d.setUTCHours(hour, 10, 0, 0); await page.clock.setFixedTime(new Date(d.getTime() - 7 * 36e5)); }
   await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
   return { page, ctx, sent };
 }
@@ -216,7 +218,73 @@ async function pickOption(page, trigger, option, exact = false) {
   const list = page.locator('div.max-h-56');
   await (exact ? list.getByRole('button', { name: option, exact: true }).first() : list.getByRole('button').first()).click();
 }
+const KECIL = { viewport: { width: 320, height: 568 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const ANDROID = { viewport: { width: 360, height: 740 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true };
+const LEBAR = { viewport: { width: 430, height: 932 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+const NOL = { sp_agent_wallets: [{ id: 'w', agent_id: 'uji-AGENT', balance: 0, total_earned: 0, total_withdrawn: 0, updated_at: iso(1) }], sp_wallet_transactions: [], sp_commissions: [], sp_clients: [], sp_policies: [] };
+const BESAR = { sp_agent_wallets: [{ id: 'w', agent_id: 'uji-AGENT', balance: 12345678900, total_earned: 98765432100, total_withdrawn: 86419753200, updated_at: iso(1) }], sp_commissions: [mkComm(3, 'Raden Ayu Kusumaningrum Wiryodiningrat', 70092000, 1752300000, 'PAID', 3), mkComm(4, 'PT Sumber Makmur Sejahtera Abadi Nusantara', 632016000, 1580040000, 'PENDING', 8)] };
+const TIER = [
+  { code: 'STARTER', name: 'Starter', rank: 1, is_default: true, emoji: '', color: '#187038', is_active: true },
+  { code: 'SILVER', name: 'Silver', rank: 2, is_default: false, emoji: '', color: '#6B7280', is_active: true },
+  { code: 'GOLD', name: 'Gold', rank: 3, is_default: false, emoji: '', color: '#9A6A12', is_active: true },
+];
+const PANJANG = { name: 'Raden Ayu Kusumaningrum Wiryodiningrat Prasetyawati', tier: 'GOLD', agent_tier: 'GOLD' };
+const ke = async (page, tab, wait = 1500) => { await dockOf(page).getByText(tab, { exact: true }).click(); await page.waitForTimeout(wait); };
 const scenes = {
+  async hari(open) {
+    for (const [n, hour] of [['pagi', 7], ['siang', 12], ['sore', 16], ['malam', 20]]) {
+      const { page, ctx } = await agent(open, '', { hour });
+      await shot(page, `h-${n}-beranda`);
+      if (n === 'malam') { await ke(page, 'Dompet'); await shot(page, 'h-malam-komisi'); await ke(page, 'Profil'); await shot(page, 'h-malam-profil'); }
+      await ctx.close();
+    }
+  },
+  async gelap(open) {
+    const { page } = await agent(open, '', { dark: true, hour: 12 });
+    await shot(page, 'g-beranda', { tall: true });
+    await ke(page, 'Dompet'); await shot(page, 'g-komisi', { tall: true });
+    await page.getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }).click(); await page.waitForTimeout(1500);
+    await shot(page, 'g-dompet', { tall: true });
+    await ke(page, 'Profil'); await shot(page, 'g-profil', { tall: true });
+  },
+  async nol(open) {
+    const { page } = await agent(open, '', { profile: { verified: false, trust_tier: 1 }, tables: NOL, actions: { get_my_orders: { data: [] }, get_my_clients: { data: [] }, get_my_wallet: { data: { balance: 0, pending: 0 } } }, hour: 12 });
+    await shot(page, 'n-beranda', { tall: true });
+    await ke(page, 'Dompet'); await shot(page, 'n-komisi', { tall: true });
+    await page.getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }).click(); await page.waitForTimeout(1500);
+    await shot(page, 'n-dompet', { tall: true });
+    await ke(page, 'Profil'); await shot(page, 'n-profil');
+  },
+  async besar(open) {
+    for (const [tag, device] of [['320', KECIL], ['360', ANDROID], ['430', LEBAR]]) {
+      const { page, ctx } = await agent(open, '', { device, profile: PANJANG, tables: BESAR, actions: { get_tier_definitions: { data: TIER } }, hour: 12 });
+      await shot(page, `b${tag}-beranda`, { tall: true });
+      await ke(page, 'Dompet'); await shot(page, `b${tag}-komisi`);
+      await page.getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }).click(); await page.waitForTimeout(1500);
+      await shot(page, `b${tag}-dompet`);
+      await ke(page, 'Profil'); await shot(page, `b${tag}-profil`, { tall: true });
+      await ctx.close();
+    }
+  },
+  async kerangka(open) {
+    for (const [n, hash] of [['beranda', ''], ['komisi', '#komisi'], ['dompet', '#dompet'], ['profil', '#profil'], ['polis', '#polis'], ['klien', '#klien'], ['klaim', '#klaim'], ['peringkat', '#peringkat'], ['notifikasi', '#notifikasi']]) {
+      const { page, ctx } = await open(`/agapps${hash}`, { role: 'AGENT', slow: 9000, hour: 12 });
+      await dockOf(page).waitFor({ state: 'attached', timeout: 45000 });
+      await page.waitForTimeout(1500);
+      await page.screenshot({ path: `${OUT}/k-${n}.png` }); console.log('shot k-' + n);
+      await ctx.close();
+    }
+  },
+  async gerak(open) {
+    const { page } = await agent(open, '', { hour: 12 });
+    await page.evaluate(() => { window.scrollTo(0, 190); for (const e of document.querySelectorAll('main, .overflow-y-auto')) e.scrollTo(0, 190); });
+    await page.waitForTimeout(700); await page.screenshot({ path: `${OUT}/r-gulir.png` });
+    await page.evaluate(() => { window.scrollTo(0, 0); for (const e of document.querySelectorAll('main, .overflow-y-auto')) e.scrollTo(0, 0); });
+    await page.waitForTimeout(500);
+    const box = await page.locator('.agb-action').nth(1).boundingBox();
+    await page.mouse.move(box.x + 20, box.y + 20); await page.mouse.down(); await page.waitForTimeout(140);
+    await page.screenshot({ path: `${OUT}/r-tekan.png` }); await page.mouse.up();
+  },
   async sambutan(open) {
     for (const [w, h, d] of [[320, 568, 2], [360, 640, 3], [375, 667, 2], [390, 844, 3], [412, 915, 2.625], [430, 932, 3]]) {
       const { page, ctx } = await open('/agapps', { firstRun: true, device: { viewport: { width: w, height: h }, deviceScaleFactor: d, isMobile: true, hasTouch: true } });
