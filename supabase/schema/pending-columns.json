@@ -1,0 +1,16 @@
+[
+  {"column": "sp_policy_orders.promo_code", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Order dengan kode promo menyimpan kodenya di order."},
+  {"column": "sp_b2b_batch_items.addons", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Perluasan per unit pada impor massal dan order unit B2B."},
+  {"column": "sp_b2b_batch_items.addon_premium", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Premi perluasan per unit B2B."},
+  {"column": "sp_b2b_batch_items.plan_id", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Paket B2B yang dipilih untuk unit ini."},
+  {"column": "sp_b2b_batch_items.plan_loading", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Nominal loading paket B2B."},
+  {"column": "sp_b2b_batch_items.commercial_body", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Dasar tarif bak/niaga; dibaca lagi saat menilai unit untuk asuransi."},
+  {"column": "sp_b2b_batches.cancelled_at", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Pembatalan batch B2B."},
+  {"column": "sp_b2b_batches.cancelled_by", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Pembatalan batch B2B."},
+  {"column": "sp_b2b_batches.cancel_reason", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Pembatalan batch B2B."},
+  {"column": "sp_b2b_plans.pros", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Kelebihan paket B2B di Admin."},
+  {"column": "sp_b2b_plans.cons", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Batasan paket B2B di Admin."},
+  {"column": "sp_wacrm_webhook_events.*", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Pesan WhatsApp masuk dari CRM dicatat sekali saja."},
+  {"column": "sp_commissions.updated_at", "files": ["supabase/functions/doku-webhook/index.ts", "supabase/functions/xendit-webhook/index.ts"], "reason": "Webhook pembayaran sedang ditulis ulang di branch pembayaran; kolom ini harus dibuang di sana."},
+  {"column": "sp_financing_*.*", "files": ["supabase/functions/financing-api/index.ts"], "reason": "Modul pembiayaan belum pernah diluncurkan: halamannya tidak ditautkan dan migrasi 20261018* belum diterapkan."}
+]

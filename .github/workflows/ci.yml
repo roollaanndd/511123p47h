@@ -38,6 +38,9 @@ jobs:
       - name: Migration names
         run: node scripts/check-migrations.mjs
 
+      - name: Database columns exist in production
+        run: node scripts/check-db-columns.mjs
+
       - name: Design polish guard
         run: node scripts/check-design-polish.mjs
 

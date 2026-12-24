@@ -28,9 +28,42 @@ Keadaan per 24 Des 2026: 116 versi di produksi, 110 berkas di repo, hanya 5 vers
 
 **Sementara itu:** CI (`scripts/check-migrations.mjs`) menolak migrasi baru yang versinya bukan 14 digit atau sudah dipakai. Berkas lama dibekukan di `scripts/migrations-legacy.json` dan tidak boleh diganti nama.
 
+## Snapshot kolom produksi
+
+`supabase/schema/production-columns.json` berisi nama tabel dan kolom `sp_*` di produksi (24 Des 2026), tanpa data. `scripts/check-db-columns.mjs` membandingkannya dengan semua kode; CI dan `npm run lint` gagal bila kode membaca, menulis atau menyaring kolom yang tidak ada. `services/__tests__/helpers/fakeDb.ts` memakai snapshot yang sama, jadi uji gateway menolak kolom yang salah seperti PostgREST.
+
+**Memperbarui snapshot** (sesudah migrasi diterapkan). Jalankan kueri baca ini di SQL editor produksi, lalu simpan hasilnya sebagai berkas itu:
+
+```sql
+select jsonb_pretty(jsonb_object_agg(table_name, cols order by table_name))
+from (
+  select table_name, jsonb_agg(column_name order by column_name) as cols
+  from information_schema.columns
+  where table_schema = 'public' and table_name like 'sp\_%'
+  group by table_name
+) t;
+```
+
+Lalu hapus izin yang sudah dipenuhi dari `supabase/schema/pending-columns.json` (penjaga mengingatkan yang mana).
+
+**Menambah kolom baru**: tulis migrasinya, lalu daftarkan `{ "column": "sp_x.kolom", "migration": "<berkas>", "reason": "<fitur>" }` di `pending-columns.json`. `files` membatasi izin ke berkas tertentu. Penjaga tidak melihat nama tabel dinamis, objek yang langsung diteruskan dari input, argumen RPC, dan SQL di dalam fungsi basis data.
+
+## Kolom yang belum ada di produksi (24 Des 2026) — **MENUNGGU APPLY**
+
+`20261224150000_catch_up_missing_columns.sql` mengumpulkan semua yang masih dibutuhkan kode: `sp_policy_orders.promo_code`, perluasan dan paket di `sp_b2b_batch_items`, pembatalan di `sp_b2b_batches`, `pros`/`cons` di `sp_b2b_plans`, tabel `sp_wacrm_webhook_events`, dan perbaikan `sp_audit_log`. Terapkan sebelum men-deploy `data-gateway`. Sampai itu terjadi, fitur-fitur ini menjawab 503 `MIGRATION_PENDING`: order dengan kode promo, impor massal dan order unit B2B, pembatalan batch B2B, simpan paket B2B, dan pesan WhatsApp masuk.
+
+Berkas asalnya (`20261113120000`, `20261114120000`, `20261124120000`, `20261201_wacrm_integration`) tidak perlu dijalankan lagi untuk objek itu. `20261202_tc_acceptances.sql` tidak bisa dijalankan (komentar `//` bukan SQL) dan tidak ada kode yang memakai tabelnya.
+
+Periksa juga (baca saja) apakah ada fungsi trigger yang menulis ke kolom audit yang tidak ada. Bila ada, setiap UPDATE di tabelnya gagal sampai migrasi di atas diterapkan:
+
+```sql
+select p.oid::regprocedure from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+where n.nspname = 'public' and p.prosrc ~* 'sp_audit_log\s*\([^)]*\m(record_id|old_values|new_values)\M';
+```
+
 ## Temuan 16 Des 2026 (v2.34.1) — **MENUNGGU APPLY**
 
-- `20261114120000_b2b_plans_pros_cons.sql` **belum diterapkan** di produksi: kolom `sp_b2b_plans.pros`/`cons` tidak ada, sehingga `list_active_b2b_plans` (daftar paket di Portal B2B) gagal 400 → gateway 500.
+- `20261114120000_b2b_plans_pros_cons.sql` **belum diterapkan** di produksi: kolom `sp_b2b_plans.pros`/`cons` tidak ada. Daftar paket sudah tetap tampil tanpa kedua kolom itu; menyimpan paket menunggu `20261224150000`.
 - `20261219_insurer_logos_mime.sql`: bucket `insurer-logos` di produksi tanpa `allowed_mime_types` (NULL), file apa pun bisa tersimpan publik. Migrasi membatasi ke PNG/JPG/WebP, 2 MB. Bucket belum berisi objek (unggah logo insurer selalu gagal sebelum v2.34.1).
 - `sp_vehicle_overrides` sengaja tidak bisa dibaca anon (RLS + tanpa grant). Klien sejak v2.34.1 tidak lagi query tanpa sesi.
 
