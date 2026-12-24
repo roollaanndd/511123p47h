@@ -86,7 +86,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string }> = ({ onSignIn, navi
 
   return (
     <nav className={`fixed top-0 left-0 right-0 z-50 flex items-center justify-between px-6 lg:px-14 py-4 transition-[background-color,border-color] duration-200 ${scrolled ? 'backdrop-blur-md' : ''}`}
-      style={{ background: scrolled ? th.navBg : 'transparent', borderBottom: scrolled ? `1px solid ${th.navBorder}` : 'none' }}>
+      style={{ background: scrolled ? th.navBg : 'transparent', borderBottom: scrolled ? `1px solid ${th.navBorder}` : 'none', viewTransitionName: 'sp-site-nav' } as React.CSSProperties}>
 
       {/* Logo — uses transparent RGBA shield emblem (/logo.png) so it blends cleanly on dark & light */}
       <a href="/" onClick={e => { e.preventDefault(); go('/'); }} className="flex items-center gap-2.5 group flex-shrink-0">

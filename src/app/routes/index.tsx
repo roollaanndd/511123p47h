@@ -1,5 +1,5 @@
 import React, { lazy, Suspense } from 'react';
-import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
+import { SitePageSkeleton } from '../../pages/site/SitePageSkeleton';
 import type { AppRouteProps } from '../routeHelpers';
 import { RecoveryGateRoutes, AuthEntryRoutes, SelectAppRoutes, DefaultAuthGateRoutes } from './auth';
 import { StandaloneRoutes } from './standalone';
@@ -136,7 +136,7 @@ export const AppRoutes: React.FC<AppRouteProps> = (props) => {
   if (!props.appMode) {
     return withSwitcher(
       <React.Fragment>
-        <Suspense fallback={<PortalLoader />}>
+        <Suspense fallback={<SitePageSkeleton lang={props.lang} darkMode={props.darkMode} variant="home" />}>
           <HomePage
             onSignIn={() => props.navigate('/login')}
             navigate={props.navigate}

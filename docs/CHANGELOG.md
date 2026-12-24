@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.67.0 - 2026-12-24
+
+### Pasang Apps Mitra berfungsi lagi, transisi halus dan skeleton di situs
+
+- **Penyebab tombol pasang Apps Mitra tidak muncul**: service worker menjawab setiap navigasi dengan `index.html` situs dari cache, jadi sejak kunjungan kedua /agapps membaca manifest situs (`SurePath`, start_url `/`) dan bukan manifest Apps Mitra. Di HP yang sudah memasang SurePath situs, Chrome tidak menawarkan pasang sama sekali; di HP lain yang terpasang adalah situs, bukan Apps Mitra. Sekarang navigasi ke /agapps, /agentapp, /custapp, /operatorapp dan /admin diambil dari jaringan (cangkang HTML dan manifest masing-masing) dengan salinan cache untuk offline (`services/pwaNavigation.ts`, `vite.config.ts`). Service worker baru aktif sendiri pada kunjungan berikutnya.
+- **Layar masuk Apps Mitra**: dulu tidak ada ajakan pasang apa pun sebelum login, dan bilah mini Chrome ikut tertahan. Kini muncul kartu kecil di bawah layar dengan logo SurePath dan tombol Pasang (`AgentInstallBanner`), tanpa menutupi formulir. Satu ketukan memasang bila browser siap; di iPhone dan Android tanpa prompt membuka panduan bergambar. "Nanti" menunda 7 hari per versi.
+- **Tampilan pasang Apps Mitra** (`InstallAppSheet` audiens agen): kepala hijau hutan dengan kilau daun, logo SurePath di ubin putih bercahaya, label Gratis, Tanpa Play Store dan versi, tombol Pasang dengan kilau. Situs dan portal lain tidak berubah.
+- **Transisi halus di situs**: pindah halaman situs (termasuk tombol kembali) memakai View Transitions: halaman lama memudar, halaman baru masuk dengan geser 8px dalam 260ms, navbar tetap di tempat. Browser tanpa dukungan dan pengguna dengan pengurangan gerak tetap memakai animasi lama. Portal aplikasi tidak terpengaruh.
+- **Skeleton loading di situs**: layar pemuat penuh "Menyiapkan ruang kamu" saat halaman situs diunduh diganti skeleton berbentuk halaman (navbar, judul, paragraf, tombol, kartu; versi artikel untuk blog dan info) dengan kilau yang berhenti bila pengurangan gerak aktif.
+- Tanpa perubahan logika, harga, alur, database atau edge function.
+- Uji: `services/__tests__/pwaNavigation.test.ts`, `services/__tests__/pageTransition.test.ts`.
+
 ## v2.66.0 - 2026-12-24
 
 ### Uji AI otomatis dengan promptfoo (Pathy, OCR STNK, foto survei)

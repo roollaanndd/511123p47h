@@ -3,6 +3,7 @@ import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPorta
 import type { AppRouteProps } from '../routeHelpers';
 import { effectiveAppsFor } from '../routeHelpers';
 import { InstallPrompt } from '../../../components/InstallPrompt';
+import { AgentInstallBanner } from '../../../components/agent/AgentInstallBanner';
 import { UserRole } from '../../../types';
 const PublicAppChooser = lazy(() => import('../../../components/PublicAppChooser'));
 
@@ -54,6 +55,8 @@ export const AuthEntryRoutes: React.FC<AppRouteProps> = ({
           (AgentInstallNudge). A sheet over the sign-in form on the first
           visit hid the very form the visitor came for. */}
       <InstallPrompt lang={lang} offerInstall={pathname !== '/agapps'} />
+      {/* v2.67.0: kartu pasang kecil di bawah, tidak menutupi formulir. */}
+      {pathname === '/agapps' && <AgentInstallBanner lang={lang} />}
       <Suspense fallback={<PortalLoader />}>
         <AuthGate
           onAuthSuccess={onAuthSuccess}
