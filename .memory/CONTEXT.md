@@ -1,5 +1,11 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.62.0 admin Fase 2 bagian 1)
+**Updated:** 2026-12-24 (v2.63.0 kunci foto survei di persetujuan admin)
+
+## 24 Des 2026 — v2.63.0 kunci foto survei di persetujuan admin
+
+- `services/approvalGuards.ts` (klien) dan `supabase/functions/_shared/photoGuard.ts` (server) memakai awalan alasan yang sama `PHOTO_OVERRIDE_PREFIX`; ubah keduanya bersamaan (ada tes yang memeriksa).
+- `admin_update_order` menolak APPROVED bila `vehicle_details.photo_verification.status === 'DITOLAK'` (bukan motor) tanpa catatan beralasan, kode PHOTO_REJECTED 409.
+- `paymentDifference(payment, total_premium)` dipakai di kartu pembayaran OrderDetailModal.
 
 ## 24 Des 2026 — v2.62.0 admin Fase 2 bagian 1
 
