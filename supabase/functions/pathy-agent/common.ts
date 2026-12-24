@@ -68,7 +68,7 @@ export interface PathyCard {
     | 'admin_leads' | 'admin_users';
   // deno-lint-ignore no-explicit-any
   data: any;
-  /** v2.62.0 — turn-order id ("c1", "c2", …) set in index.ts for OpenUI programs (genui.ts). */
+  /** v2.66.0 — turn-order id ("c1", "c2", …) set in index.ts for OpenUI programs (genui.ts). */
   id?: string;
 }
 
