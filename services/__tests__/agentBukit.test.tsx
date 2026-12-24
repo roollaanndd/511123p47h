@@ -237,6 +237,8 @@ describe('Warna peringatan', () => {
     expect(css).toContain('--ds-red: #BE2F2F;');
     expect(contrast(rgb('#BE2F2F'), rgb('#F5F5F5'))).toBeGreaterThanOrEqual(4.5);
     expect(contrast(WHITE, rgb('#BE2F2F'))).toBeGreaterThanOrEqual(4.5);
+    expect(css).toMatch(/\.text-slate-400[^{]*\{ color: #666A68; \}/);
+    for (const bg of ['#FFFFFF', '#F5F5F5', '#F2F2F2']) expect(contrast(rgb('#666A68'), rgb(bg)), bg).toBeGreaterThanOrEqual(4.5);
   });
 });
 

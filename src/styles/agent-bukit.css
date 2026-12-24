@@ -204,6 +204,9 @@ html .ag-app .ag-seg__pill { background: var(--agk-thumb); box-shadow: var(--agk
 
 html:not(.dark) .ag-app .ag-dock__lock { background: #B45309; }
 
+/* Keterangan abu yang dulu 2,5:1 di atas kartu putih. */
+html:not(.dark) .ag-app :is(.text-slate-400, .text-gray-400, .text-zinc-400, .text-neutral-400) { color: #666A68; }
+
 /* ── 4. Kepala bukit ────────────────────────────────────────────────────── */
 .ag-app .agb-hero,
 .ag-app > .ag-stage-backdrop {
@@ -676,6 +679,8 @@ html.dark .ag-app .agb-hero .agb-ridge__layer:nth-child(2) { --agb-fill: #4C7C30
   .ag-app .agb-stat { padding-inline: 0.75rem 0.25rem; }
   .ag-app .agb-stat__value { font-size: 1rem; }
   .ag-app .agb-name { font-size: 1.3125rem; }
+  .ag-app .aqq-scan__cam { width: 2.75rem; height: 2.75rem; }
+  .ag-app .aqq-scan__hint { gap: 0.375rem; font-size: 0.875rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ag-app .agb-scene__orb,
