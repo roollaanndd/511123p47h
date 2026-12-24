@@ -6,7 +6,6 @@ import {
   getAllAgents, getAllClaims, updateAgentVerification, updateAgentCommissionRate, setUserSuspended,
   updateAgentTier, getTierChangeRequests, evaluateAgentTier,
   callGateway,
-  updateClaimStatus,
   type SpUser, type SpClaim,
   getAdminWithdrawals, approveWithdrawal, rejectWithdrawal, triggerDisbursement,
   type Withdrawal,
@@ -23,6 +22,7 @@ import { DetailDrawer } from './shared/DetailDrawer';
 import AddUserWizard, { type WizardCredential } from './AddUserWizard';
 import LinkInsurerModal from './LinkInsurerModal';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
+import { ClaimDecisionDialog, type ClaimDecision } from './ClaimDecisionDialog';
 import { filterAgents, countAgentStatuses, agentStatus, AGENT_STATUS_LABEL, type AgentStatusFilter, type DirectoryAgent } from './agentDirectory';
 import { CLAIM_STATUS_META } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
@@ -293,6 +293,12 @@ const ClaimDetailModal: React.FC<{ claim: SpClaim; claims: SpClaim[]; onClose: (
               <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3">Kronologi</p>
               <p className="text-xs font-bold text-ds-ink leading-relaxed">{claim.chronology || '—'}</p>
             </div>
+            {claim.adjuster_notes && (
+              <div className="space-y-0.5 col-span-2">
+                <p className="text-2xs font-semibold text-ds-ink3">Catatan keputusan</p>
+                <p className="text-xs font-bold text-ds-ink leading-relaxed whitespace-pre-line">{claim.adjuster_notes}</p>
+              </div>
+            )}
           </div>
       </div>
     </DetailDrawer>
@@ -1337,8 +1343,8 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
 // gateway and PAID claims vanished from every filter chip. PAID is now a
 // first-class status here; CLOSED stays only to render historical rows.
 const STATUS_LABEL: Record<string, string> = {
-  SUBMITTED: 'Submitted', UNDER_REVIEW: 'Under Review',
-  APPROVED: 'Approved', REJECTED: 'Rejected', PAID: 'Dibayarkan', CLOSED: 'Closed',
+  SUBMITTED: 'Diajukan', UNDER_REVIEW: 'Sedang diperiksa',
+  APPROVED: 'Disetujui', REJECTED: 'Ditolak', PAID: 'Dibayarkan', CLOSED: 'Selesai',
 };
 
 
@@ -1853,6 +1859,7 @@ export const ClaimsAdminView = () => {
   const [filter, setFilter] = useState<string>('ALL');
   const [search, setSearch] = useState('');
   const [selectedClaim, setSelectedClaim] = useState<SpClaim | null>(null);
+  const [deciding, setDeciding] = useState<{ claim: SpClaim; decision: ClaimDecision } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -1873,20 +1880,24 @@ export const ClaimsAdminView = () => {
   // gateway rejects — with no error handling at all, so an admin clicking
   // "Close" saw nothing happen. The terminal action is now PAID (claim
   // settled), with busy state + error toasts + optimistic-rollback.
-  const handleStatus = async (id: string, status: 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'PAID') => {
+  //
+  // DSK-04: APPROVED/REJECTED/PAID hanya lewat ClaimDecisionDialog (nominal,
+  // referensi atau alasan wajib). Mengembalikan pesan galat untuk dialog itu.
+  const handleStatus = async (id: string, status: 'UNDER_REVIEW' | ClaimDecision, note?: string): Promise<string | null> => {
     setBusyId(id);
     const prevClaims = claims;
     setClaims(prev => prev.map(c => c.id === id ? { ...c, status } : c));
     try {
-      // v2.41.0: updateClaimStatus returns false instead of throwing.
-      if (!(await updateClaimStatus(id, status))) throw new Error('server menolak perubahan');
-      toast.success(`Klaim → ${STATUS_LABEL[status] ?? status}`);
-      if (status === 'PAID') {
-        setClaims(prev => prev.map(c => c.id === id ? { ...c, amount_approved: c.amount_approved ?? c.amount_estimated } : c));
-      }
+      const { error } = await callGateway('admin_update_claim', { claim_id: id, status, ...(note ? { adjuster_notes: note } : {}) });
+      if (error) throw new Error(error);
+      if (note) setClaims(prev => prev.map(c => c.id === id ? { ...c, adjuster_notes: note } : c));
+      toast.success(`Status klaim menjadi ${STATUS_LABEL[status] ?? status}`);
+      return null;
     } catch (e: any) {
       setClaims(prevClaims); // rollback
-      toast.error(`Gagal memperbarui klaim: ${e?.message ?? e}`);
+      const message = `Status klaim belum berubah: ${e?.message ?? e}`;
+      if (!note) toast.error(message);
+      return message;
     } finally {
       setBusyId(null);
     }
@@ -1913,12 +1924,24 @@ export const ClaimsAdminView = () => {
           onSelectClaim={c => setSelectedClaim(c)}
         />
       )}
+      {deciding && (
+        <ClaimDecisionDialog
+          claim={deciding.claim}
+          decision={deciding.decision}
+          onClose={() => setDeciding(null)}
+          onConfirm={async note => {
+            const failed = await handleStatus(deciding.claim.id, deciding.decision, note);
+            if (!failed) setDeciding(null);
+            return failed;
+          }}
+        />
+      )}
       {loadError && <AdminErrorBanner message={loadError} onRetry={load} retrying={loading} />}
       {/* Filter — PAID chip added so a settled claim is no longer invisible. */}
       <FilterBar
         chips={['ALL', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PAID', 'REJECTED'].map(f => ({
           id: f,
-          label: f === 'ALL' ? 'All' : STATUS_LABEL[f] ?? f,
+          label: f === 'ALL' ? 'Semua' : STATUS_LABEL[f] ?? f,
           count: f === 'ALL' ? claims.length : claims.filter(c => c.status === f).length,
         }))}
         active={filter}
@@ -1935,7 +1958,7 @@ export const ClaimsAdminView = () => {
               filter === 'NEEDS_REVIEW' ? 'bg-rose-500 text-white' : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20'
             }`}
           >
-            <ShieldAlert size={12} /> Needs Review ({needsReviewCount})
+            <ShieldAlert size={12} /> Perlu diperiksa ({needsReviewCount})
           </button>
         ) : undefined}
       />
@@ -1984,24 +2007,24 @@ export const ClaimsAdminView = () => {
                       onClick={() => handleStatus(claim.id, 'UNDER_REVIEW')}
                       className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500 hover:text-white transition-colors disabled:opacity-40"
                     >
-                      {busyId === claim.id ? '…' : 'Review'}
+                      {busyId === claim.id ? '…' : 'Mulai periksa'}
                     </button>
                   )}
                   {(claim.status === 'SUBMITTED' || claim.status === 'UNDER_REVIEW') && (
                     <>
                       <button
                         disabled={busyId === claim.id}
-                        onClick={() => handleStatus(claim.id, 'APPROVED')}
+                        onClick={() => setDeciding({ claim, decision: 'APPROVED' })}
                         className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-colors disabled:opacity-40"
                       >
-                        {busyId === claim.id ? '…' : 'Approve'}
+                        {busyId === claim.id ? '…' : 'Setujui'}
                       </button>
                       <button
                         disabled={busyId === claim.id}
-                        onClick={() => handleStatus(claim.id, 'REJECTED')}
+                        onClick={() => setDeciding({ claim, decision: 'REJECTED' })}
                         className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-rose-500/10 text-rose-700 dark:text-rose-200 hover:bg-rose-500 hover:text-white transition-colors disabled:opacity-40"
                       >
-                        {busyId === claim.id ? '…' : 'Reject'}
+                        {busyId === claim.id ? '…' : 'Tolak'}
                       </button>
                     </>
                   )}
@@ -2010,10 +2033,10 @@ export const ClaimsAdminView = () => {
                   {claim.status === 'APPROVED' && (
                     <button
                       disabled={busyId === claim.id}
-                      onClick={() => handleStatus(claim.id, 'PAID')}
+                      onClick={() => setDeciding({ claim, decision: 'PAID' })}
                       className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500 hover:text-white transition-colors disabled:opacity-40"
                     >
-                      {busyId === claim.id ? '…' : 'Tandai Dibayar'}
+                      {busyId === claim.id ? '…' : 'Tandai dibayar'}
                     </button>
                   )}
                 </div>
