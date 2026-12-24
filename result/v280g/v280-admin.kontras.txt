@@ -1,0 +1,9 @@
+3.95 | Cari menu atau aksi | 13.5px | 122,130,125 di 255,255,255 | truncate
+3.95 | Ctrl K | 11px | 122,130,125 di 255,255,255 | adm4-kbd ml-auto hidden sm:inline-flex
+1.00 | Ringkasan | 13px | 255,255,255 di 255,255,255 | relative
+3.57 | — | 13px | 164,194,174 di 27,104,52 | text-[13px] text-white/60
+3.28 | · diperbarui 05.47 | 13px | 151,189,153 di 27,104,52 | text-[#E9F6DD]/60
+1.11 | Tren premi 6 bulan | 12.5px | 230,243,221 di 219,231,223 | font-medium
+1.11 | Jul – Des | 12.5px | 230,243,221 di 219,231,223 | tabular-nums
+4.30 | Pesanan menunggu review | 12.5px | 115,115,115 di 253,243,223 | mt-1.5 truncate text-[12.5px] text-neutral-500
+2.52 | Tidak ada aktivitas langsung. | 13px | 163,163,163 di 255,255,255 | py-2 text-[13px] text-neutral-400
