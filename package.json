@@ -29,6 +29,7 @@
   "dependencies": {
     "@capacitor/android": "^8.4.3",
     "@capacitor/core": "^8.4.3",
+    "@contentauth/c2pa-web": "0.17.5",
     "@google/genai": "^1.15.0",
     "@sentry/react": "^10.63.0",
     "@supabase/supabase-js": "^2.106.0",

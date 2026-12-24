@@ -156,7 +156,7 @@ export default tseslint.config(
     },
   },
   {
-    // evals/ — promptfoo eval harness (v2.62.0). Runs under Node, never in the
+    // evals/ — promptfoo eval harness (v2.65.0). Runs under Node, never in the
     // browser bundle: Node globals, and console output is its report.
     files: ['evals/**/*.{ts,mjs}'],
     languageOptions: {

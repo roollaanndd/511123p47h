@@ -1,5 +1,18 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.60.0 Mitra order dengan data KYC)
+**Updated:** 2026-12-24 (v2.63.0 kunci foto survei di persetujuan admin)
+
+## 24 Des 2026 — v2.63.0 kunci foto survei di persetujuan admin
+
+- `services/approvalGuards.ts` (klien) dan `supabase/functions/_shared/photoGuard.ts` (server) memakai awalan alasan yang sama `PHOTO_OVERRIDE_PREFIX`; ubah keduanya bersamaan (ada tes yang memeriksa).
+- `admin_update_order` menolak APPROVED bila `vehicle_details.photo_verification.status === 'DITOLAK'` (bukan motor) tanpa catatan beralasan, kode PHOTO_REJECTED 409.
+- `paymentDifference(payment, total_premium)` dipakai di kartu pembayaran OrderDetailModal.
+
+## 24 Des 2026 — v2.62.0 admin Fase 2 bagian 1
+
+- Nav admin: section `queue` "Antrean Kerja" (approvals, policy_orders, documents, endorsements) di grup today; grup policies tinggal claims. Alias alamat lama di `adminRoutes.ts` (LEGACY_PATH_ALIASES).
+- Mitra: `components/admin/agentDirectory.ts` (filter murni) + AgentManagementView pakai DataTable/FilterBar/DetailDrawer.
+- Bar bawah HP: `bottomNavFor(role, allowed)` di navigation.ts.
+- Status usulan per temuan ada di artifact "Usulan admin dashboard SurePath".
 
 ## 24 Des 2026 — v2.60.0 Mitra boleh order dengan data KYC
 

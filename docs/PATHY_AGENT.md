@@ -150,7 +150,7 @@ Gambar tidak pernah melewati fungsi ini. `sanitizeDocuments()` hanya mempercayai
 
 Model tidak pernah diizinkan menghitung premi sendiri — system prompt mewajibkan setiap angka premi datang dari tool ini, dan UI menampilkan angka dari `cards`, bukan dari prosa model.
 
-## Model, prompt dan uji AI (v2.62.0)
+## Model, prompt dan uji AI (v2.65.0)
 
 - Model: Groq `openai/gpt-oss-120b` (`GROQ_DEFAULT_TEXT_MODEL` di `_shared/aiProvider.ts`), turun ke `openai/gpt-oss-20b` bila Groq menolak karena kapasitas. OpenRouter `openai/gpt-4o-mini` hanya dipakai bila kunci Groq tidak ada.
 - System prompt dan setelan satu giliran (suhu 0,4, maks 900 token, 4 ronde tool) ada di `pathy-agent/prompt.ts`. `index.ts` dan rangkaian uji `evals/` membaca file yang sama.

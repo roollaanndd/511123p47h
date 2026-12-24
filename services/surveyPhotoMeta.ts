@@ -16,6 +16,7 @@
 //
 // Semua fungsi di sini tidak pernah melempar.
 import { parseJpegExif, type PhotoGps } from './photoExif';
+import { c2paAiMarkers, type C2paSummary } from '../supabase/functions/_shared/surveyPhotoC2pa';
 
 export interface SurveyPhotoClientMeta {
   file_name: string | null;
@@ -25,6 +26,11 @@ export interface SurveyPhotoClientMeta {
   device: string | null;
   gps: PhotoGps | null;
   ai_markers: string[];
+  /**
+   * v2.64.0: ringkasan Content Credentials (C2PA) dari berkas asli, dibaca
+   * dengan @contentauth/c2pa-web (services/c2paReader.ts). null = belum dibaca.
+   */
+  c2pa?: C2paSummary | null;
 }
 
 export interface PreparedSurveyPhoto {
@@ -35,13 +41,14 @@ export interface PreparedSurveyPhoto {
 
 export const EMPTY_CLIENT_META: SurveyPhotoClientMeta = {
   file_name: null, original_mime: null, taken_at: null, software: null,
-  device: null, gps: null, ai_markers: [],
+  device: null, gps: null, ai_markers: [], c2pa: null,
 };
 
 // Penanda yang ditulis generator gambar AI ke dalam berkas. C2PA saja BUKAN
 // penanda AI (kamera dan aplikasi biasa juga menulisnya), jadi yang dicari
 // adalah istilah sumber digital IPTC untuk media buatan AI dan jejak alat
-// generator yang umum.
+// generator yang umum. Isi manifest C2PA dibaca terpisah dengan SDK resmi
+// (withC2pa); hanya sumber digital AI di manifest yang menjadi penanda.
 // geminiService dimuat saat dipakai, supaya modul ini tetap ringan dan
 // fungsi murninya (scanAiMarkers, metaFromBytes) bisa diuji tanpa Supabase.
 async function compressImageBase64(src: string, maxPx: number): Promise<string> {
@@ -115,6 +122,26 @@ export function metaFromBytes(bytes: Uint8Array | null, fileName: string | null,
   };
 }
 
+/**
+ * Tambahkan ringkasan C2PA ke meta. Penanda AI dari C2PA digabung ke
+ * ai_markers (aturan AI_METADATA yang sudah ada), tanpa duplikat.
+ */
+export function withC2pa(meta: SurveyPhotoClientMeta, c2pa: C2paSummary | null): SurveyPhotoClientMeta {
+  if (!c2pa) return meta;
+  const markers = [...meta.ai_markers];
+  for (const m of c2paAiMarkers(c2pa)) if (!markers.includes(m)) markers.push(m);
+  return { ...meta, ai_markers: markers, c2pa };
+}
+
+async function readC2pa(bytes: Uint8Array | null, mime: string | null): Promise<C2paSummary | null> {
+  try {
+    const mod = await import('./c2paReader');
+    return await mod.readC2paSummary(bytes, mime);
+  } catch {
+    return null;
+  }
+}
+
 // ── Catatan meta untuk foto yang disimpan wizard sebagai dataURL ────────────
 // Kunci: dataURL itu sendiri (string identik = foto identik).
 const registry = new Map<string, SurveyPhotoClientMeta>();
@@ -127,7 +154,9 @@ const REGISTRY_MAX = 40;
 export async function readSurveyPhotoFile(file: File): Promise<{ dataUrl: string; meta: SurveyPhotoClientMeta }> {
   let meta: SurveyPhotoClientMeta = { ...EMPTY_CLIENT_META, file_name: file.name || null, original_mime: file.type || null };
   try {
-    meta = metaFromBytes(new Uint8Array(await file.arrayBuffer()), file.name || null, file.type || null);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    meta = metaFromBytes(bytes, file.name || null, file.type || null);
+    meta = withC2pa(meta, await readC2pa(bytes, file.type || null));
   } catch { /* meta minimal sudah cukup */ }
   const dataUrl = await blobToDataUrl(file);
   rememberSurveyPhotoMeta(dataUrl, meta);
@@ -153,7 +182,11 @@ const preparedStrings = new Map<string, Promise<PreparedSurveyPhoto>>();
 
 async function prepareFromDataUrl(source: string, known: SurveyPhotoClientMeta | null): Promise<PreparedSurveyPhoto> {
   const mime = /^data:([^;,]+)/.exec(source)?.[1] ?? null;
-  const meta = known ?? metaFromBytes(dataUrlBytes(source), null, mime);
+  let meta = known;
+  if (!meta) {
+    const bytes = dataUrlBytes(source);
+    meta = withC2pa(metaFromBytes(bytes, null, mime), await readC2pa(bytes, mime));
+  }
   const dataUrl = await compressImageBase64(source, 1600);
   return { dataUrl, meta };
 }

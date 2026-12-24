@@ -2,7 +2,7 @@
 // stnk-ocr/prompt.ts — the STNK extraction prompt, its model settings and the
 // reply parser.
 //
-// Moved out of index.ts (v2.62.0) without changing the prompt text, so that the
+// Moved out of index.ts (v2.65.0) without changing the prompt text, so that the
 // AI eval suite in evals/ (promptfoo) tests exactly what production sends. No
 // Deno-only imports: Node (Vitest, promptfoo) loads this file as is.
 // ─────────────────────────────────────────────────────────────────────────────

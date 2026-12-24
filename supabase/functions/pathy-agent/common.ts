@@ -137,7 +137,7 @@ export const shapeOrder = (o: any) => ({
  * jsonb that also carries server-only and wizard-only keys (uw_server,
  * photo_verification, sppa_consent, sppa_submit_fp, declarations, insured, and
  * whatever the buy wizard sent), so it is never passed through whole: only
- * these descriptive keys reach the model and the card (v2.62.0, found by
+ * these descriptive keys reach the model and the card (v2.65.0, found by
  * services/__tests__/pathyCommissionLeak.test.ts). Docs: SECURITY_POLICY §0.
  */
 export const VEHICLE_FIELDS = [

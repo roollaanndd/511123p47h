@@ -48,7 +48,7 @@ describe('Pathy brand identity & confidentiality guardrails', () => {
       expect(src).toContain('sanitizePathyIdentity');
       expect(src).toContain('PATHY_PUBLIC_MODEL_ID');
     }
-    // v2.62.0: pathy-agent's system prompt lives in prompt.ts (shared with the
+    // v2.65.0: pathy-agent's system prompt lives in prompt.ts (shared with the
     // promptfoo eval suite); index.ts builds every turn from it.
     const agent = read('supabase/functions/pathy-agent/index.ts');
     expect(read('supabase/functions/pathy-agent/prompt.ts')).toContain('PATHY_IDENTITY_AND_CONFIDENTIALITY_RULES');

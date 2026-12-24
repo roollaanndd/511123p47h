@@ -8,6 +8,8 @@
 // slot, pembacaan plat/rangka, tanggal dari nama berkas, warna, merek, GPS,
 // dan normalisasi data perangkat (meta) yang dikirim klien.
 
+import { sanitizeC2paSummary, type C2paSummary } from '../_shared/surveyPhotoC2pa.ts';
+
 export type SurveySlot = 'front' | 'back' | 'right' | 'left' | 'interior' | 'chassis';
 
 /** Lima slot survei standar mobil (wizard agen, car-wizard). */
@@ -260,6 +262,8 @@ export interface PhotoMeta {
   device: string | null;
   gps: GeoPoint | null;
   aiMarkers: string[];
+  /** v2.62.0: ringkasan Content Credentials (C2PA). Catatan saja; AI-nya sudah masuk aiMarkers. */
+  c2pa?: C2paSummary | null;
 }
 
 export const EMPTY_META: PhotoMeta = {
@@ -293,6 +297,7 @@ export function sanitizePhotoMeta(raw: unknown): PhotoMeta {
     device: str(src.device, 80) || null,
     gps,
     aiMarkers: markers.slice(0, 6).map((m) => str(m, 60)).filter(Boolean),
+    c2pa: sanitizeC2paSummary(src.c2pa),
   };
 }
 
