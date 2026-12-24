@@ -74,8 +74,15 @@ export const ClaimDecisionDialog: React.FC<{
   };
 
   return (
-    <AdminModal onClose={onClose} title={copy.title} size="md" dismissible={!busy}>
-      <form onSubmit={submit} className="space-y-4" noValidate>
+    <AdminModal onClose={onClose} title={copy.title} size="md" dismissible={!busy}
+      footer={(
+        <div className="flex justify-end gap-2">
+          <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Batal</Button>
+          <Button type="submit" form="claim-decision-form" variant={decision === 'REJECTED' ? 'danger' : 'primary'} loading={busy}>{copy.confirm}</Button>
+        </div>
+      )}
+    >
+      <form id="claim-decision-form" onSubmit={submit} className="space-y-4" noValidate>
         <dl className="divide-y divide-ds-border rounded-2xl border border-ds-border px-4 text-sm">
           {[
             ['Nomor klaim', claim.claim_number ?? claim.id.slice(0, 8)],
@@ -122,11 +129,6 @@ export const ClaimDecisionDialog: React.FC<{
           {claim.adjuster_notes ? ' Catatan lama pada klaim ini akan diganti.' : ''}
         </p>
         {error && <p role="alert" className="text-sm font-medium text-rose-700 dark:text-rose-300">{error}</p>}
-
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={onClose} disabled={busy}>Batal</Button>
-          <Button type="submit" variant={decision === 'REJECTED' ? 'danger' : 'primary'} loading={busy}>{copy.confirm}</Button>
-        </div>
       </form>
     </AdminModal>
   );

@@ -120,9 +120,13 @@ const PaymentRedirect: React.FC<Props> = ({ status }) => {
     },
     unpaid: {
       title: 'Pembayaran belum kami terima',
-      body: status === 'failed'
-        ? 'Transaksi di halaman pembayaran tidak selesai. Polis belum berlaku.'
-        : 'Kami belum menerima kabar pembayaran untuk pesanan ini. Polis belum berlaku.',
+      // Polis bisa terbit sebelum dibayar (termin), jadi "belum berlaku" hanya
+      // ditulis bila polisnya memang belum terbit.
+      body: `${status === 'failed'
+        ? 'Transaksi di halaman pembayaran tidak selesai.'
+        : 'Kami belum menerima kabar pembayaran untuk pesanan ini.'} ${order?.status === 'ISSUED'
+        ? 'Polis sudah terbit, tetapi pembayarannya belum tercatat.'
+        : 'Polis belum terbit, jadi perlindungan belum berlaku.'}`,
       steps: [
         'Kalau baru saja membayar, tunggu beberapa menit lalu cek lagi.',
         'Simpan bukti pembayaran dari bank atau dompet digital Anda.',

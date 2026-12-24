@@ -55,6 +55,7 @@ describe('PaymentRedirect', () => {
     await open('success', '?order=o1');
     noFalseSuccess();
     expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Pembayaran belum kami terima');
+    expect(/perlindungan belum berlaku/.test(text())).toBe(status !== 'ISSUED');
   });
 
   it('PAID dari order: baru dinyatakan diterima', async () => {
