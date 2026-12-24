@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.72.0 - 2026-12-24
+
+### Target bulanan mitra diatur di Admin, per tier atau per mitra
+
+- **Admin › Produk & Tier › Tier & Promo › Target Bulanan** (tab baru): Master Admin dan Admin mengatur target komisi cair bulanan per tier. Master Admin, Admin dan Finance Manager bisa memberi target khusus untuk satu mitra (cari nama, kode mitra atau email), dengan catatan internal, lalu mengubah atau menghapusnya.
+- **Urutan**: target khusus mitra, lalu target tier mitra, lalu target bawaan Rp10.000.000. Tier yang belum diatur memakai bawaan, jadi tidak ada yang berubah sampai admin mengisi.
+- **Apps Mitra › Papan peringkat**: lingkaran "Target bulanan saya" memakai target efektif dari server (sebelumnya tetap Rp10 juta di kode) dan menyebut sumbernya ("Target tier Mitra Elite", "Diatur khusus untuk Anda" atau "Target standar"). Bila server belum bisa dibaca, layar tetap memakai Rp10 juta seperti sebelumnya.
+- **Server tanpa edge function**: tiga tabel baru (`sp_agent_tier_targets`, `sp_agent_target_overrides`, `sp_agent_target_changes`) tertutup untuk klien; baca dan tulis hanya lewat fungsi Postgres yang mengecek peran pemanggil sendiri. Mitra hanya bisa membaca target efektifnya sendiri. Setiap perubahan dicatat. Migrasi `20261224_agent_monthly_targets.sql` (rollback di kepala file).
+- Target hanya untuk tampilan. Komisi, koin, dompet dan penilaian tier otomatis tidak berubah.
+- Uji: `services/__tests__/agentMonthlyTargets.test.tsx`. SQL diuji di Postgres 16 lokal dengan skema tiruan (anon, mitra, mitra akun lama, email belum dikonfirmasi, akun dihapus, Finance, Finance Manager, Admin).
+
 ## v2.71.0 - 2026-12-24
 
 ### Admin: backup otomatis di browser dihapus, backup manual terenkripsi

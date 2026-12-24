@@ -10,6 +10,7 @@ import {
   type SpAgentTier, type SpTierChangeRequest, type SpPromoCode,
 } from '../../services/supabaseService';
 import ModuleIcon from '../shared/ModuleIcon';
+import AgentTargetsTab from './AgentTargetsTab';
 
 const SESSION_KEY = 'SUREPATH_SESSION';
 // FIX 2026-10-26 (audit): these read sessionStorage ONLY, while App.tsx writes
@@ -859,7 +860,7 @@ const PromoCodesTab: React.FC = () => {
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
-type Tab = 'tier' | 'requests' | 'promo';
+type Tab = 'tier' | 'requests' | 'targets' | 'promo';
 
 const TierPromoConfigAdmin: React.FC = () => {
   const [tab, setTab] = useState<Tab>('tier');
@@ -868,7 +869,7 @@ const TierPromoConfigAdmin: React.FC = () => {
     <div className="space-y-6 animate-fade-in">
       <div>
         <h2 className="font-black text-ds-ink text-lg">Konfigurasi Tier &amp; Promo</h2>
-        <p className="text-ds-ink3 text-xs mt-0.5">Atur tier mitra, persetujuan tier, dan kode promo nasabah</p>
+        <p className="text-ds-ink3 text-xs mt-0.5">Atur tier mitra, persetujuan tier, target bulanan mitra, dan kode promo nasabah</p>
       </div>
 
       {/* Tabs */}
@@ -876,6 +877,7 @@ const TierPromoConfigAdmin: React.FC = () => {
         {([
           { id: 'tier' as const, label: 'Tier Mitra' },
           { id: 'requests' as const, label: 'Persetujuan Tier' },
+          { id: 'targets' as const, label: 'Target Bulanan' },
           { id: 'promo' as const, label: 'Kode Promo' },
         ] as const).map(t => (
           <button
@@ -892,6 +894,7 @@ const TierPromoConfigAdmin: React.FC = () => {
 
       {tab === 'tier'     && <TierConfigTab />}
       {tab === 'requests' && <TierRequestsTab />}
+      {tab === 'targets'  && <AgentTargetsTab />}
       {tab === 'promo'    && <PromoCodesTab />}
     </div>
   );
