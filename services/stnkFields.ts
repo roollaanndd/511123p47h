@@ -12,7 +12,7 @@ export type StnkVehicleKind = 'CAR' | 'MOTORCYCLE';
 
 /** "B1234SPT", "b 1234-spt" dan "B.1234.SPT" menjadi "B 1234 SPT". Selain itu null. */
 export function tidyPlate(raw: string | null | undefined): string | null {
-  const m = (raw ?? '').trim().toUpperCase().match(/^([A-Z]{1,2})[\s.\-_]*(\d{1,4})[\s.\-_]*([A-Z]{1,3})$/);
+  const m = (raw ?? '').trim().toUpperCase().match(/^([A-Z]{1,2})[\s._-]*(\d{1,4})[\s._-]*([A-Z]{1,3})$/);
   return m ? `${m[1]} ${m[2]} ${m[3]}` : null;
 }
 
@@ -24,7 +24,7 @@ export function tidyPlate(raw: string | null | undefined): string | null {
 export function readYear(raw: string | number | null | undefined, now = new Date()): number | null {
   const text = String(raw ?? '').toUpperCase();
   // Tanpa huruf lain selain O, "2O19" pasti angka; "OKT 2019" dibiarkan.
-  const digits = /^[\dO\s/.\-]+$/.test(text) ? text.replace(/O/g, '0') : text;
+  const digits = /^[\dO\s/.-]+$/.test(text) ? text.replace(/O/g, '0') : text;
   for (const part of digits.split(/\D+/)) {
     const year = part.length === 4 ? Number(part) : 0;
     if (year >= 1980 && year <= now.getFullYear() + 1) return year;

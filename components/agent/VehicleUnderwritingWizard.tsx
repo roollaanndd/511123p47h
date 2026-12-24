@@ -1005,7 +1005,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     isSportCar: vehicleType === 'CAR' && uwProfile.isSportCar,
     leasingCompany: vehicleType === 'CAR' && uwProfile.onLeasing ? uwProfile.leasingCompany : null,
     paPassengerSeats: addons.paPassengerSeats,
-  }), [vehicleDetails.make, vehicleDetails.year, vehicleDetails.usage, sumInsured, vehicleType, uwProfile, addons.paPassengerSeats, currentYear]);
+  }), [vehicleDetails.make, vehicleDetails.year, vehicleDetails.usage, sumInsured, vehicleType, uwProfile, addons.paPassengerSeats]);
 
   // Premi baru tampil setelah semua data penentunya terisi (v2.79.0).
   const vehicleKnown = Boolean(vehicleDetails.make && vehicleDetails.model && vehicleDetails.year && province && sumInsured > 0);
