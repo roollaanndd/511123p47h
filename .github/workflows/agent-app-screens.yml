@@ -15,11 +15,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: t3a
-            ref: 04d85330047100c693a7c227dc4aa9e1e36251c8
+          - version: t3b
+            ref: 53da238ed6bf824358e938a125a519dab116f7a1
             only: t3Dompet,t3Tarik
-          - version: t3a2
-            ref: 04d85330047100c693a7c227dc4aa9e1e36251c8
+          - version: t3b2
+            ref: 53da238ed6bf824358e938a125a519dab116f7a1
             only: t3Klaim,t3Kosong
     steps:
       - uses: actions/checkout@v4
