@@ -12,7 +12,19 @@ export interface TodayActionInput {
   tierPending: number;
   /** Pengajuan polis yang sudah menunggu lebih dari 24 jam. */
   lateOrders?: number;
+  /** v2.72.0 — tab yang boleh dibuka role ini; ubin lain tidak ditampilkan. */
+  allowedTabs?: ReadonlySet<string>;
+  /** v2.72.0 — role admin, untuk mendahulukan antrean miliknya. */
+  role?: string;
 }
+
+// Antrean yang didahulukan per role bila sama-sama berisi dan tidak mendesak.
+const ROLE_PRIORITY: Record<string, string[]> = {
+  FINANCE: ['withdrawals', 'claims', 'orders', 'tier'],
+  FINANCE_MANAGER: ['withdrawals', 'claims', 'orders', 'tier'],
+  FINANCE_DIRECTOR: ['withdrawals', 'claims', 'orders', 'tier'],
+  INSURANCE_ADMIN: ['orders', 'claims', 'withdrawals', 'tier'],
+};
 
 export interface TodayActionItem {
   id: string;
@@ -30,7 +42,15 @@ export function buildTodayActions(input: TodayActionInput): TodayActionItem[] {
     { id: 'claims', label: 'Klaim', count: input.pendingClaims, tab: 'claims_admin', urgent: false },
     { id: 'tier', label: 'Naik tier mitra', count: input.tierPending, tab: 'tier_promo', urgent: false },
   ];
-  return items.sort((a, b) => Number(b.urgent) - Number(a.urgent) || Number(b.count > 0) - Number(a.count > 0));
+  const allowed = input.allowedTabs;
+  const order = ROLE_PRIORITY[String(input.role ?? '')];
+  const rank = (id: string) => (order ? order.indexOf(id) : 0);
+  return items
+    .filter(i => !allowed || allowed.has(i.tab))
+    .sort((a, b) =>
+      Number(b.urgent) - Number(a.urgent)
+      || Number(b.count > 0) - Number(a.count > 0)
+      || rank(a.id) - rank(b.id));
 }
 
 interface Props extends TodayActionInput {

@@ -63,6 +63,9 @@ interface AdminDashboardProps {
   notifications?: SpAdminNotification[];
   currentUser: { name?: string; email?: string } | null;
   onNavigate: (tab: string) => void;
+  /** v2.72.0 — tab yang boleh dibuka role ini. Kosong = semua (MASTER_ADMIN, tes). */
+  allowedTabs?: ReadonlySet<string>;
+  userRole?: string;
 }
 
 const STATUS_STYLE: Record<string, { label: string; className: string }> = {
@@ -140,8 +143,15 @@ const dayLabel = (iso?: string) => {
 };
 
 const AdminDashboard: React.FC<AdminDashboardProps> = ({
-  adminStats, claims, withdrawals, tierPending, onlineUsers, notifications, currentUser, onNavigate,
+  adminStats, claims, withdrawals, tierPending, onlineUsers, notifications, currentUser, onNavigate: navigateRaw,
+  allowedTabs, userRole,
 }) => {
+  // v2.72.0 — Beranda per role: kartu, ubin dan tautan hanya untuk layar yang
+  // boleh dibuka role ini. Dulu Keuangan melihat "Review Polis" dan admin
+  // asuransi melihat "Penarikan", lalu klik berakhir di layar tanpa akses.
+  const canOpen = (tab: string) => !allowedTabs || allowedTabs.has(tab);
+  const onNavigate = (tab: string) => { if (canOpen(tab)) navigateRaw(tab); };
+  const financeFirst = /^FINANCE/.test(String(userRole ?? ''));
   const toast = useAdminToast();
   const [orders, setOrders] = useState<SpPolicyOrder[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -287,7 +297,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { label: 'Klaim Menunggu', value: String(model.totals.pendingClaims), iconId: 'claims_admin', sub: `${claims?.length ?? 0} klaim total`, tab: 'claims_admin', series: sevenDaySeries.claims },
     { label: 'Penarikan Pending', value: String(model.totals.pendingWithdrawals), iconId: 'withdrawals', sub: fmtMoneyCompact(model.totals.withdrawalAmount), tab: 'withdrawals', series: sevenDaySeries.withdrawals },
     { label: 'Mitra Aktif', value: String(model.totals.activeAgents), iconId: 'agents', sub: `${model.totals.tierPending} tier menunggu`, tab: 'agents', series: undefined as number[] | undefined },
-  ];
+  ].filter(k => canOpen(k.tab));
 
   // Aksi cepat — ubin perisai DNA (v2.34.0). Navigasi Admin tetap ikon garis
   // (IconStyleProvider "line"); perisai hanya di deretan aksi Beranda.
@@ -299,7 +309,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
     { id: 'financial',    label: 'Keuangan',      glyph: 'keuangan', tint: 'gold',   managedId: 'financial',    onClick: () => onNavigate('financial') },
     { id: 'user_mgmt',    label: 'Pengguna',      glyph: 'klien',    tint: 'leaf',   managedId: 'user_mgmt',    onClick: () => onNavigate('user_mgmt') },
     { id: 'activity_log', label: 'Audit Log',     glyph: 'audit',    tint: 'forest', managedId: 'activity_log', onClick: () => onNavigate('activity_log') },
-  ];
+  ].filter(a => canOpen(a.id));
 
   // Mitra terbaik: adminStats.topAgents sudah dihitung server-side (getAdminStats)
   // dan sebelumnya tidak dipakai di mana pun pada dashboard — bukan data baru.
@@ -398,7 +408,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Sticky focus bar — only mounts when there are urgent approvals
           waiting > 24h; dismissible per session so it never nags once an
           operator has acknowledged it. */}
-      {urgentApprovals > 0 && (
+      {urgentApprovals > 0 && canOpen('approvals') && (
         <AdminFocusBar
           message={`${urgentApprovals} approval sudah menunggu lebih dari 24 jam${bigWithdrawals > 0 ? `, ${bigWithdrawals} penarikan ≥25jt butuh keputusan` : ''}.`}
           actionLabel="Buka antrean"
@@ -421,6 +431,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
         pendingWithdrawals={model.totals.pendingWithdrawals}
         tierPending={model.totals.tierPending}
         lateOrders={urgentApprovals}
+        allowedTabs={allowedTabs}
+        role={userRole}
         onNavigate={onNavigate}
       />
 
@@ -568,6 +580,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
 
       {/* ── Operational intelligence: apa yang butuh perhatian sekarang ── */}
       <div className="sp-stagger-cards grid gap-4 md:grid-cols-2">
+        {canOpen('approvals') && (
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('approvals'); }}
@@ -586,11 +599,13 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Buka antrean <ChevronRight size={13} className="transition-transform group-hover:translate-x-1" />
           </span>
         </button>
+        )}
 
+        {canOpen('withdrawals') && (
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('withdrawals'); }}
-          className="adm-ripple adm-press group relative overflow-hidden rounded-3xl border border-ds-border p-5 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-amber-400/50"
+          className={`${financeFirst ? 'order-first ' : ''}adm-ripple adm-press group relative overflow-hidden rounded-3xl border border-ds-border p-5 text-left shadow-ds-sm hover:-translate-y-0.5 hover:shadow-ds-md hover:border-amber-400/50`}
           style={{ background: 'linear-gradient(120deg, var(--ds-admin-warm-white), #ffffff)' }}
         >
           <p className="text-xs font-semibold text-amber-800 dark:text-amber-300">Penarikan mitra</p>
@@ -602,6 +617,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
             Tinjau penarikan <ChevronRight size={13} className="transition-transform group-hover:translate-x-1" />
           </span>
         </button>
+        )}
       </div>
 
       {/* Statistik sekunder: kompak, dengan sparkline tren 7-hari sebagai
@@ -637,6 +653,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
       {/* Service quality (roadmap #9/#10): clickable cards routing straight
           to the queue each metric tracks. */}
       <div className="sp-stagger-cards grid grid-cols-2 gap-4 xl:grid-cols-4">
+        {canOpen('claims_admin') && (
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('claims_admin'); }}
@@ -648,6 +665,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </p>
           <p className="mt-1 text-2xs font-medium text-ds-ink3">diajukan → dibayar</p>
         </button>
+        )}
+        {canOpen('claims_admin') && (
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('claims_admin'); }}
@@ -661,6 +680,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </div>
           <p className="mt-1 text-2xs font-medium text-ds-ink3">SLA review 24 jam</p>
         </button>
+        )}
+        {canOpen('policy_orders') && (
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('policy_orders'); }}
@@ -670,6 +691,8 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           <p className="mt-1 text-xl font-bold tracking-tight text-ds-ink tabular-nums">{renewalRiskCount(orders ?? [])}</p>
           <p className="mt-1 text-2xs font-medium text-ds-ink3">polis ≤7 hari / kedaluwarsa</p>
         </button>
+        )}
+        {canOpen('analytics') && (
         <button
           type="button"
           onClick={(e) => { triggerAdminRipple(e); onNavigate('analytics'); }}
@@ -681,6 +704,7 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </p>
           <p className="mt-1 text-2xs font-medium text-ds-ink3">pesanan → diterbitkan</p>
         </button>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
@@ -693,9 +717,11 @@ const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 <h2 className="text-sm font-black tracking-tight text-ds-ink">Financial Intelligence</h2>
                 <p className="text-2xs text-ds-ink3">Tren premi & komposisi produk — {range} hari terakhir</p>
               </div>
+              {canOpen('financial') && (
               <button onClick={() => onNavigate('financial')} className="text-2xs font-black uppercase tracking-widest text-ds-admin-forest hover:underline">
                 Laporan
               </button>
+              )}
             </div>
 
             <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_200px]">
