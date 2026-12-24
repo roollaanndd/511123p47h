@@ -186,7 +186,7 @@ const PortalTabBar: React.FC<PortalTabBarProps> = ({ tabs, activeId, onSelect, m
                 <ManagedPortalIcon id={id} glyph={glyph} size={22} imageClassName="w-[22px] h-[22px] object-contain" fallback={modernIcons ? (kristalNameFor(id) ? <KristalIcon id={id} size={22} strokeWidth={active ? 2.1 : 1.75} /> : <Icon size={22} strokeWidth={active ? 2.6 : 1.8} />) : <PathyNavIcon id={id} size={28} active={active} />} />
               </AnimatedNavIcon>
             </span>
-            <span className={`text-2xs font-black uppercase tracking-wide leading-none truncate max-w-full transition-colors ${active ? 'text-ds-green' : 'text-ds-ink3 opacity-80'}`}>
+            <span className={`text-2xs font-bold tracking-tight leading-none truncate max-w-full transition-colors ${active ? 'text-ds-green' : 'text-ds-ink3 opacity-80'}`}>
               {label}
             </span>
             {LockBadge}

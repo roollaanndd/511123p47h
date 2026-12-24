@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import AdminModal from './shared/AdminModal';
 import { Button } from '../ui/Button';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -57,6 +57,8 @@ export const ClaimDecisionDialog: React.FC<{
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Pesan lama hilang begitu isian diubah.
+  useEffect(() => { setError(null); }, [amountText, reference, note]);
   const [busy, setBusy] = useState(false);
   const copy = COPY[decision];
 

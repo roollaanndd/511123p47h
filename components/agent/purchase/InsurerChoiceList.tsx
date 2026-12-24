@@ -286,7 +286,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
           ) : (
             <>
               <div className="mt-3 flex items-end justify-between gap-2">
-                <div>
+                <div className="min-w-0">
                   <p className="text-2xs text-neutral-500 dark:text-neutral-400">Total bayar per tahun</p>
                   <p className="ag-num font-sora text-lg font-bold tabular-nums text-neutral-900 dark:text-white">
                     {estimatedTotal ? formatIDR(estimatedTotal) : '—'}
@@ -294,7 +294,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                   <p className="text-2xs text-neutral-500 dark:text-neutral-400">Sudah termasuk biaya polis, materai dan biaya aplikasi</p>
                 </div>
                 {estCoins !== null && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-1 text-2xs font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+                  <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-amber-50 px-2 py-1 text-2xs font-semibold text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
                     <Coins size={11} /> <span className="ag-num tabular-nums">{estCoins.toLocaleString('id-ID')}</span> koin
                   </span>
                 )}

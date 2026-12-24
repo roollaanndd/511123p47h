@@ -137,3 +137,21 @@ export function getStatusMeta(status: string, map: Record<string, StatusMeta> = 
     badgeClass: 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400',
   };
 }
+
+// Label saja, untuk layar yang sudah punya warna sendiri.
+const PLAIN_LABELS: Record<'batch' | 'withdrawal' | 'payment', Record<string, string>> = {
+  batch: {
+    DRAFT: 'Draf', SUBMITTED: 'Diajukan', INVOICED: 'Ditagih', PAID: 'Lunas', PROCESSING: 'Diproses', ISSUED: 'Polis terbit',
+    REJECTED: 'Ditolak', CANCELLED: 'Dibatalkan',
+  },
+  withdrawal: {
+    PENDING: 'Menunggu', PENDING_L1: 'Menunggu L1', PENDING_L2: 'Menunggu L2', PENDING_L3: 'Menunggu L3', APPROVED: 'Disetujui',
+    PROCESSING: 'Diproses', DISBURSED: 'Dicairkan', REJECTED: 'Ditolak', FAILED: 'Gagal', CANCELLED: 'Dibatalkan',
+  },
+  payment: { PAID: 'Lunas', PENDING: 'Menunggu', EXPIRED: 'Kedaluwarsa', FAILED: 'Gagal' },
+};
+
+export function plainStatusLabel(kind: keyof typeof PLAIN_LABELS, status: string | null | undefined): string {
+  const s = String(status ?? '');
+  return PLAIN_LABELS[kind][s] ?? (s ? s.replace(/_/g, ' ') : '-');
+}

@@ -128,7 +128,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
               className="font-bold tracking-tight text-base sm:text-lg flex items-center gap-2.5"
             >
               {icon && <span className="text-ds-green shrink-0">{icon}</span>}
-              <span className="truncate">{title}</span>
+              <span className="min-w-0 text-balance break-words">{title}</span>
             </h3>
             {subtitle && (
               <p className="mt-1 text-xs sm:text-[13px] text-slate-500 dark:text-ds-ink3 leading-relaxed">

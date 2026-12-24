@@ -1,4 +1,4 @@
-import { getStatusMeta } from '../../lib/statusMeta';
+import { getStatusMeta, plainStatusLabel } from '../../lib/statusMeta';
 // OperatorOrders.tsx — Polis tab. List of policy orders, filter by status,
 // approve/reject/issue inline. Detail sheet includes document viewer.
 import React, { useEffect, useState, useCallback } from 'react';
@@ -6,6 +6,8 @@ import { FileText, Search, X, CheckCircle2, XCircle, Eye, Clock, ImageIcon, Exte
 import { Language } from '../../types';
 import { AgentArtKeyframes, SpotOrders, AgentEmpty } from '../agent/AgentArt';
 import { SkeletonCard, useToast, useConfirmDialog, OverlayPortal } from '../ui';
+import { coverageLabel } from '../../services/sppaPdf';
+import { displayDate } from '../../lib/displayFormat';
 import { useT } from '../../src/i18n';
 import {
   listOrders,
@@ -355,7 +357,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                       </p>
                     </div>
                     <span className={`shrink-0 text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${statusColor}`}>
-                      {b.status.replace('_', ' ')}
+                      {plainStatusLabel('batch', b.status)}
                     </span>
                   </div>
 
@@ -403,11 +405,11 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                     <p className="text-xs font-mono text-ds-ink3">{o.order_number ?? o.id.slice(0, 8)}</p>
                     <p className="text-sm font-bold text-ds-ink mt-0.5 truncate">{o.client_name}</p>
                     <p className="text-xs text-ds-ink2 mt-0.5">{o.product_name}</p>
-                    <p className="text-xs text-ds-ink3 mt-1">{o.coverage_type} · {fmtIdr(o.total_premium)}</p>
+                    <p className="text-xs text-ds-ink3 mt-1">{coverageLabel(o.coverage_type)} · <span className="whitespace-nowrap">{fmtIdr(o.total_premium)}</span></p>
                   </div>
                   <div className="flex flex-col items-end gap-1.5">
                     <span className={`text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${statusColor}`}>
-                      {o.status.replace('_', ' ')}
+                      {getStatusMeta(o.status).label}
                     </span>
                     {/* SLA keputusan 48 jam untuk order yang menunggu keputusan. */}
                     {(o.status === 'SUBMITTED' || o.status === 'UNDER_REVIEW') && (
@@ -473,7 +475,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => setSelectedOrder(null)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
-            className={`relative w-full ${SHEET_BG} rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col`}
+            className={`relative mx-auto w-full max-w-4xl ${SHEET_BG} rounded-t-3xl shadow-2xl max-h-[92vh] flex flex-col`}
             onClick={e => e.stopPropagation()}
           >
             {/* Drag handle */}
@@ -594,31 +596,31 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
               </Section>
 
               {/* Coverage & premium */}
-              <Section icon={<ModuleIcon id="security" size={24} />} title="Coverage & Premi" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
-                <DetailRow label="Coverage Type" value={selectedOrder.coverage_type} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
-                <DetailRow label="Sum Insured" value={fmtIdr(selectedOrder.sum_insured)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
-                <DetailRow label="Base Premi" value={fmtIdr(selectedOrder.base_premium)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
-                {selectedOrder.addon_premium ? <DetailRow label="Addon Premi" value={fmtIdr(selectedOrder.addon_premium)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} /> : null}
-                {selectedOrder.admin_fee ? <DetailRow label="Biaya Admin" value={fmtIdr(selectedOrder.admin_fee)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} /> : null}
+              <Section icon={<ModuleIcon id="security" size={24} />} title="Jaminan & premi" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
+                <DetailRow label="Jenis jaminan" value={coverageLabel(selectedOrder.coverage_type)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
+                <DetailRow label="Harga pertanggungan" value={fmtIdr(selectedOrder.sum_insured)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
+                <DetailRow label="Premi dasar" value={fmtIdr(selectedOrder.base_premium)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
+                {selectedOrder.addon_premium ? <DetailRow label="Perluasan" value={fmtIdr(selectedOrder.addon_premium)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} /> : null}
+                {selectedOrder.admin_fee ? <DetailRow label="Biaya polis" value={fmtIdr(selectedOrder.admin_fee)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} /> : null}
                 {selectedOrder.stamp_duty ? <DetailRow label="Biaya Meterai" value={fmtIdr(selectedOrder.stamp_duty)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} /> : null}
-                {selectedOrder.application_fee ? <DetailRow label="Biaya Layanan" value={fmtIdr(selectedOrder.application_fee)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} /> : null}
+                {selectedOrder.application_fee ? <DetailRow label="Biaya layanan aplikasi" value={fmtIdr(selectedOrder.application_fee)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} /> : null}
                 {selectedOrder.discount_amount ? <DetailRow label="Diskon" value={`- ${fmtIdr(selectedOrder.discount_amount)}`} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} /> : null}
                 <div className={`flex justify-between gap-3 py-2 mt-1 pt-3 border-t-2 ${SHEET_BORDER}`}>
                   <span className={`text-xs font-black uppercase tracking-widest ${SHEET_TEXT}`}>Total Premi</span>
                   <span className="text-sm font-black text-ds-green dark:text-emerald-400">{fmtIdr(selectedOrder.total_premium)}</span>
                 </div>
-                {selectedOrder.promo_code && <DetailRow label="Promo Code" value={selectedOrder.promo_code} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
+                {selectedOrder.promo_code && <DetailRow label="Kode promo" value={selectedOrder.promo_code} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
               </Section>
 
               {/* Insurer & policy */}
-              <Section icon={<ModuleIcon id="policy" size={24} />} title="Insurer & Polis" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
-                <DetailRow label="Insurer" value={selectedOrder.insurer_name ?? '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
+              <Section icon={<ModuleIcon id="policy" size={24} />} title="Asuransi & polis" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
+                <DetailRow label="Asuransi" value={selectedOrder.insurer_name ?? '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
                 <DetailRow label="No. Polis" value={selectedOrder.policy_number ?? '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
-                <DetailRow label="Start Date" value={selectedOrder.start_date ?? '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
-                <DetailRow label="End Date" value={selectedOrder.end_date ?? '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
-                {selectedOrder.issued_at && <DetailRow label="Issued At" value={new Date(selectedOrder.issued_at).toLocaleString('id-ID')} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
-                {selectedOrder.reviewed_at && <DetailRow label="Reviewed At" value={new Date(selectedOrder.reviewed_at).toLocaleString('id-ID')} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
-                {selectedOrder.reviewer_notes && <DetailRow label="Reviewer Notes" value={selectedOrder.reviewer_notes} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
+                <DetailRow label="Mulai" value={displayDate(selectedOrder.start_date)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
+                <DetailRow label="Berakhir" value={displayDate(selectedOrder.end_date)} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
+                {selectedOrder.issued_at && <DetailRow label="Terbit" value={new Date(selectedOrder.issued_at).toLocaleString('id-ID')} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
+                {selectedOrder.reviewed_at && <DetailRow label="Ditinjau" value={new Date(selectedOrder.reviewed_at).toLocaleString('id-ID')} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
+                {selectedOrder.reviewer_notes && <DetailRow label="Catatan peninjau" value={selectedOrder.reviewer_notes} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
               </Section>
 
               {/* AI review (if present) */}
@@ -636,20 +638,20 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                         'text-ds-green dark:text-emerald-400'
                       } />
                       <span className={`text-xs font-bold ${SHEET_TEXT}`}>
-                        Risk Level: {selectedOrder.ai_admin_risk_level}
-                        {selectedOrder.ai_admin_confidence ? ` (${selectedOrder.ai_admin_confidence}% confidence)` : ''}
+                        Tingkat risiko: {selectedOrder.ai_admin_risk_level}
+                        {selectedOrder.ai_admin_confidence ? ` (${selectedOrder.ai_admin_confidence}% yakin)` : ''}
                       </span>
                     </div>
                   )}
                   {selectedOrder.ai_admin_recommendation && (
                     <div className={`p-3 rounded-xl ${SHEET_INSET} text-xs ${SHEET_TEXT} leading-relaxed`}>
-                      <p className={`text-[10px] font-bold uppercase tracking-widest ${SHEET_TEXT_MUTED} mb-1`}>Recommendation</p>
+                      <p className={`text-2xs font-bold uppercase tracking-widest ${SHEET_TEXT_MUTED} mb-1`}>Saran</p>
                       {selectedOrder.ai_admin_recommendation}
                     </div>
                   )}
                   {selectedOrder.ai_admin_reasoning && (
                     <div className={`p-3 rounded-xl mt-2 ${SHEET_INSET} text-xs ${SHEET_TEXT} leading-relaxed`}>
-                      <p className={`text-[10px] font-bold uppercase tracking-widest ${SHEET_TEXT_MUTED} mb-1`}>Reasoning</p>
+                      <p className={`text-2xs font-bold uppercase tracking-widest ${SHEET_TEXT_MUTED} mb-1`}>Alasan</p>
                       {selectedOrder.ai_admin_reasoning}
                     </div>
                   )}
@@ -666,7 +668,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                 onClick={() => handleGenerateQuotation(selectedOrder)}
                 className="adm-ripple adm-press w-full mb-2 py-2.5 rounded-xl text-xs font-bold bg-gradient-to-r from-emerald-700 to-emerald-600 text-white shadow-lg shadow-emerald-700/25 active:scale-95 transition-transform flex items-center justify-center gap-1.5"
               >
-                <Download size={13} /> Generate Slip Penawaran (4 halaman)
+                <Download size={13} /> Unduh slip penawaran (4 halaman)
               </button>
               <div className="flex items-center gap-2">
                 {(selectedOrder.status === 'SUBMITTED' || selectedOrder.status === 'UNDER_REVIEW') && (
@@ -806,7 +808,7 @@ const DetailRow: React.FC<{
   void sheetBorder;
   return (
   <div className="flex justify-between items-center gap-3 px-3 py-2.5 bg-white dark:bg-[#0F1829]">
-    <span className={`text-[10px] font-bold uppercase tracking-widest ${sheetMuted} flex items-center gap-1.5`}>
+    <span className={`text-2xs font-bold uppercase tracking-widest ${sheetMuted} flex items-center gap-1.5`}>
       {icon}{label}
     </span>
     <span className={`text-xs font-medium text-right break-all ${sheetText} max-w-[60%]`}>{value}</span>

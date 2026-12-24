@@ -403,13 +403,13 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
 
             {!done && alreadyConsented && !online ? (
               <div role="status" className="mt-4 rounded-xl bg-emerald-50 px-3 py-3 text-sm text-emerald-900">
-                <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={16} aria-hidden /> Anda sudah menyetujui SPPA ini.</p>
+                <p className="flex items-center gap-2 font-bold"><CheckCircle2 size={18} className="shrink-0" aria-hidden /> Anda sudah menyetujui SPPA ini.</p>
                 <p className="mt-1 text-xs leading-relaxed">{OFFICIAL_INSTRUCTIONS.customer}</p>
               </div>
             ) : done ? (
               <div role="status" className="mt-4 rounded-xl bg-emerald-50 px-3 py-3 text-sm text-emerald-900">
                 <p className="flex items-center gap-2 font-bold">
-                  {done.invoiceUrl ? <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden /> : <CheckCircle2 size={16} aria-hidden />}
+                  {done.invoiceUrl ? <Loader2 size={18} className="shrink-0 animate-spin motion-reduce:animate-none" aria-hidden /> : <CheckCircle2 size={18} className="shrink-0" aria-hidden />}
                   {done.message}
                 </p>
                 {done.invoiceUrl && (

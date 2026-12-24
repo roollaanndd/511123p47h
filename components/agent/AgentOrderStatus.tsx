@@ -19,6 +19,7 @@ import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import type { SurveyScore } from '../../services/surveyPhotoVerification';
 import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
 import { EmptyState } from '../ui';
+import { coverageLabel } from '../../services/sppaPdf';
 import { AgArt } from './ui/art';
 import { AgBottomSheet, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import ModuleIcon from '../shared/ModuleIcon';
@@ -398,7 +399,7 @@ const OrderSheet: React.FC<{
               [t('Client', 'Klien'), order.client_name],
               [t('Vehicle', 'Kendaraan'), `${v.make ?? ''} ${v.model ?? ''} ${v.year ?? ''}`.trim() || '-'],
               [t('Plate', 'Plat'), v.plate ?? '-'],
-              [t('Coverage', 'Pertanggungan'), order.coverage_type],
+              [t('Coverage', 'Jaminan'), coverageLabel(order.coverage_type)],
               [t('Sum Insured', 'Harga Pertanggungan'), formatIDR(order.sum_insured)],
               // v2.53.0 — tanggal efektif dan akhir pertanggungan.
               [t('Policy period', 'Periode polis'), order.start_date

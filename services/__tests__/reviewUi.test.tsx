@@ -132,3 +132,27 @@ describe('teks yang dilihat pengguna', () => {
     expect(bad).toEqual([]);
   });
 });
+
+describe('dialog keputusan klaim', () => {
+  it('judul tampil utuh dan pesan lama hilang begitu nominal diisi', async () => {
+    const { default: ClaimDecisionDialog } = await import('../../components/admin/ClaimDecisionDialog');
+    render(<ClaimDecisionDialog claim={{ id: 'c1', client_name: 'Siti' } as never} decision="APPROVED" onClose={() => {}} onConfirm={async () => null} />);
+    expect(screen.getByText('Ubah status klaim menjadi Disetujui?').className).not.toContain('truncate');
+    fireEvent.click(screen.getByText('Simpan: Disetujui'));
+    await screen.findByText('Isi nominal yang disetujui.');
+    fireEvent.change(screen.getByPlaceholderText('Rp 0'), { target: { value: '4500000' } });
+    expect(screen.queryByText('Isi nominal yang disetujui.')).toBeNull();
+  });
+});
+
+describe('label status berbahasa Indonesia', () => {
+  it('saringan admin, batch, penarikan dan pembayaran', async () => {
+    const { filterLabel } = await import('../../components/admin/filterLabels');
+    const { plainStatusLabel } = await import('../../lib/statusMeta');
+    expect(['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ISSUED', 'REJECTED', 'CANCELLED'].map(filterLabel))
+      .toEqual(['Diajukan', 'Ditinjau', 'Disetujui', 'Terbit', 'Ditolak', 'Dibatalkan']);
+    expect(plainStatusLabel('withdrawal', 'PENDING_L2')).toBe('Menunggu L2');
+    expect(plainStatusLabel('payment', 'EXPIRED')).toBe('Kedaluwarsa');
+    expect(plainStatusLabel('batch', 'STATUS_BARU')).toBe('STATUS BARU');
+  });
+});

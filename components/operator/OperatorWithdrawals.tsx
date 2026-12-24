@@ -8,6 +8,7 @@ import { Language } from '../../types';
 import { useT } from '../../src/i18n';
 import { AgentArtKeyframes, SpotWallet, AgentEmpty } from '../agent/AgentArt';
 import { SkeletonCard, useToast, OverlayPortal } from '../ui';
+import { plainStatusLabel } from '../../lib/statusMeta';
 import { listWithdrawals, rejectWithdrawal, type OperatorWithdrawal } from '../../services/operatorService';
 import {
   OPERATOR_HIDE_AMOUNTS_KEY,
@@ -202,7 +203,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
                     <p className="text-2xs text-ds-ink3 mt-1">{new Date(w.created_at).toLocaleString('id-ID')}</p>
                   </div>
                   <span className={`text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${statusColor}`}>
-                    {w.status.replace('_', ' ')}
+                    {plainStatusLabel('withdrawal', w.status)}
                   </span>
                 </div>
 
@@ -239,7 +240,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
         <div className="fixed inset-0 z-50 flex items-end" onClick={() => setSelected(null)}>
           <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div
-            className="relative w-full bg-white dark:bg-[#0F1829] rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto"
+            className="relative mx-auto w-full max-w-4xl bg-white dark:bg-[#0F1829] rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto"
             onClick={e => e.stopPropagation()}
           >
             <div className="sticky top-0 z-10 pt-3 pb-2 bg-inherit">
@@ -271,7 +272,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
                 <span className="text-gray-500 dark:text-gray-400 text-2xs font-bold uppercase tracking-widest">Cek Nama</span>
                 <NameMatchBadge holder={selected.account_holder_name} agent={selected.agent_name} />
               </div>
-              <Row label="Status" value={selected.status.replace('_', ' ')} />
+              <Row label="Status" value={plainStatusLabel('withdrawal', selected.status)} />
               <Row label="Dijadwalkan" value={selected.scheduled_disburse_at ? new Date(selected.scheduled_disburse_at).toLocaleString('id-ID') : '-'} />
               <Row label="Dibuat" value={new Date(selected.created_at).toLocaleString('id-ID')} />
             </div>

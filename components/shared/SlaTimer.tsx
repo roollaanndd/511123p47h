@@ -24,10 +24,10 @@ export default function SlaTimer({ hours, targetHours, className = '' }: Props) 
   const state = slaState(hours, targetHours);
   return (
     <span
-      className={`inline-flex items-center gap-1 text-[10px] font-black uppercase tracking-widest px-2 py-1 rounded-full tabular-nums ${STYLES[state]} ${className}`}
-      title={`SLA ${targetHours}j — ${state}`}
+      className={`inline-flex items-center gap-1 text-2xs font-bold whitespace-nowrap px-2 py-1 rounded-full tabular-nums ${STYLES[state]} ${className}`}
+      title={`Batas keputusan ${targetHours} jam`}
     >
-      {hours >= 24 ? `${(hours / 24).toFixed(1)} hri` : `${Math.max(0, Math.round(hours))} j`} / {targetHours}j
+      {hours >= 24 ? `${Math.floor(hours / 24)} hari` : `${Math.max(0, Math.round(hours))} jam`} dari {targetHours} jam
     </span>
   );
 }

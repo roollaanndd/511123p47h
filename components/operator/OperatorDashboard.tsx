@@ -105,9 +105,9 @@ const OperatorDashboard: React.FC<Props> = ({ operator, lang, onNavigate, onOpen
   const ringDashOffset = ringCircumference * (1 - healthPct / 100);
 
   const queueCards = [
-    { label: 'Polis Pending',         value: summary?.pendingOrders ?? 0,      iconId: 'policy_orders', sub: 'menunggu konfirmasi', tab: 'orders' },
-    { label: 'Klaim Pending',         value: summary?.pendingClaims ?? 0,      iconId: 'claims_admin',  sub: 'butuh tinjauan',      tab: 'claims' },
-    { label: 'Penarikan Pending',     value: summary?.pendingWithdrawals ?? 0, iconId: 'withdrawals',   sub: 'tinjau / tolak',      tab: 'withdrawals' },
+    { label: 'Polis menunggu',         value: summary?.pendingOrders ?? 0,      iconId: 'policy_orders', sub: 'menunggu konfirmasi', tab: 'orders' },
+    { label: 'Klaim menunggu',         value: summary?.pendingClaims ?? 0,      iconId: 'claims_admin',  sub: 'butuh tinjauan',      tab: 'claims' },
+    { label: 'Penarikan menunggu',     value: summary?.pendingWithdrawals ?? 0, iconId: 'withdrawals',   sub: 'tinjau / tolak',      tab: 'withdrawals' },
     { label: 'Agen Perlu Verifikasi', value: summary?.pendingAgents ?? 0,      iconId: 'agents',        sub: 'KYC & perjanjian',    tab: 'agents' },
   ];
 

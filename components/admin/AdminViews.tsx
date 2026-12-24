@@ -24,7 +24,7 @@ import LinkInsurerModal from './LinkInsurerModal';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
 import { ClaimDecisionDialog, type ClaimDecision } from './ClaimDecisionDialog';
 import { filterAgents, countAgentStatuses, agentStatus, AGENT_STATUS_LABEL, type AgentStatusFilter, type DirectoryAgent } from './agentDirectory';
-import { CLAIM_STATUS_META } from '../../lib/statusMeta';
+import { CLAIM_STATUS_META, plainStatusLabel } from '../../lib/statusMeta';
 import { safeAdminUrl } from '../../services/adminSecurity';
 import { PERMISSION_MENU_IDS, defaultPermissionsFor } from './navigation';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -2713,7 +2713,7 @@ export const PaymentsAdminView = () => {
 
     const PAYMENT_COLUMNS: DataTableColumn<any>[] = [
         { id: 'created_at', header: 'Tanggal', cell: p => <span className="whitespace-nowrap text-2xs text-ds-ink3">{fmtDate(p.created_at)}</span>, sortAccessor: p => p.created_at },
-        { id: 'order_number', header: 'Order #', cell: p => <span className="font-mono text-emerald-700 dark:text-emerald-400 whitespace-nowrap text-2xs">{p.order_number ?? p.external_id?.slice(0, 14) ?? '—'}</span>, sortAccessor: p => p.order_number ?? p.external_id },
+        { id: 'order_number', header: 'No. order', cell: p => <span className="font-mono text-emerald-700 dark:text-emerald-400 whitespace-nowrap text-2xs">{p.order_number ?? p.external_id?.slice(0, 14) ?? '—'}</span>, sortAccessor: p => p.order_number ?? p.external_id },
         { id: 'client_name', header: 'Klien', cell: p => <span className="font-semibold text-ds-ink whitespace-nowrap">{p.client_name ?? '—'}</span>, sortAccessor: p => p.client_name },
         { id: 'product_name', header: 'Produk', cell: p => <span className="text-ds-ink3 whitespace-nowrap">{p.product_name ?? '—'}</span>, sortAccessor: p => p.product_name },
         { id: 'amount', header: 'Jumlah', align: 'right', cell: p => <span className="font-mono text-ds-ink whitespace-nowrap">{formatIDR(p.paid_amount ?? p.amount ?? 0)}</span>, sortAccessor: p => p.paid_amount ?? p.amount ?? 0 },
@@ -2721,15 +2721,15 @@ export const PaymentsAdminView = () => {
             id: 'status', header: 'Status', align: 'center',
             cell: p => (
                 <span className={`px-2.5 py-1 rounded-lg text-2xs font-black uppercase tracking-widest border ${statusColor(p.status)}`}>
-                    {p.status}
+                    {plainStatusLabel('payment', p.status)}
                 </span>
             ),
             sortAccessor: p => p.status,
         },
         { id: 'payment_method', header: 'Metode', cell: p => <span className="text-ds-ink3 whitespace-nowrap text-2xs">{p.payment_method ?? p.payment_channel ?? '—'}</span>, sortAccessor: p => p.payment_method ?? p.payment_channel },
-        { id: 'paid_at', header: 'Bayar Tgl', cell: p => <span className="text-ds-ink3 whitespace-nowrap text-2xs">{fmtDate(p.paid_at)}</span>, sortAccessor: p => p.paid_at },
+        { id: 'paid_at', header: 'Dibayar', cell: p => <span className="text-ds-ink3 whitespace-nowrap text-2xs">{fmtDate(p.paid_at)}</span>, sortAccessor: p => p.paid_at },
         {
-            id: 'invoice', header: 'Invoice',
+            id: 'invoice', header: 'Tagihan',
             cell: p => {
                 const safeInv = p.status === 'PENDING' ? safeAdminUrl(p.invoice_url) : null;
                 return safeInv ? (
@@ -2763,21 +2763,21 @@ export const PaymentsAdminView = () => {
             )}
 
             {/* KPI Cards */}
-            <div className="grid grid-cols-3 gap-4">
-                <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-[2rem] p-6 space-y-2">
-                    <p className="text-2xs font-black uppercase tracking-widest text-ds-green">Total Terbayar</p>
-                    <p className="text-2xl font-black">{formatIDR(totalPaid)}</p>
-                    <p className="text-2xs text-ds-ink3">{payments.filter(p => p.status === 'PAID').length} transaksi PAID</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+                <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-[2rem] p-4 sm:p-6 space-y-1 sm:space-y-2">
+                    <p className="text-2xs font-black uppercase tracking-widest text-ds-green">Sudah dibayar</p>
+                    <p className="text-2xl font-black whitespace-nowrap">{formatIDR(totalPaid)}</p>
+                    <p className="text-2xs text-ds-ink3">{payments.filter(p => p.status === 'PAID').length} pembayaran lunas</p>
                 </div>
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-[2rem] p-6 space-y-2">
-                    <p className="text-2xs font-black uppercase tracking-widest text-ds-amber">Invoice Pending</p>
-                    <p className="text-2xl font-black">{formatIDR(totalPending)}</p>
-                    <p className="text-2xs text-ds-ink3">{payments.filter(p => p.status === 'PENDING').length} invoice aktif</p>
+                <div className="bg-amber-500/10 border border-amber-500/20 rounded-[2rem] p-4 sm:p-6 space-y-1 sm:space-y-2">
+                    <p className="text-2xs font-black uppercase tracking-widest text-ds-amber">Belum dibayar</p>
+                    <p className="text-2xl font-black whitespace-nowrap">{formatIDR(totalPending)}</p>
+                    <p className="text-2xs text-ds-ink3">{payments.filter(p => p.status === 'PENDING').length} tagihan aktif</p>
                 </div>
-                <div className="bg-rose-500/10 border border-rose-500/20 rounded-[2rem] p-6 space-y-2">
-                    <p className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-200">Kadaluarsa</p>
-                    <p className="text-2xl font-black">{countExpired}</p>
-                    <p className="text-2xs text-ds-ink3">invoice expired</p>
+                <div className="bg-rose-500/10 border border-rose-500/20 rounded-[2rem] p-4 sm:p-6 space-y-1 sm:space-y-2">
+                    <p className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-200">Kedaluwarsa</p>
+                    <p className="text-2xl font-black whitespace-nowrap">{countExpired}</p>
+                    <p className="text-2xs text-ds-ink3">tagihan lewat batas waktu</p>
                 </div>
             </div>
 
@@ -2785,7 +2785,7 @@ export const PaymentsAdminView = () => {
             <FilterBar
                 chips={(['ALL', 'PAID', 'PENDING', 'EXPIRED'] as const).map(f => ({
                     id: f,
-                    label: f === 'ALL' ? 'Semua' : f,
+                    label: f === 'ALL' ? 'Semua' : plainStatusLabel('payment', f),
                     count: f === 'ALL' ? payments.length : payments.filter(p => p.status === f).length,
                 }))}
                 active={filter}
@@ -2991,15 +2991,15 @@ export const WithdrawalsAdminView: React.FC = () => {
       )}
 
       {/* KPIs */}
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         {[
-          { label: 'Antrian Pending', value: countPending.toString(), sub: IDR(totalPending), color: 'text-amber-800 dark:text-amber-400' },
+          { label: 'Menunggu keputusan', value: countPending.toString(), sub: IDR(totalPending), color: 'text-amber-800 dark:text-amber-400' },
           { label: 'Total Dicairkan', value: IDR(totalDisbursed), sub: `${withdrawals.filter(w => w.status === 'DISBURSED').length} transaksi`, color: 'text-emerald-700 dark:text-emerald-400' },
           { label: 'Total Permintaan', value: withdrawals.length.toString(), sub: 'Semua waktu', color: 'text-ds-ink' },
         ].map(k => (
           <div key={k.label} className="bg-ds-card2 border border-ds-border rounded-2xl p-4 space-y-1">
             <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k.label}</p>
-            <p className={`text-lg font-black ${k.color}`}>{k.value}</p>
+            <p className={`text-lg font-black whitespace-nowrap ${k.color}`}>{k.value}</p>
             <p className="text-2xs text-ds-ink2">{k.sub}</p>
           </div>
         ))}

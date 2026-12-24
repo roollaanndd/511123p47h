@@ -9,12 +9,12 @@ const FILTER_LABELS: Record<string, string> = {
   ALL: 'Semua',
   PENDING: 'Perlu Keputusan',
   PHOTO_REVIEW: 'Foto Ditolak / Belum Dinilai',
-  SUBMITTED: 'Submitted',
-  UNDER_REVIEW: 'Under Review',
-  APPROVED: 'Approved',
-  ISSUED: 'Issued',
-  REJECTED: 'Rejected',
-  CANCELLED: 'Cancelled',
+  SUBMITTED: 'Diajukan',
+  UNDER_REVIEW: 'Ditinjau',
+  APPROVED: 'Disetujui',
+  ISSUED: 'Terbit',
+  REJECTED: 'Ditolak',
+  CANCELLED: 'Dibatalkan',
 };
 
 export function filterLabel(filter: string): string {
