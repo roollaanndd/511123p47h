@@ -101,20 +101,27 @@ verify_jwt = true
 [functions.doku-webhook]
 verify_jwt = false
 
-# ── Xendit: BELUM digantikan ─────────────────────────────────────────────────
+# ── Xendit: dideklarasikan supaya versi LAMA di produksi tertimpa ───────────
 #
-# Komentar lama di sini menyebut ketiganya "digantikan DOKU". Itu tidak benar:
-# checkout ritel, order agen, SPPA dan pencairan komisi masih memanggilnya
-# (services/paymentService.ts, services/wallet.ts). Belum ada payment gateway
-# yang aktif, jadi deploy otomatis sengaja melewatinya, dan versi yang sudah ada
-# di produksi dibiarkan. JANGAN hapus fungsi ini sebelum semua pemanggilnya
-# pindah. Bila Xendit yang dipilih, ganti baris #!undeclared dengan blok
-# [functions.*]; xendit-webhook wajib verify_jwt = false (callback Xendit tidak
-# membawa JWT) dan didaftarkan di verifyJwtFalseAllowlist
-# (scripts/check-edge-functions.mjs).
-#!undeclared create-xendit-invoice — masih dipanggil checkout; menunggu keputusan payment gateway.
-#!undeclared xendit-disburse — masih dipanggil pencairan komisi; menunggu keputusan payment gateway.
-#!undeclared xendit-webhook — pasangan create-xendit-invoice; menunggu keputusan payment gateway.
+# Fakta produksi 24 Des 2026: ketiganya hidup dengan kode lama TANPA sakelar,
+# dan Vault berisi XENDIT_SECRET_KEY. Selama belum tertimpa, menyetujui
+# penarikan bisa benar-benar mentransfer uang, dan webhook lama ikut mengkredit
+# komisi di luar trigger database. Versi di repo ini menjawab 503 sampai
+# gateway didaftarkan (docs/PAYMENT_READINESS.md), jadi deploy ini MEMATIKAN,
+# bukan menyalakan. Jangan kembalikan ke #!undeclared dan jangan menghapus
+# foldernya sebelum fungsinya dihapus dari dashboard Supabase.
+#
+# xendit-webhook: verify_jwt = false karena callback Xendit tidak membawa JWT;
+# keasliannya diperiksa adapter (token callback, gagal tertutup).
+[functions.create-xendit-invoice]
+verify_jwt = true
+
+[functions.xendit-disburse]
+verify_jwt = true
+
+[functions.xendit-webhook]
+verify_jwt = false
+
 #!undeclared wacrm-webhook — menunggu server wacrm eksternal aktif & WACRM_WEBHOOK_SECRET di Supabase Secrets.
 
 # wacrm-proxy — server-side proxy terautentikasi untuk ArnasDon/wacrm (/api/v1).

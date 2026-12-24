@@ -133,3 +133,22 @@ describe('terpasang di repo', () => {
     expect(drift).not.toContain('secrets.');
   });
 });
+
+describe('fungsi uang di config.toml asli', () => {
+  const real = parseDeclaredFunctions(read('supabase/config.toml'));
+  const XENDIT = ['create-xendit-invoice', 'xendit-disburse', 'xendit-webhook'];
+
+  it('ketiga fungsi Xendit ikut deploy berikutnya, menimpa versi lama tanpa sakelar', () => {
+    const live = new Map([...real].filter(([name]) => !XENDIT.includes(name)));
+    const next = selectFunctions({ changed: ['supabase/config.toml'], base: live, head: real });
+    expect(next).toEqual([...XENDIT, 'data-gateway']);
+    expect(real.get('xendit-webhook')).toBe('verify_jwt=false');
+    expect(real.get('xendit-disburse')).toBe('verify_jwt=true');
+  });
+
+  it('versi yang di-deploy berhenti di sakelar sebelum menyentuh kunci atau uang', () => {
+    const disburse = read('supabase/functions/xendit-disburse/index.ts');
+    expect(disburse.indexOf('payoutAvailable(settingReader')).toBeGreaterThan(0);
+    expect(disburse.indexOf('payoutAvailable(settingReader')).toBeLessThan(disburse.indexOf("get('XENDIT_SECRET_KEY')"));
+  });
+});

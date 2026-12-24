@@ -4,7 +4,7 @@ Per 24 Des 2026 **belum ada payment gateway yang aktif** dan `sp_payments` di pr
 
 ## 1. Ringkasan
 
-- Semua sakelar pembayaran ada di server dan **mati**. Tidak ada gateway yang dihubungi, dan layar tidak menawarkan pembayaran online.
+- Semua sakelar pembayaran ada di server dan **mati**. Tidak ada gateway yang dihubungi, dan layar tidak menawarkan pembayaran online. **Ini baru berlaku di produksi setelah tiga fungsi Xendit lama tertimpa deploy**, lihat bagian 9.
 - Memasang gateway = menguji satu adapter di sandbox, mendaftarkannya, mengisi kunci, lalu menyalakan satu setelan.
 - Komisi, override dan koin dicairkan **satu kali oleh database**, saat order sudah terbit **dan** lunas. Kode aplikasi tidak pernah mengkredit dompet.
 - Uang masuk yang bermasalah (dobel, salah nominal, order batal) menjadi tugas Finance, tidak hilang dan tidak otomatis dikembalikan.
@@ -62,7 +62,7 @@ Uji kontrak: `services/__tests__/payments/providerContract.ts` (sukses, ganda, t
 | Migrasi `20261224120000_payment_readiness.sql` | Ditulis dan diuji lokal, **belum diterapkan** |
 | Transfer manual (Finance) | Aksi server siap, mati, belum ada layar |
 | Tugas refund | Dibuat otomatis dan muncul di notifikasi admin. Daftar lewat aksi server, belum ada layar |
-| Pencairan komisi otomatis | Belum. `doku-disburse` tidak sesuai dokumentasi DOKU; kedua fungsi pencairan menjawab 503 |
+| Pencairan komisi otomatis | Belum. `doku-disburse` tidak sesuai dokumentasi DOKU. Di repo kedua fungsi pencairan menjawab 503; di produksi baru berlaku **setelah** deploy (bagian 9) |
 | Transfer manual untuk batch B2B | Belum. Batch baru bisa terbit setelah PAID, jadi batch menunggu gateway |
 
 ## 6. Hari integrasi
@@ -76,7 +76,7 @@ Uji kontrak: `services/__tests__/payments/providerContract.ts` (sukses, ganda, t
 5. Alamat notifikasi di dashboard gateway, selalu host Supabase dan **bukan** `myinsurepath.com` (alamat itu tidak meneruskan ke fungsi):
    - `https://uyjgeteelnswphyzkjwi.supabase.co/functions/v1/doku-webhook`
    - `https://uyjgeteelnswphyzkjwi.supabase.co/functions/v1/xendit-webhook`
-6. Fungsi webhook wajib `verify_jwt = false`. `doku-webhook` sudah. Bila memilih Xendit, deklarasikan `xendit-webhook` di `config.toml` dan `scripts/check-edge-functions.mjs`.
+6. Fungsi webhook wajib `verify_jwt = false`. `doku-webhook` dan `xendit-webhook` sudah dideklarasikan begitu.
 7. Tanyakan ke gateway apakah mereka mewajibkan daftar IP asal. Edge function tidak punya IP keluar yang tetap; bila wajib, perlu perantara ber-IP tetap. **(perlu dicek)**
 8. Deploy ke lingkungan uji, setel `PAYMENT_PROVIDER` = `doku` atau `xendit`, jalankan kasus sandbox.
 
@@ -96,7 +96,7 @@ Uji kontrak: `services/__tests__/payments/providerContract.ts` (sukses, ganda, t
 
 - [ ] Kunci produksi dan `DOKU_ENV` = `production`; alamat notifikasi di dashboard produksi
 - [ ] Nama gateway di S&K pembelian dan kebijakan privasi disesuaikan (naikkan `PURCHASE_TERMS_VERSION`)
-- [ ] Hapus fungsi gateway yang tidak dipilih dari Supabase
+- [ ] Hapus fungsi gateway yang tidak dipilih dari Supabase, lalu dari `config.toml`, daftar uang di `scripts/check-edge-functions.mjs`, dan repo (urutan ini, jangan dibalik)
 - [ ] Satu transaksi sungguhan bernilai kecil, dicocokkan sampai mutasi bank, lalu direfund
 - [ ] Finance tahu siapa memeriksa notifikasi `REFUND_TASK` dan `SETTLEMENT_NOT_RUN` setiap hari
 
@@ -125,7 +125,11 @@ DOKU mengirim ulang notifikasi maksimal tiga kali (30 menit, 6 jam, 12 jam setel
 
 ## 9. Pencairan komisi
 
-Setelan terpisah, `PAYOUT_PROVIDER`, juga mati. Saat mati, penarikan tetap APPROVED dan tidak ada uang bergerak. Untuk DOKU, `doku-disburse` harus ditulis ulang (kode Kirim DOKU di draf PR #493 bisa jadi awal): tanda tangan RSA untuk token, cek nama rekening sebelum transfer, dan jawaban yang tidak jelas tidak boleh dianggap gagal. Kerjakan setelah penerimaan pembayaran stabil.
+**Keadaan produksi per 24 Des 2026, sebelum deploy:** `create-xendit-invoice`, `xendit-webhook` dan `xendit-disburse` hidup dengan kode lama tanpa sakelar, dan Vault berisi `XENDIT_SECRET_KEY`. Artinya persetujuan akhir sebuah penarikan bisa benar-benar mentransfer uang, dan webhook lama mengkredit komisi sendiri di samping trigger (override terbayar dua kali). Dulu ketiganya ditandai `#!undeclared`, jadi workflow deploy melewatinya. Sekarang ketiganya dideklarasikan, sehingga deploy berikutnya menimpanya dengan versi yang menjawab 503. `scripts/check-edge-functions.mjs` menolak bila ada fungsi uang yang tidak dideklarasikan.
+
+Sampai deploy itu terbukti (docs/DEPLOYMENT.md, urutan rilis langkah 4): jangan menyetujui penarikan. Pengaman tambahan yang disarankan ke pemilik: rotasi atau hapus `XENDIT_SECRET_KEY` di Vault sampai Xendit benar-benar dipilih.
+
+Setelah deploy: setelan terpisah, `PAYOUT_PROVIDER`, mati. Saat mati, penarikan tetap APPROVED dan tidak ada uang bergerak. Untuk DOKU, `doku-disburse` harus ditulis ulang (kode Kirim DOKU di draf PR #493 bisa jadi awal): tanda tangan RSA untuk token, cek nama rekening sebelum transfer, dan jawaban yang tidak jelas tidak boleh dianggap gagal. Kerjakan setelah penerimaan pembayaran stabil.
 
 ## 10. Memilih DOKU atau Xendit
 

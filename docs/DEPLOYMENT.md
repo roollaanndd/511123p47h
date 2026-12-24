@@ -96,9 +96,9 @@ Jangan dipakai untuk deploy, dan matikan "Deploy to production". Integrasi itu j
 | Function | Trigger | Catatan |
 |---|---|---|
 | `data-gateway` | HTTP | Inti — semua akses tabel sensitif lewat sini |
-| `create-xendit-invoice` | HTTP | Masih dipanggil checkout. `#!undeclared`: tidak ikut deploy otomatis sampai payment gateway dipilih |
-| `xendit-webhook` | HTTP (Xendit callback) | Sama, `#!undeclared` |
-| `xendit-disburse` | HTTP | Sama, `#!undeclared` |
+| `create-xendit-invoice` | HTTP | Alamat lama yang masih dipanggil app versi sebelumnya. Menjawab 503 sampai gateway didaftarkan |
+| `xendit-webhook` | HTTP (Xendit callback, `verify_jwt = false`) | Menjawab 503 sampai Xendit didaftarkan. Tidak mengkredit komisi |
+| `xendit-disburse` | HTTP | Menjawab 503 sampai `PAYOUT_PROVIDER` dan registrinya diisi |
 | `send-otp` / `verify-otp` | HTTP | OTP email login |
 | `send-whatsapp` | HTTP | WhatsApp notification |
 | `submit-policy-insurer` | HTTP | Submit polis ke insurer API |
@@ -202,8 +202,8 @@ Latar belakang: `docs/INCIDENT_2026-10-21_data-gateway.md`.
 
 1. Pemilik membuat token Supabase baru dan mengisi secret GitHub `SUPABASE_ACCESS_TOKEN`. Token lama ditolak sejak 22 Des, jadi edge function di produksi masih versi 18 Des.
 2. Backup database, lalu terapkan migrasi satu per satu dan cek hasilnya: `20261224093000`, `20261224120000`, `20261224150000`, `20261224160000` (kredit manual komisi; tanpa ini persetujuannya dijawab 503), lalu `20261224170000` (menyamarkan token di jalur halaman lama; sesudah `20261224093000`, jalankan saat sepi).
-3. Merge PR ke `main`. Web ter-deploy lewat Vercel dan edge function lewat workflow. Deploy pertama mengirim semua fungsi yang tertinggal.
-4. Periksa: workflow hijau, `select sp_payment_readiness();` menjawab `settlement_trigger: true`, satu order uji, satu penarikan uji dengan PIN, satu impor B2B kecil.
+3. **Jangan menyetujui penarikan dari langkah ini sampai langkah 4 selesai.** `xendit-disburse` lama di produksi tidak punya sakelar dan bisa mentransfer uang sampai tertimpa. Merge PR ke `main`. Web ter-deploy lewat Vercel dan edge function lewat workflow. Deploy pertama mengirim semua fungsi yang tertinggal.
+4. Periksa: workflow hijau dan ringkasannya memuat `create-xendit-invoice`, `xendit-webhook`, `xendit-disburse`; `curl -X POST https://uyjgeteelnswphyzkjwi.supabase.co/functions/v1/xendit-webhook -d '{}'` menjawab 503 (versi lama menjawab 401 atau 500); lalu `select sp_payment_readiness();` menjawab `settlement_trigger: true`, satu order uji, satu penarikan uji dengan PIN, satu impor B2B kecil.
 5. Perbarui `supabase/schema/production-columns.json` dan kosongkan `pending-columns.json` (cara: `docs/DATABASE_STATE.md`).
 
 App Android lama belum mengirim PIN, jadi tarik dana dari app itu ditolak sampai app diperbarui; web tidak terpengaruh. Masalah di web diperbaiki dengan rilis baru, bukan mundur ke versi lama: peramban yang sudah memakai service worker baru menyimpan versi terakhirnya.
