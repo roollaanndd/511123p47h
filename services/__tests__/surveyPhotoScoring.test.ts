@@ -332,7 +332,7 @@ describe('panduan Pathy dan normalisasi jawaban', () => {
     expect(normalizeSetRead({ different_vehicle: 'JELAS', different_vehicle_evidence: 'velg beda' })?.differentVehicle).toBe('JELAS');
   });
 
-  it('v2.65.0: jawaban tanpa is_vehicle_photo bukan hasil baca, tidak pernah LOLOS', () => {
+  it('v2.66.0: jawaban tanpa is_vehicle_photo bukan hasil baca, tidak pernah LOLOS', () => {
     // Objek error atau JSON terpotong dulu diisi bawaan "foto kendaraan, tanpa tanda"
     // dan bisa lolos. Sekarang null → BELUM DAPAT DINILAI.
     expect(normalizePhotoRead({})).toBeNull();

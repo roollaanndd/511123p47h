@@ -175,7 +175,7 @@ const bool = (v: unknown, dflt: boolean): boolean => (v === undefined || v === n
 /** JSON model → PhotoRead. null bila model gagal (tidak pernah dianggap lolos). */
 export function normalizePhotoRead(raw: Record<string, unknown> | null): PhotoRead | null {
   if (!raw || typeof raw !== 'object') return null;
-  // v2.65.0 — jawaban tanpa is_vehicle_photo bukan hasil baca (mis. objek error
+  // v2.66.0 — jawaban tanpa is_vehicle_photo bukan hasil baca (mis. objek error
   // atau JSON terpotong). Dulu kolom yang hilang diisi bawaan "foto kendaraan,
   // sudut cocok, tidak ada tanda", sehingga foto yang tidak pernah benar-benar
   // dibaca bisa LOLOS. Sekarang dianggap belum terbaca (BELUM DAPAT DINILAI).

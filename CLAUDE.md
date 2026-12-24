@@ -107,7 +107,7 @@ Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`cre
 
 - Tulis seperti orang berbicara. Pakai "pilih", "buka" atau "lihat", bukan "ketuk" atau "klik". Hindari istilah teknis di layar nasabah dan agen; jelaskan angka dengan dasar hitungnya.
 
-### Uji AI dengan promptfoo (v2.65.0) — lihat `docs/AI_EVALS.md`
+### Uji AI dengan promptfoo (v2.66.0) — lihat `docs/AI_EVALS.md`
 
 - `evals/` adalah paket terpisah (package.json sendiri; tidak ikut build web, Vercel atau APK). Ia menjalankan prompt, tool dan model produksi Pathy, OCR STNK dan foto survei terhadap data **sintetis**. Jangan pernah menaruh data KTP/STNK/foto nasabah asli di `evals/`.
 - Prompt produksi tinggal di file yang dibaca keduanya: `pathy-agent/prompt.ts`, `stnk-ocr/prompt.ts`, `verify-survey-photos/pathyPhotoPrompt.ts` + `vision.ts`. Jangan menyalin teks prompt ke `evals/`.

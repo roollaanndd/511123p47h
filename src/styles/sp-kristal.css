@@ -1,0 +1,59 @@
+/* sp-kristal.css — ubin ikon Kristal (v2.62.0, DESIGN_SYSTEM.md §17.3).
+ * Warna dari logo: hutan #187038 / #2B8040, daun #7DB843 / #9FCF78. Tidak ada biru.
+ * Bayangan netral lembut (§16.1), kilau putih di separuh atas ubin solid. */
+.sp-kristal-tile {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  color: #fff;
+  background: linear-gradient(180deg, #2b8040 0%, #187038 100%);
+  box-shadow: 0 0 0 1px rgba(19, 90, 45, 0.5), 0 6px 14px -6px rgba(24, 112, 56, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.sp-kristal-tile::after {
+  content: '';
+  position: absolute;
+  inset: 1px 1px 50% 1px;
+  border-radius: inherit;
+  border-bottom-left-radius: 40% 30%;
+  border-bottom-right-radius: 40% 30%;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.sp-kristal-tile > svg { position: relative; z-index: 1; }
+.sp-kristal-tile > svg [fill-opacity] { fill-opacity: 0.22; }
+.sp-kristal-tile[data-tone='soft'] {
+  color: #187038;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(242, 248, 238, 0.82));
+  box-shadow: 0 0 0 1px rgba(28, 28, 28, 0.07), 0 4px 10px -6px rgba(28, 28, 28, 0.22), inset 0 1px 0 #fff;
+}
+.sp-kristal-tile[data-tone='soft']::after { opacity: 0; }
+.sp-kristal-tile[data-tone='soft'] > svg [fill-opacity] { fill-opacity: 0.14; }
+
+.dark .sp-kristal-tile {
+  color: #10200f;
+  background: linear-gradient(180deg, #9fcf78 0%, #7db843 100%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.dark .sp-kristal-tile[data-tone='soft'] {
+  color: #c3e2ac;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Gerak halus saat disorot (§16.2): ikon sedikit membesar dan faset berkilau
+ * sekali. Terinspirasi pola animasi pqoqubbw/icons (MIT); kode ditulis sendiri. */
+@keyframes sp-kristal-shine { 0%, 100% { fill-opacity: 0.14; } 50% { fill-opacity: 0.32; } }
+.sp-kristal { transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); transform-origin: center; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(a, button, [role='tab'], [role='menuitem']):hover svg.sp-kristal { transform: scale(1.08); }
+  :is(a, button, [role='tab'], [role='menuitem']):hover svg.sp-kristal > [fill-opacity] {
+    animation: sp-kristal-shine 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) { .sp-kristal { transition: none; } }
+
+@media (prefers-reduced-transparency: reduce) {
+  .sp-kristal-tile::after { display: none; }
+}

@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // verify-survey-photos/vision.ts — the one model call of the photo check.
 //
-// Moved out of index.ts (v2.65.0) unchanged, so that the AI eval suite in
+// Moved out of index.ts (v2.66.0) unchanged, so that the AI eval suite in
 // evals/ (promptfoo) reads photos with exactly the settings production uses:
 // temperature 0, seed 42, JSON mode. No Deno-only imports.
 // ─────────────────────────────────────────────────────────────────────────────

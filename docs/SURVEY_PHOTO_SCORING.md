@@ -45,7 +45,7 @@ foto paling lama 5 hari sebelum diinput ke SurePath.
 | **Ditolak** | Ada temuan Tolak, atau skor < 80 | Wizard tidak bisa mengajukan; temuan `PHOTO_AI_REJECT` (DECLINE) di `uw_server` |
 | **Belum dapat dinilai** | Skor sementara ≥ 80 tetapi sebagian foto belum terbaca AI (atau AI sedang tidak tersedia) | Dirujuk ke underwriter (`PHOTO_AI_REVIEW`, REFER), seperti v2.24 |
 
-Sejak v2.65.0, jawaban model yang tidak memuat `is_vehicle_photo` (objek error, JSON terpotong) dihitung sebagai foto **belum terbaca**, bukan diisi nilai bawaan "foto kendaraan, tanpa tanda". Sebelumnya jawaban seperti itu bisa membuat foto yang tidak pernah benar-benar dibaca menjadi Lolos. Ditemukan oleh `evals/photo` (promptfoo); uji di `surveyPhotoScoring.test.ts`.
+Sejak v2.66.0, jawaban model yang tidak memuat `is_vehicle_photo` (objek error, JSON terpotong) dihitung sebagai foto **belum terbaca**, bukan diisi nilai bawaan "foto kendaraan, tanpa tanda". Sebelumnya jawaban seperti itu bisa membuat foto yang tidak pernah benar-benar dibaca menjadi Lolos. Ditemukan oleh `evals/photo` (promptfoo); uji di `surveyPhotoScoring.test.ts`.
 
 ## 4. Tabel poin
 

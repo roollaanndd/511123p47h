@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // pathy-agent/prompt.ts — Pathy's system prompt and per-turn model settings.
 //
-// Moved out of index.ts (v2.65.0) without changing a word, so that the AI eval
+// Moved out of index.ts (v2.66.0) without changing a word, so that the AI eval
 // suite in evals/ (promptfoo) tests the exact prompt production sends, instead
 // of a copy that drifts. index.ts imports everything from here; this file has
 // no Deno-only or npm: imports, so Node (Vitest, promptfoo) can load it too.

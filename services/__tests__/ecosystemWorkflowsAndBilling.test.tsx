@@ -52,7 +52,7 @@ describe('Workstream B — Insurer My Profile brief info & logo sync to Agent & 
 describe('Workstream C — AI Photo Audit determinism and AI-generated image detection UI', () => {
   it('aiProvider supports deterministic seed and verify-survey-photos locks seed=42 with temperature=0', () => {
     const provider = read('supabase/functions/_shared/aiProvider.ts');
-    // v2.65.0: the model call moved to vision.ts (shared with the promptfoo evals).
+    // v2.66.0: the model call moved to vision.ts (shared with the promptfoo evals).
     const verify = read('supabase/functions/verify-survey-photos/vision.ts');
     expect(provider).toContain('seed?: number');
     expect(provider).toContain('body.seed = Math.trunc(params.seed)');

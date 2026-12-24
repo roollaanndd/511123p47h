@@ -350,7 +350,7 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 1. **Bayangan lebih lembut (Softer shadows):** Gunakan bayangan tipis yang menyebar lembut (`0 2px 10px rgba(15, 31, 23, 0.05)`, `0 10px 28px rgba(15, 31, 23, 0.08)`), bukan noda gelap pekat (selalu jaga alpha ≤ `0.22`).
 2. **Sudut serasi (Matching corners):** Radius elemen di dalam kartu selalu mengikuti rumus `innerRadius = max(8px, outerRadius - padding)`. Contoh: kartu `rounded-[24px]` dengan padding `12px` memakai elemen dalam `rounded-[12px]`; kartu `rounded-[20px]` dengan padding `8px` memakai `rounded-[12px]`.
 3. **Tanpa warna murni (No pure colors):** Hindari `#000000` murni dan abu-abu steril tanpa tint. Gunakan abu-abu bertint hangat/emerald lembut (`#132219`, `#4A5D52`, `#6B7D72`, `#F4F7F5`) dan tetap patuhi larangan warna biru SurePath (§2 & §12).
-4. **Satu set ikon (One icon set):** Gunakan hanya `lucide-react` (atau `AgIcon`) dengan ketebalan stroke (`strokeWidth={1.75}` / `2`) dan ukuran seragam per konteks. Nol emoji di seluruh UI.
+4. **Satu set ikon (One icon set):** Ikon modul, menu dan fitur memakai keluarga **Kristal** (§17.3) di semua portal: `KristalIcon`/`ModuleIcon`/`AgIcon`. `lucide-react` hanya untuk kontrol polos (chevron, tutup, cari, spinner, tema) dengan `strokeWidth={1.75}` / `2` dan ukuran seragam per konteks. Nol emoji di seluruh UI.
 5. **Format angka rapi (Format your numbers):** Selalu pakai `tabular-nums`, pemisah ribuan (`id-ID` / `en-US`), dua angka desimal bila nominal pecahan ditampilkan, serta ukuran lebih kecil dan warna lebih tenang untuk prefix mata uang (`Rp`) dan angka desimal/sen (`,00`).
 
 ### 16.2 Lima Aturan Motion
@@ -424,10 +424,13 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 - **Jangan pakai `filter` (mis. `blur()`) di animasi wadah**: `filter` dan `opacity < 1` yang menetap pada leluhur memutus `backdrop-filter` kartu kaca di dalamnya. Transisi memakai geser + skala + opacity saja.
 - Fallback: tanpa dukungan `backdrop-filter` atau dengan `prefers-reduced-transparency`, kaca menjadi permukaan solid.
 
-### 17.3 Ikon Kristal (`GlassIcons`)
+### 17.3 Ikon Kristal (`GlassIcons`, `KristalIcon`) — satu set untuk semua portal (v2.62.0)
 - Digambar sendiri di grid 24, garis 1.75, ujung membulat, satu bidang faset `currentColor` 14%. Satu warna, mengikuti teks. Tanda tangan props sama dengan Lucide sehingga dipakai langsung di `B2BNavItem`, `PortalTabBar` dan `PortalSideRail`.
+- **Sejak v2.62.0 berlaku di semua portal**, khususnya Agent App, Admin, Portal B2B dan Portal Asuransi. `KRISTAL_BY_ID` memetakan setiap ID Icon Manager dan id menu Admin ke satu gambar menurut arti. Dua tampilan: `KristalIcon` (garis) dan `KristalTile` (ubin hijau logo berkilau #2B8040 → #187038, aktif; mode gelap daun #9FCF78 → #7DB843; varian `soft` untuk item tidak aktif). Ubin menggantikan pelat ilustrasi lama sebagai cadangan `ManagedPortalIcon`/`PathyNavIcon`.
+- Agent App: `AgIcon` menggambar ikon modul dari Kristal (`AG_KRISTAL`); ikon kontrol tetap gambar Jalur. Admin: mode "line" memakai Kristal, Lucide hanya cadangan.
+- Gerak hover: ikon membesar 8% dan faset berkilau sekali (220–700ms, ease-out §16.2), mati dengan `prefers-reduced-motion`. Sumber dan lisensi rujukan di `docs/ICON_SYSTEM_AUDIT.md`.
 - Ikon menu sidebar B2B duduk di `GlassIconTile` (kapsul kaca 28px; aktif = gradien hijau hutan dengan ikon putih, sesuai §7). Ikon unggahan admin (`ManagedPortalIcon`) tetap menang di tab bar asuransi.
-- Ikon baru masuk ke `GLASS_ICONS` dan diuji di `services/__tests__/icyGlassPortals.test.tsx`.
+- Ikon baru masuk ke `GLASS_ICONS` (dibuat dengan `make()`), dipetakan di `KRISTAL_BY_ID` bila mewakili ID Icon Manager, dan diuji di `services/__tests__/icyGlassPortals.test.tsx` dan `services/__tests__/kristalIcons.test.tsx`.
 
 ### 17.4 Stepper (`GlassStepper`)
 - `<ol>` dengan `aria-current="step"`; titik bernomor 32px (28px di ponsel), selesai = centang hijau di tint brand-50, aktif = gradien hijau dengan cincin daun, berhenti = silang merah + teks. Rel penghubung terisi lewat `scaleX` (tanpa animasi saat reduced-motion).

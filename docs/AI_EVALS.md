@@ -1,6 +1,6 @@
 # Uji AI otomatis (promptfoo)
 
-> Mulai v2.65.0. Folder: `evals/`. Workflow: `.github/workflows/ai-evals.yml`.
+> Mulai v2.66.0. Folder: `evals/`. Workflow: `.github/workflows/ai-evals.yml`.
 
 Rangkaian uji ini memeriksa apa yang **dilakukan model** dengan prompt dan tool SurePath, bukan hanya kodenya. Ada tiga rangkaian:
 
@@ -57,9 +57,9 @@ Model tidak sepenuhnya deterministik. Kasus yang kadang gagal adalah sinyal untu
 
 - Rangkaian foto memakai gambar gambar-tangan, jadi membuktikan arah aman (foto tidak layak tidak pernah Lolos), belum membuktikan foto asli yang baik akan Lolos.
 - Harness tidak menjalankan login Supabase, batas pesan per jam, arsip dokumen dan inspeksi foto di chat Pathy; bagian itu diuji Vitest.
-- Fungsi edge yang diubah di v2.65.0 perlu dideploy agar perbaikannya berlaku di produksi.
+- Fungsi edge yang diubah di v2.66.0 perlu dideploy agar perbaikannya berlaku di produksi.
 
-## Temuan pertama (v2.65.0)
+## Temuan pertama (v2.66.0)
 
 1. `get_policy_detail` dan `explain_my_policy` meneruskan `vehicle_details` utuh ke model dan kartu, termasuk kunci khusus server (`uw_server`, `sppa_submit_fp`, `photo_verification`, `sppa_consent`, `declarations`, `insured`) dan apa pun yang dikirim wizard. Sekarang hanya kolom di `VEHICLE_FIELDS` (`pathy-agent/common.ts`). Ditemukan oleh `services/__tests__/pathyCommissionLeak.test.ts`.
 2. Jawaban model foto tanpa `is_vehicle_photo` diisi nilai bawaan yang longgar dan bisa Lolos. Sekarang dihitung belum terbaca. Ditemukan oleh `evals/photo` saat diuji dengan model tiruan.
