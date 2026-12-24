@@ -11,6 +11,7 @@
 // dasar, sama seperti wizard Agen (services/purchaseEligibility.applyUwLoading).
 
 import type { PremiumBreakdown } from './ojkRates';
+import { promoDiscount, type PromoTerms } from '../supabase/functions/_shared/promoDiscount';
 
 export interface CustomerCarProductTerms {
   policy_cost?: number | null;
@@ -45,7 +46,7 @@ const nonNeg = (v: unknown, fallback = 0): number => {
 export function priceCustomerCarProduct(
   calc: PremiumBreakdown,
   product: CustomerCarProductTerms | null,
-  requestedDiscountPercent: number,
+  promo: PromoTerms | null,
   loadingPct: number,
   applicationFee: number,
   deliveryFee: number,
@@ -58,13 +59,13 @@ export function priceCustomerCarProduct(
   const baseCommRate = product?.base_commission_rate != null ? nonNeg(product.base_commission_rate) : 0.10;
   const maxDiscountRate = nonNeg(product?.max_discount_rate);
 
-  const discountRateApplied = Math.min(Math.max(Number(requestedDiscountPercent) || 0, 0) / 100, maxDiscountRate);
-  // Basis diskon sama seperti sebelumnya (calc.total), ditambah loading.
-  const discountAmount = Math.round((calc.total + loadingAmount) * discountRateApplied);
+  // Dasar potongan = seluruh tagihan sebelum potongan, sama dengan create_policy_order.
+  const grossPayable = calc.total + loadingAmount + adminFee + stampDuty + applicationFee + deliveryFee - calc.adminFee - calc.stampDuty;
+  const { rate: discountRateApplied, amount: discountAmount } = promoDiscount(promo, grossPayable, maxDiscountRate);
   const netPremium = calc.total + loadingAmount - discountAmount;
   // calc.total sudah memuat biaya admin & materai bawaan (Rp 50.000 + Rp 10.000);
   // keduanya diganti dengan nilai produk yang dipilih.
-  const totalPayable = netPremium + adminFee + stampDuty + applicationFee + deliveryFee - calc.adminFee - calc.stampDuty;
+  const totalPayable = grossPayable - discountAmount;
 
   return {
     basicPremium: calc.basePremium + loadingAmount,

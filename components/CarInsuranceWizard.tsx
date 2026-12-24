@@ -14,6 +14,7 @@ import { allowedTermYears, localTodayISO, policyEndISO, termSchedule } from '../
 import { formatIDR } from './car-wizard/WizardUI';
 import CoveragePeriodCard from './shared/CoveragePeriodCard';
 import { priceCustomerCarProduct, type CustomerCarPricing } from '../services/customerCarPricing';
+import type { PromoTerms } from '../supabase/functions/_shared/promoDiscount';
 import { buildPremiumLines, type PremiumLine } from '../services/premiumLines';
 import { useMyTierCoinRate } from '../hooks/useMyTierCoinRate';
 import type { UwEvaluation, UwInput } from '../supabase/functions/_shared/underwriting';
@@ -153,14 +154,15 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     return () => { cancelled = true; };
   }, [vehicle.brand, vehicle.model, vehicle.year, vehicle.manualPrice]);
 
-  const [coverage, setCoverage] = useState(() => draft?.coverage ?? {
+  // Draf lama menyimpan persen hasil hitungan, bukan isi kodenya; kodenya diminta lagi.
+  const [coverage, setCoverage] = useState(() => (draft?.coverage && !draft.coverage.promoTerms ? { ...draft.coverage, promoCode: '', promoTerms: null } : draft?.coverage) ?? {
     type: InsuranceType.COMPREHENSIVE as InsuranceType,
     flood: false, earthquake: false, srcc: false,
     terrorism: false, authorized: false,
     tpl: 0,
     paDriver: 0,
     paPassenger: 0,
-    promo: '', promoCode: '', discount: 0, discountType: 'PERCENT' as 'NOMINAL' | 'PERCENT'
+    promoCode: '', promoTerms: null as PromoTerms | null,
   });
 
   // ── CMS-backed insurer products ────────────────────────────────────────────
@@ -369,12 +371,12 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     if (!ojkCalc) return out;
     for (const p of availableProducts) {
       out[p.id] = priceCustomerCarProduct(
-        ojkCalc, p, coverage.discount || 0, assessments[p.id]?.loadingPct ?? 0,
+        ojkCalc, p, coverage.promoTerms ?? null, assessments[p.id]?.loadingPct ?? 0,
         APPLICATION_FEE, POLICY_DELIVERY_FEE,
       );
     }
     return out;
-  }, [ojkCalc, availableProducts, assessments, coverage.discount]);
+  }, [ojkCalc, availableProducts, assessments, coverage.promoTerms]);
 
   // v2.27.0 — rincian per baris (tidak digabung); jumlahnya = totalPayable.
   const linesFor = useCallback((
@@ -425,7 +427,7 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
     const priced = priceCustomerCarProduct(
       calc,
       selectedProduct,
-      coverage.discount || 0,
+      coverage.promoTerms ?? null,
       selectedEvaluation?.loadingPct ?? 0,
       APPLICATION_FEE,
       POLICY_DELIVERY_FEE,
@@ -863,7 +865,6 @@ const CarInsuranceWizard = ({ onComplete, currentUser, lang }: { onComplete: () 
           coverage={coverage}
           setCoverage={setCoverage}
           premiumBreakdown={premiumBreakdown}
-          maxDiscountPercent={premiumBreakdown?.maxDiscountPercent ?? 25}
           extraPrices={extraPrices}
           tplPrice={tplPrice}
         />

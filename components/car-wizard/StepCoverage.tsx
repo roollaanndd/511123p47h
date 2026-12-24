@@ -2,7 +2,7 @@ import React, { useCallback, useState } from 'react';
 import { formatIDR } from './WizardUI';
 import { InsuranceType } from '../../types';
 import { TPL_OPTIONS } from '../../services/ojkRates';
-import { validatePromoCode, promoToDiscountPercent, type PromoCodeValidation } from '../../services/promoCodeService';
+import { validatePromoCode, type PromoCodeValidation } from '../../services/promoCodeService';
 import { Button, useHaptic } from '../ui';
 import { Field, inputCls, Notice, Section } from './parts';
 
@@ -11,7 +11,6 @@ interface StepCoverageProps {
   setCoverage: (c: any) => void;
   premiumBreakdown?: any;
   /** Batas diskon produk asuransi yang dipilih, dalam persen. */
-  maxDiscountPercent?: number;
   /** Tambahan premi setahun bila perluasan itu dipilih. Kosong sebelum harga mobil diisi. */
   extraPrices?: Partial<Record<'flood' | 'earthquake' | 'srcc' | 'terrorism', number>> | null;
   tplPrice?: (limit: number) => number;
@@ -35,9 +34,8 @@ const choice = (on: boolean) => `rounded-xl border text-left transition-colors $
 }`;
 
 const StepCoverage: React.FC<StepCoverageProps> = ({
-  coverage, setCoverage, premiumBreakdown, maxDiscountPercent = 25, extraPrices, tplPrice,
+  coverage, setCoverage, premiumBreakdown, extraPrices, tplPrice,
 }) => {
-  const discountCap = Math.max(0, Math.min(100, maxDiscountPercent));
   const haptic = useHaptic();
   const [promoInput, setPromoInput] = useState(coverage.promoCode ?? '');
   const [promoError, setPromoError] = useState<string | null>(null);
@@ -51,7 +49,7 @@ const StepCoverage: React.FC<StepCoverageProps> = ({
     setPromoError(null);
     const reject = (message: string) => {
       setPromoError(message);
-      setCoverage({ ...coverage, promoCode: '', discount: 0 });
+      setCoverage({ ...coverage, promoCode: '', promoTerms: null });
       haptic.error();
     };
     try {
@@ -60,8 +58,9 @@ const StepCoverage: React.FC<StepCoverageProps> = ({
       setCoverage({
         ...coverage,
         promoCode: result.code,
-        discount: promoToDiscountPercent(result, orderTotal, discountCap),
-        discountType: result.discountType === 'NOMINAL' ? 'NOMINAL' : 'PERCENT',
+        // Isi kodenya yang disimpan, bukan hasil hitungannya: batas potongan
+        // tergantung asuransi, yang baru dipilih di langkah berikutnya.
+        promoTerms: { type: result.discountType === 'NOMINAL' ? 'NOMINAL' : 'PERCENT', value: Number(result.discountValue) || 0 },
       });
       haptic.success();
     } catch {
@@ -69,12 +68,12 @@ const StepCoverage: React.FC<StepCoverageProps> = ({
     } finally {
       setChecking(false);
     }
-  }, [promoInput, orderTotal, discountCap, coverage, setCoverage, haptic]);
+  }, [promoInput, orderTotal, coverage, setCoverage, haptic]);
 
   const handleRemovePromo = () => {
     setPromoInput('');
     setPromoError(null);
-    setCoverage({ ...coverage, promoCode: '', discount: 0, discountType: 'PERCENT' });
+    setCoverage({ ...coverage, promoCode: '', promoTerms: null });
     haptic.tap();
   };
 
@@ -134,7 +133,7 @@ const StepCoverage: React.FC<StepCoverageProps> = ({
           >
             {premiumBreakdown?.discountAmount > 0
               ? `Hemat ${formatIDR(premiumBreakdown.discountAmount)} dari total.`
-              : 'Potongannya dihitung saat pengajuan kami terima, jadi total di layar ini belum dikurangi.'}
+              : 'Potongannya tergantung asuransi yang Anda pilih. Harga di langkah berikutnya sudah dikurangi.'}
           </Notice>
         ) : (
           <div className="flex items-start gap-2">

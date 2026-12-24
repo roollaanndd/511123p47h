@@ -1,6 +1,7 @@
 // orders.ts — 10 actions
 // Auto-generated from data-gateway/index.ts split
 // Deploy-path diagnostic marker (v2.7.16 r6): runs after second secret update.
+import { promoDiscount } from '../../_shared/promoDiscount.ts';
 import type { GatewayContext, ActionResult } from './types.ts';
 import { resolveAgentFundedDiscount } from '../../_shared/policyRevenue.ts';
 import { computeAgentEarnings, premiumBase, resolveTierCoinRate, type TierCoinRow } from '../../_shared/agentEarnings.ts';
@@ -1051,15 +1052,12 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             }
           }
 
-          if (promoRow.discount_type === 'PERCENT') {
-            const promoRate = Math.min(Math.max(0, Number(promoRow.discount_value) / 100), insurerMaxDiscount);
-            insertRow.discount_rate = promoRate;
-            insertRow.discount_amount = Math.round(grossTotal * promoRate);
-          } else {
-            const nominalDiscount = Math.max(0, Number(promoRow.discount_value));
-            insertRow.discount_rate = grossTotal > 0 ? Math.min(nominalDiscount, grossTotal) / grossTotal : 0;
-            insertRow.discount_amount = Math.min(nominalDiscount, grossTotal);
-          }
+          const discount = promoDiscount(
+            { type: promoRow.discount_type === 'PERCENT' ? 'PERCENT' : 'NOMINAL', value: Number(promoRow.discount_value) },
+            grossTotal, insurerMaxDiscount,
+          );
+          insertRow.discount_rate = discount.rate;
+          insertRow.discount_amount = discount.amount;
           insertRow.promo_code = promoRow.code;
         } else if (clientDiscountRate > 0 && caller.spUser.role === 'AGENT' && productFound) {
           // v2.20.0 — "komisi = diskon": agen memberi diskon dari komisinya

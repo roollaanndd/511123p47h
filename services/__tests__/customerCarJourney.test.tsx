@@ -202,12 +202,19 @@ describe('yang dilihat nasabah', () => {
     expect(page()).not.toMatch(/komisi/i);
   });
 
-  it('kode promo sebelum memilih asuransi: tidak mengaku sudah memotong total', async () => {
+  it('kode promo sebelum memilih asuransi: total di layar, payload dan tagihan sama', async () => {
     await start(); ui.vehicle(avanza); await ui.next();
     await ui.promo('HEMAT10');
-    expect(page()).toContain('total di layar ini belum dikurangi');
-    expect(page()).not.toMatch(/Hemat Rp/);
-  });
+    expect(page()).toContain('tergantung asuransi yang Anda pilih');
+    await ui.next(); await ui.insurer('Asuransi Tugu Pratama'); await ui.next();
+    await kyc(); await ui.next(); await ui.next();
+    await photos(); await ui.next(); await ui.next(); await ui.submit();
+    const [sent] = orders();
+    const gross = ['base_premium', 'addon_premium', 'admin_fee', 'stamp_duty', 'application_fee', 'delivery_fee'].reduce((n, k) => n + (sent[k] ?? 0), 0);
+    // Kode 10%, batas produk ini 8%. Rumus server: jumlah semua komponen x tarif.
+    expect(sent.discount_amount).toBe(Math.round(gross * 0.08));
+    expect(sent.total_premium).toBe(gross - sent.discount_amount);
+  }, 60_000);
 
   it('gagal memuat, coba lagi, lalu kosong', async () => {
     h.override.list_purchasable_insurer_products = { error: 'putus' };
