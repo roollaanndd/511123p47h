@@ -1,8 +1,19 @@
 # Standar Desain Apps Mitra (Agent) — Persyaratan Minimum
 
-Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
+Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A) dan v2.73.0 (Bersih, §0.0). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
 
 Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro (Desember 2026). Yang diambil adalah **pola informasi**, bukan warna, ilustrasi, atau aset merek mereka.
+
+## 0.0 "Bersih" (v2.73.0), berlaku di atas Arah A
+
+Permintaan pemilik 24 Desember 2026: latar kehijauan di semua layar diganti latar bersih, dan layar di balik sheet tetap terang. Token `--agc-*` di `src/styles/agent-clean.css`, dimuat paling akhir. Bila bertentangan dengan §0, bagian ini yang berlaku untuk mode terang.
+
+- **Latar**: putih `#FFFFFF` dan abu netral `#F5F5F5` (kanvas), `#F2F2F2` (isian), `#E7E7E7` (garis). Tidak ada latar bernuansa hijau atau mint, termasuk pita kepala, kartu saldo, dan kartu kepala layar.
+- **Teks**: `#171918`, `#4A4E4C`, `#666A68`; semuanya lolos 4,5:1 di putih, kanvas, dan isian.
+- **Hijau** hanya untuk yang bisa dipilih atau sedang aktif: tombol, tab, ikon, progres, dan satu Garis Jalur di kepala Beranda.
+- **Emas** hanya untuk uang yang masih menunggu (`#8A5C0C` untuk teks).
+- **Di balik sheet, laci, dan dialog**: beri lapisan latarnya kelas `sp-scrim`. Di Apps Mitra hasilnya putih 58% dan kabur 10 px, tidak pernah hitam. Jangan menulis `bg-black/..` baru tanpa kelas itu, dan jangan menaikkan kabur di atas 12 px (HP kelas menengah).
+- **Sheet** baru memakai `AgBottomSheet`, atau `OverlayPortal` bila bentuknya khusus, supaya tidak terkurung di bawah dock.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
@@ -69,7 +80,7 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 | R5 | Asisten Pathy tidak menutupi nominal, tombol, atau lencana: peluncur melayang disembunyikan di Beranda (kartu Pathy sudah ada) dan menyingkir saat menggulir turun di layar lain | Gulir layar daftar |
 | R6 | Angka uang memakai angka tabular (`ag-num`), bukan monospace | `grep "font-mono" components/agent` hanya boleh untuk kode/nomor dokumen |
 | R7 | Satu sumber data untuk angka yang sama; tidak ada "0 polis" di sebelah daftar yang berisi | Bandingkan stat dan daftar |
-| R8 | Palet Arah A (§0.1): 14 token `--ag-*`; kanvas `#F7F8F6`, pita hutan `#0E3B22` di Beranda dan Profil, pita hijau muda di layar lain; kartu konten putih; emas hanya untuk uang; tanpa biru. Nada kategori sun/clay/jade/plum (`--agt-*`) tetap untuk ubin ikon | Token `--ag-*` di `agent-terrace.css` §0; screenshot layar terang |
+| R8 | Palet Bersih (§0.0) di mode terang: kanvas `#F5F5F5`, kepala layar dan kartu putih, tanpa latar kehijauan; hijau hanya untuk aksi dan keadaan aktif; emas hanya untuk uang; tanpa biru. Nada kategori sun/clay/jade/plum (`--agt-*`) tetap untuk ubin ikon | `services/__tests__/agentBersih.test.tsx`; screenshot layar terang |
 | R9 | Teks antarmuka Bahasa Indonesia; label tidak terpotong ("Perpanja…") | Tinjau di 360 px |
 | R10 | Gerak menghormati `prefers-reduced-motion` dan `prefers-reduced-transparency` | Sudah ditangani di `agent-glass.css` |
 | R11 | Rasa aplikasi: tidak bisa pinch/double-tap zoom di `/agapps` dalam konteks apa pun (termasuk setelah navigasi SPA dari `/`), dan kolom isian minimal 16 px | `claimPortalViewportLock` di `AgentPortal`; uji `pathyService.test.ts` ("locks a portal mounted inside the website document") |

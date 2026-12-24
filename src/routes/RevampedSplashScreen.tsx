@@ -38,10 +38,14 @@ const prefersReducedMotion = () =>
   typeof window !== 'undefined' && typeof window.matchMedia === 'function'
   && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Apps Mitra memakai versi terang (v2.73.0); portal lain tetap hutan. */
+const isAgentApp = () =>
+  typeof window !== 'undefined' && /^\/(agapps|agentapp)(\/|$)/.test(window.location.pathname);
+
 /** Garis kontur dan Garis Jalur yang melintasi layar sambutan. */
 const WelcomeArt: React.FC = () => (
   <svg className="sp-welcome__art" viewBox="0 0 390 844" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-    <g className="sp-welcome__contours" fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1">
+    <g className="sp-welcome__contours" fill="none" strokeWidth="1">
       <path d="M-20 150 C60 120 120 170 200 144 C270 122 320 100 410 124" />
       <path d="M-20 196 C70 166 130 216 210 190 C280 168 330 146 410 170" />
       <path d="M-20 242 C80 212 140 262 220 236 C290 214 340 192 410 216" />
@@ -82,7 +86,7 @@ export const RevampedSplashScreen: React.FC<Props> = ({ lang, setLang, onFinish 
   const copy = COPY[lang];
 
   return (
-    <main role="status" aria-live="polite" aria-label={copy.loading[step]} className="sp-dna sp-welcome sp-splash">
+    <main role="status" aria-live="polite" aria-label={copy.loading[step]} data-light={isAgentApp() || undefined} className="sp-dna sp-welcome sp-splash">
       <WelcomeArt />
       <div aria-hidden="true" className="sp-welcome__glow" />
       <div className="sp-welcome__stack">

@@ -8,6 +8,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import AgIcon, { type AgIconName } from './AgIcon';
+import { OverlayPortal } from '../../ui/OverlayPortal';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
 
@@ -265,7 +266,10 @@ export const AgBottomSheet: React.FC<{
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
+  // Di dalam halaman lembar ini terkurung: judulnya di bawah kepala layar dan
+  // dock tetap bisa dipilih di atasnya. OverlayPortal menaruhnya di atas semua.
   return (
+    <OverlayPortal>
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center">
@@ -276,7 +280,7 @@ export const AgBottomSheet: React.FC<{
             transition={reduce ? { duration: 0 } : { duration: 0.2 }}
             onClick={onClose}
             aria-hidden="true"
-            className="absolute inset-0 bg-black/50 backdrop-blur-[3px]"
+            className="sp-scrim absolute inset-0 bg-black/50 backdrop-blur-[3px]"
           />
           <motion.div
             role="dialog"
@@ -287,15 +291,8 @@ export const AgBottomSheet: React.FC<{
             exit={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 28 }}
             transition={reduce ? { duration: 0 } : { duration: 0.26, ease: [0.22, 1, 0.36, 1] }}
             onClick={e => e.stopPropagation()}
-            className={cx('relative w-full max-w-lg rounded-t-[28px] overflow-hidden flex flex-col', maxHeightClass)}
-            style={{
-              transformOrigin: 'bottom center',
-              background: 'var(--ag-glass-strong, #ffffff)',
-              backdropFilter: 'blur(26px) saturate(160%)',
-              WebkitBackdropFilter: 'blur(26px) saturate(160%)',
-              borderTop: '1px solid var(--ag-glass-edge, rgba(255,255,255,0.85))',
-              boxShadow: '0 -12px 32px -12px rgba(15, 36, 24, 0.16)',
-            }}
+            className={cx('ag-sheet relative w-full max-w-lg rounded-t-[28px] overflow-hidden flex flex-col', maxHeightClass)}
+            style={{ transformOrigin: 'bottom center' }}
           >
             <div className="flex justify-center pt-3 pb-1 shrink-0">
               <div className="w-10 h-1 rounded-full bg-slate-300 dark:bg-white/20" />
@@ -321,6 +318,7 @@ export const AgBottomSheet: React.FC<{
         </div>
       )}
     </AnimatePresence>
+    </OverlayPortal>
   );
 };
 

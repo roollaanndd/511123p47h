@@ -67,7 +67,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
         // foreign_key_violation — agent_id not in sp_users
         msg = t(
           'Your profile is not fully set up yet. Please log out and log back in.',
-          'Profil kamu belum siap. Silakan keluar dan masuk kembali.'
+          'Profil Anda belum siap. Silakan keluar dan masuk kembali.'
         );
       } else if (error?.code === 'NO_USER') {
         msg = t(
@@ -76,7 +76,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
         );
       } else {
         // Jangan tampilkan detail error teknis ke klien — bisa bocor struktur DB.
-        msg = t('Gagal menyimpan perjanjian. Coba lagi.', 'Failed to save agreement. Please try again.');
+        msg = t('Failed to save agreement. Please try again.', 'Gagal menyimpan perjanjian. Coba lagi.');
       }
       setError(msg);
       return;
@@ -133,7 +133,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
   // Success screen — agreement recorded
   if (done) {
     return (
-      <div className="fixed inset-0 z-[4000] flex flex-col items-center justify-center px-6 text-center" style={{ background: 'var(--spc-canvas)' }}>
+      <div className="fixed inset-0 z-[4000] flex flex-col items-center justify-center bg-neutral-100 dark:bg-[var(--spc-canvas)] px-6 text-center">
         <div className="w-20 h-20 rounded-3xl flex items-center justify-center mb-6" style={{ background: 'var(--spc-success)' }}>
           <CheckCircle2 size={44} className="text-white" />
         </div>
@@ -162,7 +162,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
   }
 
   return (
-    <div className="fixed inset-0 z-[4000] flex flex-col" style={{ background: 'var(--spc-canvas)' }}>
+    <div className="fixed inset-0 z-[4000] flex flex-col bg-neutral-100 dark:bg-[var(--spc-canvas)]">
       {/* Header */}
       <div className="px-6 pt-8 pb-4 text-center flex-shrink-0" style={{ paddingTop: 'max(2rem, env(safe-area-inset-top))' }}>
         <div className="w-14 h-14 mx-auto rounded-2xl bg-white shadow-sm ring-1 ring-slate-900/10 flex items-center justify-center mb-3">
@@ -177,7 +177,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
       {/* Scrollable document */}
       <div ref={scrollRef} onScroll={onScroll}
         className="flex-1 overflow-y-auto no-scrollbar px-5 pb-4">
-        <div className="max-w-xl mx-auto sp-glass rounded-2xl p-5 space-y-4">
+        <div className="max-w-xl mx-auto rounded-2xl border border-neutral-200 bg-white p-5 space-y-4 dark:border-white/10">
           <div className="flex items-start gap-2 pb-3 border-b border-slate-900/10">
             <FileText size={15} className="text-slate-900 mt-0.5 flex-shrink-0" />
             <p className="text-[11px] text-slate-500 leading-relaxed">
@@ -204,7 +204,7 @@ const AgentAgreementGate: React.FC<Props> = ({ agent, lang, onAccepted }) => {
       </div>
 
       {/* Sticky acceptance form */}
-      <div className="flex-shrink-0 px-5 pt-3 pb-5 sp-glass-strong border-t border-slate-900/10" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
+      <div className="flex-shrink-0 px-5 pt-3 pb-5 border-t border-neutral-200 bg-white dark:border-white/10" style={{ paddingBottom: 'max(1.25rem, env(safe-area-inset-bottom))' }}>
         <div className="max-w-xl mx-auto space-y-3">
           {!scrolledEnd && (
             <p className="text-center text-[11px] font-bold text-ds-amber flex items-center justify-center gap-1.5">

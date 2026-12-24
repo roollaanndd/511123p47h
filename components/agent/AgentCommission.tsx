@@ -65,6 +65,14 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, available
 
   useEffect(() => { loadData(); }, [loadData]);
 
+  // Istilah yang sama dengan daftar komisi di Beranda; kode server tidak pernah tampil.
+  const statusLabel: Record<string, string> = {
+    PAID: t('Paid', 'Dibayar'), PENDING: t('Pending', 'Menunggu'), CANCELLED: t('Cancelled', 'Batal'),
+  };
+  const productLabel: Record<string, string> = {
+    CAR: t('Auto', 'Mobil'), MOTORCYCLE: t('Motorcycle', 'Motor'), TRAVEL: t('Travel', 'Perjalanan'),
+    PA: t('Personal Acc.', 'Kecelakaan Diri'), MPAR: t('Gadget', 'Gadget'),
+  };
   const paid = commissions.filter(c => c.status === 'PAID');
   const pending = commissions.filter(c => c.status === 'PENDING');
 
@@ -420,7 +428,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, available
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold truncate" style={{ color: 'var(--ag-ink)' }}>{c.client_name}</p>
                     <div className="flex items-center gap-2 mt-0.5">
-                      <span className="ag-caption font-semibold">{c.product_type}</span>
+                      <span className="ag-caption font-semibold">{productLabel[c.product_type] ?? c.product_type}</span>
                       <span className="ag-caption">·</span>
                       <span className="ag-caption">{formatDate(c.created_at)}</span>
                     </div>
@@ -430,7 +438,7 @@ const AgentCommission: React.FC<Props> = ({ agentId, lang, onNavigate, available
                   </div>
                   <div className="text-right flex-shrink-0 space-y-1">
                     <p className="text-sm font-semibold" style={{ color: 'var(--spc-success)', fontVariantNumeric: 'tabular-nums' }}>+{formatIDR(c.commission_amount)}</p>
-                    <AgChip tone={chipTone as any}>{c.status}</AgChip>
+                    <AgChip tone={chipTone as any}>{statusLabel[c.status] ?? c.status}</AgChip>
                   </div>
                 </AgGlass>
               );

@@ -31,9 +31,10 @@ describe('Apps Mitra: mode terang dan gelap', () => {
   const portal = read('components/agent/AgentPortal.tsx');
   const css = read('src/styles/agent-light.css');
 
-  it('loads agent-light.css last and brings the theme toggle back', () => {
+  it('loads agent-clean.css last, right after agent-light.css, and brings the theme toggle back', () => {
     const imports = [...portal.matchAll(/import '\.\.\/\.\.\/src\/styles\/([\w-]+)\.css';/g)].map(m => m[1]);
-    expect(imports[imports.length - 1]).toBe('agent-light');
+    // v2.73.0: latar bersih menutup semuanya; agent-light tepat sebelumnya.
+    expect(imports.slice(-2)).toEqual(['agent-light', 'agent-clean']);
     expect(portal).toContain('useDarkMode()');
     expect(portal).toMatch(/onToggleDark=\{\(\) => setDarkMode\(!darkMode\)\}/);
     expect(portal).not.toContain('applyDarkMode(false)');

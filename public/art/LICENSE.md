@@ -1,6 +1,6 @@
 # Lisensi aset visual SurePath
 
-Terakhir diperbarui: 12 Desember 2026. Aturan pemakaian: `docs/DESIGN_SYSTEM.md` §13.
+Terakhir diperbarui: 24 Desember 2026. Aturan pemakaian: `docs/DESIGN_SYSTEM.md` §13.
 
 ## Karya asli SurePath
 
@@ -28,6 +28,9 @@ Sudah ada di repo sebelum catatan ini dibuat. Pemilik perlu memastikan asalnya. 
 | File | Sumber | Lisensi | Tanggal | Ditambahkan oleh |
 |---|---|---|---|---|
 | `components/shared/dna/spGlyphPaths.ts` (27 ikon duotone, hanya path yang dipakai, dibuat ulang lewat `scripts/art/build-sp-glyphs.mjs`) | https://github.com/phosphor-icons/core (`@phosphor-icons/core@2.1.1`, gaya duotone) | MIT, salinan di `public/art/licenses/phosphor-icons-MIT.txt` | 2026-12-16 | Claude untuk SurePath |
+| `/fonts/inter-latin-var.woff2` | https://github.com/rsms/inter (`@fontsource-variable/inter`, subset latin) | SIL OFL 1.1, salinan di `public/art/licenses/inter-OFL.txt` | 24 Des 2026 | Claude (v2.73.0) |
+| `/fonts/sora-latin-var.woff2` | https://github.com/sora-xor/sora-font (`@fontsource-variable/sora`, subset latin) | SIL OFL 1.1, salinan di `public/art/licenses/sora-OFL.txt` | 24 Des 2026 | Claude (v2.73.0) |
+| `/fonts/jetbrains-mono-latin-var.woff2` | https://github.com/JetBrains/JetBrainsMono (`@fontsource-variable/jetbrains-mono`, subset latin) | SIL OFL 1.1, salinan di `public/art/licenses/jetbrains-mono-OFL.txt` | 24 Des 2026 | Claude (v2.73.0) |
 
 ## Logo pihak ketiga
 

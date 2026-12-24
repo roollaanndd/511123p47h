@@ -286,7 +286,7 @@ const AgentLeaderboard: React.FC<Props> = ({ agentId, lang, agentTier }) => {
                   <div
                     key={entry.agent_id}
                     className={`flex items-center gap-3 px-4 py-3 transition-colors ${
-                      isMe ? 'bg-brand-50 dark:bg-brand-500/15' : rank === 1 ? 'bg-ds-navy' : 'bg-ds-card'
+                      rank === 1 ? 'bg-ds-navy' : isMe ? 'bg-brand-50 dark:bg-brand-500/15' : 'bg-ds-card'
                     }`}
                   >
                     {/* Rank badge */}

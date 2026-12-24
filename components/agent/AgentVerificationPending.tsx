@@ -52,12 +52,12 @@ export const AgentVerificationBanner: React.FC<{ lang: Language; onOpenProfile?:
       </span>
       <div className="min-w-0">
         <p className="text-sm font-bold text-ds-ink">
-          {tx(lang, 'Your partner account is awaiting verification.', 'Akun mitra kamu sedang menunggu verifikasi.')}
+          {tx(lang, 'Your partner account is awaiting verification.', 'Akun mitra Anda sedang menunggu verifikasi.')}
         </p>
         <p className="mt-1 text-xs leading-relaxed text-ds-ink2">
           {tx(lang,
             'You can already explore the app, complete your profile and track policies. Issuing orders and withdrawing funds open once an operator approves your account.',
-            'Kamu sudah bisa menjelajahi aplikasi, melengkapi profil, dan memantau polis. Penerbitan order dan penarikan dana terbuka setelah operator menyetujui akun kamu.')}
+            'Anda sudah bisa menjelajahi aplikasi, melengkapi profil, dan memantau polis. Penerbitan order dan penarikan dana terbuka setelah operator menyetujui akun Anda.')}
         </p>
         {onOpenProfile && (
           <button type="button" onClick={onOpenProfile}
@@ -93,7 +93,7 @@ export const AgentLockedFeature: React.FC<{
       </span>
       <h2 className="text-base font-black text-ds-ink">
         {reason === 'kyc_data'
-          ? tx(lang, `${feature} opens once your details are complete`, `${feature} terbuka setelah data kamu lengkap`)
+          ? tx(lang, `${feature} opens once your details are complete`, `${feature} terbuka setelah data Anda lengkap`)
           : tx(lang, `${feature} opens after verification`, `${feature} terbuka setelah verifikasi`)}
       </h2>
       <p className="mt-2 text-xs leading-relaxed text-ds-ink2">
@@ -103,13 +103,13 @@ export const AgentLockedFeature: React.FC<{
             'Tanda tangani perjanjian mitra dengan NIK dan isi nomor HP. Setelah itu order langsung terbuka, tanpa menunggu operator.')
           : tx(lang,
             'An operator still has to approve your partner account. Until then, withdrawing commission stays closed, for your protection as much as ours.',
-            'Operator masih perlu menyetujui akun mitra kamu. Sampai itu selesai, pencairan komisi tetap tertutup, demi keamanan kamu sekaligus kami.')}
+            'Operator masih perlu menyetujui akun mitra Anda. Sampai itu selesai, pencairan komisi tetap tertutup, demi keamanan Anda sekaligus kami.')}
       </p>
 
       <div className="mt-5 rounded-xl bg-slate-50 dark:bg-white/5 p-4 text-left">
         <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-brand-700 dark:text-brand-300">
           <ShieldCheck size={13} aria-hidden="true" />
-          {tx(lang, 'Already available to you', 'Sudah bisa kamu pakai')}
+          {tx(lang, 'Already available to you', 'Sudah bisa Anda pakai')}
         </p>
         <ul className="mt-2 space-y-1 text-xs font-bold text-ds-ink2">
           <li>{tx(lang, 'Dashboard and policy tracking', 'Beranda dan pemantauan polis')}</li>
@@ -138,7 +138,7 @@ const stepCopy = (lang: Language, id: OnboardingStepId): { title: string; hint: 
   switch (id) {
     case 'email': return {
       title: tx(lang, 'Email confirmed', 'Email terkonfirmasi'),
-      hint: tx(lang, 'Your sign-in is protected.', 'Akun kamu sudah terlindungi.'),
+      hint: tx(lang, 'Your sign-in is protected.', 'Akun Anda sudah terlindungi.'),
     };
     case 'agreement': return {
       title: tx(lang, 'Partnership agreement signed', 'Perjanjian mitra ditandatangani'),
@@ -146,7 +146,7 @@ const stepCopy = (lang: Language, id: OnboardingStepId): { title: string; hint: 
     };
     case 'phone': return {
       title: tx(lang, 'Mobile number', 'Nomor HP'),
-      hint: tx(lang, 'So the operator can reach you.', 'Supaya operator bisa menghubungi kamu.'),
+      hint: tx(lang, 'So the operator can reach you.', 'Supaya operator bisa menghubungi Anda.'),
     };
     case 'ktp': return {
       title: tx(lang, 'ID number (NIK)', 'NIK (nomor KTP)'),
@@ -192,14 +192,14 @@ export const AgentOnboardingChecklistCard: React.FC<{
         <div className="min-w-0 flex-1">
           <h2 id="agent-onboarding-title" className="text-sm font-bold text-ds-ink">
             {allOwnDone
-              ? tx(lang, 'All set. The operator is reviewing your account.', 'Lengkap. Operator sedang meninjau akun kamu.')
-              : tx(lang, 'A few steps until your account is active', 'Beberapa langkah lagi sampai akun kamu aktif')}
+              ? tx(lang, 'All set. The operator is reviewing your account.', 'Lengkap. Operator sedang meninjau akun Anda.')
+              : tx(lang, 'A few steps until your account is active', 'Beberapa langkah lagi sampai akun Anda aktif')}
           </h2>
           <p className="mt-1 text-xs leading-relaxed text-ds-ink2">
             {canOrder
               ? tx(lang,
                 'You can already create orders. Withdrawing commission opens after the operator approves your account, and ID photos are asked before your first payout.',
-                'Kamu sudah bisa membuat order. Pencairan komisi terbuka setelah operator menyetujui akun kamu, dan foto KTP diminta sebelum pencairan pertama.')
+                'Anda sudah bisa membuat order. Pencairan komisi terbuka setelah operator menyetujui akun Anda, dan foto KTP diminta sebelum pencairan pertama.')
               : tx(lang,
                 'Orders open once your agreement, ID number and mobile number are complete. Withdrawing funds opens after verification.',
                 'Order terbuka begitu perjanjian, NIK dan nomor HP lengkap. Penarikan dana terbuka setelah verifikasi.')}

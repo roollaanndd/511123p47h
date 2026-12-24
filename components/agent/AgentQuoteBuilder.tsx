@@ -247,7 +247,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     };
     reader.onerror = () => {
       setStnkScanning(false);
-      toast.error(t('Gagal membaca berkas.', 'Could not read the file.'));
+      toast.error(t('Could not read the file.', 'Gagal membaca berkas.'));
     };
     reader.readAsDataURL(file);
   };

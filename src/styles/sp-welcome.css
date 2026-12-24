@@ -42,7 +42,7 @@
   height: 100%;
   pointer-events: none;
 }
-.sp-welcome__contours { opacity: 0; animation: sp-wl-fade 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards; }
+.sp-welcome__contours { stroke: rgba(255, 255, 255, 0.06); opacity: 0; animation: sp-wl-fade 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards; }
 .sp-welcome__path {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
@@ -206,6 +206,20 @@
 .sp-welcome__skip:focus-visible { outline: 2px solid #8DC63F; outline-offset: 2px; }
 .sp-welcome__lang:active,
 .sp-welcome__skip:active { transform: scale(0.97); }
+
+/* Versi terang untuk Apps Mitra (v2.73.0): putih ke abu, hijau hanya di garis
+ * dan bilah muat. Mode gelap tetap memakai versi hutan di atas. */
+html:not(.dark) .sp-welcome[data-light] { color: #171918; background: linear-gradient(180deg, #FFFFFF 0%, #F7F7F7 58%, #EDEDED 100%); }
+html:not(.dark) .sp-welcome[data-light] .sp-welcome__contours { stroke: rgba(23, 25, 24, 0.05); }
+html:not(.dark) .sp-welcome[data-light] .sp-welcome__path { filter: none; }
+html:not(.dark) .sp-welcome[data-light] .sp-welcome__glow { display: none; }
+html:not(.dark) .sp-welcome[data-light] .sp-welcome__tile { background: #FFFFFF; border-color: #EAEAEA; box-shadow: 0 24px 48px -28px rgba(23, 25, 24, 0.4); }
+html:not(.dark) .sp-welcome[data-light] .sp-welcome__name { color: #171918; }
+html:not(.dark) .sp-welcome[data-light] :is(.sp-welcome__tagline, .sp-welcome__status, .sp-welcome__lang) { color: #4A4E4C; }
+html:not(.dark) .sp-welcome[data-light] .sp-welcome__track { background: rgba(23, 25, 24, 0.10); }
+html:not(.dark) .sp-welcome[data-light] .sp-welcome__pill { background: #FFFFFF; border-color: #E3E3E3; }
+html:not(.dark) .sp-welcome[data-light] .sp-welcome__lang[aria-pressed='true'] { color: #FFFFFF; background: #187038; }
+html:not(.dark) .sp-welcome[data-light] .sp-welcome__skip { color: #171918; background: #FFFFFF; border-color: #E3E3E3; }
 
 @keyframes sp-wl-fade { to { opacity: 1; } }
 @keyframes sp-wl-glow { from { opacity: 0; transform: scale(0.8); } to { opacity: 1; transform: scale(1); } }

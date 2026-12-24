@@ -74,14 +74,15 @@ const RESPONSES: Record<string, unknown> = {
   },
 };
 
-async function installMocks(page: Page) {
+async function installMocks(page: Page, overrides: Record<string, unknown> = {}) {
+  const responses: Record<string, unknown> = { ...RESPONSES, ...overrides };
   await page.route('**/auth/v1/**', route =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: null, session: null }) }),
   );
   await page.route('**/functions/v1/**', async route => {
     let action = '';
     try { action = JSON.parse(route.request().postData() ?? '{}').action ?? ''; } catch { /* bukan JSON */ }
-    const data = route.request().url().includes('data-gateway') && action in RESPONSES ? RESPONSES[action] : null;
+    const data = route.request().url().includes('data-gateway') && action in responses ? responses[action] : null;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data }) });
   });
   await page.route('**/rest/v1/**', route => {
@@ -221,3 +222,137 @@ for (const vp of [
     });
   });
 }
+
+// ── v2.73.0 "Bersih" ────────────────────────────────────────────────────────
+// Layar yang tidak terfoto di atas: sebelum masuk, layar berisi data, dan
+// sheet/laci/dialog yang harus dibuka di atas latar terang yang hanya kabur.
+const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();
+const sampleOrder = (i: number, client: string, status: string, premium: number) => ({
+  id: `o-${i}`, order_number: `SP-E2E-${1000 + i}`, agent_id: AGENT.id, client_name: client,
+  product_code: 'CAR', product_name: 'Asuransi Mobil', coverage_type: 'COMPREHENSIVE',
+  sum_insured: 250_000_000, zone: 2, vehicle_category: 3, addons: {},
+  vehicle_details: { brand: 'Toyota', model: 'Avanza 1.5 G', year: 2021 },
+  base_premium: premium, addon_premium: 0, admin_fee: 0, stamp_duty: 10_000, total_premium: premium + 10_000,
+  commission_amount: Math.round(premium * 0.1), status, created_at: daysAgo(i * 3), updated_at: daysAgo(i),
+});
+const FILLED: Record<string, unknown> = {
+  get_my_orders: [
+    sampleOrder(1, 'Contoh Nasabah Satu', 'ISSUED', 4_125_000),
+    sampleOrder(2, 'Contoh Nasabah Dua', 'SUBMITTED', 3_480_000),
+    sampleOrder(3, 'Contoh Nasabah Tiga', 'APPROVED', 5_260_000),
+  ],
+  get_my_wallet: { balance: 1_250_000, pending: 300_000 },
+  get_my_commissions: [
+    { id: 'c1', order_id: 'o-1', commission_amount: 412_500, status: 'PAID', product_code: 'CAR', created_at: daysAgo(2) },
+    { id: 'c2', order_id: 'o-3', commission_amount: 526_000, status: 'PENDING', product_code: 'CAR', created_at: daysAgo(5) },
+  ],
+  get_my_notifications: [
+    { id: 'n1', title: 'Order disetujui', body: 'SP-E2E-1003 disetujui asuransi.', read: false, created_at: daysAgo(1), type: 'ORDER_UPDATE' },
+    { id: 'n2', title: 'Komisi masuk', body: 'Komisi SP-E2E-1001 sudah masuk ke dompet.', read: true, created_at: daysAgo(2), type: 'COMMISSION' },
+  ],
+  get_my_coins: { balance: 1200 },
+};
+
+test.describe('Apps Mitra bersih · hp', () => {
+  test.use({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  test.beforeAll(() => mkdirSync(SHOT_DIR, { recursive: true }));
+
+  const shot = (page: Page, name: string) => page.screenshot({ path: `${SHOT_DIR}/hp-${name}.png`, fullPage: false });
+
+  /** Latar di balik sheet: terang (bukan hitam) dan dikaburkan. */
+  async function expectBrightScrim(page: Page) {
+    const seen = await page.locator('.sp-scrim, .ag-dock-scrim').first().evaluate((el) => {
+      const s = getComputedStyle(el);
+      return { bg: s.backgroundColor, blur: s.backdropFilter || (s as unknown as Record<string, string>).webkitBackdropFilter || '' };
+    });
+    const [r, g, b] = (seen.bg.match(/[\d.]+/g) ?? []).map(Number);
+    expect(Math.min(r, g, b), seen.bg).toBeGreaterThanOrEqual(240);
+    expect(seen.blur).toContain('blur(');
+  }
+
+  test('layar pembuka lalu formulir masuk', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.route('**/auth/v1/**', route =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: null, session: null }) }));
+    await page.route('**/functions/v1/**', route =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null }) }));
+    await page.route('**/rest/v1/**', route =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    const splash = page.locator('.sp-splash');
+    if (await splash.isVisible({ timeout: 8_000 }).catch(() => false)) await shot(page, 'pembuka');
+    await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 25_000 });
+    await page.waitForTimeout(700);
+    await shot(page, 'masuk');
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('layar berisi data, sheet, laci, dan PIN di latar terang', async ({ page }) => {
+    test.setTimeout(150_000);
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await installMocks(page, FILLED);
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    const dock = page.getByRole('navigation', { name: 'Navigasi utama' });
+    await expect(dock.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
+    await page.waitForTimeout(1_200);
+    await shot(page, 'isi-beranda');
+
+    // Laci notifikasi.
+    await page.locator('.ag-topbar').getByRole('button', { name: /^Notifikasi/ }).click();
+    await expect(page.locator('.sp-notif-head')).toBeVisible();
+    await page.waitForTimeout(600);
+    await expectBrightScrim(page);
+    await shot(page, 'laci-notifikasi');
+    await page.locator('.sp-notif-close').click();
+    await expect(page.locator('.sp-notif-head')).toHaveCount(0);
+
+    // Laci akun dari foto profil.
+    await page.locator('.ag-topbar').getByRole('button', { name: 'Menu akun' }).click();
+    await expect(page.getByRole('dialog').getByText('Mode gelap')).toBeVisible();
+    await page.waitForTimeout(700);
+    await expectBrightScrim(page);
+    await shot(page, 'laci-akun');
+    await page.getByRole('dialog').getByRole('button', { name: 'Tutup' }).first().click();
+    await expect(page.locator('.sp-scrim')).toHaveCount(0);
+
+    for (const [name, label] of [['isi-polis', 'Polis'], ['isi-dompet', 'Dompet'], ['isi-profil', 'Profil']] as const) {
+      await dock.getByText(label, { exact: true }).click();
+      await page.waitForTimeout(900);
+      await shot(page, name);
+    }
+
+    // Sheet dari bawah: tambah klien.
+    await page.evaluate(() => { window.location.hash = 'klien'; });
+    await expect(page.locator('[data-screen="clients"]').first()).toBeVisible();
+    await page.getByRole('button', { name: 'Tambah klien' }).first().click();
+    await expect(page.locator('.ag-sheet')).toBeVisible();
+    await page.waitForTimeout(600);
+    await expectBrightScrim(page);
+    await shot(page, 'sheet-klien');
+    await page.locator('.ag-sheet').getByRole('button', { name: 'Tutup' }).click();
+    await expect(page.locator('.ag-sheet')).toHaveCount(0);
+
+    // PIN setelah lama tidak dipakai.
+    await page.evaluate(() => {
+      localStorage.setItem('sp_pin_last_activity:e2e-agent-0001', String(Date.now() - 31 * 60 * 1000));
+      window.dispatchEvent(new Event('focus'));
+    });
+    await expect(page.getByText('Masukkan PIN')).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(600);
+    await shot(page, 'pin');
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('tur setelah masuk di latar terang', async ({ page }) => {
+    test.setTimeout(60_000);
+    await installMocks(page);
+    await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('.agw').getByRole('heading', { name: /Selamat datang/ })).toBeVisible({ timeout: 25_000 });
+    await page.waitForTimeout(900);
+    await shot(page, 'tur');
+  });
+});

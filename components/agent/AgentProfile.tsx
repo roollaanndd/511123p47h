@@ -312,11 +312,10 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
         />
       )}
 
-      {/* 1. Identitas — kartu kepala berpita hutan (sama dengan pita Beranda,
-          docs/design/AGENT_VISUAL_REFRESH.md §2), membulat seperti kartu
-          kepala layar lain (.ag-herocard). */}
+      {/* 1. Identitas — kartu kepala putih ke abu, sama dengan kartu kepala layar
+          lain (v2.73.0). Warna teks dari .ag-profile-band di agent-*.css. */}
       <section
-        className="ag-profile-band ag-profile-hero ag-rise mx-4 mt-3 text-white"
+        className="ag-profile-band ag-profile-hero ag-rise mx-4 mt-3"
         data-dark={darkMode ? 'true' : undefined}
         aria-label={t('Partner identity', 'Identitas mitra')}
       >
@@ -343,7 +342,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           </div>
 
           <div className="min-w-0 flex-1">
-            <h2 className="truncate text-[1.25rem] font-bold leading-tight tracking-[-0.02em] text-white">{profile?.name ?? agent?.name}</h2>
+            <h2 className="truncate text-[1.25rem] font-bold leading-tight tracking-[-0.02em]">{profile?.name ?? agent?.name}</h2>
             <div className="mt-1.5 flex items-center gap-1.5">
               <span className="ag-prof-code">{agentCode ?? '—'}</span>
               <button
@@ -353,7 +352,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
                 className="ag-prof-copy ag-press"
               >
                 {copied
-                  ? <CheckCircle className="w-3.5 h-3.5 text-[#B9DD8A]" />
+                  ? <CheckCircle className="ag-prof-copy__ok w-3.5 h-3.5" />
                   : <Copy className="w-3.5 h-3.5" />}
               </button>
             </div>
@@ -619,7 +618,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
               <AgIcon name="copy" size={16} />
             </button>
           </div>
-          <p className="ag-caption">Bagikan link ini untuk merekrut agen baru di bawah kamu.</p>
+          <p className="ag-caption">Bagikan link ini untuk merekrut agen baru di bawah Anda.</p>
         </AgGlass>
       </AgSection>
 

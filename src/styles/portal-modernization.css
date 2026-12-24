@@ -45,7 +45,7 @@
 .sp-modern-app :where([data-sp-anim], .sp-page-enter) {
   animation-duration: 240ms;
   animation-timing-function: cubic-bezier(.2, .8, .2, 1);
-  animation-fill-mode: both;
+  animation-fill-mode: backwards;
 }
 .sp-modern-app :where(.overflow-y-auto, .overflow-auto) {
   scrollbar-width: thin;
@@ -78,7 +78,7 @@
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 .sp-modern-app :where([data-screen], .sp-screen, .sp-page-enter) {
-  animation: sp-screen-enter 220ms cubic-bezier(.2, .8, .2, 1) both;
+  animation: sp-screen-enter 220ms cubic-bezier(.2, .8, .2, 1) backwards;
 }
 /* Avoid animating every direct child of main: this can replay on data updates,
    interfere with sticky/scroll containers, and add motion to transactional lists. */

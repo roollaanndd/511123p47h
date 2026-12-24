@@ -80,7 +80,9 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
     expect(customerPortal).not.toContain('bg-[#092E2A]');
 
     const stepShell = readRepo('components/shared/StepFlowShell.tsx');
-    expect(stepShell).toContain('from-[#00C46C] to-[#2B8040]');
+    // v2.73.0: teks putih di #00C46C hanya 2,3:1; tombol lanjut kini hutan (>= 4,9:1).
+    expect(stepShell).not.toContain('from-[#00C46C]');
+    expect(stepShell).toContain("'bg-gradient-to-b from-[#2B8040] to-[#187038] shadow-[0_6px_16px_-8px_rgba(28,28,28,0.22)]'");
   });
 });
 

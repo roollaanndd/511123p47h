@@ -186,7 +186,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
   // descendants — the sheet would otherwise be clipped to the 96px navbar.
   return createPortal(
     <div
-      className="fixed inset-0 z-[9500] flex items-end justify-center p-4 sm:items-center"
+      className="sp-scrim fixed inset-0 z-[9500] flex items-end justify-center p-4 sm:items-center"
       style={{ background: 'rgba(6,25,18,0.6)', backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)' }}
       onClick={onClose}
       role="dialog"
@@ -200,16 +200,16 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
         onClick={e => e.stopPropagation()}
       >
         {isAgent ? (
-          /* Kepala Apps Mitra (v2.70.0): hijau hutan dari perisai logo, kilau
-             daun, logo SurePath di ubin putih. Gaya di styles.css (.sp-luxe-*). */
+          /* Kepala Apps Mitra: putih ke abu netral (v2.73.0), logo SurePath di
+             ubin putih. Gaya di styles.css (.sp-luxe-*). */
           <div className="sp-luxe-head px-6 pt-8 pb-6 text-center">
             <button
               ref={closeRef}
               onClick={onClose}
-              className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center active:scale-95 transition"
+              className="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-ds-card2 hover:bg-ds-border flex items-center justify-center active:scale-95 transition"
               aria-label={t('Tutup', 'Close')}
             >
-              <X size={16} className="text-white" />
+              <X size={16} className="text-ds-ink2" />
             </button>
             <div className="relative mx-auto mb-4 h-[5.25rem] w-[5.25rem]">
               <span className="sp-luxe-logo-glow" aria-hidden="true" />
@@ -217,17 +217,17 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
                 <img src="/logo-sm.png" alt="SurePath" className="h-[3.6rem] w-auto object-contain" />
               </div>
             </div>
-            <p className="text-xs font-bold tracking-[0.06em] text-[#C3E2AC]">{appName}</p>
-            <h3 className="mt-1.5 text-[1.6rem] font-black leading-tight tracking-tight text-white font-sora">
+            <p className="text-xs font-bold tracking-[0.06em] text-ds-green">{appName}</p>
+            <h3 className="mt-1.5 text-[1.6rem] font-black leading-tight tracking-tight text-ds-ink font-sora">
               {method === 'native' ? t('Pasang aplikasinya', 'Install the app') : heading}
             </h3>
-            <p className="mx-auto mt-1.5 max-w-[17rem] text-[0.8125rem] leading-snug text-white/80">
+            <p className="mx-auto mt-1.5 max-w-[17rem] text-[0.8125rem] leading-snug text-ds-ink2">
               {t('Kantor asuransi Anda, satu ketukan dari layar utama.', 'Your insurance office, one tap from your home screen.')}
             </p>
-            <div className="mt-4 flex items-center justify-center gap-1.5 text-2xs font-semibold text-white/85">
-              <span className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15">{t('Gratis', 'Free')}</span>
-              <span className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15">{t('Tanpa Play Store', 'No app store')}</span>
-              <span className="rounded-full bg-white/10 px-2.5 py-1 ring-1 ring-white/15">v{APP_VERSION}</span>
+            <div className="mt-4 flex items-center justify-center gap-1.5 text-2xs font-semibold text-ds-ink2">
+              <span className="rounded-full bg-ds-card px-2.5 py-1 ring-1 ring-ds-border">{t('Gratis', 'Free')}</span>
+              <span className="rounded-full bg-ds-card px-2.5 py-1 ring-1 ring-ds-border">{t('Tanpa Play Store', 'No app store')}</span>
+              <span className="rounded-full bg-ds-card px-2.5 py-1 ring-1 ring-ds-border">v{APP_VERSION}</span>
             </div>
             <div className="sp-luxe-hairline absolute inset-x-0 bottom-0" aria-hidden="true" />
           </div>

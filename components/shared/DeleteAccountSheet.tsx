@@ -2,6 +2,7 @@ import React from 'react';
 import { X, ShieldAlert, CheckCircle2 } from 'lucide-react';
 import { Language } from '../../types';
 import { Button } from '../ui/Button';
+import { OverlayPortal } from '../ui/OverlayPortal';
 import {
   DELETION_CONFIRM_WORD, requestAccountDeletion, type DeletionSource,
 } from '../../services/accountDeletion';
@@ -47,7 +48,8 @@ export default function DeleteAccountSheet({ role, lang = Language.ID, source = 
   const input = 'w-full rounded-xl border border-ds-border bg-ds-card px-4 py-3 text-sm text-ds-ink focus:outline-none focus:ring-2 focus:ring-ds-green';
 
   return (
-    <div className="fixed inset-0 z-[2600] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
+    <OverlayPortal>
+    <div className="sp-scrim fixed inset-0 z-[2600] flex items-end sm:items-center justify-center bg-black/60 p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="delete-account-title">
       <div className="relative w-full max-w-md max-h-[92svh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-ds-border bg-ds-card p-6 shadow-ds-md">
         {!done && (
           <button onClick={onClose} type="button" disabled={loading} className="absolute right-4 top-4 p-1 text-ds-ink3" aria-label={t('Close', 'Tutup')}>
@@ -115,5 +117,6 @@ export default function DeleteAccountSheet({ role, lang = Language.ID, source = 
         )}
       </div>
     </div>
+    </OverlayPortal>
   );
 }

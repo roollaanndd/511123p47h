@@ -280,7 +280,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
       {/* Garis Jalur: bergeser sedikit tiap langkah (paralaks), tergambar sekali saat dibuka. */}
       <svg className="agw-path" viewBox="0 0 390 520" preserveAspectRatio="xMidYMin slice" aria-hidden="true" focusable="false">
         <g className="agw-path__shift" style={{ transform: `translateX(${-index * 28}px)` }}>
-          <g fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="1">
+          <g className="agw-path__contours" fill="none" strokeWidth="1">
             <path d="M-40 120 C60 90 140 140 230 112 C300 90 360 70 480 96" />
             <path d="M-40 168 C70 138 150 188 240 160 C310 138 370 118 480 144" />
             <path d="M-40 216 C80 186 160 236 250 208 C320 186 380 166 480 192" />
@@ -347,16 +347,18 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
   );
 };
 
-/* Gaya terlingkup `agw-*` (DNA "Jalur Perlindungan", v2.48.0): layar penuh hutan
- * dengan Garis Jalur, ilustrasi di ubin kaca, isi di lembar bawah. Lepas dari
+/* Gaya terlingkup `agw-*` (DNA "Jalur Perlindungan", v2.48.0; latar putih dan abu
+ * sejak v2.73.0): Garis Jalur, ilustrasi di ubin putih, isi di lembar bawah. Lepas dari
  * aturan global portal (.text-white dsb.) yang menimpa kelas utilitas. Ukuran memakai rem supaya ikut ukuran teks
  * sistem; isi tengah menggulir bila teks diperbesar, tombol tetap terlihat. */
 const AGW_CSS = `
 .agw {
-  --agw-ink: #15201A; --agw-ink-2: #4B5A52; --agw-ink-3: #5E6D65;
-  --agw-card: #FFFFFF; --agw-sheet: #FFFFFF; --agw-line: rgba(20,40,28,.08); --agw-forest: #187038; --agw-forest-ink: #187038;
-  --agw-tint: #E4F1E8; --agw-ease: cubic-bezier(.22,1,.36,1);
-  --agw-bg: radial-gradient(70% 40% at 50% 22%, rgba(141,198,63,.22), transparent 70%), linear-gradient(170deg, #0A2E1B 0%, #0E3B22 40%, #17582F 78%, #2E7D3A 100%);
+  --agw-ink: #171918; --agw-ink-2: #4A4E4C; --agw-ink-3: #666A68;
+  --agw-card: #FFFFFF; --agw-sheet: #FFFFFF; --agw-line: rgba(23,25,24,.09); --agw-forest: #187038; --agw-forest-ink: #187038;
+  --agw-tint: #EDF6E1; --agw-ease: cubic-bezier(.22,1,.36,1);
+  --agw-bg: linear-gradient(180deg, #FFFFFF 0%, #F6F6F6 46%, #EAEAEA 100%);
+  --agw-on: #171918; --agw-glass: #FFFFFF; --agw-glass-line: rgba(23,25,24,.09); --agw-contour: rgba(23,25,24,.055);
+  --agw-track: rgba(23,25,24,.13); --agw-track-on: #187038; --agw-tile-shadow: 0 24px 48px -30px rgba(23,25,24,.35);
   position: fixed; inset: 0; z-index: 3000; display: flex; flex-direction: column; isolation: isolate;
   background: var(--agw-bg); color: var(--agw-ink);
   font-family: inherit; -webkit-tap-highlight-color: transparent;
@@ -367,14 +369,17 @@ const AGW_CSS = `
   --agw-card: #1E2521; --agw-sheet: #161B18; --agw-line: rgba(255,255,255,.07); --agw-forest: #2B8040; --agw-forest-ink: #9FCF78;
   --agw-tint: rgba(141,198,63,.14);
   --agw-bg: radial-gradient(70% 40% at 50% 22%, rgba(141,198,63,.14), transparent 70%), linear-gradient(170deg, #07210F 0%, #0A2E1B 48%, #0E3B22 100%);
+  --agw-on: #FFFFFF; --agw-glass: rgba(255,255,255,.12); --agw-glass-line: rgba(255,255,255,.18); --agw-contour: rgba(255,255,255,.06);
+  --agw-track: rgba(255,255,255,.22); --agw-track-on: #FFFFFF; --agw-tile-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 24px 48px -24px rgba(4,24,12,.6);
 }
 .agw--leaving { opacity: 0; }
 
 /* Garis Jalur di belakang, paralaks per langkah. */
 .agw-path { position: absolute; inset: 0 0 auto 0; z-index: -1; width: 100%; height: 70%; pointer-events: none; }
+.agw-path__contours { stroke: var(--agw-contour); }
 .agw-path__shift { transition: transform .5s var(--agw-ease); }
 .agw-path__line {
-  stroke-dasharray: 1; stroke-dashoffset: 1; filter: drop-shadow(0 0 6px rgba(141,198,63,.45));
+  stroke-dasharray: 1; stroke-dashoffset: 1;
   animation: agw-draw 1.4s var(--agw-ease) .15s forwards;
 }
 
@@ -385,35 +390,32 @@ const AGW_CSS = `
 .agw-top { display: flex; align-items: center; gap: .75rem; min-height: 2.75rem; }
 .agw-icon-btn, .agw-icon-spacer { flex: 0 0 2.75rem; width: 2.75rem; height: 2.75rem; }
 .agw-icon-btn {
-  display: grid; place-items: center; border-radius: 999px; border: 1px solid rgba(255,255,255,.18);
-  background: rgba(255,255,255,.12); color: #fff; cursor: pointer;
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  display: grid; place-items: center; border-radius: 999px; border: 1px solid var(--agw-glass-line);
+  background: var(--agw-glass); color: var(--agw-on); cursor: pointer;
 }
 .agw-progress { flex: 1; display: flex; gap: .5rem; }
-.agw-progress span { position: relative; flex: 1; height: .25rem; overflow: hidden; border-radius: 999px; background: rgba(255,255,255,.22); }
+.agw-progress span { position: relative; flex: 1; height: .25rem; overflow: hidden; border-radius: 999px; background: var(--agw-track); }
 .agw-progress span::after {
-  content: ""; position: absolute; inset: 0; border-radius: inherit; background: #fff;
+  content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--agw-track-on);
   transform: scaleX(0); transform-origin: left center; transition: transform .3s var(--agw-ease);
 }
 .agw-progress span.is-on::after { transform: scaleX(1); }
 .agw-progress span.is-current::after { background: #8DC63F; animation: agw-fill .6s var(--agw-ease) both; }
 .agw-skip {
-  flex: 0 0 auto; min-width: 2.75rem; height: 2.75rem; padding: 0 1rem; border-radius: 999px; border: 1px solid rgba(255,255,255,.18);
-  background: rgba(255,255,255,.12); color: #fff; font-weight: 700; font-size: .875rem; cursor: pointer;
-  -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+  flex: 0 0 auto; min-width: 2.75rem; height: 2.75rem; padding: 0 1rem; border-radius: 999px; border: 1px solid var(--agw-glass-line);
+  background: var(--agw-glass); color: var(--agw-on); font-weight: 700; font-size: .875rem; cursor: pointer;
 }
 .agw-icon-btn:active, .agw-skip:active, .agw-primary:active, .agw-secondary:active { transform: scale(.97); }
-.agw-icon-btn:focus-visible, .agw-skip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.agw-icon-btn:focus-visible, .agw-skip:focus-visible { outline: 2px solid var(--agw-track-on); outline-offset: 2px; }
 .agw-art { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 1rem 0 1.5rem; }
 
 /* Ubin kaca dengan kilau saat langkah berganti. */
 .agw-glass {
   position: relative; display: grid; place-items: center; height: 100%; max-height: 15rem; aspect-ratio: 4 / 3;
   padding: 1rem; overflow: hidden; border-radius: 2rem;
-  background: linear-gradient(150deg, rgba(255,255,255,.18), rgba(255,255,255,.07));
-  border: 1px solid rgba(255,255,255,.22);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 24px 48px -24px rgba(4,24,12,.6);
-  -webkit-backdrop-filter: blur(20px) saturate(160%); backdrop-filter: blur(20px) saturate(160%);
+  background: var(--agw-glass);
+  border: 1px solid var(--agw-glass-line);
+  box-shadow: var(--agw-tile-shadow);
 }
 .agw-glass img { width: auto; height: 100%; max-width: 100%; object-fit: contain; user-select: none; -webkit-user-drag: none; }
 .agw-glass__sheen {
@@ -421,18 +423,12 @@ const AGW_CSS = `
   background: linear-gradient(110deg, transparent 38%, rgba(255,255,255,.4) 50%, transparent 62%);
   transform: translateX(-120%); animation: agw-sheen .9s var(--agw-ease) .25s forwards;
 }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .agw-glass, .agw-icon-btn, .agw-skip { background: rgba(255,255,255,.16); }
-}
-@media (prefers-reduced-transparency: reduce) {
-  .agw-glass, .agw-icon-btn, .agw-skip { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255,255,255,.16); }
-}
 
 /* Lembar bawah: isi dan tombol. */
 .agw-sheet {
   position: relative; flex: 0 1 auto; display: flex; flex-direction: column; min-height: 0; max-height: 66svh;
   background: var(--agw-sheet); border-radius: 1.75rem 1.75rem 0 0;
-  box-shadow: 0 -18px 40px -28px rgba(4,24,12,.55);
+  box-shadow: 0 -18px 40px -30px rgba(23,25,24,.4);
 }
 .agw-sheet::before {
   content: ""; position: absolute; top: .5rem; left: 50%; width: 2.5rem; height: .25rem; margin-left: -1.25rem;

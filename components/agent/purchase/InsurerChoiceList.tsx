@@ -213,7 +213,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                   </span>
                 )}
                 {(p.rating || (p as { is_recommended?: boolean }).is_recommended === true) && (
-                  <span className="inline-flex items-center gap-1 text-2xs text-neutral-500 dark:text-neutral-400">
+                  <span className="inline-flex items-center gap-1 whitespace-nowrap text-2xs text-neutral-500 dark:text-neutral-400">
                     {p.rating ? (
                       <>
                         <Star size={11} className="fill-amber-400 text-amber-400" />
@@ -369,7 +369,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
                   type="button"
                   aria-pressed={active}
                   onClick={() => setSortMode(opt.id)}
-                  className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`whitespace-nowrap rounded-full px-2 py-1 text-[11px] font-semibold transition-colors sm:px-2.5 ${
                     active
                       ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950'
                       : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70 dark:bg-white/10 dark:text-neutral-300'

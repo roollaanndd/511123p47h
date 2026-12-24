@@ -238,7 +238,7 @@ export const PushDrawer: React.FC<{
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={reduce ? { duration: 0.01 } : { duration: 0.3, ease: EASE_OUT }}
-            className="fixed inset-0 z-[78] cursor-default bg-slate-950/25 backdrop-blur-[1.5px]"
+            className="sp-scrim fixed inset-0 z-[78] cursor-default bg-slate-950/25 backdrop-blur-[1.5px]"
           />
           <motion.div
             key="nav-push-panel"

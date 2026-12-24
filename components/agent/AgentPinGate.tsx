@@ -42,10 +42,10 @@ const fmtCountdown = (ms: number): string => {
 };
 
 const COPY: Record<Phase, { title: string; subtitle: string; label: string; masked: boolean }> = {
-  enter: { title: 'Buat PIN Agen', subtitle: '6 digit angka untuk mengunci portal agen kamu.', label: 'PIN baru 6 digit', masked: true },
+  enter: { title: 'Buat PIN Agen', subtitle: '6 digit angka untuk mengunci portal agen Anda.', label: 'PIN baru 6 digit', masked: true },
   confirm: { title: 'Ulangi PIN', subtitle: 'Masukkan PIN yang sama sekali lagi.', label: 'Ulangi PIN 6 digit', masked: true },
   pin: { title: 'Masukkan PIN', subtitle: 'Portal terbuka otomatis begitu PIN benar.', label: 'PIN 6 digit', masked: true },
-  forgot: { title: 'Lupa PIN', subtitle: 'Kami kirim kode reset ke email akun kamu.', label: '', masked: false },
+  forgot: { title: 'Lupa PIN', subtitle: 'Kami kirim kode reset ke email akun Anda.', label: '', masked: false },
   code: { title: 'Kode dari Email', subtitle: 'Masukkan 6 digit kode reset yang kami kirim.', label: 'Kode reset 6 digit', masked: false },
   newPin: { title: 'PIN Baru', subtitle: 'Buat 6 digit PIN baru.', label: 'PIN baru 6 digit', masked: true },
   confirmNew: { title: 'Ulangi PIN Baru', subtitle: 'Masukkan PIN baru sekali lagi.', label: 'Ulangi PIN baru 6 digit', masked: true },
@@ -181,7 +181,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           firstPin.current = '';
           resetCode.current = '';
           setEffectiveMode('setup');
-          setNotice('Akun kamu belum memiliki PIN. Silakan buat PIN 6 digit sekarang.');
+          setNotice('Akun Anda belum memiliki PIN. Silakan buat PIN 6 digit sekarang.');
           go('enter');
           return;
         }
@@ -191,7 +191,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           firstPin.current = '';
           resetCode.current = '';
           setEffectiveMode('unlock');
-          setNotice('Akun ini sudah memiliki PIN. Masukkan PIN kamu untuk masuk.');
+          setNotice('Akun ini sudah memiliki PIN. Masukkan PIN Anda untuk masuk.');
           go('pin');
           return;
         }
@@ -255,31 +255,19 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
     <motion.div
       animate={success && !reduce ? { y: -24, opacity: 0, scale: 1.02 } : { y: 0, opacity: 1, scale: 1 }}
       transition={success ? { duration: 0.34, delay: 0.38, ease: [0.22, 1, 0.36, 1] } : { duration: 0.2 }}
-      className="fixed inset-0 z-[5000] flex flex-col bg-[var(--spc-canvas)] transition-colors overflow-y-auto overscroll-contain"
+      className="fixed inset-0 z-[5000] flex flex-col bg-ds-card2 dark:bg-[var(--spc-canvas)] transition-colors overflow-y-auto overscroll-contain"
       style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))', paddingBottom: 'max(1rem, env(safe-area-inset-bottom))' }}
       role="dialog"
       aria-modal="true"
       aria-labelledby="agent-pin-title"
     >
-      {/* Latar: dua cahaya lembut di balik kaca buram (jade + amber, tanpa biru).
-          Bergerak pelan; diam bila pengguna memilih kurangi gerak. */}
-      <div aria-hidden className="pointer-events-none fixed inset-0 overflow-hidden">
-        <motion.span
-          animate={reduce ? undefined : { x: [0, 22, -12, 0], y: [0, -16, 18, 0] }}
-          transition={{ duration: 16, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -top-28 -left-24 h-80 w-80 rounded-full bg-brand-500/25 dark:bg-brand-500/20 blur-3xl"
-        />
-        <motion.span
-          animate={reduce ? undefined : { x: [0, -18, 14, 0], y: [0, 16, -12, 0] }}
-          transition={{ duration: 18, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -bottom-32 -right-24 h-96 w-96 rounded-full bg-amber-400/20 dark:bg-emerald-500/15 blur-3xl"
-        />
-        <div className="absolute inset-0 backdrop-blur-3xl bg-white/50 dark:bg-neutral-950/70" />
-      </div>
+      {/* Latar bersih (v2.73.0): putih di atas yang turun ke abu kanvas, tanpa
+          cahaya berwarna yang bergerak di belakang PIN. */}
+      <div aria-hidden className="pointer-events-none fixed inset-x-0 top-0 h-[60dvh] bg-gradient-to-b from-white to-transparent dark:hidden" />
 
       {/* Baris atas: status kunci di kiri, keluar di kanan — tidak lagi di dalam kartu. */}
       <div className="relative z-10 mx-auto flex w-full max-w-md items-center justify-between px-4">
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-white/70 dark:border-white/15 bg-white/60 dark:bg-white/10 backdrop-blur-xl px-3 py-1 text-2xs font-semibold text-ds-ink3">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-ds-border dark:border-white/15 bg-white dark:bg-white/10 px-3 py-1 text-2xs font-semibold text-ds-ink3">
           {success
             ? <Unlock size={12} className="text-emerald-600 dark:text-emerald-400" />
             : <Lock size={12} className="text-brand-700 dark:text-brand-400" />}
@@ -309,8 +297,8 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
               success
                 ? 'bg-[#E4F1DA] text-[#0E3B22] ring-[#8DC63F]/50 dark:bg-[#8DC63F]/20 dark:text-[#CFEAA8] dark:ring-[#8DC63F]/30'
                 : showGreetingAvatar
-                  ? 'bg-gradient-to-br from-[#B5DE7A] to-[#8DC63F] text-[#0E3B22] ring-white/70 dark:ring-white/10'
-                  : 'bg-white/70 text-brand-700 ring-white/70 backdrop-blur-xl dark:bg-white/10 dark:text-brand-300 dark:ring-white/10'
+                  ? 'bg-gradient-to-br from-[#B5DE7A] to-[#8DC63F] text-[#0E3B22] ring-white dark:ring-white/10'
+                  : 'bg-white text-brand-700 ring-black/5 dark:bg-white/10 dark:text-brand-300 dark:ring-white/10'
             }`}
           >
             <AnimatePresence mode="wait" initial={false}>
@@ -373,7 +361,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
         </div>
 
         {notice && !error && (
-          <div className="mx-auto mt-3 flex max-w-sm items-start gap-2 rounded-2xl border border-white/70 bg-white/65 px-3 py-2.5 text-brand-800 backdrop-blur-xl dark:border-white/10 dark:bg-white/10 dark:text-brand-200">
+          <div className="mx-auto mt-3 flex max-w-sm items-start gap-2 rounded-2xl border border-ds-border bg-white px-3 py-2.5 text-brand-800 dark:border-white/10 dark:bg-white/10 dark:text-brand-200">
             <MailCheck size={15} className="mt-0.5 shrink-0" />
             <p className="text-2xs leading-relaxed">{notice}</p>
           </div>
@@ -391,7 +379,7 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           >
             {phase === 'forgot' ? (
               <div className="mx-auto mt-6 w-full max-w-sm space-y-4">
-                <div className="rounded-2xl border border-white/70 bg-white/65 px-4 py-3 backdrop-blur-xl dark:border-white/15 dark:bg-white/10">
+                <div className="rounded-2xl border border-ds-border bg-white px-4 py-3 dark:border-white/15 dark:bg-white/10">
                   <p className="text-2xs font-bold text-ds-ink3">Kode dikirim ke email akun</p>
                   <p className="mt-1 break-all text-sm font-bold text-ds-ink">{email || 'Akun ini'}</p>
                 </div>

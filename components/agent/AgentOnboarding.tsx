@@ -213,7 +213,7 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang }) => {
                 <ModuleIcon id="security" size={46} />
               </div>
               <p className="text-xl font-black text-slate-900">
-                {t('Check Your Email', 'Cek Email Kamu')}
+                {t('Check Your Email', 'Cek Email Anda')}
               </p>
               <p className="mx-auto mb-2 max-w-xs text-sm leading-relaxed text-neutral-600">
                 {t('We sent a confirmation link and code to ', 'Kami kirim tautan dan kode konfirmasi ke ')}

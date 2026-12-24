@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { Plus } from 'lucide-react';
 import { Language } from '../../types';
 import {
   createEndorsement,
@@ -126,12 +125,9 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
         art={<AgArt name="hero-endorse" width={148} className="ag-herocard__art" />}
         tone="plum"
       >
-        <button
-          onClick={openModal}
-          className="mt-3 inline-flex items-center gap-1.5 px-4 py-2.5 bg-white text-slate-900 rounded-xl text-xs font-bold shadow-sm hover:brightness-95 transition"
-        >
-          <Plus size={14} /> {t('Request', 'Ajukan')}
-        </button>
+        <AgButton variant="primary" size="sm" icon="plus" className="mt-3" onClick={openModal}>
+          {t('Request', 'Ajukan')}
+        </AgButton>
       </AgentHero>
 
       {successMsg && (

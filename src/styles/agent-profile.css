@@ -7,7 +7,9 @@
  * Tanpa biru; radius kartu var(--spc-r-lg)/--spc-r-xl, kontrol 12–16 px.
  */
 
-/* ── Kartu identitas: pita hutan .ag-profile-band, tetapi membulat penuh ── */
+/* ── Kartu identitas. Mode gelap: teks putih; mode terang: agent-clean.css ── */
+.ag-app .ag-profile-band { color: #fff; }
+.ag-prof-copy__ok { color: #B9DD8A; }
 .ag-app .ag-profile-hero {
   position: relative;
   isolation: isolate;
