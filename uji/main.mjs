@@ -44,7 +44,7 @@ const UJI = {
   async menu(b) {
     for (const [k, x] of [['terang', {}], ['gelap', { colorScheme: 'dark' }], ['kecil', { viewport: { width: 360, height: 640 } }]]) {
       const p = await baru(b, `menu-${k}`, x); await tekan(p, '[data-buka=beranda]'); await jeda(2500); const f = p.frameLocator('iframe'); await f.locator('.sm-kartu').waitFor(); await p.foto('1-beranda');
-      await f.locator('.sm-kartu').evaluate(e => e.scrollIntoView({ block: 'center' })); await jeda(500); if (k === 'terang') { await f.locator('.sm-kartu').evaluate(() => { scrollTo(0, scrollY - 60); }); await jeda(400); } await p.foto('2-kartu'); await f.locator('.sm-kartu').tap(); await jeda(700); await p.foto('3-ruang');
+      await f.locator('.sm-kartu').evaluate(e => e.scrollIntoView({ block: 'center' })); await jeda(500); if (k === 'terang') { await f.locator('.sm-kartu').evaluate(() => { scrollTo(0, scrollY - 60); }); await jeda(1200); } await p.foto('2-kartu'); await f.locator('.sm-kartu').tap(); await jeda(700); await p.foto('3-ruang');
       await p.locator('.ruang').evaluate(e => e.scrollTo(0, 9999)); await jeda(200); await p.foto('4-ruang-bawah'); await tekan(p, '[data-a=ajak]'); await tekan(p, '[data-a=nama]'); await jeda(350); catat('menu', await p.locator('.nm').textContent(), await p.locator('.saklar').getAttribute('aria-checked')); await p.context().close();
     }
   },

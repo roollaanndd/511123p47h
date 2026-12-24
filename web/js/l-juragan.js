@@ -43,7 +43,7 @@
       ramal.innerHTML = `<span class="dadu">${z.map(x => gambar(GB[x.cuaca], 300, 300)).join('')}</span><span><b>${z[0].judul} di ${z[0].nama} atau ${z[1].judul.toLowerCase()} di ${z[1].nama}</b><br>${r.sisa === 0 ? 'Datang di akhir putaran ini' : `Datang ${r.sisa} putaran lagi`}</span>`;
     }
     const bersih = () => { ptk.forEach(e => { e.classList.remove('tuju'); }); $$('.no', peta).forEach(e => e.remove()); bidik = null; };
-    function apung(teks, i, gb) { const e = el(`<div class="naikan">${gb ? gambar(gb, 132, 132) : ''}${teks}</div>`); letak(e, [Math.max(14, Math.min(86, petak[i][0])), petak[i][1] - 6]); peta.append(e); setTimeout(() => e.remove(), 1300); }
+    function apung(teks, i, gb) { const e = el(`<div class="naikan">${gb ? gambar(gb, 132, 132) : ''}${teks}</div>`); letak(e, [Math.max(14, Math.min(86, petak[i][0])), Math.max(7, petak[i][1] - 6)]); peta.append(e); setTimeout(() => e.remove(), 1300); }
     const giliranOrang = () => g && !s.selesai && (g.mode === 'berdua' || s.giliran === g.saya);
     const petakApa = i => { const j = J.JENIS[i], u = s.usaha[i]; if (j === 'G') return 'Gerbang'; if (j === 'g') return `Gudang +${J.GUDANG}`; if (j === 'K') return 'Kios, 1 tameng'; if (!u) return 'Lahan kosong'; return u.p === s.giliran ? `${NAMA_T[u.t][0].toUpperCase()}${NAMA_T[u.t].slice(1)} sendiri` : u.rusak ? 'Usaha lawan, rusak' : 'Usaha lawan, +1'; };
     const nunggu = t => { bawah.innerHTML = `<div class="menunggu">${t}<span class="tiga" aria-hidden="true"><i></i><i></i><i></i></span></div>`; };
@@ -103,7 +103,7 @@
       const b = e.target.closest('[data-b]')?.dataset.b; if (!b || kunciUI || s.tahap !== 'bangun') return;
       if (b === 'x') return tutup(); if (b === 'batal') return bangun();
       const a = J.boleh(s).filter(x => x[0] === b); if (a.length === 1) { lakukan(b, a[0][1]); return bangun(); }
-      bersih(); bidik = b; a.forEach(([, i]) => { ptk[i].classList.add('tuju'); ptk[i].style.zIndex = 8; }); bawah.innerHTML = `<p>${b === 't' ? 'Pilih usaha yang mau dipasangi tameng' : b === 'n' ? 'Pilih warung yang mau jadi toko' : 'Pilih usaha yang mau diperbaiki'}</p><button type="button" class="btn dua" data-b="batal">Batal</button>`;
+      bersih(); $('.pesan', App.hp).classList.remove('ada'); bidik = b; a.forEach(([, i]) => { ptk[i].classList.add('tuju'); ptk[i].style.zIndex = 8; }); bawah.innerHTML = `<p>${b === 't' ? 'Pilih usaha yang mau dipasangi tameng' : b === 'n' ? 'Pilih warung yang mau jadi toko' : 'Pilih usaha yang mau diperbaiki'}</p><button type="button" class="btn dua" data-b="batal">Batal</button>`;
     });
     peta.addEventListener('click', e => {
       const q = e.target.closest('.ptk.tuju'); if (!q || kunciUI) return; const i = +q.dataset.p;
