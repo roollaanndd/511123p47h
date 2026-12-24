@@ -88,6 +88,10 @@ export function fakeDb(
         neq: (c: string, v: any) => add((r) => String(get(r, c)) !== String(v), c),
         in: (c: string, v: any[]) => add((r) => v.map(String).includes(String(get(r, c))), c),
         is: (c: string, v: any) => add((r) => (get(r, c) ?? null) === v, c),
+        not: (c: string, op: string, v: any) => {
+          if (op !== 'is' || v !== null) throw new Error(`fakeDb: not(${op}) belum didukung`);
+          return add((r) => (get(r, c) ?? null) !== null, c);
+        },
         gte: (c: string, v: any) => add((r) => get(r, c) >= v, c),
         lte: (c: string, v: any) => add((r) => get(r, c) <= v, c),
         lt: (c: string, v: any) => add((r) => get(r, c) < v, c),

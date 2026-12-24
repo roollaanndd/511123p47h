@@ -39,7 +39,7 @@ trigger database sp_orders_payment_lifecycle
 
 **Bila trigger tidak ada.** `sp_payment_readiness()` memeriksanya. Pembayaran online tidak bisa dinyalakan tanpa trigger itu. Bila trigger hilang setelah menyala, pembayaran tetap dicatat dan admin menerima notifikasi `SETTLEMENT_NOT_RUN`. Tidak ada kredit cadangan: setelah trigger dipulihkan, pencairan menyusul saat baris order disentuh.
 
-**Repo belum sama dengan produksi.** Trigger `sp_orders_payment_lifecycle`, `sp_settle_order_earnings()` dan `sp_payment_term_days()` ada di produksi, tidak ada di `supabase/migrations/`. Sumber terdekat: `20261218_issue_first_payment.sql` di draf PR #492. CHECK `payment_status` juga beda: produksi hanya `UNPAID/PAID`, sedangkan migrasi `20261215100000` memuat lima nilai. Akibatnya `insurer-reminder-cron` yang menulis `OVERDUE` ditolak database. Salin definisi produksi (`pg_get_functiondef`) ke repo sebelum integrasi.
+**Definisi produksi ada di repo sebagai rujukan.** `sp_orders_payment_lifecycle`, `sp_settle_order_earnings()` dan `sp_payment_term_days()` tidak punya migrasi di `supabase/migrations/`; salinannya di `supabase/schema/production-payment-lifecycle.sql` (sama dengan produksi per 24 Des 2026, bukan migrasi). CHECK `payment_status` produksi hanya `UNPAID/PAID`, sedangkan migrasi `20261215100000` memuat lima nilai: jangan menulis nilai lain. "Lewat jatuh tempo" dihitung dari `payment_due_at` (`_shared/billingReminders.ts`, `services/billingCycle.ts`), tidak disimpan.
 
 ## 4. Kontrak gateway
 

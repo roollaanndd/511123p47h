@@ -11,6 +11,10 @@
   {"column": "sp_b2b_plans.pros", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Kelebihan paket B2B di Admin."},
   {"column": "sp_b2b_plans.cons", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Batasan paket B2B di Admin."},
   {"column": "sp_wacrm_webhook_events.*", "migration": "20261224150000_catch_up_missing_columns.sql", "reason": "Pesan WhatsApp masuk dari CRM dicatat sekali saja."},
-  {"column": "sp_commissions.updated_at", "files": ["supabase/functions/doku-webhook/index.ts", "supabase/functions/xendit-webhook/index.ts"], "reason": "Webhook pembayaran sedang ditulis ulang di branch pembayaran; kolom ini harus dibuang di sana."},
+  {"column": "sp_payments.provider", "migration": "20261224120000_payment_readiness.sql", "reason": "Gateway mana yang menerbitkan tagihan."},
+  {"column": "sp_payments.expires_at", "migration": "20261224120000_payment_readiness.sql", "reason": "Kapan tautan bayar kedaluwarsa."},
+  {"column": "sp_payments.applied_at", "migration": "20261224120000_payment_readiness.sql", "reason": "Menandai pembayaran yang melunasi order (satu per order)."},
+  {"column": "sp_manual_transfers.*", "migration": "20261224120000_payment_readiness.sql", "reason": "Transfer manual dengan persetujuan dua orang."},
+  {"column": "sp_refund_tasks.*", "migration": "20261224120000_payment_readiness.sql", "reason": "Tugas pengembalian dana untuk Finance."},
   {"column": "sp_financing_*.*", "files": ["supabase/functions/financing-api/index.ts"], "reason": "Modul pembiayaan belum pernah diluncurkan: halamannya tidak ditautkan dan migrasi 20261018* belum diterapkan."}
 ]
