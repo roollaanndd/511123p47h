@@ -55,10 +55,10 @@ const StnkReadCard: React.FC<StnkReadCardProps> = ({
       <Item label="Nomor polisi" value={plate} />
       <Item label="Tahun" value={year ? String(year) : null} />
       <Item label="Merek dan tipe di STNK" value={typeOnStnk} wide />
-      <Item label="Pemilik" value={owner} />
-      <Item label="Warna" value={color} />
-      <Item label="Nomor rangka" value={chassis} />
+      <Item label="Pemilik" value={owner} wide />
+      <Item label="Nomor rangka" value={chassis} wide />
       <Item label="Nomor mesin" value={engine} />
+      <Item label="Warna" value={color} />
     </dl>
 
     {note && (
