@@ -217,6 +217,39 @@ async function pickOption(page, trigger, option, exact = false) {
   await (exact ? list.getByRole('button', { name: option, exact: true }).first() : list.getByRole('button').first()).click();
 }
 const scenes = {
+  async sambutan(open) {
+    for (const [w, h, d] of [[320, 568, 2], [360, 640, 3], [375, 667, 2], [390, 844, 3], [412, 915, 2.625], [430, 932, 3]]) {
+      const { page, ctx } = await open('/agapps', { device: { viewport: { width: w, height: h }, deviceScaleFactor: d, isMobile: true, hasTouch: true } });
+      const box = page.getByTestId('agent-welcome');
+      await box.waitFor({ timeout: 45000 });
+      for (let n = 1; n <= 3; n += 1) {
+        await box.getByRole('button', { name: `Layar ${n} dari 3` }).click();
+        await page.waitForTimeout(1300);
+        await page.screenshot({ path: `${OUT}/s${w}-${n}.png` });
+      }
+      if (w === 390) { await shot(page, 's390-kontras'); }
+      await ctx.close();
+    }
+    const { page } = await open('/agapps', { dark: true });
+    await page.getByTestId('agent-welcome').waitFor({ timeout: 45000 });
+    await shot(page, 's390-gelap');
+  },
+  async tur(open) {
+    const agr = { data: { id: 'agr-new', agent_id: 'uji-AGENT', doc_version: 'v1.0-2026', accepted_at: iso(0) }, required: true, active_version: 'v1.0-2026' };
+    for (const [w, h] of [[390, 844], [360, 640]]) {
+      const { page, ctx } = await open('/agapps', { role: 'AGENT', seed: { SP_ONBOARDED_AGENT: null }, actions: { get_my_agreement: agr }, device: { viewport: { width: w, height: h }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } });
+      const tour = page.getByRole('dialog');
+      await tour.getByRole('heading').first().waitFor({ timeout: 45000 });
+      for (let n = 1; n <= 4; n += 1) {
+        await shot(page, `t${w}-${n}`);
+        const go = tour.getByRole('button', { name: /^Lanjut/ });
+        const later = tour.getByRole('button', { name: 'Nanti saja' });
+        if (await go.isVisible().catch(() => false)) await go.click(); else if (await later.isVisible().catch(() => false)) await later.click(); else break;
+        await page.waitForTimeout(500);
+      }
+      await ctx.close();
+    }
+  },
   async pembuka(open) { const { page } = await open('/agapps', { splash: true }); await page.locator('.sp-splash').waitFor({ timeout: 45000 }); await page.waitForTimeout(500); await page.screenshot({ path: `${OUT}/m00-pembuka.png` }); },
   async akun(open) {
     const { page } = await agent(open);
