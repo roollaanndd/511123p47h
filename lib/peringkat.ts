@@ -1,38 +1,34 @@
 // Aturan layar Peringkat dan perjalanan tier di Apps Mitra (v2.78.0), dipisah
 // dari tampilan supaya bisa diuji tanpa DOM. Hanya membaca: urutan peringkat,
-// syarat tier, dan kenaikannya tetap ditentukan server dan admin.
+// syarat tier, dan kenaikannya tetap ditentukan server dan admin. Nama dan
+// angka mitra lain disamarkan sejak v2.79.0 (_shared/agentFigures.ts).
 
 import type { SpAgentTier } from '../services/dbTypes';
+import { BOARD_SIZE, type PartnerBoard } from '../supabase/functions/_shared/agentFigures';
 
-export interface LeaderEntry {
-  agent_id: string;
-  agent_name: string;
-  agent_code: string;
-  tier: string | null;
-  total_commission: number;
-}
+/**
+ * Sebutan tiap posisi di papan (v2.79.0): nama gunung di Indonesia. Menempel
+ * pada posisinya, bukan pada orangnya, jadi tidak membuka siapa yang di sana.
+ */
+export const PLACE_NAMES = ['Kerinci', 'Semeru', 'Lawu', 'Sindoro', 'Merbabu', 'Merapi', 'Tambora', 'Ijen', 'Papandayan', 'Prau'] as const;
 
-/** Server mengirim paling banyak sepuluh mitra. */
-export const BOARD_SIZE = 10;
-
-export type Climb =
-  /** Peringkat 1. `lead` = selisih dengan peringkat 2, null bila sendirian. */
-  | { kind: 'lead'; rank: 1; lead: number | null }
-  /** Di papan, masih ada yang di atas. `gap` 0 berarti angkanya sama. */
-  | { kind: 'chase'; rank: number; target: number; gap: number }
-  /** Di luar papan. `gap` null: papannya belum penuh, satu komisi cair cukup. */
-  | { kind: 'outside'; rank: null; gap: number | null };
-
-/** Posisi mitra dan jarak ke posisi berikutnya, dari angka yang sama dengan papannya. */
-export function climbOf(rows: readonly LeaderEntry[], agentId: string, mine: number): Climb {
-  const at = rows.findIndex(r => r.agent_id === agentId);
-  if (at < 0) {
-    const last = rows.length >= BOARD_SIZE ? rows[BOARD_SIZE - 1] : null;
-    return { kind: 'outside', rank: null, gap: last ? Math.max(0, last.total_commission - mine) : null };
+/** Kalimat di bawah posisi Anda. Tidak pernah memuat angka mitra lain. */
+export function climbLine(board: PartnerBoard, en = false): string {
+  const t = (e: string, id: string) => (en ? e : id);
+  const { mine, size } = board;
+  if (!mine) {
+    return size >= BOARD_SIZE
+      ? t('The board is full. Each commission paid this month brings you closer.', 'Papannya sudah penuh. Setiap komisi yang cair bulan ini mendekatkan Anda.')
+      : t('One commission paid this month puts you on the board.', 'Satu komisi yang cair bulan ini langsung membawa Anda ke papan.');
   }
-  const own = rows[at].total_commission;
-  if (at === 0) return { kind: 'lead', rank: 1, lead: rows[1] ? Math.max(0, own - rows[1].total_commission) : null };
-  return { kind: 'chase', rank: at + 1, target: at, gap: Math.max(0, rows[at - 1].total_commission - own) };
+  if (mine.place === 1) return t('You lead this month.', 'Anda memimpin bulan ini.');
+  const above = mine.place - 1;
+  switch (mine.closeness) {
+    case 'TIE': return t(`Level with rank ${above}.`, `Angka Anda sama dengan peringkat ${above}.`);
+    case 'NEAR': return t(`Almost level with rank ${above}.`, `Sedikit lagi menyamai peringkat ${above}.`);
+    case 'HALF': return t(`More than halfway to rank ${above}.`, `Sudah lebih dari separuh jalan ke peringkat ${above}.`);
+    default: return t(`Next stop: rank ${above}.`, `Tujuan berikutnya: peringkat ${above}.`);
+  }
 }
 
 export interface TierMetrics { policiesCount: number; totalPremium: number }

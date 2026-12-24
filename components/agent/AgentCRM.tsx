@@ -9,6 +9,7 @@ import {
   type SpClient, type SpPolicy
 } from '../../services/supabaseService';
 import { safeWhatsAppUrl, sanitizeCsvCell } from '../../services/agentSecurity';
+import { waNumber } from '../../services/quickQuote';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
@@ -110,7 +111,20 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
     PA: t('Personal Acc.', 'Kecelakaan Diri'), MPAR: t('Gadget', 'Gadget'),
   };
 
-  const clientPolicies = (clientId: string) => policies.filter(p => p.client_id === clientId);
+  // Order menyimpan klien sebagai nama dan nomor HP, bukan id klien di daftar
+  // ini, jadi nomor HP yang dipakai; nama hanya bila salah satunya tak bernomor.
+  const policiesByClient = useMemo(() => {
+    const plain = (name?: string) => (name ?? '').trim().toLowerCase();
+    return new Map(clients.map(c => {
+      const phone = waNumber(c.phone ?? '');
+      return [c.id, policies.filter(p => {
+        if (p.client_id && p.client_id === c.id) return true;
+        const other = waNumber(p.client_phone ?? '');
+        return phone && other ? phone === other : plain(c.name) !== '' && plain(c.name) === plain(p.client_name);
+      })] as const;
+    }));
+  }, [clients, policies]);
+  const clientPolicies = (clientId: string) => policiesByClient.get(clientId) ?? [];
   const clientPremiumTotal = (clientId: string) => clientPolicies(clientId).reduce((s, p) => s + p.premium, 0);
 
   const openAdd = () => {

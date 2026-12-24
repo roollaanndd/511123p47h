@@ -288,7 +288,7 @@ describe('Layar kosong dan gagal muat', () => {
     const uses: Array<[string, string]> = [
       ['AgentClaims', 'getAgentClaims(agentId, true)'], ['AgentOrderStatus', 'getAgentOrders(agentId, true)'],
       ['AgentEndorsements', 'getAgentEndorsements(agentId, true)'], ['AgentCRM', 'getAgentClients(agentId, true)'],
-      ['RenewalManager', 'getExpiringOrders(agentId, 30, true)'], ['AgentLeaderboard', 'getLeaderboard(true)'],
+      ['RenewalManager', 'getExpiringOrders(agentId, 30, true)'], ['AgentLeaderboard', 'getPartnerBoard(agentId, true)'],
       ['AgentNetwork', 'getAgentDownlineTree(agentId, true)'],
     ];
     for (const [file, call] of uses) {

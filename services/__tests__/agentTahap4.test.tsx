@@ -8,14 +8,15 @@ import { Language } from '../../types';
 import type { SpAgentTier } from '../dbTypes';
 
 const api = vi.hoisted(() => ({
-  getLeaderboard: vi.fn(), getAgentStats: vi.fn(), getTierDefinitions: vi.fn(), getMyTierProgress: vi.fn(),
+  getPartnerBoard: vi.fn(), getAgentStats: vi.fn(), getTierDefinitions: vi.fn(), getMyTierProgress: vi.fn(),
 }));
 vi.mock('../supabaseService', () => api);
 
 import AgentLeaderboard from '../../components/agent/AgentLeaderboard';
 import TierJourney from '../../components/agent/TierJourney';
 import { invalidateTierDefinitionsCache } from '../../hooks/useTierDefinitions';
-import { climbOf, tierGains, tierNeeds, tierPath, type LeaderEntry } from '../../lib/peringkat';
+import { climbLine, PLACE_NAMES, tierGains, tierNeeds, tierPath } from '../../lib/peringkat';
+import type { PartnerBoard } from '../../supabase/functions/_shared/agentFigures';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
@@ -29,22 +30,21 @@ const STANDARD = tier({ is_default: true });
 const STAR = tier({ code: 'STAR', name: 'Mitra Bintang', rank: 1, min_policies_count: 10, min_premium_amount: 150_000_000, coin_bonus_rate: 0.1, l1_override_rate: 0.03, l2_override_rate: 0.01 });
 const ELITE = tier({ code: 'ELITE', name: 'Mitra Elite', rank: 2, min_policies_count: 25, min_premium_amount: 400_000_000, coin_bonus_rate: 0.15, l1_override_rate: 0.04, l2_override_rate: 0.02 });
 
-const row = (n: number, total: number): LeaderEntry => ({ agent_id: `a-${n}`, agent_name: `Mitra ${n}`, agent_code: `SP-${n}`, tier: 'STANDARD', total_commission: total });
-const board = (count: number) => Array.from({ length: count }, (_, i) => row(i + 1, (count - i) * 1_000_000));
+const board = (size: number, place: number | null = null, closeness: NonNullable<PartnerBoard['mine']>['closeness'] = 'HALF'): PartnerBoard => ({
+  size, mine: place ? { place, amount: 1_752_300, closeness: place === 1 ? null : closeness } : null,
+});
 
-describe('Jarak ke peringkat berikutnya', () => {
-  it('names the rank above and the exact gap', () => {
-    expect(climbOf(board(5), 'a-4', 0)).toEqual({ kind: 'chase', rank: 4, target: 3, gap: 1_000_000 });
-    expect(climbOf([row(1, 500), row(2, 500)], 'a-2', 0)).toEqual({ kind: 'chase', rank: 2, target: 1, gap: 0 });
+describe('Kalimat posisi, tanpa angka mitra lain', () => {
+  it('names the rank above in words, never in rupiah', () => {
+    expect(climbLine(board(5, 4, 'NEAR'))).toBe('Sedikit lagi menyamai peringkat 3.');
+    expect(climbLine(board(5, 4, 'TIE'))).toBe('Angka Anda sama dengan peringkat 3.');
+    expect(climbLine(board(5, 4, 'HALF'))).toBe('Sudah lebih dari separuh jalan ke peringkat 3.');
+    expect(climbLine(board(5, 4, 'FAR'))).toBe('Tujuan berikutnya: peringkat 3.');
+    expect(climbLine(board(5, 1))).toBe('Anda memimpin bulan ini.');
+    for (const size of [0, 5, 10]) for (const place of [null, 1, 2, 5]) expect(climbLine(board(size, place))).not.toMatch(/Rp|\d{3}/);
   });
-  it('gives the lead at the top, and none when nobody else is on the board', () => {
-    expect(climbOf(board(3), 'a-1', 0)).toEqual({ kind: 'lead', rank: 1, lead: 1_000_000 });
-    expect(climbOf(board(1), 'a-1', 0)).toEqual({ kind: 'lead', rank: 1, lead: null });
-  });
-  it('measures against rank 10 only when the board is full', () => {
-    expect(climbOf(board(10), 'saya', 400_000)).toEqual({ kind: 'outside', rank: null, gap: 600_000 });
-    expect(climbOf(board(6), 'saya', 0)).toEqual({ kind: 'outside', rank: null, gap: null });
-    expect(climbOf(board(10), 'saya', 9_000_000)).toMatchObject({ gap: 0 });
+  it('has a name for every place', () => {
+    expect(new Set(PLACE_NAMES).size).toBe(10);
   });
 });
 
@@ -78,39 +78,43 @@ describe('Layar', () => {
     api.getTierDefinitions.mockResolvedValue([STANDARD, STAR, ELITE]);
     api.getMyTierProgress.mockResolvedValue({ currentTier: STANDARD, nextTier: STAR, policiesCount: 4, totalPremium: 95_000_000 });
     api.getAgentStats.mockResolvedValue({ totalCommissionMonth: 1_752_300, totalCommissionAllTime: 0, clientsCount: 0, policiesCount: 0, pendingCommission: 0 });
-    api.getLeaderboard.mockResolvedValue(board(6));
+    api.getPartnerBoard.mockResolvedValue(board(6, 5));
   });
   afterEach(() => { cleanup(); vi.clearAllMocks(); });
-  const show = (agentId = 'a-5') => render(<AgentLeaderboard agentId={agentId} agentName="Rina" lang={Language.ID} agentTier="STANDARD" notices={<p>kabar portal</p>} />);
+  const show = () => render(<AgentLeaderboard agentId="a-5" agentName="Rina" lang={Language.ID} agentTier="STANDARD" notices={<p>kabar portal</p>} />);
 
-  it('says the rank, the gap, and the podium', async () => {
-    show();
+  it('shows my rank and amount, and only place names for everyone else', async () => {
+    const { container } = show();
     expect(await screen.findByRole('heading', { name: '#5' })).toBeTruthy();
-    expect(screen.getByText(/1\.000\.000 lagi untuk menyamai peringkat 4\./)).toBeTruthy();
+    expect(screen.getByText('Sudah lebih dari separuh jalan ke peringkat 4.')).toBeTruthy();
     const podium = screen.getByRole('list', { name: 'Tiga teratas bulan ini' });
-    expect(within(podium).getAllByRole('listitem').map(li => li.textContent)).toEqual([
-      expect.stringContaining('Mitra 1'), expect.stringContaining('Mitra 2'), expect.stringContaining('Mitra 3'),
-    ]);
-    expect(screen.getByText('Anda')).toBeTruthy();
-    expect(screen.queryByText('Mitra 5')).toBeNull();
+    expect(within(podium).getAllByRole('listitem').map(li => li.textContent)).toEqual(['1Kerinci', '2Semeru', '3Lawu']);
+    expect(screen.getByText('Peringkat 5: Anda')).toBeTruthy();
+    expect(screen.getByText('Peringkat 6: Merapi')).toBeTruthy();
+    // Satu-satunya nominal komisi di layar adalah milik mitra ini sendiri.
+    expect(container.textContent).toContain('1.752.300');
+    expect(screen.getByText(/Mitra lain tampil sebagai nama gunung/)).toBeTruthy();
     expect(screen.getByText('kabar portal')).toBeTruthy();
+    expect(api.getPartnerBoard).toHaveBeenCalledWith('a-5', true);
   });
 
   it('tells a partner outside the board how to get in, without inventing a gap', async () => {
-    show('saya');
+    api.getPartnerBoard.mockResolvedValue(board(6));
+    show();
     expect(await screen.findByText('Belum masuk 10 besar')).toBeTruthy();
-    expect(screen.getByText('Satu komisi yang cair bulan ini langsung memasukkan nama Anda.')).toBeTruthy();
+    expect(screen.getByText('Satu komisi yang cair bulan ini langsung membawa Anda ke papan.')).toBeTruthy();
   });
 
   it('leaves empty podium places open instead of filling them', async () => {
-    api.getLeaderboard.mockResolvedValue([row(5, 700_000)]);
+    api.getPartnerBoard.mockResolvedValue(board(1, 1));
     show();
     expect(await screen.findByText('Anda memimpin bulan ini.')).toBeTruthy();
     expect(screen.getAllByText('Masih terbuka')).toHaveLength(2);
+    expect(screen.queryByText('Jalur ke puncak')).toBeNull();
   });
 
   it('a failed read asks to retry and shows no rank', async () => {
-    api.getLeaderboard.mockRejectedValue(new Error('offline'));
+    api.getPartnerBoard.mockRejectedValue(new Error('offline'));
     show();
     expect(await screen.findByText('Angka terbaru belum bisa dimuat')).toBeTruthy();
     expect(screen.queryByText('Belum masuk 10 besar')).toBeNull();

@@ -1,5 +1,22 @@
 # SurePath - Changelog
 
+## v2.79.0 - 2026-12-25
+
+### Apps Mitra: data kendaraan yang jujur, peringkat tersamar, angka yang sama di semua dashboard
+
+- **Nilai kendaraan mengikuti tahun.** Jual polis dan Penawaran dulu memakai nilai mobil terbaru untuk semua tahun, sehingga Avanza 2019 dinilai Rp 212,9 juta, padahal Hitung cepat menulis Rp 123,5 juta. Kini ketiganya memakai aturan yang sama (`services/stnkVehicle.ts`).
+- **Yang tidak terbaca di STNK tetap kosong.** Tahun yang tidak terbaca dulu terisi tahun ini, dan merek yang tidak terbaca terisi merek pertama di daftar. Kini kosong, disebut dengan jelas, dan premi baru muncul setelah lengkap. Isi manual pun tidak lagi mulai dari tahun ini.
+- **Kartu data STNK** di atas formulir Jual polis dan Hitung cepat: plat lengkap, tahun, merek dan tipe seperti di STNK, pemilik, warna, rangka, dan mesin, semuanya terlihat sebelum memilih asuransi. Bila STNK hanya menulis nama umum seperti "AVANZA", mitra memilih sendiri dari tipe yang mirip.
+- **Foto ulang mengganti semuanya.** Data dan foto survei kendaraan sebelumnya tidak tertinggal.
+- **STNK motor yang difoto dari menu Mobil** dikenali dan dipindah ke Motor, begitu juga sebaliknya. Plat tanpa spasi ("B1234SPT") terbaca, dan merek motor tidak lagi dianggap salah. Aturan bacanya (`services/stnkFields.ts`) juga berlaku di portal Nasabah dan B2B.
+- **Peringkat tersamar** (permintaan pemilik): nama, kode, tier, dan komisi mitra lain tidak tampil lagi. Posisi memakai nama gunung, jaraknya ditulis dengan kata, dan mitra hanya melihat angkanya sendiri. Aplikasi membuang data mitra lain begitu diterima, dan server tidak lagi mengirimnya. Admin tetap melihat papan lengkap.
+- **Polis di Beranda dan Klien** dihitung dari order yang terbit, angka yang sama dengan syarat tier dan dashboard admin. Dulu selalu 0, karena tabel `sp_policies` tidak pernah diisi saat polis terbit. Pengingat perpanjangan di Beranda juga ikut hidup, langsung ke WhatsApp klien.
+- **"Bulan ini" menurut WIB dan tanggal cair.** Komisi yang cair bulan ini dari polis bulan lalu kini ikut terhitung di Beranda dan Peringkat.
+- **Dashboard admin**: "Mitra terbaik" hanya menghitung polis terbit (dulu order yang ditolak dan batal ikut), dan total komisi serta premi untuk tier tidak lagi memuat komisi yang dibatalkan.
+- **Bagian server** (`data-gateway`: papan peringkat, tier, statistik admin) baru berlaku setelah deploy edge function berjalan lagi.
+- **Tidak berubah**: tarif, komisi, diskon, syarat tier, persetujuan, masuk, PIN, dan izin. Tidak ada migrasi dan tidak ada paket baru.
+- **Uji**: `services/__tests__/stnkVehicle.test.ts`, `agentFigures.test.ts`, `agentTahap2.test.tsx`, `agentTahap4.test.tsx`.
+
 ## v2.78.0 - 2026-12-25
 
 ### Apps Mitra: Peringkat dengan jarak yang jelas, Profil lebih ringkas

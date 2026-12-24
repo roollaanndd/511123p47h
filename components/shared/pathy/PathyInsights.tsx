@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { getAgentOrders, getCustomerOrders, getLeaderboard } from '../../../services/supabaseService';
+import { getAgentOrders, getCustomerOrders, getPartnerBoard } from '../../../services/supabaseService';
 
 /**
  * Pathy Insights — layar pembuka Pathy (v2.10.0, SurePath Clear §9).
@@ -75,16 +75,13 @@ const PathyInsights: React.FC<Props> = ({ en, isAgent, userId, firstName, saluta
     let cancelled = false;
     void (async () => {
       try {
-        const [o, lb] = await Promise.all([
+        const [o, board] = await Promise.all([
           (isAgent ? getAgentOrders(userId ?? '') : getCustomerOrders(userId ?? '')).catch(() => [] as Order[]),
-          isAgent ? getLeaderboard().catch(() => [] as Array<{ agent_id: string }>) : Promise.resolve([] as Array<{ agent_id: string }>),
+          isAgent && userId ? getPartnerBoard(userId).catch(() => null) : Promise.resolve(null),
         ]);
         if (cancelled) return;
         setOrders(Array.isArray(o) ? (o as Order[]) : []);
-        if (isAgent) {
-          const idx = lb.findIndex(e => e.agent_id === userId);
-          setRank(idx >= 0 ? { pos: idx + 1, total: lb.length } : null);
-        }
+        if (isAgent) setRank(board?.mine ? { pos: board.mine.place, total: board.size } : null);
       } catch {
         if (!cancelled) setOrders([]);
       }

@@ -469,7 +469,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           db.from('sp_users').select('id', { count: 'exact', head: true }).in('role', ['CUSTOMER', 'B2B_CLIENT']),
           db.from('sp_policy_orders').select('id', { count: 'exact', head: true }),
           db.from('sp_payments').select('paid_amount').eq('status', 'PAID'),
-          db.from('sp_commissions').select('commission_amount'),
+          db.from('sp_commissions').select('commission_amount').neq('status', 'CANCELLED'),
         ]);
         const totalPembayaranMasuk = ((paymentsRes.data ?? []) as any[]).reduce((s: number, p: any) => s + (p.paid_amount ?? 0), 0);
         const totalKomisiAgen = ((commissionsRes.data ?? []) as any[]).reduce((s: number, c: any) => s + (c.commission_amount ?? 0), 0);

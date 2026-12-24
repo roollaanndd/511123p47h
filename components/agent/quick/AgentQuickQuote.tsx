@@ -17,6 +17,7 @@ import { extractStnkOcr, type StnkOcrResult } from '../../../services/stnkOcr';
 import { listPurchasableInsurerProducts } from '../../../services/insurers';
 import { getAgentQuotes, saveQuote } from '../../../services/commissions';
 import { PROVINCES, TPL_OPTIONS, getZone, type AddOns, type CoverageType } from '../../../services/ojkRates';
+import { listWords, missingVehicleFields, vehicleFromStnk, vehicleValue } from '../../../services/stnkVehicle';
 import { useMyTierCoinRate } from '../../../hooks/useMyTierCoinRate';
 import { PremiumLinesList } from '../../shared/PremiumLinesList';
 import { useToast } from '../../ui';
@@ -27,10 +28,10 @@ import {
 } from '../ui/kit';
 import AgStepHeader from '../ui/AgStepHeader';
 import StnkScanHero from '../ui/StnkScanHero';
+import StnkReadCard from '../ui/StnkReadCard';
 import { useFocusBar } from '../ui/focusBar';
 import {
   EMPTY_ADDONS,
-  MATCH_CONFIDENT,
   VEHICLE_BRANDS,
   addonSummary,
   addonsForCoverage,
@@ -41,7 +42,6 @@ import {
   getModelsForBrand,
   isQuickQuoteExpired,
   marketRange,
-  matchVehicleFromStnk,
   parseQuickQuote,
   priceAllProducts,
   priceQuickQuote,
@@ -90,7 +90,8 @@ const idDate = (iso: string) => {
 const initials = (name: string) => name.split(/\s+/).filter(w => w && !/^(PT|ASURANSI|TBK)$/i.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'A';
 
 const EMPTY_VEHICLE: QuickQuoteVehicle = {
-  brand: '', model: '', year: CURRENT_YEAR - 3, plate: '', province: '', sumInsured: 0,
+  // 0 = belum diisi. Tahun tidak pernah ditebak (v2.79.0).
+  brand: '', model: '', year: 0, plate: '', province: '', sumInsured: 0,
 };
 
 interface SavedEntry { row: SpQuote; data: QuickQuoteData }
@@ -212,26 +213,20 @@ const AgentQuickQuote: React.FC<Props> = ({
 
   // ── Pindai ──
   const applyScan = useCallback((result: StnkOcrResult) => {
-    const m = matchVehicleFromStnk({
-      brand: result.brand, model: result.model, variant: result.variant, cylinderCc: result.cylinderCc, year: result.year,
-    });
-    const year = result.year ?? CURRENT_YEAR - 3;
-    const plate = (result.plate ?? '').toUpperCase();
-    const regionOk = result.region && PROVINCES.includes(result.region) ? result.region : null;
-    const best = m.best && m.best.score >= MATCH_CONFIDENT ? m.best : null;
-    setCandidates(m.candidates);
-    setMatch({ source: 'STNK', score: m.best?.score ?? null });
+    const read = vehicleFromStnk(result, 'CAR', PROVINCES);
+    setCandidates(read.candidates);
+    setMatch({ source: 'STNK', score: read.match.best?.score ?? null });
     setPriceTouched(false);
     setVehicle({
-      brand: m.brand ?? '',
-      model: best?.model ?? '',
-      year,
-      plate,
-      province: provinceFromPlate(plate, regionOk),
-      sumInsured: best?.marketValue ?? 0,
-      color: result.color ?? undefined,
-      chassis: result.vin ?? undefined,
-      engine: result.engineNo ?? undefined,
+      brand: read.make,
+      model: read.model && getModelsForBrand(read.make).includes(read.model) ? read.model : '',
+      year: read.year,
+      plate: read.plate || (result.plate ?? '').toUpperCase(),
+      province: read.province,
+      sumInsured: vehicleValue('CAR', read.make, read.model, read.year) ?? 0,
+      color: read.color || undefined,
+      chassis: read.chassis || undefined,
+      engine: read.engine || undefined,
       ownerName: result.ownerName ?? undefined,
     });
     if (result.ownerName) setCustomerName(prev => prev || titleCase(result.ownerName ?? ''));
@@ -257,6 +252,10 @@ const AgentQuickQuote: React.FC<Props> = ({
         setOcr(result);
         if (result.status === 'ERROR' || (!result.brand && !result.plate && !result.model)) {
           setScanError('Pathy belum bisa membaca STNK ini. Foto ulang di tempat terang, atau isi data kendaraan sendiri.');
+          return;
+        }
+        if (result.kind === 'MOTORCYCLE') {
+          setScanError('Ini STNK motor, sedangkan Hitung cepat baru untuk mobil. Untuk motor, buka Jual polis lalu pilih Motor.');
           return;
         }
         applyScan(result);
@@ -647,20 +646,6 @@ const StartView: React.FC<{
 
 /* ══ Kendaraan ═════════════════════════════════════════════════════════════ */
 
-const MatchRing: React.FC<{ score: number }> = ({ score }) => {
-  const pct = Math.round(Math.max(0, Math.min(1, score)) * 100);
-  const c = 2 * Math.PI * 22;
-  return (
-    <div className="aqq-ring" data-low={score < MATCH_CONFIDENT} role="img" aria-label={`Kecocokan ${pct} persen`}>
-      <svg viewBox="0 0 52 52" aria-hidden="true">
-        <circle className="aqq-ring__track" cx="26" cy="26" r="22" />
-        <circle className="aqq-ring__value" cx="26" cy="26" r="22" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
-      </svg>
-      <span>{pct}%</span>
-    </div>
-  );
-};
-
 const Field: React.FC<{ label: string; htmlFor: string; children: React.ReactNode; hint?: React.ReactNode }> = ({ label, htmlFor, children, hint }) => (
   <div>
     <label className="aqq-label" htmlFor={htmlFor}>{label}</label>
@@ -688,60 +673,24 @@ const VehicleView: React.FC<{
   const models = useMemo(() => (vehicle.brand ? getModelsForBrand(vehicle.brand) : []), [vehicle.brand]);
   const zone = vehicle.province ? getZone(vehicle.province) : null;
   const priceOutOfRange = range && vehicle.sumInsured > 0 && (vehicle.sumInsured < range.min * 0.8 || vehicle.sumInsured > range.max * 1.2);
-  const warnings: string[] = [];
-  if (ocr) {
-    if (!ocr.validation.plate) warnings.push('nomor polisi');
-    if (!ocr.validation.year) warnings.push('tahun');
-    if (!ocr.validation.brand) warnings.push('merek');
-  }
   return (
     <div className="space-y-4 px-4">
       {match.source === 'STNK' && ocr && (
-        <section className="aqq-card" aria-label="Hasil pindai STNK">
-          <div className="flex items-start gap-3">
-            {preview
-              ? <img src={preview} alt="" className="h-[52px] w-[80px] shrink-0 rounded-[10px] object-cover" />
-              : <span className="aqq-insurer__logo"><AgIcon name="document" size={20} /></span>}
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-bold">STNK terbaca</p>
-              <p className="ag-caption">{match.score !== null && match.score >= MATCH_CONFIDENT ? 'Kendaraan cocok dengan database harga.' : 'Tipe belum pasti. Pilih tipe yang sesuai di bawah.'}</p>
-            </div>
-            {match.score !== null && <MatchRing score={match.score} />}
-          </div>
-          <dl className="aqq-readout mt-4">
-            <div><dt>Nomor polisi</dt><dd>{ocr.plate ?? '-'}</dd></div>
-            <div><dt>Pemilik</dt><dd>{ocr.ownerName ?? '-'}</dd></div>
-            <div><dt>Merek / tipe di STNK</dt><dd>{[ocr.brand, ocr.model, ocr.variant].filter(Boolean).join(' ') || '-'}</dd></div>
-            <div><dt>Tahun · warna</dt><dd>{[ocr.year, ocr.color].filter(Boolean).join(' · ') || '-'}</dd></div>
-          </dl>
-          {warnings.length > 0 && (
-            <div className="aqq-note mt-3" data-tone="warn">
-              <AgIcon name="info" size={16} strokeWidth={2} className="mt-0.5 shrink-0" />
-              <span>Periksa lagi {warnings.join(', ')}: Pathy kurang yakin dengan bacaannya.</span>
-            </div>
-          )}
-          {candidates.length > 1 && (
-            <div className="mt-4">
-              <p className="aqq-label">Tipe yang paling mirip</p>
-              <div className="space-y-2" role="radiogroup" aria-label="Pilih tipe kendaraan">
-                {candidates.map(c => (
-                  <button key={c.model} type="button" role="radio" aria-checked={vehicle.model === c.model}
-                    onClick={() => onPickCandidate(c)} className="aqq-option ag-press items-center">
-                    <span className="aqq-option__check" aria-hidden="true">{vehicle.model === c.model && <AgIcon name="check" size={13} strokeWidth={3} />}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-bold">{c.model}</span>
-                      <span className="ag-caption">{c.marketValue ? `Harga pasar ${rp(c.marketValue)}` : 'Harga pasar belum ada'}</span>
-                    </span>
-                    <span className="ag-caption shrink-0 font-bold">{Math.round(c.score * 100)}%</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <button type="button" onClick={onRescan} className="ag-btn ag-btn--quiet ag-btn--sm ag-press mt-3 -ml-2">
-            <AgIcon name="camera" size={16} strokeWidth={2} />Pindai ulang
-          </button>
-        </section>
+        <StnkReadCard
+          preview={preview}
+          plate={vehicle.plate}
+          owner={ocr.ownerName}
+          typeOnStnk={[ocr.brand, ocr.modelRead ?? ocr.model, ocr.variant].filter(Boolean).join(' ')}
+          year={ocr.year}
+          color={ocr.color}
+          chassis={ocr.vin}
+          engine={ocr.engineNo}
+          missing={listWords(missingVehicleFields({ make: vehicle.brand, model: vehicle.model, year: vehicle.year, province: vehicle.province, sumInsured: vehicle.sumInsured }))}
+          candidates={candidates}
+          selectedModel={vehicle.model}
+          onPickCandidate={onPickCandidate}
+          onRescan={onRescan}
+        />
       )}
 
       <section className="aqq-card space-y-4" aria-label="Data kendaraan">
@@ -754,7 +703,7 @@ const VehicleView: React.FC<{
             </select>
           </Field>
           <Field label="Tahun" htmlFor="aqq-year">
-            <input id="aqq-year" className="aqq-input aqq-num" inputMode="numeric" value={vehicle.year || ''} maxLength={4}
+            <input id="aqq-year" className="aqq-input aqq-num" inputMode="numeric" value={vehicle.year || ''} maxLength={4} placeholder="Misal 2021"
               aria-invalid={vehicle.year > 0 && (vehicle.year < 1980 || vehicle.year > CURRENT_YEAR + 1)}
               onChange={e => onChange({ year: Number(e.target.value.replace(/\D/g, '').slice(0, 4)) || 0 })} />
           </Field>
@@ -796,7 +745,7 @@ const VehicleView: React.FC<{
 
       <div className="aqq-bar">
         <div className="min-w-0 flex-1">
-          <p className="ag-caption truncate">{vehicle.brand && vehicle.model ? `${vehicle.brand} ${vehicle.model} ${vehicle.year}` : 'Lengkapi data kendaraan'}</p>
+          <p className="ag-caption truncate">{vehicle.brand && vehicle.model ? `${vehicle.brand} ${vehicle.model} ${vehicle.year || ''}`.trim() : 'Lengkapi data kendaraan'}</p>
           <p className="aqq-num truncate text-[15px] font-bold">{vehicle.sumInsured ? rp(vehicle.sumInsured) : '-'}</p>
         </div>
         <AgButton onClick={onNext} disabled={!ready} iconRight="chevron">Pilih jaminan</AgButton>

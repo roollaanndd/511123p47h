@@ -86,18 +86,6 @@
 .aqq-readout dt { font-size: 11px; font-weight: 700; color: var(--aqq-muted); letter-spacing: 0.02em; }
 .aqq-readout dd { margin-top: 2px; font-size: 14px; font-weight: 700; color: var(--aqq-ink); overflow-wrap: anywhere; }
 
-/* ── Cincin kecocokan ───────────────────────────────────────────────────── */
-.aqq-ring { position: relative; width: 52px; height: 52px; flex-shrink: 0; }
-.aqq-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
-.aqq-ring circle { fill: none; stroke-width: 5; }
-.aqq-ring .aqq-ring__track { stroke: var(--aqq-line); }
-.aqq-ring .aqq-ring__value { stroke: var(--ag-brand-700); stroke-linecap: round; transition: stroke-dashoffset 600ms var(--aqq-ease); }
-.aqq-ring[data-low="true"] .aqq-ring__value { stroke: var(--ag-gold-500); }
-.aqq-ring span {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  font-size: 13px; font-weight: 800; color: var(--aqq-ink); font-variant-numeric: tabular-nums;
-}
-
 /* ── Pilihan (jaminan, perluasan, kandidat) ─────────────────────────────── */
 .aqq-option {
   position: relative; display: flex; width: 100%; align-items: flex-start; gap: 12px; text-align: left;
@@ -182,5 +170,5 @@
 @media (prefers-reduced-motion: reduce) {
   .aqq-scan__laser, .aqq-scan__dot { animation: none; }
   .aqq-scan__laser { top: 50%; }
-  .aqq-ring .aqq-ring__value, .aqq-option, .aqq-chip, .aqq-insurer, .aqq-input { transition: none; }
+  .aqq-option, .aqq-chip, .aqq-insurer, .aqq-input { transition: none; }
 }

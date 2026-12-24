@@ -57,10 +57,19 @@ Tahap 3 proposal UI/UX yang disetujui pemilik 24 Desember 2026. Aturan gayanya d
 
 Bagian Tahap 4 yang tidak butuh akun dari luar. Aturan gayanya di `agent-bukit.css` §11.
 
-- **Peringkat** (`AgentLeaderboard.tsx`, rute `leaderboard`) menjawab "berapa lagi": posisi dan selisihnya di langit, tiga teratas di puncak bukit, komisi cair sendiri di lapisan daun. Selisih dihitung `climbOf` di `lib/peringkat.ts` dari angka papan yang sama. Katanya "menyamai", bukan "menyalip". Tempat yang belum terisi tertulis "Masih terbuka", tidak diisi contoh.
+- **Peringkat** (`AgentLeaderboard.tsx`, rute `leaderboard`) menjawab "saya di mana": posisi di langit, tiga puncak bukit, jalur ke puncak, dan komisi cair sendiri di lapisan daun. Sejak v2.79.0 papannya tersamar, lihat §0.0.5. Tempat yang belum terisi tertulis "Masih terbuka", tidak diisi contoh.
 - **Perjalanan tier** (`TierJourney.tsx`) satu-satunya tempat kemajuan tier. Lengkap di Peringkat, `compact` di Profil. Belum lengkap tidak pernah dibulatkan jadi 100%, dan kenaikan selalu disebut disahkan tim SurePath. Tier awal tidak masuk daftar, sama dengan admin.
 - **Profil tidak mengulang angka Beranda atau Dompet.** Yang ada di sini: identitas, perjalanan tier, dokumen, bisnis, data diri, perjanjian, tampilan, dan keamanan.
 - **Mode gelap** hanya di Profil, bagian Tampilan & sentuhan.
+
+### 0.0.5 "Data yang jujur" (v2.79.0)
+
+Permintaan pemilik 25 Desember 2026: data kendaraan harus terlihat sebelum asuransi, angka mitra harus sama dengan dashboard lain, dan peringkat tidak boleh membuka nama atau pencapaian orang.
+
+- **Tidak terbaca berarti kosong.** Jangan mengisi nilai bawaan untuk merek, tipe, tahun, wilayah, atau nilai kendaraan. Tulis "Belum terbaca" dan sebut isian yang kurang. Harga baru tampil setelah semua penentunya terisi.
+- **Satu jalan dari STNK ke formulir**: `vehicleFromStnk` dan `vehicleValue` di `services/stnkVehicle.ts`, dengan `StnkReadCard` di atas formulirnya. Jangan memanggil `getMarketValue` tanpa tahun di layar mitra.
+- **Peringkat tersamar.** Layar mitra hanya menerima `PartnerBoard`: jumlah posisi, dan baris miliknya. Jangan menampilkan nama, kode, tier, atau nominal mitra lain, juga tidak sebagai inisial atau selisih rupiah. Posisi lain memakai nama gunung (`PLACE_NAMES`), jaraknya memakai `climbLine`.
+- **Angka mitra** dihitung di `supabase/functions/_shared/agentFigures.ts`: bulan menurut WIB, komisi pada bulan cairnya, polis = order `ISSUED`. Layar dan server memakai modul yang sama.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 

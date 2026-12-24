@@ -10,7 +10,8 @@ const TIER_STRUCTURE_ADMINS = ['MASTER_ADMIN', 'ADMIN'];
 async function computeAgentMetrics(db: any, agentId: string) {
   const [ordersRes, commissionsRes] = await Promise.all([
     db.from('sp_policy_orders').select('id', { count: 'exact', head: true }).eq('agent_id', agentId).eq('status', 'ISSUED'),
-    db.from('sp_commissions').select('premium_amount').eq('agent_id', agentId),
+    // Komisi yang dibatalkan bukan penjualan, jadi tidak menaikkan tier.
+    db.from('sp_commissions').select('premium_amount').eq('agent_id', agentId).neq('status', 'CANCELLED'),
   ]);
   const totalPremium = ((commissionsRes.data ?? []) as any[]).reduce((s, c) => s + Number(c.premium_amount ?? 0), 0);
   return { policiesCount: ordersRes.count ?? 0, totalPremium };
