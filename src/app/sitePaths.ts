@@ -1,4 +1,4 @@
-// ─── Alamat situs publik (v2.68.0) ───────────────────────────────────────────
+// ─── Alamat situs publik (v2.70.0) ───────────────────────────────────────────
 //
 // Satu daftar untuk dua hal: route publik (public.tsx) dan transisi halaman
 // (services/pageTransition.ts), yang hanya berlaku antar halaman situs, bukan

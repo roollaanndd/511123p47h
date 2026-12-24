@@ -1198,7 +1198,7 @@ html.dark select option, html.dark select optgroup { background-color: #161d25; 
   }
 }
 
-/* ─── v2.68.0: transisi halaman situs, skeleton, tampilan pasang Apps Mitra ──
+/* ─── v2.70.0: transisi halaman situs, skeleton, tampilan pasang Apps Mitra ──
    Transisi mengikuti DESIGN_SYSTEM §6 / §16.2: fade + geser 8px, 260ms,
    cubic-bezier(.22,1,.36,1). Dengan prefers-reduced-motion hanya opacity. */
 

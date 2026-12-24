@@ -1,4 +1,4 @@
-// ─── Transisi halaman situs (v2.68.0) ────────────────────────────────────────
+// ─── Transisi halaman situs (v2.70.0) ────────────────────────────────────────
 //
 // Pindah halaman di situs publik memakai View Transitions API bila tersedia
 // (Chrome/Edge 111+, Safari 18+): halaman lama memudar, halaman baru masuk

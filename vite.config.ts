@@ -33,7 +33,7 @@ export default defineConfig(() => {
             skipWaiting: true,
             clientsClaim: true,
             cleanupOutdatedCaches: true,
-            // v2.68.0: index.html hanya untuk situs. Cangkang portal punya
+            // v2.70.0: index.html hanya untuk situs. Cangkang portal punya
             // manifest sendiri; tanpa denylist ini Chrome membaca manifest situs
             // di /agapps dan tidak pernah menawarkan pasang Apps Mitra.
             navigateFallbackDenylist: PORTAL_SHELL_PATTERNS,

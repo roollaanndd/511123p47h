@@ -44,9 +44,10 @@ browser ──(Supabase JWT)──▶ pathy-agent ──▶ Groq openai/gpt-oss-
 {
   "data": {
     "reply": "Kamu punya 2 polis aktif …",
-    "cards": [{ "type": "policies", "data": { "policies": [ … ] } }],
+    "cards": [{ "id": "c1", "type": "policies", "data": { "policies": [ … ] } }],
     "toolsUsed": ["get_my_policies"],
     "disclaimer": "Aku AI — jawabanku bisa keliru… Keputusan … ada pada pihak asuransi…",
+    "ui": "root = Answer([q])\nq = QuoteCard(\"c1\", \"tlo\")",   // opsional, v2.69.0 — lihat "Kartu generatif"
     "model": "pathy-surepath-v3",   // ID publik; model asli tidak pernah dikirim ke klien
     "latencyMs": 2140
   }
@@ -157,3 +158,35 @@ Model tidak pernah diizinkan menghitung premi sendiri — system prompt mewajibk
 - Setiap perubahan prompt, tool atau model diuji otomatis oleh promptfoo: lihat `docs/AI_EVALS.md`.
 - Hasil tool hanya membawa kolom kendaraan yang ada di `VEHICLE_FIELDS` (`common.ts`), bukan isi `vehicle_details` utuh. `services/__tests__/pathyCommissionLeak.test.ts` menjalankan setiap tool untuk setiap role non-agen dan memastikan tidak ada angka komisi, koin atau pendapatan SurePath yang keluar.
 
+## Kartu generatif (OpenUI, v2.69.0)
+
+Pathy bisa menata kartu premi dengan program **OpenUI Lang** (`@openuidev/react-lang` 1.4.1, MIT, versi dikunci). Yang ditata hanya kartu yang sudah dihitung server; program tidak pernah membawa angka.
+
+**Alur**
+
+1. Setiap kartu di satu giliran diberi id urutan (`c1`, `c2`, …) di `index.ts`. Hasil tool yang berkartu dikirim ke model dengan `card_ref`.
+2. Model boleh menutup jawaban dengan satu blok ```` ```openui-lang ````. `genui.ts` (`extractGenUi`) memisahkan blok dari prosa dan memeriksanya. Blok yang gagal dibuang utuh; prosa tetap dikirim sebagai `reply`.
+3. Respons membawa `data.ui` (string, maks. 1.500 karakter) hanya bila blok lolos. Kartu tetap dikirim di `data.cards` seperti biasa.
+4. Klien (`components/shared/pathy/genui/`) merender `ui` dengan `Renderer` OpenUI. Kartu `offers` dan `premium` yang tidak ditata model tetap digambar dengan tata letak bawaan (`PremiumComparison`, `PremiumSummary`). Bila program gagal di-parse, semuanya kembali ke tata letak bawaan. Chunk OpenUI (~66 KB gzip) baru diunduh saat satu giliran punya kartu premi.
+
+**Komponen yang diizinkan** (sumber: `library.tsx`; salinan untuk prompt: `GENUI_SIGNATURES` di `genui.ts`, diuji sama persis):
+
+| Komponen | Isi |
+|---|---|
+| `Answer(blocks)` | Akar, menumpuk blok. |
+| `Note(text)` | Satu kalimat pendek. Teks yang mirip nominal dibuang. |
+| `PremiumComparison(card)` | Tabel banding semua opsi kartu `offers`, baris per komponen premi, tombol pilih. |
+| `QuoteCard(card, option)` | Satu opsi kartu `offers` dengan total besar, rincian, tombol "Pilih opsi ini". |
+| `PremiumSummary(card)` | Rincian kartu `premium`, setiap komponen satu baris (aturan v2.27.0). |
+| `NextSteps(choices)` | Maks. 3 pilihan balasan, masing-masing maks. 40 huruf. |
+
+**Penjaga (server dan klien)**
+
+- Tidak ada komponen yang menerima angka. Server menolak program yang memuat angka di luar string, `$variabel`, `@fungsi`, `Query()`/`Mutation()`, komponen di luar daftar, id kartu yang tidak ada, komponen yang menunjuk kartu dengan jenis yang salah, atau teks yang mirip nominal (`Rp…`, `1.250.000`, `5 juta`).
+- Klien memeriksa ulang teks yang sama dan tidak memberi `toolProvider`, jadi program tidak bisa memanggil tool apa pun dari browser.
+- Tombol hanya mengirim pesan chat, persis seperti pengguna mengetik. Pemilihan opsi memicu alur `build_quotation` yang sudah ada.
+- Tidak ada komponen yang menampilkan komisi, koin atau pendapatan SurePath.
+
+**Mengubah komponen**: ubah `library.tsx`, jalankan `npx vitest run services/__tests__/pathyGenUi.test.tsx`, salin teks tanda tangan dari pesan gagal ke `GENUI_SIGNATURES`, lalu deploy `pathy-agent`.
+
+**Risiko dependensi**: OpenUI proyek muda (dibuat 2026, banyak issue terbuka). Versi dikunci tepat; naikkan hanya lewat PR dengan uji di atas. `@openuidev/lang-core` mengirim ping telemetri saat `npm install` kecuali `OPENUI_TELEMETRY_DISABLED=1` / `DO_NOT_TRACK=1` (belum diset: tambahkan env itu di project Vercel dan, bila perlu, di workflow GitHub). Telemetri runtime di browser mati secara bawaan dan CSP memblokir koneksi keluar.

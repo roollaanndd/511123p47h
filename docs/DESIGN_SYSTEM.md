@@ -110,7 +110,7 @@ Batas bawah tetap **11px** (`text-2xs`). Pakai huruf kalimat (sentence case) di 
 - Efek tekan: skala 0.97, tanpa ripple berwarna.
 - Ganti layar: fade + geser 8px sesuai arah.
 - Dengan `prefers-reduced-motion`, hanya opacity yang berubah.
-- Situs publik (v2.68.0): pindah halaman memakai View Transitions (`services/pageTransition.ts`, gaya `::view-transition-*` di `styles.css`), navbar memakai `view-transition-name: sp-site-nav` supaya diam. Halaman situs yang sedang diunduh menampilkan `SitePageSkeleton`, bukan pemuat portal penuh.
+- Situs publik (v2.70.0): pindah halaman memakai View Transitions (`services/pageTransition.ts`, gaya `::view-transition-*` di `styles.css`), navbar memakai `view-transition-name: sp-site-nav` supaya diam. Halaman situs yang sedang diunduh menampilkan `SitePageSkeleton`, bukan pemuat portal penuh.
 - Apps Mitra (v2.30.2): bagian layar masuk dengan `ag-rise` (`--i` untuk urutan); wadah daftar memakai `ag-stagger` sehingga baris muncul berurutan 40ms per baris, berhenti di baris ke-8. Angka uang utama memakai `AgCountUp`. Cincin progres memakai `ag-ring-progress` dengan `--ring-circ`. Tombol tidak diberi `transition-all`; pakai `transition` atau tidak sama sekali.
 
 ## 7. Ikonografi

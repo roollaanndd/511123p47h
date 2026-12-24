@@ -1,5 +1,10 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.63.0 kunci foto survei di persetujuan admin)
+**Updated:** 2026-12-24 (v2.68.0 umur antrean admin)
+
+## 24 Des 2026 — v2.68.0 umur antrean admin
+
+- `services/queueAge.ts`: `waitingSince` (SUBMITTED/UNDER_REVIEW dari created_at, APPROVED dari reviewed_at), `queueAge` (12 jam kuning, 24 jam merah), `sortOldestWaitingFirst`, `summarizeQueue`. Dipakai di daftar PolicyOrdersAdmin.
+- Badge tab `policy_orders` = `ordersByStatus.APPROVED` dari admin_stats.
 
 ## 24 Des 2026 — v2.63.0 kunci foto survei di persetujuan admin
 

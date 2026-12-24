@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.68.0 - 2026-12-24
+## v2.70.0 - 2026-12-24
 
 ### Pasang Apps Mitra berfungsi lagi, transisi halus dan skeleton di situs
 
@@ -11,6 +11,26 @@
 - **Skeleton loading di situs**: layar pemuat penuh "Menyiapkan ruang kamu" saat halaman situs diunduh diganti skeleton berbentuk halaman (navbar, judul, paragraf, tombol, kartu; versi artikel untuk blog dan info) dengan kilau yang berhenti bila pengurangan gerak aktif.
 - Tanpa perubahan logika, harga, alur, database atau edge function.
 - Uji: `services/__tests__/pwaNavigation.test.ts`, `services/__tests__/pageTransition.test.ts`.
+## v2.69.0 - 2026-12-24
+
+### Pathy: kartu penawaran dan tabel banding premi (OpenUI)
+
+- **Tabel banding premi**: hasil "bandingkan opsi" kini tampil sebagai tabel Comprehensive, Comprehensive + Perluasan dan TLO dengan setiap komponen premi sebaris, total estimasi dan tarif dasar, plus tombol "Pilih" per opsi yang langsung meminta proposal ke Pathy.
+- **Kartu penawaran**: Pathy bisa menyusun jawaban sendiri, misalnya satu kartu opsi yang direkomendasikan (total besar, rincian, tombol "Pilih opsi ini") dan sampai tiga pilihan balasan cepat. Estimasi premi tunggal juga dirinci per baris (premi dasar, tiap perluasan, Biaya Admin, Materai), tidak lagi digabung.
+- **Angka tetap dari server**: susunan dari Pathy (OpenUI Lang) hanya menunjuk kartu yang dihitung server dari tarif OJK aktif. Server dan klien menolak angka, teks bernominal, komponen asing, dan pemanggilan tool dari browser. Tidak ada komisi, koin atau pendapatan SurePath di kartu ini.
+- **Dependensi baru**: `@openuidev/react-lang` 1.4.1 (MIT, dikunci) dan `zod` sebagai dependensi langsung. OpenUI dimuat terpisah (~66 KB gzip) hanya saat ada kartu premi. Ping telemetri saat `npm install` bisa dimatikan dengan env `OPENUI_TELEMETRY_DISABLED=1` (belum diset di Vercel atau GitHub).
+- **Deploy**: bagian server ada di edge function `pathy-agent` (`genui.ts`). Sampai fungsi itu dideploy, web tetap memakai tabel dan rincian baru dengan tata letak bawaan.
+- Dokumen: `docs/PATHY_AGENT.md` § Kartu generatif. Uji: `services/__tests__/pathyGenUi.test.tsx`.
+
+## v2.68.0 - 2026-12-24
+
+### Admin: umur antrean di Antrean Kerja
+
+- **Umur antrean**: order yang menunggu review kini menampilkan "Menunggu review 30 jam" (dihitung dari order masuk), dan order yang sudah disetujui menampilkan "Menunggu terbit" (dihitung dari waktu disetujui), dengan warna abu di bawah 12 jam, kuning 12 sampai 24 jam, dan merah lewat 24 jam. Order yang sudah selesai tetap menampilkan tanggal.
+- **Paling lama di atas**: filter antrean (Menunggu, Foto perlu dicek, Diajukan, Ditinjau, Disetujui) diurutkan dari yang paling lama menunggu, dengan ringkasan jumlah yang menunggu, berapa yang lewat 24 jam, dan yang paling lama. Ringkasan berlaku untuk order yang sudah dimuat.
+- **Tab Pesanan Polis** di Antrean Kerja kini menampilkan jumlah order yang sudah disetujui dan menunggu polis diterbitkan.
+- Tanpa migrasi dan tanpa perubahan server.
+
 ## v2.67.0 - 2026-12-24
 
 ### Unslop: tampilan dan teks yang terasa generik dirapikan (Apps Mitra, B2B, Insurer, Admin)

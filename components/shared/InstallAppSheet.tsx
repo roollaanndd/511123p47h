@@ -200,7 +200,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
         onClick={e => e.stopPropagation()}
       >
         {isAgent ? (
-          /* Kepala Apps Mitra (v2.68.0): hijau hutan dari perisai logo, kilau
+          /* Kepala Apps Mitra (v2.70.0): hijau hutan dari perisai logo, kilau
              daun, logo SurePath di ubin putih. Gaya di styles.css (.sp-luxe-*). */
           <div className="sp-luxe-head px-6 pt-8 pb-6 text-center">
             <button

@@ -55,7 +55,7 @@ export const AuthEntryRoutes: React.FC<AppRouteProps> = ({
           (AgentInstallNudge). A sheet over the sign-in form on the first
           visit hid the very form the visitor came for. */}
       <InstallPrompt lang={lang} offerInstall={pathname !== '/agapps'} />
-      {/* v2.68.0: kartu pasang kecil di bawah, tidak menutupi formulir. */}
+      {/* v2.70.0: kartu pasang kecil di bawah, tidak menutupi formulir. */}
       {pathname === '/agapps' && <AgentInstallBanner lang={lang} />}
       <Suspense fallback={<PortalLoader />}>
         <AuthGate
