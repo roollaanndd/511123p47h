@@ -27,7 +27,7 @@ import { safeExternalUrl } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import SlaTimer from '../shared/SlaTimer';
 import ModuleIcon from '../shared/ModuleIcon';
-import LoadFailed from '../shared/LoadFailed';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 interface Props {
   operator: any;
@@ -75,6 +75,8 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
   const [assigningBatchId, setAssigningBatchId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Saringan yang menghasilkan daftar di layar: daftar status lain bukan pengganti.
+  const [rowsFor, setRowsFor] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [selectedOrder, setSelectedOrder] = useState<OperatorOrder | null>(null);
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
@@ -106,6 +108,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
         const data = await listOrders(status, 200);
         setOrders(data);
       }
+      setRowsFor(`${viewMode}:${activeStatus}`);
     } catch (e: any) {
       console.error('OperatorOrders load:', e);
       setLoadFailed(true);
@@ -114,6 +117,8 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
       setLoading(false);
     }
   }, [activeStatus, viewMode, toast]);
+
+  const listOutdated = loadFailed && (viewMode === 'b2b' ? b2bBatches : orders).length > 0 && rowsFor === `${viewMode}:${activeStatus}`;
 
   useEffect(() => { load(); }, [load, refreshTick]);
 
@@ -329,7 +334,8 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
       )}
 
       {/* B2B Bulk Batches List */}
-      {loadFailed ? (
+      {listOutdated && <ListOutdated what={viewMode === 'b2b' ? 'Batch B2B' : 'Order'} onRetry={() => void load()} />}
+      {loadFailed && !listOutdated ? (
         <LoadFailed what={viewMode === 'b2b' ? 'Batch B2B' : 'Order'} onRetry={() => void load()} />
       ) : viewMode === 'b2b' ? (
         filteredBatches.length === 0 ? (

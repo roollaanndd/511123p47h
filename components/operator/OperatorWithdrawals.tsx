@@ -17,7 +17,7 @@ import {
 } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import { matchHolderName, type NameMatch } from '../../services/agentBankAccounts';
-import LoadFailed from '../shared/LoadFailed';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 /**
  * v2.51.0: tanda kecocokan nama pemilik rekening dengan nama akun Mitra.
@@ -59,6 +59,8 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
   const [withdrawals, setWithdrawals] = useState<OperatorWithdrawal[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Saringan yang menghasilkan daftar di layar: daftar status lain bukan pengganti.
+  const [rowsFor, setRowsFor] = useState<string | null>(null);
   const [selected, setSelected] = useState<OperatorWithdrawal | null>(null);
   const [rejectModal, setRejectModal] = useState<OperatorWithdrawal | null>(null);
   const [rejectReason, setRejectReason] = useState('');
@@ -82,6 +84,7 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
       const status = activeStatus === 'ALL' ? undefined : activeStatus;
       const data = await listWithdrawals(status, 200);
       setWithdrawals(data);
+      setRowsFor(activeStatus);
     } catch (e: any) {
       console.error('OperatorWithdrawals load:', e);
       setLoadFailed(true);
@@ -90,6 +93,8 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
       setLoading(false);
     }
   }, [activeStatus, toast]);
+
+  const listOutdated = loadFailed && withdrawals.length > 0 && rowsFor === activeStatus;
 
   useEffect(() => { load(); }, [load, refreshTick]);
 
@@ -169,7 +174,8 @@ const OperatorWithdrawals: React.FC<Props> = ({ lang, refreshTick }) => {
         className="w-full"
       />
 
-      {loadFailed ? (
+      {listOutdated && <ListOutdated what="Penarikan" onRetry={() => void load()} />}
+      {loadFailed && !listOutdated ? (
         <LoadFailed what="Penarikan" onRetry={() => void load()} />
       ) : withdrawals.length === 0 ? (
         <AgentEmpty

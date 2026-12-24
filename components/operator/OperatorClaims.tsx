@@ -10,7 +10,7 @@ import { listClaims, updateClaimStatus, type OperatorClaim } from '../../service
 import { claimAgeHours } from '../../services/adminMetrics';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import SlaTimer from '../shared/SlaTimer';
-import LoadFailed from '../shared/LoadFailed';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 interface Props {
   operator: any;
@@ -38,6 +38,8 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Saringan yang menghasilkan daftar di layar: daftar status lain bukan pengganti.
+  const [rowsFor, setRowsFor] = useState<string | null>(null);
   const [selectedClaim, setSelectedClaim] = useState<OperatorClaim | null>(null);
 
   const load = useCallback(async () => {
@@ -47,6 +49,7 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
       const status = activeStatus === 'ALL' ? undefined : activeStatus;
       const data = await listClaims(status, 200);
       setClaims(data);
+      setRowsFor(activeStatus);
     } catch (e: any) {
       console.error('OperatorClaims load:', e);
       setLoadFailed(true);
@@ -55,6 +58,8 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
       setLoading(false);
     }
   }, [activeStatus, toast]);
+
+  const listOutdated = loadFailed && claims.length > 0 && rowsFor === activeStatus;
 
   useEffect(() => { load(); }, [load, refreshTick]);
 
@@ -163,7 +168,8 @@ const OperatorClaims: React.FC<Props> = ({ lang, refreshTick }) => {
         className="w-full"
       />
 
-      {loadFailed ? (
+      {listOutdated && <ListOutdated what="Klaim" onRetry={() => void load()} />}
+      {loadFailed && !listOutdated ? (
         <LoadFailed what="Klaim" onRetry={() => void load()} />
       ) : filtered.length === 0 ? (
         <AgentEmpty

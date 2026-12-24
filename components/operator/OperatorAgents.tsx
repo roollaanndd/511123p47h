@@ -15,7 +15,7 @@ import { safeExternalUrl } from '../../services/opsInsurerSecurity';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import ModuleIcon from '../shared/ModuleIcon';
 import AgentKycReviewPanel from './AgentKycReviewPanel';
-import LoadFailed from '../shared/LoadFailed';
+import LoadFailed, { ListOutdated } from '../shared/LoadFailed';
 
 interface Props {
   operator: any;
@@ -45,6 +45,8 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  // Saringan yang menghasilkan daftar di layar: daftar status lain bukan pengganti.
+  const [rowsFor, setRowsFor] = useState<string | null>(null);
   const [selected, setSelected] = useState<OperatorAgent | null>(null);
   const [detail, setDetail] = useState<AgentDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -59,6 +61,7 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
       // This fixes the bug where VERIFIED and ALL tabs were always empty.
       const data = await listAgents(activeStatus as 'PENDING' | 'VERIFIED' | 'ALL');
       setAgents(data);
+      setRowsFor(activeStatus);
     } catch (e: any) {
       console.error('OperatorAgents load:', e);
       setLoadFailed(true);
@@ -67,6 +70,8 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
       setLoading(false);
     }
   }, [activeStatus, toast]);
+
+  const listOutdated = loadFailed && agents.length > 0 && rowsFor === activeStatus;
 
   useEffect(() => { load(); }, [load, refreshTick]);
 
@@ -203,7 +208,8 @@ const OperatorAgents: React.FC<Props> = ({ lang, refreshTick }) => {
         className="w-full"
       />
 
-      {loadFailed ? (
+      {listOutdated && <ListOutdated what="Agen" onRetry={() => void load()} />}
+      {loadFailed && !listOutdated ? (
         <LoadFailed what="Agen" onRetry={() => void load()} />
       ) : filtered.length === 0 ? (
         <AgentEmpty

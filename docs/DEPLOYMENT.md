@@ -178,6 +178,7 @@ npx cap sync android
 - Pra-cache = daftar izin di `scripts/pwa-precache.mjs`: cangkang situs, beranda, manifest dan ikon. Portal dan halaman lain disimpan saat dibuka. App toko tidak memakai service worker.
 - `npm run build` gagal bila `index.html` tidak ada di pra-cache atau ukurannya di luar 600 KiB sampai 2 MiB (`scripts/check-pwa-build.mjs`).
 - Rilis baru tidak memuat ulang halaman yang sedang dipakai; pengguna melihat pemberitahuan dengan tombol "Muat ulang".
+- Layar yang gagal dimuat (`vite:preloadError`) ditangani `services/pwaOffline.ts`. App bertanya ke server apakah cangkangnya sudah berganti. Bila ya, service worker baru dipasang, aset lama dibuang, dan halaman dimuat ulang sekali. Bila server tidak menjawab atau rilisnya sama, tidak ada yang disentuh. Kode app tidak pernah mencabut service worker, jadi jaringan yang putus tidak menghapus salinan offline.
 - Berkas `/assets/*` (nama ber-hash) di-cache setahun. Gambar lain di `public/` di-cache 1 hari. Browser yang menyimpan gambar sebelum aturan ini tetap memakai salinan lamanya sampai setahun, jadi untuk gambar yang harus segera berganti, pakai nama berkas baru.
 
 ## Checklist rilis fitur yang menyentuh gateway
