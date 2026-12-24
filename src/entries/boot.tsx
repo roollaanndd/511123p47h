@@ -14,6 +14,7 @@ import App from '../../App';
 import '../../styles.css';
 import '../styles/portal-modernization.css';
 import { registerPwaServiceWorker } from '../../services/pwaRegistration';
+import { installMissingChunkRecovery } from '../../services/pwaOffline';
 
 // Role entry pages are installable entry points too. Register the same worker
 // here so opening /customer.html (or another role shell) cannot degrade to a
@@ -31,43 +32,9 @@ if (SENTRY_DSN) {
   });
 }
 
-// Same stale-chunk recovery as index.tsx. The worker registration is shared by
-// the universal and role-specific entry points.
-window.addEventListener('vite:preloadError', (event) => {
-  event.preventDefault();
-
-  let last = 0;
-  try {
-    last = Number(sessionStorage.getItem('sp_chunk_reload_ts') ?? 0);
-  } catch {
-    // Storage can be blocked in private browsing; still attempt one recovery.
-  }
-
-  if (Date.now() - last < 30_000) {
-    console.error('SurePath could not load a required app module after recovery.');
-    return;
-  }
-
-  try {
-    sessionStorage.setItem('sp_chunk_reload_ts', String(Date.now()));
-  } catch {
-    // Continue recovery even when session storage is unavailable.
-  }
-
-  void (async () => {
-    try {
-      if ('caches' in window) await caches.delete('sp-assets');
-      if ('serviceWorker' in navigator) {
-        const registrations = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(registrations.map((registration) => registration.unregister()));
-      }
-    } catch (error) {
-      console.warn('Stale app cache cleanup was incomplete:', error);
-    } finally {
-      window.location.reload();
-    }
-  })();
-});
+// A screen that fails to load: reload onto the new release if there is one,
+// and leave the offline copy alone when only the network failed.
+installMissingChunkRecovery();
 
 // ─── Error Boundary — identical to index.tsx's ───────────────────────────────
 class ErrorBoundary extends React.Component<
