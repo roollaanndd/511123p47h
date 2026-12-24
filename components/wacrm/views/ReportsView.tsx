@@ -45,7 +45,7 @@ const ReportsView: React.FC = () => {
     <div className="space-y-6">
       <SectionTitle
         title="Laporan"
-        description="Angka dari simulasi di demo ini. Versi produksi memakai status kirim dari WhatsApp dan data pembayaran dari sistem Mutiara."
+        description="Angka dari simulasi di demo ini. Versi produksi memakai status kirim dari WhatsApp dan data pembayaran dari sistem perusahaan pembiayaan."
       />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">

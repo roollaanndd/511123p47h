@@ -11,13 +11,14 @@
 // dan tidak ada yang akan menyadarinya sampai ada yang menemukannya. Uji ini
 // membaca berkas sumbernya langsung, jadi ia berteriak saat itu terjadi.
 //
-// Sisi lain yang sama pentingnya: rutenya HARUS tetap hidup. Kalau suatu saat
-// ada yang "merapikan" dengan menghapus rutenya juga, tautan yang sudah dibagi
-// ke orang akan mati — jadi itu ikut dikunci di sini.
+// Sejak DSK-16 (24 Des 2026) tautannya saja tidak cukup: demo hanya terbuka
+// untuk peran admin. Rutenya tetap harus hidup supaya admin bisa membukanya.
 
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { Language } from '../../types';
+import { PublicRoutes } from '../../src/app/routes/public';
 
 const read = (p: string) => readFileSync(resolve(process.cwd(), p), 'utf8');
 
@@ -56,6 +57,31 @@ describe('Financing Core tidak terdaftar di situs publik', () => {
       let body = '';
       try { body = read(f); } catch { continue; } // halaman opsional
       expect(body, `${f} menautkan ke /financing`).not.toMatch(/go\(['"]\/financing/);
+    }
+  });
+});
+
+describe('gerbang admin dan nama klien', () => {
+  const open = (currentUser: { role: string } | null) => PublicRoutes({
+    pathname: '/financing', lang: Language.ID, setLang: () => {}, darkMode: false, setDarkMode: () => {},
+    navigate: () => {}, onSignIn: () => {}, currentUser,
+  });
+  // Elemen lazy tidak dirender di sini; cukup dilihat komponen mana yang dipilih.
+  const child = (currentUser: { role: string } | null) =>
+    (open(currentUser) as { props: { children: { props: Record<string, unknown> } } } | null)?.props.children.props ?? null;
+
+  it('pengunjung mendapat login admin, bukan demo', () => {
+    expect(child(null)).toHaveProperty('onLoginSuccess');
+  });
+  it.each(['CUSTOMER', 'AGENT', 'B2B_CLIENT', 'OPERATOR', 'MARKETING'])('peran %s tidak bisa membuka', (role) => {
+    expect(open({ role })).toBeNull();
+  });
+  it.each(['MASTER_ADMIN', 'ADMIN', 'FINANCE'])('peran %s membuka demo', (role) => {
+    expect(child({ role })).toHaveProperty('setLang');
+  });
+  it('nama calon klien tidak ada di halaman demo', () => {
+    for (const f of ['src/pages/FinancingPage.tsx', 'components/wacrm/views/ReportsView.tsx', 'components/wacrm/views/RemindersView.tsx']) {
+      expect(read(f), f).not.toMatch(/mutiara/i);
     }
   });
 });

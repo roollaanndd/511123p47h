@@ -137,7 +137,7 @@ const RemindersView: React.FC = () => {
 
         <aside className="space-y-2 lg:sticky lg:top-4 lg:self-start">
           <p className="text-center text-2xs font-semibold text-ds-ink3">Pratinjau di WhatsApp debitur</p>
-          <WaPhonePreview sender="Mutiara Finance (contoh)" body={tpl && sampleDebtor ? renderTemplate(tpl.body, sampleDebtor) : ''} />
+          <WaPhonePreview sender="Perusahaan pembiayaan (contoh)" body={tpl && sampleDebtor ? renderTemplate(tpl.body, sampleDebtor) : ''} />
         </aside>
       </div>
     </div>
