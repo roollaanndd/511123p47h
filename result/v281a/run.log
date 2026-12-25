@@ -1,0 +1,87 @@
+shot v281-masuk-390
+  lebar [ 390, 390, 844, 844 ]
+shot v281-daftar1-390
+shot v281-masuk-430
+shot v281-daftar1-galat-390
+shot v281-masuk-salah
+shot v281-daftar1-430
+shot v281-lupa-390
+shot v281-daftar1-isi-390
+shot v281-kembali-390
+  lebar [ 390, 390, 844, 844 ]
+shot v281-daftar2-390
+shot v281-masuk-375
+shot v281-daftar1-375
+shot v281-masuk-320
+shot v281-daftar2-salah-390
+  lebar [ 320, 320, 666, 568 ]
+shot v281-lupa-320
+shot v281-masuk-laptop
+shot v281-daftar1-320
+shot v281-kembali-320
+  lebar [ 320, 320, 597, 568 ]
+shot v281-daftar1-laptop
+shot v281-daftar1-galat-320
+shot v281-daftar1-isi-320
+shot v281-masuk-malam
+  lebar [ 390, 390, 844, 844 ]
+shot v281-lupa-malam
+shot v281-masuk-laptopgelap
+shot v281-daftar2-320
+shot v281-daftar1-laptopgelap
+shot v281-kembali-malam
+  lebar [ 390, 390, 844, 844 ]
+OK v281Masuk 26s
+shot v281-daftar2-salah-320
+shot v281-setuju-390-1
+shot v281-masuk-pasang
+shot v281-daftar1-malam
+shot v281-setuju-390-2
+shot v281-daftar1-galat-malam
+shot v281-setuju-390-3
+GAGAL v281Setuju: locator.fill: Error: strict mode violation: getByLabel('Nomor KTP') resolved to 2 elements: |     1) <input value="" id="_r_1_" autocomplete="off" inputmode="numeric" enterkeyhint="done" placeholder="16 angka"/> aka getByRole('textbox', { name: 'Nomor KTP' }) |     2) <input type="checkbox"/> aka getByRole('checkbox', { name: 'Saya telah membaca, memahami' }) |  | Call log: |   - waiting for getByLabel('Nomor KTP')
+shot v281-daftar1-isi-malam
+shot v281-sandi-baru
+OK v281Masuk2 39s
+shot v281-nav-390-beranda
+shot v281-daftar2-malam
+shot v281-nav-390-polis
+shot v281-daftar2-salah-malam
+OK v281Daftar 42s
+shot v281-kartu-390
+shot v281-nav-390-dompet
+shot v281-kartu-tur
+shot v281-nav-390-profil
+shot v281-nav-390-turun
+shot v281-profil-kartu
+shot v281-nav-390-naik
+shot v281-kartu-320
+shot v281-nav-390-semua
+shot v281-nav-320-beranda
+shot v281-kartu-malam
+shot v281-nav-320-polis
+shot v281-nav-320-dompet
+shot v281-terkunci
+shot v281-nav-320-profil
+OK v281Baru 27s
+shot v281-nav-320-turun
+shot v281-nav-320-naik
+shot v281-nav-320-semua
+shot v281-nav-malam-beranda
+shot v281-nav-malam-polis
+  tombol: Kembali
+shot v281-tarik
+shot v281-nav-malam-dompet
+shot v281-nav-malam-profil
+shot v281-nav-malam-turun
+shot v281-nav-malam-naik
+shot v281-nav-malam-semua
+GAGAL v281Alamat: locator.waitFor: Timeout 12000ms exceeded. | Call log: |   - waiting for getByRole('button', { name: /^Tarik/ }).last() | 
+shot v281-nav-430-beranda
+shot v281-nav-430-polis
+shot v281-nav-430-dompet
+shot v281-nav-430-profil
+shot v281-nav-430-turun
+shot v281-nav-430-naik
+shot v281-nav-430-semua
+OK v281Nav 72s

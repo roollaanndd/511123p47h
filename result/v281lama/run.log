@@ -1,0 +1,3 @@
+shot lama-masuk
+  tombol: Lupa password? | Masuk | Masuk dengan kode email
+GAGAL v281Sebelum: locator.click: Timeout 30000ms exceeded. | Call log: |   - waiting for getByRole('button', { name: /Daftar/ }).last() | 
