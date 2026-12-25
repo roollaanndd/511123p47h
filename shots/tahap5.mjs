@@ -189,7 +189,7 @@ for (const [d, dev] of [['desktop', DESK], ['hp', PHONE]]) {
       await pencet(page, /^Lanjut$/);
       if (!gelap) { await pencet(page, /^Lanjut$/); await potret(page, `b2b-${d}-lapor-galat`); }
       await isiKejadian(page); await potret(page, `b2b-${d}-lapor-2${x}`);
-      await pencet(page, /^Lanjut$/); await page.locator('.mj-jatuh input[type=file]').setInputFiles(FOTO); await page.waitForTimeout(2500); await potret(page, `b2b-${d}-lapor-3${x}`);
+      await pencet(page, /^Lanjut$/); await page.locator('.mj-lembar .mj-jatuh input[type=file]').setInputFiles(FOTO); await page.waitForTimeout(2500); await potret(page, `b2b-${d}-lapor-3${x}`);
       await pencet(page, /^Lanjut$/); await potret(page, `b2b-${d}-lapor-4${x}`);
       if (!gelap) { await pencet(page, /^Kirim klaim$/); await page.waitForTimeout(2500); await potret(page, `b2b-${d}-lapor-terkirim`); }
     });
