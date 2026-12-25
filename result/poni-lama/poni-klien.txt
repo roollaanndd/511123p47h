@@ -1,0 +1,64 @@
+SurePath Mitra · SP-AGT-0021
+
+Klien
+
+Buku Klien
+
+Kontak, status, dan riwayat polis setiap klien.
+
+Semua
+4
+Prospek
+1
+Aktif
+3
+Tidak aktif
+0
+
+4 klien
+
+CSV
+Perbarui
+Tambah klien
+BS
+
+Budi Santoso
+
+Prospek
+
+081200000000
+
+2 polis
+Rp 13.501.360
+SR
+
+Siti Rahmawati
+
+Aktif
+
+081200000001
+
+0 polis
+AP
+
+Andi Pratama
+
+Aktif
+
+081200000002
+
+0 polis
+DL
+
+Dewi Lestari
+
+Aktif
+
+081200000003
+
+0 polis
+Beranda
+Polis
+Jual
+Dompet
+Profil

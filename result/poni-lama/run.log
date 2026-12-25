@@ -1,0 +1,53 @@
+shot poni-masuk
+shot poni-terang-beranda
+  ukur beranda {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[2431,852]}
+shot poni-daftar
+shot poni-terang-polis
+  ukur Polis {"poni":"59px","body":"59px","barBawah":180,"isiAtas":220,"scroll":[1282,852]}
+shot poni-terang-dompet
+  ukur Dompet {"poni":"59px","body":"59px","barBawah":180,"isiAtas":220,"scroll":[1808,852]}
+shot poni-terang-profil
+  ukur Profil {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[3652,852]}
+shot poni-sambutan
+shot poni-malam-beranda
+  ukur beranda {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[2431,852]}
+shot poni-setuju
+shot poni-malam-polis
+  ukur Polis {"poni":"59px","body":"59px","barBawah":180,"isiAtas":220,"scroll":[1282,852]}
+shot poni-setuju-baca
+shot poni-malam-dompet
+  ukur Dompet {"poni":"59px","body":"59px","barBawah":180,"isiAtas":220,"scroll":[1808,852]}
+shot poni-deal
+shot poni-malam-profil
+  ukur Profil {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[3652,852]}
+shot poni-beranda-turun
+shot poni-pin
+OK v282PoniMasuk 30s
+shot poni-akun
+shot poni-kabar
+  pathy locator.click: Timeout 30000ms exceeded.
+shot poni-pathy
+shot poni-klaim
+  ukur klaim {"poni":"59px","body":"59px","barBawah":180,"isiAtas":220,"scroll":[1075,852]}
+shot poni-klien
+  ukur klien {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[1243,852]}
+shot poni-penawaran
+  ukur penawaran {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[2431,852]}
+shot poni-peringkat
+  ukur peringkat {"poni":"59px","body":"59px","barBawah":180,"isiAtas":220,"scroll":[1835,852]}
+shot poni-komisi
+  ukur komisi {"poni":"59px","body":"59px","barBawah":180,"isiAtas":220,"scroll":[1808,852]}
+shot poni-tarik
+  ukur tarik {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[2431,852]}
+shot poni-promosi
+  ukur promosi {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[2431,852]}
+shot poni-jaringan
+  ukur jaringan {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[1826,852]}
+shot poni-pengaturan
+  ukur pengaturan {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[2431,852]}
+shot poni-pelatihan
+  ukur pelatihan {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[2431,852]}
+shot poni-buat
+shot poni-beli
+  ukur beli {"poni":"59px","body":"59px","barBawah":122,"isiAtas":182,"scroll":[1116,852]}
+OK v282Poni 121s
