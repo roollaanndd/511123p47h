@@ -1,13 +1,13 @@
 diff --git a/.memory/CONTEXT.md b/.memory/CONTEXT.md
-index 718ebbb..80d90a9 100755
+index 718ebbb..2fd7548 100755
 --- a/.memory/CONTEXT.md
 +++ b/.memory/CONTEXT.md
 @@ -1,5 +1,12 @@
  # SurePath Session Context
 -**Updated:** 2026-12-25 (v2.83.0 Catur dan ikon Game)
-+**Updated:** 2026-12-25 (v2.84.0 empat game ringan)
++**Updated:** 2026-12-25 (v2.85.0 empat game ringan)
 +
-+## 25 Des 2026 — v2.84.0 Apps Mitra: empat game ringan, Tameng Jalan dilepas
++## 25 Des 2026 — v2.85.0 Apps Mitra: empat game ringan, Tameng Jalan dilepas
 +
 +- Pemilik mencoba contohnya lalu menjawab "Tayangkan semua" (25 Des 13:34 WIB): Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok. Catur tetap.
 +- Tameng Jalan dihapus dari kode. `#game-tameng` tetap dikenal dan membuka daftar (`agentRoutes.ts`). Aturan "jawaban game = `PERILS`" ikut gugur.
@@ -17,17 +17,17 @@ index 718ebbb..80d90a9 100755
  ## 25 Des 2026 — v2.83.0 Apps Mitra: Catur dan ikon Game di Beranda
  
 diff --git a/android/app/build.gradle b/android/app/build.gradle
-index 147083e..eae35f8 100644
+index eae35f8..3f930c9 100644
 --- a/android/app/build.gradle
 +++ b/android/app/build.gradle
 @@ -11,8 +11,8 @@ android {
          // (run as part of `npm run build:android`). This drifted to 1.0.1 while
          // the app shipped 2.5.11 — a Play upload carrying the wrong version is
          // impossible to correlate with a crash report or a changelog entry.
--        versionCode 2083000
--        versionName "2.83.0"
-+        versionCode 2084000
-+        versionName "2.84.0"
+-        versionCode 2084000
+-        versionName "2.84.0"
++        versionCode 2085000
++        versionName "2.85.0"
          testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
          aaptOptions {
              ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
@@ -2324,13 +2324,13 @@ index 0000000..aa8fcec
 +  return { tower: { slabs: [...t.slabs, landed], streak: 0, perfect: t.perfect }, landed, cut, perfect: false, grew: false };
 +}
 diff --git a/docs/CHANGELOG.md b/docs/CHANGELOG.md
-index e897ec9..5ec84a2 100644
+index 98c6315..1b96dee 100644
 --- a/docs/CHANGELOG.md
 +++ b/docs/CHANGELOG.md
 @@ -1,5 +1,19 @@
  # SurePath - Changelog
  
-+## v2.84.0 - 2026-12-25
++## v2.85.0 - 2026-12-25
 +
 +### Apps Mitra: empat game ringan, Tameng Jalan dilepas
 +
@@ -2344,11 +2344,11 @@ index e897ec9..5ec84a2 100644
 +- **Tidak berubah**: tanpa server, tabel, hadiah, atau peringkat. Yang disimpan hanya angka permainan dan tebakan hari ini, di HP itu saja. Semua gambar dibuat sendiri.
 +- **Uji**: `services/__tests__/agentGameRingan.test.tsx`, `agentGame.test.tsx`, `agentGameBoard.test.tsx`.
 +
- ## v2.83.0 - 2026-12-25
+ ## v2.84.0 - 2026-12-25
  
- ### Apps Mitra: Catur, dan satu ikon Game di Beranda
+ ### Website pemasaran: kertas berlapis, video dalam bingkai, lebih ringan
 diff --git a/docs/design/AGENT_APP_STANDARD.md b/docs/design/AGENT_APP_STANDARD.md
-index 9839024..c45afe5 100644
+index 9839024..e5b9d43 100644
 --- a/docs/design/AGENT_APP_STANDARD.md
 +++ b/docs/design/AGENT_APP_STANDARD.md
 @@ -95,19 +95,22 @@ Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada
@@ -2356,7 +2356,7 @@ index 9839024..c45afe5 100644
  - **Pengenalan aplikasi** tidak terbuka sendiri: kartu "Kenali aplikasi" di Beranda sampai dibuka atau ditutup, dan selalu ada di Profil.
  
 -### 0.0.8 Game (v2.82.0, v2.83.0)
-+### 0.0.8 Game (v2.83.0, v2.84.0)
++### 0.0.8 Game (v2.83.0, v2.85.0)
  
  Game ringan untuk waktu tunggu mitra (permintaan pemilik 24 Des 2026).
  
@@ -2364,7 +2364,7 @@ index 9839024..c45afe5 100644
  - **Langsung dipahami.** Pemilik menolak game yang susah dimengerti (25 Des 2026). Tiap game harus jelas dalam beberapa detik dari layar pertama tanpa membaca aturan, dan bisa dimainkan sendiri. Game baru dicoba pemilik sebagai contoh dulu, baru digabung setelah ia setuju.
 -- Tiap game punya alamat sendiri (`#game-catur`, `#game-tameng`), dan tutupnya kembali ke daftar.
 -- **Pekerjaan lebih dulu.** Di game yang memakai waktu, kabar yang masuk menghentikan permainannya. Di papan, yang tidak memakai waktu, kabarnya tampil di atas. Dua-duanya memberi tombol Buka. Meninggalkan aplikasi tidak pernah membuat kalah.
-+- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur. Tameng Jalan dilepas di v2.84.0; `#game-tameng` membuka daftar.
++- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur. Tameng Jalan dilepas di v2.85.0; `#game-tameng` membuka daftar.
 +- Tiap game punya alamat sendiri (`#game-kuis`, `#game-catur`, …), dan tutupnya kembali ke daftar.
 +- **Pekerjaan lebih dulu.** Kabar yang masuk selalu tampil di atas dengan tombol Buka, dan menghentikan waktu di Cari Beda serta gerak balok di Tumpuk Balok. Membuka Pathy juga menghentikan waktu di Cari Beda. Meninggalkan aplikasi tidak pernah membuat kalah.
  - **Alur fokus**: tanpa dock, tutup di bar atas, setinggi layar tanpa digulir, tombol jawaban di jangkauan ibu jari. Papan memakai sisa tinggi layar (`--agm-board`), bukan ukuran tetap. Game berwaktu selalu punya pilihan "Tanpa waktu".
@@ -2380,23 +2380,23 @@ index 9839024..c45afe5 100644
  - Yang bergerak terus hanya transform, dan loop animasinya berhenti saat dijeda. Gambarnya di `public/art/game`: benda di bawah 20 KB, sampul di bawah 26 KB.
  
 diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
-index fdbc011..cb900ed 100644
+index cb900ed..5a9c8e6 100644
 --- a/ios/App/App.xcodeproj/project.pbxproj
 +++ b/ios/App/App.xcodeproj/project.pbxproj
 @@ -301,14 +301,14 @@
  			buildSettings = {
  				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
  				CODE_SIGN_STYLE = Automatic;
--				CURRENT_PROJECT_VERSION = 2083000;
-+				CURRENT_PROJECT_VERSION = 2084000;
+-				CURRENT_PROJECT_VERSION = 2084000;
++				CURRENT_PROJECT_VERSION = 2085000;
  				INFOPLIST_FILE = App/Info.plist;
  				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
  				LD_RUNPATH_SEARCH_PATHS = (
  					"$(inherited)",
  					"@executable_path/Frameworks",
  				);
--				MARKETING_VERSION = 2.83.0;
-+				MARKETING_VERSION = 2.84.0;
+-				MARKETING_VERSION = 2.84.0;
++				MARKETING_VERSION = 2.85.0;
  				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
  				PRODUCT_BUNDLE_IDENTIFIER = com.myinsurepath.os;
  				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -2404,48 +2404,48 @@ index fdbc011..cb900ed 100644
  			buildSettings = {
  				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
  				CODE_SIGN_STYLE = Automatic;
--				CURRENT_PROJECT_VERSION = 2083000;
-+				CURRENT_PROJECT_VERSION = 2084000;
+-				CURRENT_PROJECT_VERSION = 2084000;
++				CURRENT_PROJECT_VERSION = 2085000;
  				INFOPLIST_FILE = App/Info.plist;
  				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
  				LD_RUNPATH_SEARCH_PATHS = (
  					"$(inherited)",
  					"@executable_path/Frameworks",
  				);
--				MARKETING_VERSION = 2.83.0;
-+				MARKETING_VERSION = 2.84.0;
+-				MARKETING_VERSION = 2.84.0;
++				MARKETING_VERSION = 2.85.0;
  				PRODUCT_BUNDLE_IDENTIFIER = com.myinsurepath.os;
  				PRODUCT_NAME = "$(TARGET_NAME)";
  				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
 diff --git a/package-lock.json b/package-lock.json
-index d4e17a2..93e0b35 100644
+index 93e0b35..4835746 100644
 --- a/package-lock.json
 +++ b/package-lock.json
 @@ -1,12 +1,12 @@
  {
    "name": "surepath---neural-insurtech",
--  "version": "2.83.0",
-+  "version": "2.84.0",
+-  "version": "2.84.0",
++  "version": "2.85.0",
    "lockfileVersion": 3,
    "requires": true,
    "packages": {
      "": {
        "name": "surepath---neural-insurtech",
--      "version": "2.83.0",
-+      "version": "2.84.0",
+-      "version": "2.84.0",
++      "version": "2.85.0",
        "dependencies": {
          "@capacitor/android": "^8.4.3",
          "@capacitor/app": "^8.1.3",
 diff --git a/package.json b/package.json
-index 24d206b..0d951ab 100644
+index 0d951ab..0479bd4 100644
 --- a/package.json
 +++ b/package.json
 @@ -1,7 +1,7 @@
  {
    "name": "surepath---neural-insurtech",
    "private": true,
--  "version": "2.83.0",
-+  "version": "2.84.0",
+-  "version": "2.84.0",
++  "version": "2.85.0",
    "type": "module",
    "scripts": {
      "dev": "tsx server.ts",
@@ -17510,9 +17510,9 @@ index e79e04c..e6dfaa2 100644
 -  .ag-app .agg-plus { animation: agg-hold 780ms steps(1) both; }
 -}
 diff --git a/src/version.ts b/src/version.ts
-index ccfbea1..e3c158a 100644
+index e3c158a..f384544 100644
 --- a/src/version.ts
 +++ b/src/version.ts
 @@ -1 +1 @@
--export const APP_VERSION = '2.83.0';
-+export const APP_VERSION = '2.84.0';
+-export const APP_VERSION = '2.84.0';
++export const APP_VERSION = '2.85.0';
