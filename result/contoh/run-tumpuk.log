@@ -1,9 +1,13 @@
   ukur tumpuk {"gulirY":0,"gulirX":0,"kecil":[],"luar":[],"potong":[],"bukit":null,"gambar":null,"kisi":null,"kunci":null}
-  memori 7 0MB shm 0/7851
-  memori 13 0MB shm 0/7851
-  memori 19 0MB shm 0/7851
-  memori 25 0MB shm 0/7851
-  RUSAK 0MB shm 0/7851
-GAGAL tumpuk page.evaluate: Target page, context or browser has been closed
+  memori 7 0MB shm 0/7992
+  memori 13 0MB shm 0/7992
+  memori 19 0MB shm 0/7992
+  memori 25 0MB shm 0/7992
+  memori 31 0MB shm 0/7992
+  memori 37 0MB shm 0/7992
+  lantai 42
+  lantai 66
+  bingkai 16.0 17.0
+OK tumpuk 66s
   tutup
-  browser putus 0MB shm 0/7851
+  browser putus 0MB shm 0/7992
