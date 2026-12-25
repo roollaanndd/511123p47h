@@ -1,0 +1,28 @@
+Pilih lawan
+
+Catur
+
+Lawan
+Bidak hijau
+Anda
+Bidak putih
+Urungkan
+Petunjuk
+Pilih lawan
+Cara jalan bidak
+
+Kepung raja lawan sampai tidak bisa lari.
+
+Pion
+Maju satu petak, atau dua di langkah pertamanya. Makannya miring.
+Kuda
+Melompat membentuk huruf L, boleh melewati bidak lain.
+Gajah
+Miring, sejauh yang kosong.
+Benteng
+Lurus ke segala arah, sejauh yang kosong.
+Menteri
+Lurus dan miring. Bidak terkuat Anda.
+Raja
+Satu petak ke segala arah. Kalau terkepung, permainan selesai.
+Mengerti

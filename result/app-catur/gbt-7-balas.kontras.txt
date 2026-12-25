@@ -1,0 +1,4 @@
+1.08 | Bergantian dengan rekan | 14px | 253,253,253 di 245,245,245 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
+1.09 | Catur | 17px | 255,255,255 di 245,245,245 | ag-topbar__title truncate text-[1.0625rem] font-bold leading-tight tracking-[-0.025em] tra
+1.09 | Rekan | 16px | 255,255,255 di 245,245,245 | 
+1.08 | Menunggu balasan | 13.5px | 254,254,254 di 245,245,245 | 

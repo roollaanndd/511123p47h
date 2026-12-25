@@ -1,0 +1,33 @@
+shot grk-kabar
+shot grp-daftar
+  ukur poni daftar {"layar":[390,844],"gulirY":612,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+  waktu berhenti scaleX(1) scaleX(1)
+shot t2-tj-1-pindai
+shot t2-tj-2-form-kosong
+  jalan lagi scaleX(0.987999)
+OK grKabar 9s
+shot t2-tj-2-form-terisi
+shot grp-kuis
+  ukur poni kuis {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot t2-tj-3-asuransi
+shot t2-tj-3-asuransi-pilih
+shot grp-beda
+  ukur poni beda {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot t2-tj-4-foto-kosong
+shot grp-kata
+  ukur poni kata {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot t2-tj-4-foto
+shot grp-tumpuk
+  ukur poni tumpuk {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+OK grPoni 23s
+  patch name,phone,ktp 1
+  patch email,birthDate,occupation,postalCode 1
+  patch private_use,info_true 1
+shot t2-tj-5-nasabah
+shot t2-tj-6-terkirim
+  aksi: data-gateway:get_active_b2b_fleet_rate_config data-gateway:get_my_profile data-gateway:get_tier_definitions data-gateway:get_my_agreement data-gateway:get_my_tier_progress data-gateway:get_my_notifications data-gateway:get_my_orders data-gateway:list_purchasable_insurer_products ai-proxy: verify-survey-photos: data-gateway:get_product_config data-gateway:create_policy_order data-gateway:upload_validated_document data-gateway:create_notification
+shot tjt-1-kartu
+shot tjt-2-game
+shot tjt-3-tutup
+  setelah tutup ""
+OK tjTerkirim 36s

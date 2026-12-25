@@ -1,8 +1,8 @@
 
-> surepath---neural-insurtech@2.83.0 lint
+> surepath---neural-insurtech@2.84.0 lint
 > node scripts/check-design-polish.mjs && node scripts/check-edge-functions.mjs && node scripts/check-email-templates.mjs && tsc --noEmit && eslint . && vitest run
 
-check-design-polish ok (460 files)
+check-design-polish ok (457 files)
 ✓ Edge function: 27 dideklarasikan, 5 sengaja tidak dihidupkan, 32 di repo — semua punya sikap tertulis.
   · create-xendit-invoice sengaja mati — digantikan oleh create-doku-invoice.
   · xendit-disburse sengaja mati — digantikan oleh doku-disburse.
@@ -80,8 +80,16 @@ check-design-polish ok (460 files)
 
 [1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/runner/work/511123p47h/511123p47h/app[39m
 
- [32m✓[39m services/__tests__/b2bFleetRating.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 20[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyService.test.ts [2m([22m[2m53 tests[22m[2m)[22m[32m 95[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bFleetRating.test.ts [2m([22m[2m31 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyService.test.ts [2m([22m[2m53 tests[22m[2m)[22m[32m 129[2mms[22m[39m
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+Not implemented: Window's scrollTo() method
+ [32m✓[39m services/__tests__/navPatterns.test.tsx [2m([22m[2m23 tests[22m[2m)[22m[33m 1334[2mms[22m[39m
+     [33m[2m✓[22m[39m moves focus into the "Semua fitur" sheet and hands it back on Escape [33m 339[2mms[22m[39m
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
@@ -90,14 +98,6 @@ Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
-Not implemented: Window's scrollTo() method
-Not implemented: Window's scrollTo() method
-Not implemented: Window's scrollTo() method
-Not implemented: Window's scrollTo() method
-Not implemented: Window's scrollTo() method
-Not implemented: Window's scrollTo() method
- [32m✓[39m services/__tests__/navPatterns.test.tsx [2m([22m[2m23 tests[22m[2m)[22m[33m 962[2mms[22m[39m
-     [33m[2m✓[22m[39m moves focus into the "Semua fitur" sheet and hands it back on Escape [33m 337[2mms[22m[39m
 [90mstderr[2m | services/__tests__/agentMasuk281.test.tsx[2m > [22m[2mDaftar, langkah 3: perjanjian[2m > [22m[2mneeds the name, all 16 digits and both ticks, then records terms before the agreement
 [22m[39m[agreement] arsip PDF gagal diunggah
 
@@ -108,8 +108,8 @@ Not implemented: Window's scrollTo() method
 
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
- [32m✓[39m services/__tests__/agentMasuk281.test.tsx [2m([22m[2m32 tests[22m[2m)[22m[33m 1008[2mms[22m[39m
- [32m✓[39m services/__tests__/surveyPhotoScoring.test.ts [2m([22m[2m34 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentMasuk281.test.tsx [2m([22m[2m32 tests[22m[2m)[22m[33m 1909[2mms[22m[39m
+ [32m✓[39m services/__tests__/surveyPhotoScoring.test.ts [2m([22m[2m34 tests[22m[2m)[22m[32m 66[2mms[22m[39m
 [90mstderr[2m | services/__tests__/agentTahap2.test.tsx[2m > [22m[2mBeranda dua wajah[2m > [22m[2mgives a new partner one next step and no empty numbers
 [22m[39mAn update to AgentToday inside a test was not wrapped in act(...).
 
@@ -158,7 +158,6 @@ act(() => {
 
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
 
- [32m✓[39m services/__tests__/mitraAccounts.test.ts [2m([22m[2m37 tests[22m[2m)[22m[32m 41[2mms[22m[39m
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 [90mstderr[2m | services/__tests__/agentTahap2.test.tsx[2m > [22m[2mJual polis dari kamera[2m > [22m[2mstarts at the camera without the form or a bottom bar
@@ -185,6 +184,7 @@ act(() => {
 
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
 
+ [32m✓[39m services/__tests__/mitraAccounts.test.ts [2m([22m[2m37 tests[22m[2m)[22m[32m 43[2mms[22m[39m
 Not implemented: Window's scrollTo() method
 Not implemented: Window's scrollTo() method
 [90mstderr[2m | services/__tests__/agentTahap2.test.tsx[2m > [22m[2mJual polis dari kamera[2m > [22m[2mskips the camera when the vehicle already came from a quote
@@ -199,11 +199,10 @@ act(() => {
 
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
 
- [32m✓[39m services/__tests__/agentTahap2.test.tsx [2m([22m[2m26 tests[22m[2m)[22m[33m 1472[2mms[22m[39m
-[90mstderr[2m | services/__tests__/accountDeletion.test.ts[2m > [22m[2mantrean admin[2m > [22m[2mgagal menghapus berkas: akun tidak dianonimkan dan permintaan tetap PENDING
-[22m[39madmin_process_deletion_request: file purge failed list agent-profiles/u-9: boom
-
- [32m✓[39m services/__tests__/accountDeletion.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentTahap2.test.tsx [2m([22m[2m26 tests[22m[2m)[22m[33m 2350[2mms[22m[39m
+     [33m[2m✓[22m[39m gives a new partner one next step and no empty numbers [33m 337[2mms[22m[39m
+     [33m[2m✓[22m[39m fills the form from the STNK, then lets the partner check it before any insurer shows [33m 307[2mms[22m[39m
+     [33m[2m✓[22m[39m leaves what the STNK did not say empty, and shows no premium until it is filled [33m 401[2mms[22m[39m
 [90mstderr[2m | services/__tests__/agentTahap3.test.tsx[2m > [22m[2mDompet: satu layar[2m > [22m[2mkeeps the last numbers with their time when the signal drops, and closes withdrawals
 [22m[39mError loading agent wallet: Error: offline
     at offline [90m(/home/runner/work/511123p47h/511123p47h/app/[39mservices/__tests__/agentTahap3.test.tsx:43:38[90m)[39m
@@ -238,15 +237,16 @@ This ensures that you're testing the behavior the user would see in the browser.
     at Mock [90m(file:///home/runner/work/511123p47h/511123p47h/app/[39mnode_modules/[4m@vitest/spy[24m/dist/index.js:332:34[90m)[39m
     at [90m/home/runner/work/511123p47h/511123p47h/app/[39mcomponents/agent/dompet/useDompet.ts:43:9
 
- [32m✓[39m services/__tests__/agentTahap3.test.tsx [2m([22m[2m21 tests[22m[2m)[22m[33m 993[2mms[22m[39m
-     [33m[2m✓[22m[39m leads with what can be withdrawn, and a layer opens its own list [33m 328[2mms[22m[39m
- [32m✓[39m services/__tests__/productionReadiness22.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32m✓[39m services/__tests__/sppaConsent.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 43[2mms[22m[39m
- [32m✓[39m services/__tests__/surepath.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 87[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bUserManagement.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 36[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx [2m([22m[2m26 tests[22m[2m)[22m[33m 2305[2mms[22m[39m
-     [33m[2m✓[22m[39m Catur: komputer membalas, dan langkah bisa diurungkan [33m 438[2mms[22m[39m
-     [33m[2m✓[22m[39m Catur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa [33m 576[2mms[22m[39m
+[90mstderr[2m | services/__tests__/accountDeletion.test.ts[2m > [22m[2mantrean admin[2m > [22m[2mgagal menghapus berkas: akun tidak dianonimkan dan permintaan tetap PENDING
+[22m[39madmin_process_deletion_request: file purge failed list agent-profiles/u-9: boom
+
+ [32m✓[39m services/__tests__/accountDeletion.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 82[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentTahap3.test.tsx [2m([22m[2m21 tests[22m[2m)[22m[33m 1752[2mms[22m[39m
+     [33m[2m✓[22m[39m leads with what can be withdrawn, and a layer opens its own list [33m 675[2mms[22m[39m
+ [32m✓[39m services/__tests__/productionReadiness22.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 29[2mms[22m[39m
+ [32m✓[39m services/__tests__/surepath.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 150[2mms[22m[39m
+ [32m✓[39m services/__tests__/sppaConsent.test.ts [2m([22m[2m25 tests[22m[2m)[22m[32m 50[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bUserManagement.test.ts [2m([22m[2m43 tests[22m[2m)[22m[32m 40[2mms[22m[39m
 [90mstderr[2m | services/__tests__/adminCraftAndInsurerFix.test.tsx[2m > [22m[2mCross-Platform Broadcast & Operational Controls[2m > [22m[2mPlatformBroadcastBanner renders zero DOM nodes when inactive and displays + dismisses when active
 [22m[39mAn update to PlatformBroadcastBanner inside a test was not wrapped in act(...).
 
@@ -259,31 +259,40 @@ act(() => {
 
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
 
- [32m✓[39m services/__tests__/adminCraftAndInsurerFix.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 836[2mms[22m[39m
-     [33m[2m✓[22m[39m InsurerAdmin surfaces gateway error toast and keeps edit modal open instead of silently failing [33m 437[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx [2m([22m[2m26 tests[22m[2m)[22m[33m 4324[2mms[22m[39m
+     [33m[2m✓[22m[39m permainan acak bisa disimpan sebagai teks dan diputar ulang persis [33m 414[2mms[22m[39m
+     [33m[2m✓[22m[39m daftar game: membuka yang baru, dan melanjutkan yang tersimpan [33m 354[2mms[22m[39m
+     [33m[2m✓[22m[39m Catur: komputer membalas, dan langkah bisa diurungkan [33m 844[2mms[22m[39m
+     [33m[2m✓[22m[39m Catur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa [33m 1127[2mms[22m[39m
+     [33m[2m✓[22m[39m Catur: giliran datang lewat tautan, dibalas, dan diterima HP rekan [33m 366[2mms[22m[39m
+     [33m[2m✓[22m[39m Catur: cara jalan tiap bidak bisa dibaca sebelum mulai [33m 376[2mms[22m[39m
+ [32m✓[39m services/__tests__/adminCraftAndInsurerFix.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 1369[2mms[22m[39m
+     [33m[2m✓[22m[39m InsurerAdmin surfaces gateway error toast and keeps edit modal open instead of silently failing [33m 766[2mms[22m[39m
+     [33m[2m✓[22m[39m InsurerAdmin shows success toast, closes modal, and refreshes list when edit succeeds [33m 344[2mms[22m[39m
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx [2m([22m[2m25 tests[22m[2m)[22m[33m 857[2mms[22m[39m
- [32m✓[39m services/__tests__/surveyPhotoReport.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 33[2mms[22m[39m
- [32m✓[39m services/__tests__/agentBukit.test.tsx [2m([22m[2m24 tests[22m[2m)[22m[33m 600[2mms[22m[39m
-     [33m[2m✓[22m[39m leads with the balance and has one solid primary action [33m 352[2mms[22m[39m
- [32m✓[39m services/__tests__/insurerView.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32m✓[39m services/__tests__/opsInsurerPolishAndEcosystemSync.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 551[2mms[22m[39m
- [32m✓[39m services/__tests__/trust.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 20[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[33m 1083[2mms[22m[39m
-     [33m[2m✓[22m[39m menghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis [33m 382[2mms[22m[39m
- [32m✓[39m services/__tests__/workshopDirectory.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 88[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bBulkParser.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 50[2mms[22m[39m
- [32m✓[39m services/__tests__/quickQuote.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 42[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyDocuments.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 24[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyGenUi.test.tsx [2m([22m[2m26 tests[22m[2m)[22m[32m 172[2mms[22m[39m
- [32m✓[39m services/__tests__/wacrmIntegration.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 260[2mms[22m[39m
- [32m✓[39m services/__tests__/agentCarPurchaseRedesign.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 344[2mms[22m[39m
- [32m✓[39m services/__tests__/appIsolation.test.tsx [2m([22m[2m31 tests[22m[2m)[22m[33m 418[2mms[22m[39m
- [32m✓[39m services/__tests__/adminSecurityAndFlow.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[33m 759[2mms[22m[39m
-     [33m[2m✓[22m[39m toggles privacy mode to mask hero premium amounts and navigates via quick actions [33m 749[2mms[22m[39m
- [32m✓[39m services/__tests__/agentKyc.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 15[2mms[22m[39m
- [32m✓[39m services/__tests__/insurerClaims.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx [2m([22m[2m25 tests[22m[2m)[22m[33m 1436[2mms[22m[39m
+ [32m✓[39m services/__tests__/surveyPhotoReport.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [32m✓[39m services/__tests__/insurerView.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 26[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentBukit.test.tsx [2m([22m[2m24 tests[22m[2m)[22m[33m 1065[2mms[22m[39m
+     [33m[2m✓[22m[39m leads with the balance and has one solid primary action [33m 616[2mms[22m[39m
+ [32m✓[39m services/__tests__/trust.test.ts [2m([22m[2m32 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m services/__tests__/opsInsurerPolishAndEcosystemSync.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 862[2mms[22m[39m
+     [33m[2m✓[22m[39m OperatorDashboard shows B2B queue counts and navigates to orders:b2b on click [33m 400[2mms[22m[39m
+ [32m✓[39m services/__tests__/workshopDirectory.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 136[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bBulkParser.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 77[2mms[22m[39m
+ [32m✓[39m services/__tests__/quickQuote.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyDocuments.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 63[2mms[22m[39m
+ [32m✓[39m services/__tests__/wacrmIntegration.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 501[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyGenUi.test.tsx [2m([22m[2m26 tests[22m[2m)[22m[33m 309[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentCarPurchaseRedesign.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 570[2mms[22m[39m
+     [33m[2m✓[22m[39m UnderwritingProfileCard collapsible mode stays compact with transparent summary and auto-expands when incomplete [33m 330[2mms[22m[39m
+ [32m✓[39m services/__tests__/adminSecurityAndFlow.test.tsx [2m([22m[2m16 tests[22m[2m)[22m[33m 1436[2mms[22m[39m
+     [33m[2m✓[22m[39m toggles privacy mode to mask hero premium amounts and navigates via quick actions [33m 1411[2mms[22m[39m
+ [32m✓[39m services/__tests__/appIsolation.test.tsx [2m([22m[2m31 tests[22m[2m)[22m[33m 650[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentKyc.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 31[2mms[22m[39m
+ [32m✓[39m services/__tests__/insurerClaims.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m services/__tests__/ecosystemDesignDirectorAudit.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 33[2mms[22m[39m
 [90mstderr[2m | services/__tests__/opsInsurerSecurityAndFlow.test.tsx[2m > [22m[2mOperatorDashboard & InsurerDashboard interactive flows[2m > [22m[2mInsurerDashboard toggles privacy mode and deep-links KPI cards to filtered orders
 [22m[39mAn update to InsurerDashboard inside a test was not wrapped in act(...).
 
@@ -336,30 +345,49 @@ act(() => {
 
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
 
- [32m✓[39m services/__tests__/opsInsurerSecurityAndFlow.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 500[2mms[22m[39m
- [32m✓[39m services/__tests__/ecosystemDesignDirectorAudit.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/manualCommission.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 24[2mms[22m[39m
- [32m✓[39m services/__tests__/productionReadiness5000.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/opsInsurerSecurityAndFlow.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 1100[2mms[22m[39m
+     [33m[2m✓[22m[39m OperatorDashboard opens notification drawer via onOpenNotifications instead of navigating to home [33m 619[2mms[22m[39m
+     [33m[2m✓[22m[39m InsurerDashboard toggles privacy mode and deep-links KPI cards to filtered orders [33m 465[2mms[22m[39m
+ [32m✓[39m services/__tests__/manualCommission.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 46[2mms[22m[39m
+ [32m✓[39m services/__tests__/productionReadiness5000.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 19[2mms[22m[39m
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
- [32m✓[39m services/__tests__/pathyQuotation.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyQuotation.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 27[2mms[22m[39m
 [90mstderr[2m | services/__tests__/agentTampilan280.test.tsx[2m > [22m[2mPerjanjian kemitraan[2m > [22m[2mneeds the name, all 16 digits and the partner’s own tick
 [22m[39m[agreement] arsip PDF gagal diunggah
 
- [32m✓[39m services/__tests__/agentTampilan280.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 609[2mms[22m[39m
- [32m✓[39m services/__tests__/agentSecurityAndFlow.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[32m 212[2mms[22m[39m
- [32m✓[39m services/__tests__/navAutoHide.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 301[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bBatchIntegrity.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/agentTahap4.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 322[2mms[22m[39m
-[90mstderr[2m | services/__tests__/complianceV2310.test.ts[2m > [22m[2maksi publik email_unsubscribe[2m > [22m[2mbatas laju dan aksi lain
-[22m[39m[unsubscribe] gagal simpan XX
-
- [32m✓[39m services/__tests__/complianceV2310.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 19[2mms[22m[39m
- [32m✓[39m services/__tests__/surveyPhotoC2pa.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 10[2mms[22m[39m
- [32m✓[39m services/__tests__/googleAuth.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 181[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyCommissionLeak.test.ts [2m([22m[2m197 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentTampilan280.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 939[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentSecurityAndFlow.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 337[2mms[22m[39m
+     [33m[2m✓[22m[39m Dompet keeps "Tarik dana" enabled even when pending commission is 0 and opens the withdrawal form [33m 309[2mms[22m[39m
+ [32m✓[39m services/__tests__/navAutoHide.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 432[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bBatchIntegrity.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 18[2mms[22m[39m
 [90mstderr[2m | services/__tests__/signupEmail.test.ts[2m > [22m[2mkode cadangan[2m > [22m[2mkode dari GoTrue ikut di email verifikasi, tidak pernah di respons
 [22m[39m{"event":"email_otp_length_mismatch","expected":8,"got":6,"fix":"Samakan EMAIL_CODE_LENGTH (aplikasi) dengan Supabase Auth > Email OTP Length"}
 
+ [32m✓[39m services/__tests__/agentTahap4.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 559[2mms[22m[39m
+[90mstderr[2m | services/__tests__/complianceV2310.test.ts[2m > [22m[2maksi publik email_unsubscribe[2m > [22m[2mbatas laju dan aksi lain
+[22m[39m[unsubscribe] gagal simpan XX
+
+ [32m✓[39m services/__tests__/complianceV2310.test.ts [2m([22m[2m19 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+[90mstderr[2m | services/__tests__/signupEmail.test.ts[2m > [22m[2mkode cadangan[2m > [22m[2mkirim ulang juga membawa kode baru
+[22m[39m{"event":"email_otp_length_mismatch","expected":8,"got":6,"fix":"Samakan EMAIL_CODE_LENGTH (aplikasi) dengan Supabase Auth > Email OTP Length"}
+
+ [32m✓[39m services/__tests__/surveyPhotoC2pa.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/googleAuth.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 221[2mms[22m[39m
+[90mstderr[2m | services/__tests__/signupEmail.test.ts[2m > [22m[2mkode cadangan[2m > [22m[2memail terdaftar menerima tautan masuk beserta kodenya
+[22m[39m{"event":"email_otp_length_mismatch","expected":8,"got":6,"fix":"Samakan EMAIL_CODE_LENGTH (aplikasi) dengan Supabase Auth > Email OTP Length"}
+
+ [32m✓[39m services/__tests__/pathyCommissionLeak.test.ts [2m([22m[2m197 tests[22m[2m)[22m[32m 82[2mms[22m[39m
+ [32m✓[39m services/__tests__/signupEmail.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 9039[2mms[22m[39m
+     [33m[2m✓[22m[39m membuat tautan signup dan mengirim signup-verify lewat katalog [33m 911[2mms[22m[39m
+     [33m[2m✓[22m[39m email sudah terdaftar: respons sama, pemilik menerima tautan masuk [33m 903[2mms[22m[39m
+     [33m[2m✓[22m[39m tidak pernah mengembalikan tautan ke pemanggil [33m 902[2mms[22m[39m
+     [33m[2m✓[22m[39m kata sandi lemah ditolak dengan pesan yang jelas [33m 902[2mms[22m[39m
+     [33m[2m✓[22m[39m kirim ulang tanpa kata sandi, sehingga tidak membuat akun baru [33m 901[2mms[22m[39m
+     [33m[2m✓[22m[39m email tanpa akun menunggu verifikasi: respons sama, tidak ada surat [33m 901[2mms[22m[39m
+     [33m[2m✓[22m[39m kode dari GoTrue ikut di email verifikasi, tidak pernah di respons [33m 902[2mms[22m[39m
+     [33m[2m✓[22m[39m kirim ulang juga membawa kode baru [33m 902[2mms[22m[39m
+     [33m[2m✓[22m[39m email terdaftar menerima tautan masuk beserta kodenya [33m 903[2mms[22m[39m
+     [33m[2m✓[22m[39m nilai yang bukan angka tidak dikirim sebagai kode [33m 901[2mms[22m[39m
 Not implemented: Window's scrollTo() method
 [90mstderr[2m | services/__tests__/orderingJourneyFlows.test.tsx[2m > [22m[2mB2BUnitOrder — separated Quote/Calculator (2 steps) and Order Unit (5 steps)[2m > [22m[2mrenders 2-step Calculator & Quotation mode without requiring customer/photo fields and supports 1-tap upgrade
 [22m[39mAn update to B2BUnitOrder inside a test was not wrapped in act(...).
@@ -429,13 +457,11 @@ act(() => {
 
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
 
- [32m✓[39m services/__tests__/orderingJourneyFlows.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 385[2mms[22m[39m
- [32m✓[39m services/__tests__/groqAiProvider.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 9[2mms[22m[39m
-[90mstderr[2m | services/__tests__/signupEmail.test.ts[2m > [22m[2mkode cadangan[2m > [22m[2mkirim ulang juga membawa kode baru
-[22m[39m{"event":"email_otp_length_mismatch","expected":8,"got":6,"fix":"Samakan EMAIL_CODE_LENGTH (aplikasi) dengan Supabase Auth > Email OTP Length"}
-
- [32m✓[39m services/__tests__/b2bFuturisticUiCraft.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 868[2mms[22m[39m
-     [33m[2m✓[22m[39m selects and clears an insurer with aria-pressed and live telemetry banner [33m 519[2mms[22m[39m
+ [32m✓[39m services/__tests__/orderingJourneyFlows.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 740[2mms[22m[39m
+     [33m[2m✓[22m[39m renders step progress, allows jumping to completed steps, and shows live premium in sticky bar [33m 314[2mms[22m[39m
+ [32m✓[39m services/__tests__/groqAiProvider.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bFuturisticUiCraft.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1265[2mms[22m[39m
+     [33m[2m✓[22m[39m selects and clears an insurer with aria-pressed and live telemetry banner [33m 749[2mms[22m[39m
 [90mstderr[2m | services/__tests__/pathyAndSurveyAiFix.test.ts[2m > [22m[2mAI proxy direct-fetch & CORS regression fixes[2m > [22m[2manalyzeVehicleSurvey extracts nested OpenRouter 402 error message (never [object Object])
 [22m[39manalyzeVehicleSurvey error: Error: Kredit AI OpenRouter habis (HTTP 402). Silakan isi ulang kredit di openrouter.ai/settings/credits.
     at callAiProxy [90m(/home/runner/work/511123p47h/511123p47h/app/[39mservices/geminiService.ts:93:13[90m)[39m
@@ -457,14 +483,12 @@ This ensures that you're testing the behavior the user would see in the browser.
     at runWithTimeout [90m(file:///home/runner/work/511123p47h/511123p47h/app/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2272:10[90m)[39m
     at [90mfile:///home/runner/work/511123p47h/511123p47h/app/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2956:64
 
- [32m✓[39m services/__tests__/pathyAndSurveyAiFix.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 22[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bBulkQuoteExcel.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 41[2mms[22m[39m
- [32m✓[39m services/__tests__/emailR2Integration.test.ts [2m([22m[2m38 tests[22m[2m)[22m[32m 24[2mms[22m[39m
-[90mstderr[2m | services/__tests__/signupEmail.test.ts[2m > [22m[2mkode cadangan[2m > [22m[2memail terdaftar menerima tautan masuk beserta kodenya
-[22m[39m{"event":"email_otp_length_mismatch","expected":8,"got":6,"fix":"Samakan EMAIL_CODE_LENGTH (aplikasi) dengan Supabase Auth > Email OTP Length"}
-
- [32m✓[39m services/__tests__/pwaInstall.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 48[2mms[22m[39m
- [32m✓[39m services/__tests__/signupRole.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyAndSurveyAiFix.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m services/__tests__/emailR2Integration.test.ts [2m([22m[2m38 tests[22m[2m)[22m[32m 40[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bBulkQuoteExcel.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 88[2mms[22m[39m
+ [32m✓[39m services/__tests__/pwaInstall.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 57[2mms[22m[39m
+ [32m✓[39m services/__tests__/signupRole.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bSecurityAndFlow.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[32m 175[2mms[22m[39m
 [90mstderr[2m | services/__tests__/agentPurchaseUxAndPartnerApi.test.tsx[2m > [22m[2mAgent Purchase Flow UX — 5-Step Vehicle-First & Unified Customer Input[2m > [22m[2mVehicleUnderwritingWizard starts directly on Step 1/5 (Vehicle & Premium), never forcing old/new client split first
 [22m[39mAn update to VehicleUnderwritingWizard inside a test was not wrapped in act(...).
 
@@ -490,37 +514,28 @@ act(() => {
 This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
 
 Not implemented: Window's scrollTo() method
- [32m✓[39m services/__tests__/signupEmail.test.ts [2m([22m[2m17 tests[22m[2m)[22m[33m 9033[2mms[22m[39m
-     [33m[2m✓[22m[39m membuat tautan signup dan mengirim signup-verify lewat katalog [33m 906[2mms[22m[39m
-     [33m[2m✓[22m[39m email sudah terdaftar: respons sama, pemilik menerima tautan masuk [33m 901[2mms[22m[39m
-     [33m[2m✓[22m[39m tidak pernah mengembalikan tautan ke pemanggil [33m 902[2mms[22m[39m
-     [33m[2m✓[22m[39m kata sandi lemah ditolak dengan pesan yang jelas [33m 901[2mms[22m[39m
-     [33m[2m✓[22m[39m kirim ulang tanpa kata sandi, sehingga tidak membuat akun baru [33m 904[2mms[22m[39m
-     [33m[2m✓[22m[39m email tanpa akun menunggu verifikasi: respons sama, tidak ada surat [33m 901[2mms[22m[39m
-     [33m[2m✓[22m[39m kode dari GoTrue ikut di email verifikasi, tidak pernah di respons [33m 902[2mms[22m[39m
-     [33m[2m✓[22m[39m kirim ulang juga membawa kode baru [33m 902[2mms[22m[39m
-     [33m[2m✓[22m[39m email terdaftar menerima tautan masuk beserta kodenya [33m 902[2mms[22m[39m
-     [33m[2m✓[22m[39m nilai yang bukan angka tidak dikirim sebagai kode [33m 902[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentWelcomeTour.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 1794[2mms[22m[39m
+     [33m[2m✓[22m[39m greets the partner by first name and shows four steps when the browser can install [33m 345[2mms[22m[39m
 Not implemented: Window's scrollTo() method
- [32m✓[39m services/__tests__/agentPurchaseUxAndPartnerApi.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 724[2mms[22m[39m
-     [33m[2m✓[22m[39m AgentQuoteBuilder auto-advances on 1-tap insurer card click and uses unified customer input without 3-tab split [33m 583[2mms[22m[39m
- [32m✓[39m services/__tests__/agentWelcomeTour.test.tsx [2m([22m[2m13 tests[22m[2m)[22m[33m 939[2mms[22m[39m
- [32m✓[39m services/__tests__/agentEarnings.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 21[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bAccessHardening.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 11[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bSecurityAndFlow.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[32m 132[2mms[22m[39m
- [32m✓[39m services/__tests__/priorPolicyWaiver.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/adminRoutes.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 15[2mms[22m[39m
- [32m✓[39m services/__tests__/ecosystemWorkflowsAndBilling.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[32m 84[2mms[22m[39m
- [32m✓[39m services/__tests__/components.test.tsx [2m([22m[2m18 tests[22m[2m)[22m[33m 495[2mms[22m[39m
- [32m✓[39m services/__tests__/gatewayRbac.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 37[2mms[22m[39m
- [32m✓[39m services/__tests__/agentOvoSuperAppUi.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 411[2mms[22m[39m
-     [33m[2m✓[22m[39m AgentHome renders the paper-hill balance header, monochrome feature grid, and fires click ripple on tap [33m 363[2mms[22m[39m
- [32m✓[39m services/__tests__/onboardingSwipeAndAgentIconsSync.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 841[2mms[22m[39m
-     [33m[2m✓[22m[39m supports touch swipe left/right, pointer drag swipe, arrow buttons, and keyboard ArrowLeft/ArrowRight [33m 433[2mms[22m[39m
- [32m✓[39m services/__tests__/claimPolicyLink.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 19[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bUnitOrder.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 31[2mms[22m[39m
- [32m✓[39m services/__tests__/premiumIcons.test.tsx [2m([22m[2m31 tests[22m[2m)[22m[32m 70[2mms[22m[39m
- [32m✓[39m services/__tests__/policyTerm.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentPurchaseUxAndPartnerApi.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 1184[2mms[22m[39m
+     [33m[2m✓[22m[39m VehicleUnderwritingWizard starts directly on Step 1/5 (Vehicle & Premium), never forcing old/new client split first [33m 321[2mms[22m[39m
+     [33m[2m✓[22m[39m AgentQuoteBuilder auto-advances on 1-tap insurer card click and uses unified customer input without 3-tab split [33m 854[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentEarnings.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bAccessHardening.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m services/__tests__/priorPolicyWaiver.test.ts [2m([22m[2m22 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/adminRoutes.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m services/__tests__/ecosystemWorkflowsAndBilling.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[32m 109[2mms[22m[39m
+ [32m✓[39m services/__tests__/components.test.tsx [2m([22m[2m18 tests[22m[2m)[22m[33m 873[2mms[22m[39m
+ [32m✓[39m services/__tests__/gatewayRbac.test.ts [2m([22m[2m26 tests[22m[2m)[22m[32m 60[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentOvoSuperAppUi.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 703[2mms[22m[39m
+     [33m[2m✓[22m[39m AgentHome renders the paper-hill balance header, monochrome feature grid, and fires click ripple on tap [33m 654[2mms[22m[39m
+ [32m✓[39m services/__tests__/claimPolicyLink.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 55[2mms[22m[39m
+ [32m✓[39m services/__tests__/onboardingSwipeAndAgentIconsSync.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 1410[2mms[22m[39m
+     [33m[2m✓[22m[39m supports touch swipe left/right, pointer drag swipe, arrow buttons, and keyboard ArrowLeft/ArrowRight [33m 726[2mms[22m[39m
+     [33m[2m✓[22m[39m exposes Aplikasi Mitra group & Agent App sync indicators in Admin Dashboard PortalIconManager [33m 462[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bUnitOrder.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m services/__tests__/premiumIcons.test.tsx [2m([22m[2m31 tests[22m[2m)[22m[32m 140[2mms[22m[39m
+ [32m✓[39m services/__tests__/policyTerm.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 37[2mms[22m[39m
 [90mstderr[2m | services/__tests__/pathy.test.ts[2m > [22m[2mpathyChat client[2m > [22m[2mreturns the reply and structured cards from pathy-agent
 [22m[39mrecordPathyTurn: TypeError: Cannot read properties of undefined (reading 'insert')
     at recordPathyTurn [90m(/home/runner/work/511123p47h/511123p47h/app/[39mservices/pathyLog.ts:73:48[90m)[39m
@@ -587,56 +602,58 @@ Not implemented: Window's scrollTo() method
     at [90m/home/runner/work/511123p47h/511123p47h/app/[39mservices/__tests__/pathy.test.ts:112:17
     at [90mfile:///home/runner/work/511123p47h/511123p47h/app/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:1903:20
 
- [32m✓[39m services/__tests__/pathy.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 37[2mms[22m[39m
- [32m✓[39m services/__tests__/mitraHapticsPinSheet.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 12[2mms[22m[39m
- [32m✓[39m services/__tests__/apiFieldFilter.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/emailCatalog.test.ts [2m([22m[2m34 tests[22m[2m)[22m[32m 14[2mms[22m[39m
- [32m✓[39m services/__tests__/clientLink.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/seoHead.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 38[2mms[22m[39m
- [32m✓[39m services/__tests__/opsConsole.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 4393[2mms[22m[39m
-     [33m[2m✓[22m[39m menghitung tiap tahap dari data yang ada, bukan dari status saja [33m 498[2mms[22m[39m
-     [33m[2m✓[22m[39m mengeluarkan order batal dan ditolak — itu keputusan, bukan kebocoran [33m 359[2mms[22m[39m
-     [33m[2m✓[22m[39m invoice kedaluwarsa setelah dibayar tidak membatalkan pembayarannya [33m 340[2mms[22m[39m
-     [33m[2m✓[22m[39m meneriakkan kondisi "ada order, nol invoice" — kegagalan yang luput berbulan-bulan [33m 359[2mms[22m[39m
-     [33m[2m✓[22m[39m tidak meneriakkannya saat invoice memang sudah terbit [33m 349[2mms[22m[39m
-     [33m[2m✓[22m[39m menaruh yang paling tua di atas, bukan yang paling baru [33m 412[2mms[22m[39m
-     [33m[2m✓[22m[39m membedakan "belum ditagih" dari "menunggu bayar" — status order-nya sama persis [33m 352[2mms[22m[39m
-     [33m[2m✓[22m[39m menandai order yang sudah dibayar tapi polisnya belum terbit [33m 341[2mms[22m[39m
-     [33m[2m✓[22m[39m tidak memasukkan order yang sudah selesai ke antrean [33m 344[2mms[22m[39m
-     [33m[2m✓[22m[39m menjumlahkan nilai yang menunggu ditagih — itu angka rupiah yang tertahan [33m 342[2mms[22m[39m
-     [33m[2m✓[22m[39m menghitung yang lewat ambang basi [33m 335[2mms[22m[39m
-     [33m[2m✓[22m[39m tidak memperlakukan tanggal yang hilang sebagai paling mendesak [33m 360[2mms[22m[39m
- [32m✓[39m services/__tests__/emailDesign.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/avgUiAndOpsAutopilot.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 394[2mms[22m[39m
-     [33m[2m✓[22m[39m renders AgentHome (SurePath Clear) with the balance header, conversion ring, primary CTA, privacy toggle and quick shortcuts [33m 389[2mms[22m[39m
- [32m✓[39m services/__tests__/wacrmCollectionImport.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 23[2mms[22m[39m
- [32m✓[39m services/__tests__/agentQuickQuote.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 3809[2mms[22m[39m
-     [33m[2m✓[22m[39m isi manual sampai kartu asuransi dengan angka yang sama dengan wizard [33m 1281[2mms[22m[39m
-     [33m[2m✓[22m[39m rincian, simpan ke sp_quotes, pesan WhatsApp tanpa komisi, lalu lanjut beli [33m 1389[2mms[22m[39m
-     [33m[2m✓[22m[39m akun belum diverifikasi: hitung boleh, beli dikunci [33m 1136[2mms[22m[39m
- [32m✓[39m services/__tests__/agentSinarKaca.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 184[2mms[22m[39m
- [32m✓[39m services/__tests__/underwriting.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 21[2mms[22m[39m
- [32m✓[39m services/__tests__/sppaAndOrderExport.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 30[2mms[22m[39m
- [32m✓[39m services/__tests__/agentHomeStnkDisc.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/adminNavigation.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/agentBersih.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[32m 22[2mms[22m[39m
- [32m✓[39m services/__tests__/productAvailability.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathy.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 51[2mms[22m[39m
+ [32m✓[39m services/__tests__/mitraHapticsPinSheet.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/apiFieldFilter.test.ts [2m([22m[2m17 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m services/__tests__/emailCatalog.test.ts [2m([22m[2m34 tests[22m[2m)[22m[32m 32[2mms[22m[39m
+ [32m✓[39m services/__tests__/clientLink.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/opsConsole.test.tsx [2m([22m[2m12 tests[22m[2m)[22m[33m 5004[2mms[22m[39m
+     [33m[2m✓[22m[39m menghitung tiap tahap dari data yang ada, bukan dari status saja [33m 579[2mms[22m[39m
+     [33m[2m✓[22m[39m mengeluarkan order batal dan ditolak — itu keputusan, bukan kebocoran [33m 375[2mms[22m[39m
+     [33m[2m✓[22m[39m invoice kedaluwarsa setelah dibayar tidak membatalkan pembayarannya [33m 405[2mms[22m[39m
+     [33m[2m✓[22m[39m meneriakkan kondisi "ada order, nol invoice" — kegagalan yang luput berbulan-bulan [33m 387[2mms[22m[39m
+     [33m[2m✓[22m[39m tidak meneriakkannya saat invoice memang sudah terbit [33m 385[2mms[22m[39m
+     [33m[2m✓[22m[39m menaruh yang paling tua di atas, bukan yang paling baru [33m 581[2mms[22m[39m
+     [33m[2m✓[22m[39m membedakan "belum ditagih" dari "menunggu bayar" — status order-nya sama persis [33m 381[2mms[22m[39m
+     [33m[2m✓[22m[39m menandai order yang sudah dibayar tapi polisnya belum terbit [33m 384[2mms[22m[39m
+     [33m[2m✓[22m[39m tidak memasukkan order yang sudah selesai ke antrean [33m 371[2mms[22m[39m
+     [33m[2m✓[22m[39m menjumlahkan nilai yang menunggu ditagih — itu angka rupiah yang tertahan [33m 371[2mms[22m[39m
+     [33m[2m✓[22m[39m menghitung yang lewat ambang basi [33m 395[2mms[22m[39m
+     [33m[2m✓[22m[39m tidak memperlakukan tanggal yang hilang sebagai paling mendesak [33m 385[2mms[22m[39m
+ [32m✓[39m services/__tests__/seoHead.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 94[2mms[22m[39m
+ [32m✓[39m services/__tests__/emailDesign.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m services/__tests__/avgUiAndOpsAutopilot.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[33m 793[2mms[22m[39m
+     [33m[2m✓[22m[39m renders AgentHome (SurePath Clear) with the balance header, conversion ring, primary CTA, privacy toggle and quick shortcuts [33m 787[2mms[22m[39m
+ [32m✓[39m services/__tests__/wacrmCollectionImport.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 56[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentQuickQuote.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 4964[2mms[22m[39m
+     [33m[2m✓[22m[39m isi manual sampai kartu asuransi dengan angka yang sama dengan wizard [33m 1741[2mms[22m[39m
+     [33m[2m✓[22m[39m rincian, simpan ke sp_quotes, pesan WhatsApp tanpa komisi, lalu lanjut beli [33m 1791[2mms[22m[39m
+     [33m[2m✓[22m[39m akun belum diverifikasi: hitung boleh, beli dikunci [33m 1423[2mms[22m[39m
+ [32m✓[39m services/__tests__/underwriting.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 41[2mms[22m[39m
+ [32m✓[39m services/__tests__/sppaAndOrderExport.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 51[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentSinarKaca.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 300[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentHomeStnkDisc.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m services/__tests__/adminNavigation.test.ts [2m([22m[2m18 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentBersih.test.tsx [2m([22m[2m17 tests[22m[2m)[22m[32m 23[2mms[22m[39m
+ [32m✓[39m services/__tests__/productAvailability.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 15[2mms[22m[39m
 [90mstderr[2m | services/__tests__/b2bBulkProvenance.test.ts[2m > [22m[2muploadB2BBulkSourceFile (v2.9.12 provenance fix)[2m > [22m[2mrejects unsupported/oversized files via prepareB2BDocument
 [22m[39muploadB2BBulkSourceFile: Jenis file .exe tidak didukung.
 
 [90mstderr[2m | services/__tests__/b2bBulkProvenance.test.ts[2m > [22m[2madmin B2B gateway actions[2m > [22m[2madminListB2BActivity passes paging + filters and defaults to [] on error
 [22m[39madminListB2BActivity: forbidden
 
- [32m✓[39m services/__tests__/b2bBulkProvenance.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32m✓[39m services/__tests__/insurerFlowV212.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32m✓[39m services/__tests__/agentOnboardingChecklist.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bBulkProvenance.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m services/__tests__/insurerFlowV212.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentOnboardingChecklist.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 13[2mms[22m[39m
 Not implemented: Window's scrollTo() method
- [32m✓[39m services/__tests__/bulkReadWatch.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 22[2mms[22m[39m
- [32m✓[39m services/__tests__/surveyPhotoVerification.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
- [32m✓[39m services/__tests__/loginPagesUiAndSecurity.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 714[2mms[22m[39m
- [32m✓[39m services/__tests__/stnkVehicle.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 44[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyVision.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 17[2mms[22m[39m
- [32m✓[39m services/__tests__/marketingCrm.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 459[2mms[22m[39m
+ [32m✓[39m services/__tests__/bulkReadWatch.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m services/__tests__/surveyPhotoVerification.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m services/__tests__/loginPagesUiAndSecurity.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 1165[2mms[22m[39m
+     [33m[2m✓[22m[39m renders Customer identity when intendedRole is CUSTOMER (/custapp) and switches to Forgot Password [33m 361[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyVision.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m services/__tests__/stnkVehicle.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m services/__tests__/marketingCrm.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 653[2mms[22m[39m
+     [33m[2m✓[22m[39m tidak merender apa pun kalau agen belum punya pendamping [33m 328[2mms[22m[39m
 [90mstderr[2m | services/__tests__/pathyLog.test.ts[2m > [22m[2mrecordPathyTurn[2m > [22m[2mTIDAK melempar saat penyimpanan menolak — obrolan harus tetap hidup
 [22m[39mrecordPathyTurn: RLS menolak
 
@@ -653,72 +670,75 @@ Not implemented: Window's scrollTo() method
     at runWithTimeout [90m(file:///home/runner/work/511123p47h/511123p47h/app/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2272:10[90m)[39m
     at [90mfile:///home/runner/work/511123p47h/511123p47h/app/[39mnode_modules/[4m@vitest/runner[24m/dist/chunk-artifact.js:2956:64
 
- [32m✓[39m services/__tests__/pathyLog.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 17[2mms[22m[39m
- [32m✓[39m services/__tests__/insurerEmailLogin.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 18[2mms[22m[39m
- [32m✓[39m services/__tests__/ecosystemAuditHardening.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 158[2mms[22m[39m
- [32m✓[39m services/__tests__/retention.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 33[2mms[22m[39m
- [32m✓[39m services/__tests__/nativeBridge.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/operator.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/motionKitV213.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[32m 227[2mms[22m[39m
- [32m✓[39m services/__tests__/insurerUiAuditV2282.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
- [32m✓[39m services/__tests__/kristalIcons.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 153[2mms[22m[39m
- [32m✓[39m services/__tests__/agentWelcome.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 125[2mms[22m[39m
- [32m✓[39m services/__tests__/emptyStatePalette.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyLog.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 24[2mms[22m[39m
+ [32m✓[39m services/__tests__/insurerEmailLogin.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m services/__tests__/ecosystemAuditHardening.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 275[2mms[22m[39m
+ [32m✓[39m services/__tests__/retention.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 78[2mms[22m[39m
+ [32m✓[39m services/__tests__/nativeBridge.test.ts [2m([22m[2m16 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m services/__tests__/operator.test.ts [2m([22m[2m15 tests[22m[2m)[22m[32m 33[2mms[22m[39m
+ [32m✓[39m services/__tests__/motionKitV213.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 403[2mms[22m[39m
+ [32m✓[39m services/__tests__/insurerUiAuditV2282.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 20[2mms[22m[39m
+ [32m✓[39m services/__tests__/kristalIcons.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 255[2mms[22m[39m
 [90mstderr[2m | services/__tests__/passwordReset.test.ts[2m > [22m[2mkode cadangan[2m > [22m[2matur ulang kata sandi membawa kode, respons tidak
 [22m[39m{"event":"email_otp_length_mismatch","expected":8,"got":6,"fix":"Samakan EMAIL_CODE_LENGTH (aplikasi) dengan Supabase Auth > Email OTP Length"}
 
- [32m✓[39m services/__tests__/agentFigures.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/quotationSlip3PagePayment.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 4057[2mms[22m[39m
-     [33m[2m✓[22m[39m generates a 3-page executive PDF for SurePath Bank, DOKU Gateway, and Insurer Bank transfer [33m 3913[2mms[22m[39m
- [32m✓[39m services/__tests__/agentClaimFlow.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentWelcome.test.tsx [2m([22m[2m10 tests[22m[2m)[22m[32m 199[2mms[22m[39m
 [90mstderr[2m | services/__tests__/passwordReset.test.ts[2m > [22m[2mkode cadangan[2m > [22m[2mtautan masuk lewat email membawa kode
 [22m[39m{"event":"email_otp_length_mismatch","expected":8,"got":6,"fix":"Samakan EMAIL_CODE_LENGTH (aplikasi) dengan Supabase Auth > Email OTP Length"}
 
- [32m✓[39m services/__tests__/agentRevampFondasi.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 31[2mms[22m[39m
- [32m✓[39m services/__tests__/dashboardData.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/brandIconPalette.test.ts [2m([22m[2m40 tests[22m[2m)[22m[32m 25[2mms[22m[39m
- [32m✓[39m services/__tests__/dnaPortalsWatermark.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[32m 156[2mms[22m[39m
+ [32m✓[39m services/__tests__/emptyStatePalette.test.ts [2m([22m[2m28 tests[22m[2m)[22m[32m 37[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentFigures.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentClaimFlow.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m services/__tests__/quotationSlip3PagePayment.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 7486[2mms[22m[39m
+     [33m[2m✓[22m[39m generates a 3-page executive PDF for SurePath Bank, DOKU Gateway, and Insurer Bank transfer [33m 7296[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentRevampFondasi.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 55[2mms[22m[39m
+ [32m✓[39m services/__tests__/dashboardData.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/passwordReset.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 7228[2mms[22m[39m
+     [33m[2m✓[22m[39m mengirim template password-reset lewat katalog ke email terdaftar [33m 908[2mms[22m[39m
+     [33m[2m✓[22m[39m email tak terdaftar: respons sama persis, tidak ada surat [33m 901[2mms[22m[39m
+     [33m[2m✓[22m[39m tidak pernah mengembalikan tautan ke pemanggil [33m 902[2mms[22m[39m
+     [33m[2m✓[22m[39m atur ulang kata sandi membawa kode, respons tidak [33m 903[2mms[22m[39m
+     [33m[2m✓[22m[39m tautan masuk lewat email membawa kode [33m 902[2mms[22m[39m
+     [33m[2m✓[22m[39m kode 8 angka ikut di email atur ulang kata sandi bersama tautannya [33m 904[2mms[22m[39m
+     [33m[2m✓[22m[39m kode di luar 6–10 angka tidak ikut; panjang beda hanya dicatat panjangnya [33m 1804[2mms[22m[39m
 [90mstderr[2m | services/__tests__/agreementGate.test.ts[2m > [22m[2mgetMyAgreementStatus[2m > [22m[2mpengecekan gagal TIDAK dilaporkan sebagai "belum menandatangani"
 [22m[39mgetMyAgreementStatus: Gateway timeout
 
- [32m✓[39m services/__tests__/agreementGate.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/emailTemplates.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 111[2mms[22m[39m
- [32m✓[39m services/__tests__/icyGlassPortals.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 206[2mms[22m[39m
- [32m✓[39m services/__tests__/agentNavRapiPenuh.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[32m 166[2mms[22m[39m
- [32m✓[39m services/__tests__/promptDialog.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 524[2mms[22m[39m
- [32m✓[39m services/__tests__/passwordReset.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 7230[2mms[22m[39m
-     [33m[2m✓[22m[39m mengirim template password-reset lewat katalog ke email terdaftar [33m 906[2mms[22m[39m
-     [33m[2m✓[22m[39m email tak terdaftar: respons sama persis, tidak ada surat [33m 903[2mms[22m[39m
-     [33m[2m✓[22m[39m tidak pernah mengembalikan tautan ke pemanggil [33m 902[2mms[22m[39m
-     [33m[2m✓[22m[39m atur ulang kata sandi membawa kode, respons tidak [33m 902[2mms[22m[39m
-     [33m[2m✓[22m[39m tautan masuk lewat email membawa kode [33m 901[2mms[22m[39m
-     [33m[2m✓[22m[39m kode 8 angka ikut di email atur ulang kata sandi bersama tautannya [33m 900[2mms[22m[39m
-     [33m[2m✓[22m[39m kode di luar 6–10 angka tidak ikut; panjang beda hanya dicatat panjangnya [33m 1805[2mms[22m[39m
- [32m✓[39m services/__tests__/orderDocuments.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/publicSppaPage.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 364[2mms[22m[39m
-     [33m[2m✓[22m[39m gates payment behind every consent and the typed name [33m 322[2mms[22m[39m
- [32m✓[39m services/__tests__/premiumLines.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 18[2mms[22m[39m
- [32m✓[39m services/__tests__/renewalUnderwriting.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/activityLog.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32m✓[39m services/__tests__/insurerLogoUpload.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 13[2mms[22m[39m
- [32m✓[39m services/__tests__/clientContactAndAgentCode.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyIdentityAndForensics.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/agentCraftMotionType.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 42[2mms[22m[39m
- [32m✓[39m services/__tests__/insuredKyc.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/gatewaySession.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/orderTimeline.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/calcPinAgreementFixes.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/websiteVideoAndLogo.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 49[2mms[22m[39m
- [32m✓[39m services/__tests__/financingUnlisted.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/policyLink.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 10[2mms[22m[39m
- [32m✓[39m services/__tests__/insurerOrderQueue.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/agentUxPolishAndAuthorizedGarage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 18[2mms[22m[39m
- [32m✓[39m services/__tests__/adminProductCrud.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/ecosystemPolishReportsFaq.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyErrorLog.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/adminMetrics.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 10[2mms[22m[39m
- [32m✓[39m services/__tests__/adminDesignFloor.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 48[2mms[22m[39m
- [32m✓[39m services/__tests__/policyRevenue.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 18[2mms[22m[39m
+ [32m✓[39m services/__tests__/agreementGate.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 15[2mms[22m[39m
+ [32m✓[39m services/__tests__/brandIconPalette.test.ts [2m([22m[2m40 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32m✓[39m services/__tests__/dnaPortalsWatermark.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 312[2mms[22m[39m
+ [32m✓[39m services/__tests__/emailTemplates.test.ts [2m([22m[2m24 tests[22m[2m)[22m[32m 200[2mms[22m[39m
+ [32m✓[39m services/__tests__/icyGlassPortals.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 570[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentNavRapiPenuh.test.tsx [2m([22m[2m9 tests[22m[2m)[22m[33m 377[2mms[22m[39m
+ [32m✓[39m services/__tests__/promptDialog.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 838[2mms[22m[39m
+     [33m[2m✓[22m[39m resolves with the text that was typed [33m 343[2mms[22m[39m
+ [32m✓[39m services/__tests__/orderDocuments.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m services/__tests__/premiumLines.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m services/__tests__/publicSppaPage.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 756[2mms[22m[39m
+     [33m[2m✓[22m[39m gates payment behind every consent and the typed name [33m 679[2mms[22m[39m
+ [32m✓[39m services/__tests__/renewalUnderwriting.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m services/__tests__/activityLog.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m services/__tests__/insurerLogoUpload.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 30[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyIdentityAndForensics.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m services/__tests__/clientContactAndAgentCode.test.ts [2m([22m[2m14 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m services/__tests__/insuredKyc.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentCraftMotionType.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[32m 102[2mms[22m[39m
+ [32m✓[39m services/__tests__/gatewaySession.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/calcPinAgreementFixes.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m services/__tests__/orderTimeline.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 19[2mms[22m[39m
+ [32m✓[39m services/__tests__/websiteVideoAndLogo.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 78[2mms[22m[39m
+ [32m✓[39m services/__tests__/financingUnlisted.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/insurerOrderQueue.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m services/__tests__/policyLink.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 22[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentUxPolishAndAuthorizedGarage.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m services/__tests__/adminProductCrud.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/ecosystemPolishReportsFaq.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyErrorLog.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/adminMetrics.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m services/__tests__/adminDesignFloor.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 59[2mms[22m[39m
+ [32m✓[39m services/__tests__/policyRevenue.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 36[2mms[22m[39m
+ [32m✓[39m services/__tests__/adminEmailCrmView.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1119[2mms[22m[39m
+     [33m[2m✓[22m[39m tab Template: daftar, pratinjau draf, dan saklar hanya untuk yang tidak terkunci [33m 824[2mms[22m[39m
 [90mstderr[2m | services/__tests__/epolisReadyFlowV2283.test.ts[2m > [22m[2mresolveDocumentUrl for e-policies[2m > [22m[2mfalls back to direct signing when the gateway refuses, never to the raw URL
 [22m[39mresolveDocumentUrl(gateway): forbidden
 
@@ -728,92 +748,94 @@ Not implemented: Window's scrollTo() method
 [90mstderr[2m | services/__tests__/epolisReadyFlowV2283.test.ts[2m > [22m[2mresolveDocumentUrl for e-policies[2m > [22m[2mfalls back to direct signing when the gateway refuses, never to the raw URL
 [22m[39mresolveDocumentUrl: { message: [32m'denied'[39m }
 
- [32m✓[39m services/__tests__/epolisReadyFlowV2283.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 14[2mms[22m[39m
- [32m✓[39m services/__tests__/adminEmailCrmView.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 841[2mms[22m[39m
-     [33m[2m✓[22m[39m tab Template: daftar, pratinjau draf, dan saklar hanya untuk yang tidak terkunci [33m 669[2mms[22m[39m
- [32m✓[39m services/__tests__/agentBankAccounts.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/roleEntries.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/stepVehicleStnkFailure.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 141[2mms[22m[39m
- [32m✓[39m services/__tests__/referral.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/theme.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 10[2mms[22m[39m
- [32m✓[39m services/__tests__/insurerAccountGate.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/agentPin.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/agentInstall.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/accountFilePurge.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 47[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyWave1.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/statusMeta.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/onboardingIllustrations.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 547[2mms[22m[39m
- [32m✓[39m services/__tests__/superAppBackdrop.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 56[2mms[22m[39m
- [32m✓[39m services/__tests__/dataTable.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 14[2mms[22m[39m
- [32m✓[39m services/__tests__/unslopPolishAudit.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/epolisReadyFlowV2283.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 48[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentBankAccounts.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 17[2mms[22m[39m
+ [32m✓[39m services/__tests__/roleEntries.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m services/__tests__/stepVehicleStnkFailure.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 215[2mms[22m[39m
+ [32m✓[39m services/__tests__/referral.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m services/__tests__/theme.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentPin.test.ts [2m([22m[2m9 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m services/__tests__/insurerAccountGate.test.ts [2m([22m[2m21 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentInstall.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/accountFilePurge.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 38[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyWave1.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/statusMeta.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m services/__tests__/onboardingIllustrations.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 793[2mms[22m[39m
+     [33m[2m✓[22m[39m gives each slide of a role its own backdrop tone [33m 313[2mms[22m[39m
+ [32m✓[39m services/__tests__/superAppBackdrop.test.tsx [2m([22m[2m5 tests[22m[2m)[22m[32m 130[2mms[22m[39m
+ [32m✓[39m services/__tests__/dataTable.test.ts [2m([22m[2m12 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m services/__tests__/unslopPolishAudit.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 13[2mms[22m[39m
  [2m[90m↓[39m[22m services/__tests__/b2bBulkEndToEnd.test.ts [2m([22m[2m1 test[22m[2m | [22m[33m1 skipped[39m[2m)[22m
- [32m✓[39m services/__tests__/isolationGuard.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 39[2mms[22m[39m
- [32m✓[39m services/__tests__/orders.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/emailCode.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/pageTransition.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 16[2mms[22m[39m
- [32m✓[39m services/__tests__/postgrestSanitize.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/agentQuotePricing.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m services/__tests__/isolationGuard.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[32m 62[2mms[22m[39m
+ [32m✓[39m services/__tests__/orders.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/emailCode.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/pageTransition.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 25[2mms[22m[39m
+ [32m✓[39m services/__tests__/postgrestSanitize.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentQuotePricing.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 7[2mms[22m[39m
  [32m✓[39m services/__tests__/approvalGuards.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 11[2mms[22m[39m
- [32m✓[39m services/__tests__/agentPremiumPolish.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyQuotationPdf.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 308[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyEcosystemMotionAndEmail.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 158[2mms[22m[39m
- [32m✓[39m services/__tests__/adminThemeMode.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 28[2mms[22m[39m
- [32m✓[39m services/__tests__/customerCarPricing.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/pathyCatalog.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/wallet.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/pinCrypto.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 499[2mms[22m[39m
- [32m✓[39m services/__tests__/pwaNavigation.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/wacrmPathyColl.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 25[2mms[22m[39m
- [32m✓[39m services/__tests__/purchaseEligibility.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentVehicleProductCode.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/wacrmCollectionMessages.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 20[2mms[22m[39m
- [32m✓[39m services/__tests__/quoteDraft.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/policyShare.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/portalDarkGuard.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/passwordRecovery.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 11[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bBulkTemplate.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/queueAge.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentWalletRefine.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 14[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bLoginMotion.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 498[2mms[22m[39m
-     [33m[2m✓[22m[39m LOGIN → FORGOT → LOGIN tetap menampilkan form yang benar [33m 385[2mms[22m[39m
- [32m✓[39m services/__tests__/agentDirectory.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 12[2mms[22m[39m
- [32m✓[39m services/__tests__/imageCompressHang.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/quoteSecurity.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/backupService.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 69[2mms[22m[39m
- [32m✓[39m services/__tests__/scrollReset.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/promoPoster.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/moduleIconIds.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 29[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bRoutes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/r2UploadFlow.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/vehicleOverrides.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/safeDocUrl.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/agentRoutes.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/googleAuthHeaders.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/commissionSimulator.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bQuotationBranding.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 22[2mms[22m[39m
- [32m✓[39m services/__tests__/claims.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyQuotationPdf.test.ts [2m([22m[2m4 tests[22m[2m)[22m[33m 531[2mms[22m[39m
+     [33m[2m✓[22m[39m menghasilkan PDF dari slip hasil adapter [33m 490[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentPremiumPolish.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyEcosystemMotionAndEmail.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 266[2mms[22m[39m
+ [32m✓[39m services/__tests__/adminThemeMode.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m services/__tests__/customerCarPricing.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m services/__tests__/pathyCatalog.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[32m 222[2mms[22m[39m
+ [32m✓[39m services/__tests__/pinCrypto.test.ts [2m([22m[2m9 tests[22m[2m)[22m[33m 832[2mms[22m[39m
+     [33m[2m✓[22m[39m verifikasi benar/salah, dan deterministik untuk salt sama [33m 339[2mms[22m[39m
+ [32m✓[39m services/__tests__/pwaNavigation.test.ts [2m([22m[2m10 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m services/__tests__/wallet.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/wacrmPathyColl.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 43[2mms[22m[39m
+ [32m✓[39m services/__tests__/purchaseEligibility.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentVehicleProductCode.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/wacrmCollectionMessages.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 42[2mms[22m[39m
+ [32m✓[39m services/__tests__/quoteDraft.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m services/__tests__/policyShare.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m services/__tests__/passwordRecovery.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/portalDarkGuard.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bBulkTemplate.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m services/__tests__/queueAge.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bLoginMotion.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 876[2mms[22m[39m
+     [33m[2m✓[22m[39m LOGIN → FORGOT → LOGIN tetap menampilkan form yang benar [33m 749[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentWalletRefine.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentDirectory.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/imageCompressHang.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m services/__tests__/quoteSecurity.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/backupService.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 129[2mms[22m[39m
+ [32m✓[39m services/__tests__/scrollReset.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m services/__tests__/promoPoster.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m services/__tests__/moduleIconIds.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 45[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bRoutes.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m services/__tests__/r2UploadFlow.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/vehicleOverrides.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentRoutes.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m services/__tests__/safeDocUrl.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m services/__tests__/googleAuthHeaders.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/commissionSimulator.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bQuotationBranding.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 39[2mms[22m[39m
+ [32m✓[39m services/__tests__/claims.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/sharedCodes.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 46[2mms[22m[39m
 [90mstderr[2m | services/__tests__/usersVerification.test.ts[2m > [22m[2mupdateAgentVerification[2m > [22m[2merror gateway dikembalikan sebagai false
 [22m[39mupdateAgentVerification: No valid fields to update
 
- [32m✓[39m services/__tests__/usersVerification.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/sharedCodes.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 23[2mms[22m[39m
- [32m✓[39m services/__tests__/fleetUnderwriting.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/mitraConsentAgentCode.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/customLogo.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bStatusPill.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/b2bFleet.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/insurerDashboardNormalize.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 4[2mms[22m[39m
+ [32m✓[39m services/__tests__/usersVerification.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m services/__tests__/fleetUnderwriting.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m services/__tests__/mitraConsentAgentCode.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bStatusPill.test.ts [2m([22m[2m4 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m services/__tests__/customLogo.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 14[2mms[22m[39m
+ [32m✓[39m services/__tests__/b2bFleet.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 6[2mms[22m[39m
+ [32m✓[39m services/__tests__/insurerDashboardNormalize.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 8[2mms[22m[39m
 [90mstderr[2m | services/__tests__/agentQuoteService.test.ts[2m > [22m[2msaveQuote gateway fail-closed behavior[2m > [22m[2mdoes not fall back to a direct table insert when the gateway rejects a quote
 [22m[39msaveQuote gateway error: { message: [32m'Forbidden: verified agent account required'[39m }
 
- [32m✓[39m services/__tests__/agentQuoteService.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/adminFilterLabels.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/insurerFees.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/policyPeriodSummary.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 38[2mms[22m[39m
- [32m✓[39m services/__tests__/formatIDRCompact.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentQuoteService.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/insurerFees.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 8[2mms[22m[39m
+ [32m✓[39m services/__tests__/adminFilterLabels.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 13[2mms[22m[39m
+ [32m✓[39m services/__tests__/policyPeriodSummary.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[32m 72[2mms[22m[39m
+ [32m✓[39m services/__tests__/formatIDRCompact.test.ts [2m([22m[2m2 tests[22m[2m)[22m[32m 24[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m221 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (222)[39m
-[2m      Tests [22m [1m[32m2801 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (2802)[39m
-[2m   Start at [22m 06:24:04
-[2m   Duration [22m 81.38s[2m (transform 10.85s, setup 1.80s, import 34.90s, tests 58.00s, environment 115.75s)[22m
+[2m      Tests [22m [1m[32m2789 passed[39m[22m[2m | [22m[33m1 skipped[39m[90m (2790)[39m
+[2m   Start at [22m 10:46:19
+[2m   Duration [22m 131.70s[2m (transform 15.16s, setup 2.61s, import 55.26s, tests 82.57s, environment 202.29s)[22m
 

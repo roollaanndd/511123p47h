@@ -1,0 +1,3 @@
+1.08 | Kata hari ke-1 | 14px | 253,253,253 di 245,245,245 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
+1.09 | Tebak Kata | 17px | 255,255,255 di 245,245,245 | ag-topbar__title truncate text-[1.0625rem] font-bold leading-tight tracking-[-0.025em] tra
+1.09 | Tebak kata 5 huruf, diawali D | 17px | 255,255,255 di 245,245,245 | 

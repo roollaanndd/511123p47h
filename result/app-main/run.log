@@ -1,0 +1,12 @@
+shot grm-kuis-benar
+shot grm-kuis
+shot grm-beda
+shot grm-beda-selesai
+  huruf D
+shot grm-kata
+  simpanan surepath:agent-game:kata:uji-AGENT
+shot grm-tumpuk
+  lantai 16
+shot grm-tumpuk-hasil
+shot grm-daftar-terbaik
+OK grMain 61s

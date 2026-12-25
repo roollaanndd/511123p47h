@@ -1,0 +1,51 @@
+shot gru-320-daftar
+  ukur 320 daftar {"layar":[320,568],"gulirY":752,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-320-kuis
+  ukur 320 kuis {"layar":[320,568],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-320-beda
+  ukur 320 beda {"layar":[320,568],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-320-kata
+  ukur 320 kata {"layar":[320,568],"gulirY":0,"gulirX":0,"luar":[],"kecil":["Q 27x46","W 27x46","E 27x46","R 27x46","T 27x46","Y 27x46","U 27x46","I 27x46","O 27x46","P 27x46","Z 26x46","X 26x46","C 26x46","V 26x46","B 26x46","N 26x46","M 26x46"],"potong":[]}
+shot gru-320-tumpuk
+  ukur 320 tumpuk {"layar":[320,568],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-375-daftar
+  ukur 375 daftar {"layar":[375,667],"gulirY":661,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-375-kuis
+  ukur 375 kuis {"layar":[375,667],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-375-beda
+  ukur 375 beda {"layar":[375,667],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-375-kata
+  ukur 375 kata {"layar":[375,667],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-375-tumpuk
+  ukur 375 tumpuk {"layar":[375,667],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-430-daftar
+  ukur 430 daftar {"layar":[430,932],"gulirY":421,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-430-kuis
+  ukur 430 kuis {"layar":[430,932],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-430-beda
+  ukur 430 beda {"layar":[430,932],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-430-kata
+  ukur 430 kata {"layar":[430,932],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-430-tumpuk
+  ukur 430 tumpuk {"layar":[430,932],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-tablet-daftar
+  ukur tablet daftar {"layar":[820,1180],"gulirY":248,"gulirX":-6,"luar":[],"kecil":[],"potong":[]}
+shot gru-tablet-kuis
+  ukur tablet kuis {"layar":[820,1180],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-tablet-beda
+  ukur tablet beda {"layar":[820,1180],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-tablet-kata
+  ukur tablet kata {"layar":[820,1180],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-tablet-tumpuk
+  ukur tablet tumpuk {"layar":[820,1180],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-gelap-daftar
+  ukur gelap daftar {"layar":[390,844],"gulirY":501,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-gelap-kuis
+  ukur gelap kuis {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-gelap-beda
+  ukur gelap beda {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-gelap-kata
+  ukur gelap kata {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gru-gelap-tumpuk
+  ukur gelap tumpuk {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+OK grUkuran 90s

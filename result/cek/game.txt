@@ -1,78 +1,66 @@
 
 [1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/runner/work/511123p47h/511123p47h/app[39m
 
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mjumlah langkahnya sama dengan angka baku[32m 100[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22msoalnya lengkap, tidak dobel, dan pendek[32m 33[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[33m 340[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu ikon Game di menu Beranda dan kartu di Order terkirim, tidak di nav bar bawah[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mTameng Jalan sudah diganti: tidak di daftar, dan alamat lamanya membuka daftar game[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya tidak mengunduh dari luar[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22msoalnya lengkap, tidak dobel, dan pendek[32m 39[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mdua belas jawaban benar sampai ke puncak, makin tinggi makin sulit[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mjawaban salah turun ke tenda, dan yang ketiga menutup permainan[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mtiap bantuan hanya sekali[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mjawaban salah turun ke tenda, dan yang ketiga menutup permainan[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mtiap bantuan hanya sekali[32m 4[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22msoal yang baru muncul tidak keluar lagi sampai setingkat itu habis[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mmenjawab sama dengan tabel jaminan Pathy[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mtiap kasus punya gambar, dan gambarnya ringan[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mtiap gambar punya tepat lima perbedaan yang bisa diketuk[33m 321[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mronde awal hanya memakai perbedaan yang besar[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mdaftar katanya bersih, dan tiap kata muncul sekali sebelum berulang[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mhari berganti pada tengah malam WIB[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mmenilai huruf yang sama dua kali dengan benar[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mmenolak dengan alasan yang jelas[32m 0[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mjumlah langkahnya sama dengan angka baku[32m 109[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mmengenali skakmat, pat, dan bidak yang tidak cukup[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mtiap gambar punya tepat lima perbedaan yang bisa diketuk[33m 513[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mronde awal hanya memakai perbedaan yang besar[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mdaftar katanya bersih, dan tiap kata muncul sekali sebelum berulang[32m 5[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mhari berganti pada tengah malam WIB[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mmenilai huruf yang sama dua kali dengan benar[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mmenolak dengan alasan yang jelas[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mpesan untuk rekan tidak membocorkan katanya[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22myang pas utuh, yang meleset terpotong, yang luput mengakhiri[32m 0[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22myang pas utuh, yang meleset terpotong, yang luput mengakhiri[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22mtiga kali pas beruntun melebarkan balok lagi[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22mbaloknya selalu melewati menara[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mSimpanan di HP[2m > [22mterpisah per mitra dan tahan isi yang rusak[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mmengenali skakmat, pat, dan bidak yang tidak cukup[32m 11[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mKuis Puncak: soal langsung tampil, jawaban benar naik satu langkah[32m 297[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mKuis Puncak: tiga jawaban salah menutup permainan dan menyimpan skor terbaik[33m 412[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: waktunya habis, yang terlewat diperlihatkan, lalu bisa diulang[32m 83[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mpermainan acak bisa disimpan sebagai teks dan diputar ulang persis[33m 569[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mkomputer mengambil skakmat yang tersedia[32m 22[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22mbaloknya selalu melewati menara[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mSimpanan di HP[2m > [22mterpisah per mitra dan tahan isi yang rusak[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mKuis Puncak: soal langsung tampil, jawaban benar naik satu langkah[33m 337[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mpermainan acak bisa disimpan sebagai teks dan diputar ulang persis[33m 610[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mkomputer mengambil skakmat yang tersedia[32m 16[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mbolak-balik utuh, tanpa nama, dan ketahuan bila terpotong atau diubah[32m 6[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22misinya ada di belakang tanda pagar, jadi tidak terkirim ke server[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mWhatsApp dibuka dengan teksnya saja, penerimanya dipilih mitra[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mpermainan baru: yang membuka tautan jadi pemain kedua[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mhanya menerima satu langkah baru, saat memang giliran rekan[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mterpisah per akun, satu permainan lokal dan paling banyak lima dengan rekan[32m 23[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mmengabaikan simpanan yang rusak[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmenyusun lima kasus yang jawabannya selalu ada di layar[33m 328[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmemberi poin untuk yang tepat dan mengambil satu tameng untuk yang luput[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mberhenti setelah tiga kali luput, dan sampai Denpasar bila semuanya tepat[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmelanjutkan perjalanan yang sama, terpisah per akun, hanya berisi angka[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmengabaikan simpanan yang rusak atau diubah[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: tanpa waktu, dan pilihannya diingat[32m 42[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mWhatsApp dibuka dengan teksnya saja, penerimanya dipilih mitra[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mpermainan baru: yang membuka tautan jadi pemain kedua[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mhanya menerima satu langkah baru, saat memang giliran rekan[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mterpisah per akun, satu permainan lokal dan paling banyak lima dengan rekan[32m 11[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mmengabaikan simpanan yang rusak[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mKuis Puncak: tiga jawaban salah menutup permainan dan menyimpan skor terbaik[33m 307[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: membuka yang baru, dan melanjutkan yang tersimpan[33m 630[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: waktunya habis, yang terlewat diperlihatkan, lalu bisa diulang[32m 240[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: tanpa waktu, dan pilihannya diingat[32m 52[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: kata hari ini ketemu dan tersimpan[33m 461[2mms[22m[39m
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: kata hari ini ketemu dan tersimpan[33m 355[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: satu huruf bantuan, sekali[32m 84[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTumpuk Balok: tetap terbuka tanpa kanvas dan memberi tahu caranya[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di semua game[32m 67[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mgambarnya ada dan ringan[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: membuka yang baru, dan melanjutkan yang tersimpan[33m 669[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mdimulai dari penjelasan, lalu memberi poin dan menjelaskan yang luput[33m 826[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: menempel pesan dari WhatsApp[33m 370[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis[33m 864[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat ada kabar pekerjaan dan bisa dilanjutkan di tempat yang sama[32m 141[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat Pathy dibuka[32m 26[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenawarkan lanjut setelah layarnya ditutup[32m 111[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenutup dengan hasil dan hal yang perlu diingat setelah tiga kali luput[32m 144[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu ikon Game di menu Beranda dan kartu di Order terkirim, tidak di nav bar bawah[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya menghormati pengurangan gerak dan tidak mengunduh dari luar[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: komputer membalas, dan langkah bisa diurungkan[33m 847[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa[33m 913[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: giliran datang lewat tautan, dibalas, dan diterima HP rekan[32m 222[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: tautan yang tidak cocok tidak mengubah papan[32m 64[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya[32m 164[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: cara jalan tiap bidak bisa dibaca sebelum mulai[32m 277[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di atas papan dan bisa dibuka[32m 225[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: satu huruf bantuan, sekali[32m 103[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTumpuk Balok: tetap terbuka tanpa kanvas dan memberi tahu caranya[32m 26[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di semua game[32m 76[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mgambarnya ada dan ringan[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: menempel pesan dari WhatsApp[33m 397[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: komputer membalas, dan langkah bisa diurungkan[33m 930[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa[33m 1547[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: giliran datang lewat tautan, dibalas, dan diterima HP rekan[33m 454[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: tautan yang tidak cocok tidak mengubah papan[32m 66[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya[32m 181[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: cara jalan tiap bidak bisa dibaca sebelum mulai[33m 438[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di atas papan dan bisa dibuka[32m 243[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msemua gambarnya ada dan ringan[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mnama berkas game tidak bentrok di Mac, yang tidak membedakan huruf besar[32m 0[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mnama berkas game tidak bentrok di Mac, yang tidak membedakan huruf besar[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtiap game punya alamat dan layar sendiri[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msetelah masuk, tautan giliran tidak hilang dari alamat[32m 0[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtidak menyebut nama siapa pun dan tidak memanggil server[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mputih jalan lebih dulu[32m 0[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
-[2m      Tests [22m [1m[32m67 passed[39m[22m[90m (67)[39m
-[2m   Start at [22m 06:23:29
-[2m   Duration [22m 8.51s[2m (transform 4.46s, setup 96ms, import 8.10s, tests 8.71s, environment 3.22s)[22m
+[2m      Tests [22m [1m[32m55 passed[39m[22m[90m (55)[39m
+[2m   Start at [22m 10:45:20
+[2m   Duration [22m 11.55s[2m (transform 3.70s, setup 209ms, import 7.56s, tests 8.23s, environment 5.72s)[22m
 
