@@ -6,6 +6,7 @@ import {
   SectionBackground, SiteChromeContext,
 } from './siteKit';
 import '../../styles/site-kertas.css';
+import { PaperHills } from './kertas';
 import { trackEvent } from '../../analytics';
 import { SUREPATH_WHATSAPP } from '../../../constants';
 import { openCookieSettings } from '../../../services/cookieConsent';
@@ -239,19 +240,20 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
 
   return (
     <footer className="sk-footer">
+      <PaperHills tone="footer" top />
       <div className="sk-wrap py-14 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-[1.3fr_2fr]">
           <div className="flex flex-col gap-5 max-w-sm">
             <div className="flex items-center gap-2.5">
               <img loading="lazy" src="/logo.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
-              <span className="font-semibold text-xl tracking-tight font-sora" style={{ color: '#141816' }}>
-                Sure<span style={{ color: '#187038' }}>Path</span>
+              <span className="font-semibold text-xl tracking-tight font-sora" style={{ color: '#fff' }}>
+                Sure<span style={{ color: '#C6E69A' }}>Path</span>
               </span>
             </div>
             <p className="sk-body" style={{ margin: 0 }}>
               {t('Beli asuransi nggak ribet. Platform teknologi yang membantu Anda membandingkan dan membeli asuransi dari perusahaan asuransi mitra berizin OJK.', 'Buying insurance, minus the hassle. A technology platform that helps you compare and buy insurance from OJK-licensed partner insurers.')}
             </p>
-            <a href="mailto:halo@myinsurepath.com" className="inline-flex items-center gap-2 text-[15px] font-medium w-fit" style={{ color: '#187038' }}>
+            <a href="mailto:halo@myinsurepath.com" className="inline-flex items-center gap-2 text-[15px] font-medium w-fit" style={{ color: '#C6E69A' }}>
               <Mail size={16} /> halo@myinsurepath.com
             </a>
             <div className="flex gap-2">
@@ -261,7 +263,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
                 { key: 'X', label: 'X', href: 'https://x.com/myinsurepath' },
               ].map(sl => (
                 <a key={sl.key} href={sl.href} target="_blank" rel="noopener noreferrer" aria-label={sl.key}
-                  className="sk-btn sk-btn--ghost sk-btn--sm" style={{ width: 40, padding: 0, color: '#2E3430', fontSize: 13 }}>
+                  className="sk-btn sk-btn--ghost sk-btn--sm" style={{ width: 40, padding: 0, fontSize: 13 }}>
                   {sl.label}
                 </a>
               ))}
@@ -282,13 +284,13 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
               return (
                 <div key={col.title}>
                   <div className="hidden sm:block">
-                    <p className="text-sm font-semibold mb-4" style={{ color: '#141816' }}>{col.title}</p>
+                    <p className="text-sm font-semibold mb-4" style={{ color: '#fff' }}>{col.title}</p>
                     {list}
                   </div>
-                  <details className="group sm:hidden border-b" style={{ borderColor: '#E6E8E6' }}>
+                  <details className="group sm:hidden border-b" style={{ borderColor: 'rgba(255,255,255,.16)' }}>
                     <summary className="flex items-center justify-between min-h-[52px]">
-                      <span className="text-[15px] font-semibold" style={{ color: '#141816' }}>{col.title}</span>
-                      <ChevronDown size={18} className="transition-transform group-open:rotate-180" color="#6B716D" />
+                      <span className="text-[15px] font-semibold" style={{ color: '#fff' }}>{col.title}</span>
+                      <ChevronDown size={18} className="transition-transform group-open:rotate-180" color="rgba(255,255,255,.7)" />
                     </summary>
                     {list}
                   </details>
@@ -298,7 +300,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
           </div>
         </div>
 
-        <div className="mt-10 rounded-2xl p-5" style={{ background: '#fff', boxShadow: 'inset 0 0 0 1px #E6E8E6' }}>
+        <div className="mt-10 rounded-2xl p-5" style={{ background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.14)' }}>
           <p className="sk-small" style={{ margin: 0 }}>
             {t(
               'SurePath adalah platform teknologi yang memasarkan produk asuransi dari perusahaan asuransi berizin dan diawasi oleh Otoritas Jasa Keuangan (OJK). Seluruh produk asuransi diterbitkan oleh perusahaan asuransi mitra sesuai ketentuan yang berlaku. SurePath bukan perusahaan asuransi.',

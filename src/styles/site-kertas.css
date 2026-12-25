@@ -1,13 +1,19 @@
 /* Website marketing "kertas berlapis" (v2.75). Satu keluarga dengan Apps Mitra
  * (src/styles/agent-paper.css): latar putih bersih, kertas bertingkat hijau,
  * bayangan lembut ala Apple, tekan yang terasa. Komponen: src/pages/site/kertas.tsx.
- * Warna hanya dari logo: hijau hutan, hijau daun, putih, abu netral. */
+ * Warna dari logo (hijau hutan, hijau daun) ditambah kuning matahari dari ilustrasi
+ * bukit kertas, supaya halaman tidak putih polos (permintaan pemilik, v2.91). */
 
 :root {
   --sk-forest: #187038;
   --sk-forest-deep: #0F4724;
   --sk-leaf: #7DB843;
   --sk-leaf-soft: #EEF6E2;
+  --sk-lime: #C6E69A;
+  --sk-mint: #E4F4D0;
+  --sk-sun: #F6C343;
+  --sk-sun-soft: #FFF4D2;
+  --sk-cream: #FFFBF0;
   --sk-ink: #141816;
   --sk-ink2: #4A504C;
   --sk-ink3: #6B716D;
@@ -31,7 +37,49 @@
 @media (min-width: 768px) { .sk-wrap { padding: 0 32px; } }
 .sk-section { padding: 72px 0; }
 @media (min-width: 1024px) { .sk-section { padding: 112px 0; } }
-.sk-section--alt { background: var(--sk-canvas2); }
+.sk-section--alt { background: linear-gradient(180deg, #F1F8E6 0%, #F9FCF3 100%); }
+
+/* ── Pita warna: hero langit, hutan, matahari, daun ─────────────────────── */
+.sk-sky {
+  position: relative; overflow: hidden; isolation: isolate;
+  background:
+    radial-gradient(60% 70% at 88% 8%, rgba(255, 228, 140, .55) 0%, rgba(255, 228, 140, 0) 70%),
+    radial-gradient(55% 60% at 4% 30%, rgba(198, 230, 154, .55) 0%, rgba(198, 230, 154, 0) 70%),
+    linear-gradient(170deg, #EAF6DA 0%, #F6FBEC 48%, #FFFDF5 100%);
+}
+.sk-sky > .sk-wrap, .sk-forest > .sk-wrap, .sk-sun > .sk-wrap, .sk-leafband > .sk-wrap { position: relative; z-index: 2; }
+.sk-hills { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: clamp(70px, 11vw, 150px); z-index: 1; pointer-events: none; display: block; }
+.sk-hills path { filter: drop-shadow(0 -3px 5px rgba(15, 71, 36, .14)); }
+.sk-hills--top { top: -1px; bottom: auto; transform: scaleY(-1); }
+
+.sk-forest {
+  position: relative; overflow: hidden; isolation: isolate; color: #fff;
+  background:
+    radial-gradient(55% 70% at 92% 0%, rgba(246, 195, 67, .22) 0%, rgba(246, 195, 67, 0) 70%),
+    radial-gradient(50% 60% at 0% 100%, rgba(125, 184, 67, .35) 0%, rgba(125, 184, 67, 0) 70%),
+    linear-gradient(160deg, #0F4724 0%, #187038 55%, #23803F 100%);
+}
+.sk-card.sk-forest { background:
+    radial-gradient(55% 70% at 92% 0%, rgba(246, 195, 67, .22) 0%, rgba(246, 195, 67, 0) 70%),
+    linear-gradient(160deg, #0F4724 0%, #187038 60%, #23803F 100%); border: 0; }
+.sk-on-dark .sk-h2, .sk-on-dark .sk-h3, .sk-on-dark .sk-h1 { color: #fff; }
+.sk-on-dark .sk-eyebrow { color: var(--sk-lime); }
+.sk-on-dark .sk-body, .sk-on-dark .sk-lead { color: rgba(255, 255, 255, .84); }
+.sk-on-dark .sk-link { color: var(--sk-lime); }
+.sk-sun { position: relative; overflow: hidden; isolation: isolate; background: linear-gradient(180deg, #FFF6DA 0%, var(--sk-cream) 100%); }
+.sk-leafband { position: relative; overflow: hidden; isolation: isolate; background: linear-gradient(180deg, #EAF6DA 0%, #F7FBEF 100%); }
+
+/* Daun kertas melayang pelan sebagai hiasan */
+.sk-leaves { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.sk-leaves svg { position: absolute; filter: drop-shadow(0 4px 6px rgba(15, 71, 36, .18)); animation: sk-float 9s ease-in-out infinite; }
+.sk-leaves svg:nth-child(2n) { animation-duration: 11s; animation-delay: -3s; }
+.sk-leaves svg:nth-child(3n) { animation-duration: 13s; animation-delay: -6s; }
+@keyframes sk-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(calc(var(--r, 0deg) + 6deg)); } }
+
+/* Kartu dengan warna lembut di bagian atas, untuk membedakan pilihan */
+.sk-card--tint { position: relative; overflow: hidden; }
+.sk-card--tint::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 92px; background: var(--tint, var(--sk-mint)); z-index: 0; }
+.sk-card--tint > * { position: relative; z-index: 1; }
 .sk-eyebrow { display: block; font-size: 14px; font-weight: 600; color: var(--sk-forest); margin-bottom: 10px; }
 .sk-h1 { font-size: clamp(2.4rem, 7.2vw, 4.25rem); line-height: 1.02; font-weight: 700; color: var(--sk-ink); margin: 0; }
 .sk-h2 { font-size: clamp(1.75rem, 4.6vw, 2.75rem); line-height: 1.08; font-weight: 700; color: var(--sk-ink); margin: 0; }
@@ -114,9 +162,12 @@ a.sk-card:active, button.sk-card:active { transform: scale(.98); transition-dura
 @keyframes sk-pop { from { opacity: 0; transform: scale(.96) translateY(-6px); } to { opacity: 1; transform: none; } }
 
 /* ── Footer ─────────────────────────────────────────────────────────────── */
-.sk-footer { background: var(--sk-canvas2); border-top: 1px solid var(--sk-line); }
-.sk-footer a { color: var(--sk-ink2); text-decoration: none; }
-.sk-footer a:hover { color: var(--sk-ink); }
+.sk-footer { position: relative; color: #fff; background: linear-gradient(170deg, #0F4724 0%, #135A2D 60%, #187038 100%); padding-top: clamp(70px, 10vw, 140px); }
+.sk-footer > .sk-wrap { position: relative; z-index: 2; }
+.sk-footer a { color: rgba(255, 255, 255, .78); text-decoration: none; }
+.sk-footer a:hover { color: #fff; }
+.sk-footer .sk-body, .sk-footer .sk-small { color: rgba(255, 255, 255, .74); }
+.sk-footer .sk-btn--ghost { background: rgba(255, 255, 255, .10); color: #fff !important; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
 .sk-footer details summary { list-style: none; cursor: pointer; }
 .sk-footer details summary::-webkit-details-marker { display: none; }
 
@@ -148,6 +199,7 @@ a.sk-card:active, button.sk-card:active { transform: scale(.98); transition-dura
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .32s; animation-timing-function: var(--sk-spring); }
 
 @media (prefers-reduced-motion: reduce) {
+  .sk-leaves svg { animation: none; }
   .sk-reveal { opacity: 1; transform: none; transition: none; }
   .sk-jalur path { stroke-dashoffset: 0; transition: none; }
   .sk-btn, .sk-card, .sk-wa, .sk-menu { transition: none; animation: none; }

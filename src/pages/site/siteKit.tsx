@@ -70,7 +70,7 @@ export const useSiteTheme = (darkMode: boolean) => ({
   // Section backgrounds — warm ivory/cream layering in day (no cool slate)
   sectionBg1:  darkMode ? 'hsl(222 47% 11%)'         : '#ffffff',
   sectionBg2:  darkMode ? 'hsl(215 28% 13%)'         : '#ffffff',
-  sectionBg3:  darkMode ? 'hsl(215 28% 15%)'         : '#f6f7f6',
+  sectionBg3:  darkMode ? 'hsl(215 28% 15%)'         : '#F1F8E8',
   sectionBg4:  darkMode ? 'hsl(215 28% 12%)'         : '#f1f2f1',
   sectionBg5:  darkMode ? 'hsl(215 28% 10%)'         : '#e9ebe9',
 
@@ -78,7 +78,7 @@ export const useSiteTheme = (darkMode: boolean) => ({
   // (allow ~12–18% of the underlying video to show through)
   videoBg1:    darkMode ? 'rgba(28, 28, 28,0.96)'       : '#ffffff',
   videoBg2:    darkMode ? 'rgba(18,26,44,0.96)'       : '#ffffff',
-  videoBg3:    darkMode ? 'rgba(22,30,50,0.96)'       : '#f6f7f6',
+  videoBg3:    darkMode ? 'rgba(22,30,50,0.96)'       : '#F1F8E8',
 
   // Nav — warm translucent white in day
   navBg:          darkMode ? 'rgba(28, 28, 28,0.92)'   : 'rgba(255,255,255,0.86)',

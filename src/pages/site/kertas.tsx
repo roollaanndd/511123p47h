@@ -171,7 +171,9 @@ export const PageHero: React.FC<{
   art?: React.ReactNode;
   compact?: boolean;
 }> = ({ eyebrow, title, lead, actions, note, video, videoLabel, art, compact }) => (
-  <section className="sk-hero" style={{ paddingTop: compact ? 112 : 96, paddingBottom: compact ? 32 : 48 }}>
+  <section className="sk-hero sk-sky" style={{ paddingTop: compact ? 112 : 96, paddingBottom: compact ? 'clamp(64px, 9vw, 110px)' : 'clamp(90px, 12vw, 150px)' }}>
+    <PaperLeaves set="hero" />
+    {!compact && <PaperSun className="hidden lg:block" style={{ width: 220, right: '4%', top: 70 }} />}
     <div className={`sk-wrap grid items-center gap-8 lg:gap-16 ${video || art ? 'lg:grid-cols-[1.05fr_1fr]' : ''}`}>
       <div className={video || art ? '' : 'max-w-3xl'}>
         {eyebrow && <span className="sk-eyebrow">{eyebrow}</span>}
@@ -183,7 +185,70 @@ export const PageHero: React.FC<{
       {video && <PaperVideo name={video} priority label={videoLabel} className="max-w-[560px] w-full mx-auto lg:mx-0 lg:ml-auto" />}
       {!video && art}
     </div>
+    <PaperHills tone="sky" />
   </section>
+);
+
+
+// ─── Hiasan warna (v2.91): bukit kertas, matahari, daun melayang ─────────────
+type HillTone = 'sky' | 'forest' | 'footer' | 'sun';
+const HILL_COLORS: Record<HillTone, [string, string, string]> = {
+  sky: ['#D6EEB4', '#A8D56A', '#FFFFFF'],       // hero → halaman putih di bawahnya
+  forest: ['#C6E69A', '#7DB843', '#187038'],    // tepi pita hutan
+  footer: ['#C6E69A', '#5FA33A', '#0F4724'],    // atas footer
+  sun: ['#D6EEB4', '#A8D56A', '#FFF6DA'],       // pita hutan → pita matahari
+};
+/** Tiga lapis bukit kertas di tepi bawah (atau atas, dengan flip) sebuah pita. */
+export const PaperHills: React.FC<{ tone?: HillTone; top?: boolean; className?: string }> = ({ tone = 'sky', top = false, className = '' }) => {
+  const [a, b, c] = HILL_COLORS[tone];
+  return (
+    <svg className={`sk-hills ${top ? 'sk-hills--top' : ''} ${className}`.trim()} viewBox="0 0 1440 150" preserveAspectRatio="none" aria-hidden focusable="false">
+      <path fill={a} d="M0 70 C 160 30, 300 34, 430 58 S 720 108, 900 64 S 1220 10, 1440 48 L1440 150 L0 150 Z" />
+      <path fill={b} d="M0 104 C 200 70, 360 82, 520 100 S 820 128, 1010 96 S 1300 66, 1440 88 L1440 150 L0 150 Z" />
+      <path fill={c} d="M0 130 C 240 112, 420 120, 640 132 S 1020 146, 1200 128 S 1380 118, 1440 124 L1440 150 L0 150 Z" />
+    </svg>
+  );
+};
+
+const LEAF_D = 'M0 18 C1 7 9 0 22 0 C21 11 13 18 0 18 Z';
+type LeafSpot = { x: string; y: string; s: number; r: number; c: string };
+const LEAF_SETS: Record<'hero' | 'band' | 'dark', LeafSpot[]> = {
+  hero: [
+    { x: '6%', y: '18%', s: 26, r: -20, c: '#8DC63F' },
+    { x: '44%', y: '9%', s: 18, r: 30, c: '#C6E69A' },
+    { x: '92%', y: '58%', s: 22, r: 140, c: '#7DB843' },
+    { x: '52%', y: '74%', s: 16, r: 200, c: '#F6C343' },
+  ],
+  band: [
+    { x: '3%', y: '14%', s: 22, r: -30, c: '#A8D56A' },
+    { x: '95%', y: '22%', s: 18, r: 120, c: '#F6C343' },
+    { x: '90%', y: '82%', s: 24, r: 210, c: '#7DB843' },
+  ],
+  dark: [
+    { x: '4%', y: '20%', s: 22, r: -25, c: '#7DB843' },
+    { x: '94%', y: '16%', s: 18, r: 130, c: '#F6C343' },
+    { x: '88%', y: '84%', s: 26, r: 200, c: '#C6E69A' },
+  ],
+};
+/** Beberapa daun kertas sebagai hiasan pita. Disembunyikan dari pembaca layar. */
+export const PaperLeaves: React.FC<{ set?: keyof typeof LEAF_SETS }> = ({ set = 'band' }) => (
+  <div className="sk-leaves" aria-hidden>
+    {LEAF_SETS[set].map((l, i) => (
+      <svg key={i} width={l.s} height={l.s * 0.82} viewBox="0 0 22 18" style={{ left: l.x, top: l.y, ['--r' as string]: `${l.r}deg` } as React.CSSProperties}>
+        <path d={LEAF_D} fill={l.c} />
+        <path d="M1 17 C7 11 13 7 20 1.5" stroke="rgba(255,255,255,.55)" strokeWidth="1" fill="none" />
+      </svg>
+    ))}
+  </div>
+);
+
+/** Matahari kertas bertingkat di pojok hero. */
+export const PaperSun: React.FC<{ className?: string; style?: React.CSSProperties }> = ({ className = '', style }) => (
+  <svg className={className} style={{ position: 'absolute', zIndex: 0, pointerEvents: 'none', ...style }} viewBox="0 0 200 200" aria-hidden focusable="false">
+    <circle cx="100" cy="100" r="96" fill="#FFF1C4" />
+    <circle cx="100" cy="100" r="74" fill="#FBDC80" style={{ filter: 'drop-shadow(0 4px 8px rgba(180,120,0,.18))' }} />
+    <circle cx="100" cy="100" r="52" fill="#F6C343" style={{ filter: 'drop-shadow(0 4px 8px rgba(180,120,0,.22))' }} />
+  </svg>
 );
 
 // ─── Garis hijau yang tergambar saat digulir ─────────────────────────────────
