@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: tahap3-baru, lama: '0', ref: 7d4462e0c80fb88ce4b0ff3019a1813078a373d4 }
+          - { version: tahap4, lama: '0', ref: 62b48dd2712a36f34c5e1705f7f2c44e1272d510 }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
@@ -42,7 +42,7 @@ jobs:
           mkdir -p "$OUT"
           (npm run dev -- --host 127.0.0.1 > "$OUT/server.log" 2>&1 &)
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
-          timeout 1400 node ../tool/shots/tahap3.mjs 2>&1 | tee "$OUT/run.log" || true
+          timeout 1400 node ../tool/shots/tahap4.mjs 2>&1 | tee "$OUT/run.log" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "shots-${{ matrix.version }}", path: out, retention-days: 3 }
