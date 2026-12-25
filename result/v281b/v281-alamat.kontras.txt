@@ -1,0 +1,1 @@
+1.13 | Diproses | 14px | 255,255,255 di 233,244,236 | relative z-10 flex items-center justify-center gap-2

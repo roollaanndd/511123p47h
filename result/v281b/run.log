@@ -1,0 +1,107 @@
+shot v281-masuk-390
+  lebar [ 390, 390, 844, 844 ]
+shot v281-daftar1-390
+shot v281-masuk-430
+shot v281-daftar1-galat-390
+shot v281-masuk-salah
+shot v281-daftar1-430
+shot v281-lupa-390
+shot v281-daftar1-isi-390
+shot v281-kembali-390
+  lebar [ 390, 390, 844, 844 ]
+shot v281-daftar2-390
+shot v281-masuk-375
+shot v281-daftar1-375
+shot v281-masuk-320
+shot v281-daftar2-salah-390
+  lebar [ 320, 320, 666, 568 ]
+shot v281-lupa-320
+shot v281-daftar1-320
+shot v281-masuk-laptop
+shot v281-daftar1-galat-320
+shot v281-kembali-320
+  lebar [ 320, 320, 597, 568 ]
+shot v281-daftar1-laptop
+shot v281-daftar1-isi-320
+shot v281-masuk-malam
+  lebar [ 390, 390, 844, 844 ]
+shot v281-lupa-malam
+shot v281-daftar2-320
+shot v281-masuk-laptopgelap
+shot v281-daftar1-laptopgelap
+shot v281-daftar2-salah-320
+shot v281-kembali-malam
+  lebar [ 390, 390, 844, 844 ]
+OK v281Masuk 27s
+shot v281-setuju-390-1
+shot v281-daftar1-malam
+shot v281-masuk-pasang
+shot v281-daftar1-galat-malam
+shot v281-setuju-390-2
+shot v281-daftar1-isi-malam
+shot v281-setuju-390-3
+shot v281-setuju-390-4
+shot v281-daftar2-malam
+shot v281-sandi-baru
+OK v281Masuk2 39s
+shot v281-setuju-390-5
+shot v281-daftar2-salah-malam
+OK v281Daftar 41s
+shot v281-nav-390-beranda
+shot v281-kartu-390
+shot v281-setelah-setuju
+  aksi: data-gateway:get_active_b2b_fleet_rate_config data-gateway:get_my_profile data-gateway:get_my_agreement data-gateway:record_tc_acceptance data-gateway:accept_agreement data-gateway:upload_validated_document data-gateway:get_tier_definitions data-gateway:get_my_tier_progress data-gateway:get_my_notifications
+shot v281-nav-390-polis
+shot v281-nav-390-dompet
+shot v281-setuju-320-1
+shot v281-kartu-tur
+shot v281-nav-390-profil
+shot v281-setuju-320-2
+shot v281-profil-kartu
+shot v281-setuju-320-3
+shot v281-nav-390-turun
+shot v281-setuju-320-4
+shot v281-nav-390-naik
+shot v281-kartu-320
+shot v281-setuju-320-5
+shot v281-nav-390-semua
+shot v281-setuju-malam-1
+shot v281-nav-320-beranda
+shot v281-kartu-malam
+shot v281-setuju-malam-2
+shot v281-nav-320-polis
+shot v281-setuju-malam-3
+shot v281-terkunci
+shot v281-nav-320-dompet
+shot v281-setuju-malam-4
+OK v281Baru 27s
+shot v281-nav-320-profil
+shot v281-setuju-malam-5
+shot v281-nav-320-turun
+shot v281-setuju-laptop-1
+shot v281-nav-320-naik
+shot v281-setuju-laptop-2
+shot v281-nav-320-semua
+shot v281-setuju-laptop-3
+shot v281-setuju-laptop-4
+shot v281-nav-malam-beranda
+shot v281-nav-malam-polis
+shot v281-setuju-laptop-5
+OK v281Setuju 55s
+shot v281-nav-malam-dompet
+shot v281-nav-malam-profil
+shot v281-nav-malam-turun
+shot v281-nav-malam-naik
+shot v281-nav-malam-semua
+shot v281-nav-430-beranda
+shot v281-nav-430-polis
+shot v281-nav-430-dompet
+  tombol: R | Dompet | Peringkat | Tarik dana | Lengkapi foto verifikasi 1 dari 3 foto belum ada. Dana bisa dicairkan setelah lengkap. | Rekening BCA ••7890 | Koin 300 | Simulator Hitung | Unduh CSV | Beranda | Polis | Jual | Dompet | Profil
+shot v281-tarik
+shot v281-nav-430-profil
+shot v281-nav-430-turun
+shot v281-nav-430-naik
+shot v281-nav-430-semua
+OK v281Nav 72s
+shot v281-alamat
+OK v281Alamat 131s

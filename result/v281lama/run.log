@@ -1,3 +1,8 @@
 shot lama-masuk
   tombol: Lupa password? | Masuk | Masuk dengan kode email
-GAGAL v281Sebelum: locator.click: Timeout 30000ms exceeded. | Call log: |   - waiting for getByRole('button', { name: /Daftar/ }).last() | 
+shot lama-daftar
+  tombol: Lanjut ke Setup Mitra
+Nama Lengkap | email@contoh.com | Password
+shot lama-beranda
+shot lama-dompet
+OK v281Sebelum 13s
