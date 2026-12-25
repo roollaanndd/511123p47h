@@ -270,6 +270,8 @@ test.describe('Apps Mitra — UI/UX', () => {
         get_my_agreement: { data: null, required: true, active_version: 'v1.0-2026' },
         get_my_profile: { data: { ...AGENT, verified: false, pin_configured: false, tc_accepted: false, phone: null, trust_tier: 1, trust_can_order: false } },
         get_my_commissions: { data: [] }, get_my_orders: { data: [] }, get_my_wallet: { data: { balance: 0, pending: 0 } },
+        // Belum pernah menjual: jumlah polisnya datang dari progres tier.
+        get_my_tier_progress: { data: { currentTier: null, nextTier: null, policiesCount: 0, totalPremium: 0 } },
       };
       if (action in answer) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer[action]) });
       return route.fallback();

@@ -268,6 +268,23 @@ test.describe('Apps Mitra bersih · hp', () => {
 
   const shot = (page: Page, name: string) => page.screenshot({ path: `${SHOT_DIR}/hp-${name}.png`, fullPage: false });
 
+  /** Layar masuk, daftar, dan lembarnya: tidak melebar, dan kolom serta tombolnya cukup besar untuk jempol. */
+  async function expectPartnerFits(page: Page) {
+    const problems = await page.evaluate(() => {
+      const width = document.documentElement.clientWidth;
+      const found = document.documentElement.scrollWidth > width ? [`halaman melebar ${document.documentElement.scrollWidth}/${width}`] : [];
+      document.querySelectorAll<HTMLElement>('.pa .pa__btn, .pa input:not([type="checkbox"]), .pa-lay__sheet').forEach((el) => {
+        const box = el.getBoundingClientRect();
+        const name = el.textContent?.trim().slice(0, 40) || el.getAttribute('name') || el.tagName;
+        if (!box.width || !box.height) return;
+        if (box.left < -0.5 || box.right > width + 0.5) found.push(`${name}: keluar layar`);
+        if (box.height < 44) found.push(`${name}: tinggi ${box.height}`);
+      });
+      return found;
+    });
+    expect(problems).toEqual([]);
+  }
+
   /** Latar di balik sheet: terang (bukan hitam) dan dikaburkan. */
   async function expectBrightScrim(page: Page) {
     const seen = await page.locator('.sp-scrim, .ag-dock-scrim').first().evaluate((el) => {
@@ -442,6 +459,7 @@ test.describe('Apps Mitra bersih · hp', () => {
     await page.getByLabel('Kata sandi', { exact: true }).fill('salahsandi1');
     await page.getByRole('button', { name: 'Masuk', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Dulu daftar lewat Google?' })).toBeVisible({ timeout: 10_000 });
+    await expectPartnerFits(page);
     await shot(page, 'masuk-ditolak');
 
     // Kata sandi benar tetapi emailnya belum diverifikasi: langsung ke kodenya.
@@ -449,6 +467,7 @@ test.describe('Apps Mitra bersih · hp', () => {
     await page.getByRole('button', { name: 'Masuk', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Tinggal verifikasi email' })).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(500);
+    await expectPartnerFits(page);
     await shot(page, 'masuk-belum-verifikasi');
 
     await page.evaluate(() => localStorage.removeItem('sp_partner_signup'));
@@ -457,6 +476,7 @@ test.describe('Apps Mitra bersih · hp', () => {
     await expect(page.getByRole('heading', { name: 'Daftar dengan email' })).toBeVisible();
     await expect(page.locator('form input:not([type="checkbox"])')).toHaveCount(2);
     await page.waitForTimeout(500);
+    await expectPartnerFits(page);
     await shot(page, 'daftar-email');
     await page.getByLabel('Email', { exact: true }).fill('rina.baru@contoh.id');
     await page.getByLabel('Kata sandi', { exact: true }).fill('jualan2026');
@@ -464,6 +484,7 @@ test.describe('Apps Mitra bersih · hp', () => {
     await page.getByRole('button', { name: 'Kirim kode' }).click();
     await expect(page.getByRole('heading', { name: 'Cek email Anda dulu' })).toBeVisible({ timeout: 10_000 });
     await page.waitForTimeout(500);
+    await expectPartnerFits(page);
     await shot(page, 'daftar-kode');
     expect(errors, errors.join('\n')).toEqual([]);
   });
@@ -504,6 +525,7 @@ test.describe('Apps Mitra bersih · hp', () => {
     await expect(contact).toBeVisible();
     await page.waitForTimeout(600);
     await expectBrightScrim(page);
+    await expectPartnerFits(page);
     await shot(page, 'baru-kontak');
     await contact.getByRole('button', { name: 'Tutup' }).click();
     await expect(contact).toHaveCount(0);
@@ -513,6 +535,7 @@ test.describe('Apps Mitra bersih · hp', () => {
     const order = page.getByRole('dialog', { name: 'Satu langkah sebelum order' });
     await expect(order).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(600);
+    await expectPartnerFits(page);
     await shot(page, 'baru-sebelum-order');
     await order.locator('.pa-lay__sheet').evaluate(el => { el.scrollTop = el.scrollHeight; });
     await page.waitForTimeout(300);
@@ -527,6 +550,7 @@ test.describe('Apps Mitra bersih · hp', () => {
     await send.click();
     await expect(contact.getByRole('button', { name: 'Simpan dan kirim' })).toBeInViewport({ ratio: 1 });
     await page.waitForTimeout(600);
+    await expectPartnerFits(page);
     await shot(page, 'baru-kontak-320-gelap');
     expect(errors, errors.join('\n')).toEqual([]);
   });
