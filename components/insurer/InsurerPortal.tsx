@@ -29,7 +29,8 @@ import ScreenWatermark, { sessionMarker } from '../shared/dna/ScreenWatermark';
 import PortalFrame, { type LabelRangka } from '../shared/meja/PortalFrame';
 import LembarCari, { usePintasanCari, type AksiCari, type MenuCari } from '../shared/meja/LembarCari';
 import LembarKabar, { type Kabar } from '../shared/meja/LembarKabar';
-import { ikonKertas } from '../shared/meja/ikon';
+import { PaperIcon, ikonKertas } from '../shared/meja/ikon';
+import { Tombol } from '../shared/meja/Meja';
 import { kapan } from '../shared/meja/format';
 import type { B2BNavItem } from '../b2b/dashboard/ui';
 import type { B2BMobileNavLabels, B2BMobileTab } from '../b2b/dashboard/mobileNav';
@@ -59,6 +60,8 @@ const bacaDibaca = (): string[] => {
 const tandaKabar = (b: Pick<BerkasAsuransi, 'id' | 'sejak' | 'perlu'>) => `${b.id}@${b.perlu ?? ''}@${b.sejak}`;
 
 const JEDA = 5 * 60_000;
+/** Jawaban server bila token masuk sudah lewat 7 hari atau dicabut. */
+const sesiBerakhir = (e: unknown) => /^(invalid token|token expired)$/i.test(e instanceof Error ? e.message.trim() : '');
 
 const LABEL: LabelRangka = {
   menu: 'Navigasi portal asuransi', beranda: 'SurePath, ke Beranda', cari: 'Cari pelat, nomor order, nama, atau menu', cariPendek: 'Cari',
@@ -88,6 +91,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   const [menyegarkan, setMenyegarkan] = useState(false);
   const [gagal, setGagal] = useState<string | null>(null);
   const [diperbarui, setDiperbarui] = useState<number | null>(null);
+  const [habis, setHabis] = useState(false);
   // Penanda sesi untuk watermark: potongan hash token, bukan token atau email.
   const [sessionMark, setSessionMark] = useState('');
   usePintasanCari(() => setCariBuka(true));
@@ -133,8 +137,9 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         batches: batches.status === 'fulfilled' ? batches.value : lama.batches,
         klaim: klaim.status === 'fulfilled' ? klaim.value : lama.klaim,
       }));
-      const adaGagal = [dash, tugas, batches, klaim].find(r => r.status === 'rejected');
-      if (adaGagal) console.error('InsurerPortal muat:', (adaGagal as PromiseRejectedResult).reason);
+      const adaGagal = [dash, tugas, batches, klaim].find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (adaGagal) console.error('InsurerPortal muat:', adaGagal.reason);
+      setHabis(sesiBerakhir(adaGagal?.reason));
       setGagal(adaGagal ? 'Periksa koneksi internet Anda, lalu coba lagi.' : null);
       if (!adaGagal) setDiperbarui(Date.now());
     } finally {
@@ -144,12 +149,19 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   }, [authToken]);
 
   useEffect(() => {
+    if (habis) return;
     void muat();
     const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void muat(); }, JEDA);
     const onVisible = () => { if (document.visibilityState === 'visible' && Date.now() - terakhir.current > 60_000) void muat(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', onVisible); };
-  }, [muat]);
+  }, [muat, habis]);
+
+  // Alamatnya tetap, jadi menu atau berkas yang sama terbuka lagi setelah masuk.
+  const masukLagi = () => {
+    try { sessionStorage.removeItem('SUREPATH_INSURER_TOKEN'); } catch { /* mode privat browser */ }
+    window.location.reload();
+  };
 
   const berkas = useMemo(() => susunBerkasAsuransi(data), [data]);
   const giliranAnda = useMemo(() => berkas.filter(b => kelompokBerkas(b, 'ins') === 'anda'), [berkas]);
@@ -257,6 +269,18 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   const tutupCari = useCallback(() => setCariBuka(false), []);
 
   const renderHal = () => {
+    if (habis) {
+      return (
+        <div className="mj-meja" style={{ display: 'block' }}>
+          <div className="mj-kosong" role="alert">
+            <PaperIcon name="lock" size={76} />
+            <h2>Sesi Anda sudah berakhir</h2>
+            <p>Masuk lagi dengan kode ke email kantor Anda. Halaman ini terbuka kembali setelah Anda masuk.</p>
+            <div className="mj-aksi"><Tombol jenis="utama" onClick={masukLagi}>Masuk lagi</Tombol></div>
+          </div>
+        </div>
+      );
+    }
     switch (alamat.hal) {
       case 'orders': case 'batch': case 'tawaran':
         return (
@@ -301,8 +325,8 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         <PlatformBroadcastBanner target="insurer" wrapperClassName="pb-3" />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={kunciHal}
-            className={kunciHal === 'home' ? undefined : 'mj-lama'}
+            key={habis ? 'sesi' : kunciHal}
+            className={habis || kunciHal === 'home' ? undefined : 'mj-lama'}
             // Geser + skala halus tanpa `filter` (filter memutus blur kaca anak).
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.995 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}

@@ -9,12 +9,18 @@ import { Language } from '../../types';
 
 const kirimKeputusan = vi.fn();
 const kirimTawaran = vi.fn();
+const dasbor = vi.fn();
 vi.mock('../insurerService', async (asli) => ({
   ...(await asli<typeof import('../insurerService')>()),
   submitInsurerDecisionAuthed: (...a: unknown[]) => kirimKeputusan(...a),
   submitInsurerB2BDecision: (...a: unknown[]) => kirimTawaran(...a),
   listInsurerOrderDocuments: vi.fn().mockResolvedValue({ documents: [], policySignedUrl: null }),
+  getInsurerDashboard: (...a: unknown[]) => dasbor(...a),
+  listInsurerB2BSubmissions: vi.fn().mockResolvedValue([]),
+  listInsurerBulkBatches: vi.fn().mockResolvedValue([]),
 }));
+vi.mock('../insurerClaims', async (asli) => ({ ...(await asli<typeof import('../insurerClaims')>()), listInsurerClaims: vi.fn().mockResolvedValue([]) }));
+vi.mock('../../components/shared/PlatformBroadcastBanner', () => ({ default: () => null }));
 const putusPenawaran = vi.fn();
 vi.mock('../supabaseService', async (asli) => ({
   ...(await asli<typeof import('../supabaseService')>()),
@@ -22,6 +28,7 @@ vi.mock('../supabaseService', async (asli) => ({
 }));
 
 import InsurerDashboard from '../../components/insurer/InsurerDashboard';
+import InsurerPortal from '../../components/insurer/InsurerPortal';
 import B2BDashboard from '../../components/b2b/B2BDashboard';
 import { alamatTanpaToken, bacaAlamatAsuransi, tulisAlamatAsuransi } from '../../components/insurer/insurerRoutes';
 import { susunBerkasAsuransi, susunBerkasB2B } from '../berkas';
@@ -154,6 +161,36 @@ describe('Portal B2B: penawaran diputuskan di dalam berkas', () => {
     await screen.findByText('Penawaran diterima');
     expect(putusPenawaran).toHaveBeenCalledWith(id(21), 'ACCEPTED');
     expect(segarkan).toHaveBeenCalled();
+  });
+});
+
+describe('Portal Asuransi: rangka', () => {
+  beforeEach(() => {
+    localStorage.setItem('SP_ONBOARDED_INSURER', '1');
+    window.scrollTo = vi.fn() as unknown as typeof window.scrollTo;
+  });
+
+  it('membuka berkas dari alamat, dan menu mengganti alamatnya', async () => {
+    dasbor.mockResolvedValue({ insurer: { id: 'i', name: 'Asuransi Contoh' }, orders: [order(1)], kpi: {}, b2b: { pendingBatches: 0, pendingSubmissions: 0 } });
+    window.history.replaceState(null, '', `/insurerapp?berkas=order-${id(1)}`);
+    render(<InsurerPortal authToken="tok" onLogout={() => {}} lang={Language.ID} />);
+    expect((await screen.findByRole('article')).getAttribute('aria-label')).toContain('SP-1');
+    fireEvent.click(screen.getAllByRole('button', { name: /^Profil/ })[0]);
+    await waitFor(() => expect(window.location.search).toBe('?hal=profil'));
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+    fireEvent.change(await screen.findByRole('combobox'), { target: { value: 'klien 1' } });
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    await waitFor(() => expect(window.location.search).toBe(`?berkas=order-${id(1)}`));
+  });
+
+  it('sesi yang berakhir meminta masuk lagi, bukan sekadar "coba lagi"', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    dasbor.mockRejectedValue(new Error('Token expired'));
+    window.history.replaceState(null, '', '/insurerapp?hal=klaim');
+    render(<InsurerPortal authToken="tok" onLogout={() => {}} lang={Language.ID} />);
+    expect((await screen.findByText('Sesi Anda sudah berakhir'))).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Masuk lagi' })).toBeTruthy();
+    expect(window.location.search).toBe('?hal=klaim');
   });
 });
 
