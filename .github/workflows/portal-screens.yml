@@ -30,46 +30,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: shots-contoh, path: out, retention-days: 3 }
-  shoot:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - version: sebelum
-            ref: 033a48915313fc905b66a8100f3c21538eeb4d51
-    steps:
-      - uses: actions/checkout@v4
-        with: { path: tool, persist-credentials: false }
-      - uses: actions/checkout@v4
-        with:
-          path: app
-          ref: ${{ matrix.ref }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
-      - run: npm ci --no-audit --no-fund
-        working-directory: app
-      - run: npx playwright install chromium
-        working-directory: app
-      - name: Capture with sample data
-        working-directory: app
-        env:
-          VITE_SUPABASE_URL: https://placeholder.supabase.co
-          VITE_SUPABASE_ANON_KEY: placeholder-key
-          VERSION: ${{ matrix.version }}
-          OUT: ${{ github.workspace }}/out/${{ matrix.version }}
-        run: |
-          mkdir -p "$OUT"
-          (npm run dev -- --host 127.0.0.1 > "$OUT/server.log" 2>&1 &)
-          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
-          timeout 1300 node ../tool/shots/capture.mjs 2>&1 | tee "$OUT/run.log" || true
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: "shots-${{ matrix.version }}", path: out, retention-days: 3 }
   save:
-    needs: [contoh, shoot]
+    needs: contoh
     if: always()
     runs-on: ubuntu-latest
     permissions:
