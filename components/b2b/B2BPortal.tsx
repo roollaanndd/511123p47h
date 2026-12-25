@@ -14,7 +14,7 @@ import { Language, UserRole } from '../../types';
 import {
   getB2BSubmissions, getAllB2BSubmissions,
   getB2BQuotes, getAllB2BQuotes,
-  getB2BBulkBatches, adminListB2BUsers, getB2BSubmissionDocuments, getMyB2BFleetRenewals,
+  getB2BBulkBatches, adminListB2BUsers, getB2BSubmissionDocuments, getMyB2BFleetRenewals, getB2BBulkBatch,
   getNotifications, markNotificationRead, markAllNotificationsRead,
   type SpB2BSubmission, type SpB2BQuote, type SpB2BBatch, type SpNotification,
 } from '../../services/supabaseService';
@@ -456,14 +456,23 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
 
   // Pelat dicari lewat daftar unit yang polisnya berjalan (gateway membatasi
   // hasilnya ke unit milik akun ini).
+  // Unit yang masa pertanggungannya berjalan datang dari satu daftar; sisanya
+  // (belum terbit, atau berakhir lebih dari setahun lagi) dari rincian batch.
   const muatUnit = useCallback(async (): Promise<UnitDitemukan[]> => {
     if (isMaster) return [];
-    const unit = await getMyB2BFleetRenewals(365);
-    return unit.map(u => ({
-      id: u.id, pelat: u.plate_no ?? '', nama: [u.make, u.model].filter(Boolean).join(' ') || u.nasabah_name,
-      ket: u.batch_number ?? '', berkas: `batch-${u.batch_id}`,
-    }));
-  }, [isMaster]);
+    const jalan = await getMyB2BFleetRenewals(365);
+    const hasil = new Map<string, UnitDitemukan>();
+    const perBatch = new Map<string, number>();
+    const simpan = (u: { id: string; plate_no: string | null; make: string | null; model: string | null; nasabah_name: string }, batchId: string, nomor: string | null) => {
+      hasil.set(u.id, { id: u.id, pelat: u.plate_no ?? '', nama: [u.make, u.model].filter(Boolean).join(' ') || u.nasabah_name, ket: nomor ?? '', berkas: `batch-${batchId}` });
+      perBatch.set(batchId, (perBatch.get(batchId) ?? 0) + 1);
+    };
+    jalan.forEach(u => simpan(u, u.batch_id, u.batch_number));
+    const kurang = bulkBatches.filter(b => !['DRAFT', 'CANCELLED'].includes(b.status) && (perBatch.get(b.id) ?? 0) < b.item_count).slice(0, 12);
+    const rinci = await Promise.all(kurang.map(b => getB2BBulkBatch(b.id)));
+    rinci.forEach((r, i) => r?.items.forEach(u => simpan(u, kurang[i].id, kurang[i].batch_number)));
+    return [...hasil.values()];
+  }, [isMaster, bulkBatches]);
 
   const menuDariKabar = (type: string): string => {
     if (type.includes('BULK_ISSUED') || type.includes('POLICY') || type.includes('DOCUMENT')) return 'documents';

@@ -32,13 +32,17 @@ const LembarCari: React.FC<{
   const [unit, setUnit] = useState<UnitDitemukan[]>([]);
   const daftar = useRef<HTMLDivElement>(null);
   const idDaftar = useId();
+  const terakhir = useRef<{ fn: unknown; pada: number }>({ fn: null, pada: 0 });
   const muat = useRef(muatUnit);
   muat.current = muatUnit;
 
   useEffect(() => {
     if (!buka) { setKata(''); setPilih(0); return; }
+    const fn = muat.current;
+    // Data unit yang sama dipakai lagi selama dua menit.
+    if (!fn || (terakhir.current.fn === fn && Date.now() - terakhir.current.pada < 120_000)) return;
     let hidup = true;
-    muat.current?.().then((u) => { if (hidup) setUnit(u); }).catch(() => { /* berkas dan menu tetap bisa dicari */ });
+    fn().then((u) => { if (!hidup) return; setUnit(u); terakhir.current = { fn, pada: Date.now() }; }).catch(() => { /* berkas dan menu tetap bisa dicari */ });
     return () => { hidup = false; };
   }, [buka]);
 
