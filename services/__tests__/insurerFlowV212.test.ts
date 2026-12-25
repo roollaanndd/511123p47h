@@ -85,7 +85,7 @@ describe('insurer tidak menerima data agen', () => {
     expect(slice).toContain('orders: orders ??');
   });
   it('UI dan prompt AI insurer tidak memuat agen', () => {
-    for (const f of ['components/insurer/InsurerOrders.tsx', 'components/insurer/InsurerDashboard.tsx', 'components/insurer/InsurerPortal.tsx', 'components/insurer/meja/IsiAsuransi.tsx', 'components/insurer/meja/PanelAsuransi.tsx', 'components/shared/InsurerAIPanel.tsx']) {
+    for (const f of ['components/insurer/meja/MenuAsuransi.tsx', 'components/insurer/InsurerDashboard.tsx', 'components/insurer/InsurerPortal.tsx', 'components/insurer/meja/IsiAsuransi.tsx', 'components/insurer/meja/PanelAsuransi.tsx', 'components/shared/InsurerAIPanel.tsx']) {
       expect(read(f)).not.toMatch(/agent_name|agentName|agentVerified|agent_id/);
     }
     expect(read('services/aiGateway.ts')).not.toMatch(/orderData\.agent/);

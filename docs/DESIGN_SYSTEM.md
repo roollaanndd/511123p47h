@@ -464,6 +464,9 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 - Kepala bukit tipis dengan satu kalimat ("2 hal menunggu Anda") dan empat angka. Angka yang bisa menyaring adalah tombol dengan `aria-pressed`.
 - Berkas: judul, jalur tahap, panel aksi berlapis kertas, lalu tab Data, Dokumen, Riwayat.
 
+- **Menu yang isinya berkas** (v2.87.0) memakai `Meja` dengan properti `menu`: kepala ringkas tanpa bukit, kotak cari, keping saring, dan urutan. Keping menyebut pekerjaan, bukan nama status server; keping tanpa isi disembunyikan. Jangan membuat daftar, tabel, atau laci rincian sendiri untuk order, pengajuan, penawaran, batch, dan klaim.
+- Dua penawaran atau lebih dibandingkan di `BandingPenawaran` (tabel berdampingan, kolom pertama diam saat digeser).
+
 ### 18.3 Aksi
 - Aksi utama hanya satu per panel. Keputusan yang tidak bisa ditarik melewati satu langkah kepastian di panel yang sama, tanpa dialog tambahan.
 - Setelah berhasil tampil **kabar**: apa yang terjadi, siapa yang menerima kabarnya, dan tugas berikutnya. Sebut hanya pihak yang memang diberi tahu server.

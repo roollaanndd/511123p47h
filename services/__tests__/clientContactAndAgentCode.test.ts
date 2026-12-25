@@ -82,7 +82,7 @@ describe('wizard memakai data nasabah, bukan akun Mitra', () => {
     });
   }
   it('komponen penanggung hanya memakai kode agen', () => {
-    for (const p of ['insurer/AgentCodeChip.tsx', 'insurer/InsurerDashboard.tsx', 'insurer/InsurerPortal.tsx', 'insurer/meja/IsiAsuransi.tsx', 'insurer/meja/PanelAsuransi.tsx']) {
+    for (const p of ['insurer/meja/MenuAsuransi.tsx', 'insurer/InsurerDashboard.tsx', 'insurer/InsurerPortal.tsx', 'insurer/meja/IsiAsuransi.tsx', 'insurer/meja/PanelAsuransi.tsx']) {
       expect(read(p)).not.toMatch(/agent_name|agentName|agent_phone|agent_email|agent_id/);
     }
   });

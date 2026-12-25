@@ -14,9 +14,9 @@ const ROOT = path.resolve(__dirname, '../..');
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), 'utf8');
 
 describe('Workstream A — B2B Calculator/Order removes 1-page PDF and keeps 3-page Executive PDF', () => {
-  it('B2BUnitOrder and B2BQuotes no longer render B2BInvoiceButton (1-page PDF)', () => {
+  it('B2BUnitOrder and the quote comparison no longer render B2BInvoiceButton (1-page PDF)', () => {
     const unitOrder = read('components/b2b/B2BUnitOrder.tsx');
-    const quotes = read('components/b2b/B2BQuotes.tsx');
+    const quotes = read('components/b2b/meja/BandingPenawaran.tsx');
     expect(unitOrder).not.toContain('B2BInvoiceButton');
     expect(quotes).not.toContain('B2BInvoiceButton');
     expect(unitOrder).toContain('publishAndDownloadQuotation');
@@ -108,13 +108,13 @@ describe('Workstream C — AI Photo Audit determinism and AI-generated image det
 });
 
 describe('Workstream D — Insurer Portal High-Res Downloads, SPPA Summary, and Post-Approval Reminder', () => {
-  it('InsurerOrders includes SPPA summary, post-approval reminder, high-res downloads, and SurveyScoreBreakdown', () => {
-    const orders = read('components/insurer/InsurerOrders.tsx');
-    expect(orders).toContain('Ringkasan SPPA & Detail Polis');
-    expect(orders).toContain('Pengingat Pasca-Persetujuan');
-    expect(orders).toContain('Unduh Resolusi Penuh');
-    expect(orders).toContain('Unduh HD');
-    expect(orders).toContain('SurveyScoreBreakdown');
+  it('the insurer record includes the SPPA, full-size photos, the survey score, and the e-policy step after approval', () => {
+    // v2.87.0: one record screen replaces the InsurerOrders detail sheet.
+    const isi = read('components/insurer/meja/IsiAsuransi.tsx');
+    expect(isi).toContain('Unduh SPPA');
+    expect(isi).toContain('FotoPenuh');
+    expect(isi).toContain('SurveyScoreBreakdown');
+    expect(read('components/insurer/meja/PanelAsuransi.tsx')).toContain("b.perlu === 'polis'");
   });
 });
 

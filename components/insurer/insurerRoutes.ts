@@ -1,8 +1,9 @@
-// Alamat halaman Portal Asuransi (v2.86.0).
+// Alamat halaman Portal Asuransi (v2.86.0, berkas di dalam menu sejak v2.87.0).
 //
 //   /insurerapp                        → Beranda
 //   /insurerapp?hal=klaim              → satu menu
 //   /insurerapp?berkas=order-<uuid>    → Beranda dengan satu berkas terbuka
+//   /insurerapp?hal=klaim&berkas=<id>  → berkas yang sama, terbuka di menunya
 //
 // Memakai query, bukan path: gerbang masuk portal ini mencocokkan path
 // `/insurerapp` persis (src/app/routes/insurer.tsx). Isinya hanya nama menu dan
@@ -20,17 +21,21 @@ const DARI_SLUG = Object.fromEntries(Object.entries(SLUG).map(([k, v]) => [v, k]
 
 export interface AlamatAsuransi { hal: HalAsuransi; berkas: string | null }
 
+/** Menu yang isinya berkas: berkasnya terbuka di sebelah daftar menu itu. */
+export type MenuBerkasAsuransi = 'orders' | 'batch' | 'tawaran' | 'claims';
+export const adalahMenuBerkas = (hal: HalAsuransi): hal is MenuBerkasAsuransi => hal === 'orders' || hal === 'batch' || hal === 'tawaran' || hal === 'claims';
+const bisaBuka = (hal: HalAsuransi) => hal === 'home' || adalahMenuBerkas(hal);
+
 export function bacaAlamatAsuransi(search: string): AlamatAsuransi {
   const q = new URLSearchParams(search);
-  const berkas = bacaIdBerkas(q.get('berkas'));
-  if (berkas) return { hal: 'home', berkas };
-  return { hal: DARI_SLUG[(q.get('hal') ?? '').toLowerCase()] ?? 'home', berkas: null };
+  const hal = DARI_SLUG[(q.get('hal') ?? '').toLowerCase()] ?? 'home';
+  return { hal, berkas: bisaBuka(hal) ? bacaIdBerkas(q.get('berkas')) : null };
 }
 
 export function tulisAlamatAsuransi({ hal, berkas }: AlamatAsuransi): string {
-  const aman = hal === 'home' ? bacaIdBerkas(berkas) : null;
-  if (aman) return `${INSURER_BASE}?berkas=${aman}`;
-  return hal === 'home' ? INSURER_BASE : `${INSURER_BASE}?hal=${SLUG[hal]}`;
+  const aman = bisaBuka(hal) ? bacaIdBerkas(berkas) : null;
+  if (hal === 'home') return aman ? `${INSURER_BASE}?berkas=${aman}` : INSURER_BASE;
+  return `${INSURER_BASE}?hal=${SLUG[hal]}${aman ? `&berkas=${aman}` : ''}`;
 }
 
 /** Alamat yang sama tanpa token masuk; menu dan berkasnya tetap terbawa. */

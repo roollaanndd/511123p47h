@@ -4,20 +4,20 @@
 // daftar: mana yang menunggu Anda, mana yang menunggu pihak lain. Keputusan,
 // penawaran, unggah polis dan klaim diselesaikan di berkasnya langsung.
 // Aturan giliran dan batas terlambat (24 jam) ada di services/berkas.ts.
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
-import { INSURER_HIDE_AMOUNTS_KEY, maskAmount } from '../../services/opsInsurerSecurity';
-import { agentCodeLabel } from '../../services/insurerAgentCode';
+import { maskAmount } from '../../services/opsInsurerSecurity';
 import type { InsurerBulkBatch, InsurerOrder } from '../../services/insurerService';
 import { telatBerkas, type BerkasAsuransi } from '../../services/berkas';
-import type { PolicyReportSpec } from '../../services/policyReportExport';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 import { useToast } from '../ui/Toast';
 import Meja, { Tombol, type AngkaMeja } from '../shared/meja/Meja';
 import { PaperIcon } from '../shared/meja/ikon';
-import { rupiah, rupiahRingkas } from '../shared/meja/format';
+import { rupiahRingkas } from '../shared/meja/format';
 import { PanelAsuransi } from './meja/PanelAsuransi';
-import { lupakanDokumenOrder, tabAsuransi } from './meja/IsiAsuransi';
+import { tabAsuransi } from './meja/IsiAsuransi';
+import { laporanPolis } from './meja/laporanAsuransi';
+import { useSamar } from './meja/samar';
 import { tulisAlamatAsuransi } from './insurerRoutes';
 
 interface Props {
@@ -35,44 +35,11 @@ interface Props {
   onUlang: () => void;
 }
 
-const laporanPolis = (nama: string, orders: InsurerOrder[], berkas: BerkasAsuransi[]): PolicyReportSpec<InsurerOrder> => ({
-  filenameBase: 'SurePath-Laporan-Polis-Insurer',
-  title: `Laporan Polis, ${nama}`,
-  subtitle: 'Ringkasan pengajuan & polis terdaftar di portal asuransi',
-  sheetName: 'Laporan Polis',
-  summary: [
-    { label: 'Total Pengajuan', value: String(orders.length) },
-    { label: 'Polis Terbit', value: String(orders.filter((o) => o.status === 'ISSUED').length) },
-    { label: 'Menunggu Keputusan', value: String(berkas.filter((b) => b.jenis === 'order' && b.perlu === 'putus').length) },
-    { label: 'Total Premi', value: rupiah(orders.reduce((s, o) => s + (o.total_premium ?? 0), 0)) },
-  ],
-  columns: [
-    { header: 'No. Order', width: 18, value: (o) => o.order_number ?? o.id.slice(0, 8) },
-    { header: 'No. Polis', width: 18, value: (o) => o.policy_number ?? '-' },
-    { header: 'Nasabah', width: 22, value: (o) => o.client_name ?? '-' },
-    { header: 'Kode Agen', width: 14, value: (o) => agentCodeLabel(o).text },
-    { header: 'Produk', width: 22, value: (o) => o.product_name ?? '-' },
-    { header: 'Jaminan', width: 14, value: (o) => o.coverage_type ?? '-' },
-    { header: 'Total Premi (IDR)', width: 18, align: 'right', value: (o) => o.total_premium ?? 0 },
-    { header: 'Status', width: 14, value: (o) => o.status },
-    { header: 'Keputusan', width: 14, value: (o) => o.insurer_decision ?? '-' },
-    { header: 'Tanggal', width: 14, value: (o) => new Date(o.created_at).toLocaleDateString('id-ID') },
-  ],
-  rows: orders,
-});
-
 const InsurerDashboard: React.FC<Props> = ({
   authToken, nama, berkas, orders, batches, buka, onBuka, memuat, menyegarkan, gagal, diperbarui, onUlang,
 }) => {
   const toast = useToast();
-  const [samar, setSamar] = useState<boolean>(() => {
-    try { return sessionStorage.getItem(INSURER_HIDE_AMOUNTS_KEY) === '1'; } catch { return false; }
-  });
-  useEffect(() => lupakanDokumenOrder, []);
-  const gantiSamar = () => setSamar((v) => {
-    try { sessionStorage.setItem(INSURER_HIDE_AMOUNTS_KEY, v ? '0' : '1'); } catch { /* mode privat browser */ }
-    return !v;
-  });
+  const [samar, gantiSamar] = useSamar();
 
   const angka = useMemo<AngkaMeja[]>(() => {
     const telat = berkas.filter((b) => telatBerkas(b)).length;

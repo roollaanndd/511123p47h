@@ -5,6 +5,8 @@
 //   /b2bapps/<section>     → menu lain, mis. /b2bapps/quotes
 //   /b2bapps/berkas/<id>   → Dashboard dengan satu berkas terbuka (v2.86.0),
 //                            mis. /b2bapps/berkas/batch-<uuid>
+//   /b2bapps/<menu>?berkas=<id> → berkas yang sama, terbuka di dalam menunya
+//                            (v2.87.0: Order, Pengajuan, Penawaran)
 //
 // Slug memakai id section apa adanya (sudah huruf kecil + tanda hubung) karena
 // portal ini dwibahasa: alamatnya netral bahasa, labelnya ikut bahasa pengguna.
@@ -26,6 +28,11 @@ export const B2B_SECTIONS = [
 export type B2BSection = typeof B2B_SECTIONS[number];
 
 const KNOWN = new Set<string>(B2B_SECTIONS);
+
+/** Menu yang isinya berkas: berkasnya terbuka di sebelah daftar menu itu. */
+export const B2B_MENU_BERKAS = ['batches', 'submissions', 'quotes'] as const;
+export type B2BMenuBerkas = typeof B2B_MENU_BERKAS[number];
+export const adalahMenuBerkas = (section: string): section is B2BMenuBerkas => (B2B_MENU_BERKAS as readonly string[]).includes(section);
 
 export function isB2BPath(pathname: string): boolean {
   return pathname === B2B_BASE || pathname.startsWith(`${B2B_BASE}/`);
@@ -49,6 +56,22 @@ export function b2bSectionFromPath(pathname: string): B2BSection | null {
 export function b2bBerkasFromPath(pathname: string): string | null {
   const p = pathname.toLowerCase().replace(/\/+$/, '');
   return p.startsWith(B2B_BERKAS) ? bacaIdBerkas(p.slice(B2B_BERKAS.length)) : null;
+}
+
+/** Berkas yang disebut alamat lengkap, di Beranda maupun di dalam menu. */
+export function b2bBerkasFromLocation(loc: { pathname: string; search: string }): string | null {
+  const section = b2bSectionFromPath(loc.pathname);
+  return section && adalahMenuBerkas(section)
+    ? bacaIdBerkas(new URLSearchParams(loc.search).get('berkas'))
+    : b2bBerkasFromPath(loc.pathname);
+}
+
+/** Alamat halaman yang sedang tampil: menu, atau berkas yang terbuka di dalamnya. */
+export function b2bAlamat(section: string, berkas: string | null): string {
+  const aman = bacaIdBerkas(berkas);
+  if (!aman) return b2bPathForSection(section);
+  if (section === 'dashboard') return b2bBerkasPath(aman);
+  return adalahMenuBerkas(section) ? `${b2bPathForSection(section)}?berkas=${aman}` : b2bPathForSection(section);
 }
 
 /** Alamat satu berkas. Isinya hanya id; server tetap memeriksa kepemilikannya. */

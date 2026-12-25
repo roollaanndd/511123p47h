@@ -80,10 +80,12 @@ describe('motion kit v2.13', () => {
 
 describe('wiring dan palet', () => {
   const read = (f: string) => fs.readFileSync(path.resolve(__dirname, '../..', f), 'utf8');
-  it('insurer memakai slide untuk setuju dan hold untuk tolak', () => {
-    const s = read('components/insurer/InsurerOrders.tsx');
-    expect(s).toMatch(/<SlideToConfirm/);
-    expect(s).toMatch(/<HoldToFill/);
+  it('keputusan insurer selalu lewat satu langkah memastikan, bukan sekali tekan', () => {
+    // v2.87.0: menu Polis memakai panel berkas yang sama dengan Beranda.
+    // Perilakunya diuji di mejaKerja.test.tsx.
+    const s = read('components/insurer/meja/PanelAsuransi.tsx');
+    expect(s).toContain("'Ya, setujui'");
+    expect(s).toContain("'Ya, tolak order'");
   });
   it('login B2B tidak lagi memakai indigo', () => {
     expect(read('components/b2b/B2BLogin.tsx')).not.toMatch(/4338ca|67,\s?56,\s?202/);

@@ -14,7 +14,7 @@ import { Language, UserRole } from '../../types';
 import {
   getB2BSubmissions, getAllB2BSubmissions,
   getB2BQuotes, getAllB2BQuotes,
-  getB2BBulkBatches, adminListB2BUsers, getB2BSubmissionDocuments, getMyB2BFleetRenewals, getB2BBulkBatch,
+  getB2BBulkBatches, getB2BSubmissionDocuments, getMyB2BFleetRenewals, getB2BBulkBatch,
   getNotifications, markNotificationRead, markAllNotificationsRead,
   type SpB2BSubmission, type SpB2BQuote, type SpB2BBatch, type SpNotification,
 } from '../../services/supabaseService';
@@ -41,16 +41,16 @@ const SWIPE_EXCLUDE: string[] = ['new-unit', 'new-quote', 'new-bulk', 'new-singl
 // Wizard order/penawaran: keluar dengan data terisi meminta konfirmasi dulu.
 const WIZARD_SECTIONS: string[] = ['new-unit', 'new-quote'];
 import B2BDashboard from './B2BDashboard';
-import { B2B_SECTIONS, b2bBerkasFromPath, b2bBerkasPath, b2bPathForSection, b2bSectionFromPath, isB2BPath } from './b2bRoutes';
+import { B2B_SECTIONS, b2bAlamat, b2bBerkasFromLocation, b2bPathForSection, b2bSectionFromPath, isB2BPath } from './b2bRoutes';
+import { lupakanRincianBatch } from './meja/PanelB2B';
+import { lupakanAktivitas } from './meja/IsiB2B';
 import B2BFleetCalendar from './B2BFleetCalendar';
 import type { B2BUnitDraft } from './B2BUnitOrder';
 
 const B2BNewSubmission  = lazy(() => import('./B2BNewSubmission'));
 const B2BUnitOrder      = lazy(() => import('./B2BUnitOrder'));
 const B2BBulkImport     = lazy(() => import('./B2BBulkImport'));
-const B2BSubmissions    = lazy(() => import('./B2BSubmissions'));
-const B2BBulkBatches    = lazy(() => import('./B2BBulkBatches'));
-const B2BQuotes         = lazy(() => import('./B2BQuotes'));
+const MenuB2B           = lazy(() => import('./meja/MenuB2B'));
 const B2BProfile        = lazy(() => import('./B2BProfile'));
 const B2BAuditLog       = lazy(() => import('./B2BAuditLog'));
 const B2BPayments       = lazy(() => import('./B2BPayments'));
@@ -94,8 +94,9 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const [activeId, setActiveId] = useState<Section>(
     () => (b2bSectionFromPath(window.location.pathname) ?? 'dashboard') as Section,
   );
-  // v2.86.0 — berkas yang terbuka di Dashboard juga punya alamat sendiri.
-  const [bukaBerkas, setBukaBerkas] = useState<string | null>(() => b2bBerkasFromPath(window.location.pathname));
+  // v2.86.0 — berkas yang terbuka di Beranda atau di menunya juga punya alamat.
+  const [bukaBerkas, setBukaBerkas] = useState<string | null>(() => b2bBerkasFromLocation(window.location));
+  useEffect(() => () => { lupakanRincianBatch(); lupakanAktivitas(); }, []);
   // Setiap menu punya alamat sendiri: pindah menu menulis alamat (push),
   // pembukaan pertama merapikan alamat (replace), back/forward mengikuti
   // alamat. Hanya berlaku di wilayah /b2bapps — portal ini juga dipasang
@@ -107,9 +108,10 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     const firstRun = !b2bUrlMounted.current;
     b2bUrlMounted.current = true;
     if (!isB2BPath(here)) return;
-    const target = activeId === 'dashboard' && bukaBerkas ? b2bBerkasPath(bukaBerkas) : b2bPathForSection(activeId);
-    if (here === target) return;
-    if (firstRun) window.history.replaceState(window.history.state, '', target + window.location.search);
+    const target = b2bAlamat(activeId, bukaBerkas);
+    // Menu dan berkasnya sudah sama dengan alamat: biarkan (termasuk ?utm dan sejenisnya).
+    if (here === target.split('?')[0] && b2bBerkasFromLocation(window.location) === bukaBerkas) return;
+    if (firstRun) window.history.replaceState(window.history.state, '', target.includes('?') ? target : target + window.location.search);
     else window.history.pushState({ spB2BSection: activeId }, '', target);
   }, [activeId, bukaBerkas]);
   // Wizard order/penawaran melapor apakah ada isian yang belum dikirim.
@@ -130,20 +132,18 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         }
         wizardDirtyRef.current = false;
       }
-      setBukaBerkas(b2bBerkasFromPath(window.location.pathname));
+      setBukaBerkas(b2bBerkasFromLocation(window.location));
       setActiveId(section as Section);
     };
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   const [unitOrderDraft, setUnitOrderDraft] = useState<Partial<B2BUnitDraft> | null>(null);
-  const [batchInitialFilter, setBatchInitialFilter] = useState<string>('ALL');
   const [darkMode, setDarkMode] = useDarkMode();
   const [submissions, setSubmissions] = useState<SpB2BSubmission[]>([]);
   const [quotes, setQuotes] = useState<SpB2BQuote[]>([]);
   const [bulkBatches, setBulkBatches] = useState<SpB2BBatch[]>([]);
   const [dokumen, setDokumen] = useState<DokumenBerkas[]>([]);
-  const [companyByClient, setCompanyByClient] = useState<Record<string, string>>({});
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [loadErrorDetail, setLoadErrorDetail] = useState('');
@@ -173,20 +173,16 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     let succeeded = false;
     try {
       if (isMaster) {
-        const [subs, qs, batches, clients, docs] = await Promise.all([
+        const [subs, qs, batches, docs] = await Promise.all([
           getAllB2BSubmissions(),
           getAllB2BQuotes(),
           getB2BBulkBatches({ all: true }),
-          adminListB2BUsers(),
           getB2BSubmissionDocuments().catch(() => null),
         ]);
         if (docs) setDokumen(docs);
         setSubmissions(subs);
         setQuotes(qs);
         setBulkBatches(batches);
-        setCompanyByClient(Object.fromEntries(
-          clients.map(c => [c.id, c.company_name || c.name || '—']),
-        ));
         succeeded = true;
       } else {
         const [subs, qs, batches, docs] = await Promise.all([
@@ -293,14 +289,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const selectNow = (id: string) => {
     if (id.startsWith('berkas:')) { setBukaBerkas(id.slice('berkas:'.length)); setActiveId('dashboard'); return; }
     setBukaBerkas(null);
-    if (id.startsWith('batches:')) {
-      setBatchInitialFilter(id.slice('batches:'.length) || 'ALL');
-      setActiveId('batches');
-      return;
-    }
     if (id === 'new-order' || id === 'new-unit') { setUnitOrderDraft(null); setActiveId('new-unit'); return; }
-    if (id === 'history')   { setBatchInitialFilter('ALL'); setActiveId('batches'); return; }
-    if (id === 'batches')   { setBatchInitialFilter('ALL'); }
+    if (id === 'history')   { setActiveId('batches'); return; }
     // Menu yang tidak dikenal (mis. WA CRM yang sudah dicabut) → Dashboard.
     setActiveId((B2B_SECTIONS as readonly string[]).includes(id) ? id as Section : 'dashboard');
   };
@@ -634,39 +624,24 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             />
           </Suspense>
         );
-      case 'submissions':
+      case 'submissions': case 'batches': case 'quotes':
         return (
           <Suspense fallback={<B2BPageSkeleton variant="list" />}>
-            <B2BSubmissions
+            <MenuB2B
+              menu={activeId}
+              pantau={isMaster}
               clientId={client?.id ?? ''}
-              lang={lang}
-              onNavigate={(tab) => handleSelect(tab)}
-              allClients={isMaster}
-            />
-          </Suspense>
-        );
-      case 'batches':
-        return (
-          <Suspense fallback={<B2BPageSkeleton variant="list" />}>
-            <B2BBulkBatches
-              clientId={client?.id ?? ''}
-              lang={lang}
-              allClients={isMaster}
-              initialStatusFilter={batchInitialFilter}
+              perusahaan={isMaster ? t('All clients', 'Semua klien') : displayName}
+              berkas={berkas}
+              notifikasi={notifications}
+              buka={bukaBerkas}
+              onBuka={setBukaBerkas}
               onNavigate={handleSelect}
-            />
-          </Suspense>
-        );
-      case 'quotes':
-        return (
-          <Suspense fallback={<B2BPageSkeleton variant="list" />}>
-            <B2BQuotes
-              clientId={client?.id ?? ''}
               lang={lang}
-              companyName={client?.company_name}
-              allClients={isMaster}
-              companyByClient={companyByClient}
-              onQuoteChanged={() => { void loadData(); }}
+              memuat={initialLoading}
+              menyegarkan={dataRefreshing}
+              gagal={loadError ? loadErrorDetail || t('Check your connection, then try again.', 'Periksa koneksi internet Anda, lalu coba lagi.') : null}
+              onUlang={muatUlang}
             />
           </Suspense>
         );
@@ -796,7 +771,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           onTema={() => setDarkMode(!darkMode)}
           onTanya={openPathy}
           tanpaGeser={SWIPE_EXCLUDE}
-          onKembali={activeId === 'dashboard' && bukaBerkas ? () => setBukaBerkas(null) : null}
+          onKembali={bukaBerkas ? () => setBukaBerkas(null) : null}
         >
           <PlatformBroadcastBanner target="b2b" className="mb-4 max-w-7xl mx-auto" />
           <PageTransition pageKey={activeId}>

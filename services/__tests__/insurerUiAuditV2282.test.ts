@@ -91,16 +91,17 @@ describe('gateway contract (v2.28.2)', () => {
   });
 });
 
-describe('InsurerOrders document states', () => {
-  const orders = read('components/insurer/InsurerOrders.tsx');
+describe('Insurer record document states', () => {
+  const isi = read('components/insurer/meja/IsiAsuransi.tsx');
+  const panel = read('components/insurer/meja/PanelAsuransi.tsx');
 
   it('separates a load failure from an empty list and offers a retry', () => {
-    expect(orders).toContain('Dokumen pengajuan belum bisa dimuat.');
-    expect(orders).toContain('setDocsReloadTick');
+    expect(isi).toContain('Dokumen belum bisa dimuat.');
+    expect(isi).toContain('onClick={ulang}');
   });
 
   it('opens the e-policy through the gateway-signed URL, not the raw private-bucket URL', () => {
-    expect(orders).toContain('safeExternalUrl(policySignedUrl)');
-    expect(orders).not.toContain('safeExternalUrl(selectedOrder.policy_document_url)');
+    for (const src of [isi, panel]) expect(src).not.toMatch(/safeExternalUrl\([^)]*policy_document_url/);
+    expect(isi + panel).toContain('policySignedUrl');
   });
 });
