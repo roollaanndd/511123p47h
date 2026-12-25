@@ -95,7 +95,7 @@ Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada
 - **PIN 6 angka** tetap wajib setelah langkah 3.
 - **Pengenalan aplikasi** tidak terbuka sendiri: kartu "Kenali aplikasi" di Beranda sampai dibuka atau ditutup, dan selalu ada di Profil.
 
-### 0.0.8 "Sambil menunggu" (belum dirilis)
+### 0.0.8 "Sambil menunggu" (v2.82.0)
 
 Game ringan untuk waktu tunggu mitra (permintaan pemilik 24 Des 2026).
 
