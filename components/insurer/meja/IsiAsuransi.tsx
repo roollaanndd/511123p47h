@@ -10,10 +10,16 @@ import { agentCodeLabel } from '../../../services/insurerAgentCode';
 import { safeExternalUrl } from '../../../services/opsInsurerSecurity';
 import { coverageLabel, downloadSppaPdf, readDeclarations, readInsured, readVehicle } from '../../../services/sppaPdf';
 import type { ExportableOrder } from '../../../services/orderExport';
-import type { SurveyScore } from '../../../services/surveyPhotoVerification';
+import { readSurveyPhotoVerification, type SurveyScore } from '../../../services/surveyPhotoVerification';
+import { normalizeSlot } from '../../../supabase/functions/verify-survey-photos/logic';
+import { publishAndDownloadQuotation } from '../../../services/quotationService';
+import { fromCustomerOrder } from '../../../services/quotationSlipAdapter';
 import type { Berkas } from '../../../services/berkas';
 import PolicyPeriodSummary from '../../shared/PolicyPeriodSummary';
 import SurveyScoreBreakdown from '../../shared/SurveyScoreBreakdown';
+import SurveyPhotoFindings from '../../shared/SurveyPhotoFindings';
+import SurveyReportPdfButton from '../../shared/SurveyReportPdfButton';
+import InsurerAIPanel from '../../shared/InsurerAIPanel';
 import { Data, Galat, PihakTerlibat, Riwayat, Seksi, Tombol, useMeja, type KejadianBerkas, type TabBerkas } from '../../shared/meja/Meja';
 import { FotoPenuh } from '../../shared/meja/Lembar';
 import { PaperIcon } from '../../shared/meja/ikon';
@@ -60,26 +66,47 @@ const namaDok = (d: InsurerOrderDocument) => {
   return NAMA_DOK[d.doc_type] ?? 'Dokumen lain';
 };
 
-const DokumenOrder: React.FC<{ o: InsurerOrder; token: string; asuransi: string }> = ({ o, token, asuransi }) => {
-  const toast = useToast();
-  const [hasil, setHasil] = useState<{ dok: InsurerOrderDocument[]; polis: string | null } | null>(null);
+type HasilDokumen = { dok: InsurerOrderDocument[]; polis: string | null };
+/** Tautan dari server berlaku 5 menit; dipakai bersama tab Dokumen dan Pemeriksaan. */
+const simpanan = new Map<string, { pada: number; janji: Promise<HasilDokumen> }>();
+const UMUR_TAUTAN = 4 * 60_000;
+
+function useDokumenOrder(o: InsurerOrder, token: string): { hasil: HasilDokumen | null; gagal: boolean; ulang: () => void } {
+  const nomor = o.order_number;
+  const kunci = `${o.id}:${o.policy_document_url ?? ''}`;
+  const [hasil, setHasil] = useState<HasilDokumen | null>(null);
   const [gagal, setGagal] = useState(false);
   const [versi, setVersi] = useState(0);
-  const [sppa, setSppa] = useState(false);
   useEffect(() => {
-    if (!o.order_number) { setHasil({ dok: [], polis: null }); return; }
-    let hidup = true;
     setGagal(false); setHasil(null);
-    listInsurerOrderDocuments(token, o.order_number)
-      .then((r) => { if (hidup) setHasil({ dok: r.documents, polis: r.policySignedUrl }); })
-      .catch(() => { if (hidup) setGagal(true); });
+    if (!nomor) { setHasil({ dok: [], polis: null }); return; }
+    let hidup = true;
+    let ada = simpanan.get(kunci);
+    if (!ada || Date.now() - ada.pada > UMUR_TAUTAN) {
+      ada = { pada: Date.now(), janji: listInsurerOrderDocuments(token, nomor).then((r) => ({ dok: r.documents, polis: r.policySignedUrl })) };
+      simpanan.set(kunci, ada);
+    }
+    ada.janji.then((r) => { if (hidup) setHasil(r); }).catch(() => { simpanan.delete(kunci); if (hidup) setGagal(true); });
     return () => { hidup = false; };
-  }, [token, o.order_number, o.policy_document_url, versi]);
-  const unduhSppa = async () => {
-    setSppa(true);
-    try { await downloadSppaPdf({ ...o, insurer_name: asuransi || undefined } as unknown as ExportableOrder); }
-    catch { toast.error('SPPA belum bisa disiapkan. Coba lagi.'); }
-    finally { setSppa(false); }
+  }, [token, nomor, kunci, versi]);
+  const ulang = useCallback(() => { simpanan.delete(kunci); setVersi((v) => v + 1); }, [kunci]);
+  return { hasil, gagal, ulang };
+}
+/** Dibersihkan saat Beranda ditutup supaya tautan dokumen tidak tertinggal. */
+export const lupakanDokumenOrder = () => simpanan.clear();
+
+const DokumenOrder: React.FC<{ o: InsurerOrder; token: string; asuransi: string }> = ({ o, token, asuransi }) => {
+  const toast = useToast();
+  const { hasil, gagal, ulang } = useDokumenOrder(o, token);
+  const [unduh, setUnduh] = useState<'sppa' | 'penawaran' | null>(null);
+  const simpan = async (apa: 'sppa' | 'penawaran') => {
+    setUnduh(apa);
+    try {
+      const x = { ...o, insurer_name: asuransi || undefined };
+      if (apa === 'sppa') await downloadSppaPdf(x as unknown as ExportableOrder);
+      else await publishAndDownloadQuotation(fromCustomerOrder(x as unknown as Parameters<typeof fromCustomerOrder>[0]), { sourceApp: 'INSURER', orderId: o.id, totalPremiumNumeric: o.total_premium ?? undefined });
+    } catch { toast.error('PDF belum bisa disiapkan. Coba lagi.'); }
+    finally { setUnduh(null); }
   };
   const kendaraan = safeExternalUrl(o.vehicle_image_url);
   const dok: Dok[] = [
@@ -92,8 +119,11 @@ const DokumenOrder: React.FC<{ o: InsurerOrder; token: string; asuransi: string 
   ];
   return (
     <>
-      <div className="mj-aksi" style={{ marginBottom: 6 }}><Tombol kecil onClick={() => void unduhSppa()} sibuk={sppa}>{!sppa && <Download size={16} aria-hidden />}Unduh SPPA</Tombol></div>
-      {gagal ? <><Galat>Dokumen belum bisa dimuat.</Galat><div className="mj-aksi" style={{ marginTop: 10 }}><Tombol kecil onClick={() => setVersi((v) => v + 1)}>Coba lagi</Tombol></div></>
+      <div className="mj-aksi" style={{ marginBottom: 6 }}>
+        <Tombol kecil onClick={() => void simpan('sppa')} sibuk={unduh === 'sppa'}>{unduh !== 'sppa' && <Download size={16} aria-hidden />}Unduh SPPA</Tombol>
+        <Tombol kecil onClick={() => void simpan('penawaran')} sibuk={unduh === 'penawaran'}>{unduh !== 'penawaran' && <Download size={16} aria-hidden />}Unduh penawaran</Tombol>
+      </div>
+      {gagal ? <><Galat>Dokumen belum bisa dimuat.</Galat><div className="mj-aksi" style={{ marginTop: 10 }}><Tombol kecil onClick={ulang}>Coba lagi</Tombol></div></>
         : !hasil ? <Memuat label="Memuat dokumen" /> : <DaftarDok dok={dok} kosong="Belum ada dokumen untuk order ini." />}
     </>
   );
@@ -105,7 +135,6 @@ const DataOrder: React.FC<{ b: Berkas<InsurerOrder> }> = ({ b }) => {
   const x = o as unknown as ExportableOrder;
   const orang = readInsured(x), mobil = readVehicle(x), pernyataan = readDeclarations(x);
   const vd = o.vehicle_details ?? {};
-  const skor = vd.photo_verification as SurveyScore | undefined;
   const perluasan = o.addons && typeof o.addons === 'object'
     ? Object.entries(o.addons).filter(([, v]) => Boolean(v) && v !== 'NONE').map(([k, v]) => (typeof v === 'boolean' ? k : `${k}: ${v}`)).join(', ') : '';
   const kode = agentCodeLabel(o);
@@ -129,7 +158,6 @@ const DataOrder: React.FC<{ b: Berkas<InsurerOrder> }> = ({ b }) => {
           ]} />
         </Seksi>
       )}
-      {skor && typeof skor.score === 'number' && Array.isArray(skor.deductions) && <Seksi judul="Pemeriksaan foto"><SurveyScoreBreakdown score={skor} /></Seksi>}
       <Seksi judul="Tertanggung">
         <Data baris={[
           ['Nama', isi(orang.name)], ['NIK', isi(orang.nik)], ['Tanggal lahir', isi(orang.birthDate)], ['Pekerjaan', isi(orang.occupation)],
@@ -141,6 +169,66 @@ const DataOrder: React.FC<{ b: Berkas<InsurerOrder> }> = ({ b }) => {
         <Data baris={pernyataan.items.map((d) => [d.text, d.accepted ? 'Ya' : 'Belum'] as [string, string])} />
         <small>{pernyataan.acceptedAt ? `Disetujui pemohon ${tanggalJam(pernyataan.acceptedAt)}` : 'Belum tercatat, karena order dibuat sebelum SPPA digital.'}</small>
       </Seksi>
+    </>
+  );
+};
+
+const skorFoto = (o: InsurerOrder): SurveyScore | null => {
+  const s = o.vehicle_details?.photo_verification as SurveyScore | undefined;
+  return s && typeof s.score === 'number' && Array.isArray(s.deductions) ? s : null;
+};
+const teks = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : null);
+
+/** Hasil pemeriksaan foto kendaraan dan saran Pathy. Keputusannya tetap di asuransi. */
+const PemeriksaanOrder: React.FC<{ o: InsurerOrder; token: string; asuransi: string }> = ({ o, token, asuransi }) => {
+  const skor = skorFoto(o);
+  const { hasil } = useDokumenOrder(o, token);
+  const lengkap = skor ? readSurveyPhotoVerification(o.vehicle_details) : null;
+  const vd = (o.vehicle_details ?? {}) as Record<string, unknown>;
+  const foto: Record<string, string> = {};
+  for (const d of hasil?.dok ?? []) {
+    if (d.doc_type !== 'SURVEY_PHOTO') continue;
+    const slot = normalizeSlot(d.meta?.slot);
+    const url = safeExternalUrl(d.signed_url);
+    if (slot && url && !foto[slot]) foto[slot] = url;
+  }
+  return (
+    <>
+      {skor && (
+        <Seksi judul="Foto kendaraan">
+          <SurveyScoreBreakdown score={skor} />
+          <SurveyReportPdfButton
+            className="mt-3" score={lengkap ?? skor}
+            loadImages={async () => {
+              const { imageUrlToJpegDataUrl } = await import('../../../services/surveyReportPdf');
+              const isiFoto: Record<string, string> = {};
+              await Promise.all(Object.entries(foto).map(async ([slot, url]) => { const data = await imageUrlToJpegDataUrl(url); if (data) isiFoto[slot] = data; }));
+              return isiFoto;
+            }}
+            context={{
+              orderNumber: o.order_number || '-', audience: 'INSURER', productName: o.product_name, clientName: o.client_name, agentCode: o.agent_code ?? null,
+              vehicle: { make: teks(vd.make) ?? teks(vd.brand), model: teks(vd.model), year: teks(vd.year), plate: teks(vd.plate), color: teks(vd.color), chassis: teks(vd.chassis_number) ?? teks(vd.chassis) },
+            }}
+          />
+          {lengkap && lengkap.photos.length > 0 && (
+            <SurveyPhotoFindings
+              className="mt-3" photos={lengkap.photos} deductions={lengkap.deductions}
+              renderThumb={(p) => (foto[p.slot] ? <img src={foto[p.slot]} alt={`Foto survei ${p.label}`} className="w-full h-full object-cover" loading="lazy" /> : null)}
+            />
+          )}
+        </Seksi>
+      )}
+      {!o.insurer_decision && (
+        <Seksi judul="Saran Pathy">
+          <InsurerAIPanel
+            orderData={{
+              orderNumber: o.order_number ?? o.id, clientName: o.client_name ?? '-', vehicleBrand: teks(vd.make) ?? '-', vehicleModel: teks(vd.model) ?? '',
+              vehicleYear: Number(vd.year) || new Date().getFullYear(), sumInsured: o.sum_insured ?? 0, totalPremium: o.total_premium ?? 0,
+              coverageType: o.coverage_type ?? 'COMPREHENSIVE', insurerName: asuransi || 'Insurer', previousClaims: 0,
+            }}
+          />
+        </Seksi>
+      )}
     </>
   );
 };
@@ -265,6 +353,7 @@ export function tabAsuransi(b: Berkas, ctx: { token: string; asuransi: string })
     return [
       { id: 'data', label: 'Data', isi: <DataOrder b={x} /> },
       { id: 'dokumen', label: 'Dokumen', isi: <DokumenOrder key={b.id} o={x.sumber} token={ctx.token} asuransi={ctx.asuransi} /> },
+      ...(skorFoto(x.sumber) || !x.sumber.insurer_decision ? [{ id: 'periksa', label: 'Pemeriksaan', isi: <PemeriksaanOrder key={b.id} o={x.sumber} token={ctx.token} asuransi={ctx.asuransi} /> }] : []),
       { id: 'riwayat', label: 'Riwayat', isi: <Riwayat kejadian={riwayatOrder(x.sumber)} kosong="Belum ada kejadian." /> },
     ];
   }

@@ -4,7 +4,7 @@
 // daftar: mana yang menunggu Anda, mana yang menunggu pihak lain. Keputusan,
 // penawaran, unggah polis dan klaim diselesaikan di berkasnya langsung.
 // Aturan giliran dan batas terlambat (24 jam) ada di services/berkas.ts.
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Eye, EyeOff, RefreshCw } from 'lucide-react';
 import { INSURER_HIDE_AMOUNTS_KEY, maskAmount } from '../../services/opsInsurerSecurity';
 import { agentCodeLabel } from '../../services/insurerAgentCode';
@@ -17,7 +17,7 @@ import Meja, { Tombol, type AngkaMeja } from '../shared/meja/Meja';
 import { PaperIcon } from '../shared/meja/ikon';
 import { rupiah, rupiahRingkas } from '../shared/meja/format';
 import { PanelAsuransi } from './meja/PanelAsuransi';
-import { tabAsuransi } from './meja/IsiAsuransi';
+import { lupakanDokumenOrder, tabAsuransi } from './meja/IsiAsuransi';
 import { tulisAlamatAsuransi } from './insurerRoutes';
 
 interface Props {
@@ -68,6 +68,7 @@ const InsurerDashboard: React.FC<Props> = ({
   const [samar, setSamar] = useState<boolean>(() => {
     try { return sessionStorage.getItem(INSURER_HIDE_AMOUNTS_KEY) === '1'; } catch { return false; }
   });
+  useEffect(() => lupakanDokumenOrder, []);
   const gantiSamar = () => setSamar((v) => {
     try { sessionStorage.setItem(INSURER_HIDE_AMOUNTS_KEY, v ? '0' : '1'); } catch { /* mode privat browser */ }
     return !v;

@@ -2,7 +2,7 @@
 // HP: naik dari bawah. Layar lebar: di tengah, atau di sisi kanan (`sisi`).
 import React, { useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { X } from 'lucide-react';
+import { ExternalLink, X } from 'lucide-react';
 import { OverlayPortal } from '../../ui/OverlayPortal';
 import { useMediaQuery, useSheetFocus } from '../nav';
 import '../../../src/styles/meja.css';
@@ -94,7 +94,11 @@ export const FotoPenuh: React.FC<{ foto: { url: string; nama: string } | null; o
     <OverlayPortal>
       <div className="mj-lapis">
         <div ref={ref} className="mj-foto-penuh" role="dialog" aria-modal="true" aria-label={foto.nama}>
-          <header><span>{foto.nama}</span><button type="button" className="mj-bulat" onClick={onTutup} aria-label={labelTutup}><X size={20} aria-hidden /></button></header>
+          <header>
+            <span>{foto.nama}</span>
+            <a className="mj-bulat" href={foto.url} target="_blank" rel="noopener noreferrer" aria-label={`${foto.nama}, ukuran asli`} title="Ukuran asli"><ExternalLink size={18} aria-hidden /></a>
+            <button type="button" className="mj-bulat" onClick={onTutup} aria-label={labelTutup}><X size={20} aria-hidden /></button>
+          </header>
           <img src={foto.url} alt={foto.nama} onClick={onTutup} />
         </div>
       </div>
