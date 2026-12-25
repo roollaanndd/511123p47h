@@ -1,17 +1,27 @@
-  diam 0 522MB
-  diam 4 532MB
-  diam 8 528MB
-  diam 12 521MB
-  diam 16 544MB
-  diam 20 527MB
-  diam 24 544MB
-  diam 28 544MB
-  diam 32 544MB
-  diam 36 545MB
-  diam 40 580MB
-  diam 44 0MB
-  diam 48 0MB
-  diam 52 0MB
-OK diam 58s
+  diam 0 0MB shm 0/7851 0
+  diam 4 0MB shm 0/7851 0
+  diam 8 0MB shm 0/7851 0
+  diam 12 0MB shm 0/7851 0
+  diam 16 0MB shm 0/7851 0
+  diam 20 0MB shm 0/7851 0
+  diam 24 0MB shm 0/7851 0
+  diam 28 0MB shm 0/7851 0
+  diam 32 0MB shm 0/7851 0
+  diam 36 0MB shm 0/7851 0
+  diam 40 0MB shm 0/7851 0
+  diam 44 0MB shm 0/7851 0
+  diam 48 0MB shm 0/7851 0
+  diam 52 0MB shm 0/7851 0
+  diam 56 0MB shm 0/7851 0
+  diam 60 0MB shm 0/7851 0
+  diam 64 0MB shm 0/7851 0
+  diam 68 0MB shm 0/7851 0
+  diam 72 0MB shm 0/7851 0
+  diam 76 0MB shm 0/7851 0
+  diam 80 0MB shm 0/7851 0
+  diam 84 0MB shm 0/7851 0
+  diam 88 0MB shm 0/7851 0
+  diam 92 0MB shm 0/7851 0
+OK diam 100s
   tutup
-  browser putus 0MB
+  browser putus 0MB shm 0/7851

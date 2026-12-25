@@ -1,3 +1,2 @@
-      Tests  1 failed | 2800 passed | 1 skipped (2802)
- FAIL  services/__tests__/agentGameBoard.test.tsx > Berkas dan pintu > tiap game punya alamat dan layar sendiri
- Test Files  1 failed | 220 passed | 1 skipped (222)
+      Tests  2801 passed | 1 skipped (2802)
+ Test Files  221 passed | 1 skipped (222)

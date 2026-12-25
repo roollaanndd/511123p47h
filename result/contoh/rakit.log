@@ -32,6 +32,6 @@ computing gzip size...
 [2mdist/[22m[32mindex.html                       [39m[1m[2m    1.26 kB[22m[1m[22m[2m │ gzip:   0.72 kB[22m
 [2mdist/[22m[2massets/[22m[32mcatur.worker-CQWIHbAs.js  [39m[1m[2m    8.49 kB[22m[1m[22m
 [2mdist/[22m[2massets/[22m[35mindex-ByZV7AyB.css        [39m[1m[2m  482.75 kB[22m[1m[22m[2m │ gzip:  79.84 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-COTgiPsH.js         [39m[1m[2m1,042.56 kB[22m[1m[22m[2m │ gzip: 305.06 kB[22m
-[32m✓ built in 9.32s[39m
+[2mdist/[22m[2massets/[22m[36mindex-BMs9o_DL.js         [39m[1m[2m1,042.54 kB[22m[1m[22m[2m │ gzip: 305.05 kB[22m
+[32m✓ built in 6.60s[39m
 105 berkas 2171 KB
