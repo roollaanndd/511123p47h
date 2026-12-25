@@ -56,7 +56,9 @@ import {
 } from '../../services/agentOnboardingChecklist';
 import type { AccountTrustProfile } from '../../services/users';
 import AgentHome from './AgentHome';
-import AgentGame from './game/AgentGame';
+import AgentGame, { type GameOpening } from './game/AgentGame';
+import { readTurnHash } from './game/link';
+import { AGENT_GAMES } from './game/registry';
 import AgentCRM from './AgentCRM';
 import AgentQuoteBuilder from './AgentQuoteBuilder';
 import AgentQuickQuote from './quick/AgentQuickQuote';
@@ -101,14 +103,16 @@ const TABS: AgDockTab[] = [
 
 // Urutan layar untuk arah transisi: pindah ke layar yang lebih kanan masuk
 // dari kanan, sebaliknya dari kiri.
-const SCREEN_ORDER = ['home', 'game', 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'quick', 'commission', 'wallet', 'profile'];
+// Daftar game dan tiap permainannya; aturan layarnya sama.
+const GAME_SCREENS = ['game', ...AGENT_GAMES.map(g => `game-${g.id}`)];
+const SCREEN_ORDER = ['home', ...GAME_SCREENS, 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'quick', 'commission', 'wallet', 'profile'];
 
 // #4 Geser antar tab: hanya tab dock tingkat atas. "Jual" sengaja dilewati —
 // itu formulir, dan geser horizontal di tengah formulir terlalu mudah memicu
 // pindah layar tanpa sengaja. Layar lain (Klien, Klaim, …) adalah layar
 // turunan: di sana geser ke kanan berarti kembali (#10).
 const SWIPE_TABS = ['home', 'policy', 'commission', 'profile'] as const;
-const SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile', 'game']);
+const SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile', ...GAME_SCREENS]);
 
 // Tab yang aksi intinya ditolak server selama akun belum diverifikasi:
 // "Jual" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
@@ -137,7 +141,7 @@ function lockedScreens(pending: boolean, canOrder: boolean): Record<string, stri
 
 // Polis tab: order tracking + quote builder toggle
 /** Layar dengan kepala bukit kertas (ui/BukitHero). */
-const HERO_SCREENS = new Set(['home', 'commission', 'leaderboard', 'profile', 'game']);
+const HERO_SCREENS = new Set(['home', 'commission', 'leaderboard', 'profile', ...GAME_SCREENS]);
 /** Layar yang isinya datang dari portal, jadi pesan gagal muatnya juga dari portal. */
 const PORTAL_DATA_SCREENS = new Set(['home', 'profile', 'quotes', 'quick']);
 
@@ -151,7 +155,7 @@ const PORTAL_DATA_SCREENS = new Set(['home', 'profile', 'quotes', 'quick']);
 const DOCK_PARENT: Record<string, string> = {
   clients: 'home',
   quick: 'home',
-  game: 'home',
+  ...Object.fromEntries(GAME_SCREENS.map(id => [id, 'home'])),
   claims: 'policy',
   renewals: 'policy',
   endorsements: 'policy',
@@ -171,7 +175,7 @@ const AGENT_SEGMENT_GROUPS: Record<'policy' | 'commission', string[]> = {
 
 /** Alur fokus: tanpa dock, dengan tombol tutup di kiri atas. */
 // v2.77.0: Tarik dana juga alur fokus; Dompet satu layar, formulirnya terpisah.
-const AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick', 'wallet', 'game']);
+const AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick', 'wallet', ...GAME_SCREENS]);
 
 /** Layar turunan tanpa kelompok: tombol kembali menggantikan avatar. */
 const AGENT_BACK_SCREENS = new Set(['clients', 'network']);
@@ -221,6 +225,11 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // tetap di layar yang sama. Lihat agentRoutes.ts.
   const [activeTab, setActiveTab] = useState(
     () => agentScreenFromHash(typeof window === 'undefined' ? '' : window.location.hash) ?? 'home',
+  );
+  // Giliran game dari rekan lewat tautan (`#main-…`). Alamatnya langsung
+  // diganti alamat layar game; isinya menunggu di sini sampai layarnya mengambil.
+  const [gameOpening, setGameOpening] = useState<GameOpening | null>(
+    () => readTurnHash(typeof window === 'undefined' ? '' : window.location.hash),
   );
   // v2.81.0: pengenalan tidak terbuka sendiri. Selama belum pernah dibuka atau
   // ditutup, kartunya ada di Beranda; setelah itu tetap bisa dibuka dari Profil.
@@ -552,7 +561,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     if (tab === 'policies') tab = 'policy';
     if (!SCREEN_ORDER.includes(tab)) tab = 'home';
     // Di layar game kabar baru tampil di panelnya; yang lama cukup di lonceng.
-    if (tab === 'game') setNotificationPopup(null);
+    if (GAME_SCREENS.includes(tab)) setNotificationPopup(null);
     setScreenDir(SCREEN_ORDER.indexOf(tab) < SCREEN_ORDER.indexOf(activeTab) ? 'back' : 'forward');
     setTabKey(k => k + 1);
     setActiveTab(tab);
@@ -583,6 +592,11 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     const onPopState = () => {
       const screen = agentScreenFromHash(window.location.hash);
       const current = activeTabRef.current;
+      const turn = readTurnHash(window.location.hash);
+      if (turn && screen) {
+        setGameOpening(turn);
+        window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + agentHashForScreen(screen));
+      }
       if (!screen || screen === current) return;
       screenFromPop.current = true;
       setScreenDir(SCREEN_ORDER.indexOf(screen) < SCREEN_ORDER.indexOf(current) ? 'back' : 'forward');
@@ -788,13 +802,19 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           />
         );
       case 'game':
+      case 'game-tameng':
+      case 'game-catur':
         return (
           <AgentGame
             agentId={agent?.id ?? ''}
-            onExit={() => handleTabChange('home')}
+            game={AGENT_GAMES.find(g => `game-${g.id}` === activeTab)?.id ?? null}
+            onOpenGame={(g, opening) => { setGameOpening(opening ?? null); handleTabChange(`game-${g}`); }}
+            onExit={() => handleTabChange('game')}
             news={notificationPopup}
             onOpenNews={openNotifications}
             onDismissNews={() => setNotificationPopup(null)}
+            opening={gameOpening}
+            onOpened={() => setGameOpening(null)}
           />
         );
       case 'claims':
@@ -1118,7 +1138,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         </OverlayPortal>
       )}
 
-      {notificationPopup && activeTab !== 'game' && !showNotifications && !showOnboarding && (
+      {notificationPopup && !GAME_SCREENS.includes(activeTab) && !showNotifications && !showOnboarding && (
         <div className="fixed right-4 z-[60] w-[min(22rem,calc(100vw-2rem))] animate-in fade-in slide-in-from-bottom-2"
           style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${focusMode ? '1.25rem' : '6.75rem'})` }}
           role="status" aria-live="polite">

@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { HeartPop, GrowToScreen, originFromElement, type GrowOrigin } from '../ui';
 import { Eye, EyeOff, ArrowRight, Wallet, Clock3 } from 'lucide-react';
 import AgentPromoBanner from './AgentPromoBanner';
-import WaitCard from './game/WaitCard';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { formatIDRCompact } from '../../src/i18n';
@@ -136,7 +135,8 @@ const AgentHome: React.FC<Props> = ({
     { id: 'quick',  target: 'quick',        icon: 'spark',      title: t('Quick quote', 'Hitung cepat') },
     { id: 'calc',   target: 'quotes:calc',  icon: 'calculator', managedId: 'ojk_rates', title: t('OJK calculator', 'Kalkulator') },
     { id: 'quote',  target: 'quotes:quote', icon: 'quote',      managedId: 'quotes',    title: t('PDF quote', 'Kutipan PDF') },
-    { id: 'client', target: 'clients',      icon: 'clients',    managedId: 'clients',   title: t('Clients', 'Klien') },
+    // Klien ada di angka bulan ini dan di Menu cepat, jadi tempatnya dipakai semua game.
+    { id: 'game',   target: 'game',         icon: 'game',       title: t('Games', 'Game') },
   ];
 
   // Tab Menu cepat: fitur mitra. Peringkat = level Mitra, jadi ubin emas.
@@ -367,11 +367,6 @@ const AgentHome: React.FC<Props> = ({
             </div>
           </div>
         </div>
-      </div>
-
-      {/* ── Game ringan: satu pintu, letaknya selalu di sini ──────────────── */}
-      <div className="ag-rise px-4" style={{ ['--i' as string]: 3 }}>
-        <WaitCard lang={lang} onOpen={() => onNavigate('game')} />
       </div>
 
       {/* ── Promosi: dari admin, dan poster dengan nama mitra ─────────────── */}

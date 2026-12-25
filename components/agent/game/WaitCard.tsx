@@ -1,6 +1,6 @@
-// Kartu "Sambil menunggu": satu-satunya pintu ke game, di Beranda di bawah kisi
-// Produk dan Menu cepat, dan di layar Order terkirim. Letaknya selalu sama,
-// tidak pernah muncul sendiri, dan tidak pernah menutupi pekerjaan.
+// Kartu "Sambil menunggu" di layar Order terkirim, saat mitra memang sedang
+// menunggu. Di Beranda pintunya ikon "Game" di deretan menu. Kartu ini tidak
+// pernah muncul sendiri dan tidak pernah menutupi pekerjaan.
 import React from 'react';
 import '../../../src/styles/agent-game.css';
 import { Language } from '../../../types';

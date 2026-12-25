@@ -14,7 +14,7 @@ Dibuat untuk SurePath, hak cipta milik pemilik SurePath. Tidak memakai stok, fot
 | `agent/*.svg`, `terrace-pattern.svg` | `scripts/art/build-agent-art.mjs` |
 | `kertas/{jual,stnk,komisi,penawaran,pasang,verifikasi,klaim,klien,peringkat}-{840,1680}.webp` | `scripts/art/kertas/kertas.py` (Blender), arah dipilih pemilik 24 Des 2026 |
 | `bukit/{bukit-780,bukit-1170,matahari,bulan,koin,lencana-1,lencana-2,lencana-3}.webp` | `scripts/art/kertas/bukit.py` (Blender), bahan dan cahaya yang sama dengan `kertas/` |
-| `game/{bahaya-*,latar-*,mobil-putih,tameng}.webp` | `scripts/art/game/seni.py` dan `adegan.py` (Blender), bahan dan cahaya yang sama dengan `kertas/` |
+| `game/*.webp` | `scripts/art/game/seni.py` dan `adegan.py` (Blender), bahan dan cahaya yang sama dengan `kertas/` |
 | `heroes/{agent,b2b,insurer}-hero.webp` | Foto editorial arsitektur fintech orisinal SurePath (WebP, Des 2026) |
 
 ## Aset lama yang asalnya belum tercatat

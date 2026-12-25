@@ -1,3 +1,5 @@
+import { linkGameOf } from './game/link';
+
 /**
  * Alamat layar Apps Mitra (v2.30.2).
  *
@@ -26,6 +28,8 @@ export const AGENT_SCREEN_SLUGS: Record<string, string> = {
   endorsements: 'endorsemen',
   wallet: 'tarik-dana',
   game: 'game',
+  'game-tameng': 'game-tameng',
+  'game-catur': 'game-catur',
 };
 
 const SCREEN_BY_SLUG: Record<string, string> = Object.fromEntries(
@@ -37,7 +41,7 @@ const SCREEN_BY_SLUG: Record<string, string> = Object.fromEntries(
 /** Hash yang bukan milik layar (token login, tautan pemulihan, dll.). */
 export function isForeignHash(hash: string): boolean {
   const h = hash.replace(/^#/, '');
-  return h !== '' && SCREEN_BY_SLUG[h.toLowerCase()] === undefined;
+  return h !== '' && SCREEN_BY_SLUG[h.toLowerCase()] === undefined && linkGameOf(h) === null;
 }
 
 /**
@@ -47,6 +51,9 @@ export function isForeignHash(hash: string): boolean {
 export function agentScreenFromHash(hash: string): string | null {
   const h = hash.replace(/^#/, '').toLowerCase();
   if (h === '') return 'home';
+  // Giliran game dari rekan (`#main-…`): isinya dibaca game/link.ts.
+  const turnOf = linkGameOf(h);
+  if (turnOf) return `game-${turnOf}`;
   return SCREEN_BY_SLUG[h] ?? null;
 }
 
