@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -46,10 +46,6 @@ Master Admin
 Permintaan hapus akun
 
 Diproses paling lama 30 hari.
-
-Hapus Akun
-
-Permintaan hapus akun nasabah dan mitra. Proses dalam 30 hari sejak diminta.
 
 Menunggu
 Selesai

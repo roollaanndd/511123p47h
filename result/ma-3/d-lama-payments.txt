@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -44,10 +44,6 @@ Master Admin
 Pembayaran premi
 
 Pembayaran premi yang masuk lewat Xendit.
-
-Pembayaran Xendit
-
-Semua transaksi invoice dari gateway Xendit
 
 Total Terbayar
 

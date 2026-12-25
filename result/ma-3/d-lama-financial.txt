@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -44,10 +44,6 @@ Master Admin
 Laporan keuangan
 
 Pemasukan, komisi, dan laporan per periode.
-
-Keuangan & Laporan
-
-Data real-time dari Supabase
 
 Ikhtisar
 Laporan Periode

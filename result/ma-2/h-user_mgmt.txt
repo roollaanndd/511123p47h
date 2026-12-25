@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 Cari
 3
 R
@@ -15,9 +15,8 @@ Pengguna dan akses
 Permintaan hapus akun
 Kelola Akun
 Partner Aktif
-Kelola User
 
-11 user terdaftar
+11 pengguna terdaftar
 
 Refresh
 Tambah Pengguna

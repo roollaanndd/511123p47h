@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -49,8 +49,6 @@ Perjanjian mitra
 
 Perjanjian yang sudah ditandatangani mitra.
 
-Perjanjian Mitra
-
-0 mitra menyetujui · 0 PDF terarsip · audit legal
+0 mitra sudah setuju · 0 PDF tersimpan
 
 Belum ada perjanjian tercatat.

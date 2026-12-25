@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -52,10 +52,6 @@ Syarat tier mitra, permintaan naik tier, dan kode promo.
 
 1 permintaan menunggu keputusan Anda.
 Buka di Beranda
-Konfigurasi Tier & Promo
-
-Atur tier mitra, persetujuan tier, dan kode promo nasabah
-
 Tier Mitra
 Persetujuan Tier
 Kode Promo

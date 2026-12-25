@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.23
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.23
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.23
 SurePath
 Admin
 Beranda
@@ -55,11 +55,7 @@ Asisten admin
 
 Tanya jawab untuk pekerjaan admin.
 
-AI Admin Agent
-
-Kontrol Polis Otomatis
-
-Analisis cerdas berbasis SurePath AI untuk setiap pengajuan polis
+Pathy membaca tiap pengajuan polis dan memberi saran. Keputusannya tetap di Anda.
 
 Sorot rekomendasi
 Analisis Semua (3)

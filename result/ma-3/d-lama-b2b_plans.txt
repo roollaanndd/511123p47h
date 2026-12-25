@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -53,9 +53,7 @@ Paket B2B
 
 Paket yang bisa dipilih klien korporat saat memesan.
 
-Paket Asuransi B2B
-
-Paket yang bisa dipilih klien B2B saat memesan. Loading rate diterapkan di atas premi setelah diskon.
+Tambahan tarif paket dihitung dari premi setelah diskon.
 
 Tambah paket
 0 paket total

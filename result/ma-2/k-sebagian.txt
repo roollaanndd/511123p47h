@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.21
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.21
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.21
 SurePath
 Admin
 Beranda
@@ -40,7 +40,7 @@ R
 Raka Contoh
 Master Admin
 
-Raka Contoh
+Raka
 
 9 hal menunggu Anda
 Angka bisnis
@@ -48,12 +48,12 @@ Lewat 24 jam
 7
 Siap diproses
 1
-Uang yang harus keluar
-Rp 0
+Perlu dibayar
+Belum lengkap
 Menunggu pihak lain
 5
 
-Data terbaru belum bisa dimuat. Yang tampil adalah data terakhir.
+Bagian klaim dan penarikan belum bisa dimuat. Yang lain tetap bisa dikerjakan.
 
 Semua
 Anda9

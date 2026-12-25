@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -49,9 +49,7 @@ Syarat dan ketentuan
 
 Isi perjanjian yang ditandatangani mitra saat bergabung.
 
-Syarat & Ketentuan Mitra
-
-0 versi tersimpan · dibaca saat mitra menyetujui perjanjian (AgentAgreementGate)
+0 versi tersimpan
 
 + Versi Baru
 Belum ada dokumen. Pilih "+ Versi Baru" untuk mulai.

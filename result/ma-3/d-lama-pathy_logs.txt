@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.14
+Rahasia SurePath · 26 Des 2026, 04.23
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.14
+Rahasia SurePath · 26 Des 2026, 04.23
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.14
+Rahasia SurePath · 26 Des 2026, 04.23
 SurePath
 Admin
 Beranda
@@ -54,10 +54,6 @@ Master Admin
 Percakapan Pathy
 
 Rekaman percakapan pengguna dengan Pathy.
-
-Rekaman Pathy
-
-Percakapan tiap pengguna dengan asisten — apa yang ditanyakan, dan dijawab apa.
 
 24 Jam
 7 Hari

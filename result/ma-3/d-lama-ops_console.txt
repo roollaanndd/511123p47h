@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -52,10 +52,6 @@ Master Admin
 Konsol operasi
 
 Pekerjaan harian semua tim.
-
-Konsol Operasi
-
-Apa yang perlu dikerjakan hari ini, dan pusat kendali siaran lintas-platform SurePath.
 
 Antrean Operasi
 Siaran & Kendali Platform

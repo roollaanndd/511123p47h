@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -47,10 +47,6 @@ Master Admin
 Setujui komisi manual
 
 Permintaan komisi manual yang menunggu Master Admin.
-
-Approval Kredit Manual
-
-Tinjau & putuskan permintaan Finance — four-eyes rule
 
 0
 Menunggu

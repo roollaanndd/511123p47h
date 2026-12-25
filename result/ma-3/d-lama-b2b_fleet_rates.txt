@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -53,12 +53,10 @@ Tarif armada
 
 Tarif pickup, truk, alat berat, diskon, dan biaya admin untuk order armada.
 
-Rate Fleet B2B — Impor Massal
-
-Pickup/truk, alat berat, diskon & biaya admin · 0 versi tersimpan
+0 versi tersimpan
 
 + Versi Baru
 
-Tarif TLO mobil penumpang & motor TIDAK di sini — keduanya ikut versi aktif di Rate OJK (menu sebelah). Halaman ini hanya untuk nilai yang khusus dipakai impor massal B2B: pickup/truk, alat berat, diskon, dan biaya admin.
+Tarif TLO mobil penumpang dan motor diatur di menu Tarif OJK. Halaman ini hanya untuk order armada: pickup, truk, alat berat, diskon, dan biaya admin.
 
 Belum ada rate set. Pilih "+ Versi Baru" untuk mulai.

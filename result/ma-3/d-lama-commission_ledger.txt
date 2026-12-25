@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.13
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -48,11 +48,7 @@ Buku komisi
 
 Komisi mitra per polis.
 
-Komisi Ledger
-
-Manajemen komisi agen
-
-Bayar Semua PENDING (2)
+Bayar semua yang menunggu (2)
 Semua (6)
 Pending (2)
 Dibayar (2)

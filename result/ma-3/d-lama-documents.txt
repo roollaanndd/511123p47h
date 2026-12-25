@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.22
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.12
+Rahasia SurePath · 26 Des 2026, 04.22
 SurePath
 Admin
 Beranda
@@ -45,23 +45,20 @@ Dokumen
 
 Dokumen nasabah dan polis yang tersimpan.
 
-Galeri Dokumen
-
-Document Gallery
-0 Policy Docs
+0 Polis
 0 Foto Kendaraan
 0 STNK
 0 Laporan Audit
 0 KTP
-0 Claim Photos
+0 Foto Klaim
 0 Perjanjian
 Semua
-Policy Docs
+Polis
 Foto Kendaraan
 STNK
 Laporan Audit
 KTP
-Claim Photos
+Foto Klaim
 Perjanjian
 
-No documents uploaded yet
+Belum ada dokumen
