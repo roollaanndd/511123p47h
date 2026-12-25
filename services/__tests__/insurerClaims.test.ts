@@ -13,7 +13,7 @@ import {
   INSURER_CLAIM_SELECT, INSURER_HIDDEN_CLAIM_FIELDS, claimBelongsToInsurer, claimPhotoPath, claimPhotoUrls,
   decideInsurerClaim, insurerClaimNotice, neutralClaimPhotoPath, toInsurerClaim,
 } from '../../supabase/functions/_shared/insurerClaimView.ts';
-import { claimStatusMeta, filterInsurerClaims, parseRupiahInput } from '../insurerClaims.ts';
+import { parseRupiahInput } from '../insurerClaims.ts';
 
 const AGENT_UUID = '7b0b6f3e-3d0e-4b9a-9a55-2f1c1d2e3f40';
 const USER_UUID = '1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f';
@@ -163,18 +163,5 @@ describe('layar klaim asuransi', () => {
     expect(parseRupiahInput('Rp 10.500.000')).toBe(10500000);
     expect(parseRupiahInput('')).toBeNull();
     expect(parseRupiahInput('abc')).toBeNull();
-  });
-  it('label status dan filter', () => {
-    expect(claimStatusMeta('UNDER_REVIEW').label).toBe('Ditinjau');
-    expect(claimStatusMeta('XYZ').label).toBe('XYZ');
-    const list = [
-      { ...toInsurerClaim(ROW, { agent_code: 'SP-1', order_source: 'MITRA' }, ORDER) },
-      { ...toInsurerClaim({ ...ROW, id: 'c2', claim_number: 'CLM-002', status: 'APPROVED', client_name: 'Sari' }, null, null) },
-    ];
-    expect(filterInsurerClaims(list, 'open', '')).toHaveLength(1);
-    expect(filterInsurerClaims(list, 'done', '')).toHaveLength(1);
-    expect(filterInsurerClaims(list, 'all', 'sari')).toHaveLength(1);
-    expect(filterInsurerClaims(list, 'all', 'sp-1')).toHaveLength(1);
-    expect(filterInsurerClaims(list, 'all', 'pol-9')).toHaveLength(1);
   });
 });

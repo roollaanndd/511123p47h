@@ -3,7 +3,6 @@
 // Server (data-gateway, _shared/insurerClaimView.ts) hanya mengirim kode agen,
 // tidak pernah id akun, nama atau kontak agen. Helper di bawah murni supaya
 // bisa diuji tanpa React.
-import { agentCodeSearchText } from './insurerAgentCode';
 
 const SUPABASE_URL = (import.meta as any).env?.VITE_SUPABASE_URL ?? '';
 const GATEWAY_URL = `${SUPABASE_URL}/functions/v1/data-gateway`;
@@ -87,37 +86,6 @@ export async function decideInsurerClaim(
 
 // ── Helper layar ────────────────────────────────────────────────────────────
 
-export type ClaimTone = 'new' | 'review' | 'ok' | 'bad' | 'paid';
-
-const STATUS: Record<string, { label: string; tone: ClaimTone }> = {
-  SUBMITTED: { label: 'Baru', tone: 'new' },
-  UNDER_REVIEW: { label: 'Ditinjau', tone: 'review' },
-  APPROVED: { label: 'Disetujui', tone: 'ok' },
-  REJECTED: { label: 'Ditolak', tone: 'bad' },
-  PAID: { label: 'Dibayarkan', tone: 'paid' },
-};
-
-export function claimStatusMeta(status: string): { label: string; tone: ClaimTone } {
-  return STATUS[status] ?? { label: status || '-', tone: 'review' };
-}
-
-export const OPEN_CLAIM_STATUSES = ['SUBMITTED', 'UNDER_REVIEW'];
-
-export type ClaimFilter = 'open' | 'done' | 'all';
-
-export function filterInsurerClaims<T extends InsurerClaim>(claims: T[], filter: ClaimFilter, query: string): T[] {
-  const q = query.trim().toLowerCase();
-  return claims.filter((c) => {
-    const open = OPEN_CLAIM_STATUSES.includes(c.status);
-    if (filter === 'open' && !open) return false;
-    if (filter === 'done' && open) return false;
-    if (!q) return true;
-    return [
-      c.claim_number, c.client_name, c.policy?.policy_number, c.policy?.order_number, c.location,
-    ].some((v) => (v ?? '').toLowerCase().includes(q)) || agentCodeSearchText(c).includes(q);
-  });
-}
-
 /** "Rp 10.500.000" → 10500000; kosong atau tanpa angka → null. */
 export function parseRupiahInput(raw: string): number | null {
   const digits = String(raw ?? '').replace(/[^\d]/g, '');
@@ -125,9 +93,6 @@ export function parseRupiahInput(raw: string): number | null {
   const n = Number(digits);
   return Number.isFinite(n) && n > 0 ? n : null;
 }
-
-export const fmtRupiah = (n: number | null | undefined): string =>
-  n === null || n === undefined ? '-' : `Rp ${Math.round(n).toLocaleString('id-ID')}`;
 
 /** Templat alasan yang sering dipakai, supaya keputusan cepat dan seragam. */
 export const CLAIM_REASON_TEMPLATES: Record<'REVIEW' | 'REJECT', string[]> = {

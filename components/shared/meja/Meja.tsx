@@ -1,14 +1,15 @@
 // Meja — daftar pekerjaan di kiri, berkas yang terbuka di kanan (v2.86.0).
 //
-// Dipakai Beranda Portal B2B dan Portal Asuransi. Komponen ini hanya tahu
-// tentang "berkas" (services/berkas.ts): giliran siapa, tahap mana, terlambat
+// Dipakai Beranda Portal B2B dan Portal Asuransi, dan sejak v2.87.0 juga setiap
+// menu yang isinya berkas (order, pengajuan, penawaran, klaim): lihat `menu`.
+// Komponen ini hanya tahu tentang "berkas" (services/berkas.ts): giliran siapa, tahap mana, terlambat
 // atau tidak. Panel aksi dan isi tab diberikan oleh masing-masing portal.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowLeft, Check, Link2, Loader2, X } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, Link2, Loader2, Search, X } from 'lucide-react';
 import { useReducedMotion } from 'motion/react';
 import { useToast } from '../../ui/Toast';
 import {
-  BATAS_JAM, berjalan, jamBerkas, kelompokkan, lamaBerkas, namaPihak, telatBerkas,
+  BATAS_JAM, berjalan, cariBerkas, jamBerkas, kelompokkan, lamaBerkas, namaPihak, telatBerkas, urutkanBerkas,
   type Berkas, type KelompokBerkas, type LangBerkas, type PihakBerkas, type SaringBerkas, type SisiMeja,
 } from '../../../services/berkas';
 import { PaperIcon } from './ikon';
@@ -45,7 +46,22 @@ export interface AngkaMeja {
 
 export interface TabBerkas { id: string; label: string; hitung?: number; isi: React.ReactNode }
 
+/** Saringan milik satu menu, mis. "Harus dibayar" di menu Order. */
+export interface SaringMenu { id: string; label: string; cocok: (b: Berkas) => boolean }
+export interface MenuMeja {
+  judul: string;
+  petunjukCari: string;
+  saring: SaringMenu[];
+  /** Saringan kedua yang berdiri sendiri, mis. sumber order: mitra atau nasabah. */
+  sumber?: { label: string; opsi: SaringMenu[] };
+  /** Tab yang terbuka lebih dulu di berkas, bila ada. */
+  tabAwal?: string;
+}
+type UrutMenu = 'giliran' | 'terbaru' | 'nilai';
+
 const BATAS_SELESAI = 5;
+/** Daftar panjang tampil bertahap supaya HP tetap lancar. */
+const BATAS_BARIS = 40;
 
 /** Isi meja dianggap lebar bila daftar dan berkas muat berdampingan. */
 function useLebar(batas = 860): [(el: HTMLElement | null) => void, boolean] {
@@ -200,9 +216,11 @@ export interface MejaProps {
   onBuka: (id: string | null) => void;
   nama: string;
   idJudul?: string;
-  angka: AngkaMeja[];
-  /** Tombol kecil di kanan atas kepala halaman, mis. muat ulang dan unduh laporan. */
-  alat?: React.ReactNode;
+  angka?: AngkaMeja[];
+  /** Diisi bila Meja dipakai sebagai menu, bukan Beranda: kepala ringkas, cari, saring, urut. */
+  menu?: MenuMeja;
+  /** Tombol kecil di kanan atas kepala halaman; menerima berkas yang sedang tersaring. */
+  alat?: React.ReactNode | ((terlihat: Berkas[]) => React.ReactNode);
   memuat: boolean;
   gagal?: string | null;
   onUlang: () => void;
@@ -219,7 +237,7 @@ export interface MejaProps {
 }
 
 const Meja: React.FC<MejaProps> = ({
-  sisi, lang, berkas, buka, onBuka, nama, idJudul, angka, alat, memuat, gagal, onUlang, kosong, panel, tab, alamat, atas, samar,
+  sisi, lang, berkas, buka, onBuka, nama, idJudul, angka = [], menu, alat, memuat, gagal, onUlang, kosong, panel, tab, alamat, atas, samar,
 }) => {
   const t = useCallback((id: string, en: string) => (lang === 'EN' ? en : id), [lang]);
   const toast = useToast();
@@ -231,18 +249,29 @@ const Meja: React.FC<MejaProps> = ({
   const [semuaSelesai, setSemuaSelesai] = useState(false);
   const [kabar, setKabar] = useState<({ id: string } & KabarSelesai) | null>(null);
   const [tabPilih, setTabPilih] = useState<string | null>(null);
+  const [kata, setKata] = useState('');
+  const [keping, setKeping] = useState<string | null>(null);
+  const [sumber, setSumber] = useState('');
+  const [urut, setUrut] = useState<UrutMenu>('giliran');
+  const [banyak, setBanyak] = useState(BATAS_BARIS);
 
   const saringAngka = angka.find((a) => a.id === angkaPilih && a.cocok);
-  const kelompok = useMemo(
-    () => kelompokkan(saringAngka?.cocok ? berkas.filter(saringAngka.cocok) : berkas, sisi),
+  const saringKeping = menu?.saring.find((k) => k.id === keping);
+  const saringSumber = menu?.sumber?.opsi.find((o) => o.id === sumber);
+  const terlihat = useMemo(
+    () => cariBerkas(berkas.filter((b) => [saringAngka, saringKeping, saringSumber].every((s) => !s?.cocok || s.cocok(b))), kata),
     // Fungsi `cocok` dibuat ulang tiap render; id-nya cukup.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [berkas, sisi, saringAngka?.id],
+    [berkas, kata, saringAngka?.id, saringKeping?.id, saringSumber?.id],
   );
+  const kelompok = useMemo(() => kelompokkan(terlihat, sisi), [terlihat, sisi]);
+  const datar = useMemo(() => (urut === 'nilai'
+    ? [...terlihat].sort((a, b) => (b.nilai ?? 0) - (a.nilai ?? 0))
+    : urutkanBerkas(terlihat, 'selesai')), [terlihat, urut]);
   const jumlah = { anda: kelompok.anda.length, menunggu: kelompok.menunggu.length, selesai: kelompok.selesai.length };
   const semuaAnda = useMemo(() => kelompokkan(berkas, sisi).anda, [berkas, sisi]);
 
-  const pertama = kelompok.anda[0] ?? kelompok.menunggu[0] ?? kelompok.selesai[0] ?? null;
+  const pertama = (urut === 'giliran' ? null : datar[0]) ?? kelompok.anda[0] ?? kelompok.menunggu[0] ?? kelompok.selesai[0] ?? null;
   const dibuka = buka ? berkas.find((b) => b.id === buka) ?? null : null;
   const tidakAda = !!buka && !dibuka && !memuat && !gagal;
   const tampil = dibuka ?? (lebar && !tidakAda ? pertama : null);
@@ -293,8 +322,9 @@ const Meja: React.FC<MejaProps> = ({
   if (memuat && !berkas.length) {
     return (
       <div ref={wadah} className="mj-wadah">
-        <div className="mj-skel" role="status" aria-busy="true" aria-label={t('Memuat Beranda', 'Loading home')}>
-          <i style={{ height: 180 }} />
+        {menu && <header className="mj-kepala"><div><h1 id={idJudul}>{menu.judul}</h1></div></header>}
+        <div className="mj-skel" role="status" aria-busy="true" aria-label={menu ? t(`Memuat ${menu.judul}`, `Loading ${menu.judul}`) : t('Memuat Beranda', 'Loading home')}>
+          {!menu && <i style={{ height: 180 }} />}
           <div className="mj-skel__dua">
             <div>{[0, 1, 2, 3, 4].map((i) => <i key={i} style={{ height: 66 }} />)}</div>
             <div><i style={{ height: 78 }} /><i style={{ height: 200 }} /><i style={{ height: 220 }} /></div>
@@ -311,8 +341,21 @@ const Meja: React.FC<MejaProps> = ({
       ? (n ? t(`${n} hal menunggu SurePath`, `${n} ${n === 1 ? 'item needs' : 'items need'} SurePath`) : t('SurePath sudah beres', 'SurePath is all caught up'))
       : (n ? t(`${n} hal menunggu Anda`, `${n} ${n === 1 ? 'item needs' : 'items need'} you`) : t('Semua sudah beres', 'You are all caught up'));
 
-  const hero = (
-    <section className="mj-hero" data-waktu={waktuHari()} data-buka={buka ? '' : undefined} data-alat={alat ? '' : undefined}>
+  const isiAlat = typeof alat === 'function' ? alat(terlihat) : alat;
+  const hero = menu ? (
+    <header className="mj-kepala" data-buka={buka ? '' : undefined}>
+      <div>
+        <h1 id={idJudul}>{menu.judul}</h1>
+        {!(gagal && !berkas.length) && (
+          <p>{berkas.length
+            ? [t(`${berkas.length} berkas`, `${berkas.length} ${berkas.length === 1 ? 'record' : 'records'}`), n ? (sisi === 'pantau' ? t(`${n} menunggu SurePath`, `${n} waiting on SurePath`) : t(`${n} menunggu Anda`, `${n} waiting on you`)) : ''].filter(Boolean).join(', ')
+            : t('Belum ada berkas', 'No records yet')}</p>
+        )}
+      </div>
+      {isiAlat && <div className="mj-kepala__alat">{isiAlat}</div>}
+    </header>
+  ) : (
+    <section className="mj-hero" data-waktu={waktuHari()} data-buka={buka ? '' : undefined} data-alat={isiAlat ? '' : undefined}>
       <div className="mj-hero__latar" aria-hidden="true">
       <img className="mj-hero__orb" src={`/art/bukit/${waktuHari() === 'malam' ? 'bulan' : 'matahari'}.webp`} alt="" />
       <div className="mj-hero__bukit">
@@ -326,7 +369,7 @@ const Meja: React.FC<MejaProps> = ({
       </div>
       <div className="mj-hero__atas">
         <div><p>{nama}</p><h1 id={idJudul}>{judulHero}</h1></div>
-        {alat && <div className="mj-hero__alat">{alat}</div>}
+        {isiAlat && <div className="mj-hero__alat">{isiAlat}</div>}
       </div>
       {!(gagal && !berkas.length) && berkas.length > 0 && (
         <div className="mj-angka">
@@ -374,9 +417,15 @@ const Meja: React.FC<MejaProps> = ({
     menunggu: t('Menunggu pihak lain', 'Waiting on others'),
     selesai: t('Selesai', 'Done'),
   };
-  const grupTampil = (['anda', 'menunggu', 'selesai'] as const).filter((k) => (saring === 'semua' || saring === k) && kelompok[k].length);
+  const rata = !!menu && urut !== 'giliran';
+  const grupTampil = rata ? [] : (['anda', 'menunggu', 'selesai'] as const).filter((k) => (saring === 'semua' || saring === k) && kelompok[k].length);
   const tabs = tampil ? tab(tampil) : [];
-  const tabAktif = tabs.find((x) => x.id === tabPilih) ?? tabs[0];
+  const tabAktif = tabs.find((x) => x.id === (tabPilih ?? menu?.tabAwal)) ?? tabs[0];
+  const adaHasil = rata ? datar.length > 0 : grupTampil.length > 0;
+  const lagi = (total: number) => <button type="button" className="mj-lagi" onClick={() => setBanyak((v) => v + BATAS_BARIS)}>{t(`Tampilkan lagi (${total - banyak} tersisa)`, `Show more (${total - banyak} left)`)}</button>;
+  const bersihkan = () => { setSaring('semua'); setAngkaPilih(null); setKata(''); setKeping(null); setSumber(''); };
+  // Saringan tanpa isi tidak ditawarkan, supaya barisnya pendek.
+  const kepingAda = menu ? menu.saring.map((k) => ({ ...k, hitung: berkas.filter(k.cocok).length })).filter((k) => k.hitung > 0 || k.id === keping) : [];
   const kabarTampil = kabar && tampil && kabar.id === tampil.id ? kabar : null;
   const berikutnya = kabarTampil ? semuaAnda.find((b) => b.id !== kabarTampil.id) ?? null : null;
 
@@ -388,7 +437,34 @@ const Meja: React.FC<MejaProps> = ({
         <div className="mj-meja" data-buka={buka ? '' : undefined}>
           <div className="mj-kiri" onKeyDown={panahDaftar}>
             {gagal && <Galat>{t('Data terbaru belum bisa dimuat. Yang tampil adalah data terakhir.', 'Latest data could not load. Showing the last known data.')}</Galat>}
-            {saringAngka ? (
+            {menu ? (
+              <div className="mj-alat-daftar">
+                <div className="mj-cari-k">
+                  <Search size={17} aria-hidden />
+                  <input type="search" value={kata} onChange={(e) => setKata(e.target.value)} placeholder={menu.petunjukCari} aria-label={menu.petunjukCari} />
+                  {kata && <button type="button" className="mj-cari-k__x" onClick={() => setKata('')} aria-label={t('Hapus kata pencarian', 'Clear search')}><X size={16} aria-hidden /></button>}
+                </div>
+                {kepingAda.length > 1 && (
+                  <div className="mj-geser" role="group" aria-label={t('Saring berkas', 'Filter records')}>
+                    <button type="button" aria-pressed={!keping} onClick={() => setKeping(null)}>{t('Semua', 'All')}</button>
+                    {kepingAda.map((k) => <button key={k.id} type="button" aria-pressed={keping === k.id} onClick={() => setKeping((v) => (v === k.id ? null : k.id))}>{k.label}<i>{k.hitung}</i></button>)}
+                  </div>
+                )}
+                <div className="mj-pilih">
+                  {menu.sumber && (
+                    <select value={sumber} onChange={(e) => setSumber(e.target.value)} aria-label={menu.sumber.label}>
+                      <option value="">{menu.sumber.label}</option>
+                      {menu.sumber.opsi.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
+                    </select>
+                  )}
+                  <select value={urut} onChange={(e) => setUrut(e.target.value as UrutMenu)} aria-label={t('Urutkan', 'Sort')}>
+                    <option value="giliran">{t('Urut giliran', 'By turn')}</option>
+                    <option value="terbaru">{t('Terbaru dulu', 'Newest first')}</option>
+                    <option value="nilai">{t('Nilai terbesar', 'Largest amount')}</option>
+                  </select>
+                </div>
+              </div>
+            ) : saringAngka ? (
               <div className="mj-aksi" style={{ alignItems: 'center' }}>
                 <Tombol kecil onClick={() => setAngkaPilih(null)} aria-label={t(`Hapus saringan ${saringAngka.label}`, `Clear filter ${saringAngka.label}`)}>
                   {saringAngka.label}<X size={15} aria-hidden />
@@ -401,32 +477,41 @@ const Meja: React.FC<MejaProps> = ({
                 ))}
               </div>
             )}
+            {rata && datar.length > 0 && (
+              <div className="mj-kartu">
+                {datar.slice(0, banyak).map((b) => <BarisBerkas key={b.id} b={b} sisi={sisi} lang={lang} aktif={tampil?.id === b.id} onBuka={pergi} />)}
+                {datar.length > banyak && lagi(datar.length)}
+              </div>
+            )}
             {grupTampil.map((k) => {
               const isi = kelompok[k];
-              const potong = k === 'selesai' && saring === 'semua' && !semuaSelesai && isi.length > BATAS_SELESAI;
+              const potong = k === 'selesai' && saring === 'semua' && !keping && !kata && !semuaSelesai && isi.length > BATAS_SELESAI;
               return (
                 <section key={k} className="mj-grp" aria-label={NAMA[k]}>
                   <h2>{NAMA[k]}<span>{isi.length}</span></h2>
                   <div className="mj-kartu">
-                    {(potong ? isi.slice(0, BATAS_SELESAI) : isi).map((b) => (
+                    {isi.slice(0, potong ? BATAS_SELESAI : banyak).map((b) => (
                       <BarisBerkas key={b.id} b={b} sisi={sisi} lang={lang} aktif={tampil?.id === b.id} onBuka={pergi} />
                     ))}
                     {potong && <button type="button" className="mj-lagi" onClick={() => setSemuaSelesai(true)}>{t(`Lihat semua (${isi.length})`, `Show all (${isi.length})`)}</button>}
+                    {!potong && isi.length > banyak && lagi(isi.length)}
                   </div>
                 </section>
               );
             })}
-            {!grupTampil.length && (
+            {!adaHasil && (
               <div className="mj-kosong">
                 <PaperIcon name={saring === 'anda' ? 'check' : 'document'} size={64} />
-                <h2>{saring === 'anda' ? t('Tidak ada yang menunggu Anda', 'Nothing is waiting on you') : t('Tidak ada berkas di saringan ini', 'No records in this filter')}</h2>
-                <Tombol kecil onClick={() => { setSaring('semua'); setAngkaPilih(null); }}>{t('Tampilkan semua', 'Show all')}</Tombol>
+                <h2>{saring === 'anda' ? t('Tidak ada yang menunggu Anda', 'Nothing is waiting on you') : kata ? t(`Tidak ada yang cocok dengan "${kata}"`, `Nothing matches "${kata}"`) : t('Tidak ada berkas di saringan ini', 'No records in this filter')}</h2>
+                <Tombol kecil onClick={bersihkan}>{t('Tampilkan semua', 'Show all')}</Tombol>
               </div>
             )}
           </div>
 
           <div className="mj-kanan">
-            {tidakAda ? (
+            {!tampil && !tidakAda && menu && lebar ? (
+              <div className="mj-berkas"><div className="mj-kosong"><PaperIcon name="document" size={70} /><h2>{t('Pilih berkas di daftar', 'Choose a record from the list')}</h2></div></div>
+            ) : tidakAda ? (
               <div className="mj-berkas">
                 <div className="mj-kosong" role="alert">
                   <PaperIcon name="lock" size={70} />

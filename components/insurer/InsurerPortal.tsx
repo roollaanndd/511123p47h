@@ -20,8 +20,8 @@ import { useToast } from '../ui';
 import { AdminStyles } from '../admin/dashboard/ui';
 import OnboardingFlow, { needsOnboarding } from '../OnboardingFlow';
 import InsurerDashboard from './InsurerDashboard';
-import InsurerOrders from './InsurerOrders';
-import InsurerClaims from './InsurerClaims';
+import MenuAsuransi from './meja/MenuAsuransi';
+import { lupakanDokumenOrder } from './meja/IsiAsuransi';
 import InsurerPayments from './InsurerPayments';
 import InsurerProfile from './InsurerProfile';
 import { useDarkMode } from '../shared/theme';
@@ -34,7 +34,7 @@ import { Tombol } from '../shared/meja/Meja';
 import { kapan } from '../shared/meja/format';
 import type { B2BNavItem } from '../b2b/dashboard/ui';
 import type { B2BMobileNavLabels, B2BMobileTab } from '../b2b/dashboard/mobileNav';
-import { bacaAlamatAsuransi, tulisAlamatAsuransi, type AlamatAsuransi, type HalAsuransi } from './insurerRoutes';
+import { adalahMenuBerkas, bacaAlamatAsuransi, tulisAlamatAsuransi, type AlamatAsuransi, type HalAsuransi } from './insurerRoutes';
 import '../../src/styles/portal-modernization.css';
 import '../../src/styles/portal-clear.css';
 
@@ -77,7 +77,6 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   const toast = useToast();
   const reduceMotion = useReducedMotion();
   const [alamat, setAlamat] = useState<AlamatAsuransi>(() => bacaAlamatAsuransi(window.location.search));
-  const [ordersFilter, setOrdersFilter] = useState<string | undefined>(undefined);
   const [showOnboarding, setShowOnboarding] = useState(() => needsOnboarding('INSURER'));
   const [darkMode, setDarkMode] = useDarkMode();
   const [kabarBuka, setKabarBuka] = useState(false);
@@ -110,7 +109,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
   const terakhir = useRef(0);
   const dikenal = useRef<Set<string> | null>(null);
   const hidup = useRef(true);
-  useEffect(() => { hidup.current = true; return () => { hidup.current = false; }; }, []);
+  useEffect(() => { hidup.current = true; return () => { hidup.current = false; lupakanDokumenOrder(); }; }, []);
 
   const muat = useCallback(async () => {
     if (sedang.current) return;
@@ -190,11 +189,13 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
       return baru;
     });
   }, []);
-  const bukaBerkas = useCallback((id: string | null) => {
-    setAlamat({ hal: 'home', berkas: id });
+  /** Berkas dari daftar terbuka di halamannya; dari pencarian dan kabar, di Beranda. */
+  const bukaDi = useCallback((hal: HalAsuransi, id: string | null) => {
+    setAlamat({ hal, berkas: id });
     const b = id ? berkas.find(x => x.id === id) : null;
     if (b) tandaiDibaca([tandaKabar(b)]);
   }, [berkas, tandaiDibaca]);
+  const bukaBerkas = useCallback((id: string | null) => bukaDi('home', id), [bukaDi]);
 
   // Berkas baru di giliran asuransi: satu pemberitahuan singkat, bisa langsung dibuka.
   useEffect(() => {
@@ -209,19 +210,9 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
     if (baru.length) setRefreshTick(t => t + 1);
   }, [giliranAnda, memuat, toast, bukaBerkas]);
 
-  // Target lama ("orders:SUBMITTED", "orders:bulk") tetap dikenali.
-  const pilihMenu = useCallback((rawTarget: string) => {
-    const [tab, filter] = rawTarget.split(':');
-    const hal: HalAsuransi = tab === 'orders' && filter === 'bulk' ? 'batch' : tab === 'orders' && filter === 'corporate' ? 'tawaran' : tab as HalAsuransi;
-    setOrdersFilter(hal === 'batch' ? 'bulk' : hal === 'tawaran' ? 'corporate' : hal === 'orders' ? filter || 'individual' : undefined);
-    setAlamat({ hal, berkas: null });
+  const pilihMenu = useCallback((hal: string) => {
+    setAlamat({ hal: hal as HalAsuransi, berkas: null });
     scrollPortalToTop();
-  }, []);
-  const gantiMode = useCallback((mode: 'individual' | 'bulk' | 'corporate') => {
-    setAlamat(a => {
-      const hal: HalAsuransi = mode === 'bulk' ? 'batch' : mode === 'corporate' ? 'tawaran' : 'orders';
-      return a.hal === hal ? a : { hal, berkas: null };
-    });
   }, []);
 
   const hitung = (cocok: (b: BerkasAsuransi) => boolean) => giliranAnda.filter(cocok).length || undefined;
@@ -281,16 +272,16 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         </div>
       );
     }
+    if (adalahMenuBerkas(alamat.hal)) {
+      const hal = alamat.hal;
+      return (
+        <MenuAsuransi
+          menu={hal} authToken={authToken} nama={insurerName} berkas={berkas} buka={alamat.berkas} onBuka={(id) => bukaDi(hal, id)}
+          memuat={memuat} menyegarkan={menyegarkan} gagal={gagal} onUlang={() => void muat()}
+        />
+      );
+    }
     switch (alamat.hal) {
-      case 'orders': case 'batch': case 'tawaran':
-        return (
-          <InsurerOrders
-            authToken={authToken} lang={lang} refreshTick={refreshTick} onViewModeChange={gantiMode}
-            initialFilter={alamat.hal === 'batch' ? 'bulk' : alamat.hal === 'tawaran' ? 'corporate' : ordersFilter ?? 'individual'}
-          />
-        );
-      case 'claims':
-        return <InsurerClaims authToken={authToken} lang={lang} refreshTick={refreshTick} />;
       case 'payments':
         return <InsurerPayments authToken={authToken} lang={lang} refreshTick={refreshTick} />;
       case 'profile':
@@ -306,7 +297,6 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         );
     }
   };
-  const kunciHal = alamat.hal === 'batch' || alamat.hal === 'tawaran' ? 'orders' : alamat.hal;
 
   return (
     <div className="sp-modern-app sp-insurer-premium sp-icy-glass min-h-[100dvh] bg-ds-bg dark:bg-ds-dk-bg text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans">
@@ -320,14 +310,14 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         akun={{ nama: insurerName, ket: 'Portal Asuransi', inisial: insurerName.charAt(0).toUpperCase() || 'A', logo: insurerLogo, pihak: 'ins' }}
         onAkun={() => pilihMenu('profile')} onKeluar={onLogout} onCari={() => setCariBuka(true)} onKabar={() => setKabarBuka(true)} kabarBaru={kabarBaru}
         gelap={darkMode} onTema={() => setDarkMode(!darkMode)} tanpaGeser={['profile']}
-        onKembali={alamat.hal === 'home' && alamat.berkas ? () => bukaBerkas(null) : null}
+        onKembali={alamat.berkas ? () => bukaDi(alamat.hal, null) : null}
       >
         <PlatformBroadcastBanner target="insurer" wrapperClassName="pb-3" />
         {/* Sesi berakhir tampil seketika, tanpa menunggu halaman lama menghilang. */}
         {habis ? renderHal() : <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={kunciHal}
-            className={kunciHal === 'home' ? undefined : 'mj-lama'}
+            key={alamat.hal}
+            className={alamat.hal === 'home' || adalahMenuBerkas(alamat.hal) ? undefined : 'mj-lama'}
             // Geser + skala halus tanpa `filter` (filter memutus blur kaca anak).
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.995 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}

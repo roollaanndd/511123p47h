@@ -14,6 +14,7 @@ import type { InsurerB2BSubmissionAssignment, InsurerBulkBatch, InsurerOrder } f
 import type { InsurerClaim } from './insurerClaims';
 import { insurerStage } from './insurerWorkflow';
 import { orderSourceOf } from './insurerOrderQueue';
+import { agentCodeSearchText } from './insurerAgentCode';
 
 export type JenisBerkas = 'batch' | 'pengajuan' | 'order' | 'klaim';
 /** Pihak yang sedang memegang giliran. */
@@ -380,7 +381,7 @@ export function berkasOrder(o: InsurerOrder): Berkas<InsurerOrder> {
     nilai: angka(o.total_premium), unit: null,
     tahapan: ['Diajukan', 'Keputusan', 'E-polis', 'Terbit'],
     batal: false, baru: null,
-    cari: low(o.order_number, o.client_name, o.product_name, o.policy_number, nama, pelat, o.agent_code, 'order polis'),
+    cari: low(o.order_number, o.client_name, o.product_name, o.policy_number, nama, pelat, agentCodeSearchText(o), 'order polis'),
     sumber: o,
   };
   switch (tahap) {
@@ -455,7 +456,7 @@ export function berkasKlaim(c: InsurerClaim): Berkas<InsurerClaim> {
     nilai: angka(c.amount_approved ?? c.amount_estimated), unit: null,
     tahapan: ['Dilaporkan', 'Diperiksa', 'Disetujui', 'Dibayar'],
     batal: false, baru: null,
-    cari: low(c.claim_number, c.client_name, c.claim_type, c.policy?.policy_number, c.policy?.order_number, c.location, c.agent_code, 'klaim'),
+    cari: low(c.claim_number, c.client_name, c.claim_type, c.policy?.policy_number, c.policy?.order_number, c.location, agentCodeSearchText(c), 'klaim'),
     sumber: c,
   };
   const dibuat = c.created_at ?? c.updated_at ?? '';

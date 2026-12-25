@@ -204,7 +204,7 @@ describe('gateway wiring contracts', () => {
 
 describe('portal wiring contracts', () => {
   const root = process.cwd();
-  const batchScreen = readFileSync(join(root, 'components/b2b/B2BBulkBatches.tsx'), 'utf8');
+  const batchScreen = readFileSync(join(root, 'components/b2b/meja/PanelB2B.tsx'), 'utf8');
   const fleetCalendar = readFileSync(join(root, 'components/b2b/B2BFleetCalendar.tsx'), 'utf8');
   const adminView = readFileSync(join(root, 'components/admin/B2BAdminView.tsx'), 'utf8');
 
@@ -212,7 +212,9 @@ describe('portal wiring contracts', () => {
     expect(batchScreen).toContain('cancelMyB2BBatch(');
     // INVOICED is admin-only (a live Xendit invoice exists): the client screen
     // offers the action only while the batch is still SUBMITTED.
-    expect(batchScreen).toContain("batch.status === 'SUBMITTED' && !allClients");
+    // `tagihan` is the SUBMITTED step (services/berkas.ts); staff who monitor
+    // clients never see the action.
+    expect(batchScreen).toContain("b.perlu === 'tagihan' && sisi === 'b2b'");
     expect(batchScreen.match(/cancelMyB2BBatch\(/g)).toHaveLength(1);
   });
 

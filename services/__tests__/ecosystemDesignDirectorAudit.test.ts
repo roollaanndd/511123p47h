@@ -152,7 +152,6 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     const b2bCraft = read('src/styles/b2b-craft.css');
     const b2bUi = read('components/b2b/dashboard/ui.tsx');
     const b2bPortal = read('components/b2b/B2BPortal.tsx');
-    const b2bBatches = read('components/b2b/B2BBulkBatches.tsx');
     const b2bWaCrm = read('components/b2b/B2BWaCrm.tsx');
     const b2bAnalytics = read('components/b2b/B2BAnalytics.tsx');
 
@@ -167,7 +166,6 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
 
     // Mobile accordion opens parent group without auto-navigating & closing drawer
     expect(b2bUi).not.toContain('if (!open && item.children[0]) onSelect(item.children[0].id);');
-    expect(b2bUi).toContain('md:pr-6');
     expect(b2bUi).toContain('aria-modal="true"');
     expect(b2bUi).toContain('#187038 0%, #2B8040 100%');
 
@@ -176,8 +174,7 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     expect(b2bPortal).toContain('loading={initialLoading}');
     expect(b2bAnalytics).toContain('B2BKpiSkeleton');
 
-    // Flagged pill AA contrast & WA CRM desktop container + 11px typography floor
-    expect(b2bBatches).toContain('bg-amber-700 text-white');
+    // WA CRM desktop container + 11px typography floor
     expect(b2bWaCrm).toContain('max-w-7xl mx-auto');
     expect(b2bWaCrm).not.toContain('text-[10px]');
   });

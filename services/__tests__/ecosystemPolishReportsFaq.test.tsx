@@ -34,20 +34,17 @@ describe('Insurer, B2B & Admin Ecosystem Polish, FAQ, Reports & Frosted Glossy U
     const dashboard = read('components/insurer/InsurerDashboard.tsx');
     expect(dashboard).toContain('PolicyReportExportMenu');
 
-    const orders = read('components/insurer/InsurerOrders.tsx');
-    expect(orders).toContain('PolicyReportExportMenu');
-    expect(orders).toContain('maks 15MB');
+    const menu = read('components/insurer/meja/MenuAsuransi.tsx');
+    expect(menu).toContain('PolicyReportExportMenu');
+    expect(read('components/insurer/meja/PanelAsuransi.tsx')).toContain('paling besar 15 MB');
 
     const payments = read('components/insurer/InsurerPayments.tsx');
     expect(payments).toContain('PolicyReportExportMenu');
 
-    const bulk = read('components/insurer/InsurerBulkBatches.tsx');
-    // v2.57.0: skeleton kaca berbentuk daftar menggantikan SkeletonCard.
-    expect(bulk).toMatch(/SkeletonCard|GlassSkeleton/);
-
-    const b2bReq = read('components/insurer/InsurerB2BRequests.tsx');
-    expect(b2bReq).toContain('SkeletonCard');
-    expect(b2bReq).toContain('document.hidden');
+    // v2.87.0: semua menu berkas memakai kerangka muat Meja, dan penyegaran
+    // berhenti saat tab browser tidak terlihat.
+    expect(read('components/shared/meja/Meja.tsx')).toContain('className="mj-skel"');
+    expect(read('components/insurer/InsurerPortal.tsx')).toContain("document.visibilityState === 'visible'");
   });
 
   it('B2B Portal includes FAQ tab, multi-format policy report export, skeletons, and bug fixes', () => {
@@ -58,7 +55,7 @@ describe('Insurer, B2B & Admin Ecosystem Polish, FAQ, Reports & Frosted Glossy U
     expect(portal).toContain('B2BFaq');
     expect(portal).toContain("id: 'faq'");
 
-    const batches = read('components/b2b/B2BBulkBatches.tsx');
+    const batches = read('components/b2b/meja/MenuB2B.tsx');
     expect(batches).toContain('PolicyReportExportMenu');
 
     const dash = read('components/b2b/B2BDashboard.tsx');

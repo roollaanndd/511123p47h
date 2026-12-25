@@ -1,5 +1,19 @@
 # SurePath - Changelog
 
+## v2.87.0 - 2026-12-25
+
+### Portal B2B dan Portal Asuransi: semua menu berkas memakai Meja kerja
+
+- **Tujuh menu, satu cara kerja**: Order, Pengajuan, dan Penawaran di Portal B2B; Polis, Batch B2B, Penawaran B2B, dan Klaim di Portal Asuransi. Daftar di kiri, berkas di kanan, dengan panel aksi dan tab yang sama seperti di Beranda. Pekerjaan bisa selesai dari menu mana pun berkas itu dibuka.
+- **Cari, saring, urutkan di setiap menu**: pencarian mengenali nomor, nama, pelat, polis, dan kode mitra; saringan menyebut pekerjaannya ("Harus dibayar", "Perlu e-polis") dengan jumlahnya, dan yang kosong tidak ditampilkan. Urutan menurut giliran, terbaru, atau nilai terbesar. Daftar panjang tampil 40 baris sekali muat.
+- **Penawaran berdampingan**: dua penawaran atau lebih tampil dalam satu tabel (premi, masa berlaku, jaminan, syarat, PDF), dan yang paling hemat ditandai.
+- **Daftar unit di berkas order**: cari pelat, saring unit yang bercatatan, buka rincian dan foto tiap unit, serta unduh Excel, CSV, dan lampiran polis PDF.
+- **Alamat**: berkas yang dibuka dari menu tetap di menunya, `/b2bapps/<menu>?berkas=<id>` dan `/insurerapp?hal=<menu>&berkas=<id>`. Alamat lama tetap berlaku.
+- **Laporan** dari menu Polis dan Order hanya memuat berkas yang sedang tersaring.
+- Hanya tampilan: harga, komisi, tagihan, aturan akseptasi, server, dan basis data tidak berubah.
+- **Dihapus**: `InsurerOrders`, `InsurerBulkBatches`, `InsurerB2BRequests`, `InsurerClaims`, `AgentCodeChip`, `B2BSubmissions`, `B2BQuotes`, `B2BBulkBatches`, `B2BTable`, `B2BSidePanel`, dan fungsi saring lamanya di `insurerOrderQueue.ts` dan `insurerClaims.ts`.
+- **Uji**: `services/__tests__/mejaMenu.test.tsx`.
+
 ## v2.86.0 - 2026-12-25
 
 ### Portal B2B dan Portal Asuransi: Meja kerja

@@ -4,20 +4,19 @@
 // daftar pekerjaan di kiri dan berkasnya di kanan: tagihan dibuat dan dibayar,
 // penawaran diterima, dan permintaan dokumen dijawab tanpa pindah layar.
 // Aturan giliran: services/berkas.ts. Tata letak: components/shared/meja.
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { Language } from '../../types';
 import type { SpB2BBatch, SpNotification } from '../../services/supabaseService';
 import { berjalan, type Berkas, type LangBerkas } from '../../services/berkas';
-import { formatIDR } from '../car-wizard/WizardUI';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 import Meja, { Tombol, type AngkaMeja } from '../shared/meja/Meja';
 import { PaperIcon, type PaperIconName } from '../shared/meja/ikon';
 import { rupiahRingkas } from '../shared/meja/format';
-import { PanelB2B, lupakanRincianBatch } from './meja/PanelB2B';
-import { lupakanAktivitas, tabB2B } from './meja/IsiB2B';
+import { PanelB2B } from './meja/PanelB2B';
+import { tabB2B } from './meja/IsiB2B';
 import { b2bBerkasPath } from './b2bRoutes';
-import { humanizeStatus } from './dashboard/ui';
+import { laporanBatch } from './meja/laporanB2B';
 
 interface Props {
   client: { id?: string; company_name?: string; name?: string; role?: string };
@@ -49,8 +48,6 @@ const B2BDashboard: React.FC<Props> = ({
   const clientId = client?.id ?? '';
   const perusahaan = client?.company_name ?? client?.name ?? t('Your company', 'Perusahaan Anda');
 
-  useEffect(() => () => { lupakanRincianBatch(); lupakanAktivitas(); }, []);
-
   const angka = useMemo<AngkaMeja[]>(() => {
     const tagihan = berkas.filter((b) => b.perlu === 'bayar');
     const tawaran = berkas.filter((b) => b.perlu === 'tawaran').length;
@@ -63,27 +60,6 @@ const B2BDashboard: React.FC<Props> = ({
       { id: 'jalan', label: t('In progress', 'Sedang berjalan'), nilai: String(berkas.filter(berjalan).length), cocok: berjalan },
     ];
   }, [berkas, bulkBatches, en, t]);
-
-  const laporan = () => ({
-    filenameBase: 'SurePath-Portofolio-Polis-B2B', title: `Laporan Polis Armada, ${perusahaan}`,
-    subtitle: `Total ${bulkBatches.length} batch / order korporat`, sheetName: 'Portofolio Polis',
-    summary: [
-      { label: 'Total Batch / Order', value: String(bulkBatches.length) },
-      { label: 'Polis Terbit (Issued)', value: String(bulkBatches.filter((b) => b.status === 'ISSUED').length) },
-      { label: 'Total Unit', value: String(bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0)) },
-      { label: 'Total Premi', value: formatIDR(bulkBatches.reduce((s, b) => s + (b.total_amount ?? 0), 0)) },
-    ],
-    columns: [
-      { header: 'No. Batch', width: 20, value: (b: SpB2BBatch) => b.batch_number },
-      { header: 'No. Polis Induk', width: 20, value: (b: SpB2BBatch) => b.master_policy_number ?? '-' },
-      { header: 'Asuransi', width: 20, value: (b: SpB2BBatch) => b.insurer_name ?? '-' },
-      { header: 'Unit', width: 10, align: 'right' as const, value: (b: SpB2BBatch) => b.item_count ?? 0 },
-      { header: 'Total (IDR)', width: 18, align: 'right' as const, value: (b: SpB2BBatch) => b.total_amount ?? 0 },
-      { header: 'Status', width: 14, value: (b: SpB2BBatch) => humanizeStatus(b.status) },
-      { header: 'Tanggal', width: 14, value: (b: SpB2BBatch) => new Date(b.created_at).toLocaleDateString('id-ID') },
-    ],
-    rows: bulkBatches,
-  });
 
   const jam = lastUpdatedAt ? new Date(lastUpdatedAt).toLocaleTimeString(en ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
   const mulai: Array<{ id: string; ikon: PaperIconName; judul: string; isi: string }> = [
@@ -105,7 +81,7 @@ const B2BDashboard: React.FC<Props> = ({
           <button type="button" className="mj-bulat" onClick={onRefresh} disabled={refreshing} title={jam ? t(`Updated ${jam}`, `Diperbarui ${jam}`) : undefined} aria-label={jam ? t(`Refresh, last updated ${jam}`, `Perbarui, terakhir ${jam}`) : t('Refresh', 'Perbarui')}>
             <RefreshCw size={18} className={refreshing ? 'mj-putar' : ''} aria-hidden />
           </button>
-          <PolicyReportExportMenu getSpec={laporan} label={t('Download report', 'Unduh laporan')} variant="compact" disabled={bulkBatches.length === 0} />
+          <PolicyReportExportMenu getSpec={() => laporanBatch(bulkBatches, perusahaan)} label={t('Download report', 'Unduh laporan')} variant="compact" disabled={bulkBatches.length === 0} />
         </>
       )}
       kosong={(

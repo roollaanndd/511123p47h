@@ -1,13 +1,14 @@
 // Isi tab berkas Portal B2B: ringkasan, unit, penawaran, dokumen, riwayat.
-import React, { useEffect, useMemo, useState } from 'react';
-import { Search } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
 import { Language } from '../../../types';
 import { getMyB2BActivity, type SpB2BActivityEntry, type SpB2BBatch, type SpNotification } from '../../../services/supabaseService';
 import type { Berkas, DokumenBerkas, SumberPengajuan } from '../../../services/berkas';
-import { Data, Galat, PihakTerlibat, Riwayat, Seksi, Tombol, useMeja, type KejadianBerkas, type TabBerkas } from '../../shared/meja/Meja';
+import { Data, PihakTerlibat, Riwayat, Seksi, useMeja, type KejadianBerkas, type TabBerkas } from '../../shared/meja/Meja';
 import { PaperIcon } from '../../shared/meja/ikon';
-import { kapan, rupiah, rupiahRingkas, tanggal, tanggalJam, ukuranFile } from '../../shared/meja/format';
-import { KartuPenawaran, UnggahDokumen, useRincianBatch } from './PanelB2B';
+import { kapan, rupiah, tanggal, tanggalJam, ukuranFile } from '../../shared/meja/format';
+import { KartuPenawaran, UnggahDokumen } from './PanelB2B';
+import BandingPenawaran from './BandingPenawaran';
+import { UnitBatch } from './UnitBatch';
 import { barisPengajuan } from './labelPengajuan';
 
 const Memuat: React.FC<{ baris?: number; label: string }> = ({ baris = 4, label }) => (
@@ -36,38 +37,6 @@ const RingkasanBatch: React.FC<{ b: Berkas<SpB2BBatch> }> = ({ b }) => {
         s.notes ? [t('Catatan', 'Notes'), s.notes] : null,
       ]} />
       <div style={{ marginTop: 16 }}><PihakTerlibat berkas={b} pihak={['b2b', 'sp', 'ins']} /></div>
-    </>
-  );
-};
-
-const UnitBatch: React.FC<{ b: Berkas<SpB2BBatch> }> = ({ b }) => {
-  const { lang } = useMeja();
-  const t = (id: string, en: string) => (lang === 'EN' ? en : id);
-  const { rincian, memuat, gagal, ulang } = useRincianBatch(b.sumber);
-  const [kata, setKata] = useState('');
-  const [semua, setSemua] = useState(false);
-  const cocok = useMemo(() => {
-    const q = kata.toLowerCase().replace(/[\s.-]+/g, '');
-    return (rincian?.items ?? []).filter((i) => !q || `${i.plate_no ?? ''}${i.make ?? ''}${i.model ?? ''}${i.nasabah_name ?? ''}`.toLowerCase().replace(/[\s.-]+/g, '').includes(q));
-  }, [rincian, kata]);
-  if (memuat) return <Memuat label={t('Memuat unit', 'Loading units')} />;
-  if (gagal || !rincian) return <><Galat>{t('Daftar unit belum bisa dimuat.', 'The unit list could not load.')}</Galat><div className="mj-aksi" style={{ marginTop: 10 }}><Tombol kecil onClick={ulang}>{t('Coba lagi', 'Try again')}</Tombol></div></>;
-  const tampil = semua ? cocok : cocok.slice(0, 50);
-  return (
-    <>
-      {rincian.items.length > 6 && (
-        <div className="mj-cari-k"><Search size={17} aria-hidden /><input type="search" value={kata} onChange={(e) => setKata(e.target.value)} placeholder={t('Cari pelat atau mobil', 'Search plate or vehicle')} aria-label={t('Cari unit', 'Search units')} /></div>
-      )}
-      {!cocok.length && <p className="mj-sepi">{kata ? t('Tidak ada unit dengan kata itu.', 'No unit matches that.') : t('Belum ada unit di order ini.', 'No units in this order yet.')}</p>}
-      {tampil.map((i) => (
-        <div key={i.id} className="mj-ur">
-          <b>{i.plate_no || t('Belum berpelat', 'No plate yet')}</b>
-          <span>{[i.make, i.model, i.model_year].filter(Boolean).join(' ') || i.nasabah_name}</span>
-          <span className="mj-ur__angka">{rupiahRingkas(i.total_premium, lang === 'EN')}</span>
-          <span className="mj-pil">{i.tenor_months % 12 === 0 ? t(`${i.tenor_months / 12} tahun`, `${i.tenor_months / 12} yr`) : t(`${i.tenor_months} bulan`, `${i.tenor_months} mo`)}</span>
-        </div>
-      ))}
-      {cocok.length > tampil.length && <button type="button" className="mj-lagi" onClick={() => setSemua(true)}>{t(`Lihat semua ${cocok.length} unit`, `Show all ${cocok.length} units`)}</button>}
     </>
   );
 };
@@ -170,7 +139,7 @@ export function tabB2B(b: Berkas, ctx: { bahasa: Language; clientId: string; per
   if (b.jenis === 'batch') {
     const x = b as Berkas<SpB2BBatch>;
     return [
-      { id: 'unit', label: 'Unit', hitung: b.unit ?? 0, isi: <UnitBatch key={b.id} b={x} /> },
+      { id: 'unit', label: 'Unit', hitung: b.unit ?? 0, isi: <UnitBatch key={b.id} b={x} memuat={<Memuat label={t('Memuat unit', 'Loading units')} />} /> },
       { id: 'ringkas', label: t('Ringkasan', 'Summary'), isi: <RingkasanBatch b={x} /> },
       { id: 'riwayat', label: t('Riwayat', 'History'), isi: <RiwayatBatch key={b.id} b={x} /> },
     ];
@@ -190,7 +159,9 @@ export function tabB2B(b: Berkas, ctx: { bahasa: Language; clientId: string; per
     },
     {
       id: 'tawaran', label: t('Penawaran', 'Quotes'), hitung: penawaran.length,
-      isi: penawaran.length
+      isi: penawaran.length > 1
+        ? <BandingPenawaran penawaran={penawaran} perusahaan={ctx.perusahaan} bahasa={ctx.bahasa} />
+        : penawaran.length
         ? <div style={{ display: 'grid', gap: 10 }}>{penawaran.map((q) => <KartuPenawaran key={q.id} q={q} perusahaan={ctx.perusahaan} bahasa={ctx.bahasa} />)}</div>
         : <p className="mj-sepi">{t('Belum ada penawaran. Begitu asuransi mengirimnya, harganya tampil di sini.', 'No quotes yet. As soon as an insurer sends one, the price shows here.')}</p>,
     },
