@@ -1,5 +1,10 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.82.0 Apps Mitra: game Tameng Jalan)
+**Updated:** 2026-12-25 (v2.82.1 jarak poni Apps Mitra)
+
+## 25 Des 2026 — v2.82.1 jarak poni Apps Mitra
+
+- `html.sp-app-locked body` menambah `safe-area-inset-top` untuk semua portal. Apps Mitra (`.ag-app`) menghitungnya sendiri, jadi di sana `padding-top` body dinolkan (`styles.css`). Layar baru di Apps Mitra: pakai `env(safe-area-inset-top)` di layarnya, jangan mengandalkan body.
+- Portal Nasabah dan Operator memakai pola yang sama (body dan `main`), belum diubah.
 
 ## 25 Des 2026 — v2.82.0 Apps Mitra: "Sambil menunggu" dan Tameng Jalan
 

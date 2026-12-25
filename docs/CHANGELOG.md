@@ -1,5 +1,13 @@
 # SurePath - Changelog
 
+## v2.82.1 - 2026-12-25
+
+### Apps Mitra: jarak atas di iPhone berponi
+
+- **Celah kosong di bawah bar atas hilang** di aplikasi yang dipasang pada iPhone berponi. Jarak poni dulu dihitung dua kali, di `body` dan di layarnya sendiri, sehingga semua layar Apps Mitra turun sekitar 59 px.
+- **Pilihan bagian tidak lagi menempel** dengan isi di bawahnya di Polis, Klaim, Perpanjangan, Endorsemen, Dompet, dan Peringkat (tambah 8 px, di semua HP).
+- **Uji**: `tests/agentScreens.spec.ts` membandingkan jaraknya dengan dan tanpa poni.
+
 ## v2.82.0 - 2026-12-25
 
 ### Apps Mitra: game Tameng Jalan untuk waktu tunggu
