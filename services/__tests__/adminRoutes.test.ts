@@ -128,10 +128,13 @@ describe('AdminPortal memakai alamat halaman (guard sumber)', () => {
     expect(src).toContain('resolveAdminPath(window.location.pathname).leafId');
     expect(src).toContain("window.history.pushState({ spAdminTab: tab }, '', target)");
     expect(src).toMatch(/addEventListener\('popstate', onPopState\)/);
-    // Menu samping, tab section dan bar bawah adalah tautan sungguhan (href),
-    // jadi bisa dibuka di tab baru dan disalin alamatnya.
-    expect(src).toMatch(/<a\s+href=\{link\.href\}/);
-    expect((src.match(/\{\.\.\.menuLink\(/g) ?? []).length).toBeGreaterThanOrEqual(2);
+    // Rel menu dan menu serumpun di HP adalah tautan sungguhan (href), jadi bisa
+    // dibuka di tab baru dan disalin alamatnya.
+    const frame = readFileSync(resolve(__dirname, '../../components/shared/meja/PortalFrame.tsx'), 'utf8');
+    expect(src).toContain('alamatMenu={pathForLeaf}');
+    expect(frame).toMatch(/className="mj-rel__item" href=\{alamatMenu\(id\)\}/);
+    expect(frame).toContain('if (!isPlainLeftClick(e)) return;');
+    expect(src).toMatch(/<a key=\{id\} \{\.\.\.menuLink\(id\)\}/);
     // Tidak ada subdomain per menu.
     expect(src).not.toMatch(/https?:\/\/[a-z]+\.myinsurepath\.com/);
   });

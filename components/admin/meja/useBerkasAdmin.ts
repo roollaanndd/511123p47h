@@ -9,7 +9,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { NAMA_SUMBER, muatSumber, sumberUntuk, type KunciSumber } from '../../../services/adminBerkas';
 import { susunBerkasAdmin, type BerkasAdmin, type SumberAdmin } from '../../../services/berkasAdmin';
 
-const JEDA = 3 * 60_000;
+// Pemuatan berkala sengaja jarang: notifikasi admin yang diperiksa tiap menit
+// (AdminPortal) memicu pemuatan begitu ada yang baru. Server menghitung setiap
+// pembacaan daftar nasabah, jadi memuat tanpa sebab hanya menambah alarm palsu.
+const JEDA = 10 * 60_000;
 
 export interface DataBerkasAdmin {
   berkas: BerkasAdmin[];
@@ -83,7 +86,7 @@ export function useBerkasAdmin(izin: ReadonlySet<string>): DataBerkasAdmin {
     setData({}); setMemuat(sumber.length > 0); setGagal([]);
     void muat();
     const jam = window.setInterval(() => { if (document.visibilityState === 'visible') void muat(); }, JEDA);
-    const terlihat = () => { if (document.visibilityState === 'visible' && Date.now() - terakhir.current > 60_000) void muat(); };
+    const terlihat = () => { if (document.visibilityState === 'visible' && Date.now() - terakhir.current > 3 * 60_000) void muat(); };
     document.addEventListener('visibilitychange', terlihat);
     return () => { window.clearInterval(jam); document.removeEventListener('visibilitychange', terlihat); };
   }, [muat, sumber.length]);

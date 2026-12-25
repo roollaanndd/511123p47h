@@ -66,7 +66,9 @@ export const NAMA_SUMBER: Record<KunciSumber, string> = {
 export const sumberUntuk = (izin: ReadonlySet<string>): KunciSumber[] =>
   (Object.keys(IZIN_SUMBER) as KunciSumber[]).filter((k) => IZIN_SUMBER[k].some((m) => izin.has(m)));
 
-const HALAMAN_ORDER = 500;
+// Di bawah ambang pembacaan massal server (bulkReadWatch.ts), supaya membuka
+// Beranda tidak terbaca sebagai penyedotan data.
+const HALAMAN_ORDER = 250;
 /** Batas aman satu kali muat; order yang lebih lama tetap ada di server. */
 export const BATAS_ORDER = 2000;
 async function muatOrder(): Promise<OrderAdmin[]> {

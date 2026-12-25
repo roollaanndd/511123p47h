@@ -99,6 +99,9 @@ describe('perubahan polis, tier, mitra baru', () => {
     const m = { id: 'm', name: 'Fajar', created_at: lalu(30) };
     expect(berkasMitra(m)).toMatchObject({ giliran: 'mitra', perlu: null });
     expect(berkasMitra({ ...m, agreement: { accepted_at: lalu(1) } })).toMatchObject({ giliran: 'sp', perlu: 'verifikasi', sejak: lalu(1) });
+    // Pendaftaran yang ditolak (server menandai skor kepercayaan 50) tidak kembali ke antrean.
+    expect(berkasMitra({ ...m, agreement: { accepted_at: lalu(1) }, trust_score: 50 })).toMatchObject({ giliran: null, batal: true, status: 'Ditolak', perlu: null });
+    expect(berkasMitra({ ...m, agreement: { accepted_at: lalu(1) }, trust_score: 80 })).toMatchObject({ giliran: 'sp', perlu: 'verifikasi' });
   });
 });
 

@@ -66,12 +66,17 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     // AdminStyles mounted globally at root; watermark lowered; main z-10 trap removed; header raised to z-30
     expect(adminPortal).toContain('<AdminStyles />');
     expect(adminPortal).toContain('sp-admin-watermark pointer-events-none select-none fixed inset-0 z-[5]');
-    expect(adminPortal).toContain('<main className="flex-1 flex flex-col min-w-0 relative">');
-    expect(adminPortal).toContain('relative z-30 flex-shrink-0');
-    expect(adminPortal).toContain('w-[min(20rem,calc(100vw-2rem))]');
-    // v2.10.3 — sidebar putih + ikon garis (IconStyleProvider "line"), wordmark hijau hutan
+    // v2.91.0 — rangkanya PortalFrame, sama dengan B2B dan asuransi: bar atas di atas isi
+    // (z-index 30), wordmark hijau hutan, dan notifikasi di lembar yang menutup halaman.
+    const frame = read('components/shared/meja/PortalFrame.tsx');
+    const mejaCss = read('src/styles/meja.css');
+    expect(adminPortal).toContain('<PortalFrame');
+    expect(adminPortal).toContain('<LembarKabar');
+    expect(mejaCss).toMatch(/\.mj-atas \{\s*position: sticky; top: 0; z-index: 30/);
+    expect(frame).toContain('<b>Sure<em>Path</em></b>');
+    expect(mejaCss).toContain('.mj-rel__logo em { font-style: normal; color: var(--mj-hijau-teks); }');
+    // v2.10.3 — ikon garis di dalam menu lama (IconStyleProvider "line")
     expect(adminPortal).toContain('<IconStyleProvider value="line">');
-    expect(adminPortal).toContain('Sure<span className="text-[#187038]">Path</span>');
 
     // Workspace switcher: kontrol segmen, pil aktif hijau hutan dengan teks putih
     expect(switcher).toContain('bg-[#187038]');

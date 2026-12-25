@@ -261,12 +261,20 @@ const AdminPortal = ({
   const [notifikasi, setNotifikasi] = useState<SpAdminNotification[]>([]);
   const [kabarMemuat, setKabarMemuat] = useState(true);
   const [kabarGagal, setKabarGagal] = useState(false);
+  const kabarTerakhir = useRef<string | null>(null);
   const muatKabar = useCallback(() => {
-    getAdminNotifications()
-      .then(r => { setNotifikasi(r); setKabarGagal(false); })
-      .catch(e => { console.error('[AdminPortal] notifikasi:', e); setKabarGagal(true); })
+    getAdminNotifications(false, true)
+      .then(r => {
+        setNotifikasi(r);
+        setKabarGagal(false);
+        // Kabar baru berarti ada order, klaim, atau jawaban baru: muat pekerjaannya sekarang.
+        const teratas = r[0]?.id ?? '';
+        if (kabarTerakhir.current !== null && kabarTerakhir.current !== teratas) muat();
+        kabarTerakhir.current = teratas;
+      })
+      .catch(() => setKabarGagal(true))
       .finally(() => setKabarMemuat(false));
-  }, []);
+  }, [muat]);
   useEffect(() => {
     muatKabar();
     const jam = window.setInterval(() => { if (document.visibilityState === 'visible') muatKabar(); }, 60_000);
