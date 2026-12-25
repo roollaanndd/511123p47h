@@ -802,8 +802,11 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           />
         );
       case 'game':
-      case 'game-tameng':
       case 'game-catur':
+      case 'game-kuis':
+      case 'game-beda':
+      case 'game-kata':
+      case 'game-tumpuk':
         return (
           <AgentGame
             agentId={agent?.id ?? ''}
@@ -882,7 +885,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const flowBar = focusMode ? focusBar : null;
   const topLeading = AGENT_FOCUS_SCREENS.has(activeTab)
     ? flowBar?.onBack
-      ? { kind: 'back' as const, label: t('Previous step', 'Langkah sebelumnya'), onPress: flowBar.onBack }
+      ? { kind: 'back' as const, label: activeTab.startsWith('game-') ? t('Back', 'Kembali') : t('Previous step', 'Langkah sebelumnya'), onPress: flowBar.onBack }
       : { kind: 'close' as const, label: t('Close', 'Tutup'), onPress: goBack }
     : AGENT_BACK_SCREENS.has(activeTab)
       ? { kind: 'back' as const, label: t('Back', 'Kembali'), onPress: goBack }

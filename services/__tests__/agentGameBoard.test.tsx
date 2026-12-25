@@ -163,8 +163,8 @@ describe('Layar', () => {
 
   it('daftar game: membuka yang baru, dan melanjutkan yang tersimpan', () => {
     const first = show(null);
-    press(/^Tameng Jalan/);
-    expect(calls.onOpenGame).toHaveBeenLastCalledWith('tameng');
+    press(/^Kuis Puncak/);
+    expect(calls.onOpenGame).toHaveBeenLastCalledWith('kuis');
     press(/^Catur/);
     expect(calls.onOpenGame).toHaveBeenLastCalledWith('catur', 'baru');
     first.unmount();

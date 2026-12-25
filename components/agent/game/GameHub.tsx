@@ -6,7 +6,8 @@ import BukitHero from '../ui/BukitHero';
 import { AgBottomSheet, AgButton } from '../ui/kit';
 import type { GameNews, GameOpening } from './AgentGame';
 import { GAME_NAMES, readMatch, readPastedTurn, type LinkGameId, type Match } from './link';
-import { loadMatches, loadTameng, saveMatch } from './progress';
+import { dayNumber, TRIES, wordOfDay } from './kata';
+import { loadMatches, loadQuiz, loadSpot, loadTower, loadWord, saveMatch } from './progress';
 import { AGENT_GAMES, type AgentGameId } from './registry';
 import { Art, Line, NewsBar } from './shared';
 
@@ -27,15 +28,27 @@ const GameHub: React.FC<{
   onDismissNews: () => void;
   onOpenGame: (game: AgentGameId, opening?: GameOpening) => void;
 }> = ({ agentId, news, onOpenNews, onDismissNews, onOpenGame }) => {
-  const [saved] = useState(() => ({ tameng: loadTameng(agentId), catur: loadMatches(agentId, 'catur') }));
+  const [saved] = useState(() => {
+    const day = dayNumber(Date.now());
+    const word = loadWord(agentId);
+    return { quiz: loadQuiz(agentId).best, spot: loadSpot(agentId).best, tower: loadTower(agentId), played: word.day === day ? word.guesses : [], day, catur: loadMatches(agentId, 'catur') };
+  });
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState('');
   const [wrong, setWrong] = useState(false);
   useFocusBar({ title: 'Game', hero: true });
 
+  /** Yang sudah dicapai atau masih jalan; kosong = keterangan bawaan gamenya. */
   const resume = (game: AgentGameId): string => {
-    if (game === 'tameng') return saved.tameng.trip ? `Lanjut, skor ${saved.tameng.trip.score.toLocaleString('id-ID')}` : '';
-    const local = saved[game].find(m => m.mode !== 'link');
+    if (game === 'kuis') return saved.quiz > 0 ? `Terbaik ${saved.quiz.toLocaleString('id-ID')}` : '';
+    if (game === 'beda') return saved.spot > 0 ? `Terbaik ${saved.spot} gambar` : '';
+    if (game === 'tumpuk') return saved.tower > 0 ? `Terbaik ${saved.tower} lantai` : '';
+    if (game === 'kata') {
+      if (saved.played.length === 0) return 'Kata hari ini siap';
+      const won = saved.played[saved.played.length - 1] === wordOfDay(saved.day);
+      return won ? 'Hari ini ketemu' : saved.played.length < TRIES ? `Lanjut tebakan ke-${saved.played.length + 1}` : 'Besok kata baru';
+    }
+    const local = saved.catur.find(m => m.mode !== 'link');
     return local ? progressLine(local).text : '';
   };
   const linked = saved.catur.filter(m => m.mode === 'link').map(match => ({ game: 'catur' as const, match, ...progressLine(match) }));
@@ -43,8 +56,8 @@ const GameHub: React.FC<{
   /** Layar game membuka permainan yang tersimpan paling atas. */
   const openMatch = (game: LinkGameId, match: Match) => { saveMatch(agentId, game, match); onOpenGame(game); };
   const openGame = (game: AgentGameId) => {
-    if (game === 'tameng') { onOpenGame(game); return; }
-    const local = saved[game].find(m => m.mode !== 'link');
+    if (game !== 'catur') { onOpenGame(game); return; }
+    const local = saved.catur.find(m => m.mode !== 'link');
     if (local) openMatch(game, local); else onOpenGame(game, 'baru');
   };
   const openPasted = () => {
@@ -59,9 +72,9 @@ const GameHub: React.FC<{
       <BukitHero
         part="siang" label="Game" edge={1}
         scene={(
-          <div className="agm-hubscene" aria-hidden="true">
+          <div className="agm-hubscene agm-hubscene--ringan" aria-hidden="true">
             <span className="agm-orb" /><i /><i /><i />
-            <Art name="mobil-putih" width={420} height={240} /><Art name="tameng" width={264} height={288} /><Art name="catur-putih-n" width={180} height={180} /><Art name="catur-hijau-k" width={180} height={180} />
+            <Art name="beda-balon-a" width={127} height={220} /><Art name="beda-tenda" width={188} height={146} /><Art name="beda-pendaki" width={101} height={183} /><Art name="catur-putih-n" width={180} height={180} />
           </div>
         )}
       >
@@ -70,16 +83,18 @@ const GameHub: React.FC<{
       <NewsBar news={news} onOpen={onOpenNews} onDismiss={onDismissNews} />
 
       <div className="agm-hub__list">
-        {AGENT_GAMES.map((g, i) => (
-          <button key={g.id} type="button" className="agm-cover ag-press ag-rise" style={{ ['--i' as string]: i }} onClick={() => openGame(g.id)}>
-            <Art name={`sampul-${g.id}`} width={900} height={554} />
-            <span>
-              <b>{g.name}</b>
-              <small>{g.pitch}</small>
-              {resume(g.id) ? <em>{resume(g.id)}</em> : <small className="agm-cover__meta">{g.meta}</small>}
-            </span>
-          </button>
-        ))}
+        <div className="agm-tiles">
+          {AGENT_GAMES.map((g, i) => (
+            <button key={g.id} type="button" className="agm-tile ag-press ag-rise" style={{ ['--i' as string]: i }} onClick={() => openGame(g.id)}>
+              <Art name={`sampul-${g.id}`} width={900} height={554} />
+              <span>
+                <b>{g.name}</b>
+                <small>{g.pitch}</small>
+                <em>{resume(g.id) || g.meta}</em>
+              </span>
+            </button>
+          ))}
+        </div>
 
         <h2>Main dengan rekan</h2>
         <div className="agm-rows">
