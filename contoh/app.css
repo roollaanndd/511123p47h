@@ -191,7 +191,7 @@ main.masuk>*{animation:masuk .5s var(--out) both}main.masuk>*:nth-child(2){anima
 @container app (max-width:920px){.meja,.ruang{grid-template-columns:minmax(0,1fr)}.kanan2{grid-column:auto}
 .meja:not(.terbuka) .kanan,.meja.terbuka .kiri,.ruang:not(.terbuka) :is(.tengah,.kanan2),.ruang.terbuka .kiri{display:none}
 .ada-buka:not(.d-b) :is(.hero,.sub){display:none}.kpl .kbl{display:grid}.kiri .brs.aktif{background:none}}
-@container app (max-width:1120px){.pandang{width:130%;top:0;bottom:auto}.pandang svg{display:none}.pandang img{width:100%}}
+@container app (max-width:1300px){.pandang{width:130%;top:0;bottom:auto}.pandang svg{display:none}.pandang img{width:100%}}
 @container app (max-width:700px){
 .rail,.akun,.cari kbd{display:none}.logo-hp{display:block;margin-left:-6px}.atas{padding:10px 16px 8px;gap:10px}.cari{flex:1}.cari span{overflow:hidden;text-overflow:ellipsis}.atas>.bulat{margin:0}
 main{padding:2px 16px 20px;gap:14px}
