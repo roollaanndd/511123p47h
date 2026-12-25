@@ -11,7 +11,7 @@ const B2B = { id: U('a', 1), supabaseId: U('a', 1), name: 'Dina Contoh', email: 
 const batch = (n, o) => ({ id: U('b', n), batch_number: `SP-B2B-UJI-0${n}`, client_id: U('a', 1), company_name: 'PT Contoh Armada', product_type: 'FLEET_TLO', source_file_name: 'armada-contoh.xlsx', source_file_path: null, source_file_size: null, source_file_mime: null, item_count: 24, total_premium_gross: 98400000, total_discount: 9840000, total_premium_net: 88560000, total_admin_fee: 1200000, total_amount: 89760000, status: 'SUBMITTED', insurer_id: null, insurer_name: null, master_policy_number: null, master_policy_document_url: null, notes: null, created_at: iso(2), updated_at: iso(1), issued_at: null, ...o });
 const BATCHES = [
   batch(1, {}),
-  batch(2, { status: 'AWAITING_PAYMENT', item_count: 6, total_amount: 21340000, insurer_id: 'i1', insurer_name: 'Asuransi Contoh', created_at: iso(6) }),
+  batch(2, { status: 'INVOICED', item_count: 6, total_amount: 21340000, insurer_id: 'i1', insurer_name: 'Asuransi Contoh', created_at: iso(6) }),
   batch(3, { status: 'PAID', item_count: 11, total_amount: 40120000, insurer_id: 'i1', insurer_name: 'Asuransi Contoh', created_at: iso(12) }),
   batch(4, { status: 'ISSUED', item_count: 18, total_amount: 66450000, insurer_id: 'i1', insurer_name: 'Asuransi Contoh', master_policy_number: 'POL-CONTOH-0018', issued_at: iso(40), created_at: iso(52) }),
 ];
@@ -38,12 +38,13 @@ const DATA = {
   b2b_bulk_list_batches: BATCHES, get_my_notifications: NOTIFS, b2b_my_payments: [], b2b_my_activity_log: [], b2b_fleet_renewals: [], list_active_b2b_plans: [], list_active_insurers: [],
   get_insurer_dashboard: { insurer: { id: 'i1', name: 'Asuransi Contoh', code: 'CTH' }, orders: ORDERS, kpi: KPI, b2b: { pendingBatches: 1, pendingSubmissions: 1 } },
   insurer_list_order_documents: { documents: [], policySignedUrl: null }, insurer_list_payments: { payments: [] },
-  insurer_list_bulk_batches: { batches: BATCHES.filter(b => ['PAID', 'ISSUED'].includes(b.status)) }, insurer_list_claims: { claims: KLAIM },
-  insurer_list_b2b_submissions: { submissions: [{ id: U('9', 1), submission_id: U('c', 1), insurer_id: 'i1', status: 'ASSIGNED', decision_notes: null, created_at: iso(2), updated_at: iso(2), quoted_at: null, submission: { ...SUBS[0], documents: [] } }] },
+  insurer_list_bulk_batches: BATCHES.filter(b => ['PAID', 'ISSUED'].includes(b.status)), insurer_list_claims: { claims: KLAIM },
+  insurer_list_b2b_submissions: [{ id: U('9', 1), submission_id: U('c', 1), insurer_id: 'i1', status: 'ASSIGNED', decision_notes: null, created_at: iso(2), updated_at: iso(2), quoted_at: null, submission: { ...SUBS[0], documents: [{ id: U('8', 1), doc_type: 'supporting', file_name: 'daftar-armada.xlsx', file_size: 48200, mime_type: 'application/vnd.ms-excel', uploaded_at: iso(3), signed_url: 'https://example.com/a.xlsx' }] } }],
 };
 const DOKUMEN = [{ id: U('8', 1), submission_id: U('c', 1), doc_type: 'supporting', file_name: 'daftar-armada.xlsx', file_path: 'x', file_size: 48200, mime_type: 'application/vnd.ms-excel', uploaded_at: iso(3) }];
 const PELAT = ['B 9121 KXU', 'B 9340 TCA', 'B 9417 PQR', 'B 9552 LMN', 'B 9608 RST', 'B 9733 UVW'];
 DATA.b2b_bulk_get_batch = { batch: BATCHES[1], payment: { invoice_url: 'https://checkout.example.com/uji', status: 'PENDING', created_at: iso(5) }, items: PELAT.map((p, i) => ({ id: U('7', i + 1), batch_id: BATCHES[1].id, row_no: i + 1, nasabah_name: 'PT Contoh Armada', nasabah_ktp: null, nasabah_phone: null, nasabah_address: null, contract_no: null, contract_date: null, tenor_months: 12, financing_value: 285000000, vehicle_class: 'TRUCK', make: i % 2 ? 'Isuzu' : 'Mitsubishi', model: i % 2 ? 'Traga' : 'Colt Diesel', model_year: 2021 + (i % 3), otr: 285000000, plate_no: p, chassis_no: `MHKAB1BA0NJ00${i}UJI`, engine_no: `4D34T-U0${i}`, bpkb_no: null, region_text: 'Jakarta', zone: 2, coverage_type: 'COMPREHENSIVE', rate: 0.0125, premium_gross: 3950000, discount_rate: 0.1, discount_amount: 395000, premium_after_discount: 3555000, admin_fee: 0, total_premium: 3555000, status: 'PENDING', })) };
+DATA.b2b_fleet_renewals = { items: PELAT.map((p, i) => ({ id: U('7', i + 1), batch_id: BATCHES[3].id, batch_number: BATCHES[3].batch_number, nasabah_name: 'PT Contoh Armada', make: i % 2 ? 'Isuzu' : 'Mitsubishi', model: i % 2 ? 'Traga' : 'Colt Diesel', model_year: 2022, plate_no: p, coverage_end: day(300 - i * 40), days_left: 300 - i * 40, total_premium: 3555000, coverage_end_date: day(300 - i * 40), days_remaining: 300 - i * 40, urgency: 'PLANNED' })) };
 const TABLES = { sp_b2b_documents: DOKUMEN, sp_b2b_submissions: SUBS, sp_b2b_quotes: QUOTES, sp_notifications: NOTIFS };
 const browser = await chromium.launch();
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
