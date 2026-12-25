@@ -318,10 +318,10 @@ index 0000000..07d1e93
 +);
 diff --git a/components/agent/game/TamengJalan.tsx b/components/agent/game/TamengJalan.tsx
 new file mode 100644
-index 0000000..4cbf67b
+index 0000000..c5af982
 --- /dev/null
 +++ b/components/agent/game/TamengJalan.tsx
-@@ -0,0 +1,396 @@
+@@ -0,0 +1,397 @@
 +// Layar Tameng Jalan: mobil klien melaju di jalan kertas, bahaya mendekat dari
 +// kanan, dan mitra memilih bagian polis yang menjaminnya sebelum bahaya sampai.
 +//
@@ -555,29 +555,30 @@ index 0000000..4cbf67b
 +
 +  return (
 +    <section className="agg" data-sky={city.sky} data-done={phase.kind === 'done' || undefined} aria-label="Tameng Jalan">
-+      <div className="agg-top">
-+        <div className="agg-hud">
-+          <span className="agg-spares" role="img" aria-label={`Sisa ${trip.spares} tameng cadangan`}>
-+            {Array.from({ length: SPARES }, (_, i) => <SpareIcon key={i} lost={i >= trip.spares} />)}
-+          </span>
-+          <span className="agg-dots" role="img" aria-label={`Kasus ${Math.min(trip.passed + 1, CASES_PER_CITY)} dari ${CASES_PER_CITY}`}>
-+            {Array.from({ length: CASES_PER_CITY }, (_, i) => <i key={i} data-state={i < trip.passed ? 'done' : i === trip.passed ? 'now' : undefined} />)}
-+          </span>
-+          <span className="agg-score" aria-label={`Skor ${id(trip.score)}`}>{id(trip.score)}</span>
-+          <button type="button" className="agg-pause ag-press" aria-label="Jeda" disabled={phase.kind !== 'play'} onClick={() => pause('paused')}>
-+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.500v13M16 5.500v13" stroke="currentColor" strokeWidth="3.400" strokeLinecap="round" /></svg>
-+          </button>
-+        </div>
++      {/* Hasil sudah memuat semua angkanya, jadi baris ini hilang di sana. */}
++      {phase.kind !== 'done' && (
++        <div className="agg-top">
++          <div className="agg-hud">
++            <span className="agg-spares" role="img" aria-label={`Sisa ${trip.spares} tameng cadangan`}>
++              {Array.from({ length: SPARES }, (_, i) => <SpareIcon key={i} lost={i >= trip.spares} />)}
++            </span>
++            <span className="agg-dots" role="img" aria-label={`Kasus ${Math.min(trip.passed + 1, CASES_PER_CITY)} dari ${CASES_PER_CITY}`}>
++              {Array.from({ length: CASES_PER_CITY }, (_, i) => <i key={i} data-state={i < trip.passed ? 'done' : i === trip.passed ? 'now' : undefined} />)}
++            </span>
++            <span className="agg-score" aria-label={`Skor ${id(trip.score)}`}>{id(trip.score)}</span>
++            <button type="button" className="agg-pause ag-press" aria-label="Jeda" disabled={phase.kind !== 'play'} onClick={() => pause('paused')}>
++              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M8 5.500v13M16 5.500v13" stroke="currentColor" strokeWidth="3.400" strokeLinecap="round" /></svg>
++            </button>
++          </div>
 +
-+        {phase.kind !== 'done' && (
 +          <div className="agg-case" aria-live="polite">
 +            <p key={hazard && !waiting ? hazard.id : phase.kind}>
 +              {waiting || !hazard ? 'Bahaya apa yang datang?' : hazard.text}
 +            </p>
 +            {!calm && !waiting && <span ref={timeBar} className="agg-time" aria-hidden="true" />}
 +          </div>
-+        )}
-+      </div>
++        </div>
++      )}
 +
 +      <div ref={scene} className="agg-scene" aria-hidden="true">
 +        <span className="agg-orb" />
@@ -6433,12 +6434,38 @@ index 0000000..b076db5
 +    expect(css).not.toMatch(/url\(['"]?https?:/);
 +  });
 +});
+diff --git a/services/__tests__/agentNavRapiPenuh.test.tsx b/services/__tests__/agentNavRapiPenuh.test.tsx
+index e49095a..1e289f8 100644
+--- a/services/__tests__/agentNavRapiPenuh.test.tsx
++++ b/services/__tests__/agentNavRapiPenuh.test.tsx
+@@ -89,7 +89,7 @@ describe('AgentPortal wiring', () => {
+   });
+ 
+   it('hides the dock in the quote flow and the withdrawal form, and reserves room for sections only where they exist', () => {
+-    expect(portal).toContain("new Set(['quotes', 'quick', 'wallet'])");
++    expect(portal).toContain("AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick', 'wallet', 'game'])");
+     expect(portal).toContain('{!focusMode && (');
+     // v2.75.0: Beranda tidak lagi menyisakan ruang kosong setinggi baris pilihan.
+     expect(portal).toContain("const mainTop = topSegments ? '6.35rem' : '4rem';");
+diff --git a/services/__tests__/navPatterns.test.tsx b/services/__tests__/navPatterns.test.tsx
+index 431a23c..fef5861 100644
+--- a/services/__tests__/navPatterns.test.tsx
++++ b/services/__tests__/navPatterns.test.tsx
+@@ -455,7 +455,7 @@ describe('portal wiring', () => {
+     expect(agent).toContain("import '../../src/styles/nav-patterns.css'");
+     expect(b2b).toContain("import '../../src/styles/nav-patterns.css'");
+     expect(agent).toMatch(/SWIPE_TABS = \['home', 'policy', 'commission', 'profile'\]/);
+-    expect(agent).toContain("SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile'])");
++    expect(agent).toContain("SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile', 'game'])");
+     expect(agent).toContain('enabled: !SWIPE_EXCLUDE.has(activeTab)');
+     expect(b2b).toContain("'new-unit', 'new-quote', 'new-bulk', 'new-single'");
+   });
 diff --git a/src/styles/agent-game.css b/src/styles/agent-game.css
 new file mode 100644
-index 0000000..f1d63f4
+index 0000000..e79e04c
 --- /dev/null
 +++ b/src/styles/agent-game.css
-@@ -0,0 +1,212 @@
+@@ -0,0 +1,219 @@
 +/* ─────────────────────────────────────────────────────────────────────────
 + * Game Agent App: kartu "Sambil menunggu" dan layar Tameng Jalan.
 + *  1. Kartu di Beranda dan Order terkirim.
@@ -6467,7 +6494,7 @@ index 0000000..f1d63f4
 +.ag-app .agg-card.ag-press:active:not(:disabled) { transform: scale(0.98); }
 +.ag-app .agg-card:focus-visible { outline: 2.5px solid var(--spc-accent); outline-offset: 3px; }
 +.ag-app .agg-card__text { position: relative; z-index: 1; flex: 0 0 47%; }
-+.ag-app .agg-card__title { display: block; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.125rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
++.ag-app .agg-card__title { display: block; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.125rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; white-space: nowrap; }
 +.ag-app .agg-card__line { display: block; margin-top: 0.25rem; font-size: 0.84375rem; line-height: 1.4; color: rgba(255, 255, 255, 0.88); text-wrap: pretty; }
 +.ag-app .agg-card__art,
 +.ag-app .agg-card__art > i { position: absolute; inset: 0; overflow: hidden; }
@@ -6600,6 +6627,8 @@ index 0000000..f1d63f4
 +/* Pemandangan mulai dari tepi atas layar, di belakang bar dan kasusnya. */
 +.ag-app .agg-scene { position: relative; flex: 1 0 calc(21rem + env(safe-area-inset-top, 0px)); contain: strict; }
 +.ag-app .agg[data-done] .agg-scene { flex-basis: calc(15rem + env(safe-area-inset-top, 0px)); }
++/* Di layar pendek bukitnya sampai ke belakang bar; teksnya tetap terbaca. */
++.ag-app .agg-scene[data-short="true"]::after { content: ""; position: absolute; inset: 0 0 auto; height: 8rem; background: linear-gradient(180deg, rgba(6, 34, 18, 0.62), rgba(6, 34, 18, 0)); }
 +.ag-app .agg-orb { position: absolute; right: 10%; bottom: 312px; width: 52px; height: 52px; border-radius: 999px; background: #F2C14E; box-shadow: 0 0 0 14px rgba(255, 255, 255, 0.08), 0 0 0 26px rgba(255, 255, 255, 0.05); }
 +.ag-app .agg[data-sky="malam"] .agg-orb { background: #E9EAD9; }
 +.ag-app .agg-layer { position: absolute; left: 0; width: calc(100% + 780px); background-repeat: repeat-x; will-change: transform; }
@@ -6636,6 +6665,11 @@ index 0000000..f1d63f4
 +  .ag-app .agg-shields > button { min-height: 4.375rem; }
 +  .ag-app .agg-case { min-height: 4.25rem; }
 +  .ag-app .agg-case > p { font-size: 1.125rem; }
++}
++@media (max-height: 620px) {
++  .ag-app .agg-scene { flex-basis: calc(20rem + env(safe-area-inset-top, 0px)); }
++  .ag-app .agg-note { padding-top: 1rem; }
++  .ag-app .agg-note > .agg-pace { margin-top: 0.625rem; }
 +}
 +@media (min-width: 640px) {
 +  .ag-app :is(.agg-hud, .agg-case) { width: calc(100% - 1.75rem); max-width: 532px; margin-inline: auto; }
