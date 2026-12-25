@@ -10,6 +10,7 @@ import { SwipeEdgeIndicator, neighbourTab, useMediaQuery, useNavHistory, useSwip
 import { B2BMobileTabBar, type B2BMobileNavLabels, type B2BMobileTab } from '../../b2b/dashboard/mobileNav';
 import type { B2BNavItem } from '../../b2b/dashboard/ui';
 import '../../../src/styles/b2b-craft.css';
+import '../../../src/styles/sp-icy-glass.css';
 import '../../../src/styles/nav-patterns.css';
 import '../../../src/styles/meja.css';
 

@@ -328,7 +328,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const unreadNotifCount = notifications.filter(n => !n.read).length;
 
   const nav: B2BNavItem[] = useMemo(() => [
-    { id: 'dashboard', label: t('Dashboard', 'Dashboard'), icon: ikonKertas('home'), badge: menungguAnda, groupLabel: t('Overview', 'Ikhtisar') },
+    { id: 'dashboard', label: t('Home', 'Beranda'), icon: ikonKertas('home'), badge: menungguAnda, groupLabel: t('Overview', 'Ikhtisar') },
     { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: ikonKertas('calendar'), groupLabel: t('Overview', 'Ikhtisar') },
     { id: 'analytics', label: t('Analytics', 'Analitik'), icon: ikonKertas('trend'), groupLabel: t('Overview', 'Ikhtisar') },
     {
@@ -368,7 +368,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   // "Lainnya" grows the bar into the full menu.
   const mobileTabs: B2BMobileTab[] = useMemo(() => [
     {
-      id: 'dashboard', label: t('Home', 'Dashboard'), icon: ikonKertas('home'), matches: ['dashboard'], badge: menungguAnda,
+      id: 'dashboard', label: t('Home', 'Beranda'), icon: ikonKertas('home'), matches: ['dashboard'], badge: menungguAnda,
       shortcuts: [
         { id: 'analytics', label: t('Analytics', 'Analitik'), icon: ikonKertas('trend') },
         { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: ikonKertas('calendar') },
@@ -427,7 +427,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
 
   const labelRangka: LabelRangka = useMemo(() => ({
     menu: t('B2B main navigation', 'Navigasi utama B2B'),
-    beranda: t('SurePath, go to Dashboard', 'SurePath, ke Dashboard'),
+    beranda: t('SurePath, go to Home', 'SurePath, ke Beranda'),
     cari: t('Search a plate, record, or menu', 'Cari pelat, berkas, atau menu'),
     cariPendek: t('Search', 'Cari'),
     kabar: (n: number) => (n ? t(`Notifications, ${n} unread`, `Notifikasi, ${n} belum dibaca`) : t('Notifications', 'Notifikasi')),

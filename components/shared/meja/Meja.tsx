@@ -48,18 +48,19 @@ export interface TabBerkas { id: string; label: string; hitung?: number; isi: Re
 const BATAS_SELESAI = 5;
 
 /** Isi meja dianggap lebar bila daftar dan berkas muat berdampingan. */
-function useLebar(ref: React.RefObject<HTMLElement | null>, batas = 860): boolean {
+function useLebar(batas = 860): [(el: HTMLElement | null) => void, boolean] {
   const [lebar, setLebar] = useState(false);
+  // Elemennya, bukan ref: wadahnya berganti dari kerangka muat ke daftar.
+  const [el, setEl] = useState<HTMLElement | null>(null);
   useEffect(() => {
-    const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const ukur = () => setLebar(el.getBoundingClientRect().width >= batas);
     ukur();
     const ro = new ResizeObserver(ukur);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref, batas]);
-  return lebar;
+  }, [el, batas]);
+  return [setEl, lebar];
 }
 
 const waktuHari = (): 'siang' | 'sore' | 'malam' => {
@@ -164,13 +165,15 @@ const BarisBerkas: React.FC<{ b: Berkas; sisi: SisiMeja; lang: LangBerkas; aktif
   const punyaAnda = berjalan(b) && (sisi === 'pantau' ? b.giliran === 'sp' : b.giliran === sisi);
   const waktu = !berjalan(b)
     ? lamaBerkas(jam, lang)
-    : telat ? (lang === 'EN' ? `Late ${lamaBerkas(jam - BATAS_JAM, 'EN')}` : `Telat ${lamaBerkas(jam - BATAS_JAM).toLowerCase()}`)
+    : telat ? (jam < BATAS_JAM + 1 ? (lang === 'EN' ? 'Just late' : 'Baru telat') : lang === 'EN' ? `${lamaBerkas(jam - BATAS_JAM, 'EN')} late` : `Telat ${lamaBerkas(jam - BATAS_JAM)}`)
       : b.baru ?? lamaBerkas(jam, lang);
   return (
     <button type="button" className="mj-brs" data-berkas={b.id} aria-current={aktif ? 'true' : undefined} onClick={() => onBuka(b.id)}>
       <PaperIcon name={b.ikon} size={36} />
-      <span className="mj-brs__t"><b>{b.judul}</b><small>{b.ket}</small></span>
-      <span className="mj-brs__k"><em data-abu={!punyaAnda || undefined}>{b.status}</em><small className={telat ? 'mj-telat' : undefined}>{waktu}</small></span>
+      <span className="mj-brs__b">
+        <span><b>{b.judul}</b><small className={telat ? 'mj-telat' : undefined}>{waktu}</small></span>
+        <span><small>{b.ket}</small><em data-abu={!punyaAnda || undefined}>{b.status}</em></span>
+      </span>
     </button>
   );
 };
@@ -221,9 +224,8 @@ const Meja: React.FC<MejaProps> = ({
   const t = useCallback((id: string, en: string) => (lang === 'EN' ? en : id), [lang]);
   const toast = useToast();
   const tenang = useReducedMotion();
-  const wadah = useRef<HTMLDivElement>(null);
   const kepala = useRef<HTMLHeadingElement>(null);
-  const lebar = useLebar(wadah);
+  const [wadah, lebar] = useLebar();
   const [saring, setSaring] = useState<SaringBerkas>('semua');
   const [angkaPilih, setAngkaPilih] = useState<string | null>(null);
   const [semuaSelesai, setSemuaSelesai] = useState(false);

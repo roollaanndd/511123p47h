@@ -263,7 +263,7 @@ function judulPengajuan(produk: string, data: Record<string, unknown> | null | u
   const proyek = String(data?.project_name ?? '').trim();
   const nama = t(p.id, p.en);
   const judul = produk === 'FLEET_MV' && unit ? `${nama} ${t(`${unit} unit`, `(${unit} units)`)}`
-    : produk === 'GROUP_HEALTH' && orang ? `${nama} (${orang})`
+    : produk === 'GROUP_HEALTH' && orang ? t(`Kesehatan ${orang} karyawan`, `Health cover, ${orang} employees`)
       : produk === 'BONDING' && proyek ? `${nama}: ${proyek}` : nama;
   return { judul, unit: produk === 'FLEET_MV' ? unit : null, ikon: p.ikon };
 }

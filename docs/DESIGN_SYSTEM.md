@@ -456,7 +456,7 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 
 ### 18.1 Satu berkas, satu giliran
 - Semua pekerjaan adalah **berkas**: batch armada, pengajuan korporat, order, klaim. Setiap berkas selalu tahu giliran siapa (`b2b`, `sp`, `ins`), sejak kapan, dan apa yang perlu dilakukan (`perlu`).
-- Daftar selalu tiga kelompok: Giliran Anda (terlama di atas), Menunggu pihak lain, Selesai. Terlambat berarti lewat **24 jam** di giliran siapa pun. Jangan membuat batas atau hitungan lain di layar: pakai `kelompokBerkas` dan `telatBerkas`.
+- Daftar selalu tiga kelompok: Giliran Anda (terlama di atas), Menunggu pihak lain, Selesai. Terlambat berarti lewat **24 jam** di giliran asuransi. Jangan membuat batas atau hitungan lain di layar: pakai `kelompokBerkas` dan `telatBerkas`.
 - Portal Asuransi hanya menampilkan **kode mitra** (`agentCodeLabel`), tidak pernah nama atau kontaknya.
 
 ### 18.2 Tata letak

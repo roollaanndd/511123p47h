@@ -5,23 +5,23 @@ import { formatIDR } from '../../car-wizard/WizardUI';
 
 export const MONEY_FIELDS = new Set(['fleet_value', 'contract_value', 'bond_amount', 'claim_limit']);
 export const DATA_FIELD_LABELS: Record<string, [string, string]> = {
-  num_vehicles:  ['Vehicles', 'Jumlah Kendaraan'],
-  vehicle_types: ['Vehicle Types', 'Jenis Kendaraan'],
-  fleet_value:   ['Fleet Value', 'Nilai Armada'],
+  num_vehicles:  ['Vehicles', 'Jumlah kendaraan'],
+  vehicle_types: ['Vehicle Types', 'Jenis kendaraan'],
+  fleet_value:   ['Fleet Value', 'Nilai armada'],
   coverage_type: ['Coverage', 'Pertanggungan'],
-  locations:     ['Locations', 'Lokasi Operasional'],
-  bond_type:     ['Bond Type', 'Jenis Jaminan'],
-  project_name:  ['Project', 'Nama Proyek'],
-  project_owner: ['Project Owner', 'Pemilik Proyek'],
-  contract_value:['Contract Value', 'Nilai Kontrak'],
-  bond_amount:   ['Bond Amount', 'Nilai Jaminan'],
-  bond_period:   ['Bond Period (days)', 'Periode Jaminan (hari)'],
-  num_employees: ['Employees', 'Jumlah Karyawan'],
-  age_min:       ['Min Age', 'Usia Min'],
-  age_max:       ['Max Age', 'Usia Maks'],
+  locations:     ['Locations', 'Lokasi operasional'],
+  bond_type:     ['Bond Type', 'Jenis jaminan'],
+  project_name:  ['Project', 'Nama proyek'],
+  project_owner: ['Project Owner', 'Pemilik proyek'],
+  contract_value:['Contract Value', 'Nilai kontrak'],
+  bond_amount:   ['Bond Amount', 'Nilai jaminan'],
+  bond_period:   ['Bond Period (days)', 'Periode jaminan (hari)'],
+  num_employees: ['Employees', 'Jumlah karyawan'],
+  age_min:       ['Min Age', 'Usia termuda'],
+  age_max:       ['Max Age', 'Usia tertua'],
   dependants:    ['Dependants', 'Tanggungan'],
-  benefit_plan:  ['Benefit Plan', 'Paket Manfaat'],
-  claim_limit:   ['Annual Limit', 'Limit Klaim/Orang'],
+  benefit_plan:  ['Benefit Plan', 'Paket manfaat'],
+  claim_limit:   ['Annual Limit', 'Limit klaim per orang'],
   npwp:          ['NPWP', 'NPWP'],
   industry:      ['Industry', 'Industri'],
   coverage_start:   ['Effective date', 'Tanggal efektif'],
@@ -62,6 +62,7 @@ export function barisPengajuan(data: Record<string, unknown> | null | undefined,
       const pair = DATA_FIELD_LABELS[k];
       const label = pair ? (lang === Language.EN ? pair[0] : pair[1]) : k.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
       const nilai = MONEY_FIELDS.has(k) && Number.isFinite(Number(v)) ? formatIDR(Number(v))
+        : /^\d{4}-\d{2}-\d{2}$/.test(String(v)) ? new Date(`${v}T00:00:00`).toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' })
         : typeof v === 'boolean' ? (v ? (lang === Language.EN ? 'Yes' : 'Ya') : (lang === Language.EN ? 'No' : 'Tidak')) : String(v);
       return [label, nilai];
     });
