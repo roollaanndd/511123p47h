@@ -66,6 +66,11 @@ const HARI = 86_400_000;
 const pilih = (lang: LangBerkas) => (id: string, en: string) => (lang === 'EN' ? en : id);
 const low = (...v: Array<string | number | null | undefined>) =>
   v.filter((x) => x !== null && x !== undefined && x !== '').join(' ').toLowerCase();
+/** "TABRAKAN" atau "RUSAK_SEBAGIAN" menjadi "Tabrakan", "Rusak sebagian". */
+const kalimat = (v: string | null | undefined): string => {
+  const s = String(v ?? '').replace(/_/g, ' ').trim();
+  return s && s === s.toUpperCase() ? s.charAt(0) + s.slice(1).toLowerCase() : s;
+};
 const waktu = (iso?: string | null) => (iso ? Date.parse(iso) || 0 : 0);
 const angka = (v: unknown): number | null => {
   if (v === null || v === undefined || v === '') return null;
@@ -445,7 +450,7 @@ export function berkasBatchAsuransi(b: InsurerBulkBatch): Berkas<InsurerBulkBatc
 export function berkasKlaim(c: InsurerClaim): Berkas<InsurerClaim> {
   const dasar = {
     id: idBerkas('klaim', c.id), jenis: 'klaim' as const, nomor: c.claim_number ?? c.id.slice(0, 8),
-    judul: c.claim_type?.trim() || c.policy?.product_name || 'Klaim',
+    judul: kalimat(c.claim_type) || c.policy?.product_name || 'Klaim',
     ket: [c.client_name, c.policy?.policy_number].filter(Boolean).join(' · '), ikon: 'claims' as const,
     nilai: angka(c.amount_approved ?? c.amount_estimated), unit: null,
     tahapan: ['Dilaporkan', 'Diperiksa', 'Disetujui', 'Dibayar'],

@@ -224,6 +224,14 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
 .mj-hero__alat .mj-bulat, .mj .mj-hero__alat > div > button { background: rgba(255, 255, 255, .95); color: #1C5C36; box-shadow: 0 8px 20px -8px rgba(0, 30, 12, .28); }
 .mj-hero__alat .mj-bulat { width: 40px; height: 40px; }
 .mj-hero__alat > div > button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; font: 600 14px/1 Inter, -apple-system, sans-serif; }
+/* HP: nama dan alat sebaris, judulnya memakai lebar penuh di bawahnya. */
+@container mj (max-width: 699px) {
+  .mj-hero__atas { flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .mj-hero__atas > div:first-child { display: contents; }
+  .mj-hero__atas p { flex: 1; }
+  .mj-hero__atas h1 { order: 3; flex: 0 1 calc(100% - 96px); }
+  .mj-hero__orb { top: 66px; }
+}
 @media (max-width: 699px) { .mj-hero__alat > div > button { width: 40px; padding: 0; justify-content: center; } .mj-hero__alat > div > button :is(span, svg:last-child) { display: none; } }
 .mj-angka { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .mj-angka button {

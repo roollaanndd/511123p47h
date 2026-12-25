@@ -323,10 +323,11 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         onKembali={alamat.hal === 'home' && alamat.berkas ? () => bukaBerkas(null) : null}
       >
         <PlatformBroadcastBanner target="insurer" wrapperClassName="pb-3" />
-        <AnimatePresence mode="wait" initial={false}>
+        {/* Sesi berakhir tampil seketika, tanpa menunggu halaman lama menghilang. */}
+        {habis ? renderHal() : <AnimatePresence mode="wait" initial={false}>
           <motion.div
-            key={habis ? 'sesi' : kunciHal}
-            className={habis || kunciHal === 'home' ? undefined : 'mj-lama'}
+            key={kunciHal}
+            className={kunciHal === 'home' ? undefined : 'mj-lama'}
             // Geser + skala halus tanpa `filter` (filter memutus blur kaca anak).
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.995 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -335,7 +336,7 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
           >
             {renderHal()}
           </motion.div>
-        </AnimatePresence>
+        </AnimatePresence>}
       </PortalFrame>
 
       {/* Watermark tipis: logo + identitas tersamar, agar tangkapan layar bisa dilacak */}
