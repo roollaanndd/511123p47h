@@ -1,8 +1,10 @@
 // Foto layar satu versi aplikasi dengan data contoh. Semua permintaan ke luar
 // localhost dijawab di sini atau diputus; tidak ada backend sungguhan.
 import { createRequire } from 'node:module';
-import { mkdirSync, writeFileSync } from 'node:fs';
-const { chromium } = createRequire(`${process.cwd()}/package.json`)('playwright');
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+const TJ = JSON.parse(readFileSync(new URL('./tameng.json', import.meta.url), 'utf8'));
+const { chromium, webkit } = createRequire(`${process.cwd()}/package.json`)('playwright');
+const MESIN = process.env.MESIN === 'webkit' ? webkit : chromium;
 const OUT = process.env.OUT;
 const BASE = 'http://127.0.0.1:3000';
 const only = (process.env.ONLY ?? '').split(',').filter(Boolean);
@@ -81,7 +83,7 @@ const TABLES = {
 
 for (const o of ORDERS) { o.insurer_id = 'ins-oona'; o.insurer_name = 'OONA Insurance'; }
 DATA.get_my_orders = ORDERS; DATA.get_my_clients = TABLES.sp_clients;
-const browser = await chromium.launch();
+const browser = await MESIN.launch();
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 };
 
@@ -269,10 +271,24 @@ const TANGGA = [tingkat('STANDARD', 'Standard', 0, null, null, 0, 0.02, 0), ting
 const NAMA = ['Dewi Lestari', 'Bagus Pratama', 'Siti Rahmawati', 'Andi Wijaya', 'Rina Prasetyawati', 'Hendra Gunawan', 'Maya Sari', 'Yusuf Hidayat', 'Lina Marlina', 'Tono Sugiarto'];
 const PAPAN = n => NAMA.slice(0, n).map((agent_name, i) => ({ agent_id: i === 4 ? 'uji-AGENT' : `mitra-${i}`, agent_name, agent_code: `SP-AGT-00${30 + i}`, tier: ['ELITE', 'ELITE', 'STAR', 'STAR', 'STANDARD', 'STANDARD', 'STAR', 'STANDARD', 'STANDARD', 'STANDARD'][i], total_commission: [8_240_000, 6_915_000, 4_380_500, 2_172_300, 1_752_300, 1_410_000, 980_000, 655_000, 420_000, 185_000][i] }));
 const AKSI4 = () => ({ get_tier_definitions: { data: TANGGA }, get_leaderboard: { data: PAPAN(10) }, get_my_tier_progress: { data: { currentTier: TANGGA[0], nextTier: TANGGA[1], policiesCount: 7, totalPremium: 62_400_000 } } });
+/* Tameng Jalan: masuk lewat kartu Beranda, jawab lewat tombolnya. */
+async function masukGame(open, { simpanan, ...o }) {
+  const seed = simpanan === undefined ? {} : { 'surepath:agent-game:tameng:uji-AGENT': JSON.stringify({ version: 1, best: 1240, calm: false, trip: TJ.simpanan[simpanan] }) };
+  const r = await agent(open, '', { hour: 9, seed, ...o });
+  await r.page.locator('.agg-card').click(); await r.page.locator('.agg-note').waitFor({ timeout: 8000 }); await r.page.waitForTimeout(700);
+  return r;
+}
+async function jawabTj(page, benar) {
+  const teks = (await page.locator('.agg-case > p').innerText()).trim(); const jawab = TJ.kasus[teks]; if (!jawab) throw new Error(`kasus tidak dikenal: ${teks}`);
+  const tombol = page.locator('.agg-shields > button:not(:disabled)'); const nama = await tombol.locator('b').allInnerTexts();
+  const pilih = benar ? TJ.nama[jawab] : nama.find(n => n !== TJ.nama[jawab]); await tombol.nth(nama.indexOf(pilih)).click({ timeout: 4000, force: true });
+}
+/** Foto tanpa jeda, untuk gerak yang sebentar. */
+const cepat = async (page, name) => { await page.screenshot({ path: `${OUT}/${name}.png` }); console.log('shot', name); };
 const PANJANG = { name: 'Raden Ayu Kusumaningrum Wiryodiningrat Prasetyawati', tier: 'GOLD', agent_tier: 'GOLD' };
 const ke = async (page, tab, wait = 1500) => { await dockOf(page).getByText(tab, { exact: true }).click(); await page.waitForTimeout(wait); };
 const bukaJual = async page => {
-  if (!(await page.getByRole('tab', { name: /Beli Polis/ }).count())) await dockOf(page).getByText('Buat', { exact: true }).click();
+  if (!(await page.getByRole('tab', { name: /Beli Polis/ }).count())) await dockOf(page).getByText(/^(Buat|Jual)$/).click();
   await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
   await page.waitForTimeout(500);
   await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
@@ -282,7 +298,7 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
   const { page, sent } = await agent(open, '', { hour: 9, ...opts });
   const S = (n, o) => shot(page, `t2-${tag}-${n}`, o);
   const atas = () => page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); for (const e of document.querySelectorAll('main, .overflow-y-auto')) e.scrollTo(0, 0); });
-  if (semua) { await dockOf(page).getByText('Buat', { exact: true }).click(); await S('0-buat'); await page.getByRole('tab', { name: /Beli Polis/ }).first().click(); await S('0-produk'); }
+  if (semua) { await dockOf(page).getByText(/^(Buat|Jual)$/).click(); await S('0-buat'); await page.getByRole('tab', { name: /Beli Polis/ }).first().click(); await S('0-produk'); }
   await bukaJual(page);
   await S('1-pindai');
   await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).click();
@@ -413,6 +429,93 @@ const scenes = {
     console.log('demo', Object.entries(snap).map(([k, v]) => `${k}:${v.length}`).join(' '), 'css:', css.length);
   },
   // Beranda v2.78.0 apa adanya, untuk tempat kartu game di halaman contoh.
+  /* ── Tameng Jalan di aplikasi asli ─────────────────────────────────── */
+  async tjBeranda(open) {
+    for (const [n, o] of [['terang', {}], ['gelap', { dark: true }], ['kecil', { device: KECIL }]]) {
+      const { page, ctx } = await agent(open, '', { hour: 9, ...o });
+      const kartu = page.locator('.agg-card');
+      await kartu.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, 260)); await page.waitForTimeout(700);
+      await shot(page, `tj-beranda-${n}`, { tall: n === 'terang' });
+      console.log('  kartu', JSON.stringify(await kartu.boundingBox()), 'dari atas', await kartu.evaluate(e => Math.round(e.getBoundingClientRect().top + scrollY)));
+      if (n === 'terang') {
+        await kartu.click(); await page.waitForTimeout(700);
+        console.log('  alamat', new URL(page.url()).hash, 'dock', await dockOf(page).count(), 'gulir', await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight));
+        await page.goBack(); await page.waitForTimeout(900); console.log('  kembali', JSON.stringify(new URL(page.url()).hash), await page.locator('.agg-card').count());
+        await page.getByRole('button', { name: 'Semua fitur' }).click().catch(() => {}); await page.waitForTimeout(500); await shot(page, 'tj-semua-fitur');
+      }
+      await ctx.close();
+    }
+  },
+  async tjMain(open) {
+    const { page } = await masukGame(open, {});
+    await shot(page, 'tj-1-mulai');
+    await page.getByRole('button', { name: 'Mulai dari Jakarta' }).click(); await page.waitForTimeout(1500); await shot(page, 'tj-2-main');
+    await jawabTj(page, true); await page.waitForTimeout(230); await cepat(page, 'tj-3-tepat'); await page.waitForTimeout(900);
+    await jawabTj(page, false); await page.waitForTimeout(200); await cepat(page, 'tj-4-luput'); await page.waitForTimeout(700); await shot(page, 'tj-5-penjelasan');
+    await page.getByRole('button', { name: 'Lanjut jalan' }).click(); await page.waitForTimeout(900);
+    await page.getByRole('button', { name: 'Jeda' }).click(); await page.waitForTimeout(300); await shot(page, 'tj-6-jeda');
+    await page.getByRole('button', { name: 'Lanjut jalan' }).click();
+    for (let kota = 0; kota < 6; kota += 1) {
+      for (let n = 0; n < 6; n += 1) {
+        await page.waitForFunction(() => document.querySelector('.agg-shields > button:not(:disabled)') || document.querySelector('.agg-note'), null, { timeout: 9000 });
+        if (await page.locator('.agg-note').count()) break;
+        if (n === 1 && kota) { await page.waitForTimeout(900); await cepat(page, `tj-7-kota-${kota}`); }
+        await jawabTj(page, true); await page.waitForTimeout(80);
+      }
+      await page.waitForTimeout(500); await shot(page, kota < 5 ? `tj-8-antar-${kota}` : 'tj-9-sampai');
+      if (kota < 5) await page.getByRole('button', { name: /^Jalan ke/ }).click();
+    }
+    await page.getByRole('button', { name: 'Main lagi' }).click();
+    for (let i = 0; i < 3; i += 1) {
+      await page.waitForFunction(() => document.querySelector('.agg-shields > button:not(:disabled)'), null, { timeout: 9000 });
+      await jawabTj(page, false); await page.locator('.agg-note .ag-btn').first().click({ timeout: 6000 });
+    }
+    await page.waitForTimeout(500); await shot(page, 'tj-10-berhenti');
+    console.log('  simpanan', await page.evaluate(() => Object.entries(localStorage).filter(([k]) => k.includes('agent-game')).map(String).join(' ')));
+    await page.getByRole('button', { name: 'Kembali ke Beranda' }).click(); await page.waitForTimeout(900); console.log('  setelah selesai', JSON.stringify(new URL(page.url()).hash), await page.locator('.agg-card').count());
+  },
+  async tjUkuran(open) {
+    for (const [n, o] of [['320', { device: KECIL }], ['360', { device: ANDROID }], ['430', { device: LEBAR }], ['375', { device: { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } }], ['tablet', { device: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1.5, hasTouch: true } }], ['gelap', { dark: true }]]) {
+      const { page, ctx } = await masukGame(open, { ...o, simpanan: 3 });
+      await shot(page, `tju-${n}-lanjut`);
+      await page.getByRole('button', { name: 'Lanjut jalan' }).click(); await page.waitForTimeout(1300); await shot(page, `tju-${n}-main`);
+      await jawabTj(page, false); await page.waitForTimeout(1000); await shot(page, `tju-${n}-penjelasan`);
+      console.log('  luber', n, await page.evaluate(() => [...document.querySelectorAll('.agg, .agg *')].filter(e => !e.closest('.agg-scene') && e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => e.className || e.tagName).join(',')), 'gulir', await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight));
+      if (n === 'gelap' || n === '320') {
+        for (let i = 0; i < 2; i += 1) { await page.locator('.agg-note .ag-btn').first().click(); await page.waitForTimeout(500); await jawabTj(page, false); await page.waitForTimeout(1000); }
+        await page.locator('.agg-note .ag-btn').first().click(); await page.waitForTimeout(500); await shot(page, `tju-${n}-hasil`);
+      }
+      await ctx.close();
+    }
+  },
+  async tjKabar(open) {
+    const tables = { ...TABLES, sp_notifications: [...TABLES.sp_notifications] };
+    const { page } = await masukGame(open, { tables });
+    await page.getByRole('tab', { name: 'Tanpa waktu' }).click(); await page.getByRole('button', { name: 'Mulai dari Jakarta' }).click(); await page.waitForTimeout(1200);
+    console.log('  popup lama di game:', await page.getByText('Notifikasi baru').count(), 'panel:', await page.locator('.agg-note').count());
+    tables.sp_notifications.unshift({ id: 'nt9', agent_id: 'uji-AGENT', type: 'ORDER_UPDATE', title: 'Order perlu foto tambahan', body: 'Order Budi Santoso menunggu foto depan mobil.', message: 'Order Budi Santoso menunggu foto depan mobil.', read: false, created_at: iso(0) });
+    await page.locator('.agg-note').waitFor({ timeout: 45000 }); await page.waitForTimeout(400); await shot(page, 'tjk-1-kabar');
+    await page.getByRole('button', { name: 'Buka', exact: true }).click(); await page.waitForTimeout(900); await shot(page, 'tjk-2-dibuka');
+    await page.keyboard.press('Escape'); await page.waitForTimeout(600); await shot(page, 'tjk-3-kembali');
+  },
+  async tjTerkirim(open) {
+    await jual(open, 'tj', {});
+    const page = browser.contexts().at(-1).pages()[0];
+    await page.locator('.agg-card').scrollIntoViewIfNeeded(); await shot(page, 'tjt-1-kartu');
+    await page.locator('.agg-card').click(); await page.waitForTimeout(800); await shot(page, 'tjt-2-game');
+    await page.getByRole('button', { name: 'Tutup', exact: true }).first().click(); await page.waitForTimeout(900); await shot(page, 'tjt-3-tutup'); console.log('  setelah tutup', JSON.stringify(new URL(page.url()).hash));
+  },
+  async tjLambat(open) {
+    const { page } = await masukGame(open, { device: ANDROID, simpanan: 3 });
+    const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    await page.getByRole('button', { name: 'Lanjut jalan' }).click(); await page.waitForTimeout(400);
+    for (let r = 0; r < 3; r += 1) {
+      const f = await page.evaluate(() => new Promise(ok => { const t = []; const go = n => { t.push(n); if (t.length < 160) requestAnimationFrame(go); else ok(t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b)); }; requestAnimationFrame(go); }));
+      console.log(`  bingkai 6x: median ${f[80].toFixed(1)} p95 ${f[150].toFixed(1)} maks ${f[158].toFixed(1)}`);
+      await jawabTj(page, true); await page.waitForTimeout(1000);
+    }
+    await shot(page, 'tjl-lambat');
+  },
   async gameBeranda(open) {
     const DRAF = { data: [{ id: 'q1', agent_id: 'uji-AGENT', product_type: 'CAR', status: 'DRAFT', client_name: 'Budi Santoso', created_at: iso(1), updated_at: iso(1) }] };
     const { page } = await agent(open, '', { hour: 9, actions: { get_my_quotes: DRAF } });
@@ -567,7 +670,7 @@ const scenes = {
   },
   async ujung(open) {
     const { page } = await agent(open);
-    await dockOf(page).getByText('Buat', { exact: true }).click();
+    await dockOf(page).getByText(/^(Buat|Jual)$/).click();
     await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
     await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
     const btn = page.getByRole('button', { name: /^Pilih Asuransi/ }).last();
@@ -886,7 +989,7 @@ const scenes = {
   async peringkat(open) { const { page } = await agent(open, '#peringkat'); await shot(page, 'm41-peringkat'); },
   async beliMobil(open) {
     const { page, sent } = await agent(open);
-    await dockOf(page).getByText('Buat', { exact: true }).click();
+    await dockOf(page).getByText(/^(Buat|Jual)$/).click();
     await shot(page, 'm50-buat');
     await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
     await shot(page, 'm51-pilih-produk');

@@ -59,10 +59,81 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'uji-${{ strategy.job-index }}', path: out, retention-days: 1 }
+  # Agent App asli (main + tambalan game). Tanpa rahasia, data contoh.
+  cek:
+    if: contains(github.event.head_commit.message, '[aplikasi]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: app, ref: main, persist-credentials: false }
+      - run: git apply --binary --index ../tool/patch/app.patch
+        working-directory: app
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - working-directory: app
+        env: { OUT: '${{ github.workspace }}/out/cek', VITE_SUPABASE_URL: 'https://placeholder.supabase.co', VITE_SUPABASE_ANON_KEY: placeholder-key }
+        run: |
+          mkdir -p "$OUT"
+          (npx tsc --noEmit --skipLibCheck > "$OUT/tsc.txt" 2>&1; echo "tsc $?" >> "$OUT/hasil.txt") &
+          (npm run lint > "$OUT/lint.txt" 2>&1; echo "lint $?" >> "$OUT/hasil.txt") &
+          (npx vitest run services/__tests__/agentGame.test.tsx > "$OUT/game.txt" 2>&1; echo "uji game $?" >> "$OUT/hasil.txt") &
+          wait
+          npx vitest run > "$OUT/semua.txt" 2>&1; echo "semua uji $?" >> "$OUT/hasil.txt"
+          npm run build > "$OUT/build.txt" 2>&1; echo "build $?" >> "$OUT/hasil.txt"
+          for f in semua game; do tail -c 60000 "$OUT/$f.txt" > "$OUT/$f.t" && mv "$OUT/$f.t" "$OUT/$f.txt"; done
+          cat "$OUT/hasil.txt"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: cek, path: out, retention-days: 1 }
+  layar:
+    if: contains(github.event.head_commit.message, '[aplikasi]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nama: main, mesin: webkit, adegan: 'tjBeranda,tjMain' }
+          - { nama: ukuran, mesin: webkit, adegan: 'tjUkuran' }
+          - { nama: kerja, mesin: chromium, adegan: 'tjKabar,tjTerkirim' }
+          - { nama: lambat, mesin: chromium, adegan: 'tjLambat' }
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: app, ref: main, persist-credentials: false }
+      - run: git apply --binary --index ../tool/patch/app.patch
+        working-directory: app
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: npx playwright install --with-deps ${{ matrix.mesin }}
+        working-directory: app
+      - working-directory: app
+        env:
+          VITE_SUPABASE_URL: https://placeholder.supabase.co
+          VITE_SUPABASE_ANON_KEY: placeholder-key
+          ONLY: ${{ matrix.adegan }}
+          MESIN: ${{ matrix.mesin }}
+          OUT: ${{ github.workspace }}/out/app-${{ matrix.nama }}
+        run: |
+          mkdir -p "$OUT"
+          (npm run dev -- --host 127.0.0.1 > "$OUT/server.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
+          timeout 540 node ../tool/shots/capture.mjs 2>&1 | tee "$OUT/run.log" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: 'app-${{ matrix.nama }}', path: out, retention-days: 1 }
   # Token tulis hanya dipakai di sini.
   save:
-    needs: [beranda, uji]
-    if: always() && (needs.beranda.result != 'skipped' || needs.uji.result != 'skipped')
+    needs: [beranda, uji, cek, layar]
+    if: always() && (needs.beranda.result != 'skipped' || needs.uji.result != 'skipped' || needs.cek.result != 'skipped')
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
