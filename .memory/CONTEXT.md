@@ -4,7 +4,7 @@
 ## 25 Des 2026 — v2.81.1 akun Admin Asuransi (INSURANCE_ADMIN) dibatasi
 
 - Owner memilih "Batasi aksesnya": akun tetap hidup, hanya bekerja di `/insurerapp`. Peran ini **bukan staf SurePath**: jangan masukkan lagi ke `is_admin()`, `ADMIN_ROLES`, atau menu Admin CMS.
-- Migrasi `20261225040000_insurance_admin_scope.sql` sudah diterapkan ke produksi. Gerbang server `_shared/insurerAccount.ts` menunggu deploy edge function (token Supabase).
+- Basis data: `20261225040000_insurance_admin_scope.sql`. Server: `_shared/insurerAccount.ts`.
 - PR #585 membawa tabel akses lengkap (`_shared/actionAccess.ts`) dengan keputusan yang sama. Saat menggabungkannya, hapus `insurerAccount.ts`.
 
 ## 25 Des 2026 — v2.81.0 Apps Mitra: layar masuk, daftar 3 langkah, nav bar

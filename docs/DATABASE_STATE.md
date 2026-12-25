@@ -7,7 +7,7 @@
 
 - `is_admin()` kini hanya `MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR`. `is_staff()` = itu ditambah OPERATOR.
 - Delapan kebijakan yang menyebut `INSURANCE_ADMIN` langsung dipersempit (daftarnya, dan cara rollback, ada di kepala migrasi).
-- Diuji sebelum dan sesudah sebagai enam peran di 58 tabel: hanya INSURANCE_ADMIN yang kehilangan akses. Ia masih membaca barisnya sendiri di `sp_users` dan data yang memang terbuka untuk semua akun.
+- Diuji sebagai enam peran di 58 tabel: peran lain tidak berubah.
 
 ## Temuan 16 Des 2026 (v2.34.1) — **MENUNGGU APPLY**
 

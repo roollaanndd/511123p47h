@@ -1,11 +1,8 @@
 -- 20261225040000_insurance_admin_scope.sql
 -- Akun Admin Perusahaan Asuransi (INSURANCE_ADMIN) bukan staf SurePath.
 --
--- Temuan 25 Des 2026: peran itu ikut dihitung admin oleh is_admin(), jadi
--- sesinya bisa membaca langsung profil mitra (sp_users: nama, telepon, NIK,
--- pin_hash), perjanjian mitra (nama dan NIK), nasabah, dan komisi. Aturan
--- pemilik: asuransi hanya menerima kode agen. Keputusan pemilik 25 Des 2026:
--- aksesnya dibatasi, akunnya tetap hidup.
+-- Aturan pemilik: asuransi hanya menerima kode agen, bukan data pribadi mitra.
+-- Keputusan pemilik 25 Des 2026: peran ini dipisahkan dari staf, akunnya tetap hidup.
 --
 -- Peran itu bekerja di /insurerapp dengan token asuransi yang diperiksa per
 -- insurer_id di data-gateway (service_role), jadi order dan klaimnya tidak

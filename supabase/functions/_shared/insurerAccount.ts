@@ -2,11 +2,8 @@
 //
 // Peran itu bukan staf SurePath. Mereka bekerja di /insurerapp dengan token
 // asuransi (action publik yang divalidasi per insurer_id di actions/insurers.ts),
-// jadi sesi Supabase-nya hanya boleh membaca profilnya sendiri. Tanpa gerbang
-// ini, setiap action yang memeriksa caller.isAdmin (admin_list_users,
-// admin_list_agents, admin_get_agent_detail, ...) menyerahkan nama, telepon dan
-// NIK mitra kepada perusahaan asuransi. Aturan pemilik: asuransi hanya menerima
-// kode agen.
+// jadi sesi Supabase-nya hanya boleh membaca profilnya sendiri. Aturan pemilik:
+// asuransi hanya menerima kode agen, bukan data pribadi mitra.
 //
 // PR #585 membawa tabel akses lengkap untuk semua peran (_shared/actionAccess.ts)
 // dengan keputusan yang sama untuk peran ini. Setelah itu digabung, berkas ini
