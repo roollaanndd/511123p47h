@@ -61,7 +61,7 @@ jobs:
         with: { name: 'uji-${{ strategy.job-index }}', path: out, retention-days: 1 }
   # Agent App asli (main + tambalan game). Tanpa rahasia, data contoh.
   cek:
-    if: contains(github.event.head_commit.message, '[aplikasi]')
+    if: contains(github.event.head_commit.message, '[aplikasi]') || contains(github.event.head_commit.message, '[contoh]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -82,7 +82,7 @@ jobs:
           mkdir -p "$OUT"
           (npx tsc --noEmit --skipLibCheck > "$OUT/tsc.txt" 2>&1; echo "tsc $?" >> "$OUT/hasil.txt") &
           (npm run lint > "$OUT/lint.txt" 2>&1; echo "lint $?" >> "$OUT/hasil.txt") &
-          (env -u GITHUB_ACTIONS npx vitest run --reporter=verbose services/__tests__/agentGame.test.tsx services/__tests__/agentGameBoard.test.tsx > "$OUT/game.txt" 2>&1; echo "uji game $?" >> "$OUT/hasil.txt") &
+          (env -u GITHUB_ACTIONS npx vitest run --reporter=verbose services/__tests__/agentGame*.test.tsx > "$OUT/game.txt" 2>&1; echo "uji game $?" >> "$OUT/hasil.txt") &
           wait
           env -u GITHUB_ACTIONS npx vitest run > "$OUT/semua.txt" 2>&1; echo "semua uji $?" >> "$OUT/hasil.txt"; sed 's/\x1b\[[0-9;]*m//g' "$OUT/semua.txt" | cut -c1-200 | grep -aE '^ *(FAIL|Test Files|Tests)' | sort -u > "$OUT/ringkas.txt"; rm "$OUT/semua.txt"; touch "$OUT/semua.txt"
           npm run build > "$OUT/build.txt" 2>&1; echo "build $?" >> "$OUT/hasil.txt"
@@ -131,10 +131,38 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'app-${{ matrix.nama }}', path: out, retention-days: 1 }
+  # Halaman contoh game baru: dirakit dari komponen asli, lalu dimainkan di WebKit.
+  contoh:
+    if: contains(github.event.head_commit.message, '[contoh]')
+    runs-on: ubuntu-latest
+    container: { image: 'mcr.microsoft.com/playwright:v1.56.1-noble' }
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: app, ref: main, persist-credentials: false }
+      - run: git config --global --add safe.directory '*' && git apply --binary --index ../tool/patch/app.patch && cp -r ../tool/contoh contoh-game
+        working-directory: app
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: |
+          mkdir -p main && cd main && npm init -y >/dev/null && npm i --no-audit --no-fund playwright@1.56.1
+      - run: |
+          mkdir -p out/contoh
+          (cd app && npx vite build --config contoh-game/vite.config.ts 2>&1 | tee ../out/contoh/rakit.log && python3 ../tool/contoh/rapikan.py . contoh-game/dist | tee -a ../out/contoh/rakit.log)
+          cp -r app/contoh-game/dist out/contoh/web
+          (cd out/contoh/web && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &)
+          sleep 2; cp tool/contoh/main.mjs main/main.mjs
+          for a in kuis beda kata tumpuk ukuran lain; do (cd main && ADEGAN=$a OUT=../out/contoh HOME=/root timeout 400 node main.mjs > ../out/contoh/run-$a.log 2>&1 || true) & done; wait
+          cat out/contoh/run-*.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: contoh, path: out, retention-days: 1 }
   # Token tulis hanya dipakai di sini.
   save:
-    needs: [beranda, uji, cek, layar]
-    if: always() && (needs.beranda.result != 'skipped' || needs.uji.result != 'skipped' || needs.cek.result != 'skipped')
+    needs: [beranda, uji, cek, layar, contoh]
+    if: always() && (needs.beranda.result != 'skipped' || needs.uji.result != 'skipped' || needs.cek.result != 'skipped' || needs.contoh.result != 'skipped')
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
