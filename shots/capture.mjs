@@ -306,6 +306,7 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
   await S('2-form-kosong');
   await pickOption(page, 'Pilih merek...', 'Toyota', true);
   await pickOption(page, 'Cari model...', 'ALL NEW AVANZA 1.3 E CVT');
+  { const th = page.locator('select').filter({ hasText: 'Pilih tahun...' }); if (await th.count()) await th.first().selectOption('2023'); }
   await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
   const up = page.getByPlaceholder('0').first();
   if (!(await up.inputValue().catch(() => 'x'))) await up.fill('212800000');
@@ -489,11 +490,11 @@ const scenes = {
     }
   },
   async tjKabar(open) {
-    const tables = { ...TABLES, sp_notifications: [...TABLES.sp_notifications] };
-    const { page } = await masukGame(open, { tables });
+    const kabar = [...TABLES.sp_notifications]; const actions = { get_my_notifications: { data: kabar } };
+    const { page } = await masukGame(open, { actions });
     await page.getByRole('tab', { name: 'Tanpa waktu' }).click(); await page.getByRole('button', { name: 'Mulai dari Jakarta' }).click(); await page.waitForTimeout(1200);
     console.log('  popup lama di game:', await page.getByText('Notifikasi baru').count(), 'panel:', await page.locator('.agg-note').count());
-    tables.sp_notifications.unshift({ id: 'nt9', agent_id: 'uji-AGENT', type: 'ORDER_UPDATE', title: 'Order perlu foto tambahan', body: 'Order Budi Santoso menunggu foto depan mobil.', message: 'Order Budi Santoso menunggu foto depan mobil.', read: false, created_at: iso(0) });
+    kabar.unshift({ id: 'nt9', agent_id: 'uji-AGENT', type: 'ORDER_UPDATE', title: 'Order perlu foto tambahan', body: 'Order Budi Santoso menunggu foto depan mobil.', message: 'Order Budi Santoso menunggu foto depan mobil.', read: false, created_at: iso(0) });
     await page.locator('.agg-note').waitFor({ timeout: 45000 }); await page.waitForTimeout(400); await shot(page, 'tjk-1-kabar');
     await page.getByRole('button', { name: 'Buka', exact: true }).click(); await page.waitForTimeout(900); await shot(page, 'tjk-2-dibuka');
     await page.keyboard.press('Escape'); await page.waitForTimeout(600); await shot(page, 'tjk-3-kembali');
@@ -504,6 +505,14 @@ const scenes = {
     await page.locator('.agg-card').scrollIntoViewIfNeeded(); await shot(page, 'tjt-1-kartu');
     await page.locator('.agg-card').click(); await page.waitForTimeout(800); await shot(page, 'tjt-2-game');
     await page.getByRole('button', { name: 'Tutup', exact: true }).first().click(); await page.waitForTimeout(900); await shot(page, 'tjt-3-tutup'); console.log('  setelah tutup', JSON.stringify(new URL(page.url()).hash));
+  },
+  // Poni dan garis bawah iPhone, ditiru lewat Chromium.
+  async tjPoni(open) {
+    const { page } = await masukGame(open, { simpanan: 3 });
+    const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } }).then(() => console.log('  poni dipasang'), e => console.log('  poni gagal', e.message));
+    await page.waitForTimeout(500); await shot(page, 'tjp-lanjut'); await page.getByRole('button', { name: 'Lanjut jalan' }).click(); await page.waitForTimeout(1200); await shot(page, 'tjp-main');
+    console.log('  gulir', await page.evaluate(() => document.scrollingElement.scrollHeight - innerHeight), 'bawah panel', await page.evaluate(() => innerHeight - document.querySelector('.agg-panel').getBoundingClientRect().bottom));
+    await page.getByRole('button', { name: 'Tutup', exact: true }).first().click(); await page.waitForTimeout(900); await shot(page, 'tjp-beranda'); await ke(page, 'Polis'); await shot(page, 'tjp-polis');
   },
   async tjLambat(open) {
     const { page } = await masukGame(open, { device: ANDROID, simpanan: 3 });

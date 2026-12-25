@@ -78,6 +78,7 @@ jobs:
       - working-directory: app
         env: { OUT: '${{ github.workspace }}/out/cek', VITE_SUPABASE_URL: 'https://placeholder.supabase.co', VITE_SUPABASE_ANON_KEY: placeholder-key }
         run: |
+          set +e
           mkdir -p "$OUT"
           (npx tsc --noEmit --skipLibCheck > "$OUT/tsc.txt" 2>&1; echo "tsc $?" >> "$OUT/hasil.txt") &
           (npm run lint > "$OUT/lint.txt" 2>&1; echo "lint $?" >> "$OUT/hasil.txt") &
@@ -101,7 +102,7 @@ jobs:
           - { nama: main, mesin: webkit, adegan: 'tjBeranda,tjMain' }
           - { nama: ukuran, mesin: webkit, adegan: 'tjUkuran' }
           - { nama: kerja, mesin: chromium, adegan: 'tjKabar,tjTerkirim' }
-          - { nama: lambat, mesin: chromium, adegan: 'tjLambat' }
+          - { nama: lambat, mesin: chromium, adegan: 'tjLambat,tjPoni' }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
