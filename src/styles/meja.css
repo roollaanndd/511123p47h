@@ -803,3 +803,46 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 @media (min-width: 1024px) {
   .mj-form :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea):not(.sr-only) { font-size: 15px; }
 }
+
+/* ── 11. Klaim (v2.90.0) ─────────────────────────────────────────────────── */
+.mj-jalur--form { padding: 6px 16px 14px; }
+.mj-langkah { display: flex; gap: 9px; }
+.mj-lembar__kaki .mj-langkah .mj-b { width: auto; min-height: 50px; }
+.mj-lembar__kaki .mj-langkah .mj-b[data-jenis="utama"] { flex: 1; }
+.mj-langkah__isi { display: grid; gap: 14px; }
+.mj-langkah__isi > p { color: var(--mj-ink2); }
+.mj-langkah__isi [role="radio"].mj-brs { width: 100%; }
+.mj-langkah__isi [role="radio"] > svg:last-child { flex: none; color: var(--mj-hijau-teks); }
+.mj-langkah__isi .mj-brs__t small + small { color: var(--mj-emas); }
+.mj-saring-order { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.mj-saring-order span { min-width: 0; overflow-wrap: anywhere; }
+.mj-unit-pilih { display: flex; align-items: center; gap: 11px; padding: 10px 13px; border-radius: 15px; background: var(--mj-kertas); }
+.mj-unit-pilih span { display: grid; }
+.mj-unit-pilih b { font-weight: 600; color: var(--mj-ink); }
+.mj-jenis { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.mj-jenis button {
+  display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 9px 12px; border: 0; border-radius: 16px;
+  background: var(--mj-rata); color: var(--mj-ink); font: 600 14.5px/1.3 Inter, -apple-system, sans-serif; text-align: left; cursor: pointer;
+  transition: transform .32s var(--mj-pegas), background .2s, box-shadow .2s;
+}
+.mj-jenis button[aria-pressed="true"] { background: var(--mj-pilih); box-shadow: inset 0 0 0 2px var(--mj-hijau); }
+.dark .mj-jenis button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--mj-daun); }
+.mj-jenis button:active { transform: scale(.97); transition-duration: .09s; }
+.mj-dua-isian { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mj-panduan { display: grid; gap: 5px; padding: 0 0 0 20px; color: var(--mj-ink2); }
+.mj-panduan li::marker { color: var(--mj-daun); }
+.mj-panduan b { font-weight: 600; color: var(--mj-ink); }
+.mj-cerita { padding: 12px 15px; border-radius: 15px; background: var(--mj-rata); color: var(--mj-ink); white-space: pre-line; overflow-wrap: anywhere; }
+.mj-muat-foto { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 0; list-style: none; }
+.mj-muat-foto li { position: relative; aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--mj-isi); }
+.mj-muat-foto img { width: 100%; height: 100%; object-fit: cover; transition: filter .25s; }
+.mj-muat-foto [data-keadaan="kirim"] img, .mj-muat-foto [data-keadaan="gagal"] img { filter: brightness(.55); }
+.mj-muat-foto li > span, .mj-muat-foto li > button:not([data-hapus]) {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px;
+  border: 0; background: none; color: #FFFFFF; font: 600 12.5px/1.25 Inter, sans-serif; text-align: center;
+}
+.mj-muat-foto li > button:not([data-hapus]) { cursor: pointer; }
+.mj-muat-foto [data-hapus] { position: absolute; right: 0; top: 0; z-index: 1; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; color: #FFFFFF; cursor: pointer; }
+.mj-muat-foto [data-hapus]::before { content: ""; position: absolute; inset: 7px; z-index: -1; border-radius: 50%; background: rgba(17, 20, 18, .62); }
+.mj-skel.mj-foto i { margin: 0; }
+@media (max-width: 359px) { .mj-jenis, .mj-dua-isian { grid-template-columns: 1fr; } }

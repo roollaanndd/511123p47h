@@ -34,6 +34,11 @@ export interface InsurerClaim {
   created_at: string | null;
   updated_at: string | null;
   policy: InsurerClaimPolicy | null;
+  /** v2.90.0 — unit armada klien B2B; tidak ada di server lama atau klaim nasabah. */
+  fleet?: {
+    batch_id: string | null; batch_number: string | null; company_name: string | null;
+    plate_no: string | null; vehicle: string | null; row_no: number | null;
+  } | null;
   agent_code: string | null;
   order_source: 'MITRA' | 'LANGSUNG';
 }

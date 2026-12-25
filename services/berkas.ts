@@ -15,6 +15,7 @@ import type { InsurerClaim } from './insurerClaims';
 import { insurerStage } from './insurerWorkflow';
 import { orderSourceOf } from './insurerOrderQueue';
 import { agentCodeSearchText } from './insurerAgentCode';
+import { B2B_CLAIM_TYPES, jawabanTerakhir, type B2BClaimView } from '../supabase/functions/_shared/b2bClaim';
 
 export type JenisBerkas = 'batch' | 'pengajuan' | 'order' | 'klaim';
 /** Pihak yang sedang memegang giliran. */
@@ -24,7 +25,7 @@ export type SisiMeja = 'b2b' | 'ins' | 'pantau';
 /** Pekerjaan yang bisa diselesaikan di tempat oleh pihak yang melihat. */
 export type PerluBerkas =
   | 'tagihan' | 'bayar' | 'jawab' | 'tawaran' | 'ajukan-ulang'
-  | 'putus' | 'polis' | 'tawar' | 'polis-induk' | 'klaim';
+  | 'putus' | 'polis' | 'tawar' | 'polis-induk' | 'klaim' | 'jawab-klaim';
 export type KelompokBerkas = 'anda' | 'menunggu' | 'selesai';
 export type SaringBerkas = 'semua' | KelompokBerkas;
 export type LangBerkas = 'ID' | 'EN';
@@ -344,21 +345,66 @@ export function berkasPengajuan(
   return { ...dasar, tahap: 1, giliran: 'ins', perlu: null, status: t('Asuransi meninjau', 'Insurer reviewing'), sejak: dijawab ?? s.updated_at };
 }
 
+/** Jenis klaim dalam bahasa sehari-hari; kode lama yang tidak dikenal dirapikan saja. */
+export function namaJenisKlaim(kode: string | null | undefined, lang: LangBerkas = 'ID'): string {
+  const j = B2B_CLAIM_TYPES.find((x) => x.code === String(kode ?? '').toUpperCase());
+  return j ? (lang === 'EN' ? j.en : j.id) : kalimat(kode) || pilih(lang)('Klaim', 'Claim');
+}
+
+/** v2.90.0 — klaim satu unit armada, dilihat dari Portal B2B. */
+export function berkasKlaimB2B(c: B2BClaimView, sisi: SisiMeja, lang: LangBerkas = 'ID'): Berkas<B2BClaimView> {
+  const t = pilih(lang);
+  const jenis = namaJenisKlaim(c.claim_type, lang);
+  const unit = c.unit?.pelat || c.unit?.kendaraan || c.unit?.nama || '';
+  const nomor = c.claim_number ?? c.id.slice(0, 8);
+  const pemeriksa: PihakBerkas = c.di_asuransi ? 'ins' : 'sp';
+  const dibuat = c.created_at ?? c.updated_at ?? '';
+  const diubah = c.updated_at ?? dibuat;
+  const dasar = {
+    id: idBerkas('klaim', c.id), jenis: 'klaim' as const, nomor,
+    judul: unit ? `${jenis}, ${unit}` : jenis,
+    ket: [sisi === 'pantau' ? c.company_name : c.unit?.pelat ? c.unit.kendaraan : '', nomor].filter(Boolean).join(' · '),
+    ikon: 'claims' as const, nilai: angka(c.amount_approved ?? c.amount_estimated), unit: null, batal: false, baru: null,
+    tahapan: [t('Dilaporkan', 'Reported'), t('Diperiksa', 'Under review'), t('Disetujui', 'Approved'), t('Dibayar', 'Paid')],
+    cari: low(nomor, jenis, c.claim_type, unit, c.unit?.kendaraan, c.unit?.nama, c.batch_number, c.policy_number, c.company_name, c.insurer_name, c.location, 'klaim claim'),
+    sumber: c,
+  };
+  const diperiksa = c.di_asuransi ? t('Asuransi memeriksa', 'Insurer reviewing') : t('SurePath memeriksa', 'SurePath reviewing');
+  switch (c.status) {
+    case 'APPROVED':
+      return { ...dasar, tahap: 2, giliran: 'sp', perlu: null, status: t('Disetujui, menunggu dibayar', 'Approved, awaiting payment'), sejak: diubah };
+    case 'PAID':
+      return { ...dasar, tahap: 4, giliran: null, perlu: null, status: t('Sudah dibayar', 'Paid'), sejak: diubah };
+    case 'REJECTED':
+      return { ...dasar, tahap: 1, giliran: null, perlu: null, batal: true, status: t('Tidak disetujui', 'Not approved'), sejak: diubah };
+    case 'UNDER_REVIEW':
+    case 'SUBMITTED':
+      if (c.adjuster_notes) return { ...dasar, tahap: 1, giliran: 'b2b', perlu: 'jawab-klaim', status: t('Jawab permintaan', 'Answer request'), sejak: diubah };
+      return c.status === 'SUBMITTED'
+        ? { ...dasar, tahap: 0, giliran: pemeriksa, perlu: null, status: diperiksa, sejak: dibuat }
+        : { ...dasar, tahap: 1, giliran: pemeriksa, perlu: null, status: diperiksa, sejak: jawabanTerakhir(c.chronology) ?? diubah };
+    default:
+      return { ...dasar, tahap: 4, giliran: null, perlu: null, status: t('Selesai', 'Closed'), sejak: diubah };
+  }
+}
+
 export function susunBerkasB2B(
-  data: { batches: SpB2BBatch[]; submissions: SpB2BSubmission[]; quotes: SpB2BQuote[]; dokumen: DokumenBerkas[]; notifikasi: SpNotification[] },
+  data: { batches: SpB2BBatch[]; submissions: SpB2BSubmission[]; quotes: SpB2BQuote[]; dokumen: DokumenBerkas[]; notifikasi: SpNotification[]; klaim?: B2BClaimView[] },
   sisi: SisiMeja,
   lang: LangBerkas = 'ID',
   now = Date.now(),
-): Array<Berkas<SpB2BBatch> | Berkas<SumberPengajuan>> {
+): Array<Berkas<SpB2BBatch> | Berkas<SumberPengajuan> | Berkas<B2BClaimView>> {
   return [
     ...data.batches.filter((b) => b.status !== 'DRAFT').map((b) => berkasBatch(b, sisi, lang)),
     ...data.submissions.map((s) => berkasPengajuan(s, { quotes: data.quotes, dokumen: data.dokumen, notifikasi: data.notifikasi }, sisi, lang, now)),
+    ...(data.klaim ?? []).map((c) => berkasKlaimB2B(c, sisi, lang)),
   ];
 }
 
 /** Berkas yang dimaksud sebuah notifikasi; null bila isinya tidak menyebut berkas. */
 export function berkasDariNotifikasi(n: Pick<SpNotification, 'metadata'>): string | null {
   const m = (n.metadata ?? {}) as Record<string, unknown>;
+  if (m.claim_id) return bacaIdBerkas(idBerkas('klaim', String(m.claim_id)));
   if (m.batch_id) return bacaIdBerkas(idBerkas('batch', String(m.batch_id)));
   if (m.submission_id) return bacaIdBerkas(idBerkas('pengajuan', String(m.submission_id)));
   return null;
@@ -460,14 +506,20 @@ export function berkasBatchAsuransi(b: InsurerBulkBatch): Berkas<InsurerBulkBatc
 }
 
 export function berkasKlaim(c: InsurerClaim): Berkas<InsurerClaim> {
+  // v2.90.0: klaim armada datang dari klien B2B, jadi yang ditunggu "klien".
+  const armada = c.fleet ?? null;
+  const pelapor: PihakBerkas = armada ? 'b2b' : 'nasabah';
+  const dijawab = jawabanTerakhir(c.chronology);
   const dasar = {
     id: idBerkas('klaim', c.id), jenis: 'klaim' as const, nomor: c.claim_number ?? c.id.slice(0, 8),
-    judul: kalimat(c.claim_type) || c.policy?.product_name || 'Klaim',
-    ket: [c.client_name, c.policy?.policy_number].filter(Boolean).join(' · '), ikon: 'claims' as const,
+    judul: armada
+      ? [namaJenisKlaim(c.claim_type), armada.plate_no ?? armada.vehicle].filter(Boolean).join(', ')
+      : kalimat(c.claim_type) || c.policy?.product_name || 'Klaim',
+    ket: [armada?.company_name ?? c.client_name, c.policy?.policy_number].filter(Boolean).join(' · '), ikon: 'claims' as const,
     nilai: angka(c.amount_approved ?? c.amount_estimated), unit: null,
     tahapan: ['Dilaporkan', 'Diperiksa', 'Disetujui', 'Dibayar'],
-    batal: false, baru: null,
-    cari: low(c.claim_number, c.client_name, c.claim_type, c.policy?.policy_number, c.policy?.order_number, c.location, agentCodeSearchText(c), 'klaim'),
+    batal: false, baru: null as string | null,
+    cari: low(c.claim_number, c.client_name, armada?.company_name, armada?.plate_no, armada?.vehicle, armada?.batch_number, c.claim_type, c.policy?.policy_number, c.policy?.order_number, c.location, agentCodeSearchText(c), 'klaim'),
     sumber: c,
   };
   const dibuat = c.created_at ?? c.updated_at ?? '';
@@ -482,8 +534,10 @@ export function berkasKlaim(c: InsurerClaim): Berkas<InsurerClaim> {
     case 'UNDER_REVIEW':
       // Catatan pada klaim yang ditinjau = permintaan dokumen yang sudah dikirim.
       return (c.adjuster_notes ?? '').trim()
-        ? { ...dasar, tahap: 1, giliran: 'nasabah', perlu: null, status: 'Menunggu nasabah', sejak: diubah }
-        : { ...dasar, tahap: 1, giliran: 'ins', perlu: 'klaim', status: 'Putuskan klaim', sejak: dibuat };
+        ? { ...dasar, tahap: 1, giliran: pelapor, perlu: null, status: `Menunggu ${armada ? 'klien' : 'nasabah'}`, sejak: diubah }
+        : dijawab
+          ? { ...dasar, tahap: 1, giliran: 'ins', perlu: 'klaim', status: 'Putuskan klaim', baru: 'Jawaban baru', sejak: dijawab }
+          : { ...dasar, tahap: 1, giliran: 'ins', perlu: 'klaim', status: 'Putuskan klaim', sejak: dibuat };
     default:
       return { ...dasar, tahap: 0, giliran: 'ins', perlu: 'klaim', status: 'Periksa klaim', sejak: dibuat };
   }
@@ -511,6 +565,6 @@ export function bolehPutusLebihAwal(b: Berkas): PerluBerkas | null {
   if (b.batal || b.giliran === 'ins' || b.giliran === null) return null;
   if (b.jenis === 'order' && (b.giliran === 'mitra' || b.giliran === 'nasabah')) return 'putus';
   if (b.jenis === 'pengajuan' && (b.sumber as InsurerB2BSubmissionAssignment)?.status === 'REQUEST_INFO') return 'tawar';
-  if (b.jenis === 'klaim' && b.giliran === 'nasabah') return 'klaim';
+  if (b.jenis === 'klaim' && (b.giliran === 'nasabah' || (b.giliran === 'b2b' && !!(b.sumber as InsurerClaim).fleet))) return 'klaim';
   return null;
 }

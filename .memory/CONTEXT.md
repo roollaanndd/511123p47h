@@ -1,5 +1,11 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.89.0 unit armada untuk asuransi dan formulir order)
+**Updated:** 2026-12-26 (v2.90.0 menu Klaim di Portal B2B)
+
+## 26 Des 2026 — v2.90.0 Menu Klaim di Portal B2B
+
+- Klaim armada memakai tabel `sp_claims` yang sama, ditandai `b2b_batch_id` dan `b2b_item_id`. Aturan, bentuk yang keluar ke klien, dan format tanya jawab di kronologi ada di `_shared/b2bClaim.ts` (dipakai server dan web). Jangan menambah pemeriksaan kedua di layar.
+- Formulirnya `components/b2b/meja/LaporKlaim.tsx`, dipasang sekali di `B2BPortal` dan dibuka lewat `KonteksLapor`. Konteksnya `null` bila server belum mengenal klaim B2B (`getB2BClaims` mengembalikan `null`) atau di mode pantau, jadi tombolnya hilang sendiri.
+- Foto dan kronologi klaim di kedua portal dari `components/shared/meja/Klaim.tsx`.
 
 ## 25 Des 2026 — v2.89.0 Unit armada untuk asuransi, formulir order
 

@@ -1,10 +1,10 @@
-// Menu Order, Pengajuan dan Penawaran di Portal B2B (v2.87.0).
+// Menu Order, Pengajuan, Penawaran dan Klaim di Portal B2B (v2.87.0, v2.90.0).
 //
-// Ketiganya daftar berkas yang sama dengan Beranda, hanya disaring menurut
+// Semuanya daftar berkas yang sama dengan Beranda, hanya disaring menurut
 // isinya. Berkas terbuka di sebelah daftarnya dengan panel dan tab yang sama,
 // jadi pekerjaan yang bisa selesai di Beranda juga bisa selesai di sini.
 import React, { useMemo } from 'react';
-import { Plus, RefreshCw } from 'lucide-react';
+import { MessageCircle, Plus, RefreshCw } from 'lucide-react';
 import { Language } from '../../../types';
 import type { SpB2BBatch, SpNotification } from '../../../services/supabaseService';
 import { penawaranBisaDiterima, type Berkas, type LangBerkas, type SumberPengajuan } from '../../../services/berkas';
@@ -17,6 +17,9 @@ import { b2bBerkasPath, type B2BMenuBerkas } from '../b2bRoutes';
 import { laporanBatch } from './laporanB2B';
 import { PanelB2B } from './PanelB2B';
 import { tabB2B } from './IsiB2B';
+import { useLaporKlaim } from './konteksKlaim';
+import type { B2BClaim } from '../../../services/b2bClaims';
+import { SUREPATH_WHATSAPP } from '../../../constants';
 
 interface Props {
   menu: B2BMenuBerkas;
@@ -33,6 +36,8 @@ interface Props {
   menyegarkan: boolean;
   gagal: string | null;
   onUlang: () => void;
+  /** Server sudah menerima klaim B2B; null selagi belum diketahui. */
+  klaimAktif?: boolean | null;
 }
 
 const sumberAjuan = (b: Berkas) => b.sumber as SumberPengajuan;
@@ -48,7 +53,7 @@ function barisPenawaran(b: Berkas, en: boolean): Berkas {
 }
 
 const MenuB2B: React.FC<Props> = ({
-  menu, pantau, clientId, perusahaan, berkas, notifikasi, buka, onBuka, onNavigate, lang, memuat, menyegarkan, gagal, onUlang,
+  menu, pantau, clientId, perusahaan, berkas, notifikasi, buka, onBuka, onNavigate, lang, memuat, menyegarkan, gagal, onUlang, klaimAktif = null,
 }) => {
   const en = lang === Language.EN;
   const t = (id: string, eng: string) => (en ? eng : id);
@@ -56,8 +61,12 @@ const MenuB2B: React.FC<Props> = ({
   const sisi = pantau ? 'pantau' as const : 'b2b' as const;
   const toast = useToast();
 
+  const lapor = useLaporKlaim();
+
   const isi = useMemo(() => (menu === 'batches'
     ? berkas.filter((b) => b.jenis === 'batch')
+    : menu === 'claims'
+      ? berkas.filter((b) => b.jenis === 'klaim')
     : menu === 'submissions'
       ? berkas.filter((b) => b.jenis === 'pengajuan')
       : berkas.filter((b) => b.jenis === 'pengajuan' && sumberAjuan(b).penawaran.length > 0).map((b) => barisPenawaran(b, en))), [berkas, menu, en]);
@@ -99,10 +108,25 @@ const MenuB2B: React.FC<Props> = ({
       ikon: 'quote', kosong: [t('Belum ada penawaran', 'No quotes yet'), pantau ? t('Penawaran untuk klien akan muncul di sini.', 'Quotes for clients will show here.') : t('Harga dari asuransi muncul di sini setelah pengajuan Anda ditinjau.', 'Prices from insurers show here once your request has been reviewed.')],
       buat: ['new-single', t('Ajuan baru', 'New request')],
     },
+    claims: {
+      judul: t('Klaim', 'Claims'), cari: t('Cari pelat, nomor klaim, atau polis', 'Search plate, claim number, or policy'),
+      saring: [
+        { id: 'jawab', label: t('Perlu dijawab', 'Needs an answer'), cocok: (b) => b.perlu === 'jawab-klaim' },
+        { id: 'periksa', label: t('Diperiksa', 'Under review'), cocok: (b) => !b.batal && b.tahap < 2 && b.perlu !== 'jawab-klaim' },
+        { id: 'setuju', label: t('Disetujui', 'Approved'), cocok: (b) => b.tahap === 2 },
+        { id: 'bayar', label: t('Dibayar', 'Paid'), cocok: (b) => b.tahap > 2 },
+        { id: 'batal', label: t('Tidak disetujui', 'Not approved'), cocok: (b) => b.batal },
+      ],
+      ikon: 'claims', kosong: klaimAktif === false
+        ? [t('Lapor klaim lewat portal segera aktif', 'Claims in the portal are coming soon'), t('Sementara itu, laporkan lewat WhatsApp SurePath. Siapkan pelat nomor, tanggal dan lokasi kejadian, foto kerusakan, serta surat laporan polisi bila ada.', 'Until then, report through SurePath on WhatsApp. Have the plate number, date and place, photos of the damage, and any police report ready.')]
+        : [t('Belum ada klaim', 'No claims yet'), pantau ? t('Klaim dari klien akan muncul di sini.', 'Client claims will show here.') : t('Bila unit Anda mengalami kejadian, laporkan di sini. Anda bisa melihat sampai mana klaimnya diperiksa.', 'If something happens to one of your units, report it here. You can follow how far the review has come.')],
+      buat: ['claims', t('Lapor klaim', 'Report a claim')],
+    },
   };
   const tata = TATA[menu];
-  const buat = (utama: boolean) => !pantau && (
-    <Tombol jenis={utama ? 'utama' : undefined} onClick={() => onNavigate(tata.buat[0])}><Plus size={18} aria-hidden />{tata.buat[1]}</Tombol>
+  const bisaBuat = !pantau && (menu !== 'claims' || !!lapor);
+  const buat = (utama: boolean) => bisaBuat && (
+    <Tombol jenis={utama ? 'utama' : undefined} onClick={() => (menu === 'claims' ? lapor?.({}) : onNavigate(tata.buat[0]))}><Plus size={18} aria-hidden />{tata.buat[1]}</Tombol>
   );
 
   return (
@@ -120,7 +144,7 @@ const MenuB2B: React.FC<Props> = ({
               onError={() => toast.error(t('Laporan belum bisa diunduh. Coba lagi.', 'The report could not be downloaded. Try again.'))}
             />
           )}
-          {berkas.length > 0 && buat(true)}
+          {(menu === 'claims' ? isi : berkas).length > 0 && buat(true)}
         </>
       )}
       kosong={(
@@ -128,10 +152,15 @@ const MenuB2B: React.FC<Props> = ({
           <PaperIcon name={tata.ikon} size={84} />
           <h2>{tata.kosong[0]}</h2>
           <p>{tata.kosong[1]}</p>
-          <div className="mj-aksi">{pantau ? <Tombol onClick={onUlang}>{t('Perbarui', 'Refresh')}</Tombol> : buat(true)}</div>
+          <div className="mj-aksi">
+            {pantau ? <Tombol onClick={onUlang}>{t('Perbarui', 'Refresh')}</Tombol>
+              : menu === 'claims' && klaimAktif === false
+                ? <a className="mj-b" data-jenis="utama" href={`https://wa.me/${SUREPATH_WHATSAPP}?text=${encodeURIComponent(t(`Halo SurePath, saya dari ${perusahaan} ingin melaporkan klaim.`, `Hello SurePath, I am from ${perusahaan} and would like to report a claim.`))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden />{t('Lapor lewat WhatsApp', 'Report on WhatsApp')}</a>
+                : buat(true)}
+          </div>
         </div>
       )}
-      panel={(b) => <PanelB2B b={b} clientId={clientId} perusahaan={pantau && b.jenis === 'pengajuan' ? sumberAjuan(b).pengajuan.company_name : perusahaan} bahasa={lang} onAjukan={() => onNavigate('new-single')} />}
+      panel={(b) => <PanelB2B b={b} clientId={clientId} perusahaan={pantau && b.jenis === 'pengajuan' ? sumberAjuan(b).pengajuan.company_name : pantau && b.jenis === 'klaim' ? (b as Berkas<B2BClaim>).sumber.company_name ?? perusahaan : perusahaan} bahasa={lang} onAjukan={() => onNavigate('new-single')} />}
       tab={(b) => tabB2B(b, { bahasa: lang, clientId, perusahaan, notifikasi, sisi })}
     />
   );

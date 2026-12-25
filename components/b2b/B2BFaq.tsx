@@ -18,6 +18,7 @@ interface Butir { id: string; kelompok: Pasangan; tanya: Pasangan; jawab: Pasang
 const ORDER: Pasangan = ['Order', 'Orders'];
 const TAWARAN: Pasangan = ['Penawaran', 'Quotes'];
 const BAYAR: Pasangan = ['Pembayaran dan dokumen', 'Payments and documents'];
+const KLAIM: Pasangan = ['Klaim', 'Claims'];
 const AKUN: Pasangan = ['Akun', 'Account'];
 
 const ISI: Butir[] = [
@@ -91,6 +92,22 @@ const ISI: Butir[] = [
     jawab: [
       'Tombol laporan ada di Beranda dan di menu Order Unit & Batch, dalam bentuk Excel, CSV, atau PDF. Daftar kendaraan satu order ada di tab Unit pada order itu.',
       'The report button is on Home and in Orders & Batches, as Excel, CSV, or PDF. The vehicle list of one order is in that order\'s Units tab.',
+    ],
+  },
+  {
+    id: 'klaim', kelompok: KLAIM, menu: ['claims', 'Buka Klaim', 'Open Claims'],
+    tanya: ['Bagaimana melaporkan klaim untuk satu unit?', 'How do I report a claim for one unit?'],
+    jawab: [
+      'Buka menu Klaim. Pilih unitnya, isi tanggal, lokasi, dan ceritanya, lalu tambahkan foto. Yang bisa diklaim adalah unit yang polisnya sudah terbit.',
+      'Open the Claims menu. Choose the unit, enter the date, place, and what happened, then add photos. You can claim for units whose policy has been issued.',
+    ],
+  },
+  {
+    id: 'klaim-dokumen', kelompok: KLAIM, menu: ['claims', 'Buka Klaim', 'Open Claims'],
+    tanya: ['Dokumen apa yang disiapkan untuk klaim?', 'Which documents should I have ready for a claim?'],
+    jawab: [
+      'STNK, SIM pengemudi saat kejadian, dan surat laporan polisi bila ada pihak lain atau kendaraan hilang. Bila asuransi butuh yang lain, permintaannya muncul di klaim itu dan Anda menjawabnya di sana.',
+      'The vehicle registration, the driver\'s licence, and a police report if others were involved or the vehicle was stolen. If the insurer needs more, the request appears on that claim and you answer it there.',
     ],
   },
   {

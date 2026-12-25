@@ -253,6 +253,8 @@ const PutusPengajuan: React.FC<{ b: Berkas<InsurerB2BSubmissionAssignment>; toke
 const PutusKlaim: React.FC<{ b: Berkas<InsurerClaim>; token: string }> = ({ b, token }) => {
   const { selesai, muatUlang, uang } = useMeja();
   const c = b.sumber;
+  const pelapor = c.fleet ? 'klien' : 'nasabah';
+  const Pelapor = c.fleet ? 'Klien' : 'Nasabah';
   const [cara, setCara] = useState<CaraPutus | null>(null);
   const [jumlah, setJumlah] = useState('');
   const [catatan, setCatatan] = useState('');
@@ -274,9 +276,9 @@ const PutusKlaim: React.FC<{ b: Berkas<InsurerClaim>; token: string }> = ({ b, t
     try {
       await decideInsurerClaim(token, c.id, cara === 'setuju' ? 'APPROVE' : cara === 'info' ? 'REVIEW' : 'REJECT', { notes: catatan.trim(), amount_approved: cara === 'setuju' ? nilai : null });
       selesai(cara === 'setuju'
-        ? { judul: `Klaim ${rupiah(nilai)} disetujui`, isi: 'Nasabah dan SurePath sudah menerima kabarnya. SurePath mengurus pembayarannya.' }
-        : cara === 'info' ? { judul: 'Permintaan dokumen terkirim', isi: 'Nasabah sudah menerima permintaan Anda.' }
-          : { judul: 'Klaim ditolak', isi: 'Nasabah sudah menerima alasan Anda.' });
+        ? { judul: `Klaim ${rupiah(nilai)} disetujui`, isi: `${Pelapor} dan SurePath sudah menerima kabarnya. SurePath mengurus pembayarannya.` }
+        : cara === 'info' ? { judul: 'Permintaan dokumen terkirim', isi: `${Pelapor} sudah menerima permintaan Anda.` }
+          : { judul: 'Klaim ditolak', isi: `${Pelapor} sudah menerima alasan Anda.` });
     } catch (e) { setGalat(pesan(e, 'Keputusan belum tersimpan. Coba lagi.')); }
     finally { setSibuk(null); }
   };
@@ -301,13 +303,13 @@ const PutusKlaim: React.FC<{ b: Berkas<InsurerClaim>; token: string }> = ({ b, t
         <>
           <label className="mj-isian">Nilai yang disetujui (Rp)
             <input inputMode="numeric" autoComplete="off" value={jumlah} onChange={(e) => { const n = parseRupiahInput(e.target.value); setJumlah(n ? n.toLocaleString('id-ID') : ''); }} />
-            <small>{lebih ? `Lebih besar dari nilai pertanggungan ${uang(batas)}. Pastikan angkanya benar.` : 'Nasabah dan SurePath langsung menerima angka ini.'}</small>
+            <small>{lebih ? `Lebih besar dari nilai pertanggungan ${uang(batas)}. Pastikan angkanya benar.` : `${Pelapor} dan SurePath langsung menerima angka ini.`}</small>
           </label>
-          <Catatan label="Catatan (boleh dikosongkan)" pilihan={[]} nilai={catatan} onUbah={setCatatan} contoh="Catatan untuk nasabah" />
+          <Catatan label="Catatan (boleh dikosongkan)" pilihan={[]} nilai={catatan} onUbah={setCatatan} contoh={`Catatan untuk ${pelapor}`} />
         </>
       ) : (
         <>
-          <p>{cara === 'info' ? 'Nasabah membaca kalimat yang sama.' : 'Nasabah membaca alasan yang sama, dan penolakan tidak bisa ditarik dari portal.'}</p>
+          <p>{cara === 'info' ? `${Pelapor} membaca kalimat yang sama.` : `${Pelapor} membaca alasan yang sama, dan penolakan tidak bisa ditarik dari portal.`}</p>
           <Catatan label={cara === 'info' ? 'Permintaan Anda' : 'Alasan penolakan'} pilihan={cara === 'info' ? CLAIM_REASON_TEMPLATES.REVIEW : CLAIM_REASON_TEMPLATES.REJECT} nilai={catatan} onUbah={setCatatan} contoh={cara === 'info' ? 'Contoh: foto plat nomor belum terlihat' : 'Paling sedikit 10 huruf'} />
         </>
       )}
@@ -385,14 +387,14 @@ export const PanelAsuransi: React.FC<{ b: Berkas; token: string }> = ({ b, token
       const o = b.sumber as InsurerOrder;
       return <Kertas judul={`Polis terbit: ${o.policy_number ?? 'nomor belum diisi'}`}><p>{o.issued_at ? `Terbit ${tanggal(o.issued_at)}. ` : ''}Salinannya ada di tab Dokumen.</p></Kertas>;
     }
-    if (b.jenis === 'klaim') return <Kertas judul="Klaim sudah dibayar"><p>{uang((b.sumber as InsurerClaim).amount_approved)} sudah dibayarkan ke nasabah.</p></Kertas>;
+    if (b.jenis === 'klaim') return <Kertas judul="Klaim sudah dibayar"><p>{uang((b.sumber as InsurerClaim).amount_approved)} sudah dibayarkan ke {(b.sumber as InsurerClaim).fleet ? 'klien' : 'nasabah'}.</p></Kertas>;
     const q = (b.sumber as InsurerB2BSubmissionAssignment).quote;
     if (q?.status === 'ACCEPTED') return <Kertas judul="Penawaran Anda diterima"><p>{b.ket} menerima penawaran {uang(q.premium_amount)}. Kabar lanjutannya datang dari SurePath.</p></Kertas>;
     return <Kertas judul={b.status}><p>Klien sudah memutuskan. Kabar lanjutannya datang dari SurePath.</p></Kertas>;
   }
 
   const catatan = b.jenis === 'order' ? (b.sumber as InsurerOrder).insurer_decision_notes : b.jenis === 'klaim' ? (b.sumber as InsurerClaim).adjuster_notes : b.jenis === 'pengajuan' && (b.sumber as InsurerB2BSubmissionAssignment).status === 'REQUEST_INFO' ? (b.sumber as InsurerB2BSubmissionAssignment).decision_notes : null;
-  const isi = b.jenis === 'klaim' && b.giliran === 'sp' ? 'Klaim sudah Anda setujui. SurePath mengurus pembayaran ke nasabah.'
+  const isi = b.jenis === 'klaim' && b.giliran === 'sp' ? `Klaim sudah Anda setujui. SurePath mengurus pembayaran ke ${(b.sumber as InsurerClaim).fleet ? 'klien' : 'nasabah'}.`
     : b.jenis === 'pengajuan' && b.giliran === 'b2b' && !awal ? 'Penawaran Anda sudah ada di klien dan menunggu keputusannya.'
       : 'Permintaan dokumen Anda sudah terkirim.';
   return (

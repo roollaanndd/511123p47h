@@ -10,6 +10,7 @@ import { FotoPenuh } from '../../shared/meja/Lembar';
 import { rupiah, rupiahRingkas, tanggal } from '../../shared/meja/format';
 import { useToast } from '../../ui/Toast';
 import { useRincianBatch, type RincianBatch } from './PanelB2B';
+import { useLaporKlaim } from './konteksKlaim';
 
 const punyaCatatan = (i: SpB2BBatchItem) => Array.isArray(i.flags) && i.flags.length > 0;
 const rapat = (v: string) => v.toLowerCase().replace(/[\s.-]+/g, '');
@@ -71,7 +72,7 @@ const lamaUnit = (i: SpB2BBatchItem, en: boolean) => (i.tenor_months % 12 === 0
   ? (en ? `${i.tenor_months / 12} yr` : `${i.tenor_months / 12} tahun`)
   : (en ? `${i.tenor_months} mo` : `${i.tenor_months} bulan`));
 
-const BarisUnit: React.FC<{ i: SpB2BBatchItem; onFoto: (f: { url: string; nama: string }) => void }> = ({ i, onFoto }) => {
+const BarisUnit: React.FC<{ i: SpB2BBatchItem; onFoto: (f: { url: string; nama: string }) => void; onLapor?: () => void }> = ({ i, onFoto, onLapor }) => {
   const { lang } = useMeja();
   const en = lang === 'EN';
   const t = (id: string, eng: string) => (en ? eng : id);
@@ -105,6 +106,7 @@ const BarisUnit: React.FC<{ i: SpB2BBatchItem; onFoto: (f: { url: string; nama: 
             ))}
           </div>
         )}
+        {onLapor && <div className="mj-aksi" style={{ marginTop: 10 }}><Tombol kecil onClick={onLapor}>{t('Lapor klaim unit ini', 'Report a claim for this unit')}</Tombol></div>}
       </div>
     </details>
   );
@@ -114,6 +116,7 @@ export const UnitBatch: React.FC<{ b: Berkas<SpB2BBatch>; memuat: React.ReactNod
   const { lang } = useMeja();
   const t = (id: string, en: string) => (lang === 'EN' ? en : id);
   const { rincian, memuat, gagal, ulang } = useRincianBatch(b.sumber);
+  const lapor = useLaporKlaim();
   const [kata, setKata] = useState('');
   const [hanyaCatatan, setHanyaCatatan] = useState(false);
   const [semua, setSemua] = useState(false);
@@ -140,7 +143,7 @@ export const UnitBatch: React.FC<{ b: Berkas<SpB2BBatch>; memuat: React.ReactNod
         </div>
       )}
       {!cocok.length && <p className="mj-sepi">{t('Tidak ada unit dengan kata itu.', 'No unit matches that.')}</p>}
-      {tampil.map((i) => <BarisUnit key={i.id} i={i} onFoto={setFoto} />)}
+      {tampil.map((i) => <BarisUnit key={i.id} i={i} onFoto={setFoto} onLapor={lapor && b.sumber.status === 'ISSUED' ? () => lapor({ batchId: b.sumber.id, itemId: i.id, nomor: b.sumber.batch_number }) : undefined} />)}
       {cocok.length > tampil.length && <button type="button" className="mj-lagi" onClick={() => setSemua(true)}>{t(`Lihat semua ${cocok.length} unit`, `Show all ${cocok.length} units`)}</button>}
       <FotoPenuh foto={foto} onTutup={() => setFoto(null)} labelTutup={t('Tutup foto', 'Close photo')} />
     </>

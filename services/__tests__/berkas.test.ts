@@ -1,7 +1,7 @@
 // Aturan giliran dan batas terlambat Meja kerja (services/berkas.ts, v2.86.0).
 import { describe, it, expect } from 'vitest';
 import {
-  BATAS_JAM, bacaIdBerkas, berkasBatch, berkasBatchAsuransi, berkasDariNotifikasi, berkasKlaim, berkasOrder,
+  BATAS_JAM, bacaIdBerkas, berkasBatch, berkasBatchAsuransi, berkasDariNotifikasi, berkasKlaim, berkasKlaimB2B, berkasOrder,
   berkasPengajuan, berkasTugas, bolehPutusLebihAwal, cariBerkas, idBerkas, jamBerkas, kelompokBerkas, kelompokkan,
   lamaBerkas, namaPihak, penawaranBisaDiterima, permintaanTerbuka, susunBerkasAsuransi, susunBerkasB2B, telatBerkas,
 } from '../berkas';
@@ -203,6 +203,10 @@ describe('satu batas terlambat, urutan, dan pencarian', () => {
     expect(berkasDariNotifikasi({ metadata: null })).toBeNull();
   });
 
+  it('kabar klaim membuka klaimnya, juga bila menyebut order asalnya', () => {
+    expect(berkasDariNotifikasi({ metadata: { claim_id: 'K1', batch_id: 'x1' } })).toBe('klaim-k1');
+  });
+
   it('kata-kata untuk manusia', () => {
     expect(lamaBerkas(0)).toBe('Baru saja');
     expect(lamaBerkas(5)).toBe('5 jam');
@@ -210,5 +214,38 @@ describe('satu batas terlambat, urutan, dan pencarian', () => {
     expect(jamBerkas({ sejak: 'bukan tanggal' }, NOW)).toBe(0);
     expect(namaPihak('ins', 'ins')).toBe('Anda');
     expect(namaPihak('ins', 'b2b')).toBe('asuransi');
+  });
+});
+
+describe('klaim armada (v2.90.0)', () => {
+  const unit = { id: 'u1', batch_id: 'x1', batch_number: 'B2B-0001', insurer_name: 'OONA', policy_number: 'MP-9', row_no: 1, nama: 'Andi', pelat: 'B 9123 KXA', kendaraan: 'Toyota Avanza 2024', mulai: null, akhir: null };
+  const k = (o: Record<string, unknown> = {}) => ({
+    id: 'k1', claim_number: 'CLM-1', claim_type: 'TABRAKAN', status: 'SUBMITTED', chronology: 'Cerita.', amount_estimated: 5_000_000, amount_approved: null, adjuster_notes: null,
+    photo_count: 1, created_at: lalu(30), updated_at: null, batch_id: 'x1', batch_number: 'B2B-0001', company_name: 'PT Contoh', insurer_name: 'OONA', di_asuransi: true, policy_number: 'MP-9', unit, ...o,
+  }) as any;
+  const jawab = 'Cerita.\n\n[Permintaan asuransi, 2026-12-25 10:00 WIB]\nKirim STNK\n\n[Jawaban klien, 2026-12-25 13:00 WIB]\nTerlampir';
+
+  it('di Portal B2B: asuransi memeriksa, klien menjawab, SurePath membayar', () => {
+    const b = berkasKlaimB2B(k(), 'b2b');
+    expect(b).toMatchObject({ id: 'klaim-k1', giliran: 'ins', perlu: null, tahap: 0, judul: 'Tabrakan, B 9123 KXA', ket: 'Toyota Avanza 2024 · CLM-1' });
+    expect(telatBerkas(b, NOW)).toBe(true);
+    expect(berkasKlaimB2B(k({ di_asuransi: false }), 'b2b')).toMatchObject({ giliran: 'sp', status: 'SurePath memeriksa' });
+    expect(berkasKlaimB2B(k({ status: 'UNDER_REVIEW', adjuster_notes: 'Kirim STNK', updated_at: lalu(2) }), 'b2b')).toMatchObject({ giliran: 'b2b', perlu: 'jawab-klaim', tahap: 1 });
+    const sudah = berkasKlaimB2B(k({ status: 'UNDER_REVIEW', chronology: jawab, updated_at: lalu(2) }), 'b2b');
+    expect(sudah).toMatchObject({ giliran: 'ins', perlu: null, sejak: '2026-12-25T13:00:00+07:00' });
+    expect(berkasKlaimB2B(k({ status: 'APPROVED', amount_approved: 4_000_000 }), 'b2b')).toMatchObject({ giliran: 'sp', tahap: 2, nilai: 4_000_000 });
+    expect(berkasKlaimB2B(k({ status: 'PAID' }), 'b2b')).toMatchObject({ giliran: null, tahap: 4, batal: false });
+    expect(berkasKlaimB2B(k({ status: 'REJECTED' }), 'b2b')).toMatchObject({ giliran: null, batal: true });
+    expect(berkasKlaimB2B(k(), 'pantau').ket).toBe('PT Contoh · CLM-1');
+  });
+
+  it('di Portal Asuransi: pelat dan perusahaannya terbaca, dan yang ditunggu adalah klien', () => {
+    const fleet = { batch_id: 'x1', batch_number: 'B2B-0001', company_name: 'PT Contoh', plate_no: 'B 9123 KXA', vehicle: 'Toyota Avanza 2024', row_no: 1 };
+    expect(berkasKlaim(klaim({ fleet, claim_type: 'TABRAKAN' }))).toMatchObject({ judul: 'Tabrakan, B 9123 KXA' });
+    expect(cariBerkas([berkasKlaim(klaim({ fleet }))], 'b9123kxa')).toHaveLength(1);
+    const tunggu = berkasKlaim(klaim({ fleet, status: 'UNDER_REVIEW', adjuster_notes: 'Kirim STNK' }));
+    expect(tunggu).toMatchObject({ giliran: 'b2b', status: 'Menunggu klien' });
+    expect(bolehPutusLebihAwal(tunggu)).toBe('klaim');
+    expect(berkasKlaim(klaim({ fleet, status: 'UNDER_REVIEW', adjuster_notes: null, chronology: jawab }))).toMatchObject({ giliran: 'ins', perlu: 'klaim', baru: 'Jawaban baru', sejak: '2026-12-25T13:00:00+07:00' });
   });
 });

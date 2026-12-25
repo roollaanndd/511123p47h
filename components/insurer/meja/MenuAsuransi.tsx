@@ -58,14 +58,14 @@ const TATA: Record<MenuBerkasAsuransi, MenuMeja & { jenis: JenisBerkas; ikon: Pa
     kosong: ['Belum ada pengajuan korporat', 'Pengajuan yang ditugaskan SurePath ke Anda akan muncul di sini.'],
   },
   claims: {
-    jenis: 'klaim', judul: 'Klaim', petunjukCari: 'Cari nomor klaim, nama, atau polis', ikon: 'claims',
+    jenis: 'klaim', judul: 'Klaim', petunjukCari: 'Cari nomor klaim, nama, pelat, atau polis', ikon: 'claims',
     saring: [
       { id: 'putus', label: 'Perlu keputusan', cocok: (b) => b.perlu === 'klaim' },
-      { id: 'info', label: 'Menunggu nasabah', cocok: (b) => b.giliran === 'nasabah' },
+      { id: 'info', label: 'Menunggu jawaban', cocok: (b) => b.giliran === 'nasabah' || b.giliran === 'b2b' },
       { id: 'bayar', label: 'Disetujui', cocok: (b) => b.tahap >= 2 && !b.batal },
       { id: 'batal', label: 'Ditolak', cocok: (b) => b.batal },
     ],
-    kosong: ['Belum ada klaim', 'Klaim nasabah atas polis Anda akan muncul di sini.'],
+    kosong: ['Belum ada klaim', 'Klaim nasabah dan klien armada atas polis Anda akan muncul di sini.'],
   },
 };
 
