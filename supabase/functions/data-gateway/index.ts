@@ -45,6 +45,7 @@ import { handleMitraAccountsAction } from './actions/mitraAccounts.ts';
 import { handleDocumentsAction } from './actions/documents.ts';
 import { handleB2BBulkAction } from './actions/b2bBulk.ts';
 import { insurerIdFromAppMetadata } from '../_shared/b2bAccess.ts';
+import { denyInsurerAccount } from '../_shared/insurerAccount.ts';
 import { handleB2BSettingsAction } from './actions/b2bSettings.ts';
 import { handleManualCommissionAction } from './actions/manualCommission.ts';
 import { handleFinanceRevenueAction } from './actions/financeRevenue.ts';
@@ -78,17 +79,17 @@ function corsHeaders(origin: string | null): Record<string, string> {
   return { 'Access-Control-Allow-Origin': allow, 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type', 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Vary': 'Origin' };
 }
 
-const ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR', 'INSURANCE_ADMIN', 'OPERATOR'];
+// INSURANCE_ADMIN sengaja tidak termasuk (SEC-02): bukan staf SurePath, hanya
+// memakai /insurerapp. Gerbangnya di _shared/insurerAccount.ts.
+const ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR', 'OPERATOR'];
 // FIX v2.9.17 (audit 2026-11-19, H1): OPERATOR adalah peran operasional — ia
 // butuh antrean (order, klaim, verifikasi agen), bukan kredensial mitra.
 // `isAdmin` sengaja tetap luas supaya antrean operator tidak pecah, tetapi
 // aksi yang menerbitkan/membuka kredensial atau mengubah konfigurasi partner
 // (token insurer, API key insurer, CRUD insurer) dibatasi ke peran inti.
 const CORE_ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN'];
-// Rate OJK mengubah harga semua produk. INSURANCE_ADMIN memang memegang menu
-// "Rate OJK" (components/admin/navigation.ts:200), jadi ia tetap boleh — yang
-// dicabut adalah OPERATOR dan peran lain yang tidak mengelola underwriting.
-const RATE_ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN', 'INSURANCE_ADMIN'];
+// Rate OJK mengubah harga semua produk: hanya admin inti.
+const RATE_ADMIN_ROLES = ['MASTER_ADMIN', 'ADMIN'];
 // FIX v1.44.0 (pentest C2): FINANCE_ROLES excludes OPERATOR — operators should not
 // create/update commissions or credit wallets. Previously OPERATOR was in ADMIN_ROLES
 // which gave them full financial access via admin_create_commission.
@@ -343,6 +344,17 @@ Deno.serve(async (req) => {
         error: 'Akun ini dinonaktifkan. Hubungi administrator SurePath.',
         code: 'ACCOUNT_SUSPENDED',
       }, 403);
+    }
+
+    // ── Akun Admin Asuransi (SEC-02) ──────────────────────────────────────
+    // Bukan staf SurePath: sesi Supabase-nya hanya boleh membaca profil sendiri.
+    // Order dan klaim mereka berjalan di /insurerapp lewat token asuransi.
+    if (!PUBLIC_ACTIONS.has(action)) {
+      const denied = denyInsurerAccount(action, caller.role);
+      if (denied) {
+        recordActivity(caller, 'DENIED', 403);
+        return json(denied, 403);
+      }
     }
 
     // ── Gerbang kepercayaan akun (v2.5.6) ─────────────────────────────────

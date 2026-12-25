@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect } from 'react';
 import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
-import { ADMIN_ROLES, hasAppAccess, isPublicStandalonePath, roleToAppId } from '../routeHelpers';
+import { ADMIN_ROLES, hasAppAccess, INSURER_APP_PATH, isInsurerAccount, isPublicStandalonePath, roleToAppId } from '../routeHelpers';
 import type { AppRouteProps } from '../routeHelpers';
 import { UserRole } from '../../../types';
 
@@ -64,6 +64,7 @@ export const territoryAppForPath = (path: string): Territory['app'] | null => {
 //     membuat agen/operator jatuh ke app pelanggan. Wilayah /custapp hanya
 //     untuk role yang app utamanya CUSTOMER atau yang diberi akses eksplisit.
 export const userAllowedInApp = (user: any, app: Territory['app']): boolean => {
+  if (isInsurerAccount(user)) return false;
   if (user?.role === UserRole.B2B_CLIENT) return app === 'B2B';
   if (app === 'CUSTOMER') {
     if (user?.role === UserRole.AGENT) return false;
@@ -89,6 +90,9 @@ export const AppIsolationGuard: React.FC<AppRouteProps> = ({ pathname, currentUs
   if (ADMIN_ROLES.includes(currentUser.role)) return null;
   // Alur QR/payment/review tidak pernah dialihkan (invarian isPublicStandalonePath).
   if (isPublicStandalonePath(pathname)) return null;
+  // Admin Asuransi: /insurerapp sudah diklaim InsurerRoutes sebelum guard ini,
+  // jadi alamat apa pun yang sampai di sini bukan wilayahnya.
+  if (isInsurerAccount(currentUser)) return <RedirectHome to={INSURER_APP_PATH} navigate={navigate} />;
 
   // v2.8.21 — Cold start shell Android/PWA memboot di '/' (Capacitor membuka
   // index.html, bukan path portal terakhir), dan '/' bukan territory mana pun

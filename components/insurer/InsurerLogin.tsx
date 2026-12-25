@@ -22,6 +22,10 @@ import { SurePathLogo } from '../Navbar';
 
 interface InsurerLoginProps {
   initialToken?: string;
+  /** Email akun Admin Asuransi yang sudah masuk, supaya tidak diketik ulang. */
+  initialEmail?: string;
+  /** Penjelasan kenapa pengguna dibawa ke sini. */
+  notice?: string;
   onLoginSuccess: (token: string) => void;
   onBack?: () => void;
 }
@@ -36,10 +40,10 @@ export function friendlyTokenError(msg: string): string {
   return msg || 'Gagal masuk. Coba lagi.';
 }
 
-const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSuccess, onBack }) => {
+const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, initialEmail, notice, onLoginSuccess, onBack }) => {
   const [step, setStep] = useState<Step>(initialToken ? 'token' : 'email');
   // Email sengaja tidak disimpan di browser (perangkat kantor bisa dipakai bersama).
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(initialEmail ?? '');
   const [code, setCode] = useState('');
   const [token, setToken] = useState(initialToken ?? '');
   const [loading, setLoading] = useState(false);
@@ -161,6 +165,12 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, onLoginSucces
       onBack={step === 'email' ? onBack : goEmail}
     >
       <div className="space-y-4">
+        {notice && step === 'email' && (
+          <div role="status" className="flex items-start gap-2.5 rounded-xl border border-[#187038]/20 bg-[#187038]/5 px-3.5 py-3">
+            <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[#187038]" />
+            <p className="text-sm font-medium leading-snug text-neutral-800">{notice}</p>
+          </div>
+        )}
         {error && (
           <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3">
             <AlertCircle size={16} className="mt-0.5 shrink-0 text-red-600" />

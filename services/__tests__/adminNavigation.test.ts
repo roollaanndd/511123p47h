@@ -101,7 +101,7 @@ describe('navigasi Admin CMS', () => {
 
   it('default izin tiap role adalah subset id yang sah dan mencakup dashboard', () => {
     const valid = new Set<string>(LEGACY_LEAF_IDS);
-    for (const role of ['ADMIN', 'FINANCE', 'INSURANCE_ADMIN', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR']) {
+    for (const role of ['ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR']) {
       const perms = defaultPermissionsFor(role);
       expect(perms.length, role).toBeGreaterThan(0);
       for (const id of perms) expect(valid.has(id), `${role}#${id}`).toBe(true);
@@ -127,7 +127,7 @@ describe('navigasi Admin CMS', () => {
   });
 
   it('bar bawah hanya memuat menu yang boleh dibuka, maksimal empat', () => {
-    for (const role of ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'INSURANCE_ADMIN']) {
+    for (const role of ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER']) {
       const allowed = new Set(defaultPermissionsFor(role));
       const items = bottomNavFor(role, allowed);
       expect(items.length, role).toBeLessThanOrEqual(4);
@@ -135,7 +135,10 @@ describe('navigasi Admin CMS', () => {
       for (const it of items) expect(allowed.has(it.id), `${role}#${it.id}`).toBe(true);
       expect(new Set(items.map(i => i.id)).size).toBe(items.length);
     }
-    expect(bottomNavFor('INSURANCE_ADMIN', new Set(defaultPermissionsFor('INSURANCE_ADMIN'))).map(i => i.id))
-      .toEqual(['dashboard', 'approvals', 'policy_orders', 'claims_admin']);
+  });
+
+  it('Admin Asuransi tidak punya menu CMS sama sekali (SEC-02)', () => {
+    expect(defaultPermissionsFor('INSURANCE_ADMIN')).toEqual([]);
+    expect(ADMIN_MENU_ITEMS.filter(m => m.roles.includes('INSURANCE_ADMIN'))).toEqual([]);
   });
 });

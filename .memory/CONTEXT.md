@@ -1,5 +1,11 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.81.0 Apps Mitra: layar masuk, daftar 3 langkah, nav bar Punggung bukit)
+**Updated:** 2026-12-25 (v2.81.1 akun Admin Asuransi dibatasi ke Portal Asuransi)
+
+## 25 Des 2026 — v2.81.1 akun Admin Asuransi (INSURANCE_ADMIN) dibatasi
+
+- Owner memilih "Batasi aksesnya": akun tetap hidup, hanya bekerja di `/insurerapp`. Peran ini **bukan staf SurePath**: jangan masukkan lagi ke `is_admin()`, `ADMIN_ROLES`, atau menu Admin CMS.
+- Basis data: `20261225040000_insurance_admin_scope.sql`. Server: `_shared/insurerAccount.ts`.
+- PR #585 membawa tabel akses lengkap (`_shared/actionAccess.ts`) dengan keputusan yang sama. Saat menggabungkannya, hapus `insurerAccount.ts`.
 
 ## 25 Des 2026 — v2.81.0 Apps Mitra: layar masuk, daftar 3 langkah, nav bar
 
@@ -116,7 +122,7 @@
 
 - Owner menyetujui rekomendasi audit admin. Fase 1: AI Admin wajib konfirmasi manusia, penarikan mengikuti status server dan jadwal 24 jam, dasbor Finance tanpa tombol setujui langsung, nonaktifkan akun nyata (`is_suspended` + ban Auth), tarif komisi lewat gateway, komisi dikredit sekali (cek `sp_wallet_transactions`).
 - `callGateway` tidak melempar galat: selalu periksa `{ error }`. Itu sumber pesan "sukses" palsu.
-- Belum dikerjakan (butuh keputusan atau migrasi): pembatasan INSURANCE_ADMIN per insurer di gateway (portal Insurer memakai banyak aksi `admin_*`), matriks hak akses peran masih di localStorage `SP_ROLE_PERMISSIONS`, teks perjanjian mitra masih dari `agreementContent.ts` bukan CMS, pencairan terjadwal otomatis (cron), membuka order untuk mitra yang belum terverifikasi (gerbang `_shared/trust.ts`).
+- Belum dikerjakan (butuh keputusan atau migrasi): matriks hak akses peran masih di localStorage `SP_ROLE_PERMISSIONS`, teks perjanjian mitra masih dari `agreementContent.ts` bukan CMS, pencairan terjadwal otomatis (cron), membuka order untuk mitra yang belum terverifikasi (gerbang `_shared/trust.ts`).
 
 ## 14 Des 2026 — v2.23.0 alamat halaman per menu
 

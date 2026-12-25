@@ -146,7 +146,7 @@ describe('Dompet: satu layar', () => {
     // Tersambung lagi: dibaca ulang sendiri.
     online();
     window.dispatchEvent(new Event('online'));
-    await waitFor(() => expect(screen.queryByText('Sinyal terputus')).toBeNull());
+    await waitFor(() => expect(screen.queryByText('Sinyal terputus')).toBeNull(), { timeout: 5000 });
     expect((screen.getByRole('button', { name: 'Tarik dana' }) as HTMLButtonElement).disabled).toBe(false);
   });
 

@@ -1,5 +1,15 @@
 # SurePath - Changelog
 
+## v2.81.1 - 2026-12-25
+
+### Akun Admin Asuransi bekerja di Portal Asuransi
+
+- **Peran `INSURANCE_ADMIN` dipisahkan dari staf SurePath** (keputusan pemilik 25 Des 2026; aturan: asuransi hanya menerima kode agen). Akunnya tetap hidup.
+- **Layar**: akun ini tidak punya menu Admin CMS. Bila masuk lewat `/admin`, dibawa ke Portal Asuransi (`/insurerapp`) dengan penjelasan dan emailnya terisi. Order, klaim, dan dokumen polis mereka tetap di portal itu, lewat token asuransi.
+- **Basis data**: `20261225040000_insurance_admin_scope.sql`. **Server**: `_shared/insurerAccount.ts`, `_shared/auth.ts`, proxy WA CRM.
+- Kodenya sama dengan bagian SEC-02 di PR #585, supaya keduanya bisa digabung tanpa beda perilaku.
+- **Uji**: `services/__tests__/insurerAccountGate.test.ts`, `appIsolation.test.tsx`, `adminNavigation.test.ts`, `tests/insurerAccount.spec.ts`.
+
 ## v2.81.0 - 2026-12-25
 
 ### Apps Mitra: layar masuk baru, daftar 3 langkah, dan nav bar "Punggung bukit"
