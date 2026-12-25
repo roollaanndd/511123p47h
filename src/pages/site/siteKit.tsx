@@ -58,38 +58,38 @@ export const useSiteTheme = (darkMode: boolean) => ({
   lpGreen:     LP_GREEN,
 
   // Text — warm stone tones in day, cool slate in night (all WCAG AA ≥ 4.5:1)
-  textMain:    darkMode ? '#fafafa'                  : '#1c1917',
-  textMuted:   darkMode ? '#d4d4d4'                  : '#57534e',
-  textSubtle:  darkMode ? '#a3a3a3'                  : '#57534e',
+  textMain:    darkMode ? '#fafafa'                  : '#141816',
+  textMuted:   darkMode ? '#d4d4d4'                  : '#4A504C',
+  textSubtle:  darkMode ? '#a3a3a3'                  : '#5E645F',
 
   // Cards — warm pearl surfaces with a soft warm shadow in day
   cardBg:      darkMode ? 'hsl(215 28% 17%)'         : '#ffffff',
-  cardBorder:  darkMode ? 'hsl(215 28% 24%)'         : '#ece9e3',
-  cardShadow:  darkMode ? 'none'                     : '0 1px 2px rgba(28,25,23,0.06), 0 8px 24px -16px rgba(28,25,23,0.18)',
+  cardBorder:  darkMode ? 'hsl(215 28% 24%)'         : '#E6E8E6',
+  cardShadow:  darkMode ? 'none'                     : '0 1px 2px rgba(16,24,20,0.05), 0 10px 30px -10px rgba(16,24,20,0.14)',
 
   // Section backgrounds — warm ivory/cream layering in day (no cool slate)
-  sectionBg1:  darkMode ? 'hsl(222 47% 11%)'         : '#faf8f5',
+  sectionBg1:  darkMode ? 'hsl(222 47% 11%)'         : '#ffffff',
   sectionBg2:  darkMode ? 'hsl(215 28% 13%)'         : '#ffffff',
-  sectionBg3:  darkMode ? 'hsl(215 28% 15%)'         : '#f5f2ed',
-  sectionBg4:  darkMode ? 'hsl(215 28% 12%)'         : '#efebe4',
-  sectionBg5:  darkMode ? 'hsl(215 28% 10%)'         : '#e6e0d6',
+  sectionBg3:  darkMode ? 'hsl(215 28% 15%)'         : '#f6f7f6',
+  sectionBg4:  darkMode ? 'hsl(215 28% 12%)'         : '#f1f2f1',
+  sectionBg5:  darkMode ? 'hsl(215 28% 10%)'         : '#e9ebe9',
 
   // Semi-transparent section backgrounds for pages with a fixed video background
   // (allow ~12–18% of the underlying video to show through)
-  videoBg1:    darkMode ? 'rgba(28, 28, 28,0.84)'       : 'rgba(250,248,245,0.90)',
-  videoBg2:    darkMode ? 'rgba(18,26,44,0.82)'       : 'rgba(255,255,255,0.88)',
-  videoBg3:    darkMode ? 'rgba(22,30,50,0.84)'       : 'rgba(245,242,237,0.90)',
+  videoBg1:    darkMode ? 'rgba(28, 28, 28,0.96)'       : '#ffffff',
+  videoBg2:    darkMode ? 'rgba(18,26,44,0.96)'       : '#ffffff',
+  videoBg3:    darkMode ? 'rgba(22,30,50,0.96)'       : '#f6f7f6',
 
   // Nav — warm translucent white in day
-  navBg:          darkMode ? 'rgba(28, 28, 28,0.92)'   : 'rgba(250,248,245,0.92)',
+  navBg:          darkMode ? 'rgba(28, 28, 28,0.92)'   : 'rgba(255,255,255,0.86)',
   navBorder:      darkMode ? 'rgba(255,255,255,0.06)': 'rgba(28,25,23,0.07)',
-  navBtnBg:       darkMode ? 'hsl(215 28% 20%)'      : '#f0ece4',
-  navBtnColor:    darkMode ? '#fafafa'                : '#44403c',
-  mobilMenuBg:    darkMode ? 'hsl(222 47% 11%)'      : '#faf8f5',
-  mobileMenuBorder: darkMode ? 'hsl(215 28% 24%)'    : '#ece9e3',
+  navBtnBg:       darkMode ? 'hsl(215 28% 20%)'      : '#f2f3f2',
+  navBtnColor:    darkMode ? '#fafafa'                : '#2E3430',
+  mobilMenuBg:    darkMode ? 'hsl(222 47% 11%)'      : '#ffffff',
+  mobileMenuBorder: darkMode ? 'hsl(215 28% 24%)'    : '#E6E8E6',
 
   // Footer always dark navy
-  footerBg:    '#171717',
+  footerBg:    '#f6f7f6',
 });
 
 export type SiteTheme = ReturnType<typeof useSiteTheme>;
@@ -120,7 +120,9 @@ button:focus-visible, a:focus-visible { outline: 2px solid rgba(22,163,74,0.6); 
 /* ── Card system: crisp hairline elevation with neutral shadow on hover. ── */
 @keyframes calc-pop { 0% { opacity: 0.4; transform: translateY(4px) scale(0.99); } 100% { opacity: 1; transform: translateY(0) scale(1); } }
 .spx-card { position: relative; isolation: isolate; transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s ease, border-color .25s ease; }
-.spx-card:hover { transform: translateY(-2px); box-shadow: 0 12px 28px -18px rgba(28, 28, 28, 0.16); }
+.spx-card { border-radius: 24px; }
+.spx-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(16,24,20,.05), 0 24px 48px -16px rgba(16,24,20,.20); }
+.spx-card:active { transform: scale(.98); transition-duration: .1s; }
 .spx-sheen { overflow: hidden; }
 /* Faint dot-grid texture for the larger feature/CTA cards */
 .spx-grid > .spx-grid-tex {
@@ -150,7 +152,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid rgba(22,163,74,0.6); 
 `;
 
 export const SectionBackground: React.FC<{ darkMode: boolean }> = ({ darkMode }) => {
-  const BODY_BG_CSS = `body { background: ${darkMode ? 'hsl(222 47% 11%)' : '#faf8f5'} !important; }`;
+  const BODY_BG_CSS = `body { background: ${darkMode ? 'hsl(222 47% 11%)' : '#ffffff'} !important; }`;
   return (
     <>
       <style>{SECTION_CSS}</style>
@@ -356,12 +358,7 @@ export const HeroVideo: React.FC<{ position?: string; desktopPosition?: string }
 
 // ─── Section label pill ───────────────────────────────────────────────────────
 export const SectionLabel: React.FC<{ children: React.ReactNode; darkMode?: boolean }> = ({ children, darkMode }) => (
-  <span className="inline-block text-2xs font-black uppercase tracking-[0.3em] px-3 py-1.5 rounded-full mb-5"
-    style={
-      darkMode
-        ? { background: 'rgba(22,163,74,0.12)', border: '1px solid rgba(22,163,74,0.2)', color: '#86efac' }
-        : { background: 'rgba(22,163,74,0.07)', border: '1px solid rgba(22,163,74,0.18)', color: '#15803d' }
-    }>
+  <span className="block text-sm font-semibold mb-3" style={{ color: darkMode ? '#86efac' : '#187038' }}>
     {children}
   </span>
 );
@@ -435,12 +432,12 @@ export interface SiteProduct {
 }
 
 export const PRODUCTS: SiteProduct[] = [
-  { Icon: IconVehicle,          slug: 'car',      name: 'Asuransi Kendaraan', sub: 'Komprehensif & TLO', color: '#16a34a', desc: 'Perlindungan menyeluruh dari tabrakan hingga pencurian' },
-  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#14776b', desc: 'Terlindungi di setiap perjalanan, ke mana pun tujuanmu', comingSoon: true },
-  { Icon: IconPersonalAccident, slug: 'pa',       name: 'Kecelakaan Diri',    sub: 'Personal Accident',   color: '#7c3aed', desc: 'Santunan tepat untuk kejadian tak terduga dalam hidup', comingSoon: true },
-  { Icon: IconProperty,         slug: 'property', name: 'Proteksi Barang',    sub: 'Gadget & Elektronik', color: '#d97706', desc: 'Lindungi perangkat kerasmu dari kerusakan & kehilangan', comingSoon: true },
-  { Icon: IconHealth,           slug: 'health',   name: 'Kesehatan',          sub: 'Individu & Keluarga', color: '#dc2626', desc: 'Bantu biaya rawat inap dan rawat jalan keluargamu', comingSoon: true },
-  { Icon: IconClimate,          slug: 'climate',  name: 'Proteksi Iklim',     sub: 'Climate Shield',      color: '#14776b', desc: 'Perlindungan dari banjir dan cuaca ekstrem — segera hadir', comingSoon: true },
+  { Icon: IconVehicle,          slug: 'car',      name: 'Asuransi Kendaraan', sub: 'Komprehensif & TLO', color: '#187038', desc: 'Perlindungan menyeluruh dari tabrakan hingga pencurian' },
+  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#187038', desc: 'Terlindungi di setiap perjalanan, ke mana pun tujuanmu', comingSoon: true },
+  { Icon: IconPersonalAccident, slug: 'pa',       name: 'Kecelakaan Diri',    sub: 'Personal Accident',   color: '#187038', desc: 'Santunan tepat untuk kejadian tak terduga dalam hidup', comingSoon: true },
+  { Icon: IconProperty,         slug: 'property', name: 'Proteksi Barang',    sub: 'Gadget & Elektronik', color: '#187038', desc: 'Lindungi perangkat kerasmu dari kerusakan & kehilangan', comingSoon: true },
+  { Icon: IconHealth,           slug: 'health',   name: 'Kesehatan',          sub: 'Individu & Keluarga', color: '#187038', desc: 'Bantu biaya rawat inap dan rawat jalan keluargamu', comingSoon: true },
+  { Icon: IconClimate,          slug: 'climate',  name: 'Proteksi Iklim',     sub: 'Climate Shield',      color: '#187038', desc: 'Perlindungan dari banjir dan cuaca ekstrem — segera hadir', comingSoon: true },
 ];
 
 // ─── Promo banners ────────────────────────────────────────────────────────────

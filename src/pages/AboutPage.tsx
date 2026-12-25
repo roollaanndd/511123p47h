@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, ChevronDown } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
+import { PageHero } from './site/kertas';
 import { SitePageProps, useT, useSiteTheme, Reveal, SectionLabel, useWebsiteConfig } from './site/siteKit';
 import InsurerPartners from './site/InsurerPartners.tsx';
 
@@ -8,7 +9,7 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
   const { onSignIn, lang } = props;
   const t = useT(lang);
   const th = useSiteTheme(props.darkMode);
-  const { cardBg, cardBorder, textMuted, textMain, videoBg2, videoBg3, accent } = th;
+  const { cardBorder, textMuted, textMain, videoBg2, videoBg3, accent } = th;
 
   const config = useWebsiteConfig('about');
 
@@ -42,22 +43,15 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
   ];
 
   return (
-    <SiteLayout {...props} active="about" bgVideo="/bg3.mp4">
+    <SiteLayout {...props} active="about">
 
-      {/* ─── Story ─── */}
-      <section className="pt-36 pb-20 px-5" style={{ background: videoBg2 }}>
-        <div className="max-w-4xl mx-auto text-center">
-          <Reveal>
-            <SectionLabel darkMode={props.darkMode}>{t('Tentang Kami', 'About Us')}</SectionLabel>
-            <h1 className="font-bold leading-tight tracking-tight mb-5" style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', color: textMain }}>
-              {config?.headline || <>{t('Asuransi yang ', "Insurance that's ")}<span style={{ color: accent }}>{t('berpihak ke kamu', 'on your side')}</span></>}
-            </h1>
-            <p className="text-base leading-relaxed max-w-2xl mx-auto" style={{ color: textMuted }}>
-              {config?.subtitle || t('SurePath adalah platform insurtech Indonesia yang menggabungkan teknologi AI mutakhir dengan sentuhan manusiawi. Didirikan pada 2023, kami hadir untuk menyederhanakan pengalaman asuransi yang selama ini terasa rumit dan tidak transparan.', 'SurePath is an Indonesian insurtech platform combining cutting-edge AI technology with a human touch. Founded in 2023, we simplify an insurance experience that has long felt complex and opaque.')}
-            </p>
-          </Reveal>
-        </div>
-      </section>
+      <PageHero
+        eyebrow={t('Tentang kami', 'About us')}
+        title={config?.headline || t('Asuransi yang berpihak ke kamu.', "Insurance that's on your side.")}
+        lead={config?.subtitle || t('SurePath adalah platform insurtech Indonesia yang menggabungkan teknologi AI mutakhir dengan sentuhan manusiawi. Didirikan pada 2023, kami hadir untuk menyederhanakan pengalaman asuransi yang selama ini terasa rumit dan tidak transparan.', 'SurePath is an Indonesian insurtech platform combining cutting-edge AI technology with a human touch. Founded in 2023, we simplify an insurance experience that has long felt complex and opaque.')}
+        video="bg4"
+        videoLabel={t('Meja resepsionis kantor dengan logo SurePath', 'An office reception desk with the SurePath logo')}
+      />
 
       {/* ─── Mission + Values ─── */}
       <section className="py-20 px-5" style={{ background: videoBg3, borderTop: `1px solid ${cardBorder}` }}>
@@ -65,11 +59,9 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
           <Reveal>
             {/* Mission — accent gradient bg */}
             <div className="spx-card spx-grid spx-sheen rounded-2xl p-8 md:p-12 mb-12 text-center overflow-hidden"
-              style={{ background: `linear-gradient(135deg, ${accent}18 0%, ${accent}05 100%)`, border: `1px solid ${accent}30`, ['--spx-accent' as string]: accent }}>
-              <div className="spx-grid-tex" />
-              <div style={{ position: 'absolute', top: -30, right: -10, fontSize: '10rem', fontWeight: 900, lineHeight: 1, color: accent, opacity: 0.04, pointerEvents: 'none', userSelect: 'none', fontFamily: 'Georgia, serif' }}>M</div>
-              <p style={{ fontSize: '0.6875rem', fontWeight: 800, color: accent, letterSpacing: '0.3em', marginBottom: 14 }}>
-                {t('MISI KAMI', 'OUR MISSION')}
+              style={{ background: '#ffffff', boxShadow: 'inset 0 0 0 1px #E6E8E6, 0 10px 30px -10px rgba(16,24,20,.14)' }}>
+              <p className="text-sm font-semibold" style={{ color: accent, marginBottom: 12 }}>
+                {t('Misi kami', 'Our mission')}
               </p>
               <p className="text-lg leading-relaxed max-w-2xl mx-auto font-medium relative" style={{ color: textMain }}>
                 {t('Menjadikan perlindungan finansial mudah diakses oleh semua orang Indonesia — dengan proses yang transparan, cepat, dan dapat dipercaya penuh.', 'Making financial protection accessible to all Indonesians — with a transparent, fast, and fully trustworthy process.')}
@@ -80,14 +72,7 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             {VALUES.map((v, i) => (
               <Reveal key={v.title} delay={i * 70}>
-                <div className="spx-card spx-sheen p-6 rounded-2xl h-full"
-                  style={{ background: cardBg, borderLeft: `4px solid ${accent}`, ['--spx-accent' as string]: accent }}>
-                  <div style={{ position: 'absolute', top: -8, right: 12, fontSize: '4.5rem', fontWeight: 900, lineHeight: 1, color: accent, opacity: 0.06, pointerEvents: 'none', userSelect: 'none' }}>
-                    {String(i + 1).padStart(2, '0')}
-                  </div>
-                  <p style={{ fontSize: '0.6875rem', fontWeight: 800, color: accent, letterSpacing: '0.3em', marginBottom: 10 }}>
-                    {String(i + 1).padStart(2, '0')}
-                  </p>
+                <div className="sk-card sk-card__pad h-full">
                   <h3 className="font-bold text-base mb-2 relative" style={{ color: textMain }}>{v.title}</h3>
                   <p className="text-sm leading-relaxed relative" style={{ color: textMuted }}>{v.desc}</p>
                 </div>
@@ -107,7 +92,7 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
             <div className="text-center mb-12">
               <SectionLabel darkMode={props.darkMode}>FAQ</SectionLabel>
               <h2 className="font-bold leading-tight tracking-tight" style={{ fontSize: 'clamp(1.75rem,4vw,2.75rem)', color: textMain }}>
-                {t('Pertanyaan yang ', 'Questions ')}<span style={{ color: accent }}>{t('sering ditanyakan', 'often asked')}</span>
+                {t('Pertanyaan yang ', 'Questions ')}{t('sering ditanyakan', 'often asked')}
               </h2>
             </div>
           </Reveal>

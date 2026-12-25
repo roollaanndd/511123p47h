@@ -33,7 +33,11 @@ const { indexablePaths, resolveSeo, headTags } = await import(
   pathToFileURL(resolve(here, '../src/seo/seo.ts')).href
 );
 
-const shell = readFileSync(join(distDir, 'index.html'), 'utf8');
+// Tag verifikasi Search Console hanya terbit bila VITE_GSC_VERIFY diisi saat
+// build. Tanpa itu Vite membiarkan "%VITE_GSC_VERIFY%" mentah (atau isi kosong)
+// di HTML, yang tidak berguna bagi Google dan terlihat sebagai tag rusak.
+const GSC_EMPTY = /[ \t]*<meta name="google-site-verification" content="(?:%VITE_GSC_VERIFY%|\s*)"\s*\/?>\n?/g;
+const shell = readFileSync(join(distDir, 'index.html'), 'utf8').replace(GSC_EMPTY, '');
 
 /** Escape a value for an HTML double-quoted attribute. */
 function attr(value) {
@@ -100,8 +104,78 @@ function spliceHead(block) {
   return `${shell.slice(0, from + START.length)}\n    ${block}\n    ${shell.slice(to)}`;
 }
 
-function pageHtml(descriptor) {
-  return spliceHead(headTags(descriptor).map(renderTag).join('\n    '));
+// Halaman pemasaran yang hero-nya memakai video dalam bingkai kertas. Gambar
+// bingkai adalah elemen terbesar di layar pertama (LCP), tetapi baru diminta
+// setelah bundle selesai dijalankan. Preload di HTML awal membuat unduhannya
+// berjalan bersamaan dengan bundle. Hanya rute ini, supaya halaman masuk dan
+// legal tidak ikut mengunduh gambar yang tidak dipakai.
+const FRAME_ROUTE = /^\/(products|product\/[^/]+|how-it-works|ai|about|contact|partnership|careers)?$/;
+const FRAME_PRELOAD =
+  '<link rel="preload" as="image" fetchpriority="high" href="/art/situs/bingkai-700.webp" ' +
+  'imagesrcset="/art/situs/bingkai-700.webp 700w, /art/situs/bingkai-1000.webp 1000w, /art/situs/bingkai-1400.webp 1400w" ' +
+  'imagesizes="(min-width: 1024px) 560px, 66vw">';
+
+// Halaman pemasaran dimuat malas (React.lazy), jadi tanpa petunjuk browser
+// baru tahu potongan kode halaman itu setelah bundle utama selesai dijalankan:
+// satu putaran jaringan lagi sebelum isi tampil. Di sini potongan halaman dan
+// impor statisnya diberi modulepreload, supaya diunduh bersamaan dengan bundle.
+// Nama berkas dibaca dari hasil build, jadi selalu cocok dengan hash terbaru.
+const assetsDir = join(distDir, 'assets');
+const PAGE_FOR_ROUTE = [
+  [/^\/$/, 'HomePage'],
+  [/^\/products$/, 'ProductsPage'],
+  [/^\/product\/[^/]+$/, 'ProductInfoPage'],
+  [/^\/ai$/, 'AITechPage'],
+  [/^\/how-it-works$/, 'HowItWorksPage'],
+  [/^\/about$/, 'AboutPage'],
+  [/^\/contact$/, 'ContactPage'],
+  [/^\/kalkulator$/, 'PremiumCalculatorPage'],
+  [/^\/blog(\/.*)?$/, 'BlogPage'],
+  [/^\/(agents|partnership|careers|privacy|terms|cookies|security|refund|claims-guide)$/, 'StaticInfoPage'],
+];
+const readChunk = (file) => readFileSync(join(assetsDir, file), 'utf8');
+const staticImports = (code) =>
+  [...code.matchAll(/(?:^|[;}\s])import\s*(?:[^'"]*?from\s*)?["']\.\/([^"']+\.js)["']/g)].map((m) => m[1]);
+const entryFile = (shell.match(/<script type="module"[^>]*src="\/assets\/([^"]+\.js)"/) || [])[1];
+const alreadyPreloaded = new Set(
+  [...shell.matchAll(/rel="modulepreload"[^>]*href="\/assets\/([^"]+)"/g)].map((m) => m[1]).concat(entryFile || []),
+);
+// Nama potongan halaman → berkas, dari import() di potongan yang dimuat bundle utama.
+const lazyPages = new Map();
+if (entryFile) {
+  const seen = new Set();
+  const walk = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const code = readChunk(file);
+    for (const m of code.matchAll(/import\(["']\.\/(([A-Za-z]+)-[^"']+\.js)["']\)/g)) {
+      if (!lazyPages.has(m[2])) lazyPages.set(m[2], m[1]);
+    }
+    staticImports(code).forEach(walk);
+  };
+  walk(entryFile);
+}
+function pagePreloads(path) {
+  const hit = PAGE_FOR_ROUTE.find(([re]) => re.test(path));
+  const page = hit && lazyPages.get(hit[1]);
+  if (!page) return [];
+  const out = [];
+  const seen = new Set();
+  const walk = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    if (!alreadyPreloaded.has(file)) out.push(file);
+    staticImports(readChunk(file)).forEach(walk);
+  };
+  walk(page);
+  return out.map((f) => `<link rel="modulepreload" crossorigin href="/assets/${f}">`);
+}
+
+function pageHtml(descriptor, path) {
+  const tags = headTags(descriptor).map(renderTag);
+  if (FRAME_ROUTE.test(path)) tags.push(FRAME_PRELOAD);
+  tags.push(...pagePreloads(path));
+  return spliceHead(tags.join('\n    '));
 }
 
 // The fallback shell, served by vercel.json's catch-all for every path with no
@@ -153,10 +227,19 @@ for (const { path } of entries) {
     path === '/' ? join(distDir, 'index.html') : join(distDir, path, 'index.html');
 
   mkdirSync(dirname(outFile), { recursive: true });
-  writeFileSync(outFile, pageHtml(descriptor));
+  writeFileSync(outFile, pageHtml(descriptor, path));
   written += 1;
 }
 
 writeFileSync(join(distDir, '_fallback.html'), fallbackHtml());
+
+// Shell aplikasi lain (noindex) juga dibersihkan dari tag verifikasi kosong.
+for (const app of ['admin.html', 'agent.html', 'customer.html', 'operator.html']) {
+  const file = join(distDir, app);
+  let html;
+  try { html = readFileSync(file, 'utf8'); } catch { continue; }
+  const cleaned = html.replace(GSC_EMPTY, '');
+  if (cleaned !== html) writeFileSync(file, cleaned);
+}
 
 console.log(`prerender: ${written} routes + _fallback.html → dist/`);

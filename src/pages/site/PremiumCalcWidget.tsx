@@ -71,8 +71,7 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
   };
 
   const fieldLabel: React.CSSProperties = {
-    fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.18em',
-    textTransform: 'uppercase', color: th.textMuted, marginBottom: 12, display: 'block',
+    fontSize: '0.875rem', fontWeight: 600, color: th.textMain, marginBottom: 10, display: 'block',
   };
   const chip = (active: boolean): React.CSSProperties => ({
     padding: '11px 8px', borderRadius: 12, cursor: 'pointer', textAlign: 'center',
@@ -82,17 +81,13 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
   });
 
   return (
-    <div className="rounded-3xl overflow-hidden grid lg:grid-cols-2"
-      style={{ background: th.cardBg, border: `1px solid ${th.cardBorder}`, boxShadow: th.cardShadow }}>
+    <div className="overflow-hidden grid lg:grid-cols-2"
+      style={{ borderRadius: 24, background: th.cardBg, border: `1px solid ${th.cardBorder}`, boxShadow: th.cardShadow }}>
 
       {/* ── Left: inputs ── */}
       <div className="p-7 md:p-9">
-        <div className="inline-flex items-center gap-2 mb-5 px-3 py-1.5 rounded-full"
-          style={{ background: `${th.accent}14`, border: `1px solid ${th.accent}33` }}>
-          <Sparkles size={12} style={{ color: th.accent }} />
-          <span style={{ fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase', color: th.accent }}>
-            {t('Tarif Resmi OJK', 'Official OJK Rates')}
-          </span>
+        <div className="flex items-center gap-2 mb-3" style={{ fontSize: '0.875rem', fontWeight: 600, color: th.accent }}>
+          <Sparkles size={14} /> {t('Tarif resmi OJK', 'Official OJK rates')}
         </div>
         <h3 className="font-bold leading-tight mb-1.5" style={{ fontSize: 'clamp(1.4rem,3vw,1.9rem)', color: th.textMain }}>
           {t('Hitung premi mobilmu', 'Estimate your car premium')}
@@ -153,20 +148,15 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
 
       {/* ── Right: live result ── */}
       <div className="p-7 md:p-9 flex flex-col justify-center relative overflow-hidden"
-        style={{ background: darkMode
-          ? `linear-gradient(155deg, ${th.accent}1f, ${th.accent}08)`
-          : `linear-gradient(155deg, ${th.accent}14, ${th.accent}05)` }}>
-        {/* soft glow */}
-        <div style={{ position: 'absolute', top: -60, right: -60, width: 220, height: 220, borderRadius: '50%',
-          background: `radial-gradient(circle, ${th.accent}33, transparent 70%)`, pointerEvents: 'none' }} />
+        style={{ background: darkMode ? `${th.accent}14` : '#F6F7F6' }}>
 
         <div className="relative">
-          <p style={{ fontSize: '0.6875rem', fontWeight: 800, letterSpacing: '0.2em', textTransform: 'uppercase', color: th.textMuted }}>
-            {t('Estimasi Premi Tahunan', 'Estimated Annual Premium')}
+          <p style={{ fontSize: '0.875rem', fontWeight: 600, color: th.textMuted, margin: 0 }}>
+            {t('Estimasi premi tahunan', 'Estimated annual premium')}
           </p>
 
           <div className="mt-3 rounded-xl px-4 py-4"
-            style={{ background: `${th.accent}18`, border: `1px solid ${th.accent}44` }}>
+            style={{ background: darkMode ? `${th.accent}18` : '#ffffff', boxShadow: darkMode ? undefined : '0 1px 2px rgba(16,24,20,.05), 0 10px 30px -10px rgba(16,24,20,.14)' }}>
             <div className="flex items-baseline justify-between gap-2">
               <div style={{ fontSize: '1.75rem', fontWeight: 900, lineHeight: 1.1, color: th.accent, letterSpacing: '-0.02em' }}>
                 {rupiah(bands.mid.annual)}

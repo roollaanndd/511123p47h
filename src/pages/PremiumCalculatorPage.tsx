@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { ArrowLeft, Shield, Car, CheckCircle } from 'lucide-react';
 import { Language } from '../../types';
 import { SUREPATH_WHATSAPP } from '../../constants';
-import { AmbientBgVideo } from './site/siteKit';
+import SiteLayout from './site/SiteLayout';
+import { SitePageProps } from './site/siteKit';
 
 // Rate batas bawah OJK per SE OJK No.06/SEOJK.05/2017
 // [allRisk%, tlo%]
@@ -42,18 +43,17 @@ type WilayahKey = 'wilayah1' | 'wilayah2' | 'wilayah3';
 type Coverage = 'allRisk' | 'tlo';
 type Step = 'form' | 'results' | 'success';
 
-interface Props {
-  lang: Language;
-  onSignIn: () => void;
+interface Props extends SitePageProps {
   onBack: () => void;
 }
 
 // Hijau daun logo (hex agar sufiks alpha `${GREEN}22` valid; dulu hsl() → CSS tidak valid).
-const GREEN = '#8DC63F';
-const BG = 'rgba(6,9,18,0.86)';
-const CARD_BG = 'rgba(255,255,255,0.06)';
-const CARD_BORDER = 'rgba(255,255,255,0.10)';
-const INPUT_BG = 'rgba(255,255,255,0.08)';
+// v2.75: halaman terang dalam kerangka website. Hijau hutan logo untuk teks
+// dan tombol (kontras AA di putih).
+const GREEN = '#187038';
+const CARD_BG = '#ffffff';
+const CARD_BORDER = '#E6E8E6';
+const INPUT_BG = '#ffffff';
 
 function formatRupiah(n: number): string {
   return new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(n);
@@ -71,8 +71,8 @@ const inputStyle: React.CSSProperties = {
   background: INPUT_BG,
   border: `1px solid ${CARD_BORDER}`,
   borderRadius: 8,
-  color: '#fff',
-  fontSize: 15,
+  color: '#141816',
+  fontSize: 16,
   outline: 'none',
   boxSizing: 'border-box',
 };
@@ -80,11 +80,13 @@ const inputStyle: React.CSSProperties = {
 const cardStyle: React.CSSProperties = {
   background: CARD_BG,
   border: `1px solid ${CARD_BORDER}`,
-  borderRadius: 12,
+  boxShadow: '0 1px 2px rgba(16,24,20,.05), 0 10px 30px -10px rgba(16,24,20,.14)',
+  borderRadius: 20,
   padding: '16px 20px',
 };
 
-export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props) {
+export default function PremiumCalculatorPage(props: Props) {
+  const { lang, onSignIn, onBack } = props;
   const isEN = lang === Language.EN;
   const t = (id: string, en: string) => (isEN ? en : id);
   const wilayahDescEN: Record<WilayahKey, string> = {
@@ -151,25 +153,15 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
   const wilayahLabel = wilayahOptions.find(w => w.key === wilayah)?.label ?? '';
 
   return (
-    <div style={{ minHeight: '100vh', background: 'transparent', color: '#fff', fontFamily: 'system-ui, sans-serif', position: 'relative', isolation: 'isolate' }}>
-      {/* Fixed looping video background — zIndex: 0 above body, behind overlay & content */}
-      <AmbientBgVideo src="/bg4.mp4" />
-      <div aria-hidden style={{ position: 'fixed', inset: 0, background: BG, pointerEvents: 'none', zIndex: 1 }} />
-      {/* SurePath badge — crisp transparent emblem */}
-      <div style={{ position: 'fixed', bottom: 12, right: 12, zIndex: 49, display: 'flex', alignItems: 'center', gap: 6, padding: '5px 12px', borderRadius: 10, background: 'rgba(5,8,13,0.82)', border: '1px solid rgba(255,255,255,0.12)', backdropFilter: 'blur(12px)', pointerEvents: 'none', userSelect: 'none' }}>
-        <img loading="lazy" src="/logo.png" alt="SurePath" style={{ height: 14, width: 'auto', objectFit: 'contain' }}
-          onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-        <span style={{ fontSize: '0.6875rem', fontWeight: 700, letterSpacing: '-0.01em', color: '#fff' }}>
-          Sure<span style={{ color: GREEN }}>Path</span>
-        </span>
-      </div>
+    <SiteLayout {...props} active="products">
+    <div style={{ position: 'relative', fontFamily: 'Inter, system-ui, sans-serif', color: '#141816', paddingTop: 80, paddingBottom: 64 }}>
       {/* Top bar */}
       <div style={{ position: 'relative', zIndex: 10, maxWidth: 680, margin: '0 auto', padding: '20px 16px 0' }}>
         <button
           onClick={onBack}
           style={{
             display: 'inline-flex', alignItems: 'center', gap: 6,
-            background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)',
+            background: 'none', border: 'none', color: '#4A504C',
             cursor: 'pointer', fontSize: 14, padding: '6px 0', marginBottom: 24,
           }}
         >
@@ -186,8 +178,8 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
               </h1>
               <span style={{
                 display: 'inline-block', marginTop: 6,
-                background: 'rgba(141,198,63,0.14)', color: GREEN,
-                border: `1px solid rgba(141,198,63,0.3)`,
+                background: '#EEF6E2', color: GREEN,
+                border: `1px solid #CFE6A6`,
                 borderRadius: 20, padding: '2px 10px', fontSize: 11, fontWeight: 600, letterSpacing: 0.3,
               }}>
                 {t('Tarif Resmi OJK', 'Official OJK Rates')}
@@ -213,7 +205,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                   onChange={e => setHargaJuta(Math.max(50, Math.min(2000, Number(e.target.value))))}
                   style={{ ...inputStyle, width: 130, flexShrink: 0 }}
                 />
-                <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 14 }}>{t('juta rupiah', 'million rupiah')}</span>
+                <span style={{ color: '#4A504C', fontSize: 14 }}>{t('juta rupiah', 'million rupiah')}</span>
                 <span style={{ marginLeft: 'auto', color: GREEN, fontWeight: 700, fontSize: 15 }}>
                   {formatRupiah(hargaJuta * 1_000_000)}
                 </span>
@@ -225,7 +217,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                 onChange={e => setHargaJuta(Number(e.target.value))}
                 style={{ width: '100%', accentColor: GREEN, cursor: 'pointer' }}
               />
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'rgba(255,255,255,0.35)', marginTop: 4 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#6B716D', marginTop: 4 }}>
                 <span>{t('Rp 50 juta', 'Rp 50 million')}</span><span>{t('Rp 2.000 juta', 'Rp 2,000 million')}</span>
               </div>
             </div>
@@ -242,8 +234,8 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                     style={{
                       display: 'flex', alignItems: 'flex-start', gap: 12,
                       padding: '12px 14px', borderRadius: 8, cursor: 'pointer',
-                      background: wilayah === opt.key ? 'rgba(141,198,63,0.08)' : 'rgba(255,255,255,0.03)',
-                      border: `1px solid ${wilayah === opt.key ? 'rgba(141,198,63,0.4)' : CARD_BORDER}`,
+                      background: wilayah === opt.key ? '#EEF6E2' : '#ffffff',
+                      border: `1px solid ${wilayah === opt.key ? '#187038' : CARD_BORDER}`,
                       transition: 'all 0.15s',
                     }}
                   >
@@ -257,7 +249,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                     />
                     <div>
                       <div style={{ fontWeight: 600, fontSize: 14 }}>{isEN ? opt.label.replace('Wilayah', 'Region') : opt.label}</div>
-                      <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)', marginTop: 2 }}>{isEN ? wilayahDescEN[opt.key] : opt.desc}</div>
+                      <div style={{ fontSize: 12, color: '#4A504C', marginTop: 2 }}>{isEN ? wilayahDescEN[opt.key] : opt.desc}</div>
                     </div>
                   </label>
                 ))}
@@ -283,7 +275,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                     title: 'TLO',
                     sub: 'Total Loss Only',
                     desc: t('Menanggung kehilangan atau kerusakan total ≥ 75% dari nilai kendaraan.', 'Covers loss or total damage of ≥ 75% of the vehicle value.'),
-                    icon: <Car size={22} color={coverage === 'tlo' ? GREEN : 'rgba(255,255,255,0.4)'} />,
+                    icon: <Car size={22} color={coverage === 'tlo' ? GREEN : '#6B716D'} />,
                   },
                 ] as const).map(opt => (
                   <label
@@ -291,8 +283,8 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                     style={{
                       display: 'flex', flexDirection: 'column', gap: 8,
                       padding: '14px 14px', borderRadius: 10, cursor: 'pointer',
-                      background: coverage === opt.key ? 'rgba(141,198,63,0.08)' : 'rgba(255,255,255,0.03)',
-                      border: `1px solid ${coverage === opt.key ? 'rgba(141,198,63,0.4)' : CARD_BORDER}`,
+                      background: coverage === opt.key ? '#EEF6E2' : '#ffffff',
+                      border: `1px solid ${coverage === opt.key ? '#187038' : CARD_BORDER}`,
                       transition: 'all 0.15s',
                     }}
                   >
@@ -308,10 +300,10 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                       {opt.icon}
                       <div>
                         <div style={{ fontWeight: 700, fontSize: 14 }}>{opt.title}</div>
-                        <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.5)' }}>{opt.sub}</div>
+                        <div style={{ fontSize: 11, color: '#4A504C' }}>{opt.sub}</div>
                       </div>
                     </div>
-                    <p style={{ margin: 0, fontSize: 12, color: 'rgba(255,255,255,0.55)', lineHeight: 1.5 }}>{opt.desc}</p>
+                    <p style={{ margin: 0, fontSize: 12, color: '#4A504C', lineHeight: 1.5 }}>{opt.desc}</p>
                     {coverage === opt.key && (
                       <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: GREEN, fontSize: 12, fontWeight: 600 }}>
                         <CheckCircle size={13} /> {t('Dipilih', 'Selected')}
@@ -327,7 +319,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
               onClick={calculate}
               style={{
                 width: '100%', padding: '15px 24px', borderRadius: 10, border: 'none',
-                background: GREEN, color: '#000', fontWeight: 700, fontSize: 16,
+                background: GREEN, color: '#fff', fontWeight: 700, fontSize: 16,
                 cursor: 'pointer', letterSpacing: 0.3,
               }}
             >
@@ -343,17 +335,17 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
             {/* Premium Result Card */}
             <div style={{
               ...cardStyle,
-              background: 'rgba(141,198,63,0.07)',
-              border: '1px solid rgba(141,198,63,0.25)',
+              background: '#F4F9EE',
+              border: '1px solid #CFE6A6',
               textAlign: 'center', padding: '28px 24px',
             }}>
-              <p style={{ margin: '0 0 4px', fontSize: 13, color: 'rgba(255,255,255,0.5)', textTransform: 'uppercase', letterSpacing: 0.8 }}>
+              <p style={{ margin: '0 0 4px', fontSize: 13, color: '#4A504C', textTransform: 'uppercase', letterSpacing: 0.8 }}>
                 {t('Estimasi Premi Tahunan', 'Estimated Annual Premium')}
               </p>
               <p style={{ margin: '0 0 8px', fontSize: 36, fontWeight: 800, color: GREEN, lineHeight: 1.1 }}>
                 {formatRupiah(annualPremium)}
               </p>
-              <p style={{ margin: '0 0 20px', fontSize: 16, color: 'rgba(255,255,255,0.55)' }}>
+              <p style={{ margin: '0 0 20px', fontSize: 16, color: '#4A504C' }}>
                 {formatRupiah(Math.round(annualPremium / 12))} <span style={{ fontSize: 13 }}>{t('/bulan', '/month')}</span>
               </p>
 
@@ -366,17 +358,17 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                   { label: t('Wilayah', 'Region'), value: isEN ? wilayahLabel.replace('Wilayah', 'Region') : wilayahLabel },
                 ].map(item => (
                   <div key={item.label} style={{
-                    background: 'rgba(255,255,255,0.05)', borderRadius: 8, padding: '10px 12px',
+                    background: '#F6F7F6', borderRadius: 8, padding: '10px 12px',
                   }}>
-                    <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginBottom: 3 }}>{item.label}</div>
+                    <div style={{ fontSize: 11, color: '#6B716D', marginBottom: 3 }}>{item.label}</div>
                     <div style={{ fontSize: 13, fontWeight: 600 }}>{item.value}</div>
                   </div>
                 ))}
               </div>
 
               <p style={{
-                margin: '18px 0 0', fontSize: 11, color: 'rgba(255,255,255,0.35)',
-                lineHeight: 1.6, borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 14,
+                margin: '18px 0 0', fontSize: 11, color: '#6B716D',
+                lineHeight: 1.6, borderTop: '1px solid #E6E8E6', paddingTop: 14,
               }}>
                 {t('Estimasi berdasarkan tarif OJK (SE OJK No.06/SEOJK.05/2017).', 'Estimate based on OJK rates (SE OJK No.06/SEOJK.05/2017).')}<br />
                 {t('Premi final ditentukan oleh perusahaan asuransi.', 'The final premium is determined by the insurance company.')}
@@ -386,7 +378,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
             <button
               onClick={reset}
               style={{
-                background: 'none', border: 'none', color: 'rgba(255,255,255,0.45)',
+                background: 'none', border: 'none', color: '#6B716D',
                 cursor: 'pointer', fontSize: 13, textDecoration: 'underline', textAlign: 'left', padding: 0,
               }}
             >
@@ -398,7 +390,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
               <h3 style={{ margin: '0 0 4px', fontSize: 16, fontWeight: 700 }}>
                 {t('Dapatkan penawaran resmi dari agen SurePath', 'Get an official quote from a SurePath agent')}
               </h3>
-              <p style={{ margin: '0 0 16px', fontSize: 13, color: 'rgba(255,255,255,0.5)' }}>
+              <p style={{ margin: '0 0 16px', fontSize: 13, color: '#4A504C' }}>
                 {t('Isi data berikut dan kami akan menghubungi kamu via WhatsApp.', 'Fill in the details below and we will contact you via WhatsApp.')}
               </p>
 
@@ -409,14 +401,14 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                 }}>
                   <CheckCircle size={36} color={GREEN} />
                   <p style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>{t('Terima kasih!', 'Thank you!')}</p>
-                  <p style={{ margin: 0, fontSize: 14, color: 'rgba(255,255,255,0.6)' }}>
+                  <p style={{ margin: 0, fontSize: 14, color: '#4A504C' }}>
                     {t('Mitra kami akan segera menghubungi kamu.', 'Our partner will contact you shortly.')}
                   </p>
                 </div>
               ) : (
                 <form onSubmit={handleLeadSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                   <div>
-                    <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6, color: 'rgba(255,255,255,0.7)' }}>
+                    <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6, color: '#4A504C' }}>
                       {t('Nama Lengkap', 'Full Name')}
                     </label>
                     <input
@@ -429,7 +421,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                     />
                   </div>
                   <div>
-                    <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6, color: 'rgba(255,255,255,0.7)' }}>
+                    <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6, color: '#4A504C' }}>
                       {t('No. WhatsApp', 'WhatsApp Number')}
                     </label>
                     <input
@@ -445,7 +437,7 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                     type="submit"
                     style={{
                       padding: '13px 20px', borderRadius: 9, border: 'none',
-                      background: GREEN, color: '#000', fontWeight: 700, fontSize: 15,
+                      background: GREEN, color: '#fff', fontWeight: 700, fontSize: 15,
                       cursor: 'pointer', marginTop: 4,
                     }}
                   >
@@ -462,17 +454,17 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
                 style={{
                   width: '100%', padding: '13px 20px', borderRadius: 9,
                   border: `1px solid ${CARD_BORDER}`, background: CARD_BG,
-                  color: '#fff', fontWeight: 600, fontSize: 15, cursor: 'pointer',
+                  color: '#141816', fontWeight: 600, fontSize: 15, cursor: 'pointer',
                 }}
               >
                 {t('Beli Langsung di App', 'Buy Directly in App')}
               </button>
-              <p style={{ textAlign: 'center', margin: 0, fontSize: 13, color: 'rgba(255,255,255,0.4)' }}>
+              <p style={{ textAlign: 'center', margin: 0, fontSize: 13, color: '#6B716D' }}>
                 {t('Sudah punya akun?', 'Already have an account?')}{' '}
                 <button
                   onClick={onSignIn}
                   style={{
-                    background: 'none', border: 'none', color: 'rgba(255,255,255,0.6)',
+                    background: 'none', border: 'none', color: '#4A504C',
                     cursor: 'pointer', fontSize: 13, textDecoration: 'underline', padding: 0,
                   }}
                 >
@@ -484,5 +476,6 @@ export default function PremiumCalculatorPage({ lang, onSignIn, onBack }: Props)
         )}
       </div>
     </div>
+    </SiteLayout>
   );
 }

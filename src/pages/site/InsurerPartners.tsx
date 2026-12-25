@@ -27,7 +27,7 @@ interface Props {
 
 const InsurerPartners: React.FC<Props> = ({ lang, darkMode, background, showIntro = true }) => {
   const t = useT(lang);
-  const { cardBg, cardBorder, textMain, textMuted, accent } = useSiteTheme(darkMode);
+  const { cardBorder, textMain, textMuted, accent } = useSiteTheme(darkMode);
 
   return (
     <section className="py-20 px-6" style={{ background, borderTop: `1px solid ${cardBorder}` }}>
@@ -37,8 +37,7 @@ const InsurerPartners: React.FC<Props> = ({ lang, darkMode, background, showIntr
             <SectionLabel darkMode={darkMode}>{t('Mitra Asuransi', 'Insurance Partners')}</SectionLabel>
             <h2 className="font-bold leading-tight tracking-tight mb-4"
               style={{ fontSize: 'clamp(1.75rem,4vw,2.75rem)', color: textMain }}>
-              {t('Polismu diterbitkan ', 'Your policy is issued by ')}
-              <span style={{ color: accent }}>{t('perusahaan berizin OJK', 'OJK-licensed insurers')}</span>
+              {t('Polismu diterbitkan perusahaan berizin OJK', 'Your policy is issued by OJK-licensed insurers')}
             </h2>
             {showIntro && (
               <p className="text-sm leading-relaxed" style={{ color: textMuted }}>
@@ -54,8 +53,7 @@ const InsurerPartners: React.FC<Props> = ({ lang, darkMode, background, showIntr
         <ul className="grid grid-cols-2 sm:grid-cols-3 gap-3 list-none p-0 m-0">
           {INSURER_PARTNERS.map((p, i) => (
             <Reveal key={p.name} delay={i * 50}>
-              <li className="rounded-2xl px-5 py-6 h-full flex items-center justify-center text-center"
-                style={{ background: cardBg, border: `1px solid ${cardBorder}` }}>
+              <li className="sk-card px-5 py-6 h-full flex items-center justify-center text-center">
                 {p.logo ? (
                   <img src={p.logo} alt={p.name} loading="lazy"
                     className="max-h-10 w-auto object-contain" style={{ maxWidth: '100%' }} />

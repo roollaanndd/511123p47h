@@ -386,7 +386,7 @@ export interface SitemapEntry { path: string; lastmod: string }
 
 /** Every indexable public URL, in crawl-priority order. */
 export function indexablePaths(): SitemapEntry[] {
-  const SITE_LASTMOD = '2026-10-23';
+  const SITE_LASTMOD = '2026-12-25';
   const entries: SitemapEntry[] = [{ path: '/', lastmod: SITE_LASTMOD }];
 
   for (const key of ['/products', '/kalkulator', '/ai', '/how-it-works'] as const) {

@@ -45,7 +45,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setL
   if (productMatch) {
     return (
       <Suspense fallback={<SitePageSkeleton lang={lang} darkMode={darkMode} />}>
-        <ProductInfoPage productId={productMatch[1]} lang={lang} onBack={() => navigate('/')} onSignIn={onSignIn} />
+        <ProductInfoPage productId={productMatch[1]} onSignIn={onSignIn} navigate={navigate} lang={lang} setLang={setLang} darkMode={darkMode} setDarkMode={setDarkMode} />
       </Suspense>
     );
   }
@@ -53,7 +53,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setL
   if (pathname === '/kalkulator') {
     return (
       <Suspense fallback={<SitePageSkeleton lang={lang} darkMode={darkMode} />}>
-        <PremiumCalculatorPage lang={lang} onBack={() => navigate('/')} onSignIn={onSignIn} />
+        <PremiumCalculatorPage onBack={() => navigate('/')} onSignIn={onSignIn} navigate={navigate} lang={lang} setLang={setLang} darkMode={darkMode} setDarkMode={setDarkMode} />
       </Suspense>
     );
   }
@@ -79,7 +79,7 @@ export const PublicRoutes: React.FC<PublicRoutesProps> = ({ pathname, lang, setL
   if (pathname === '/blog' || blogSlugMatch) {
     return (
       <Suspense fallback={<SitePageSkeleton lang={lang} darkMode={darkMode} variant="article" />}>
-        <BlogPage slug={blogSlugMatch ? blogSlugMatch[1] : undefined} onBack={() => navigate('/')} onSignIn={onSignIn} navigate={navigate} />
+        <BlogPage slug={blogSlugMatch ? blogSlugMatch[1] : undefined} onBack={() => navigate('/')} onSignIn={onSignIn} navigate={navigate} lang={lang} setLang={setLang} darkMode={darkMode} setDarkMode={setDarkMode} />
       </Suspense>
     );
   }
