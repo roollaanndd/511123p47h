@@ -8,14 +8,14 @@ Skor
 Tepat
 0/3
 Terbaik
-7.949
+7.947
 Yang perlu diingat
-Membentur tiang parkir: jaminan dasar
-Tabrakan, benturan, terbalik, dan tergelincir termasuk jaminan dasar All Risk. TLO hanya mengganti bila rusaknya total, 75% atau lebih.
+Rusak saat menarik mobil lain: tidak dijamin
+Balapan, menarik kendaraan lain, dan kelebihan muatan dikecualikan. Begitu juga pemakaian komersial bila polisnya bukan untuk itu.
+Mobil tersambar petir: jaminan dasar
+Kebakaran dan sambaran petir termasuk jaminan dasar All Risk.
 Atap rumah menimpa mobil saat angin topan: banjir
 Banjir, badai, angin topan, dan tanah longsor bukan jaminan dasar. Perlu perluasan Banjir & Angin Topan.
-Kelistrikan rusak karena umur: tidak dijamin
-Kerusakan mesin atau listrik, aus, dan karat dikecualikan. Itu urusan garansi atau servis berkala.
 
 Acuannya PSAKBI, sama dengan tabel jaminan Pathy. Keputusan klaim tetap di perusahaan asuransi.
 
