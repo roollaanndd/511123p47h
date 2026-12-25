@@ -137,7 +137,7 @@ export const JalurTahap: React.FC<{ berkas: Berkas; label: string }> = ({ berkas
   </ol>
 );
 
-const HURUF: Record<PihakBerkas, string> = { b2b: 'K', ins: 'A', sp: 'S', mitra: 'M', nasabah: 'N' };
+const HURUF: Record<PihakBerkas, string> = { b2b: 'K', ins: 'A', sp: 'S', mitra: 'M', nasabah: 'N', bank: 'B' };
 /** Siapa saja yang terlibat dan siapa yang sedang memegang giliran. */
 export const PihakTerlibat: React.FC<{ berkas: Berkas; pihak: PihakBerkas[] }> = ({ berkas, pihak }) => {
   const { sisi, lang } = useMeja();
@@ -164,7 +164,7 @@ export const PanelMenunggu: React.FC<{ b: Berkas; isi: string; children?: React.
   const jam = jamBerkas(b);
   const nama = namaPihak(b.giliran, sisi, lang);
   const sudah = jam < 1 ? '' : t(` Sudah ${lamaBerkas(jam).toLowerCase()}.`, ` It has been ${lamaBerkas(jam, 'EN')}.`);
-  const telat = telatBerkas(b) && sisi !== 'ins' ? t(` Lebih dari batas ${BATAS_JAM} jam. SurePath bisa Anda hubungi lewat Pathy.`, ` That is past the ${BATAS_JAM} hour limit. You can reach SurePath through Pathy.`) : '';
+  const telat = telatBerkas(b) && sisi !== 'ins' && sisi !== 'sp' ? t(` Lebih dari batas ${BATAS_JAM} jam. SurePath bisa Anda hubungi lewat Pathy.`, ` That is past the ${BATAS_JAM} hour limit. You can reach SurePath through Pathy.`) : '';
   return (
     <Kertas judul={sisi === 'pantau' && b.giliran === 'sp' ? t('Sekarang giliran SurePath', "It is SurePath's turn") : t(`Sekarang giliran ${nama}`, `Waiting on ${nama}`)}>
       <p>{isi}{sudah}{telat}</p>

@@ -3,12 +3,15 @@
 // Layar lebar: rel menu di kiri dan bar atas berisi pencarian, Pathy,
 // notifikasi, tema dan akun. HP: bar atas ringkas dan menu bawah yang sama
 // dengan Agent App (geser antar menu, tahan untuk pintasan, "Lainnya" membuka
-// semua menu). Gaya: src/styles/meja.css, dokumentasi DESIGN_SYSTEM.md §18.
+// semua menu). Sejak v2.91.0 juga rangka Admin: menunya banyak, jadi grupnya bisa
+// dilipat dan setiap menu adalah tautan yang bisa dibuka di tab baru.
+// Gaya: src/styles/meja.css, dokumentasi DESIGN_SYSTEM.md §18.
 import React, { useEffect, useRef, useState } from 'react';
 import { Bell, ChevronRight, LogOut, MessageCircle, Moon, Search, Sun } from 'lucide-react';
 import { SwipeEdgeIndicator, neighbourTab, useMediaQuery, useNavHistory, useSwipeNavigation } from '../nav';
 import { B2BMobileTabBar, type B2BMobileNavLabels, type B2BMobileTab } from '../../b2b/dashboard/mobileNav';
 import type { B2BNavItem } from '../../b2b/dashboard/ui';
+import { isPlainLeftClick } from '../tautan';
 import '../../../src/styles/b2b-craft.css';
 import '../../../src/styles/sp-icy-glass.css';
 import '../../../src/styles/nav-patterns.css';
@@ -43,12 +46,19 @@ export interface PortalFrameProps {
   onKabar: () => void;
   kabarBaru: number;
   gelap: boolean;
-  onTema: () => void;
+  /** Tanpa ini tombol tema tidak tampil (Admin selalu terang). */
+  onTema?: () => void;
   onTanya?: () => void;
   /** Formulir panjang: geseran jari tidak boleh membuang isian. */
   tanpaGeser?: string[];
   /** Ada lapisan di atas halaman (berkas terbuka di HP): geser kanan menutupnya. */
   onKembali?: (() => void) | null;
+  /** Menu menjadi tautan sungguhan: bisa dibuka di tab baru dan disalin. */
+  alamatMenu?: (id: string) => string;
+  /** Grup menu yang bisa dilipat, dikenali dari labelnya. Grup menu aktif selalu terbuka. */
+  lipat?: { tutup: Record<string, boolean>; onGanti: (grup: string) => void };
+  /** Isi tambahan di kaki rel, di atas tombol keluar. */
+  kaki?: React.ReactNode;
   children: React.ReactNode;
 }
 
@@ -60,35 +70,37 @@ const Inisial: React.FC<{ akun: PortalFrameProps['akun'] }> = ({ akun }) => {
     : <i className="mj-av" data-pihak={akun.pihak ?? 'b2b'} aria-hidden="true">{akun.inisial}</i>;
 };
 
-const ItemRel: React.FC<{ item: B2BNavItem; aktif: string; onPilih: (id: string) => void }> = ({ item, aktif, onPilih }) => {
+type IsiRel = Pick<PortalFrameProps, 'aktif' | 'onPilih' | 'alamatMenu'>;
+
+/** Satu menu di rel: tautan bila portalnya memberi alamat, selain itu tombol. */
+const TombolRel: React.FC<IsiRel & { id: string; children: React.ReactNode }> = ({ id, aktif, onPilih, alamatMenu, children }) => {
+  const kini = id === aktif ? 'page' as const : undefined;
+  if (!alamatMenu) return <button type="button" className="mj-rel__item" aria-current={kini} onClick={() => onPilih(id)}>{children}</button>;
+  return (
+    <a
+      className="mj-rel__item" href={alamatMenu(id)} aria-current={kini}
+      onClick={(e) => { if (!isPlainLeftClick(e)) return; e.preventDefault(); onPilih(id); }}
+    >{children}</a>
+  );
+};
+const Hitung: React.FC<{ n?: number }> = ({ n }) => (n ? <b>{n > 99 ? '99+' : n}</b> : null);
+
+const ItemRel: React.FC<IsiRel & { item: B2BNavItem }> = ({ item, ...isi }) => {
   const Ikon = item.icon;
-  const anakAktif = !!item.children?.some((c) => c.id === aktif);
+  const anakAktif = !!item.children?.some((c) => c.id === isi.aktif);
   const [terbuka, setTerbuka] = useState(anakAktif);
   useEffect(() => { if (anakAktif) setTerbuka(true); }, [anakAktif]);
-  const punyaAnak = !!item.children?.length;
+  if (!item.children?.length) return <TombolRel id={item.id} {...isi}><Ikon size={20} /><span>{item.label}</span><Hitung n={item.badge} /></TombolRel>;
   return (
     <>
-      <button
-        type="button" className="mj-rel__item"
-        aria-current={item.id === aktif ? 'page' : undefined}
-        aria-expanded={punyaAnak ? terbuka : undefined}
-        onClick={() => (punyaAnak ? setTerbuka((v) => !v) : onPilih(item.id))}
-      >
-        <Ikon size={20} />
-        <span>{item.label}</span>
-        {!!item.badge && <b>{item.badge > 99 ? '99+' : item.badge}</b>}
-        {punyaAnak && <ChevronRight size={15} aria-hidden />}
+      <button type="button" className="mj-rel__item" aria-expanded={terbuka} onClick={() => setTerbuka((v) => !v)}>
+        <Ikon size={20} /><span>{item.label}</span><Hitung n={item.badge} /><ChevronRight size={15} aria-hidden />
       </button>
-      {punyaAnak && terbuka && (
+      {terbuka && (
         <div className="mj-rel__anak">
-          {item.children!.map((c) => {
+          {item.children.map((c) => {
             const IkonAnak = c.icon ?? item.icon;
-            return (
-              <button key={c.id} type="button" className="mj-rel__item" aria-current={c.id === aktif ? 'page' : undefined} onClick={() => onPilih(c.id)}>
-                <IkonAnak size={17} />
-                <span>{c.label}</span>
-              </button>
-            );
+            return <TombolRel key={c.id} id={c.id} {...isi}><IkonAnak size={17} /><span>{c.label}</span><Hitung n={c.badge} /></TombolRel>;
           })}
         </div>
       )}
@@ -98,7 +110,7 @@ const ItemRel: React.FC<{ item: B2BNavItem; aktif: string; onPilih: (id: string)
 
 const PortalFrame: React.FC<PortalFrameProps> = ({
   portal, menu, aktif, onPilih, tabs, labelTab, label, akun, onAkun, onKeluar, onCari, onKabar, kabarBaru,
-  gelap, onTema, onTanya, tanpaGeser, onKembali, children,
+  gelap, onTema, onTanya, tanpaGeser, onKembali, alamatMenu, lipat, kaki, children,
 }) => {
   const lebar = useMediaQuery('(min-width: 1024px)');
   const muka = useRef<HTMLDivElement>(null);
@@ -119,27 +131,40 @@ const PortalFrame: React.FC<PortalFrameProps> = ({
     indicators: { left: kiri, right: kanan },
   });
 
-  let grup = '';
+  // Menu berurutan dengan label yang sama menjadi satu grup.
+  const grup: Array<{ label: string; isi: B2BNavItem[] }> = [];
+  for (const item of menu) {
+    const akhir = grup[grup.length - 1];
+    if (akhir && (!item.groupLabel || item.groupLabel === akhir.label)) akhir.isi.push(item);
+    else grup.push({ label: item.groupLabel ?? '', isi: [item] });
+  }
+  const punyaAktif = (isi: B2BNavItem[]) => isi.some((m) => m.id === aktif || m.children?.some((c) => c.id === aktif));
   return (
     <div className="mj">
-      <nav className="mj-rel" aria-label={label.menu}>
+      <nav className="mj-rel" aria-label={label.menu} data-lipat={lipat ? true : undefined}>
         <button type="button" className="mj-rel__logo" onClick={() => onPilih(urutan[0])} aria-label={label.beranda}>
           <img src="/logo-sm.png" alt="" width={32} height={36} />
           <span><b>Sure<em>Path</em></b>{portal}</span>
         </button>
-        {menu.map((item) => {
-          const judul = item.groupLabel && item.groupLabel !== grup ? item.groupLabel : '';
-          grup = item.groupLabel ?? grup;
+        {grup.map((g, i) => {
+          const tutup = !!lipat && !!g.label && !!lipat.tutup[g.label] && !punyaAktif(g.isi);
           return (
-            <React.Fragment key={item.id}>
-              {judul && <p className="mj-rel__grup">{judul}</p>}
-              <ItemRel item={item} aktif={aktif} onPilih={onPilih} />
+            <React.Fragment key={`${g.label}-${i}`}>
+              {g.label && (lipat ? (
+                <button type="button" className="mj-rel__grup" aria-expanded={!tutup} onClick={() => lipat.onGanti(g.label)}>
+                  <span>{g.label}</span>
+                  {tutup && <Hitung n={g.isi.reduce((n, m) => n + (m.badge ?? 0), 0)} />}
+                  <ChevronRight size={14} aria-hidden />
+                </button>
+              ) : <p className="mj-rel__grup">{g.label}</p>)}
+              {!tutup && g.isi.map((item) => <ItemRel key={item.id} item={item} aktif={aktif} onPilih={onPilih} alamatMenu={alamatMenu} />)}
             </React.Fragment>
           );
         })}
-        {onKeluar && (
+        {(onKeluar || kaki) && (
           <div className="mj-rel__kaki">
-            <button type="button" className="mj-rel__item" onClick={onKeluar}><LogOut size={18} aria-hidden /><span>{label.keluar}</span></button>
+            {kaki}
+            {onKeluar && <button type="button" className="mj-rel__item" onClick={onKeluar}><LogOut size={18} aria-hidden /><span>{label.keluar}</span></button>}
           </div>
         )}
       </nav>
@@ -165,12 +190,12 @@ const PortalFrame: React.FC<PortalFrameProps> = ({
             {kabarBaru > 0 && <i>{kabarBaru > 9 ? '9+' : kabarBaru}</i>}
           </button>
           {/* Di HP dengan Pathy, tema diganti lewat pencarian supaya bar tidak sesak. */}
-          {(lebar || !onTanya) && (
+          {onTema && (lebar || !onTanya) && (
             <button type="button" className="mj-bulat" onClick={onTema} aria-label={gelap ? label.temaTerang : label.temaGelap}>
               {gelap ? <Sun size={19} aria-hidden /> : <Moon size={19} aria-hidden />}
             </button>
           )}
-          <button type="button" className="mj-akun" onClick={onAkun} aria-label={label.akun}>
+          <button type="button" className="mj-akun" data-hp={onTema ? undefined : true} onClick={onAkun} aria-label={label.akun}>
             <Inisial akun={akun} />
             <span><b>{akun.nama}</b><small>{akun.ket}</small></span>
           </button>

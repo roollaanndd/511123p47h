@@ -112,7 +112,8 @@ describe('Workstream D — Insurer Portal High-Res Downloads, SPPA Summary, and 
     // v2.87.0: one record screen replaces the InsurerOrders detail sheet.
     const isi = read('components/insurer/meja/IsiAsuransi.tsx');
     expect(isi).toContain('Unduh SPPA');
-    expect(isi).toContain('FotoPenuh');
+    expect(isi).toContain('<DaftarDok');
+    expect(read('components/shared/meja/Dokumen.tsx')).toContain('<FotoPenuh');
     expect(isi).toContain('SurveyScoreBreakdown');
     expect(read('components/insurer/meja/PanelAsuransi.tsx')).toContain("if (perlu === 'polis')");
   });

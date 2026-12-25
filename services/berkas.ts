@@ -17,15 +17,18 @@ import { orderSourceOf } from './insurerOrderQueue';
 import { agentCodeSearchText } from './insurerAgentCode';
 import { B2B_CLAIM_TYPES, jawabanTerakhir, type B2BClaimView } from '../supabase/functions/_shared/b2bClaim';
 
-export type JenisBerkas = 'batch' | 'pengajuan' | 'order' | 'klaim';
+export type JenisBerkas = 'batch' | 'pengajuan' | 'order' | 'klaim' | 'penarikan' | 'tier' | 'endorsemen' | 'mitra';
 /** Pihak yang sedang memegang giliran. */
-export type PihakBerkas = 'b2b' | 'ins' | 'sp' | 'mitra' | 'nasabah';
-/** Siapa yang melihat. `pantau` = Master Admin yang membuka Portal B2B. */
-export type SisiMeja = 'b2b' | 'ins' | 'pantau';
+export type PihakBerkas = 'b2b' | 'ins' | 'sp' | 'mitra' | 'nasabah' | 'bank';
+/** Siapa yang melihat. `pantau` = Master Admin yang membuka Portal B2B; `sp` = Admin SurePath (v2.91.0). */
+export type SisiMeja = 'b2b' | 'ins' | 'pantau' | 'sp';
 /** Pekerjaan yang bisa diselesaikan di tempat oleh pihak yang melihat. */
 export type PerluBerkas =
   | 'tagihan' | 'bayar' | 'jawab' | 'tawaran' | 'ajukan-ulang'
-  | 'putus' | 'polis' | 'tawar' | 'polis-induk' | 'klaim' | 'jawab-klaim';
+  | 'putus' | 'polis' | 'tawar' | 'polis-induk' | 'klaim' | 'jawab-klaim'
+  // Admin (services/berkasAdmin.ts)
+  | 'tinjau' | 'terbitkan' | 'tugaskan' | 'teruskan' | 'kejar' | 'bayar-klaim'
+  | 'setujui-tarik' | 'cairkan' | 'tier' | 'endorsemen' | 'verifikasi';
 export type KelompokBerkas = 'anda' | 'menunggu' | 'selesai';
 export type SaringBerkas = 'semua' | KelompokBerkas;
 export type LangBerkas = 'ID' | 'EN';
@@ -37,7 +40,7 @@ export interface Berkas<T = unknown> {
   nomor: string;
   judul: string;
   ket: string;
-  ikon: 'car' | 'document' | 'bank' | 'health' | 'policy' | 'claims' | 'box';
+  ikon: 'car' | 'document' | 'bank' | 'health' | 'policy' | 'claims' | 'box' | 'withdraw' | 'rank' | 'endorsements' | 'profile';
   nilai: number | null;
   unit: number | null;
   /** Posisi berkas sekarang di `tahapan`; sama dengan panjangnya bila sudah selesai. */
@@ -50,6 +53,8 @@ export interface Berkas<T = unknown> {
   batal: boolean;
   /** Sejak kapan giliran ini berjalan (ISO). */
   sejak: string;
+  /** Batas jam untuk giliran SurePath; giliran asuransi selalu memakai BATAS_JAM. */
+  batasJam?: number;
   /** Kabar baru di berkas ini, mis. "2 dokumen baru". */
   baru: string | null;
   /** Teks pencarian, huruf kecil. */
@@ -83,13 +88,14 @@ const angka = (v: unknown): number | null => {
 export function namaPihak(p: PihakBerkas | null, sisi: SisiMeja, lang: LangBerkas = 'ID'): string {
   const t = pilih(lang);
   if (!p) return '';
-  if ((sisi === 'b2b' && p === 'b2b') || (sisi === 'ins' && p === 'ins')) return t('Anda', 'you');
+  if (sisi === p) return t('Anda', 'you');
   return {
-    b2b: sisi === 'pantau' ? t('klien', 'the client') : t('klien korporat', 'the corporate client'),
+    b2b: sisi === 'pantau' || sisi === 'sp' ? t('klien', 'the client') : t('klien korporat', 'the corporate client'),
     ins: t('asuransi', 'the insurer'),
     sp: 'SurePath',
     mitra: t('mitra', 'the partner'),
     nasabah: t('nasabah', 'the customer'),
+    bank: 'bank',
   }[p];
 }
 
@@ -109,13 +115,19 @@ export function lamaBerkas(jam: number, lang: LangBerkas = 'ID'): string {
 
 export const berjalan = (b: Pick<Berkas, 'giliran' | 'batal'>): boolean => b.giliran !== null && !b.batal;
 
-/** Terlambat hanya ada pada giliran asuransi, dan batasnya satu. */
-export function telatBerkas(b: Pick<Berkas, 'giliran' | 'batal' | 'sejak'>, now = Date.now()): boolean {
-  return b.giliran === 'ins' && !b.batal && jamBerkas(b, now) >= BATAS_JAM;
+/**
+ * Terlambat ada pada giliran asuransi, dan pada giliran SurePath bila berkasnya
+ * membawa `batasJam` (hanya di Admin: portal lain tidak menghitung SurePath telat).
+ */
+export function telatBerkas(b: Pick<Berkas, 'giliran' | 'batal' | 'sejak' | 'batasJam'>, now = Date.now()): boolean {
+  const batas = b.giliran === 'ins' ? BATAS_JAM : b.giliran === 'sp' ? b.batasJam : undefined;
+  return batas !== undefined && !b.batal && jamBerkas(b, now) >= batas;
 }
 
-export function kelompokBerkas(b: Pick<Berkas, 'giliran' | 'batal'>, sisi: SisiMeja): KelompokBerkas {
+export function kelompokBerkas(b: Pick<Berkas, 'giliran' | 'batal' | 'sejak' | 'batasJam'>, sisi: SisiMeja, now = Date.now()): KelompokBerkas {
   if (!berjalan(b)) return 'selesai';
+  // Asuransi yang lewat batas menjadi pekerjaan Admin: menindaklanjutinya.
+  if (sisi === 'sp') return b.giliran === 'sp' || telatBerkas(b, now) ? 'anda' : 'menunggu';
   if (sisi === 'pantau') return b.giliran === 'sp' ? 'anda' : 'menunggu';
   return b.giliran === sisi ? 'anda' : 'menunggu';
 }
@@ -147,7 +159,7 @@ export function cariBerkas<T extends Berkas>(list: T[], query: string): T[] {
   });
 }
 
-const POLA_ID = /^(batch|pengajuan|order|klaim)-[a-z0-9][a-z0-9-]{0,63}$/;
+const POLA_ID = /^(batch|pengajuan|order|klaim|penarikan|tier|endorsemen|mitra)-[a-z0-9][a-z0-9-]{0,63}$/;
 /** Alamat berkas dari URL; bentuk yang tidak dikenal ditolak. */
 export function bacaIdBerkas(raw: string | null | undefined): string | null {
   const v = String(raw ?? '').trim().toLowerCase();

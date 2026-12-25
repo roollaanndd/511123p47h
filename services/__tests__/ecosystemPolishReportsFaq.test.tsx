@@ -36,7 +36,8 @@ describe('Insurer, B2B & Admin Ecosystem Polish, FAQ, Reports & Frosted Glossy U
 
     const menu = read('components/insurer/meja/MenuAsuransi.tsx');
     expect(menu).toContain('PolicyReportExportMenu');
-    expect(read('components/insurer/meja/PanelAsuransi.tsx')).toContain('paling besar 15 MB');
+    expect(read('components/shared/meja/Isian.tsx')).toContain('paling besar 15 MB');
+    expect(read('components/insurer/meja/PanelAsuransi.tsx')).toContain('<PilihPdf');
 
     const payments = read('components/insurer/InsurerPayments.tsx');
     expect(payments).toContain('PolicyReportExportMenu');

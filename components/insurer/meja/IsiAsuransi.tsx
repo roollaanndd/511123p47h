@@ -1,60 +1,31 @@
 // Isi tab berkas Portal Asuransi: data risiko, dokumen, foto, riwayat.
 // Satu-satunya data mitra yang tampil di sini adalah kodenya.
 import React, { useCallback, useEffect, useState } from 'react';
-import { Download, ExternalLink } from 'lucide-react';
+import { Download } from 'lucide-react';
 import {
   listInsurerOrderDocuments, type InsurerB2BSubmissionAssignment, type InsurerBulkBatch, type InsurerOrder, type InsurerOrderDocument,
 } from '../../../services/insurerService';
 import { getInsurerClaimPhotos, type InsurerClaim } from '../../../services/insurerClaims';
 import { agentCodeLabel } from '../../../services/insurerAgentCode';
 import { safeExternalUrl } from '../../../services/opsInsurerSecurity';
-import { coverageLabel, downloadSppaPdf, readDeclarations, readInsured, readVehicle } from '../../../services/sppaPdf';
+import { downloadSppaPdf } from '../../../services/sppaPdf';
 import type { ExportableOrder } from '../../../services/orderExport';
 import { readSurveyPhotoVerification, type SurveyScore } from '../../../services/surveyPhotoVerification';
 import { normalizeSlot } from '../../../supabase/functions/verify-survey-photos/logic';
 import { publishAndDownloadQuotation } from '../../../services/quotationService';
 import { fromCustomerOrder } from '../../../services/quotationSlipAdapter';
 import type { Berkas } from '../../../services/berkas';
-import PolicyPeriodSummary from '../../shared/PolicyPeriodSummary';
 import SurveyScoreBreakdown from '../../shared/SurveyScoreBreakdown';
 import SurveyPhotoFindings from '../../shared/SurveyPhotoFindings';
 import SurveyReportPdfButton from '../../shared/SurveyReportPdfButton';
 import InsurerAIPanel from '../../shared/InsurerAIPanel';
 import { Data, Galat, PihakTerlibat, Riwayat, Seksi, Tombol, useMeja, type KejadianBerkas, type TabBerkas } from '../../shared/meja/Meja';
-import { FotoPenuh } from '../../shared/meja/Lembar';
-import { PaperIcon } from '../../shared/meja/ikon';
+import { DataOrder } from '../../shared/meja/DataOrder';
+import { DaftarDok, Memuat, type Dok } from '../../shared/meja/Dokumen';
 import { kapan, rupiah, tanggal, tanggalJam, ukuranFile } from '../../shared/meja/format';
 import { useToast } from '../../ui/Toast';
 import { FotoKlaim, KronologiKlaim } from '../../shared/meja/Klaim';
 import { UnitAsuransi } from './UnitAsuransi';
-
-const Memuat: React.FC<{ label: string }> = ({ label }) => (
-  <div className="mj-skel" role="status" aria-label={label}>{[0, 1, 2].map((i) => <i key={i} style={{ height: 52, borderRadius: 12 }} />)}</div>
-);
-const isi = (v: string) => (v && v !== '-' ? v : null);
-
-interface Dok { id: string; nama: string; ket: string; url: string | null; foto: boolean }
-
-const DaftarDok: React.FC<{ dok: Dok[]; kosong: string }> = ({ dok, kosong }) => {
-  const [foto, setFoto] = useState<{ url: string; nama: string } | null>(null);
-  if (!dok.length) return <p className="mj-sepi">{kosong}</p>;
-  return (
-    <>
-      <ul className="mj-dok">
-        {dok.map((d) => (
-          <li key={d.id}>
-            <button type="button" disabled={!d.url} onClick={() => { if (!d.url) return; if (d.foto) setFoto({ url: d.url, nama: d.nama }); else window.open(d.url, '_blank', 'noopener,noreferrer'); }}>
-              {d.foto && d.url ? <img src={d.url} alt="" loading="lazy" /> : <PaperIcon name="document" size={36} />}
-              <span><b>{d.nama}</b><small>{d.url ? d.ket : 'Tautannya tidak tersedia'}</small></span>
-              {d.url && !d.foto && <ExternalLink size={17} aria-hidden />}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <FotoPenuh foto={foto} onTutup={() => setFoto(null)} labelTutup="Tutup foto" />
-    </>
-  );
-};
 
 /* ── Order individual ───────────────────────────────────────────────────── */
 
@@ -131,48 +102,9 @@ const DokumenOrder: React.FC<{ o: InsurerOrder; token: string; asuransi: string 
   );
 };
 
-const DataOrder: React.FC<{ b: Berkas<InsurerOrder> }> = ({ b }) => {
-  const { uang } = useMeja();
-  const o = b.sumber;
-  const x = o as unknown as ExportableOrder;
-  const orang = readInsured(x), mobil = readVehicle(x), pernyataan = readDeclarations(x);
-  const vd = o.vehicle_details ?? {};
-  const perluasan = o.addons && typeof o.addons === 'object'
-    ? Object.entries(o.addons).filter(([, v]) => Boolean(v) && v !== 'NONE').map(([k, v]) => (typeof v === 'boolean' ? k : `${k}: ${v}`)).join(', ') : '';
+const sumberOrder = (o: InsurerOrder): [string, string] => {
   const kode = agentCodeLabel(o);
-  return (
-    <>
-      <Seksi judul="Pertanggungan">
-        <Data baris={[
-          ['Produk', o.product_name], ['Jaminan', coverageLabel(o.coverage_type)], ['Nilai pertanggungan', uang(o.sum_insured)],
-          ['Total premi', <b key="p">{uang(o.total_premium)}</b>], perluasan ? ['Perluasan', perluasan] : null,
-          [kode.kind === 'direct' ? 'Sumber' : 'Kode mitra', kode.text],
-        ]} />
-        <PolicyPeriodSummary className="my-2" start={o.start_date} end={o.end_date} sumInsured={o.sum_insured} formatMoney={uang} />
-      </Seksi>
-      {o.vehicle_details && (
-        <Seksi judul="Kendaraan">
-          <Data baris={[
-            ['Mobil', [vd.make ?? vd.brand, vd.model, vd.year].filter(Boolean).join(' ')],
-            ['Pelat', isi(String(vd.plate_number ?? vd.plate ?? `${vd.plateCode ?? ''} ${vd.plateNum ?? ''} ${vd.plateSuffix ?? ''}`).trim())],
-            ['Warna', vd.color ? String(vd.color) : null], ['Nomor rangka', isi(mobil.chassis)], ['Nomor mesin', isi(mobil.engine)],
-            ['Penggunaan', isi(mobil.use)], ['Leasing', isi(mobil.leasing)],
-          ]} />
-        </Seksi>
-      )}
-      <Seksi judul="Tertanggung">
-        <Data baris={[
-          ['Nama', isi(orang.name)], ['NIK', isi(orang.nik)], ['Tanggal lahir', isi(orang.birthDate)], ['Pekerjaan', isi(orang.occupation)],
-          ['Telepon', isi(orang.phone)], ['Email', isi(orang.email)],
-          ['Alamat', [isi(orang.address), isi(orang.city), isi(orang.postalCode)].filter(Boolean).join(', ')],
-        ]} />
-      </Seksi>
-      <Seksi judul="Pernyataan pemohon">
-        <Data baris={pernyataan.items.map((d) => [d.text, d.accepted ? 'Ya' : 'Belum'] as [string, string])} />
-        <small>{pernyataan.acceptedAt ? `Disetujui pemohon ${tanggalJam(pernyataan.acceptedAt)}` : 'Belum tercatat, karena order dibuat sebelum SPPA digital.'}</small>
-      </Seksi>
-    </>
-  );
+  return [kode.kind === 'direct' ? 'Sumber' : 'Kode mitra', kode.text];
 };
 
 const skorFoto = (o: InsurerOrder): SurveyScore | null => {
@@ -332,7 +264,7 @@ export function tabAsuransi(b: Berkas, ctx: { token: string; asuransi: string })
   if (b.jenis === 'order') {
     const x = b as Berkas<InsurerOrder>;
     return [
-      { id: 'data', label: 'Data', isi: <DataOrder b={x} /> },
+      { id: 'data', label: 'Data', isi: <DataOrder o={x.sumber} sumber={sumberOrder(x.sumber)} /> },
       { id: 'dokumen', label: 'Dokumen', isi: <DokumenOrder key={b.id} o={x.sumber} token={ctx.token} asuransi={ctx.asuransi} /> },
       ...(skorFoto(x.sumber) || !x.sumber.insurer_decision ? [{ id: 'periksa', label: 'Pemeriksaan', isi: <PemeriksaanOrder key={b.id} o={x.sumber} token={ctx.token} asuransi={ctx.asuransi} /> }] : []),
       { id: 'riwayat', label: 'Riwayat', isi: <Riwayat kejadian={riwayatOrder(x.sumber)} kosong="Belum ada kejadian." /> },
