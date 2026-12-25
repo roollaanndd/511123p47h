@@ -572,7 +572,7 @@ const scenes = {
     await page.getByRole('button', { name: /^Catur/ }).click(); await page.waitForTimeout(1200); await shot(page, 'gr-3-catur-dari-bawah'); console.log('  bar', await bar(page));
     await page.goBack(); await page.waitForTimeout(900); console.log('  mundur dari Catur', new URL(page.url()).hash, await page.locator('.agm-hub').count()); await page.evaluate(() => window.scrollTo(0, 9999)); await page.waitForTimeout(400);
     await page.getByRole('button', { name: /^Tumpuk Balok/ }).click(); await page.waitForTimeout(1000); await shot(page, 'gr-3-tumpuk-dari-bawah'); console.log('  bar', await bar(page)); await ctx.close();
-    const t = await agent(open, '#game-tameng', { hour: 9 }); await t.page.waitForTimeout(500); console.log('  alamat lama', new URL(t.page.url()).hash, 'daftar', await t.page.locator('.agm-hub').count(), 'Tameng', await t.page.getByText('Tameng Jalan').count()); await shot(t.page, 'gr-4-alamat-lama'); await t.ctx.close();
+    const t = await open('/agapps#game-tameng', { role: 'AGENT', hour: 9 }); await t.page.locator('.agm-hub').waitFor({ timeout: 45000 }); await t.page.waitForTimeout(900); console.log('  alamat lama', new URL(t.page.url()).hash, 'daftar', await t.page.locator('.agm-hub').count(), 'Tameng', await t.page.getByText('Tameng Jalan').count()); await shot(t.page, 'gr-4-alamat-lama'); await t.ctx.close();
   },
   async grMain(open) {
     const lama = { 'surepath:agent-game:tameng:uji-AGENT': JSON.stringify({ version: 1, best: 1240, calm: false, trip: null }) };
