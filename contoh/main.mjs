@@ -66,7 +66,7 @@ const adegan = {
     await p.reload(); await p.waitForTimeout(900); await shot(p, 't8-muat');
   },
   async tumpuk() {
-    const p = await buka('#tumpuk'); await shot(p, 'm1-mulai'); await ukur(p, 'tumpuk');
+    const p = await buka('#tumpuk', A === 'tanpagetar' ? { simpan: { sp_haptics_off: true } } : {}); await shot(p, 'm1-mulai'); await ukur(p, 'tumpuk');
     // Hitung saat yang pas dari jam permainan: balok berada di tengah tumpuan setiap seperempat putaran.
     const taruh = async () => p.evaluate(async () => {
       let n = document.querySelector('.agr-tumpuk'); n = n[Object.keys(n).find(x => x.startsWith('__reactFiber'))]; let tower, clock; while (n && !clock) { let h = n.memoizedState; while (h) { const v = h.memoizedState?.current; if (v?.slabs) tower = h.memoizedState; else if (tower && typeof v === 'number' && !clock) clock = h.memoizedState; h = h.next; } n = n.return; }
@@ -84,6 +84,9 @@ const adegan = {
   },
   async diam() { const p = await buka('#tumpuk'); for (let i = 0; i < 24; i += 1) { await p.waitForTimeout(4000); console.log('  diam', i * 4, memori(), await p.evaluate(() => document.querySelector('.agr-tumpuk__score strong')?.textContent).catch(() => 'mati')); } },
   async chromium() { await adegan.tumpuk(); },
+  async tanpagetar() { await adegan.tumpuk(); },
+  // Banyak ketukan tanpa balok baru: hanya getar dan React.
+  async getar() { const p = await buka('#kata'); for (let i = 0; i < 120; i += 1) { await p.locator('.agr-kata__keys').getByRole('button', { name: i % 2 ? 'Hapus' : 'A', exact: true }).click(); await p.waitForTimeout(120); if (i % 20 === 0) console.log('  getar', i); } },
   async ukuran() {
     for (const [n, vp] of [['320', { width: 320, height: 568 }], ['375', { width: 375, height: 667 }], ['360', { width: 360, height: 740 }], ['430', { width: 430, height: 932 }], ['safari', { width: 390, height: 664 }], ['tablet', { width: 820, height: 1180 }]])
       for (const g of ['', '#kuis', '#beda', '#kata', '#tumpuk']) { const p = await buka(g, { vp }); await shot(p, `u-${n}-${g.slice(1) || 'daftar'}`); await ukur(p, `${n} ${g || 'daftar'}`); await p.context().close(); }

@@ -309,6 +309,28 @@ const ukur = async (page, nama) => console.log('  ukur', nama, JSON.stringify(aw
   const kecil = [...document.querySelectorAll('.agm button:not(.agm-square):not(.agm-goal), .agm-hub button')].filter(e => { const r = e.getBoundingClientRect(); return r.width && (r.height < 43.5 || r.width < 43.5); }).map(e => `${e.className || e.innerText}:${Math.round(e.getBoundingClientRect().height)}`);
   return { layar: [innerWidth, innerHeight], gulir: document.scrollingElement.scrollHeight - innerHeight, isi: document.querySelector('.agm') ? document.querySelector('.agm').scrollHeight - document.querySelector('.agm').clientHeight : null, papan: b('.agm-board') ?? b('.agm-map'), bawah: b('.agm-tools') ?? b('.agm-deck'), kepala: b('.agm-head'), luber: [...new Set(luber)], keluar, kecil: [...new Set(kecil)] };
 })));
+/* Game ringan di aplikasi asli. */
+const RINGAN = [['Kuis Puncak', 'kuis'], ['Cari Beda', 'beda'], ['Tebak Kata', 'kata'], ['Tumpuk Balok', 'tumpuk']];
+async function ringan(open, hash, o = {}) {
+  const r = await open(`/agapps${hash}`, { role: 'AGENT', hour: 9, ...o });
+  await r.page.locator('.agr').waitFor({ timeout: 45000 }); await r.page.waitForTimeout(1000); return r;
+}
+const bar = page => page.evaluate(() => { const e = document.querySelector('.ag-topbar'); const c = getComputedStyle(e); return JSON.stringify([c.backgroundColor, c.color, e.dataset, scrollY, document.documentElement.style.getPropertyValue('--ag-hero')]); });
+const ukurGr = async (page, nama) => console.log('  ukur', nama, JSON.stringify(await page.evaluate(() => {
+  const d = document.scrollingElement; const lihat = e => { const r = e.getBoundingClientRect(); return r.width > 0 ? r : null; };
+  const luar = [...document.querySelectorAll('.agr button, .agr h2, .agr__pic, .agr p')].filter(e => { const r = lihat(e); return r && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1); }).map(e => (e.textContent || '').slice(0, 14));
+  const kecil = [...document.querySelectorAll('.agr button:not(:disabled), .agm-hub button')].filter(e => { const r = lihat(e); return r && (r.width < 28 || r.height < 40); }).map(e => `${(e.textContent || '').slice(0, 10)} ${Math.round(lihat(e).width)}x${Math.round(lihat(e).height)}`);
+  const potong = [...document.querySelectorAll('.agr button, .agr h2, .agr p, .agm-tile *')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => (e.textContent || '').slice(0, 20));
+  return { layar: [innerWidth, innerHeight], gulirY: d.scrollHeight - innerHeight, gulirX: d.scrollWidth - innerWidth, luar, kecil, potong };
+})));
+const keadaan = (page, sel, kunci) => page.evaluate(([q, k]) => { let n = document.querySelector(q); n = n[Object.keys(n).find(x => x.startsWith('__reactFiber'))]; while (n) { let h = n.memoizedState; while (h) { if (h.memoizedState?.[k]) return h.memoizedState[k]; h = h.next; } n = n.return; } return null; }, [sel, kunci]);
+const taruh = (page, meleset = 0) => page.evaluate(async off => {
+  let n = document.querySelector('.agr-tumpuk'); n = n[Object.keys(n).find(x => x.startsWith('__reactFiber'))]; let tower, clock; while (n && !clock) { let h = n.memoizedState; while (h) { const v = h.memoizedState?.current; if (v?.slabs) tower = h.memoizedState; else if (tower && typeof v === 'number' && !clock) clock = h.memoizedState; h = h.next; } n = n.return; }
+  const lv = tower.current.slabs.length - 1, top = tower.current.slabs[lv], sp = Math.min(1.15, .42 + lv * .016), reach = .5 + top.w / 2 - .06, per = 4 * reach / sp;
+  const at = t => { const q = ((t / per) % 1 + 1) % 1; const w = q < .5 ? -1 + 4 * q : 3 - 4 * q; return .5 + (lv % 2 ? -w : w) * reach; };
+  for (let i = 0; i < 600; i += 1) { await new Promise(requestAnimationFrame); if (Math.abs(at(clock.current) - top.x) < .012 + off) break; }
+  document.querySelector('.agr-tumpuk__field').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return tower.current.slabs.length - 1;
+}, meleset);
 const petak = (page, nama) => page.locator(`.agm-square[aria-label^="${nama}"]`);
 /** Ketukan sungguhan di papan (penunjuk, bukan klik buatan). */
 const ketuk = async (page, nama) => { const b = await petak(page, nama).boundingBox(); await page.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); };
@@ -535,6 +557,53 @@ const scenes = {
       await ketuk(page, 'g1'); await ketuk(page, 'f3');
       const f = await rekam; console.log(`  bingkai 6x ${hash}: median ${f[50].toFixed(1)} p95 ${f[94].toFixed(1)} maks ${f[98].toFixed(1)}`); await ctx.close();
     }
+  },
+  /* ── Empat game ringan di aplikasi asli ─────────────────────────────── */
+  async grDaftar(open) {
+    const { page, ctx } = await agent(open, '', { hour: 9 });
+    const ikon = page.getByRole('button', { name: 'Game', exact: true }).first(); await ikon.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, 160)); await page.waitForTimeout(400); await shot(page, 'gr-0-beranda');
+    await ikon.click(); await page.locator('.agm-hub').waitFor(); await page.waitForTimeout(600); await shot(page, 'gr-1-daftar', { tall: true }); await ukur(page, 'daftar');
+    for (const [nama, id] of RINGAN) {
+      await page.getByRole('button', { name: new RegExp(`^${nama}`) }).click(); await page.waitForTimeout(900); await shot(page, `gr-2-${id}`); await ukurGr(page, id);
+      await page.getByRole('button', { name: 'Tutup', exact: true }).first().click(); await page.waitForTimeout(700); console.log('  tutup', nama, new URL(page.url()).hash, await page.locator('.agm-hub').count());
+    }
+    // Catur dibuka dari daftar yang sudah digulir: bar atasnya tidak boleh putih.
+    await page.evaluate(() => window.scrollTo(0, 9999)); await page.waitForTimeout(500); console.log('  gulir daftar', await page.evaluate(() => scrollY));
+    await page.getByRole('button', { name: /^Catur/ }).click(); await page.waitForTimeout(1200); await shot(page, 'gr-3-catur-dari-bawah'); console.log('  bar', await bar(page));
+    await page.getByRole('button', { name: 'Tutup', exact: true }).first().click(); await page.waitForTimeout(700); await page.evaluate(() => window.scrollTo(0, 9999)); await page.waitForTimeout(400);
+    await page.getByRole('button', { name: /^Tumpuk Balok/ }).click(); await page.waitForTimeout(1000); await shot(page, 'gr-3-tumpuk-dari-bawah'); console.log('  bar', await bar(page)); await ctx.close();
+    const t = await agent(open, '#game-tameng', { hour: 9 }); await t.page.waitForTimeout(500); console.log('  alamat lama', new URL(t.page.url()).hash, 'daftar', await t.page.locator('.agm-hub').count(), 'Tameng', await t.page.getByText('Tameng Jalan').count()); await shot(t.page, 'gr-4-alamat-lama'); await t.ctx.close();
+  },
+  async grMain(open) {
+    const lama = { 'surepath:agent-game:tameng:uji-AGENT': JSON.stringify({ version: 1, best: 1240, calm: false, trip: null }) };
+    const k = await ringan(open, '#game-kuis', { seed: lama });
+    for (let i = 0; i < 4; i += 1) { await k.page.evaluate(() => [...document.querySelectorAll('.agr-kuis__answers button')].find(e => String(e[Object.keys(e).find(x => x.startsWith('__reactFiber'))].key).endsWith('-0')).click()); if (i === 0) { await k.page.waitForTimeout(300); await cepat(k.page, 'grm-kuis-benar'); } await k.page.waitForTimeout(1900); }
+    await shot(k.page, 'grm-kuis'); await k.ctx.close();
+    const b = await ringan(open, '#game-beda'); const s = await keadaan(b.page, '.agr-beda', 'spots'); const ketukB = async q => { const r = await b.page.locator('.agr-beda__pic').first().boundingBox(); await b.page.touchscreen.tap(r.x + r.width * q.x / 100, r.y + r.height * q.y / 100); };
+    for (const q of s.slice(0, 3)) await ketukB(q); await b.page.waitForTimeout(500); await shot(b.page, 'grm-beda'); for (const q of s.slice(3)) await ketukB(q); await b.page.waitForTimeout(700); await cepat(b.page, 'grm-beda-selesai'); await b.ctx.close();
+    const t = await ringan(open, '#game-kata'); const awal = (await t.page.locator('.agr-kata__grid span').first().textContent()).trim(); const ketik = async w => { for (const c of w) await t.page.locator('.agr-kata__keys').getByRole('button', { name: c, exact: true }).click(); await t.page.getByRole('button', { name: 'Tebak' }).click(); await t.page.waitForTimeout(1100); };
+    for (const w of ['ELAS', 'ARNA', 'UNGA']) await ketik(w); console.log('  huruf', awal); await shot(t.page, 'grm-kata'); console.log('  simpanan', await t.page.evaluate(() => Object.keys(localStorage).filter(x => x.startsWith('surepath:agent-game')).join(' '))); await t.ctx.close();
+    const m = await ringan(open, '#game-tumpuk');
+    for (let i = 0; i < 16; i += 1) await taruh(m.page, i % 5 === 3 ? 0.03 : 0); await m.page.waitForTimeout(500); await shot(m.page, 'grm-tumpuk'); console.log('  lantai', await m.page.locator('.agr-tumpuk__score strong').textContent());
+    for (let i = 0; i < 12; i += 1) { await m.page.touchscreen.tap(200, 500); await m.page.waitForTimeout(90); if (await m.page.locator('.agr-result').count()) break; } await m.page.waitForTimeout(1600); await shot(m.page, 'grm-tumpuk-hasil');
+    await m.page.getByRole('button', { name: 'Pilih game lain' }).click(); await m.page.waitForTimeout(800); await shot(m.page, 'grm-daftar-terbaik'); await m.ctx.close();
+  },
+  async grUkuran(open) {
+    for (const [n, o] of [['320', { device: KECIL }], ['375', { device: { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } }], ['430', { device: LEBAR }], ['tablet', { device: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1.5, hasTouch: true } }], ['gelap', { dark: true }]])
+      for (const [, id] of [['', ''], ...RINGAN]) { const { page, ctx } = id ? await ringan(open, `#game-${id}`, o) : await papan(open, '#game', [], o); await shot(page, `gru-${n}-${id || 'daftar'}`); await ukurGr(page, `${n} ${id || 'daftar'}`); await ctx.close(); }
+  },
+  async grPoni(open) {
+    for (const [, id] of [['', ''], ...RINGAN]) {
+      const { page, ctx } = id ? await ringan(open, `#game-${id}`) : await papan(open, '#game', []); const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } });
+      await page.waitForTimeout(700); await shot(page, `grp-${id || 'daftar'}`); await ukurGr(page, `poni ${id || 'daftar'}`); await ctx.close();
+    }
+  },
+  async grKabar(open) {
+    const kabar = [...TABLES.sp_notifications]; const actions = { get_my_notifications: { data: kabar } };
+    const { page } = await ringan(open, '#game-beda', { actions });
+    kabar.unshift({ id: 'nt9', agent_id: 'uji-AGENT', type: 'ORDER_UPDATE', title: 'Order perlu foto tambahan', body: 'Order Budi Santoso menunggu foto depan mobil.', message: 'Order Budi Santoso menunggu foto depan mobil.', read: false, created_at: iso(0) });
+    await page.locator('.agm-news').waitFor({ timeout: 45000 }); await page.waitForTimeout(500); const w = () => page.evaluate(() => document.querySelector('.agr-beda__status em i')?.style.transform); const w1 = await w(); await shot(page, 'grk-kabar'); await page.waitForTimeout(1500); console.log('  waktu berhenti', w1, await w());
+    await page.getByRole('button', { name: 'Nanti saja' }).click(); await page.waitForTimeout(1200); console.log('  jalan lagi', await w());
   },
   /* ── Tameng Jalan di aplikasi asli ─────────────────────────────────── */
   async tjBeranda(open) {
