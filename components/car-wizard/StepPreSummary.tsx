@@ -210,7 +210,7 @@ const StepPreSummary: React.FC<StepPreSummaryProps> = ({
       doc.setFontSize(8);
       doc.setFont('helvetica', 'normal');
       doc.text("Dokumen ini diterbitkan secara otomatis oleh sistem SurePath dan sah tanpa tanda tangan basah.", pageWidth / 2, pageHeight - 18, { align: 'center' });
-      doc.text("PT Ruang Proteksi Indonesia terdaftar dan diawasi oleh Otoritas Jasa Keuangan (OJK).", pageWidth / 2, pageHeight - 12, { align: 'center' });
+      doc.text("Polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi Otoritas Jasa Keuangan (OJK).", pageWidth / 2, pageHeight - 12, { align: 'center' });
 
       doc.save(`SurePath_Penawaran_${vehicle.plate.replace(' ', '_')}.pdf`);
     } catch (e) {

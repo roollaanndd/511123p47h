@@ -4,6 +4,9 @@
 // setelah transaksi pertama. Tiga foto: KTP, selfie dengan KTP, buku tabungan.
 // Kamera langsung terbuka di ponsel (`capture`), foto dikecilkan di perangkat,
 // dan tiap slot menunjukkan statusnya sendiri.
+//
+// v2.81.0: alamat tidak lagi ditanya saat mendaftar. Kalau profilnya masih
+// kosong, kolomnya muncul di sini, hanya sebelum pencairan pertama.
 
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
@@ -12,10 +15,11 @@ import AgIcon from './ui/AgIcon';
 import { Spinner } from '../ui';
 import { useHaptic } from '../ui/useHaptic';
 import {
-  AGENT_KYC_GUIDE, getAgentKycStatus, uploadAgentKycPhoto,
+  AGENT_KYC_GUIDE, getAgentKycStatus, getMyAddress, saveMyAddress, uploadAgentKycPhoto,
   type AgentKycDocType, type AgentKycDocView,
 } from '../../services/agentKyc';
 
+const MIN_ADDRESS = 10;
 const ORDER: AgentKycDocType[] = ['ktp', 'selfie_ktp', 'buku_tabungan'];
 
 interface Props {
@@ -41,6 +45,10 @@ const AgentKycSheet: React.FC<Props> = ({ open, onClose, onComplete, reason = 'r
   const [busy, setBusy] = useState<AgentKycDocType | null>(null);
   const [err, setErr] = useState<{ type: AgentKycDocType; text: string } | null>(null);
   const [loadErr, setLoadErr] = useState(false);
+  const [askAddress, setAskAddress] = useState(false);
+  const [address, setAddress] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [addressErr, setAddressErr] = useState(false);
   const inputs = useRef<Partial<Record<AgentKycDocType, HTMLInputElement | null>>>({});
 
   useEffect(() => {
@@ -51,12 +59,27 @@ const AgentKycSheet: React.FC<Props> = ({ open, onClose, onComplete, reason = 'r
       if (!alive) return;
       if (s) setDocs(s.docs); else setLoadErr(true);
     });
+    if (reason === 'withdrawal') void getMyAddress().then(a => { if (alive) setAskAddress(a === ''); });
     return () => { alive = false; };
-  }, [open]);
+  }, [open, reason]);
 
   const byType = (t: AgentKycDocType) => docs?.find(d => d.type === t);
   const doneCount = ORDER.filter(t => byType(t)?.present).length;
   const complete = docs !== null && doneCount === ORDER.length;
+  const addressOk = !askAddress || address.trim().length >= MIN_ADDRESS;
+
+  const finish = async () => {
+    if (askAddress) {
+      setSaving(true);
+      setAddressErr(false);
+      const ok = await saveMyAddress(address).catch(() => false);
+      setSaving(false);
+      if (!ok) { haptic.error(); setAddressErr(true); return; }
+      setAskAddress(false);
+    }
+    haptic.success();
+    if (onComplete) onComplete(); else onClose();
+  };
 
   const pick = (t: AgentKycDocType) => {
     haptic.tap();
@@ -79,9 +102,10 @@ const AgentKycSheet: React.FC<Props> = ({ open, onClose, onComplete, reason = 'r
     setDocs(res.state.docs);
   };
 
+  // Satu baris di kepala lembar, jadi pendek supaya tidak terpotong.
   const subtitle = reason === 'withdrawal'
-    ? 'Komisi pertama bisa dicairkan setelah tiga foto ini lengkap.'
-    : 'Lengkapi sekarang supaya pencairan komisi tidak tertahan nanti.';
+    ? askAddress ? 'Lengkapi 3 foto dan alamat Anda dulu' : 'Lengkapi 3 foto ini dulu'
+    : 'Supaya pencairan komisi tidak tertahan';
 
   return (
     <AgBottomSheet open={open} onClose={onClose} title="Verifikasi foto" subtitle={subtitle}>
@@ -168,13 +192,31 @@ const AgentKycSheet: React.FC<Props> = ({ open, onClose, onComplete, reason = 'r
           );
         })}
 
+        {askAddress && (
+          <div className="rounded-2xl border border-ds-border bg-ds-card p-4">
+            <label htmlFor="agent-kyc-address" className="text-sm font-bold text-ds-ink">Alamat tinggal</label>
+            <p className="mt-1 text-2xs leading-relaxed text-ds-ink3">Untuk data pencairan komisi. Bisa diubah nanti di Profil.</p>
+            <textarea
+              id="agent-kyc-address"
+              rows={2}
+              maxLength={500}
+              autoComplete="street-address"
+              value={address}
+              onChange={e => setAddress(e.target.value)}
+              placeholder="Jalan, nomor rumah, kecamatan, kota"
+              className="mt-3 w-full resize-none rounded-xl border border-ds-border bg-ds-card px-4 py-3 text-base text-ds-ink focus:outline-none focus:ring-2 focus:ring-brand-500"
+            />
+            {addressErr && <p role="alert" className="mt-2 text-2xs font-bold text-ds-red">Alamat belum tersimpan. Periksa koneksi, lalu coba lagi.</p>}
+          </div>
+        )}
+
         <AgButton
           variant="primary"
-          disabled={!complete || busy !== null}
-          onClick={() => { haptic.success(); if (onComplete) onComplete(); else onClose(); }}
+          disabled={!complete || !addressOk || busy !== null || saving}
+          onClick={() => void finish()}
           className="w-full"
         >
-          {reason === 'withdrawal' ? 'Lanjutkan pencairan' : 'Selesai'}
+          {saving ? 'Menyimpan…' : reason === 'withdrawal' ? 'Lanjutkan pencairan' : 'Selesai'}
         </AgButton>
       </div>
     </AgBottomSheet>

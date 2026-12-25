@@ -9,10 +9,11 @@ import {
   type SpClient, type SpPolicy
 } from '../../services/supabaseService';
 import { safeWhatsAppUrl, sanitizeCsvCell } from '../../services/agentSecurity';
+import { waNumber } from '../../services/quickQuote';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
+import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
-import { AgBottomSheet, AgButton, AgListSkeleton, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
+import { AgBottomSheet, AgButton, AgEmpty, AgListSkeleton, AgLoadError, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 
 interface Props {
   agentId: string;
@@ -46,6 +47,7 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
   const [clients, setClients] = useState<SpClient[]>([]);
   const [policies, setPolicies] = useState<SpPolicy[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterStatus>('ALL');
 
@@ -67,11 +69,14 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
     setLoading(true);
     try {
       const [c, p] = await Promise.all([
-        getAgentClients(agentId),
+        getAgentClients(agentId, true),
         getAgentPolicies(agentId),
       ]);
       setClients(c);
       setPolicies(p);
+      setLoadError(false);
+    } catch {
+      setLoadError(true);
     } finally {
       setLoading(false);
     }
@@ -106,7 +111,20 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
     PA: t('Personal Acc.', 'Kecelakaan Diri'), MPAR: t('Gadget', 'Gadget'),
   };
 
-  const clientPolicies = (clientId: string) => policies.filter(p => p.client_id === clientId);
+  // Order menyimpan klien sebagai nama dan nomor HP, bukan id klien di daftar
+  // ini, jadi nomor HP yang dipakai; nama hanya bila salah satunya tak bernomor.
+  const policiesByClient = useMemo(() => {
+    const plain = (name?: string) => (name ?? '').trim().toLowerCase();
+    return new Map(clients.map(c => {
+      const phone = waNumber(c.phone ?? '');
+      return [c.id, policies.filter(p => {
+        if (p.client_id && p.client_id === c.id) return true;
+        const other = waNumber(p.client_phone ?? '');
+        return phone && other ? phone === other : plain(c.name) !== '' && plain(c.name) === plain(p.client_name);
+      })] as const;
+    }));
+  }, [clients, policies]);
+  const clientPolicies = (clientId: string) => policiesByClient.get(clientId) ?? [];
   const clientPremiumTotal = (clientId: string) => clientPolicies(clientId).reduce((s, p) => s + p.premium, 0);
 
   const openAdd = () => {
@@ -200,8 +218,8 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
   return (
     <div className="sp-agent-crm min-h-screen pb-28">
 
-      {/* Hero banner */}
-      <div className="px-4 pt-4">
+      {/* Kepala bergambar, hanya saat ada isinya: layar kosong punya gambar sendiri. */}
+      {(loading || clients.length > 0) && <div className="px-4 pt-4">
         <AgentArtKeyframes />
         <AgentHero
           title={t('Client Book', 'Buku Klien')}
@@ -209,9 +227,10 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
           art={<AgArt name="hero-clients" width={152} className="ag-herocard__art" />}
           tone="jade"
         />
-      </div>
+      </div>}
 
-      {/* Header */}
+      {/* Alat pencarian baru berguna setelah ada klien di daftar. */}
+      {(loading || clients.length > 0) && (
       <div className="px-4 mt-5">
         {/* Search */}
         <AgSearchInput
@@ -253,17 +272,35 @@ const AgentCRM: React.FC<Props> = ({ agentId, lang, onSelectClient, onQuoteForCl
           </div>
         </div>
       </div>
+      )}
 
       {/* Client List */}
       <div className="ag-stagger px-4 pt-4 pb-3 space-y-3">
         {loading ? (
           <AgListSkeleton label={t('Loading clients…', 'Memuat klien…')} />
+        ) : loadError && clients.length === 0 ? (
+          <AgLoadError
+            title={t('Clients could not be loaded', 'Daftar klien belum bisa dimuat')}
+            body={t('Check your connection, then try again.', 'Periksa koneksi internet, lalu coba lagi.')}
+            retryLabel={t('Try again', 'Coba lagi')}
+            onRetry={() => void loadData()}
+          />
+        ) : clients.length === 0 ? (
+          <div className="ag-glass overflow-hidden">
+            <AgEmpty
+              scene="klien"
+              title={t('No clients yet', 'Belum ada klien')}
+              body={t('Save a client once, then quotes, claims, and renewals start from here.', 'Simpan kontak nasabah sekali saja. Penawaran, klaim, dan perpanjangan tinggal dimulai dari sini.')}
+              action={{ label: t('Add client', 'Tambah klien'), icon: 'plus', onClick: openAdd }}
+            />
+          </div>
         ) : filtered.length === 0 ? (
-          <div className="bg-ds-card2 rounded-[20px] border border-ds-border">
-            <AgentEmpty
-              art={<AgArt name="hero-clients" width={136} className="ag-empty-art" />}
+          <div className="ag-glass overflow-hidden">
+            <AgEmpty
+              icon="search"
               title={t('No clients found', 'Klien tidak ditemukan')}
-              desc={t('Try adjusting your search or add a new client.', 'Coba ubah pencarian atau tambah klien baru.')}
+              body={t('Try another name or number, or show every client.', 'Coba nama atau nomor lain, atau tampilkan semua klien.')}
+              action={{ label: t('Show all', 'Tampilkan semua'), onClick: () => { setSearch(''); setFilter('ALL'); } }}
             />
           </div>
         ) : (

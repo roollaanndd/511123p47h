@@ -1,11 +1,12 @@
-// v2.46.0 "Sinar Kaca" — Apps Mitra: warna merek dan mode gelap kembali,
-// dan dock bawah gaya iPhone yang turun saat digulir ke bawah. Kepala Beranda
+// v2.46.0 "Sinar Kaca" — Apps Mitra: warna merek dan mode gelap kembali. Nav bar
+// bawah sejak v2.81.0 adalah "Punggung bukit" (agent-nav.css). Kepala Beranda
 // sejak v2.75.0 diuji di agentBukit.test.tsx.
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { AgTopBar } from '../../components/agent/ui/shell';
+import { ridgePath, springStep } from '../../components/agent/ui/DockHills';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
@@ -30,12 +31,17 @@ describe('Apps Mitra: mode terang dan gelap', () => {
   const portal = read('components/agent/AgentPortal.tsx');
   const css = read('src/styles/agent-light.css');
 
-  it('loads agent-bukit.css last, after agent-light and agent-clean, and brings the theme toggle back', () => {
+  it('keeps the style order (light, clean, bukit, nav, icons) and brings the theme toggle back', () => {
     const imports = [...portal.matchAll(/import '\.\.\/\.\.\/src\/styles\/([\w-]+)\.css';/g)].map(m => m[1]);
     // v2.73.0: latar bersih; v2.75.0: kepala bukit dan rasa sentuh menutup semuanya.
-    expect(imports.slice(-3)).toEqual(['agent-light', 'agent-clean', 'agent-bukit']);
+    // v2.81.0: nav bar bawah punya satu berkas sendiri.
+    // v2.80.0: ikon kertas paling akhir, supaya kapsul ubin lama tidak menang.
+    expect(imports.slice(-5)).toEqual(['agent-light', 'agent-clean', 'agent-bukit', 'agent-nav', 'agent-icons']);
     expect(portal).toContain('useDarkMode()');
-    expect(portal).toMatch(/onToggleDark=\{\(\) => setDarkMode\(!darkMode\)\}/);
+    // v2.76.0: tombol tema pindah ke menu akun; tempatnya di bar atas untuk Pathy.
+    // v2.78.0: saklar tema pindah dari laci akun ke Profil.
+    expect(portal).toContain('onDarkMode={setDarkMode}');
+    expect(read('components/agent/AgentProfile.tsx')).toContain('on={darkMode}');
     expect(portal).not.toContain('applyDarkMode(false)');
     expect(read('components/agent/AgentPinGate.tsx')).not.toContain('applyDarkMode(false)');
   });
@@ -46,7 +52,7 @@ describe('Apps Mitra: mode terang dan gelap', () => {
       expect(m[1].trim().startsWith('html:not(.dark) .ag-app'), m[0]).toBe(true);
     }
     expect(css).toMatch(/html:not\(\.dark\) \.ag-app \.ag-topbar\[data-hero-stage="true"\]/);
-    expect(css).toMatch(/html\.dark \.ag-app \.ag-dock-wrap \.ag-dock,/);
+    expect(read('src/styles/agent-nav.css')).toMatch(/html\.dark \.ag-app \.ag-dock-wrap \{[^}]*--dock-front: #1B211E;/);
   });
 
   it('keeps the brand colour and card character on screen heroes (light mode)', () => {
@@ -65,9 +71,9 @@ describe('Apps Mitra: mode terang dan gelap', () => {
 describe('Beranda', () => {
   const home = read('components/agent/AgentHome.tsx');
 
-  it('reads top to bottom: balance, actions, this month, products, then what needs attention', () => {
+  it('reads top to bottom: balance, actions, news, today, this month, then products', () => {
     const order = [
-      '<BukitHero', 'className="agb-actions', '{notices}', 'className="agb-stats', 'className="ag-home-tabs"', "'Perlu ditindak hari ini'",
+      '<BukitHero', 'className="agb-actions', '{notices}', '<AgentToday', 'className="agb-stats', 'className="ag-home-tabs"',
     ].map(x => home.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
@@ -89,16 +95,38 @@ describe('Beranda', () => {
   });
 });
 
-describe('Dock gaya iPhone', () => {
-  it('hides with translate, blurs the content around it once scrolled, and only fades under reduced motion', () => {
-    const css = read('src/styles/agent-light.css');
-    const shell = read('components/agent/ui/shell.tsx');
-    expect(shell).toMatch(/useAutoHideNav\(\{ resetKey: activeId, enabled: !expanded \}\)/);
+describe('Nav bar bawah "Punggung bukit" (v2.81.0)', () => {
+  const css = read('src/styles/agent-nav.css');
+
+  it('hides with translate, only fades under reduced motion, and never leaves invisible buttons tappable', () => {
+    expect(read('components/agent/ui/shell.tsx')).toMatch(/useAutoHideNav\(\{ resetKey: activeId, enabled: !expanded \}\)/);
     expect(css).toMatch(/\.ag-dock-wrap\[data-nav-hidden="true"\] \{[^}]*translate:/);
-    expect(css).toMatch(/\.ag-dock-wrap\[data-scrolled="true"\]::before \{[^}]*backdrop-filter: blur\(10px\)/);
+    expect(css).toMatch(/data-nav-hidden="true"\] :is\(button, \.ag-dock\) \{ pointer-events: none; \}/);
     const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
     expect(reduced).toMatch(/transition: opacity 0\.12s linear;/);
     expect(reduced).toMatch(/data-nav-hidden="true"\] \{ translate: none; \}/);
-    expect(css).not.toContain('data-wide');
+  });
+
+  it('is a solid paper bar at the bottom edge, with its own dark sheet and one stylesheet', () => {
+    expect(css).toMatch(/\.ag-dock-wrap \{[^}]*bottom: 0;/);
+    expect(css).not.toContain('backdrop-filter');
+    // Teks menu di atas kertasnya: kontras AA di dua mode.
+    for (const [ink, paper] of [['#55605A', '#FFFFFF'], ['#0F4A2A', '#FFFFFF'], ['#A9B5AE', '#1B211E'], ['#C9EC9C', '#1B211E']]) {
+      expect(css).toContain(ink);
+      expect(contrast(paper, ink)).toBeGreaterThanOrEqual(4.5);
+    }
+    for (const f of ['glass', 'light', 'clean', 'bukit', 'dna', 'terrace']) {
+      expect(read(`src/styles/agent-${f}.css`), f).not.toMatch(/\.ag-dock(__|-wrap|-more|\s|\{)/);
+    }
+  });
+
+  it('puts the peak under the active menu and lets a spring carry it there', () => {
+    const d = ridgePath({ peak: 100, height: 21, spread: 70, shoulder: 33 }, 390, 118);
+    expect(d).toContain('100 12'); // puncak: 33 - 21
+    expect(d.endsWith('V118H0Z')).toBe(true);
+    let at = 40, speed = 0, top = 40;
+    for (let i = 0; i < 120; i++) { [at, speed] = springStep(at, speed, 300); top = Math.max(top, at); }
+    expect(at).toBeCloseTo(300, 0);
+    expect(top).toBeLessThan(332); // sedikit melewati, tidak melambung
   });
 });

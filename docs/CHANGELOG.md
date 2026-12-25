@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.77.0 - 2026-12-24
+## v2.83.0 - 2026-12-25
 
 ### Website pemasaran: kertas berlapis, video dalam bingkai, lebih ringan
 
@@ -14,6 +14,123 @@
 - **Lebih cepat**: huruf disimpan sendiri (tidak lagi ke Google Fonts), gambar bingkai di-preload di rute yang memakainya (`scripts/prerender.mjs`), video di-cache 30 hari di `vercel.json`. Diukur lokal dengan Lighthouse mode HP: berat Beranda 2.336 KB jadi 1.019 KB, Mitra 1.495 KB jadi 597 KB, Asuransi Kendaraan 1.174 KB jadi 886 KB; kontras warna kini lulus.
 - **PWA**: memasang dari website kini membuka aplikasi Nasabah (`start_url` `/custapp?source=pwa`), bukan halaman website.
 - **Hanya tampilan**: login, pendaftaran, pembayaran, data yang dibaca, dan data yang dikirim tidak berubah. Tidak ada paket baru.
+## v2.82.1 - 2026-12-25
+
+### Apps Mitra: jarak atas di iPhone berponi
+
+- **Celah kosong di bawah bar atas hilang** di aplikasi yang dipasang pada iPhone berponi. Jarak poni dulu dihitung dua kali, di `body` dan di layarnya sendiri, sehingga semua layar Apps Mitra turun sekitar 59 px.
+- **Pilihan bagian tidak lagi menempel** dengan isi di bawahnya di Polis, Klaim, Perpanjangan, Endorsemen, Dompet, dan Peringkat (tambah 8 px, di semua HP).
+- **Uji**: `tests/agentScreens.spec.ts` membandingkan jaraknya dengan dan tanpa poni.
+
+## v2.82.0 - 2026-12-25
+
+### Apps Mitra: game Tameng Jalan untuk waktu tunggu
+
+- **Kartu "Sambil menunggu"** (permintaan pemilik 24 Des 2026, pilihan "Ketiganya" 25 Des): satu pintu di Beranda di atas Promosi, juga di bawah layar Order terkirim dan di Semua fitur. Tidak masuk nav bar dan tidak pernah terbuka sendiri.
+- **Tameng Jalan**: bahaya datang dari depan, mitra memilih bagian polis yang menjaminnya sebelum sampai. 39 kasus, 6 kota, bisa dimainkan tanpa waktu. Yang luput selalu dijelaskan sebabnya. Jawabannya sama dengan tabel jaminan Pathy, dan ujinya gagal bila berbeda.
+- **Pekerjaan lebih dulu**: kabar baru, Pathy, dan meninggalkan aplikasi menghentikan game. Posisinya tersimpan.
+- **Tanpa server**: yang disimpan hanya angka skor dan posisi, di HP itu saja. Tanpa hadiah dan tanpa peringkat. Semua gambar dibuat sendiri.
+- Catur dan Juragan Jalur menyusul lewat `components/agent/game/registry.ts`.
+- **Uji**: `services/__tests__/agentGame.test.tsx`, `agentNavRapiPenuh.test.tsx`, `navPatterns.test.tsx`.
+
+## v2.81.1 - 2026-12-25
+
+### Akun Admin Asuransi bekerja di Portal Asuransi
+
+- **Peran `INSURANCE_ADMIN` dipisahkan dari staf SurePath** (keputusan pemilik 25 Des 2026; aturan: asuransi hanya menerima kode agen). Akunnya tetap hidup.
+- **Layar**: akun ini tidak punya menu Admin CMS. Bila masuk lewat `/admin`, dibawa ke Portal Asuransi (`/insurerapp`) dengan penjelasan dan emailnya terisi. Order, klaim, dan dokumen polis mereka tetap di portal itu, lewat token asuransi.
+- **Basis data**: `20261225040000_insurance_admin_scope.sql`. **Server**: `_shared/insurerAccount.ts`, `_shared/auth.ts`, proxy WA CRM.
+- Kodenya sama dengan bagian SEC-02 di PR #585, supaya keduanya bisa digabung tanpa beda perilaku.
+- **Uji**: `services/__tests__/insurerAccountGate.test.ts`, `appIsolation.test.tsx`, `adminNavigation.test.ts`, `tests/insurerAccount.spec.ts`.
+
+## v2.81.0 - 2026-12-25
+
+### Apps Mitra: layar masuk baru, daftar 3 langkah, dan nav bar "Punggung bukit"
+
+- **Nav bar baru** (pilihan pemilik): punggung bukit kertas yang naik di bawah menu aktif dan bergeser halus. Lima nama menu selalu terlihat, dan tombol tengah kini **Jual** dengan bentuk matahari (dulu "Buat"). Tombol Semua fitur muncul di atas bar saat layar digulir.
+- **Layar masuk baru** dengan langit dan bukit kertas. Mitra yang pernah masuk di HP itu disapa dengan nama depannya dan cukup mengisi kata sandi. Yang disimpan di HP hanya nama depan dan email. Lupa kata sandi, kode email, dan kata sandi baru memakai tampilan yang sama.
+- **Daftar 3 langkah**: Akun, Kode, Perjanjian. Kolom turun dari 13 menjadi 6: kata sandi diketik sekali, nomor KTP ditanya sekali, dan alamat ditanya saat pencairan komisi pertama. Kode email diperiksa sendiri begitu lengkap. Kalau HP menutup aplikasi saat kodenya diambil, pendaftarannya dilanjutkan dari langkah 2.
+- **Langkah 3** menyatukan Perjanjian Kemitraan dan Syarat & Ketentuan Agen yang dulu dua layar: ringkasan empat butir dengan nomor pasalnya, lalu teks lengkap. Kedua kotak centang tetap terpisah, terkunci sampai teks dibaca ke akhir, dan dicatat terpisah di server.
+- **Pengenalan aplikasi** tidak lagi terbuka sendiri setelah mendaftar. Ia menjadi kartu "Kenali aplikasi" di Beranda, dan selalu bisa dibuka dari Profil.
+- **Tidak berubah**: isi perjanjian, S&K, dan kalimat persetujuan; aturan kata sandi, kode email, PIN 6 angka, izin, pembayaran, komisi, dan akses data. Mitra lama tidak diminta menyetujui ulang. Tidak ada migrasi, tidak ada perubahan server, dan tidak ada paket baru.
+- **Uji**: `services/__tests__/agentMasuk281.test.tsx`, `agentSinarKaca.test.tsx`, `navAutoHide.test.tsx`, `agentWelcomeTour.test.tsx`, `tests/agentApp.spec.ts`.
+
+## v2.80.0 - 2026-12-25
+
+### Apps Mitra: ikon kertas, Promosi di Beranda, alur beli lebih lega, perjanjian yang nyaman dibaca
+
+- **Ikon kertas berlapis** (`components/agent/ui/PaperIcon.tsx`): 44 ikon digambar sendiri, tiap ikon empat lembar berwarna. Lembarnya merenggang saat ditekan, dan tiap ikon punya gerak khas sekali saat disentuh. Dipakai di menu, daftar, Dompet, Klaim, Profil, dan alur beli. Gambar yang diunggah admin tetap didahulukan.
+- **Kepala alur beli tinggal satu bar** (permintaan pemilik: terlalu ramai). Rel langkah dan judul kedua hilang; langkahnya satu garis tipis di tepi bar, dan nama semua langkah terbuka saat judulnya diketuk. Kartu total besar di Pilih asuransi menjadi satu kalimat.
+- **Promosi di Beranda**, tepat setelah Menu: promosi dari admin, lalu poster siap bagikan (mobil, motor, perpanjangan) dengan nama dan kode mitra. Posternya dibuat di HP mitra, tidak ada yang diunggah. Nomor HP hanya tampil bila mitra menyalakannya.
+- **Admin, Banner Promo** kini punya dua tempat tayang: Situs publik dan Apps Mitra.
+- **Perjanjian Kemitraan dibaca satu layar penuh**, baru setelah sampai akhir muncul halaman persetujuan. Ada tombol Keluar bagi yang belum mau menyetujui. **Isi perjanjian, kalimat persetujuan, versi, dan data yang disimpan tidak berubah.** Syarat & Ketentuan Agen memakai ukuran huruf dan tombol yang sama.
+- **Draf penawaran tersimpan di HP** selama 7 hari, bukan hanya selama aplikasi terbuka (`services/quoteDraft.ts`). Nama dan nomor nasabah tidak ikut disimpan, dan keluar akun menghapusnya. Draf kendaraan dilanjutkan dari pilihan asuransi.
+- **Dibetulkan: kalimat soal OJK.** PDF penawaran Nasabah menulis PT Ruang Proteksi Indonesia "terdaftar dan diawasi OJK", slip penawaran menulis "Proteksi resmi terdaftar OJK", dan Pathy memperkenalkan SurePath sebagai pialang berizin. Kini semuanya menyebut perusahaan asuransi mitra sebagai penerbit polis yang berizin. Bagian Pathy di server baru berlaku setelah deploy edge function berjalan lagi.
+- **Tidak berubah**: tarif, premi, komisi, diskon, masuk, PIN, izin, pembayaran, dan akses data. Tidak ada migrasi dan tidak ada paket baru.
+- **Uji**: `services/__tests__/agentTampilan280.test.tsx`, `quoteDraft.test.ts`, `promoPoster.test.ts`, `agentTahap2.test.tsx`.
+
+## v2.79.0 - 2026-12-25
+
+### Apps Mitra: data kendaraan yang jujur, peringkat tersamar, angka yang sama di semua dashboard
+
+- **Nilai kendaraan mengikuti tahun.** Jual polis dan Penawaran dulu memakai nilai mobil terbaru untuk semua tahun, sehingga Avanza 2019 dinilai Rp 212,9 juta, padahal Hitung cepat menulis Rp 123,5 juta. Kini ketiganya memakai aturan yang sama (`services/stnkVehicle.ts`).
+- **Yang tidak terbaca di STNK tetap kosong.** Tahun yang tidak terbaca dulu terisi tahun ini, dan merek yang tidak terbaca terisi merek pertama di daftar. Kini kosong, disebut dengan jelas, dan premi baru muncul setelah lengkap. Isi manual pun tidak lagi mulai dari tahun ini.
+- **Kartu data STNK** di atas formulir Jual polis dan Hitung cepat: plat lengkap, tahun, merek dan tipe seperti di STNK, pemilik, warna, rangka, dan mesin, semuanya terlihat sebelum memilih asuransi. Bila STNK hanya menulis nama umum seperti "AVANZA", mitra memilih sendiri dari tipe yang mirip.
+- **Foto ulang mengganti semuanya.** Data dan foto survei kendaraan sebelumnya tidak tertinggal.
+- **STNK motor yang difoto dari menu Mobil** dikenali dan dipindah ke Motor, begitu juga sebaliknya. Plat tanpa spasi ("B1234SPT") terbaca, dan merek motor tidak lagi dianggap salah. Aturan bacanya (`services/stnkFields.ts`) juga berlaku di portal Nasabah dan B2B.
+- **Peringkat tersamar** (permintaan pemilik): nama, kode, tier, dan komisi mitra lain tidak tampil lagi. Posisi memakai nama gunung, jaraknya ditulis dengan kata, dan mitra hanya melihat angkanya sendiri. Aplikasi membuang data mitra lain begitu diterima, dan server tidak lagi mengirimnya. Admin tetap melihat papan lengkap.
+- **Polis di Beranda dan Klien** dihitung dari order yang terbit, angka yang sama dengan syarat tier dan dashboard admin. Dulu selalu 0, karena tabel `sp_policies` tidak pernah diisi saat polis terbit. Pengingat perpanjangan di Beranda juga ikut hidup, langsung ke WhatsApp klien.
+- **"Bulan ini" menurut WIB dan tanggal cair.** Komisi yang cair bulan ini dari polis bulan lalu kini ikut terhitung di Beranda dan Peringkat.
+- **Dashboard admin**: "Mitra terbaik" hanya menghitung polis terbit (dulu order yang ditolak dan batal ikut), dan total komisi serta premi untuk tier tidak lagi memuat komisi yang dibatalkan.
+- **Bagian server** (`data-gateway`: papan peringkat, tier, statistik admin) baru berlaku setelah deploy edge function berjalan lagi.
+- **Tidak berubah**: tarif, komisi, diskon, syarat tier, persetujuan, masuk, PIN, dan izin. Tidak ada migrasi dan tidak ada paket baru.
+- **Uji**: `services/__tests__/stnkVehicle.test.ts`, `agentFigures.test.ts`, `agentTahap2.test.tsx`, `agentTahap4.test.tsx`.
+
+## v2.78.0 - 2026-12-25
+
+### Apps Mitra: Peringkat dengan jarak yang jelas, Profil lebih ringkas
+
+- **Peringkat menyebut jaraknya.** Dulu mitra di luar papan hanya membaca "Belum masuk 10 besar". Sekarang tertulis berapa rupiah lagi untuk menyamai peringkat di atasnya, atau untuk masuk 10 besar. Tiga teratas berdiri di puncak bukit kertas, dan komisi cair Anda bulan ini ada di lapisan di bawahnya.
+- **Perjalanan tier** baru di Peringkat dan Profil: polis terbit dan premi yang sudah dicapai, berapa lagi yang kurang untuk tier berikutnya, dan koin serta override yang bertambah di sana. Angkanya dari server, syaratnya dari pengaturan Tier & Promo di admin.
+- **Profil lebih ringkas.** Kartu Kinerja yang mengulang Beranda dan dua baris Penghasilan yang membuka layar yang sama dihapus. Angka komisi, polis, dan klien tetap ada di Beranda dan Dompet.
+- **Mode gelap pindah ke Profil**, bagian Tampilan & sentuhan, bersama getar. Tidak lagi ada di menu akun.
+- **Dibetulkan: lencana Mitra Bintang** tampil satu lapis, sama dengan tier awal, karena urutan tier di admin mulai dari 0. Kini dua lapis, dan tier di atasnya tiga lapis.
+- **Tidak berubah**: aturan peringkat, syarat dan persetujuan tier, target bulanan, masuk, PIN, izin, dan akses data. Tidak ada perubahan server dan tidak ada paket baru.
+- **Uji**: `services/__tests__/agentTahap4.test.tsx`, `tests/agentScreens.spec.ts`.
+
+## v2.77.0 - 2026-12-25
+
+### Apps Mitra: Dompet satu layar, klaim dengan giliran siapa, layar kosong yang jujur
+
+- **Komisi dan Tarik dana jadi satu Dompet.** Dulu dua layar dengan saldo yang sama. Sekarang yang siap ditarik ada di atas dengan satu tombol, lalu tiga lapisan bukit: menunggu klien membayar, sedang dicairkan, dan total komisi masuk. Dua yang pertama bisa diketuk untuk membuka daftarnya.
+- **Riwayat per hari** dengan kata sehari-hari ("Komisi masuk", "Dana kembali"). Daftar komisi bisa disaring yang menunggu, dibayar, atau per produk. Unduh CSV tetap ada.
+- **Penarikan menunjukkan sampai mana**: diajukan, disetujui, ditransfer, cair. Bila ditolak atau gagal, alasannya tampil dan disebutkan bila dananya sudah kembali ke saldo.
+- **Rekening, Koin, dan Simulator** pindah ke tiga ubin kecil; isinya di lembar dari bawah. Nomor rekening selalu disamarkan.
+- **Saat sinyal putus**, saldo terakhir tetap terlihat dengan jamnya, dan Tarik dana dikunci sampai saldo terbaca lagi. Angka itu hanya disimpan di memori selama aplikasi terbuka, tidak pernah di HP.
+- **Klaim menunjukkan giliran siapa**: Anda, tim klaim, asuransi, atau selesai. Klaim yang menunggu mitra ada paling atas dengan tombol untuk menghubungi pendamping SurePath. Rinciannya memuat perjalanan klaim, dokumen yang biasanya diminta, dan kabar siap kirim ke nasabah lewat WhatsApp.
+- **Dibetulkan: catatan pemeriksa klaim tidak pernah tampil** di Apps Mitra, jadi permintaan dokumen dan alasan penolakan tidak terlihat. Kini tampil di kartu dan rincian klaim.
+- **Dibetulkan: gagal muat terlihat seperti "belum ada data"** di order, klaim, klien, perpanjangan, endorsemen, peringkat, jaringan, dan notifikasi. Kini tertulis belum bisa dimuat, dengan tombol coba lagi.
+- **Polis**: judul bergambar yang mengulang bar atas dihapus, jadi daftar order terlihat di layar pertama.
+- **Layar kosong** punya tiga gambar kertas baru (klaim, klien, peringkat), satu kalimat apa yang akan muncul, dan paling banyak satu tombol. Alat cari dan saring baru tampil setelah ada isinya.
+- **Tidak berubah**: isi, biaya, batas, syarat, dan persetujuan penarikan; masuk, PIN, izin, dan akses data. Tidak ada perubahan server dan tidak ada paket baru.
+- **Uji**: `services/__tests__/agentTahap3.test.tsx`, `tests/agentScreens.spec.ts`.
+
+## v2.76.0 - 2026-12-25
+
+### Apps Mitra: jual polis dari kamera, Beranda dua wajah, Pathy di bar atas
+
+- **Tombol Pathy pindah ke bar atas** di samping notifikasi. Tombol mengambang yang menutupi "Unduh CSV", foto KTP, dan kartu lain dihapus. Tema gelap tetap ada di menu akun.
+- **Beranda mitra baru** menampilkan satu langkah: selesaikan akun, lalu "Jual polis pertama Anda" mulai dari foto STNK. Angka nol, grafik kosong, dan promo menunggu sampai ada polis atau komisi. Daftar langkah akun jadi ringkas dengan satu tombol; daftar lengkapnya satu ketukan lagi.
+- **Beranda mitra aktif** punya "Hari ini, N hal": polis yang akan berakhir (tawarkan lewat WhatsApp), kutipan yang belum selesai, dan komisi yang menunggu, dalam satu daftar.
+- **Jual polis dibuka dengan kartu Foto STNK** yang mengilap, sama dengan Hitung cepat. Setelah terbaca, formulir sudah terisi dan tinggal diperiksa. Yang tidak memegang STNK bisa langsung mengisi sendiri.
+- **Satu judul dan satu tombol kembali** di semua langkah jual; sebelumnya ada sampai tiga. Rel lima langkah berlabel, dan langkah yang sudah lewat bisa dibuka lagi.
+- **Pilih asuransi lebih ringkas**: harga yang sama ditulis sekali di atas, baris hanya memuat yang membedakan, rincian terbuka di baris yang dipilih. Pilihan urut hanya muncul bila nilainya berbeda.
+- **Dibetulkan: total di daftar asuransi** menghitung biaya polis dan meterai dua kali, sehingga lebih tinggi dari total di bilah bawah dan dari yang ditagih. Kini keduanya sama, termasuk biaya aplikasi. Total yang ditagih tidak berubah.
+- **Layar "Order terkirim"** punya satu tombol utama untuk mengirim tautan pembayaran ke nasabah, tiga langkah berikutnya, dan komisi yang tercatat.
+- **Bila order gagal terkirim**, data tetap ada dan bisa diperiksa lalu dikirim lagi. Sebelumnya mitra harus mengulang dari awal.
+- **"Sembunyikan komisi"** kini juga menyembunyikan komisi, koin, dan diskon di daftar asuransi dan ringkasan, supaya layar aman diperlihatkan ke nasabah.
+- **Tidak berubah**: masuk, PIN, izin, pendaftaran, perjanjian, pembayaran, pernyataan persetujuan SPPA, dan data yang dikirim. Tidak ada paket baru.
+- **Uji**: `services/__tests__/agentTahap2.test.tsx`, alur beli mobil di `tests/carBuyJourney.spec.ts`.
 
 ## v2.75.0 - 2026-12-24
 

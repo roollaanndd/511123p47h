@@ -1,5 +1,81 @@
 # SurePath Session Context
-**Updated:** 2026-12-24 (v2.75.0 Beranda, Dompet, Profil "Bukit bertingkat")
+**Updated:** 2026-12-25 (v2.82.1 jarak poni Apps Mitra)
+
+## 25 Des 2026 — v2.82.1 jarak poni Apps Mitra
+
+- `html.sp-app-locked body` menambah `safe-area-inset-top` untuk semua portal. Apps Mitra (`.ag-app`) menghitungnya sendiri, jadi di sana `padding-top` body dinolkan (`styles.css`). Layar baru di Apps Mitra: pakai `env(safe-area-inset-top)` di layarnya, jangan mengandalkan body.
+- Portal Nasabah dan Operator memakai pola yang sama (body dan `main`), belum diubah.
+
+## 25 Des 2026 — v2.82.0 Apps Mitra: "Sambil menunggu" dan Tameng Jalan
+
+- Pemilik memilih "Ketiganya" (25 Des 11:54 WIB): Tameng Jalan tayang dulu, Catur dan Juragan Jalur menyusul. Cari lawan di aplikasi butuh server dan tabel baru, dan BELUM disetujui pemilik.
+- Game ada di `components/agent/game/`. Menambah game: satu entri di `registry.ts` dan satu layar di `AgentGame.tsx`.
+- Jawaban Tameng Jalan harus sama dengan `PERILS` di `pathy-agent/serviceTools.ts`.
+- Kunci HP baru: `surepath:agent-game:tameng:<agentId>` (angka saja).
+- Layar game tidak lazy: impor chunk yang gagal memicu muat ulang penuh (`vite:preloadError`).
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.8.
+
+## 25 Des 2026 — v2.81.1 akun Admin Asuransi (INSURANCE_ADMIN) dibatasi
+
+- Owner memilih "Batasi aksesnya": akun tetap hidup, hanya bekerja di `/insurerapp`. Peran ini **bukan staf SurePath**: jangan masukkan lagi ke `is_admin()`, `ADMIN_ROLES`, atau menu Admin CMS.
+- Basis data: `20261225040000_insurance_admin_scope.sql`. Server: `_shared/insurerAccount.ts`.
+- PR #585 membawa tabel akses lengkap (`_shared/actionAccess.ts`) dengan keputusan yang sama. Saat menggabungkannya, hapus `insurerAccount.ts`.
+
+## 25 Des 2026 — v2.81.0 Apps Mitra: layar masuk, daftar 3 langkah, nav bar
+
+- Pemilik: "Ya, nav bar A" (25 Des 08:20 WIB), termasuk layar masuk dan daftar 3 langkah, langsung tayang untuk semua mitra.
+- `AuthGate` masih satu gerbang untuk Nasabah, Mitra, dan halaman umum. Cabang Mitra (`isAgentPortal`) hanya mengganti tampilan ke `components/agent/auth/`.
+- Langkah 3 dipilih di `App.tsx` (`showTc`, peran AGENT) SEBELUM pemeriksaan PIN; akun yang perjanjiannya sudah ada, tidak berlaku, atau tidak bisa diperiksa tetap memakai `TermsModal`. Gerbang di `AgentPortal` tetap ada untuk mitra lama.
+- `accept_agreement` juga menandai `tc_accepted`, jadi S&K harus dicatat lebih dulu (`onAcceptTerms`), dan hanya sekali bila perjanjiannya dicoba ulang.
+- Kunci HP baru: `sp_partner_account` (nama depan, email) dan `sp_partner_signup` (email, 60 menit).
+- Tidak ada perubahan server. Bagian server v2.77.0 sampai v2.80.0 masih menunggu SUPABASE_ACCESS_TOKEN.
+- Masih menunggu pemilik: izin OJK yang dipegang PT, revisi perjanjian bersama pengacara, syarat dan override tier.
+
+## 25 Des 2026 — v2.80.0 Apps Mitra: ikon kertas, Promosi, alur beli lega, layar perjanjian
+
+- `PaperIcon.tsx` (kelas `.agi`, bukan `.agp` milik `PaperScene`) + `src/styles/agent-icons.css`, diimpor terakhir di `AgentPortal`.
+- Langkah alur fokus lewat `AgFocusBarState.steps`; `AgStepHeader` di dalam bar hanya menulis status untuk pembaca layar.
+- Banner admin untuk mitra: `sp_website_config` kunci `promo_banner_agent`, diedit di Banner Promo, pilihan Apps Mitra. Kosong atau disembunyikan = memakai `promo_banner`.
+- Teks perjanjian TIDAK berubah. Usulan teks baru menunggu pemilik dan pengacara. `AGREEMENT_DOC_VERSION` masih `v1.0-2026` sementara judulnya v2.0-2026.
+- Prompt Pathy di `supabase/functions/pathy-agent*` ikut dibetulkan, berlaku setelah deploy edge function jalan lagi.
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.6.
+
+## 25 Des 2026 — v2.79.0 Apps Mitra: data kendaraan, peringkat tersamar, angka seragam
+
+- Pemilik bertanya apakah data kendaraan muncul sebelum pilih asuransi. Muncul, tetapi nilainya keliru: Jual polis dan Penawaran memakai `getMarketValue` tanpa tahun, tahun kosong menjadi tahun ini, dan merek kosong menjadi merek pertama. Sekarang semua lewat `services/stnkFields.ts` dan `services/stnkVehicle.ts`. Kelima order produksi saat itu CANCELLED atau REJECTED, jadi tidak ada polis yang terdampak.
+- Pemilik minta nama dan pencapaian mitra lain disamarkan di Peringkat. Aplikasi hanya menerima `PartnerBoard`; server mengosongkan baris mitra lain (`buildBoard`). Admin melihat papan lengkap.
+- `sp_policies` hanya berisi data contoh. Polis = `sp_policy_orders` berstatus ISSUED. Jangan menghitung polis dari `sp_policies`.
+- Bulan memakai WIB, komisi dihitung pada `paid_at`. Aturannya di `_shared/agentFigures.ts`.
+- Bagian `data-gateway` menunggu deploy (rahasia GitHub SUPABASE_ACCESS_TOKEN tidak berlaku sejak 22 Des).
+- Belum diputuskan pemilik: override L1 tier Mitra Bintang 0%, lebih rendah dari Standard 2%; Mitra Bintang dan Elite belum punya syarat.
+
+## 25 Des 2026 — v2.78.0 Apps Mitra Tahap 4 (bagian tanpa akun luar)
+
+- `AgentLeaderboard.tsx` ditulis ulang di atas `BukitHero`; hitungannya di `lib/peringkat.ts` (`climbOf`, `tierNeeds`, `tierGains`, `tierPath`), tanpa DOM.
+- `TierJourney.tsx` membaca `getMyTierProgress(true)`; dipakai Peringkat (lengkap) dan Profil (`compact`).
+- `tierLayers`: urutan tier dari admin mulai dari 0. Tier awal 1 lapis, tier pertama di atasnya 2, selebihnya 3.
+- Profil tidak lagi memuat Kinerja, kartu tier lama, dan Penghasilan. Saklar mode gelap pindah dari laci akun ke Profil; pemilik keadaannya tetap `useDarkMode` di `AgentPortal`.
+- Belum, menunggu pemilik: notifikasi (Firebase, Apple Developer), masuk dengan sidik jari atau wajah (aplikasi versi toko), latihan produk (naskah tim produk), pendaftaran 3 langkah dan ringkasan perjanjian (pengacara), menyimpan draf setelah aplikasi ditutup.
+- `MONTHLY_TARGET` Rp 10 juta masih angka tetap di kode; PR #582 (target per agen) belum digabung.
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.4.
+
+## 25 Des 2026 — v2.77.0 Apps Mitra Tahap 3 dari 4
+
+- `AgentCommission.tsx` dihapus. Rute `commission` = Dompet (`AgentWalletView`), rute `wallet` = formulir Tarik dana (`AgentWithdraw`), keduanya di `AgentWallet.tsx` dan membaca `dompet/useDompet.ts`. Alamat `#komisi` dan `#tarik-dana` tetap.
+- Kata dan hitungan Dompet di `lib/dompet.ts`, giliran klaim di `lib/agentClaimFlow.ts` (`claimTurn`, `claimNote`, `claimJourney`); keduanya tanpa DOM.
+- `getAgentClaims`, `getAgentOrders`, `getAgentEndorsements`, `getExpiringOrders`, `getLeaderboard`, `getAgentDownlineTree`, `getOverrideTransactions` punya parameter `strict`. Tanpa itu perilakunya tetap (galat menjadi daftar kosong), dipakai portal lain.
+- Temuan: Apps Mitra dulu tidak pernah menampilkan `adjuster_notes`, jadi permintaan dokumen dan alasan tolak tidak terlihat mitra.
+- Tidak ada perubahan server, migrasi, atau izin. `ClaimTimeline` kini hanya dipakai portal nasabah.
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.3.
+
+## 25 Des 2026 — v2.76.0 Apps Mitra Tahap 2 dari 4
+
+- Alur jual: `VehicleUnderwritingWizard` dibuka di tampilan pindai (`entryView 'scan'`), dilewati bila data datang dari penawaran. Judul dan tombol kembali naik ke bar atas lewat `ui/focusBar.tsx`; di luar portal `AgStepHeader` menggambarnya sendiri.
+- `StepFlowShell` dipakai bersama portal B2B. Prop `header` dan `footerHint` hanya dipakai Apps Mitra; tanpa itu tampilannya tidak berubah.
+- `RenewalAlerts` diganti `AgentToday`. Peluncur Pathy yang mengambang selalu disembunyikan di `AgentPortal` (`hideLauncher`), pembukanya `AgTopBar.onPathy`.
+- Total di `InsurerChoiceList` = `applyInsurerFees(...).total + AGENT_APPLICATION_FEE`. `breakdown.total` sudah memuat biaya bawaan, jadi jangan ditambah biaya asuransi lagi.
+- Sengaja belum: pendaftaran 3 langkah dan ringkasan perjanjian (perlu persetujuan pemilik dan pengacara), menyimpan draf setelah aplikasi ditutup.
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.2.
 
 ## 24 Des 2026 — v2.75.0 Apps Mitra "Bukit bertingkat"
 
@@ -60,7 +136,7 @@
 
 - Owner menyetujui rekomendasi audit admin. Fase 1: AI Admin wajib konfirmasi manusia, penarikan mengikuti status server dan jadwal 24 jam, dasbor Finance tanpa tombol setujui langsung, nonaktifkan akun nyata (`is_suspended` + ban Auth), tarif komisi lewat gateway, komisi dikredit sekali (cek `sp_wallet_transactions`).
 - `callGateway` tidak melempar galat: selalu periksa `{ error }`. Itu sumber pesan "sukses" palsu.
-- Belum dikerjakan (butuh keputusan atau migrasi): pembatasan INSURANCE_ADMIN per insurer di gateway (portal Insurer memakai banyak aksi `admin_*`), matriks hak akses peran masih di localStorage `SP_ROLE_PERMISSIONS`, teks perjanjian mitra masih dari `agreementContent.ts` bukan CMS, pencairan terjadwal otomatis (cron), membuka order untuk mitra yang belum terverifikasi (gerbang `_shared/trust.ts`).
+- Belum dikerjakan (butuh keputusan atau migrasi): matriks hak akses peran masih di localStorage `SP_ROLE_PERMISSIONS`, teks perjanjian mitra masih dari `agreementContent.ts` bukan CMS, pencairan terjadwal otomatis (cron), membuka order untuk mitra yang belum terverifikasi (gerbang `_shared/trust.ts`).
 
 ## 14 Des 2026 — v2.23.0 alamat halaman per menu
 

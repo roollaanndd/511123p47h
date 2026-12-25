@@ -7,15 +7,16 @@ import { validateVehiclePhoto, SurveyAnalysisResult } from '../../services/gemin
 import { pathyAnalyzeVehiclePhotos } from '../../services/pathyVision';
 import { extractStnkOcr, type StnkOcrResult } from '../../services/stnkOcr';
 import { StnkCaptureCard, StnkOcrNotice } from '../shared/StnkScanCard';
-import { lookupPlate } from '../../services/plateCodes';
+import { listWords, missingVehicleFields, vehicleFromStnk, vehicleValue } from '../../services/stnkVehicle';
+import type { VehicleMatchCandidate } from '../../services/quickQuote';
 import {
   calcPremium, getZone, getVehicleCategory, PROVINCES,
   VEHICLE_USAGES, TPL_OPTIONS, ZONE_LABELS,
   type VehicleType, type CoverageType, type Zone, type AddOns,
 } from '../../services/ojkRates';
 import {
-  CAR_BRANDS, getModelsForBrand, getMarketValue,
-  MOTO_BRANDS, getModelsForMotoBrand, getMarketValueForMoto,
+  CAR_BRANDS, getModelsForBrand,
+  MOTO_BRANDS, getModelsForMotoBrand,
 } from '../../services/vehicleDatabase';
 import {
   createPolicyOrder, addNotification, getProductConfig,
@@ -48,7 +49,14 @@ import SurveySlotGuide from './purchase/SurveySlotGuide';
 import UnderwritingProfileCard, {
   DEFAULT_UW_PROFILE, isUwProfileComplete, legacyUsageFor, type UwProfile,
 } from './purchase/UnderwritingProfileCard';
-import InsurerChoiceList, { type InsurerChoiceRow } from './purchase/InsurerChoiceList';
+import InsurerChoiceList, { estimatedRowTotal, type InsurerChoiceRow } from './purchase/InsurerChoiceList';
+import BukitHero, { AgHeroScene, useDayPart } from './ui/BukitHero';
+import WaitCard from './game/WaitCard';
+import AgStepHeader from './ui/AgStepHeader';
+import StnkScanHero from './ui/StnkScanHero';
+import StnkReadCard from './ui/StnkReadCard';
+import { useFocusBar } from './ui/focusBar';
+import AgIcon, { type AgIconName } from './ui/AgIcon';
 import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../services/purchaseEligibility';
 import { applyInsurerFees } from '../../services/insurerFees';
 import { useMyTierCoinRate } from '../../hooks/useMyTierCoinRate';
@@ -88,6 +96,15 @@ interface Props {
   };
   onBack: () => void;
   onOrderCreated?: (orderNumber: string) => void;
+  /** Tombol "Selesai" setelah order terkirim; tanpa ini sama dengan onBack. */
+  onDone?: () => void;
+  /** Membuka game "Sambil menunggu" setelah order terkirim. Kosong = kartunya tidak tampil. */
+  onPlay?: () => void;
+  /**
+   * Dibuka dari layar lain di alur yang sama (Hitung cepat, Penawaran): panah di
+   * langkah pertama kembali ke sana. Tanpa ini tombol kiri menutup alurnya.
+   */
+  nested?: boolean;
 }
 
 // ─── Plate Codes (Indonesian regional plate → OJK province) ──────────────────
@@ -236,14 +253,11 @@ const Label: React.FC<{ children: React.ReactNode; inline?: boolean }> = ({ chil
   </label>
 );
 
-/** Judul seksi dalam kartu: nomor urut kecil + Headline 17/24 + petunjuk 13/18. */
-const SectionHeading: React.FC<{ index?: number; title: string; hint?: string }> = ({ index, title, hint }) => (
-  <div className="mb-4 flex items-start gap-3">
-    {index !== undefined && (
-      <span aria-hidden className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-xs font-semibold tabular-nums text-brand-700 border border-emerald-200/70 dark:bg-brand-500/15 dark:text-brand-300 dark:border-brand-500/25">
-        {index}
-      </span>
-    )}
+/** Judul seksi dalam kartu: ikon kertas + Headline 17/24 + petunjuk 13/18.
+ *  v2.80.0: tanpa nomor, supaya tidak tertukar dengan nomor langkah di bar atas. */
+const SectionHeading: React.FC<{ icon?: AgIconName; title: string; hint?: string }> = ({ icon, title, hint }) => (
+  <div className={`mb-4 flex gap-2.5 ${hint ? 'items-start' : 'items-center'}`}>
+    {icon && <AgIcon name={icon} paper size={30} managedId={false} />}
     <div className="min-w-0">
       <h3 className="text-[17px] leading-6 font-semibold tracking-[-0.01em] text-neutral-900 dark:text-white">{title}</h3>
       {hint && <p className="mt-0.5 text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">{hint}</p>}
@@ -289,12 +303,17 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   agentId,
   agent,
   clients,
+  lang,
   initialVehicleType,
   initialQuote,
   onBack,
   onOrderCreated,
+  onDone = onBack,
+  onPlay,
+  nested = false,
 }) => {
   const reduceMotion = useReducedMotion();
+  const dayPart = useDayPart();
 
   // ── 5-Step Vehicle-First Purchase Journey ──
   // Step 1: Kendaraan & Premi (Mobil/Motor + STNK + specs/plat/UP + jaminan/perluasan + profil risiko)
@@ -349,7 +368,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const [vehicleDetails, setVehicleDetails] = useState({
     make: initialQuote?.brand ?? '',
     model: initialQuote?.model ?? '',
-    year: initialQuote?.year ?? currentYear,
+    // 0 = belum dipilih. Mengisi tahun ini diam-diam membuat mobil lama dihitung
+    // sebagai mobil baru (v2.79.0).
+    year: initialQuote?.year ?? 0,
     variant: '',
     plate: initialQuote?.plate ?? '',
     plateCode: parsedPlate?.[1] ?? '',
@@ -362,10 +383,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   });
 
   // v2.7.50 — identitas kendaraan sudah dibawa dari Penawaran (hasil pindai
-  // STNK di sana): kartu pindai tidak ditampilkan lagi secara paksa; mitra
-  // cukup memeriksa/melengkapi field di bawahnya. Bisa dibuka lagi bila perlu.
+  // STNK di sana), jadi mitra cukup memeriksa/melengkapi field di bawahnya.
+  // v2.76.0 — tanpa bawaan itu, jual polis dibuka dengan kartu Foto STNK;
+  // formulirnya baru tampil setelah STNK terbaca atau mitra memilih isi sendiri.
   const stnkPrefilled = Boolean(initialQuote?.brand && initialQuote?.model);
-  const [showStnkCard, setShowStnkCard] = useState(!stnkPrefilled);
+  const [entryView, setEntryView] = useState<'scan' | 'form'>(stnkPrefilled ? 'form' : 'scan');
+  const [stnkPreview, setStnkPreview] = useState<string | null>(null);
   const [identityEditing, setIdentityEditing] = useState(false);
 
   // ── Step 1: Coverage & Sum Insured ──
@@ -473,11 +496,21 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     setSumInsuredDisplay(num === 0 ? '' : num.toLocaleString('id-ID'));
   };
 
-  const applyRecommendedSumInsured = useCallback((value: number | null | undefined) => {
-    if (!value || value <= 0 || sumInsuredSource === 'MANUAL') return;
+  /** Isi nilai pertanggungan dari harga pasar, kecuali mitra sudah mengetiknya. */
+  const followMarketValue = (type: VehicleType, make: string, model: string, year: number, force = false) => {
+    if (sumInsuredSource === 'MANUAL' && !force) return;
+    const value = vehicleValue(type, make, model, year) ?? 0;
+    setSumInsuredSource('AUTO');
     setSumInsured(value);
-    setSumInsuredDisplay(value.toLocaleString('id-ID'));
-  }, [sumInsuredSource]);
+    setSumInsuredDisplay(value > 0 ? value.toLocaleString('id-ID') : '');
+  };
+
+  /** Merek, tipe, dan tahun menentukan nilai pasar, jadi ketiganya lewat sini. */
+  const changeVehicle = (patch: Partial<{ make: string; model: string; year: number }>) => {
+    const next = { ...vehicleDetails, ...patch };
+    setVehicleDetails((prev) => ({ ...prev, ...patch }));
+    followMarketValue(vehicleType, next.make, next.model, Number(next.year) || 0);
+  };
 
   // ── STNK AI OCR — auto-fill vehicle details from a photographed STNK ──────
   // Calls the same extractStnkOcr service the customer wizard uses. Fills
@@ -485,10 +518,19 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // validation result so the agent knows what to double-check.
   const [stnkScanning, setStnkScanning] = useState(false);
   const [stnkOcrResult, setStnkOcrResult] = useState<StnkOcrResult | null>(null);
-  // Target gulir untuk tautan "Isi Data Kendaraan Manual" di kartu pindai.
-  const stnkFieldsRef = useRef<HTMLDivElement>(null);
   const [stnkIdentityNote, setStnkIdentityNote] = useState('');
+  const [stnkScanError, setStnkScanError] = useState('');
   const [showIdentityScan, setShowIdentityScan] = useState(false);
+  /** Tipe yang mirip dengan STNK, ditawarkan saat tipenya belum pasti. */
+  const [stnkCandidates, setStnkCandidates] = useState<VehicleMatchCandidate[]>([]);
+  const [stnkKindNote, setStnkKindNote] = useState('');
+
+  const clearSurveyPhotos = () => {
+    setPhotoFiles({});
+    setPhotoPreviews({});
+    setPhotoValidation({});
+    setAiResult(null);
+  };
 
   /**
    * Pindai STNK. Mode 'full' (langkah 1) mengisi semua data, termasuk yang
@@ -497,11 +539,19 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
    * yang sudah dilihat agen tidak berubah diam-diam; bila merek di STNK
    * berbeda, agen diberi tahu untuk memeriksa langkah 1.
    */
-  const handleStnkScan = useCallback(async (file: File, mode: 'full' | 'identity' = 'full') => {
+  const handleStnkScan = async (file: File, mode: 'full' | 'identity' = 'full') => {
     setStnkScanning(true);
     setStnkOcrResult(null);
     setStnkIdentityNote('');
+    setStnkScanError('');
     setStnkFile(file);
+    // Pratinjau dari salinan byte dengan tipe tetap, sama seperti Hitung cepat.
+    const previewMime = file.type === 'image/png' ? 'image/png' : file.type === 'image/webp' ? 'image/webp' : 'image/jpeg';
+    if (mode === 'full') {
+      void file.arrayBuffer()
+        .then((buf) => setStnkPreview(URL.createObjectURL(new Blob([buf], { type: previewMime }))))
+        .catch(() => setStnkPreview(null));
+    }
     try {
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const r = new FileReader();
@@ -514,81 +564,65 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
       if (result.status === 'UNCLEAR' || result.status === 'ERROR') {
         // Don't fill anything — let the agent enter details manually.
+        setStnkPreview(null);
         return;
       }
 
-      // Brand — only fill if it matched the vehicle database for the current
-      // vehicle type (CAR vs MOTORCYCLE). Avoids setting "HONDA" for a car
-      // when the agent is processing a motorcycle, etc.
-      const isCar = vehicleType === 'CAR';
-      const brandList = isCar ? CAR_BRANDS : MOTO_BRANDS;
-      const matchedBrand = result.brand && brandList.some(b => b.toUpperCase() === result.brand!.toUpperCase())
-        ? result.brand
-        : '';
-      const identityOnly = mode === 'identity';
-
-      if (identityOnly && result.brand && vehicleDetails.make
-        && result.brand.toUpperCase() !== vehicleDetails.make.toUpperCase()) {
-        setStnkIdentityNote(
-          `Merek di STNK terbaca ${result.brand}, sedangkan di langkah 1 ${vehicleDetails.make}. Periksa langkah 1 supaya premi sesuai.`,
-        );
-      }
-
-      if (matchedBrand && !identityOnly) {
-        handleVehicleDetailChange('make', matchedBrand);
-        // Model — match against the brand's known models for the vehicle type
-        const knownModels = isCar
-          ? getModelsForBrand(matchedBrand)
-          : getModelsForMotoBrand(matchedBrand);
-        const matchedModel = result.model && knownModels.some(m => m.toUpperCase() === result.model!.toUpperCase())
-          ? result.model
-          : (result.model ?? '');
-        handleVehicleDetailChange('model', matchedModel);
-
-        // Auto-fill sum insured from market value when both make + model matched
-        if (matchedModel) {
-          const mv = isCar
-            ? getMarketValue(matchedBrand, matchedModel)
-            : getMarketValueForMoto(matchedBrand, matchedModel);
-          if (mv && mv > 0) {
-            applyRecommendedSumInsured(mv);
-          }
+      if (mode === 'identity') {
+        // Langkah 3: premi sudah dipilih, jadi hanya identitas yang diisi. Bila
+        // STNK-nya menyebut kendaraan lain, mitra diminta memeriksa langkah 1.
+        const differs = [
+          result.brand && vehicleDetails.make && result.brand.toUpperCase() !== vehicleDetails.make.toUpperCase()
+            && `merek ${result.brand}, sedangkan di langkah 1 ${vehicleDetails.make}`,
+          result.year && Number(vehicleDetails.year) && result.year !== Number(vehicleDetails.year)
+            && `tahun ${result.year}, sedangkan di langkah 1 ${vehicleDetails.year}`,
+        ].filter(Boolean);
+        if (differs.length > 0) {
+          setStnkIdentityNote(`STNK menyebut ${differs.join(', dan ')}. Periksa langkah 1 supaya premi sesuai.`);
         }
+        const read = vehicleFromStnk(result, vehicleType, PROVINCES);
+        setVehicleDetails((prev) => ({
+          ...prev,
+          color: read.color || prev.color,
+          chassis: read.chassis || prev.chassis,
+          engine: read.engine || prev.engine,
+          ...(read.plate ? { plate: read.plate, plateCode: read.plateCode, plateNum: read.plateNum, plateSuffix: read.plateSuffix } : {}),
+        }));
+        return;
       }
 
-      // Year
-      if (result.year && !identityOnly) handleVehicleDetailChange('year', result.year);
-
-      // Color
-      if (result.color) handleVehicleDetailChange('color', result.color);
-
-      // Plate — split into code / number / suffix for the agent wizard's
-      // 3-field plate input (e.g. "B 1234 ABC" → code=B, num=1234, suffix=ABC)
-      if (result.plate) {
-        const m = result.plate.match(/^([A-Z]{1,2})\s+(\d{1,4})\s+([A-Z]{1,3})$/);
-        if (m) {
-          handleVehicleDetailChange('plateCode', m[1]);
-          handleVehicleDetailChange('plateNum', m[2]);
-          handleVehicleDetailChange('plateSuffix', m[3]);
-          handleVehicleDetailChange('plate', result.plate);
-          // Resolve province from plate code for the zone calculation
-          // (langkah 1 saja; di langkah 3 provinsi sudah menentukan premi).
-          const entry = lookupPlate(result.plate);
-          if (entry && !identityOnly) {
-            setProvince(entry.province);
-          }
-        }
+      // Langkah 1: STNK ini menggantikan SEMUA isian kendaraan. Yang tidak
+      // terbaca dikosongkan, supaya data kendaraan sebelumnya tidak tertinggal.
+      const read = vehicleFromStnk(result, vehicleType, PROVINCES);
+      if (read.kindSwitched) setVehicleType(read.kind);
+      setStnkKindNote(read.kindSwitched
+        ? `STNK ini milik ${read.kind === 'CAR' ? 'mobil' : 'motor'}, jadi jenisnya dipindah ke ${read.kind === 'CAR' ? 'Mobil' : 'Motor'}.`
+        : '');
+      setStnkCandidates(read.candidates);
+      setVehicleDetails((prev) => ({
+        ...prev,
+        make: read.make, model: read.model, year: read.year, variant: '',
+        plate: read.plate, plateCode: read.plateCode, plateNum: read.plateNum, plateSuffix: read.plateSuffix,
+        chassis: read.chassis, engine: read.engine, color: read.color,
+      }));
+      setProvince(read.province);
+      followMarketValue(read.kind, read.make, read.model, read.year, true);
+      // Foto survei milik kendaraan sebelumnya tidak boleh ikut ke STNK baru.
+      if (vehicleDetails.plate && read.plate !== vehicleDetails.plate) clearSurveyPhotos();
+      if (mode === 'full') {
+        setEntryView('form');
+        window.scrollTo?.({ top: 0, behavior: 'auto' });
       }
-
-      // Chassis + engine
-      if (result.vin) handleVehicleDetailChange('chassis', result.vin);
-      if (result.engineNo) handleVehicleDetailChange('engine', result.engineNo);
     } catch (e) {
       console.error('STNK OCR scan failed:', e);
+      if (mode === 'full') {
+        setStnkPreview(null);
+        setStnkScanError('Pemindaian gagal. Periksa koneksi lalu coba lagi, atau isi data kendaraan sendiri.');
+      }
     } finally {
       setStnkScanning(false);
     }
-  }, [vehicleType, vehicleDetails.make, handleVehicleDetailChange, applyRecommendedSumInsured]);
+  };
 
   const handlePlatePartChange = useCallback((field: 'plateCode' | 'plateNum' | 'plateSuffix', value: string) => {
     setVehicleDetails(prev => {
@@ -932,8 +966,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             : `Order ${num} tersimpan dan masuk antrean persetujuan operator. Anda akan diberi tahu setiap perubahan status.`,
         });
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Terjadi kesalahan.';
-        setOrderError(msg);
+        const msg = err instanceof Error ? err.message : '';
+        // Pesan teknis (jaringan, kode server) tidak berguna bagi mitra; pesan
+        // dari aturan order tetap ditampilkan apa adanya.
+        const technical = !msg || /gateway|fetch|network|timed? ?out|timeout|non-2xx|unexpected|json|\b5\d\d\b/i.test(msg);
+        setOrderError(technical ? 'Server belum menjawab. Coba lagi sebentar lagi.' : msg);
       } finally {
         setSubmitting(false);
       }
@@ -949,6 +986,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const canProceedStep1 = Boolean(
     vehicleDetails.make &&
     vehicleDetails.model &&
+    vehicleDetails.year &&
     province &&
     sumInsured > 0 &&
     coverageType &&
@@ -970,11 +1008,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     isSportCar: vehicleType === 'CAR' && uwProfile.isSportCar,
     leasingCompany: vehicleType === 'CAR' && uwProfile.onLeasing ? uwProfile.leasingCompany : null,
     paPassengerSeats: addons.paPassengerSeats,
-  }), [vehicleDetails.make, vehicleDetails.year, vehicleDetails.usage, sumInsured, vehicleType, uwProfile, addons.paPassengerSeats, currentYear]);
+  }), [vehicleDetails.make, vehicleDetails.year, vehicleDetails.usage, sumInsured, vehicleType, uwProfile, addons.paPassengerSeats]);
 
+  // Premi baru tampil setelah semua data penentunya terisi (v2.79.0).
+  const vehicleKnown = Boolean(vehicleDetails.make && vehicleDetails.model && vehicleDetails.year && province && sumInsured > 0);
   const baseBreakdown = useMemo(
-    () => (province && sumInsured > 0 ? calcPremium(vehicleType, coverageType, sumInsured, zone, addons) : null),
-    [province, sumInsured, vehicleType, coverageType, zone, addons],
+    () => (vehicleKnown ? calcPremium(vehicleType, coverageType, sumInsured, zone, addons) : null),
+    [vehicleKnown, sumInsured, vehicleType, coverageType, zone, addons],
   );
 
   const eligibilityRows: InsurerChoiceRow[] = useMemo(() => sortByEligibility(
@@ -1160,6 +1200,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     () => (baseBreakdown ? applyUwLoading(baseBreakdown, selectedLoadingPct) : null),
     [baseBreakdown, selectedLoadingPct],
   );
+  /** Perkiraan total bayar sebelum asuransi dipilih, sudah dengan biaya aplikasi
+   *  supaya sama dengan daftar asuransi dan tagihannya. */
+  const estimateTotal = liveBreakdown ? liveBreakdown.total + AGENT_APPLICATION_FEE : null;
 
   // ─── Helpers for Step 1..5 ─────────────────────────────────────────────────
 
@@ -1237,6 +1280,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     if (nextType === vehicleType) return;
     setVehicleType(nextType);
     setVehicleDetails(prev => ({ ...prev, make: '', model: '' }));
+    setStnkCandidates([]);
+    setStnkKindNote('');
     if (sumInsuredSource === 'AUTO') {
       setSumInsured(0);
       setSumInsuredDisplay('');
@@ -1252,116 +1297,123 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const modelOptions = isCar
       ? getModelsForBrand(vehicleDetails.make)
       : getModelsForMotoBrand(vehicleDetails.make);
-    const autoValue = isCar
-      ? getMarketValue(vehicleDetails.make, vehicleDetails.model)
-      : getMarketValueForMoto(vehicleDetails.make, vehicleDetails.model);
-
-    const handleModelChange = (model: string) => {
-      handleVehicleDetailChange('model', model);
-      const mv = isCar
-        ? getMarketValue(vehicleDetails.make, model)
-        : getMarketValueForMoto(vehicleDetails.make, model);
-      applyRecommendedSumInsured(mv);
-    };
-
-    const handleMakeChange = (make: string) => {
-      handleVehicleDetailChange('make', make);
-      handleVehicleDetailChange('model', '');
-      if (sumInsuredSource === 'AUTO') {
-        setSumInsured(0);
-        setSumInsuredDisplay('');
-      }
-    };
+    const autoValue = vehicleValue(vehicleType, vehicleDetails.make, vehicleDetails.model, Number(vehicleDetails.year) || 0);
 
     const coverageLabel = coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO';
     const ratePct = liveBreakdown ? `${(liveBreakdown.rate * 100).toFixed(2).replace('.', ',')}%` : '';
-    const missingForQuote = [
-      !vehicleDetails.make && 'merek',
-      !vehicleDetails.model && 'model',
-      !province && 'provinsi',
-      !(sumInsured > 0) && 'nilai pertanggungan',
-    ].filter(Boolean) as string[];
+    const missingForQuote = missingVehicleFields({
+      make: vehicleDetails.make, model: vehicleDetails.model, year: Number(vehicleDetails.year) || 0, province, sumInsured,
+    }, vehicleType);
     const marketRangeMin = autoValue && autoValue > 0 ? Math.round(autoValue * 0.95) : 0;
     const marketRangeMax = autoValue && autoValue > 0 ? Math.round(autoValue * 1.05) : 0;
 
-    return (
-      <div className="space-y-4">
-        {/* Jenis kendaraan + pindai STNK ringkas di atas lipatan */}
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-neutral-200/80 dark:border-white/10 bg-white dark:bg-white/5 p-1.5 shadow-xs">
-            {([
-              { type: 'CAR' as VehicleType, label: 'Mobil (Roda 4)', icon: Car },
-              { type: 'MOTORCYCLE' as VehicleType, label: 'Motor (Roda 2)', icon: Bike },
-            ]).map(({ type, label, icon: Icon }) => {
-              const active = vehicleType === type;
-              return (
-                <motion.button
-                  key={type}
-                  type="button"
-                  aria-pressed={active}
-                  whileTap={reduceMotion ? undefined : { scale: 0.97 }}
-                  onClick={() => handleSwitchVehicleType(type)}
-                  className={`flex items-center justify-center gap-2 whitespace-nowrap rounded-xl py-2.5 px-3 text-sm font-semibold transition-colors ${
-                    active
-                      ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950 shadow-xs'
-                      : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5'
-                  }`}
-                >
-                  <Icon size={16} strokeWidth={1.75} />
-                  <span>{label}</span>
-                </motion.button>
-              );
-            })}
-          </div>
+    const typeToggle = (
+      <div className="ag-segbar" role="group" aria-label="Jenis kendaraan">
+        {([
+          { type: 'CAR' as VehicleType, label: 'Mobil', aria: 'Mobil (Roda 4)', icon: Car },
+          { type: 'MOTORCYCLE' as VehicleType, label: 'Motor', aria: 'Motor (Roda 2)', icon: Bike },
+        ]).map(({ type, label, aria, icon: Icon }) => (
+          <button
+            key={type}
+            type="button"
+            aria-pressed={vehicleType === type}
+            aria-label={aria}
+            disabled={stnkScanning}
+            onClick={() => handleSwitchVehicleType(type)}
+            className="ag-segbar__item ag-press flex items-center justify-center gap-2"
+          >
+            <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
+            {label}
+          </button>
+        ))}
+      </div>
+    );
 
-          {showStnkCard ? (
-            <StepInfoDrawer
-              title={stnkScanning ? 'Memindai STNK dengan AI…' : 'Pindai STNK untuk isi otomatis'}
-              summary="Opsional — isi otomatis dari foto STNK"
-              defaultOpen={false}
-            >
-              <div className="pt-1 space-y-2">
-                <StnkCaptureCard
-                  onPick={(file: File) => handleStnkScan(file, 'full')}
-                  scanning={stnkScanning}
-                  secondaryAction={stnkOcrResult || stnkScanning ? undefined : {
-                    label: 'Isi Manual',
-                    onClick: () => stnkFieldsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
-                  }}
-                />
-                <StnkOcrNotice result={stnkOcrResult} />
-              </div>
-            </StepInfoDrawer>
-          ) : (
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-neutral-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-white/5">
-              <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300 min-w-0">
-                <CheckCircle className="h-4 w-4 shrink-0" strokeWidth={1.75} />
-                <p className="text-[13px] leading-[18px] font-medium truncate">
-                  Data kendaraan sudah terisi dari Penawaran.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowStnkCard(true)}
-                className="shrink-0 whitespace-nowrap rounded-xl border border-brand-300 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 dark:border-brand-500/40 dark:bg-transparent dark:text-brand-300"
-              >
-                Pindai STNK
-              </button>
+    // Layar pertama: satu ketukan ke kamera, sisanya terisi sendiri.
+    if (entryView === 'scan') {
+      const unreadable = stnkOcrResult && (stnkOcrResult.status === 'UNCLEAR' || stnkOcrResult.status === 'ERROR');
+      const scanProblem = stnkScanError || (unreadable
+        ? 'STNK ini belum terbaca. Foto ulang di tempat terang dengan seluruh lembar masuk bingkai, atau isi data kendaraan sendiri.'
+        : '');
+      return (
+        <div className="aqq space-y-4">
+          {typeToggle}
+          <StnkScanHero
+            eyebrow="Cara tercepat"
+            title="Foto STNK klien"
+            body="Merek, tahun, plat, dan wilayah terisi sendiri. Anda tinggal memeriksa."
+            scanning={stnkScanning}
+            preview={stnkPreview}
+            onPick={(file) => {
+              if (!file.type.startsWith('image/')) { setStnkScanError('Pilih foto STNK (JPG atau PNG).'); return; }
+              void handleStnkScan(file, 'full');
+            }}
+            onManual={() => { setStnkPreview(null); setStnkScanError(''); setEntryView('form'); }}
+          />
+          {scanProblem && !stnkScanning && (
+            <div className="aqq-note" data-tone="warn" role="alert">
+              <AlertTriangle size={18} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+              <span>{scanProblem}</span>
             </div>
           )}
+          <p className="aqq-note">
+            <ShieldCheck size={18} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
+            <span>Foto STNK disimpan bersama order ini. Semua data yang terbaca tetap bisa Anda ubah.</span>
+          </p>
         </div>
+      );
+    }
+
+    const rescan = () => { setStnkPreview(null); setStnkOcrResult(null); setStnkScanError(''); setEntryView('scan'); };
+
+    return (
+      <div className="space-y-4">
+        {!stnkOcrResult && !stnkPrefilled && typeToggle}
+
+        {/* Yang terbaca dari STNK, atau jalan kembali ke kamera */}
+        {stnkOcrResult ? (
+          <StnkReadCard
+            preview={stnkPreview}
+            plate={vehicleDetails.plate}
+            owner={stnkOcrResult.ownerName}
+            typeOnStnk={[stnkOcrResult.brand, stnkOcrResult.modelRead ?? stnkOcrResult.model, stnkOcrResult.variant].filter(Boolean).join(' ')}
+            year={stnkOcrResult.year}
+            color={vehicleDetails.color}
+            chassis={vehicleDetails.chassis}
+            engine={vehicleDetails.engine}
+            missing={listWords(missingForQuote)}
+            note={stnkKindNote}
+            candidates={stnkCandidates}
+            selectedModel={vehicleDetails.model}
+            onPickCandidate={(c) => changeVehicle({ model: c.model })}
+            onRescan={rescan}
+          />
+        ) : (
+          <div className="agb-source" data-done={stnkPrefilled || undefined}>
+            <span className="agb-source__icon" aria-hidden="true">
+              {stnkPrefilled ? <CheckCircle size={18} strokeWidth={2} /> : <Camera size={18} strokeWidth={1.9} />}
+            </span>
+            <p className="min-w-0 flex-1">
+              <span className="agb-source__title">{stnkPrefilled ? 'Data kendaraan sudah terisi dari Penawaran.' : 'Punya STNK klien?'}</span>
+              <span className="agb-source__hint">{stnkPrefilled ? 'Tinggal diperiksa.' : 'Foto saja, datanya terisi sendiri.'}</span>
+            </p>
+            <button type="button" onClick={rescan} className="ag-btn ag-btn--glass ag-btn--sm ag-press shrink-0">Pindai STNK</button>
+          </div>
+        )}
+
+        {stnkKindNote && (stnkOcrResult || stnkPrefilled) && typeToggle}
 
         {/* 1. Kendaraan, Wilayah & Nilai Pertanggungan */}
-        <div ref={stnkFieldsRef} className="scroll-mt-4">
+        <div>
           <SectionCard>
-            <SectionHeading index={1} title="Kendaraan & wilayah" hint="Menentukan kategori OJK, zona tarif, dan nilai pasar." />
+            <SectionHeading icon={isCar ? 'car' : 'motor'} title="Kendaraan & wilayah" />
             <div className="grid grid-cols-2 gap-x-3 gap-y-3.5">
               <div>
                 <Label>Merek</Label>
                 <SearchableSelect
                   value={vehicleDetails.make}
                   options={brandList}
-                  onChange={handleMakeChange}
+                  onChange={(make: string) => { setStnkCandidates([]); changeVehicle({ make, model: '' }); }}
                   placeholder="Pilih merek..."
                 />
               </div>
@@ -1370,8 +1422,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 <SearchableSelect
                   value={vehicleDetails.model}
                   options={modelOptions}
-                  onChange={handleModelChange}
-                  placeholder={vehicleDetails.make ? 'Cari model...' : 'Pilih merek dulu'}
+                  onChange={(model: string) => changeVehicle({ model })}
+                  placeholder={vehicleDetails.make ? 'Cari model...' : 'Merek dulu'}
                   disabled={!vehicleDetails.make}
                   allowCustom
                 />
@@ -1379,12 +1431,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               <div>
                 <Label>Tahun</Label>
                 <select
-                  value={vehicleDetails.year}
-                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) =>
-                    handleVehicleDetailChange('year', parseInt(e.target.value, 10))
-                  }
+                  value={vehicleDetails.year || ''}
+                  onChange={(e: React.ChangeEvent<HTMLSelectElement>) => changeVehicle({ year: parseInt(e.target.value, 10) || 0 })}
+                  aria-label="Tahun pembuatan"
                   className={inputCls}
                 >
+                  <option value="">Pilih tahun...</option>
+                  {Number(vehicleDetails.year) > 0 && !YEARS.includes(Number(vehicleDetails.year)) && (
+                    <option value={vehicleDetails.year}>{vehicleDetails.year}</option>
+                  )}
                   {YEARS.map((y) => (
                     <option key={y} value={y}>{y}</option>
                   ))}
@@ -1422,12 +1477,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
             {autoValue && autoValue > 0 ? (
               <div className="mt-3 rounded-xl bg-neutral-50 border border-neutral-200/70 px-3 py-2 text-xs dark:bg-white/5 dark:border-white/10">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-medium text-neutral-600 dark:text-neutral-300">Referensi nilai pasar</span>
-                  <span className="font-semibold tabular-nums text-neutral-900 dark:text-white">{formatIDR(autoValue)}</span>
+                <div className="flex flex-wrap items-center justify-between gap-x-2">
+                  <span className="font-medium text-neutral-600 dark:text-neutral-300">Nilai pasar tahun {vehicleDetails.year}</span>
+                  <span className="whitespace-nowrap font-semibold tabular-nums text-neutral-900 dark:text-white">{formatIDR(autoValue)}</span>
                 </div>
                 <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400 tabular-nums">
-                  Rentang wajar ±5%: {formatIDR(marketRangeMin)} – {formatIDR(marketRangeMax)}
+                  Rentang wajar ±5%: {formatIDR(marketRangeMin)} sampai {formatIDR(marketRangeMax)}
                 </p>
               </div>
             ) : null}
@@ -1464,18 +1519,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
                   <Label inline>Uang pertanggungan</Label>
-                  {vehicleType === 'CAR' && vehicleDetails.make && vehicleDetails.model && (() => {
-                    const dbVal = getMarketValue(vehicleDetails.make, vehicleDetails.model);
-                    return dbVal && dbVal !== sumInsured ? (
-                      <button
-                        type="button"
-                        onClick={() => { setSumInsured(dbVal); setSumInsuredSource('MANUAL'); setSumInsuredDisplay(dbVal.toLocaleString('id-ID')); }}
-                        className="whitespace-nowrap text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline"
-                      >
-                        Pakai nilai pasar
-                      </button>
-                    ) : null;
-                  })()}
+                  {autoValue && autoValue !== sumInsured ? (
+                    <button
+                      type="button"
+                      onClick={() => followMarketValue(vehicleType, vehicleDetails.make, vehicleDetails.model, Number(vehicleDetails.year) || 0, true)}
+                      className="whitespace-nowrap text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline"
+                    >
+                      Pakai nilai pasar
+                    </button>
+                  ) : null}
                 </div>
                 <div className="relative">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-sm font-medium">Rp</span>
@@ -1501,7 +1553,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
         {/* 2. Jaminan + perluasan OJK */}
         <SectionCard>
-          <SectionHeading index={2} title="Jaminan & perluasan" hint="Pilih jaminan utama dan perluasan risiko sesuai kebutuhan." />
+          <SectionHeading icon="policy" title="Jaminan & perluasan" />
           <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Jenis jaminan">
             {(['COMPREHENSIVE', 'TLO'] as CoverageType[]).map((ct) => {
               const active = coverageType === ct;
@@ -1664,17 +1716,17 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   Tarif referensi OJK · {coverageLabel}
                 </p>
                 <p className="text-sm font-bold tabular-nums text-neutral-900 dark:text-white">
-                  {formatIDR(liveBreakdown.total)}
+                  {formatIDR(estimateTotal ?? 0)}
                   <span className="text-2xs font-medium text-neutral-500 dark:text-neutral-400"> / thn</span>
                 </p>
               </div>
               <p className="text-xs text-neutral-600 dark:text-neutral-300 tabular-nums">
-                Rate {ratePct} · Zona {zone}{vehicleType === 'CAR' ? ` · Kategori ${getVehicleCategory(sumInsured)}` : ''} · termasuk biaya polis & materai. Nilai akhir mengikuti asuransi pilihan di langkah berikutnya.
+                Rate {ratePct} · Zona {zone}{vehicleType === 'CAR' ? ` · Kategori ${getVehicleCategory(sumInsured)}` : ''} · termasuk biaya polis, meterai, dan layanan aplikasi. Nilai akhir mengikuti asuransi pilihan di langkah berikutnya.
               </p>
             </div>
           ) : (
             <p className="text-xs font-medium text-neutral-600 dark:text-neutral-300">
-              Lengkapi <strong className="font-semibold text-neutral-900 dark:text-white">{missingForQuote.join(', ') || 'data kendaraan'}</strong> untuk menghitung premi tarif OJK.
+              Lengkapi <strong className="font-semibold text-neutral-900 dark:text-white">{listWords(missingForQuote) || 'data kendaraan'}</strong> untuk menghitung premi tarif OJK.
             </p>
           )}
         </section>
@@ -1684,26 +1736,17 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   // Step 2: Pilih Asuransi — semua rekanan aktif + kelayakan underwriting per produk
   const renderStep2 = () => (
-    <SectionCard className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-neutral-600 dark:text-neutral-300">
-          Tap asuransi untuk membandingkan premi, komisi & risiko sendiri, lalu klik <strong>Lanjut ke Foto</strong>.
-        </p>
-        <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-brand-50 dark:bg-brand-500/15 px-2.5 py-1 text-2xs font-semibold text-brand-700 dark:text-brand-300 shrink-0">
-          <ShieldCheck size={12} /> Cek syarat otomatis
-        </span>
-      </div>
-      <InsurerChoiceList
-        rows={eligibilityRows}
-        loading={loadingProducts}
-        error={productsError}
-        selectedId={selectedInsurerProduct?.id ?? null}
-        onSelect={handleSelectInsurer}
-        onRetry={() => setProductsReloadKey(k => k + 1)}
-        tierCoinRate={tierCoinRate}
-        contextLabel={`${coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'} ${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim()}
-      />
-    </SectionCard>
+    <InsurerChoiceList
+      rows={eligibilityRows}
+      loading={loadingProducts}
+      error={productsError}
+      selectedId={selectedInsurerProduct?.id ?? null}
+      onSelect={handleSelectInsurer}
+      onRetry={() => setProductsReloadKey(k => k + 1)}
+      tierCoinRate={tierCoinRate}
+      hideComm={hideComm}
+      contextLabel={vehicleLine}
+    />
   );
 
   // Step 3: STNK & Foto Kendaraan (Identitas ringkas bila lengkap + Foto mobile-first + AI scoring)
@@ -1812,12 +1855,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           ) : (
             <>
-              <div className="flex items-start justify-between gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-x-3 [&>div:first-child]:min-w-[9rem] [&>div:first-child]:flex-1">
                 <SectionHeading
                   title="Identitas kendaraan"
                   hint={`${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim() + '. Sesuai STNK.'}
                 />
-                <div className="flex items-center gap-1.5 shrink-0">
+                <div className="mb-3 flex shrink-0 items-center gap-1.5">
                   {identityComplete && identityEditing && (
                     <button
                       type="button"
@@ -1859,7 +1902,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 <div>
                   <Label>Nomor polisi</Label>
                   {/* Grid, bukan flex: inputCls membawa w-full, yang mengalahkan w-20 dan membuat kolom nomor menyusut ke 0. */}
-                  <div className="grid grid-cols-[6rem_minmax(0,1fr)_5rem] items-center gap-2">
+                  <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_4.75rem] items-center gap-2">
                     <div className="min-w-0">
                       <SearchableSelect
                         value={vehicleDetails.plateCode}
@@ -1876,7 +1919,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         handlePlatePartChange('plateNum', e.target.value.replace(/\D/g, ''))
                       }
-                      className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
+                      className={`${inputCls} !px-1.5 text-center font-mono font-semibold tracking-wider`}
                       placeholder="1234"
                       aria-label="Nomor plat"
                     />
@@ -1887,7 +1930,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) =>
                         handlePlatePartChange('plateSuffix', e.target.value.toUpperCase().replace(/[^A-Z]/g, ''))
                       }
-                      className={`${inputCls} text-center font-mono font-semibold tracking-widest`}
+                      className={`${inputCls} !px-1.5 text-center font-mono font-semibold tracking-wider`}
                       placeholder="XYZ"
                       aria-label="Huruf akhir plat"
                     />
@@ -1912,7 +1955,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                       placeholder="MHF..."
                     />
                   </div>
-                  <div>
+                  <div className="max-[359px]:col-span-2">
                     <Label>Nomor mesin</Label>
                     <input
                       type="text"
@@ -1922,10 +1965,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                         handleVehicleDetailChange('engine', e.target.value.toUpperCase())
                       }
                       className={`${inputCls} font-mono`}
-                      placeholder="..."
+                      placeholder="1NRF567890"
                     />
                   </div>
-                  <div>
+                  <div className="max-[359px]:col-span-2">
                     <Label>Warna</Label>
                     <input
                       type="text"
@@ -2120,7 +2163,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                           setPhotoValidation(prev => { const n = { ...prev }; delete n[slot.id]; return n; });
                           setAiResult(null);
                         }}
-                        className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-black/70 hover:bg-black/85 active:scale-95 text-white flex items-center justify-center z-20 transition-transform"
+                        className="ag-press absolute right-1.5 top-1.5 z-20 flex h-8 !min-h-0 w-8 items-center justify-center rounded-full bg-black/70 text-white after:absolute after:-inset-1.5 after:content-['']"
                       >
                         <X className="w-3.5 h-3.5" />
                       </button>
@@ -2633,13 +2676,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             {/* Label di atas, angka di bawah: di lebar ponsel nominal komisi tidak lagi terpotong dua baris. */}
             <div className="rounded-xl bg-neutral-50 px-3 py-2.5 dark:bg-white/5">
               <p className="text-[13px] leading-[18px] font-medium text-neutral-500 dark:text-neutral-400">
-                Komisi {(Math.round(priced.effectiveCommRate * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%
+                Komisi{hideComm ? '' : ` ${(Math.round(priced.effectiveCommRate * 1000) / 10).toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`}
               </p>
-              <p className="mt-0.5 whitespace-nowrap text-[15px] leading-[22px] font-semibold text-brand-700 dark:text-brand-300 tabular-nums">{formatIDR(commAmt)}</p>
+              <p className="mt-0.5 whitespace-nowrap text-[15px] leading-[22px] font-semibold text-brand-700 dark:text-brand-300 tabular-nums">{hideComm ? 'Rp ••••' : formatIDR(commAmt)}</p>
             </div>
             <div className="rounded-xl bg-amber-50 px-3 py-2.5 dark:bg-amber-500/10">
               <p className="text-[13px] leading-[18px] font-medium text-ds-amber">Reward koin</p>
-              <p className="mt-0.5 text-[15px] leading-[22px] font-semibold text-ds-amber dark:text-amber-400 tabular-nums">{coins.toLocaleString('id-ID')}</p>
+              <p className="mt-0.5 text-[15px] leading-[22px] font-semibold text-ds-amber dark:text-amber-400 tabular-nums">{hideComm ? '••••' : coins.toLocaleString('id-ID')}</p>
             </div>
           </div>
         </SectionCard>
@@ -2779,163 +2822,178 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     }
   };
 
-  // Step 5: Order Confirmation & Payment (with 1-Tap WA Payment Share + Order Status CTA)
+  /** Gagal mengajukan: data tetap ada, mitra kembali ke langkah Nasabah. */
+  const retryFromError = () => {
+    orderStarted.current = false;
+    setOrderError('');
+    setStep(4);
+  };
+
+  // Langkah 5: mengirim order. Setelah nomornya keluar, layarnya diganti
+  // renderOrderSent di bawah.
   const renderStep5 = () => (
     <div className="flex flex-col items-center gap-4 py-2">
       {submitting && (
         <SectionCard className="w-full space-y-3">
-          <div className="flex items-center gap-2 text-brand-700 dark:text-brand-300">
-            <Loader2 className="w-4 h-4 animate-spin" />
-            <p className="text-xs font-semibold">Mengajukan order & mengarsipkan foto survei…</p>
+          <div role="status" className="flex items-center gap-2 text-brand-700 dark:text-brand-300">
+            <Loader2 className="w-4 h-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+            <p className="text-sm font-semibold">Mengirim order dan foto kendaraan…</p>
           </div>
           <FlowCardSkeleton count={2} columns={1} />
         </SectionCard>
       )}
 
       {!submitting && orderError && (
-        <SectionCard className="w-full max-w-md text-center space-y-3">
-          <XCircle className="w-12 h-12 text-rose-500 mx-auto" />
-          <p className="font-bold text-rose-600 dark:text-rose-400">Gagal Mengajukan Order</p>
-          <p className="text-xs text-neutral-500 dark:text-neutral-400">{orderError}</p>
-          <SecondaryBtn onClick={onBack}>Kembali ke Beranda</SecondaryBtn>
-        </SectionCard>
-      )}
-
-      {!submitting && orderNumber && (
-        <SectionCard className="w-full max-w-md text-center space-y-4">
-          <CheckCircle className="w-14 h-14 text-brand-700 dark:text-emerald-400 mx-auto" />
-          <div>
-            <h3 className="text-lg font-bold text-neutral-900 dark:text-white">Order Berhasil Diajukan</h3>
-            <p className="text-neutral-500 dark:text-neutral-400 text-xs mt-1">
-              Order tercatat di SurePath & tersinkron ke tim operasional. Lakukan pembayaran premi untuk menerbitkan polis.
+        <SectionCard className="w-full max-w-md space-y-3">
+          <div role="alert" className="space-y-1.5">
+            <p className="flex items-center gap-2 text-[17px] font-semibold text-neutral-900 dark:text-white">
+              <XCircle className="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" aria-hidden="true" /> Order belum terkirim
+            </p>
+            <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">{orderError}</p>
+            <p className="text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
+              Data yang Anda isi masih ada. Bila koneksi sempat putus, cek menu Polis dulu supaya order tidak dobel.
             </p>
           </div>
-          <div className="bg-neutral-50 dark:bg-white/5 border border-neutral-200/70 dark:border-white/10 rounded-xl px-5 py-3">
-            <p className="text-2xs text-neutral-500 dark:text-neutral-400">Nomor Order</p>
-            <p className="text-xl font-bold font-mono text-neutral-900 dark:text-white mt-0.5 tabular-nums">{orderNumber}</p>
-          </div>
+          <button type="button" onClick={retryFromError} className="ag-btn ag-btn--primary ag-press w-full">Periksa dan kirim lagi</button>
+          <button type="button" onClick={onDone} className="ag-btn ag-btn--quiet ag-press w-full">Kembali ke Beranda</button>
+        </SectionCard>
+      )}
+    </div>
+  );
+
+  // Order terkirim: kepala bukit yang sama dengan Beranda, lalu tiga langkah
+  // berikutnya dan satu tombol utama.
+  const orderSent = step === 5 && !submitting && Boolean(orderNumber);
+  const renderOrderSent = () => {
+    const firstName = customerInput.name.trim().split(/\s+/)[0] || 'nasabah';
+    const nextSteps = needsManualReview
+      ? [
+        [`${firstName} menyetujui SPPA`, 'Lewat tautan WhatsApp, berlaku 7 hari.'],
+        ['Foto dan data kendaraan ditinjau', 'Pembayaran terbuka setelah disetujui.'],
+        [`${firstName} membayar, polis terbit`, 'Komisi masuk ke Dompet setelah pembayaran diterima.'],
+      ]
+      : [
+        [`${firstName} menyetujui SPPA`, 'Lewat tautan WhatsApp, berlaku 7 hari.'],
+        [`${firstName} membayar premi`, 'Tagihan dibuat setelah SPPA disetujui.'],
+        ['Polis terbit', 'Komisi masuk ke Dompet setelah pembayaran diterima.'],
+      ];
+    const handoff = {
+      orderId,
+      orderNumber,
+      clientName: customerInput.name.trim(),
+      clientPhone: customerInput.phone,
+      vehicleLabel: `${vehicleDetails.make} ${vehicleDetails.model}`.trim(),
+    };
+    return (
+      <div className="ag-home agb-sent">
+        <BukitHero part={dayPart} scene={<AgHeroScene part={dayPart} />} className="agb-hero--sent" label="Order terkirim">
+          <span className="agb-sent__tick" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" pathLength={1} /></svg>
+          </span>
+          <h2 className="agb-sent__title" role="status">Order terkirim</h2>
+          <p className="agb-note">{[vehicleDetails.model || vehicleDetails.make, selectedInsurerProduct?.insurer_name].filter(Boolean).join(', ')}</p>
+          <p className="agb-sent__no">No. order <span className="ag-num">{orderNumber}</span></p>
+          {stickyCommAmt !== null && (
+            <button type="button" onClick={toggleHideComm} aria-pressed={hideComm} className="agb-pending ag-press ag-num"
+              aria-label={hideComm ? 'Tampilkan komisi' : `Komisi ${formatIDR(stickyCommAmt)} bila polis aktif. Ketuk untuk menyembunyikan.`}>
+              {hideComm ? <Eye size={14} aria-hidden="true" /> : <EyeOff size={14} aria-hidden="true" />}
+              {hideComm ? 'Komisi Rp ••••' : `Komisi ${formatIDR(stickyCommAmt)} bila polis aktif`}
+            </button>
+          )}
+        </BukitHero>
+
+        <div className="ag-home-sheet agb-sent__sheet">
+          <section aria-label="Langkah berikutnya" className="ag-glass p-4">
+            <h3 className="ag-title">Tinggal tiga langkah</h3>
+            <ol className="agb-next">
+              {nextSteps.map(([title, hint], i) => (
+                <li key={title} data-now={i === 0 || undefined}>
+                  <span className="agb-next__no" aria-hidden="true">{i + 1}</span>
+                  <span className="min-w-0"><span className="agb-next__title">{title}</span><span className="agb-next__hint">{hint}</span></span>
+                </li>
+              ))}
+            </ol>
+          </section>
 
           {needsManualReview ? (
-            <div className="p-3.5 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-500/30 rounded-xl space-y-1.5 text-left">
-              <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300 font-semibold text-xs">
-                <AlertTriangle className="w-4 h-4" /> Menunggu Persetujuan
-              </div>
-              <p className="text-xs text-amber-800/85 dark:text-amber-200/80 leading-relaxed">
-                Order diajukan untuk tinjauan manual. Pembayaran dibuka setelah foto dan data kendaraan disetujui admin/penanggung.
-              </p>
-              <SppaHandoffPanel
-                orderId={orderId}
-                orderNumber={orderNumber}
-                clientName={customerInput.name.trim()}
-                clientPhone={customerInput.phone}
-                vehicleLabel={`${vehicleDetails.make} ${vehicleDetails.model}`.trim()}
-                waitingReview
-              />
-            </div>
+            <SppaHandoffPanel {...handoff} waitingReview />
           ) : !invoiceUrl ? (
-            <SppaHandoffPanel
-              orderId={orderId}
-              orderNumber={orderNumber}
-              clientName={customerInput.name.trim()}
-              clientPhone={customerInput.phone}
-              vehicleLabel={`${vehicleDetails.make} ${vehicleDetails.model}`.trim()}
-              onPayOnDevice={handlePay}
-              payLoading={payLoading}
-              payError={payError}
-            />
+            <SppaHandoffPanel {...handoff} onPayOnDevice={handlePay} payLoading={payLoading} payError={payError} />
           ) : (
-            <div className="p-3.5 bg-neutral-50 border border-neutral-200 dark:bg-white/5 dark:border-white/10 rounded-xl text-center space-y-2.5">
-              <CheckCircle className="w-7 h-7 text-brand-700 dark:text-emerald-400 mx-auto" />
-              <p className="text-xs font-semibold text-brand-700 dark:text-emerald-400">Invoice Pembayaran Siap</p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-2">
+            <div className="space-y-3">
+              <div className="agb-source" data-done="true">
+                <span className="agb-source__icon" aria-hidden="true"><CheckCircle size={18} strokeWidth={2} /></span>
+                <p className="min-w-0 flex-1"><span className="agb-source__title">Tagihan siap dibayar</span><span className="agb-source__hint">Buka halaman pembayaran di HP ini.</span></p>
                 <button
                   type="button"
                   onClick={() => {
                     const safe = safeAgentUrl(invoiceUrl);
                     if (safe) window.open(safe, '_blank', 'noopener,noreferrer');
                   }}
-                  className="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-neutral-200 bg-white text-neutral-900 dark:border-white/10 dark:bg-white/5 dark:text-white text-xs font-semibold hover:bg-neutral-50 dark:hover:bg-white/10 transition-colors"
+                  className="ag-btn ag-btn--glass ag-btn--sm ag-press shrink-0"
                 >
-                  Buka Link Pembayaran
+                  Buka
                 </button>
               </div>
-              <SppaHandoffPanel
-                orderId={orderId}
-                orderNumber={orderNumber}
-                clientName={customerInput.name.trim()}
-                clientPhone={customerInput.phone}
-                vehicleLabel={`${vehicleDetails.make} ${vehicleDetails.model}`.trim()}
-              />
+              <SppaHandoffPanel {...handoff} />
             </div>
           )}
 
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-2 pt-1">
+          <div className="flex items-center justify-center gap-2">
             {onOrderCreated && (
-              <button
-                type="button"
-                onClick={() => onOrderCreated(orderNumber)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand-200 dark:border-brand-500/30 bg-brand-50/70 dark:bg-brand-500/10 px-4 py-2.5 text-xs font-semibold text-brand-800 dark:text-brand-200 hover:bg-brand-100/70 transition-colors"
-              >
-                <ClipboardList size={14} /> Lihat Status Order
+              <button type="button" onClick={() => onOrderCreated(orderNumber)} className="ag-btn ag-btn--quiet ag-press">
+                <ClipboardList size={16} aria-hidden="true" /> Lihat Status Order
               </button>
             )}
-            <SecondaryBtn onClick={onBack}>
-              Kembali ke Beranda
-            </SecondaryBtn>
+            <button type="button" onClick={onDone} className="ag-btn ag-btn--quiet ag-press">Selesai</button>
           </div>
-        </SectionCard>
-      )}
-    </div>
-  );
+
+          {onPlay && <WaitCard lang={lang} onOpen={onPlay} />}
+        </div>
+      </div>
+    );
+  };
 
   // ─── StepFlowShell configuration (5 Crisp Vehicle-First Steps) ─────────────
 
-  const visibleSteps = ['Kendaraan', 'Asuransi', 'STNK & Foto', 'Nasabah', 'Bayar'];
+  const visibleSteps = ['Kendaraan', 'Asuransi', 'Foto', 'Nasabah', 'Kirim'];
+  const sellTitle = vehicleType === 'CAR' ? 'Jual polis mobil' : 'Jual polis motor';
+  const vehicleLine = `${coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO'} ${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.replace(/\s+/g, ' ').trim();
 
-  const stepMeta: Record<number, { title: string; subtitle: string; nextLabel?: string; canNext?: boolean }> = {
-    1: {
-      title: 'Kendaraan & Hitung Premi',
-      subtitle: 'Isi data yang menentukan tarif OJK. Premi langsung terlihat di bilah bawah.',
-      nextLabel: 'Pilih Asuransi',
-      canNext: canProceedStep1,
-    },
-    2: {
-      title: 'Pilih Perusahaan Asuransi',
-      subtitle: 'Bandingkan premi, komisi & risiko sendiri tiap rekanan; syarat underwriting dicek otomatis.',
-      nextLabel: 'Lanjut ke Foto',
-      canNext: canProceedStep2,
-    },
+  const stepMeta: Record<number, { title: string; note?: string; nextLabel?: string; canNext?: boolean }> = {
+    1: { title: sellTitle, nextLabel: 'Pilih Asuransi', canNext: canProceedStep1 },
+    2: { title: 'Pilih asuransi', nextLabel: 'Lanjut ke Foto', canNext: canProceedStep2 },
     3: {
-      title: 'STNK & Foto 5 Sisi Kendaraan',
-      subtitle: priorPolicySkip
-        ? 'Pastikan identitas sesuai STNK. Copy polis sebelumnya terlampir, foto survei opsional.'
+      title: 'STNK dan foto',
+      note: priorPolicySkip
+        ? 'Copy polis sebelumnya terlampir, jadi foto survei opsional.'
         : nonSurveySkip
         ? (bstkFile
-          ? 'Pastikan identitas sesuai STNK. BSTK terlampir, survei foto opsional.'
+          ? 'BSTK terlampir, jadi foto survei opsional.'
           : 'Mobil baru tanpa survei foto: unggah BSTK dari dealer untuk melanjutkan.')
-        : 'Pastikan identitas sesuai STNK, lalu foto 5 sisi (depan, kiri, kanan, belakang, interior) untuk dinilai Pathy AI.',
+        : 'Cocokkan data dengan STNK, lalu foto 5 sisi kendaraan untuk dinilai Pathy.',
       nextLabel: bstkRequired && !bstkFile
         ? 'Unggah BSTK dulu'
         : needsManualReview ? 'Lanjut (Review Manual)' : 'Isi Data Nasabah',
       canNext: canProceedStep3,
     },
     4: {
-      title: 'Nasabah & SPPA',
-      subtitle: 'Isi pemegang polis dan SPPA (Surat Permintaan Penutupan Asuransi). Nasabah menyetujui SPPA sendiri sebelum membayar.',
+      title: 'Data nasabah',
+      note: 'Nasabah membaca dan menyetujui SPPA sendiri sebelum membayar.',
       nextLabel: 'Ajukan SPPA',
       canNext: canProceedStep4 && identityComplete,
     },
-    5: {
-      title: 'Konfirmasi & Pembayaran',
-      subtitle: 'Kirim SPPA ke nasabah untuk disetujui, lalu nasabah membayar lewat Xendit.',
-    },
+    5: { title: 'Kirim order' },
   };
 
   const currentMeta = stepMeta[step] ?? stepMeta[1];
   const shellStepIndex = Math.min(Math.max(0, step - 1), visibleSteps.length - 1);
 
   const handleBack = () => {
-    if (step === 5 || step <= 1) {
+    if (step === 1 && entryView === 'form' && !stnkPrefilled) {
+      setStnkPreview(null);
+      setEntryView('scan');
+    } else if (step === 5 || step <= 1) {
       onBack();
     } else {
       setStep((s) => s - 1);
@@ -2959,15 +3017,46 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   };
 
   const stickyPricing = liveBreakdown && selectedInsurerProduct ? agentPricing(pricedBreakdown()) : null;
+  // Sebelum asuransi dipilih, bilah bawah menulis harga yang sama dengan daftarnya:
+  // satu angka bila semuanya sama, "Mulai dari" bila berbeda.
+  const listTotals = step === 2 && !stickyPricing
+    ? eligibilityRows.filter(r => r.evaluation.decision !== 'DECLINE' && r.breakdown).map(estimatedRowTotal)
+    : [];
+  const lowestTotal = listTotals.length > 0 ? Math.min(...listTotals) : null;
+  const pricesDiffer = listTotals.some(v => v !== lowestTotal);
   const stickyCommAmt = stickyPricing ? Math.round(stickyPricing.premiumBase * stickyPricing.effectiveCommRate) : null;
 
+  // Judul dan tombol mundur ada di bar atas aplikasi. Di layar pertama dan
+  // setelah order terkirim, tombol kirinya menutup alur ini.
+  const scanFirst = step === 1 && entryView === 'scan';
+  const inBar = useFocusBar({
+    title: orderSent ? sellTitle : currentMeta.title,
+    eyebrow: orderSent ? 'Selesai' : step === 1 ? undefined : (vehicleDetails.model || vehicleDetails.make),
+    onBack: step === 5 || (!nested && (scanFirst || (step === 1 && stnkPrefilled))) ? undefined : handleBack,
+    hero: orderSent,
+    steps: orderSent ? undefined : { labels: visibleSteps, current: shellStepIndex, onSelect: step < 5 ? handleStepSelect : undefined },
+  });
+
+  if (orderSent) return renderOrderSent();
+
   return (
-    <div className="min-h-screen bg-ds-card2 dark:bg-ds-card px-4 pt-3">
+    <div className="px-4 pt-3">
       <StepFlowShell
         intentLabel={vehicleType === 'CAR' ? 'Beli Polis · Mobil' : 'Beli Polis · Motor'}
         intentTone="emerald"
         title={currentMeta.title}
-        subtitle={currentMeta.subtitle}
+        header={(
+          <AgStepHeader
+            title={currentMeta.title}
+            steps={visibleSteps}
+            current={shellStepIndex}
+            onBack={handleBack}
+            onStepSelect={step < 5 ? handleStepSelect : undefined}
+            note={currentMeta.note}
+            inBar={inBar}
+          />
+        )}
+        footerHint="Premi muncul di sini setelah data kendaraan lengkap."
         steps={visibleSteps}
         currentStep={shellStepIndex}
         onBack={handleBack}
@@ -2975,11 +3064,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         onNext={step >= 1 && step <= 4 ? () => setStep((s) => s + 1) : undefined}
         nextLabel={currentMeta.nextLabel}
         nextDisabled={currentMeta.canNext === false}
-        hideFooter={step === 5}
-        livePremiumLabel={step >= 4 ? 'Total Bayar' : 'Premi'}
+        hideFooter={step === 5 || scanFirst}
+        livePremiumLabel={pricesDiffer ? 'Mulai dari' : 'Total bayar'}
         livePremiumValue={
           liveBreakdown
-            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : liveBreakdown.total))
+            ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : lowestTotal ?? estimateTotal ?? 0))
             : undefined
         }
         livePremiumSub={selectedInsurerProduct?.insurer_name ?? (coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}

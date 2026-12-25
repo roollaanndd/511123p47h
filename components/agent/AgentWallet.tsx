@@ -1,71 +1,36 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { ArrowUpRight, CheckCircle2, XCircle, AlertCircle, Info, Eye, EyeOff, Download } from 'lucide-react';
-import {
-  getMyWallet, getMyWalletTransactions, getMyWithdrawals,
-  requestWithdrawal, getAgentCoinBalance,
-  supabase,
-  type AgentWallet, type WalletTransaction, type Withdrawal
-} from '../../services/supabaseService';
-import {
-  maskAccountNumber, sanitizeCsvCell, validateWithdrawalInput,
-} from '../../services/agentSecurity';
+// Dompet dan Tarik dana (v2.77.0).
+//
+// Dulu Komisi dan Tarik dana dua layar yang hampir kembar: saldo yang sama,
+// tombol yang sama, riwayat terpisah. Sekarang:
+//   AgentWalletView  satu layar Dompet: siap ditarik, menunggu, lalu riwayat.
+//   AgentWithdraw    formulir Tarik dana, dibuka dari tombolnya (#tarik-dana).
+// Isi dan aturan WithdrawForm tidak berubah.
+import React, { useCallback, useState, useEffect, useMemo, useRef } from 'react';
+import { ArrowUpRight, CheckCircle2, XCircle, Info, Eye, EyeOff } from 'lucide-react';
+import { requestWithdrawal } from '../../services/supabaseService';
+import { maskAccountNumber, validateWithdrawalInput } from '../../services/agentSecurity';
 import ModuleIcon from '../shared/ModuleIcon';
 import { HoldToFill, Spinner, useShake } from '../ui';
-import { AgGlass, AgEmpty, AgChip, AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, AgAmount, AgWalletSkeleton, heroAmountSize, type AgTabOption } from './ui/kit';
+import { AgPageHeader, AgButton, AgBottomSheet, AgSegmentedTabs, AgAmount, AgEmpty, AgGlass, AgLoadError, AgMark, AgSkeleton, AgWalletSkeleton, heroAmountSize, type AgTabOption } from './ui/kit';
 import BukitHero, { AgHeroStrata, useDayPart } from './ui/BukitHero';
+import { useFocusBar } from './ui/focusBar';
+import { useHideBalance } from './ui/hideBalance';
 import AgIcon from './ui/AgIcon';
 import AgentKycSheet from './AgentKycSheet';
 import { getAgentKycStatus, type AgentKycStatus } from '../../services/agentKyc';
 import {
   BANK_OPTIONS as BANKS, bankName, loadDeviceAccounts, saveDeviceAccounts, mergeAccounts,
-  accountKey, loadHiddenAccountKeys, hideAccountKey, matchHolderName, WALLET_TAB_HINT_KEY,
-  type SavedBankAccount, type NameMatch,
+  accountKey, loadHiddenAccountKeys, hideAccountKey, WALLET_TAB_HINT_KEY,
+  type SavedBankAccount,
 } from '../../services/agentBankAccounts';
-
-
-/** Pesan kecocokan nama rekening dengan nama akun. Tidak memblokir pencairan. */
-const NameMatchNote: React.FC<{ holder: string; profileName?: string; compact?: boolean }> = ({ holder, profileName, compact }) => {
-  if (!profileName || !holder.trim()) return null;
-  const m: NameMatch = matchHolderName(holder, profileName);
-  if (m === 'match') {
-    return compact ? null : (
-      <p className="text-2xs font-semibold flex items-center gap-1" style={{ color: 'var(--spc-success)' }}>
-        <CheckCircle2 size={11} /> Nama rekening sama dengan nama akun
-      </p>
-    );
-  }
-  if (m === 'unknown') return null;
-  return (
-    <p className="text-2xs text-ds-amber flex items-start gap-1 leading-relaxed">
-      <AlertCircle size={11} className="mt-0.5 shrink-0" />
-      <span>
-        {m === 'partial' ? 'Nama rekening mirip, tapi tidak sama persis' : 'Nama rekening berbeda'} dengan nama akun ({profileName}).
-        {' '}Pencairan tetap bisa diajukan, dan tim Keuangan akan mencocokkannya dengan foto buku tabungan.
-      </span>
-    </p>
-  );
-};
+import { clockLabel, isWithdrawalOpen } from '../../lib/dompet';
+import { Language } from '../../types';
+import { NameMatchNote } from './dompet/NameMatchNote';
+import { useDompet } from './dompet/useDompet';
+import { CommissionPanel, LedgerPanel, WithdrawalPanel, type CommissionFilter } from './dompet/DompetPanels';
+import { AccountsSheet, CoinSheet, SimulatorSheet } from './dompet/DompetSheets';
 
 const IDR = (n: number) => 'Rp ' + Math.abs(n).toLocaleString('id-ID');
-
-type WithdrawalTone = 'green' | 'spark' | 'mute' | 'danger';
-
-/** Label dan warna status penarikan. Tahap persetujuan biasa memakai satu
- *  warna (menunggu), merah hanya untuk gagal atau ditolak. */
-const withdrawalStatus = (status: string): { label: string; tone: WithdrawalTone } => {
-  const map: Record<string, { label: string; tone: WithdrawalTone }> = {
-    PENDING_L1: { label: 'Menunggu persetujuan 1', tone: 'spark' },
-    PENDING_L2: { label: 'Menunggu persetujuan 2', tone: 'spark' },
-    PENDING_L3: { label: 'Menunggu persetujuan 3', tone: 'spark' },
-    APPROVED:   { label: 'Disetujui', tone: 'green' },
-    PROCESSING: { label: 'Sedang ditransfer', tone: 'green' },
-    DISBURSED:  { label: 'Sudah cair', tone: 'green' },
-    FAILED:     { label: 'Gagal', tone: 'danger' },
-    REJECTED:   { label: 'Ditolak', tone: 'danger' },
-    CANCELLED:  { label: 'Dibatalkan', tone: 'mute' },
-  };
-  return map[status] ?? { label: status, tone: 'mute' };
-};
 
 type SavedAccount = SavedBankAccount;
 
@@ -412,421 +377,282 @@ const WithdrawForm: React.FC<WithdrawFormProps> = ({
   );
 };
 
-type WalletTab = 'ledger' | 'withdrawals' | 'accounts';
-
-const AgentWalletView: React.FC<{
-  /** Kabar dari portal, tampil di bawah kepala layar. */
-  notices?: React.ReactNode;
-}> = ({ notices }) => {
-  const [wallet, setWallet] = useState<AgentWallet | null>(null);
-  const [txns, setTxns] = useState<WalletTransaction[]>([]);
-  const [withdrawals, setWithdrawals] = useState<Withdrawal[]>([]);
-  const [tab, setTab] = useState<WalletTab>(() => {
-    try {
-      const hint = sessionStorage.getItem(WALLET_TAB_HINT_KEY);
-      sessionStorage.removeItem(WALLET_TAB_HINT_KEY);
-      return hint === 'accounts' || hint === 'withdrawals' ? hint : 'ledger';
-    } catch { return 'ledger'; }
-  });
-  const [showWithdrawForm, setShowWithdrawForm] = useState(false);
-  const dayPart = useDayPart();
-  const [hideSensitive, setHideSensitive] = useState(false);
-  // Bank account management (accounts tab)
-  const [newBankCode, setNewBankCode] = useState('');
-  const [newAccNum, setNewAccNum] = useState('');
-  const [newAccName, setNewAccName] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState(false);
-  const [coinBalance, setCoinBalance] = useState(0);
-  const [kyc, setKyc] = useState<AgentKycStatus | null>(null);
-  const [showKycSheet, setShowKycSheet] = useState(false);
-  // v2.51.0: rekening di HP digabung dengan rekening dari riwayat penarikan,
-  // jadi tetap terlihat walau aplikasi sudah ditutup.
-  const [deviceAccounts, setDeviceAccounts] = useState<SavedAccount[]>(() => loadDeviceAccounts());
-  const [hiddenKeys, setHiddenKeys] = useState<Set<string>>(() => loadHiddenAccountKeys());
-  const savedAccounts = useMemo(
-    () => mergeAccounts(deviceAccounts, withdrawals, hiddenKeys),
-    [deviceAccounts, withdrawals, hiddenKeys],
-  );
-
-  const profileName: string | undefined = (() => {
-    try {
-      return JSON.parse(sessionStorage.getItem('SUREPATH_SESSION') || '{}')?.name;
-    } catch {
-      return undefined;
-    }
-  })();
-
-  const handleSaveAccount = (account: SavedAccount) => {
+/** Rekening di HP digabung dengan rekening dari riwayat penarikan (v2.51.0). */
+function usePayoutAccounts(withdrawals: Parameters<typeof mergeAccounts>[1]) {
+  const [device, setDevice] = useState<SavedAccount[]>(() => loadDeviceAccounts());
+  const [hidden, setHidden] = useState<Set<string>>(() => loadHiddenAccountKeys());
+  const accounts = useMemo(() => mergeAccounts(device, withdrawals, hidden), [device, withdrawals, hidden]);
+  const save = (account: SavedAccount) => {
     const k = accountKey(account);
-    const updated = [{ ...account, source: 'device' as const }, ...deviceAccounts.filter(a => accountKey(a) !== k)];
+    const updated = [{ ...account, source: 'device' as const }, ...device.filter(a => accountKey(a) !== k)];
     saveDeviceAccounts(updated);
-    setDeviceAccounts(updated);
+    setDevice(updated);
   };
-
-  const handleDeleteAccount = (idx: number) => {
-    const target = savedAccounts[idx];
+  const remove = (idx: number) => {
+    const target = accounts[idx];
     if (!target) return;
     const k = accountKey(target);
-    const updated = deviceAccounts.filter(a => accountKey(a) !== k);
+    const updated = device.filter(a => accountKey(a) !== k);
     saveDeviceAccounts(updated);
-    setDeviceAccounts(updated);
+    setDevice(updated);
     // Rekening dari riwayat penarikan hanya disembunyikan dari daftar di HP ini.
     hideAccountKey(k);
-    setHiddenKeys(loadHiddenAccountKeys());
+    setHidden(loadHiddenAccountKeys());
   };
+  return { accounts, save, remove };
+}
 
-  const load = async () => {
-    setLoading(true);
-    setLoadError(false);
-    try {
-      const authUser = await supabase.auth.getUser();
-      const uid = authUser.data.user?.id ?? '';
-      if (!uid) throw new Error('Sesi pengguna tidak tersedia. Silakan masuk kembali.');
-      const [w, t, wd, cb] = await Promise.all([
-        getMyWallet(true),
-        getMyWalletTransactions(50, true),
-        getMyWithdrawals(20, true),
-        getAgentCoinBalance(uid, true),
-      ]);
-      setWallet(w);
-      setTxns(t);
-      setWithdrawals(wd);
-      setCoinBalance(cb);
-      // Status foto tidak boleh menggagalkan Dompet: cukup tidak menampilkan pengingat.
-      getAgentKycStatus().then(setKyc).catch(() => {});
-    } catch (err) {
-      console.error('Error loading agent wallet:', err);
-      setLoadError(true);
-    } finally {
-      setLoading(false);
-    }
-  };
+const sessionName = (): string | undefined => {
+  try { return JSON.parse(sessionStorage.getItem('SUREPATH_SESSION') || '{}')?.name; } catch { return undefined; }
+};
 
-  useEffect(() => { load(); }, []);
+const NO_WITHDRAWALS: never[] = [];
+const MIN_WITHDRAWAL = 10_000;
 
-  const tabOptions: Array<AgTabOption<WalletTab>> = useMemo(() => [
-    { id: 'ledger',      label: 'Riwayat',   count: txns.length },
-    { id: 'withdrawals', label: 'Penarikan', count: withdrawals.length },
-    { id: 'accounts',    label: 'Rekening',  count: savedAccounts.length },
-  ], [txns.length, withdrawals.length, savedAccounts.length]);
+/* ── Tarik dana ─────────────────────────────────────────────────────────── */
+export const AgentWithdraw: React.FC<{ agentId: string; onNavigate: (tab: string) => void; onBack: () => void }> = ({ agentId, onNavigate, onBack }) => {
+  const { data, phase, reload } = useDompet(agentId);
+  const { accounts, save, remove } = usePayoutAccounts(data?.withdrawals ?? NO_WITHDRAWALS);
+  const inBar = useFocusBar({ title: 'Tarik dana' });
+  const balance = data?.wallet?.balance ?? 0;
 
-  const exportLedgerCsv = () => {
-    const header = ['Tanggal', 'Jenis', 'Keterangan', 'Nominal (IDR)', 'Saldo Akhir (IDR)'].map(h => sanitizeCsvCell(h, true)).join(',');
-    const rows = txns.map(tx => [
-      new Date(tx.created_at).toISOString().slice(0, 19).replace('T', ' '),
-      tx.type ?? '',
-      tx.description ?? '',
-      tx.amount,
-      tx.balance_after,
-    ].map(v => sanitizeCsvCell(v)).join(','));
-    const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `SurePath-Mutasi-Dompet-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
+  // Formulir hanya dibuka oleh saldo yang baru saja dibaca dari server, dan
+  // tetap terbuka selama layar ini hidup supaya isiannya tidak hilang.
+  const [opened, setOpened] = useState(false);
+  useEffect(() => { if (phase === 'fresh') setOpened(true); }, [phase]);
 
-  if (loading) return <AgWalletSkeleton label="Memuat data dompet…" layers={['Menunggu dicairkan', 'Total komisi masuk', 'Total sudah ditarik']} />;
-
-  if (loadError) {
-    return (
-      <div role="alert" className="mx-4 my-8 ag-rise">
-        <AgGlass className="p-5 space-y-3">
-          <h2 className="text-sm font-bold" style={{ color: 'var(--ag-ink)' }}>Data dompet belum dapat dimuat</h2>
-          <p className="ag-caption leading-relaxed">Saldo dan riwayat belum bisa diverifikasi. Demi keamanan, penarikan dana dinonaktifkan sampai data berhasil dimuat.</p>
-          <AgButton variant="primary" size="sm" onClick={() => void load()}>Coba lagi</AgButton>
+  return (
+    <div className="space-y-5 pb-24 pt-2">
+      {!inBar && <AgPageHeader title="Tarik dana" onBack={onBack} />}
+      {!opened ? (
+        phase === 'failed' ? (
+          <AgLoadError className="mx-4" title="Saldo belum bisa dipastikan" body="Penarikan dibuka lagi setelah saldo berhasil dibaca. Periksa koneksi, lalu coba lagi." onRetry={() => void reload()} />
+        ) : (
+          <div role="status" aria-label="Memuat saldo…" className="space-y-5 px-4" data-skeleton="true">
+            <AgSkeleton className="h-16 w-full" style={{ borderRadius: 20 }} />
+            <AgSkeleton className="h-56 w-full" style={{ borderRadius: 22 }} />
+            <AgSkeleton className="h-20 w-full" style={{ borderRadius: 20 }} />
+          </div>
+        )
+      ) : balance < MIN_WITHDRAWAL ? (
+        <AgGlass className="mx-4 overflow-hidden">
+          <AgEmpty scene="komisi" title="Saldo belum cukup untuk ditarik" body={`Minimal penarikan Rp 10.000. Saldo Anda sekarang ${IDR(balance)}.`} action={{ label: 'Buka Dompet', onClick: () => onNavigate('commission') }} />
         </AgGlass>
-      </div>
-    );
-  }
-
-  if (showWithdrawForm) {
-    return (
-      <div className="space-y-5 pb-24">
-        <AgPageHeader
-          title="Tarik Dana"
-          onBack={() => setShowWithdrawForm(false)}
-        />
+      ) : (
         <WithdrawForm
-          balance={wallet?.balance ?? 0}
-          coinBalance={coinBalance}
-          onSuccess={() => { setShowWithdrawForm(false); load(); }}
-          onCancel={() => setShowWithdrawForm(false)}
-          savedAccounts={savedAccounts}
-          onSaveAccount={handleSaveAccount}
-          onDeleteAccount={handleDeleteAccount}
-          profileName={profileName}
+          balance={balance}
+          coinBalance={data?.coins ?? 0}
+          onSuccess={() => {
+            try { sessionStorage.setItem(WALLET_TAB_HINT_KEY, 'sent'); } catch { /* mode privat */ }
+            onNavigate('commission');
+          }}
+          onCancel={onBack}
+          savedAccounts={accounts}
+          onSaveAccount={save}
+          onDeleteAccount={remove}
+          profileName={sessionName()}
         />
-      </div>
-    );
+      )}
+    </div>
+  );
+};
+
+/* ── Dompet ─────────────────────────────────────────────────────────────── */
+type WalletTab = 'ledger' | 'commissions' | 'withdrawals';
+
+const readHint = (): string | null => {
+  try {
+    const hint = sessionStorage.getItem(WALLET_TAB_HINT_KEY);
+    sessionStorage.removeItem(WALLET_TAB_HINT_KEY);
+    return hint;
+  } catch { return null; }
+};
+
+const AgentWalletView: React.FC<{
+  agentId: string;
+  lang: Language;
+  onNavigate: (tab: string) => void;
+  /** Kabar dari portal, tampil di bawah kepala layar. */
+  notices?: React.ReactNode;
+}> = ({ agentId, lang, onNavigate, notices }) => {
+  const en = lang === Language.EN;
+  const t = useCallback((enText: string, idText: string) => (en ? enText : idText), [en]);
+  const { data, at, phase, reload } = useDompet(agentId);
+  const { accounts, save, remove } = usePayoutAccounts(data?.withdrawals ?? NO_WITHDRAWALS);
+  const dayPart = useDayPart();
+  const [hidden, toggleHidden] = useHideBalance();
+  const [hint] = useState(readHint);
+  const [tab, setTab] = useState<WalletTab>(hint === 'withdrawals' || hint === 'sent' ? 'withdrawals' : 'ledger');
+  const [filter, setFilter] = useState<CommissionFilter>('all');
+  const [sheet, setSheet] = useState<'accounts' | 'coins' | 'simulator' | null>(hint === 'accounts' ? 'accounts' : null);
+  const [kyc, setKyc] = useState<AgentKycStatus | null>(null);
+  const [showKyc, setShowKyc] = useState(false);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // Status foto tidak boleh menggagalkan Dompet: cukup tidak menampilkan pengingat.
+  const loadKyc = useCallback(() => { getAgentKycStatus().then(setKyc).catch(() => {}); }, []);
+  useEffect(() => { loadKyc(); }, [loadKyc]);
+
+  const openList = (next: WalletTab, nextFilter?: CommissionFilter) => {
+    setTab(next);
+    if (nextFilter) setFilter(nextFilter);
+    requestAnimationFrame(() => listRef.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }));
+  };
+
+  if (!data) {
+    if (phase === 'failed') {
+      return (
+        <div className="px-4 pb-28 pt-4">
+          <AgLoadError title={t('Your wallet could not be loaded', 'Dompet belum bisa dimuat')}
+            body={t('Your money is safe. Check your connection, then try again.', 'Dana Anda aman. Periksa koneksi internet, lalu coba lagi.')}
+            retryLabel={t('Try again', 'Coba lagi')} onRetry={() => void reload()} />
+        </div>
+      );
+    }
+    return <AgWalletSkeleton label={t('Loading your wallet…', 'Memuat dompet…')} layers={[t('Waiting for clients to pay', 'Menunggu klien membayar'), t('On its way to your bank', 'Sedang dicairkan'), t('Total earned', 'Total komisi masuk')]} />;
   }
 
-  const pendingWithdrawals = withdrawals.filter(w => w.status?.startsWith('PENDING'));
-  const pendingWithdrawTotal = pendingWithdrawals.reduce((s, w) => s + (w.amount ?? 0), 0);
-  const balance = wallet?.balance ?? 0;
-  const canWithdraw = balance >= 10_000;
+  const stale = phase === 'failed';
+  const balance = data.wallet?.balance ?? 0;
+  const canWithdraw = balance >= MIN_WITHDRAWAL;
+  const pending = (data.commissions ?? []).filter(c => c.status === 'PENDING');
+  const pendingTotal = pending.reduce((sum, c) => sum + (Number(c.commission_amount) || 0), 0);
+  const open = data.withdrawals.filter(isWithdrawalOpen);
+  const openTotal = open.reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
+  const money = (value: number) => (hidden ? '••••' : <AgAmount value={value} size="md" showDecimals={false} />);
+  const sell = () => { setSheet(null); onNavigate('quotes'); };
+  const withdraw = () => onNavigate('wallet');
+  const account = accounts[0];
+
+  const tabs: Array<AgTabOption<WalletTab>> = [
+    { id: 'ledger', label: t('History', 'Riwayat') },
+    { id: 'commissions', label: t('Commission', 'Komisi'), count: pending.length || undefined },
+    { id: 'withdrawals', label: t('Withdrawals', 'Penarikan'), count: open.length || undefined },
+  ];
 
   return (
     <div className="min-h-screen pb-28">
-      {/* v2.75.0: saldo dan tombolnya di langit, lalu satu lapisan bukit untuk
-          tiap angka lain. Emas hanya untuk dana yang masih menunggu. */}
+      {/* Yang siap ditarik dan tombolnya di langit, lalu satu lapisan bukit
+          untuk tiap angka lain. Emas hanya untuk uang yang masih menunggu. */}
       <BukitHero
         part={dayPart}
         edge={1}
         className="agb-hero--wallet"
-        label="Saldo dompet"
+        label={t('Wallet balance', 'Saldo dompet')}
         scene={(
           <AgHeroStrata
-            label="Rincian dompet"
+            label={t('Wallet details', 'Rincian dompet')}
             items={[
-              { id: 'pending', label: 'Menunggu dicairkan', hint: `${pendingWithdrawals.length} pengajuan`, waiting: pendingWithdrawTotal > 0, value: hideSensitive ? '••••' : <AgAmount value={pendingWithdrawTotal} size="md" showDecimals={false} /> },
-              { id: 'earned', label: 'Total komisi masuk', hint: 'Sejak akun dibuat', value: hideSensitive ? '••••' : <AgAmount value={wallet?.total_earned ?? 0} size="md" showDecimals={false} /> },
-              { id: 'withdrawn', label: 'Total sudah ditarik', hint: 'Ke rekening Anda', value: hideSensitive ? '••••' : <AgAmount value={wallet?.total_withdrawn ?? 0} size="md" showDecimals={false} /> },
+              {
+                id: 'pending', label: t('Waiting for clients to pay', 'Menunggu klien membayar'),
+                hint: data.commissions === null ? t('Could not be loaded', 'Belum bisa dimuat') : t(`${pending.length} commissions`, `${pending.length} komisi`),
+                waiting: pendingTotal > 0, value: data.commissions === null ? '—' : money(pendingTotal),
+                onOpen: () => openList('commissions', 'pending'), openLabel: t('See waiting commissions', 'Lihat komisi yang menunggu'),
+              },
+              {
+                id: 'open', label: t('On its way to your bank', 'Sedang dicairkan'), hint: t(`${open.length} withdrawals`, `${open.length} penarikan`),
+                waiting: openTotal > 0, value: money(openTotal),
+                onOpen: () => openList('withdrawals'), openLabel: t('See withdrawals', 'Lihat penarikan'),
+              },
+              { id: 'earned', label: t('Total earned', 'Total komisi masuk'), hint: t('Since you joined', 'Sejak akun dibuat'), value: money(data.wallet?.total_earned ?? 0) },
             ]}
           />
         )}
       >
         <div className="flex items-center gap-1">
-          <p className="agb-eyebrow">Saldo tersedia</p>
+          <p className="agb-eyebrow">{t('Ready to withdraw', 'Siap ditarik')}{stale && at ? t(`, as of ${clockLabel(at, true)}`, `, per ${clockLabel(at)}`) : ''}</p>
           <button
             type="button"
-            onClick={() => setHideSensitive(v => !v)}
-            aria-label={hideSensitive ? 'Tampilkan angka saldo dan rekening' : 'Sembunyikan angka saldo dan rekening'}
-            aria-pressed={hideSensitive}
+            onClick={toggleHidden}
+            aria-label={hidden ? t('Show balance', 'Tampilkan saldo') : t('Hide balance', 'Sembunyikan saldo')}
+            aria-pressed={hidden}
             className="agb-eye ag-press"
           >
-            {hideSensitive ? <Eye size={17} /> : <EyeOff size={17} />}
+            {hidden ? <Eye size={17} /> : <EyeOff size={17} />}
           </button>
         </div>
         <h2 className="agb-amount" data-size={heroAmountSize(balance)}>
-          {hideSensitive ? <span>Rp •••••••</span> : <AgAmount value={balance} size="xl" showDecimals={balance % 1 !== 0} />}
+          {hidden ? <span>Rp •••••••</span> : <AgAmount value={balance} size="xl" showDecimals={balance % 1 !== 0} />}
         </h2>
-        {coinBalance > 0 && (
-          <p className="agb-note ag-num">{hideSensitive ? '•••' : coinBalance.toLocaleString('id-ID')} koin SurePath</p>
-        )}
-        <button
-          type="button"
-          onClick={() => setShowWithdrawForm(true)}
-          disabled={!canWithdraw}
-          className="agb-cta ag-press ag-ripple"
-        >
-          <ArrowUpRight size={19} strokeWidth={2.4} />
-          Tarik dana
-        </button>
-        {!canWithdraw && <p className="agb-note mt-2">Minimal penarikan Rp 10.000</p>}
-      </BukitHero>
-
-      {notices}
-
-      {/* v2.51.0: rekening pencairan selalu terlihat di bawah kartu saldo. */}
-      <div className="mx-4 mt-3 ag-rise" style={{ ['--i' as string]: 1 }}>
-        <button
-          type="button"
-          onClick={() => setTab('accounts')}
-          className="ag-press ag-glass flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left"
-          aria-label="Kelola rekening pencairan"
-        >
-          <span className="shrink-0"><ModuleIcon id="bank" glyph="bank" size={40} /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-2xs font-semibold text-ds-ink3">Rekening pencairan</span>
-            {savedAccounts[0] ? (
-              <>
-                <span className="block truncate text-sm font-bold text-ds-ink ag-num">
-                  {bankName(savedAccounts[0].bank_code)} · {maskAccountNumber(savedAccounts[0].account_number)}
-                </span>
-                <span className="block truncate text-2xs text-ds-ink3">
-                  a.n. {savedAccounts[0].account_holder_name}
-                  {savedAccounts.length > 1 ? ` · +${savedAccounts.length - 1} rekening lain` : ''}
-                </span>
-              </>
-            ) : (
-              <span className="block text-sm font-bold text-ds-ink">Belum ada rekening, tambahkan dulu</span>
-            )}
-          </span>
-          <span className="text-xs font-bold text-brand-700 dark:text-brand-300 shrink-0">{savedAccounts[0] ? 'Kelola' : 'Tambah'}</span>
-        </button>
-      </div>
-
-      {/* v2.44.0: pengingat foto verifikasi. Muncul setelah transaksi
-          pertama atau saat sudah ada saldo, karena di situlah foto dibutuhkan. */}
-      {kyc && !kyc.complete && (kyc.first_transaction_done || (wallet?.balance ?? 0) > 0) && (
-        <div className="mx-4 mt-3 ag-rise">
-          <button
-            type="button"
-            onClick={() => setShowKycSheet(true)}
-            className="ag-press flex w-full items-center gap-3 rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4 text-left"
-          >
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-ds-amber/20 text-ds-amber">
-              <AgIcon name="camera" size={20} />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-xs font-bold text-ds-ink">Lengkapi foto verifikasi</span>
-              <span className="block text-2xs leading-relaxed text-ds-ink3">
-                {kyc.missing.length} dari 3 foto belum ada. Komisi baru bisa dicairkan setelah lengkap.
-              </span>
-            </span>
-            <AgIcon name="chevron" size={16} />
+        <div>
+          <button type="button" onClick={withdraw} disabled={!canWithdraw || stale} className="agb-cta ag-press ag-ripple">
+            <ArrowUpRight size={19} strokeWidth={2.4} />
+            {t('Withdraw funds', 'Tarik dana')}
           </button>
         </div>
-      )}
-      <AgentKycSheet
-        open={showKycSheet}
-        reason="reminder"
-        onClose={() => { setShowKycSheet(false); getAgentKycStatus().then(setKyc).catch(() => {}); }}
-      />
+        {!canWithdraw && <p className="agb-note mt-2">{t('Minimum withdrawal Rp\u00A010,000', 'Minimal penarikan Rp\u00A010.000')}</p>}
+      </BukitHero>
 
-      {/* Animated Segmented Tabs */}
-      <div className="mx-4 mt-6">
-        <AgSegmentedTabs
-          options={tabOptions}
-          value={tab}
-          onChange={setTab}
-          variant="bar"
-          layoutId="ag-wallet-tabs"
-        />
+      <div className="agb-wallet">
+        {stale && (
+          <div role="alert" className="agb-source">
+            <span className="agb-source__icon" aria-hidden="true"><AgIcon name="offline" size={19} managedId={false} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="agb-source__title">{t('No connection', 'Sinyal terputus')}</span>
+              <span className="agb-source__hint">{t('These are the last numbers. Withdrawals reopen once you are back online.', 'Ini angka terakhir. Tarik dana dibuka lagi begitu tersambung.')}</span>
+            </span>
+            <button type="button" onClick={() => void reload()} className="agb-today__go ag-press">{t('Retry', 'Coba lagi')}</button>
+          </div>
+        )}
+
+        {hint === 'sent' && (
+          <div role="status" className="agb-source" data-done="true">
+            <span className="agb-source__icon" aria-hidden="true"><AgIcon name="check" size={18} strokeWidth={2.4} managedId={false} /></span>
+            <span className="min-w-0 flex-1">
+              <span className="agb-source__title">{t('Withdrawal requested', 'Penarikan diajukan')}</span>
+              <span className="agb-source__hint">{t('Finance is checking it. Follow it below.', 'Tim Keuangan sedang memeriksanya. Perkembangannya ada di bawah.')}</span>
+            </span>
+          </div>
+        )}
+
+        {notices}
+
+        {/* v2.44.0: pengingat foto verifikasi, setelah transaksi pertama atau
+            saat sudah ada saldo, karena di situlah foto dibutuhkan. */}
+        {kyc && !kyc.complete && (kyc.first_transaction_done || balance > 0) && (
+          <button type="button" onClick={() => setShowKyc(true)} className="agb-source ag-press w-full text-left">
+            <AgMark icon="camera" tone="spark" />
+            <span className="min-w-0 flex-1">
+              <span className="agb-source__title">{t('Add your verification photos', 'Lengkapi foto verifikasi')}</span>
+              <span className="agb-source__hint">{t(`${kyc.missing.length} of 3 photos missing. Withdrawals need all three.`, `${kyc.missing.length} dari 3 foto belum ada. Dana bisa dicairkan setelah lengkap.`)}</span>
+            </span>
+            <AgIcon name="chevron" size={16} className="shrink-0 opacity-50" />
+          </button>
+        )}
+
+        {/* Rekening, koin, simulator: tiga ubin kecil, isinya di lembar. */}
+        <div className="agb-trio">
+          <button type="button" className="ag-press" onClick={() => setSheet('accounts')} aria-label={t('Manage payout account', 'Kelola rekening pencairan')}>
+            <AgIcon name="bank" paper size={30} managedId={false} />
+            <span className="agb-trio__label">{t('Account', 'Rekening')}</span>
+            <span className="agb-trio__value ag-num">{account ? `${bankName(account.bank_code)} ${maskAccountNumber(account.account_number).replace('•••• ', '••')}` : t('Add', 'Tambahkan')}</span>
+          </button>
+          <button type="button" className="ag-press" onClick={() => setSheet('coins')} aria-label={t('SurePath coins', 'Koin SurePath')}>
+            <AgIcon name="coin" paper size={30} managedId={false} />
+            <span className="agb-trio__label">{t('Coins', 'Koin')}</span>
+            <span className="agb-trio__value ag-num">{hidden ? '•••' : data.coins.toLocaleString('id-ID')}</span>
+          </button>
+          <button type="button" className="ag-press" onClick={() => setSheet('simulator')} aria-label={t('Commission simulator', 'Simulator komisi')}>
+            <AgIcon name="trend" paper size={30} managedId={false} />
+            <span className="agb-trio__label">{t('Simulator', 'Simulator')}</span>
+            <span className="agb-trio__value">{t('Estimate', 'Hitung')}</span>
+          </button>
+        </div>
+
+        <div ref={listRef} className="agb-wallet__list">
+          <AgSegmentedTabs options={tabs} value={tab} onChange={setTab} variant="bar" layoutId="ag-wallet-tabs" />
+          <div key={tab} className="ag-wallet-panel">
+            {tab === 'ledger' && <LedgerPanel txns={data.txns} hidden={hidden} en={en} t={t} onSell={sell} />}
+            {tab === 'commissions' && <CommissionPanel rows={data.commissions} filter={filter} onFilter={setFilter} hidden={hidden} en={en} t={t} onSell={sell} onRetry={() => void reload()} busy={phase === 'loading'} />}
+            {tab === 'withdrawals' && <WithdrawalPanel rows={data.withdrawals} txns={data.txns} withdrawn={Math.max(0, (data.wallet?.total_withdrawn ?? 0) - openTotal)} hidden={hidden} en={en} t={t} canWithdraw={canWithdraw && !stale} onWithdraw={withdraw} onSell={sell} />}
+          </div>
+        </div>
       </div>
 
-      {/* Ledger */}
-      {tab === 'ledger' && (
-        <section aria-label="Riwayat mutasi" className="ag-rise ag-wallet-panel mx-4 mt-4" style={{ ['--i' as string]: 1 }}>
-          {txns.length > 0 && (
-            <div className="mb-2 flex items-center justify-between gap-3 px-1">
-              <p className="ag-caption">{txns.length} mutasi terakhir</p>
-              <button type="button" onClick={exportLedgerCsv} className="ag-press flex items-center gap-1 text-xs font-bold text-brand-700 dark:text-brand-300">
-                <Download size={13} /> Unduh CSV
-              </button>
-            </div>
-          )}
-          <AgGlass className="overflow-hidden">
-            {txns.length === 0 && (
-              <AgEmpty icon="wallet" title="Belum ada mutasi" body="Komisi yang masuk dan dana yang Anda tarik akan tampil di sini." />
-            )}
-            {txns.map(tx => {
-              const incoming = tx.amount > 0;
-              return (
-                <div key={tx.id} className="ag-row">
-                  <span className="ag-tile h-9 w-9 shrink-0">
-                    <AgIcon name={incoming ? 'download' : 'withdraw'} size={17} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-[0.9375rem] font-semibold leading-snug" style={{ color: 'var(--ag-ink)' }}>{tx.description ?? tx.type}</span>
-                    <span className="ag-caption mt-0.5 block truncate">{new Date(tx.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                  </span>
-                  <div className="text-right shrink-0">
-                    <p className="text-sm font-bold ag-num" style={{ color: incoming ? 'var(--spc-success)' : 'var(--ag-ink)' }}>
-                      {incoming ? '+' : '−'}{IDR(tx.amount)}
-                    </p>
-                    <p className="ag-caption ag-num">Saldo {hideSensitive ? '••••' : IDR(tx.balance_after)}</p>
-                  </div>
-                </div>
-              );
-            })}
-          </AgGlass>
-        </section>
-      )}
-
-      {/* Withdrawals */}
-      {tab === 'withdrawals' && (
-        <section aria-label="Riwayat penarikan" className="ag-rise ag-wallet-panel mx-4 mt-4 space-y-2.5" style={{ ['--i' as string]: 1 }}>
-          {withdrawals.length === 0 && (
-            <AgGlass>
-              <AgEmpty icon="wallet" title="Belum ada penarikan" body="Setelah Anda menarik dana, statusnya bisa dipantau di sini." />
-            </AgGlass>
-          )}
-          {withdrawals.map(wd => {
-            const { label, tone } = withdrawalStatus(wd.status);
-            return (
-              <AgGlass key={wd.id} className="p-4">
-                <div className="flex items-start gap-3">
-                  <span className="shrink-0"><ModuleIcon id="bank" glyph="bank" size={40} /></span>
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold ag-num" style={{ color: 'var(--ag-ink)' }}>
-                      {bankName(wd.bank_code)} · {hideSensitive ? maskAccountNumber(wd.account_number) : wd.account_number}
-                    </p>
-                    <p className="ag-caption truncate">a.n. {wd.account_holder_name}</p>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-sm font-bold ag-num" style={{ color: 'var(--ag-ink)' }}>{IDR(wd.net_amount)}</p>
-                    <p className="ag-caption">{new Date(wd.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
-                  </div>
-                </div>
-                <div className="mt-3 flex items-center justify-between gap-3 pt-3" style={{ borderTop: '1px solid var(--ag-hairline)' }}>
-                  <AgChip tone={tone}>{label}</AgChip>
-                  <p className="ag-caption ag-num text-right">Diminta {IDR(wd.amount)} · Biaya {IDR(wd.xendit_fee)}</p>
-                </div>
-                {wd.rejection_reason && (
-                  <p className="ag-caption mt-2.5 rounded-xl px-3 py-2" style={{ background: 'var(--spc-danger-tint)', color: 'var(--spc-danger)' }}>Alasan ditolak: {wd.rejection_reason}</p>
-                )}
-                {wd.scheduled_disburse_at && wd.status !== 'DISBURSED' && (
-                  <p className="ag-caption mt-2.5 flex items-center gap-1.5">
-                    <AgIcon name="history" size={11} />
-                    Dijadwalkan cair {new Date(wd.scheduled_disburse_at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-                  </p>
-                )}
-              </AgGlass>
-            );
-          })}
-        </section>
-      )}
-
-      {/* Accounts tab: rekening tersimpan dan tambah rekening */}
-      {tab === 'accounts' && (
-        <section aria-label="Rekening pencairan" className="ag-rise ag-wallet-panel mx-4 mt-4 space-y-2.5" style={{ ['--i' as string]: 1 }}>
-          {savedAccounts.length === 0 ? (
-            <AgGlass>
-              <AgEmpty icon="wallet" title="Belum ada rekening" body="Tambahkan rekening atas nama Anda supaya penarikan berikutnya tinggal isi jumlah." />
-            </AgGlass>
-          ) : (
-            savedAccounts.map((acc, idx) => (
-              <div key={accountKey(acc)} className="ag-glass flex items-center gap-3 rounded-[22px] p-4">
-                <span className="ag-tile h-11 w-11 shrink-0">
-                  <ModuleIcon id="bank" glyph="bank" size={28} />
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-bold text-ds-ink ag-num">
-                      {bankName(acc.bank_code)} · {hideSensitive ? maskAccountNumber(acc.account_number) : acc.account_number}
-                    </p>
-                    {idx === 0 && <AgChip className="shrink-0">Utama</AgChip>}
-                  </div>
-                  <p className="truncate text-2xs text-ds-ink3">
-                    a.n. {acc.account_holder_name}{acc.label ? ` · ${acc.label}` : ''}{acc.source === 'history' ? ' · dari riwayat penarikan' : ''}
-                  </p>
-                  <div className="mt-1"><NameMatchNote holder={acc.account_holder_name} profileName={profileName} compact /></div>
-                </div>
-                <button type="button" onClick={() => handleDeleteAccount(idx)} aria-label={`Hapus rekening ${bankName(acc.bank_code)}`} className="ag-press p-2 rounded-xl text-ds-ink3 hover:text-ds-red transition-colors">
-                  <XCircle size={16} />
-                </button>
-              </div>
-            ))
-          )}
-          <div className="ag-glass rounded-[22px] p-4 space-y-3">
-            <p className="text-xs font-bold text-ds-ink">Tambah rekening baru</p>
-            <select className="ag-wd-field font-semibold" aria-label="Bank" value={newBankCode} onChange={e => setNewBankCode(e.target.value)}>
-              <option value="">Pilih bank</option>
-              {BANKS.map(b => <option key={b.code} value={b.code}>{b.name}</option>)}
-            </select>
-            <input className="ag-wd-field ag-num" aria-label="Nomor rekening" inputMode="numeric" placeholder="Nomor rekening" value={newAccNum} onChange={e => setNewAccNum(e.target.value.replace(/\D/g, ''))} />
-            <input className="ag-wd-field" aria-label="Nama pemilik rekening" placeholder="Nama pemilik (sesuai buku tabungan)" value={newAccName} onChange={e => setNewAccName(e.target.value)} />
-            <NameMatchNote holder={newAccName} profileName={profileName} />
-            {newBankCode && newAccNum.trim().length >= 6 && newAccName.trim().length >= 2 && (
-              <AgButton
-                variant="primary"
-                onClick={() => {
-                  handleSaveAccount({ bank_code: newBankCode, account_number: newAccNum.trim(), account_holder_name: newAccName.trim() });
-                  setNewBankCode(''); setNewAccNum(''); setNewAccName('');
-                }}
-                className="w-full"
-              >
-                <CheckCircle2 size={16} /> Simpan rekening
-              </AgButton>
-            )}
-          </div>
-        </section>
-      )}
+      <AccountsSheet open={sheet === 'accounts'} onClose={() => setSheet(null)} t={t} accounts={accounts} profileName={sessionName()} onSave={save} onDelete={remove} />
+      <CoinSheet open={sheet === 'coins'} onClose={() => setSheet(null)} t={t} agentId={agentId} coins={data.coins} en={en} onSell={sell} />
+      <SimulatorSheet open={sheet === 'simulator'} onClose={() => setSheet(null)} t={t} rows={data.commissions ?? []} onSell={sell} />
+      <AgentKycSheet open={showKyc} reason="reminder" onClose={() => { setShowKyc(false); loadKyc(); }} />
     </div>
   );
 };

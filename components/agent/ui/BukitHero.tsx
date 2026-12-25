@@ -103,20 +103,33 @@ export interface AgStratum {
   value: React.ReactNode;
   /** Emas hanya untuk uang yang masih menunggu. */
   waiting?: boolean;
+  /** Lapisan yang bisa diketuk membuka daftarnya (v2.77.0). */
+  onOpen?: () => void;
+  openLabel?: string;
+  /** Warna lapisan bila bukan urutannya: 1 paling gelap, 3 daun muda. */
+  tone?: 1 | 2 | 3;
 }
 
-/** Lapisan bukit yang masing-masing memuat satu angka (Dompet). */
-export const AgHeroStrata: React.FC<{ items: AgStratum[]; label: string }> = ({ items, label }) => {
+/** Lapisan bukit yang masing-masing memuat satu angka (Dompet, Peringkat). */
+export const AgHeroStrata: React.FC<{ items: AgStratum[]; label: string; coin?: boolean }> = ({ items, label, coin = true }) => {
   const still = useOrbStill();
   return (
     <div className="agb-strata" data-still={still}>
-      <img className="agb-strata__coin" src="/art/bukit/koin.webp" alt="" aria-hidden="true" width={320} height={320} decoding="async" draggable={false} />
+      {coin && <img className="agb-strata__coin" src="/art/bukit/koin.webp" alt="" aria-hidden="true" width={320} height={320} decoding="async" draggable={false} />}
       <dl aria-label={label}>
         {items.map((s, i) => (
-          <div key={s.id} className="agb-layer" data-layer={i + 1} style={{ ['--i' as string]: i }}>
+          <div key={s.id} className="agb-layer" data-layer={s.tone ?? i + 1} style={{ ['--i' as string]: i }}>
             <AgPaperEdge shape={(i % 4) as 0 | 1 | 2 | 3} />
             <dt className="agb-layer__label">{s.label}{s.hint && <span className="agb-layer__hint">{s.hint}</span>}</dt>
-            <dd className="agb-layer__value" data-waiting={s.waiting || undefined}>{s.value}</dd>
+            <dd className="agb-layer__value" data-waiting={s.waiting || undefined}>
+              {s.value}
+              {s.onOpen && (
+                <>
+                  <svg className="agb-layer__chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5.500 6.500 6.500L9 18.500" /></svg>
+                  <button type="button" className="agb-layer__hit" onClick={s.onOpen} aria-label={s.openLabel ?? s.label} />
+                </>
+              )}
+            </dd>
           </div>
         ))}
       </dl>
@@ -132,15 +145,16 @@ export const AgHeroRidge: React.FC = () => (
   </div>
 );
 
-/** Lapisan perisai di Profil: 1 untuk tier awal, paling banyak 3. */
+/** Lapisan perisai: 1 untuk tier awal, 2 untuk tier pertama di atasnya, lalu 3.
+ *  Urutan dari admin mulai dari 0 (tier awal), jadi Mitra Bintang ada di 1. */
 export const tierLayers = (tier: { rank: number; is_default: boolean } | null | undefined): 1 | 2 | 3 => {
-  if (!tier || tier.is_default || !(tier.rank > 1)) return 1;
-  return tier.rank === 2 ? 2 : 3;
+  if (!tier || tier.is_default) return 1;
+  return tier.rank > 1 ? 3 : 2;
 };
 
 /** Jendela perisai berisi foto atau inisial mitra. */
-export const AgTierBadge: React.FC<{ layers: 1 | 2 | 3; children: React.ReactNode }> = ({ layers, children }) => (
-  <span className="agb-badge" data-layers={layers}>
+export const AgTierBadge: React.FC<{ layers: 1 | 2 | 3; children: React.ReactNode; size?: 's' }> = ({ layers, children, size }) => (
+  <span className="agb-badge" data-layers={layers} data-size={size}>
     <span className="agb-badge__window">{children}</span>
     <img className="agb-badge__rim" src={`/art/bukit/lencana-${layers}.webp`} alt="" aria-hidden="true" width={450} height={450} decoding="async" draggable={false} />
   </span>
@@ -155,7 +169,7 @@ const SKY_TOP: Record<DayPart, string> = { pagi: '#0F4728', siang: '#0F4A2B', so
  * bukan dari nama layar, supaya formulir atau pesan gagal muat di layar yang
  * sama tetap memakai bar biasa. Bilah status HP ikut berganti warna.
  */
-function useHeroStage(part: DayPart) {
+export function useHeroStage(part: DayPart) {
   const { atTop } = useScrollChrome({ topThreshold: 10 });
   useLayoutEffect(() => {
     const app = document.querySelector<HTMLElement>('.ag-app[data-screen]');

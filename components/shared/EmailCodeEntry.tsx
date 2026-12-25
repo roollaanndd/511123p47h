@@ -32,11 +32,13 @@ interface Props {
   onVerified?: () => void;
   /** Detik terkunci saat layar dibuka (email baru saja dikirim). */
   initialCooldown?: number;
+  /** 'paper' = layar masuk dan daftar mitra (agent-auth.css). Aturannya sama. */
+  look?: 'paper';
 }
 
 const EmailCodeEntry: React.FC<Props> = ({
   email, type, lang = Language.ID, onResend, onChangeEmail, onVerified,
-  initialCooldown = RESEND_COOLDOWN_SECONDS,
+  initialCooldown = RESEND_COOLDOWN_SECONDS, look,
 }) => {
   const en = lang === Language.EN;
   const t = (e: string, id: string) => (en ? e : id);
@@ -131,28 +133,57 @@ const EmailCodeEntry: React.FC<Props> = ({
     ));
   };
 
+  const digits = (
+    <CodeDigits
+      ref={digitsRef}
+      id={inputId}
+      value={code}
+      onChange={change}
+      length={EMAIL_CODE_LENGTH}
+      disabled={verifying || done || tooManyWrong}
+      invalid={!!error}
+      errorKey={errorKey}
+      checking={verifying}
+      success={done}
+      label={t(`${EMAIL_CODE_LENGTH}-digit code from the email`, `Kode ${EMAIL_CODE_LENGTH} digit dari email`)}
+      describedBy={hintId}
+      oneTimeCode
+      tone={look === 'paper' ? 'adaptive' : 'login'}
+    />
+  );
+
+  // Mitra (v2.81.0): kodenya diperiksa sendiri begitu lengkap, jadi tidak ada
+  // tombol verifikasi yang terlihat; Enter tetap mengirim.
+  if (look === 'paper') {
+    return (
+      <div className="pa__code">
+        <form onSubmit={submit} noValidate>
+          <label htmlFor={inputId} className="sr-only">{t('Code from the email', 'Kode dari email')}</label>
+          {digits}
+          <button type="submit" className="sr-only" tabIndex={-1} disabled={verifying || done || tooManyWrong || !isEmailCodeShape(code)}>{t('Verify code', 'Verifikasi kode')}</button>
+        </form>
+        {error && <p role="alert">{error}</p>}
+        {notice && !error && <p role="status">{notice}</p>}
+        <p id={hintId}>
+          {t('Not there? Check Spam or Promotions, then', 'Belum masuk? Cek Spam atau Promosi, lalu')}{' '}
+          <button type="button" className="pa__link" onClick={() => void resend()} disabled={sending || cooldown > 0 || done}>
+            {sending ? t('sending…', 'sedang mengirim…') : cooldown > 0 ? t(`resend in ${cooldown}s`, `kirim ulang dalam ${cooldown} detik`) : t('resend it', 'kirim ulang')}
+          </button>
+        </p>
+        {onChangeEmail && !done && (
+          <p><button type="button" className="pa__link" onClick={onChangeEmail}>{t('Wrong address? Change the email', 'Salah alamat? Ubah email')}</button></p>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3 text-left">
       <form onSubmit={submit} className="space-y-3" noValidate>
         <label htmlFor={inputId} className="block text-2xs font-black uppercase tracking-[0.16em] text-neutral-500">
           {t('Code from the email', 'Kode dari email')}
         </label>
-        <CodeDigits
-          ref={digitsRef}
-          id={inputId}
-          value={code}
-          onChange={change}
-          length={EMAIL_CODE_LENGTH}
-          disabled={verifying || done || tooManyWrong}
-          invalid={!!error}
-          errorKey={errorKey}
-          checking={verifying}
-          success={done}
-          label={t(`${EMAIL_CODE_LENGTH}-digit code from the email`, `Kode ${EMAIL_CODE_LENGTH} digit dari email`)}
-          describedBy={hintId}
-          oneTimeCode
-          tone="login"
-        />
+        {digits}
         <p id={hintId} className="text-xs text-neutral-500 leading-relaxed">
           {t(
             `Type the ${EMAIL_CODE_LENGTH} digits and we check it right away. Opened the email on another device? The code works here, and the button in the email works too.`,

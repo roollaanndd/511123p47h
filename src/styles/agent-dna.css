@@ -2,7 +2,7 @@
  * Apps Mitra — DNA "Jalur Perlindungan" (tahap 2)
  *
  * Semua bentuk dari logo SurePath:
- * - Perisai lembut  → ubin ikon (.sp-shield) dan tombol Jual di dock.
+ * - Perisai lembut  → ubin ikon (.sp-shield).
  * - Garis Jalur     → garis daun yang tergambar di kepala Beranda.
  * - Tunas daun      → aksen tindakan dan sukses (#8DC63F).
  * Emas hanya untuk uang dan level Mitra. Maksimal tiga warna ubin.
@@ -62,41 +62,6 @@
   font-weight: 600;
   color: var(--spc-text);
 }
-.ag-dna-tile__rate {
-  position: absolute;
-  top: -2px;
-  right: 4px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  font-family: 'Sora', 'Inter', sans-serif;
-  font-size: 0.625rem;
-  font-weight: 700;
-  color: var(--sp-forest-900);
-  background: var(--sp-leaf);
-  box-shadow: 0 0 0 2px var(--spc-glass-strong);
-}
-
-/* ── 5. Dock: tombol Jual berbentuk perisai ──────────────────────────────── */
-.ag-app .ag-dock__create.ag-dock__create--shield {
-  width: 48px;
-  height: 48px;
-  margin-top: -18px;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  filter: drop-shadow(0 8px 14px rgba(14, 59, 34, 0.35));
-}
-.ag-app .ag-dock__item--create[aria-current="page"] .ag-dock__create.ag-dock__create--shield {
-  box-shadow: none;
-  filter: drop-shadow(0 0 0.5px #E0A23A) drop-shadow(0 10px 16px rgba(14, 59, 34, 0.45));
-}
-.ag-app .ag-dock-wrap[data-compact="true"] .ag-dock__create.ag-dock__create--shield {
-  width: 38px;
-  height: 38px;
-  margin-top: -6px;
-}
-.ag-dock__create--shield .sp-jual-mark { width: 100%; height: 100%; }
 
 /* ── 6. Gerak dan aksesibilitas ──────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {

@@ -110,8 +110,11 @@ describe('Teks di atas kartu', () => {
     expect(read('components/agent/quick/AgentQuickQuote.tsx')).not.toMatch(/text-white\//);
   });
 
-  it('keeps white text on the dark row when the viewer is ranked first', () => {
-    expect(read('components/agent/AgentLeaderboard.tsx')).toMatch(/rank === 1 \? 'bg-ds-navy' : isMe \?/);
+  it('keeps the viewer readable on the ranking board', () => {
+    // v2.79.0: posisi sendiri satu-satunya titik hijau penuh di jalur, angka putih.
+    const css = read('src/styles/agent-bukit.css');
+    expect(css).toMatch(/\.ag-app \.agb-trail__me \{ fill: #187038;/);
+    expect(css).toMatch(/\.ag-app \.agb-trail__meno \{[^}]*fill: #FFFFFF/);
   });
 });
 

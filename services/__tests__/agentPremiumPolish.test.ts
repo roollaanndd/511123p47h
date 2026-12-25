@@ -48,8 +48,10 @@ describe('agent profile aligns with the corporate band language', () => {
     expect(profile).toContain('bg-ds-red-lt');
   });
 
-  it('profile grids carry the shared entrance stagger', () => {
-    expect(profile).toContain('sp-stagger-cards');
+  it('shows the tier journey instead of repeating the numbers on Beranda', () => {
+    // v2.78.0: kartu Kinerja dihapus; angka komisi, polis, klien ada di Beranda.
+    expect(profile).toContain('<TierJourney');
+    expect(profile).not.toContain('getAgentStats');
   });
 });
 

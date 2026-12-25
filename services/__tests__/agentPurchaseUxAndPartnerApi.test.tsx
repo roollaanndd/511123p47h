@@ -85,7 +85,9 @@ describe('Agent Purchase Flow UX — 5-Step Vehicle-First & Unified Customer Inp
     );
 
     expect(screen.getByText(/Langkah 1\/5/i)).toBeTruthy();
-    expect(screen.getByText(/Kendaraan & Hitung Premi/i)).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Jual polis mobil' })).toBeTruthy();
+    // v2.76.0: jual polis dibuka dengan kartu Foto STNK; formulir satu ketukan di bawahnya.
+    expect(screen.getByRole('button', { name: 'Buka kamera untuk memotret STNK' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Mobil \(Roda 4\)/i })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Motor \(Roda 2\)/i })).toBeTruthy();
     // Old/new customer split must be completely gone
@@ -95,7 +97,7 @@ describe('Agent Purchase Flow UX — 5-Step Vehicle-First & Unified Customer Inp
 
   it('VehicleUnderwritingWizard enforces 5-step vehicle-first architecture with 1-tap auto-advance, shimmer skeletons, and tactile motion', () => {
     const src = read('components/agent/VehicleUnderwritingWizard.tsx');
-    expect(src).toContain("const visibleSteps = ['Kendaraan', 'Asuransi', 'STNK & Foto', 'Nasabah', 'Bayar'];");
+    expect(src).toContain("const visibleSteps = ['Kendaraan', 'Asuransi', 'Foto', 'Nasabah', 'Kirim'];");
     expect(src).toContain('FlowCardSkeleton');
     expect(src).toContain('handleSelectInsurer');
     expect(src).toContain('whileTap=');

@@ -134,12 +134,15 @@ describe('AgentWelcomeTour', () => {
     expect(onComplete).toHaveBeenCalledWith('clients');
   });
 
-  it('skips the two intro steps for a partner who already saw the welcome before signing in', () => {
+  it('starts with what the app can do for a partner who already saw the welcome before signing in', () => {
     localStorage.setItem(WELCOME_SEEN_KEY, '1');
     pwa.appMode = true;
     render(<AgentWelcomeTour lang="ID" agentName="Rina Wijaya" onComplete={vi.fn()} />);
-    expect(screen.getByRole('heading', { name: 'Kirim penawaran pertama Anda' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: /Selamat datang/ })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Semua untuk berjualan, di satu tempat' })).toBeTruthy();
+    expect(screen.getByRole('progressbar').getAttribute('aria-label')).toBe('Langkah 1 dari 2');
+    next();
+    expect(screen.getByRole('heading', { name: 'Kirim penawaran pertama Anda' })).toBeTruthy();
   });
 
   it('"Lewati" finishes without a target', () => {

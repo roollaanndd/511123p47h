@@ -79,7 +79,7 @@
   .ag-glass, .ag-app :where(.sp-glass, .sp-glass-strong) { background: var(--spc-glass-strong); }
 }
 @media (prefers-reduced-transparency: reduce) {
-  .ag-glass, .ag-app :where(.sp-glass, .sp-glass-strong), .ag-hero, .ag-dock, .ag-topbar {
+  .ag-glass, .ag-app :where(.sp-glass, .sp-glass-strong), .ag-hero, .ag-topbar {
     background: var(--spc-surface) !important;
     -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
   }
@@ -207,69 +207,7 @@
   box-shadow: 0 6px 14px -10px rgba(14, 59, 34, 0.55);
 }
 
-/* ── 6. Dock: pill kaca kuat, aktif = kapsul ink ─────────────────────────── */
-.ag-dock {
-  position: fixed;
-  left: 50%;
-  z-index: 50;
-  width: min(calc(100vw - 24px), 444px);
-  transform: translateX(-50%);
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  align-items: center;
-  gap: 2px;
-  padding: 6px;
-  border-radius: 999px;
-  background: var(--spc-glass-strong);
-  -webkit-backdrop-filter: var(--spc-blur);
-  backdrop-filter: var(--spc-blur);
-  border: 1px solid var(--spc-glass-edge);
-  box-shadow: var(--spc-glass-highlight), var(--spc-e3);
-}
-.ag-dock__item {
-  position: relative;
-  isolation: isolate;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  height: 52px;
-  border-radius: 999px;
-  font-size: 0.6875rem; font-weight: 600;
-  color: var(--spc-text-3);
-  transition: color var(--spc-dur) var(--spc-ease);
-}
-.ag-dock__item[aria-current="page"] { color: var(--spc-on-primary); }
-.ag-dock__pill {
-  position: absolute; inset: 0; z-index: -1;
-  border-radius: 999px;
-  background: var(--spc-primary);
-}
-.ag-dock__dot { display: none; }
-.ag-dock__create {
-  position: relative;
-  display: grid; place-items: center;
-  width: 42px; height: 42px;
-  margin: -12px auto 0;
-  border-radius: 999px;
-  color: var(--spc-on-primary);
-  background: linear-gradient(145deg, #2B8040 0%, #187038 100%);
-  border: 2px solid var(--spc-glass-strong);
-  box-shadow: 0 10px 24px -10px rgba(24, 112, 56, 0.22), 0 2px 6px rgba(15, 36, 24, 0.08);
-  transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-.ag-dock__create::before { content: none; }
-.ag-dock__item--create { gap: 1px; }
-.ag-dock__item--create[aria-current="page"] { color: var(--spc-primary); font-weight: 700; }
-.ag-dock__item--create[aria-current="page"] .ag-dock__create {
-  transform: translateY(-2px) scale(1.06);
-  box-shadow: 0 14px 28px -12px rgba(24, 112, 56, 0.22), 0 0 0 2px rgba(141, 198, 63, 0.45);
-}
-.ag-dock__lock {
-  position: absolute; top: 4px; right: calc(50% - 22px);
-  display: grid; place-items: center;
-  width: 16px; height: 16px; border-radius: 50%;
-  color: #fff; background: var(--spc-warning);
-  border: 2px solid var(--spc-glass-strong);
-}
+/* ── 6. Nav bar bawah: lihat agent-nav.css (v2.81.0) ─────────────────────── */
 
 /* ── 7. Tombol, chip, ubin ikon, baris ──────────────────────────────────── */
 .ag-btn {
@@ -448,7 +386,7 @@
   .ag-badge, .ag-skel, .ag-ring-progress,
   .ag-ripple.is-rippling::after { animation: none !important; }
   .ag-ring-progress { transition: none !important; }
-  .ag-press, .ag-glass--press, .ag-dock__create, .ag-tile { transition: none !important; }
+  .ag-press, .ag-glass--press, .ag-tile { transition: none !important; }
   .ag-press:active, .ag-glass--press:active { transform: none !important; }
 }
 
@@ -542,98 +480,12 @@
 
 /* ── 12. Pola navigasi seluler (v2.9.32) ──────────────────────────────────────
  * Lihat components/shared/nav dan components/agent/ui/shell.tsx.
- * Dock kini hidup di dalam .ag-dock-wrap supaya lembar menu (#3) bisa tumbuh
- * di atasnya, dan supaya transform laci push-over (#7) tidak bertabrakan
- * dengan translateX(-50%) lama. */
-.ag-dock-wrap {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
-  z-index: 50;
-  width: min(calc(100vw - 24px), 444px);
-  margin-inline: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.ag-dock-wrap.nav-push-layer {
-  transition: width 0.42s var(--ag-ease), transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-              translate 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
-}
+ * Bentuk nav bar bawah ada di agent-nav.css; di sini lembar "Semua fitur". */
+
 .ag-topbar.nav-push-layer {
   transition: background 0.34s var(--ag-ease), border-color 0.34s var(--ag-ease), box-shadow 0.34s var(--ag-ease),
               color 0.3s ease, transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.ag-dock-row { display: flex; align-items: center; gap: 8px; }
-/* v2.14.0 — scrim di belakang dock: tanpa ini konten yang bergulir tampak di celah
- * 12px di bawah pil dock (teks "Kalkulator / Kutipan PDF" terbaca separuh). */
-.ag-dock-wrap::before {
-  content: '';
-  position: fixed;
-  left: 0; right: 0; bottom: 0;
-  height: calc(env(safe-area-inset-bottom, 0px) + 5.5rem);
-  background: linear-gradient(to top, var(--spc-canvas) 0%, var(--spc-canvas) 42%, transparent 100%);
-  pointer-events: none;
-  z-index: -1;
-}
-.ag-dock-wrap .ag-dock {
-  position: relative;
-  left: auto;
-  bottom: auto;
-  transform: none;
-  width: auto;
-  flex: 1 1 auto;
-  min-width: 0;
-  touch-action: pan-x;
-  transition: padding 0.32s var(--ag-ease), border-radius 0.32s var(--ag-ease);
-}
-.ag-dock__item { transition: color 0.25s var(--ag-ease), height 0.32s var(--ag-ease), gap 0.32s var(--ag-ease); }
-.ag-dock__label {
-  display: block;
-  max-height: 16px;
-  line-height: 1.15;
-  overflow: hidden;
-  transition: opacity 0.2s ease, max-height 0.32s var(--ag-ease);
-}
-.ag-dock__create { transition: transform 0.35s var(--ag-spring), box-shadow 0.3s ease, width 0.32s var(--ag-ease), height 0.32s var(--ag-ease), margin 0.32s var(--ag-ease); }
-
-/* #1 Mengecil saat scroll: pil ikon saja, label disembunyikan secara visual
- * (aria-label tetap membawa namanya). */
-.ag-dock-wrap[data-compact="true"] { width: min(calc(100vw - 24px), 344px); }
-.ag-dock-wrap[data-compact="true"] .ag-dock { padding: 5px 6px; border-radius: 999px; }
-.ag-dock-wrap[data-compact="true"] .ag-dock__item { height: 42px; gap: 0; border-radius: 999px; }
-.ag-dock-wrap[data-compact="true"] .ag-dock__pill { border-radius: 999px; }
-.ag-dock-wrap[data-compact="true"] .ag-dock__label { opacity: 0; max-height: 0; }
-.ag-dock-wrap[data-compact="true"] .ag-dock__dot { bottom: 1px; }
-.ag-dock-wrap[data-compact="true"] .ag-dock__item--create { padding-bottom: 0; }
-.ag-dock-wrap[data-compact="true"] .ag-dock__create {
-  width: 32px; height: 32px; margin: 0 auto;
-  box-shadow: 0 6px 14px -8px rgb(var(--spc-brand-700) / 0.7);
-}
-.ag-dock-wrap[data-compact="true"] .ag-dock__create::before { display: none; }
-
-/* #2 + #3 Gelembung "Semua fitur" yang menempel di samping pil ringkas. */
-.ag-dock-more {
-  flex: 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: 999px;
-  color: var(--spc-text);
-  background: var(--spc-glass-strong);
-  -webkit-backdrop-filter: var(--spc-blur);
-  backdrop-filter: var(--spc-blur);
-  border: 1px solid var(--spc-glass-edge);
-  box-shadow: 0 20px 44px -16px rgba(28, 28, 28, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-}
-.dark .ag-dock-more {
-  background: var(--spc-glass-strong);
-  border-color: var(--spc-glass-edge);
-}
-.ag-dock-more:focus-visible { outline: 2px solid var(--spc-accent); outline-offset: 2px; }
-
 /* #3 Lembar menu yang tumbuh dari dock. */
 .ag-dock-scrim {
   position: fixed;
@@ -791,9 +643,8 @@
 .ag-account-drawer__row:focus-visible { outline: 2px solid var(--spc-accent); outline-offset: 1px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ag-dock-wrap, .ag-dock-wrap .ag-dock, .ag-dock__item, .ag-dock__label, .ag-dock__create,
   .ag-seg__item, .ag-dock-search, .ag-dock-sheet__item { transition: none !important; }
 }
 
 /* Lembar menu terbuka harus di atas FAB Pathy & popup notifikasi (z-60). */
-.ag-dock-wrap[data-expanded="true"] { z-index: 75; }
+

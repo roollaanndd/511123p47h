@@ -15,9 +15,8 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { SecureDocLink } from '../shared/SecureDoc';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import type { SurveyScore } from '../../services/surveyPhotoVerification';
-import { AgentArtKeyframes, AgentHero, AgentEmpty } from './AgentArt';
-import { AgArt } from './ui/art';
-import { AgBottomSheet, AgListSkeleton, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
+import { AgentArtKeyframes } from './AgentArt';
+import { AgBottomSheet, AgButton, AgEmpty, AgListSkeleton, AgLoadError, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
 import ModuleIcon from '../shared/ModuleIcon';
 import { supabase } from '../../services/db';
 import { getOrderTimeline, isFinalOrder, type OrderTimeline, type TimelineStep, type TimelineStepKey } from '../../services/orderTimeline';
@@ -37,6 +36,8 @@ interface Props {
   lang: Language;
   /** Buka order ini begitu daftar termuat (tautan dari notifikasi). */
   focusOrderId?: string | null;
+  /** Membuka pembuatan penawaran; kosong selama akun belum boleh berjualan. */
+  onCreate?: () => void;
 }
 
 // Label + warna + ikon dari sumber tunggal lib/statusMeta (v2.8.7) — sebelumnya
@@ -575,11 +576,13 @@ const OrderSheet: React.FC<{
 
 type OrderFilter = 'ALL' | 'SUBMITTED' | 'UNDER_REVIEW' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
 
-const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null }) => {
+const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null, onCreate }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
   const [orders, setOrders] = useState<SpPolicyOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  // Gagal muat tidak boleh tampil sebagai "belum ada order".
+  const [loadError, setLoadError] = useState(false);
   const [filter, setFilter] = useState<OrderFilter>('ALL');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SpPolicyOrder | null>(null);
@@ -592,7 +595,16 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
 
   const load = async (): Promise<SpPolicyOrder[]> => {
     setLoading(true);
-    const data = await getAgentOrders(agentId);
+    let data: SpPolicyOrder[];
+    try {
+      data = await getAgentOrders(agentId, true);
+    } catch {
+      // Daftar terakhir tetap di layar; yang memanggil menerima daftar itu juga.
+      setLoadError(true);
+      setLoading(false);
+      return orders;
+    }
+    setLoadError(false);
     setOrders(data);
     // Lembar detail yang terbuka ikut memakai baris terbaru (status/e-polis).
     setSelected(prev => (prev ? data.find(o => o.id === prev.id) ?? prev : prev));
@@ -752,14 +764,13 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
   return (
     <div className="font-sora">
       <AgentArtKeyframes />
-      {/* Hero banner */}
-      <AgentHero
-        title={t('Policies & Orders', 'Polis & Order')}
-        subtitle={t('Track every submission from quote to issued policy.', 'Pantau setiap pengajuan dari penawaran sampai polis terbit.')}
-        art={<AgArt name="hero-policy" width={150} className="ag-herocard__art" />}
-        tone="forest"
-        className="mb-5"
-      />
+      {/* Judul sudah di bilah atas, jadi daftarnya langsung terlihat di layar pertama. */}
+      {(loading || loadError || orders.length > 0) && (
+        <div className="mb-4 flex min-h-[44px] items-center justify-between gap-3">
+          <h2 className="ag-title">{orders.length > 0 ? t(`${orders.length} orders`, `${orders.length} order`) : t('Your orders', 'Order Anda')}</h2>
+          {onCreate && <AgButton size="sm" icon="plus" onClick={onCreate}>{t('New quote', 'Buat penawaran')}</AgButton>}
+        </div>
+      )}
 
       {/* 30-Day Agent Outstanding Billing Banner */}
       {!loading && outstandingSummary.count > 0 && (
@@ -803,8 +814,8 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
         </div>
       )}
 
-      {/* Search + Refresh */}
-      <div className="flex items-center gap-2 mb-4">
+      {/* Search + Refresh, baru berguna setelah ada order */}
+      {(loading || orders.length > 0) && <div className="flex items-center gap-2 mb-4">
         <AgSearchInput
           value={search}
           onChange={setSearch}
@@ -819,27 +830,48 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null 
         >
           <RefreshCw size={15} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />
         </button>
-      </div>
+      </div>}
 
       {/* Animated Filter row */}
-      <AgSegmentedTabs
+      {(loading || orders.length > 0) && <AgSegmentedTabs
         options={filterOptions}
         value={filter}
         onChange={setFilter}
         layoutId="ag-order-filter"
         className="mb-4"
-      />
+      />}
 
+      {loadError && !loading && (
+        <AgLoadError
+          className="mb-4"
+          title={orders.length > 0 ? t('Latest status could not be loaded', 'Kabar terbaru belum bisa dimuat') : t('Orders could not be loaded', 'Daftar order belum bisa dimuat')}
+          body={orders.length > 0 ? t('You are seeing the last list.', 'Yang tampil adalah daftar terakhir.') : t('Check your connection, then try again.', 'Periksa koneksi internet, lalu coba lagi.')}
+          retryLabel={t('Try again', 'Coba lagi')}
+          onRetry={() => void load()}
+        />
+      )}
       {loading ? (
         <AgListSkeleton label={t('Loading orders…', 'Memuat order…')} />
+      ) : loadError && orders.length === 0 ? null : orders.length === 0 ? (
+        <div className="ag-glass overflow-hidden">
+          <AgEmpty
+            scene="penawaran"
+            title={t('No orders yet', 'Belum ada order')}
+            body={t('Every quote you submit shows its progress here, from review to issued policy.', 'Setiap penawaran yang Anda ajukan terlihat jalannya di sini, dari ditinjau sampai polis terbit.')}
+            action={onCreate ? { label: t('New quote', 'Buat penawaran'), icon: 'plus', onClick: onCreate } : undefined}
+          />
+        </div>
       ) : visible.length === 0 ? (
-        <AgentEmpty
-          art={<AgArt name="hero-policy" width={136} className="ag-empty-art" />}
-          title={search ? t('No matching orders', 'Order tidak ditemukan') : t('No orders yet', 'Belum ada order')}
-          desc={search
-            ? t('Try another client name, order number, or plate.', 'Coba kata kunci nama klien, nomor order, atau plat lain.')
-            : t('Create a quote and submit it to see it tracked here.', 'Buat penawaran dan ajukan untuk melihat statusnya di sini.')}
-        />
+        <div className="ag-glass overflow-hidden">
+          <AgEmpty
+            icon="search"
+            title={search ? t('No matching orders', 'Order tidak ditemukan') : t('Nothing with this status', 'Tidak ada order dengan status ini')}
+            body={search
+              ? t('Try another client name, order number, or plate.', 'Coba kata kunci nama klien, nomor order, atau plat lain.')
+              : t('Pick another status or show everything.', 'Pilih status lain atau tampilkan semuanya.')}
+            action={{ label: t('Show all', 'Tampilkan semua'), onClick: () => { setSearch(''); setFilter('ALL'); } }}
+          />
+        </div>
       ) : (
         <div className="space-y-3">
           {visible.map(order => {

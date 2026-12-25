@@ -26,9 +26,9 @@
 // mengenal produk dan melengkapi profilnya selagi operator meninjau.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import React from 'react';
+import React, { useId, useState } from 'react';
 import {
-  AlertTriangle, Camera, Check, ChevronRight, Clock, CreditCard, FileText, Lock, Mail, Phone, ShieldCheck,
+  AlertTriangle, Camera, Check, ChevronDown, ChevronRight, Clock, CreditCard, FileText, Lock, Mail, Phone, ShieldCheck,
 } from 'lucide-react';
 import { Language } from '../../types';
 import type { OnboardingChecklist, OnboardingStepId } from '../../services/agentOnboardingChecklist';
@@ -163,10 +163,32 @@ const stepCopy = (lang: Language, id: OnboardingStepId): { title: string; hint: 
   }
 };
 
+/** Nama pendek untuk rel langkah, dan kalimat ajakan untuk langkah berikutnya. */
+const stepShort = (lang: Language, id: OnboardingStepId): string => ({
+  email: 'Email',
+  agreement: tx(lang, 'Agreement', 'Perjanjian'),
+  phone: tx(lang, 'Phone', 'HP'),
+  ktp: 'NIK',
+  photo: tx(lang, 'Photo', 'Foto'),
+  review: tx(lang, 'Review', 'Tinjauan'),
+}[id]);
+const stepAsk = (lang: Language, id: OnboardingStepId, rejected: boolean): { title: string; action: string } => {
+  switch (id) {
+    case 'agreement': return { title: tx(lang, 'Sign the partnership agreement', 'Tandatangani perjanjian mitra'), action: tx(lang, 'Open the agreement', 'Buka perjanjian') };
+    case 'phone': return { title: tx(lang, 'Add your mobile number', 'Isi nomor HP Anda'), action: tx(lang, 'Add my number', 'Isi nomor HP') };
+    case 'ktp': return rejected
+      ? { title: tx(lang, 'Your ID needs another look', 'KTP Anda perlu diperbaiki'), action: tx(lang, 'Fix my ID', 'Perbaiki KTP') }
+      : { title: tx(lang, 'Add your ID number', 'Isi nomor KTP Anda'), action: tx(lang, 'Add my NIK', 'Isi NIK sekarang') };
+    case 'photo': return { title: tx(lang, 'Add a profile photo', 'Tambahkan foto profil'), action: tx(lang, 'Add a photo', 'Tambah foto') };
+    default: return { title: stepCopy(lang, id).title, action: tx(lang, 'Open', 'Buka') };
+  }
+};
+
 /**
- * Pengganti `AgentVerificationBanner` untuk mitra yang menunggu verifikasi:
- * kartu yang sama warnanya, tapi menunjukkan langkah mana yang sudah dan belum,
- * dan satu tombol ke langkah berikutnya.
+ * Kartu "satu langkah berikutnya" untuk mitra yang menunggu verifikasi.
+ * v2.76.0: dulu enam baris langkah sekaligus dan memakan satu layar penuh.
+ * Sekarang tampil langkah yang harus dikerjakan sekarang, rel kemajuan, dan
+ * satu tombol. Daftar lengkapnya dibuka lewat "Lihat semua langkah".
  */
 export const AgentOnboardingChecklistCard: React.FC<{
   lang: Language;
@@ -177,101 +199,96 @@ export const AgentOnboardingChecklistCard: React.FC<{
   canOrder?: boolean;
 }> = ({ lang, checklist, onOpenStep, canOrder = false }) => {
   const { steps, requiredDone, requiredTotal, next } = checklist;
-  const pct = requiredTotal > 0 ? Math.round((requiredDone / requiredTotal) * 100) : 0;
-  const allOwnDone = next === null || (steps.find(s => s.id === next)?.optional ?? false);
-  const nextCopy = next ? stepCopy(lang, next) : null;
+  const [showAll, setShowAll] = useState(false);
+  const listId = useId();
+  const nextStep = steps.find(s => s.id === next);
+  const allOwnDone = next === null || (nextStep?.optional ?? false);
+  const ask = next ? stepAsk(lang, next, nextStep?.state === 'rejected') : null;
+  const required = steps.filter(s => !s.optional);
+  const current = required.findIndex(s => s.state !== 'done');
+  const rejectedNote = nextStep?.state === 'rejected' ? nextStep.note : undefined;
 
   return (
-    <section aria-labelledby="agent-onboarding-title" data-testid="agent-onboarding-checklist"
-      className="mx-4 mb-4 rounded-2xl border border-ds-amber/30 bg-ds-amber/10 p-4">
-      <div className="flex items-start gap-3">
-        <span aria-hidden="true"
-          className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-ds-amber/15 text-ds-amber">
-          <Clock size={18} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 id="agent-onboarding-title" className="text-sm font-bold text-ds-ink">
-            {allOwnDone
-              ? tx(lang, 'All set. The operator is reviewing your account.', 'Lengkap. Operator sedang meninjau akun Anda.')
-              : tx(lang, 'A few steps until your account is active', 'Beberapa langkah lagi sampai akun Anda aktif')}
-          </h2>
-          <p className="mt-1 text-xs leading-relaxed text-ds-ink2">
-            {canOrder
-              ? tx(lang,
-                'You can already create orders. Withdrawing commission opens after the operator approves your account, and ID photos are asked before your first payout.',
-                'Anda sudah bisa membuat order. Pencairan komisi terbuka setelah operator menyetujui akun Anda, dan foto KTP diminta sebelum pencairan pertama.')
-              : tx(lang,
-                'Orders open once your agreement, ID number and mobile number are complete. Withdrawing funds opens after verification.',
-                'Order terbuka begitu perjanjian, NIK dan nomor HP lengkap. Penarikan dana terbuka setelah verifikasi.')}
-          </p>
-          <div className="mt-3 flex items-center gap-2">
-            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-ds-amber/20"
-              role="progressbar" aria-valuemin={0} aria-valuemax={requiredTotal} aria-valuenow={requiredDone}
-              aria-label={tx(lang, 'Steps completed', 'Langkah selesai')}>
-              <div className="h-full rounded-full bg-ds-amber transition-[width] duration-500 motion-reduce:transition-none"
-                style={{ width: `${pct}%` }} />
-            </div>
-            <span className="text-[11px] font-black tabular-nums text-ds-ink2">{requiredDone}/{requiredTotal}</span>
-          </div>
-        </div>
-      </div>
+    <section aria-labelledby="agent-onboarding-title" data-testid="agent-onboarding-checklist" className="ag-glass agb-onb mx-4 mb-4 p-5">
+      <p className="agb-onb__eyebrow">
+        {allOwnDone
+          ? tx(lang, 'Your part is done', 'Bagian Anda sudah selesai')
+          : tx(lang, `Step ${requiredDone + 1} of ${requiredTotal}`, `Langkah ${requiredDone + 1} dari ${requiredTotal}`)}
+      </p>
+      <h2 id="agent-onboarding-title" className="agb-first__title">
+        {allOwnDone ? tx(lang, 'An operator is reviewing your account', 'Operator sedang meninjau akun Anda') : ask?.title}
+      </h2>
+      <p className="agb-first__body">
+        {rejectedNote
+          ? tx(lang, `Operator note: ${rejectedNote}`, `Catatan operator: ${rejectedNote}`)
+          : canOrder
+            ? tx(lang, 'You can already create orders. Withdrawals open once the operator approves your account.', 'Anda sudah bisa membuat order. Pencairan komisi terbuka setelah operator menyetujui akun Anda.')
+            : allOwnDone
+              ? tx(lang, 'We will let you know as soon as orders open.', 'Kami beri tahu begitu Anda bisa membuat order.')
+              : tx(lang, 'Orders open as soon as your agreement, NIK, and mobile number are complete.', 'Order langsung terbuka begitu perjanjian, NIK, dan nomor HP lengkap.')}
+      </p>
 
-      <ol className="mt-4 space-y-2">
-        {steps.map(step => {
-          const Icon = STEP_ICON[step.id];
-          const copy = stepCopy(lang, step.id);
-          const done = step.state === 'done';
-          const rejected = step.state === 'rejected';
-          const waiting = step.state === 'waiting';
-          const actionable = !done && !waiting && step.id !== 'email' && step.id !== 'agreement' && !!onOpenStep;
-          const body = (
-            <>
-              <span aria-hidden="true" className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
-                done ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                  : rejected ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                  : 'bg-ds-card text-ds-ink2'}`}>
-                {done ? <Check size={16} /> : rejected ? <AlertTriangle size={16} /> : <Icon size={16} />}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className={`block text-xs font-bold ${done ? 'text-ds-ink2' : 'text-ds-ink'}`}>
-                  {copy.title}
-                  {step.optional && <span className="ml-1 font-semibold text-ds-ink2">· {tx(lang, 'optional', 'opsional')}</span>}
-                </span>
-                <span className="block text-[11px] leading-snug text-ds-ink2">
-                  {rejected
-                    ? (step.note
-                      ? tx(lang, `Please re-upload: ${step.note}`, `Mohon unggah ulang: ${step.note}`)
-                      : tx(lang, 'Please re-upload a clearer photo.', 'Mohon unggah ulang foto yang lebih jelas.'))
-                    : done ? tx(lang, 'Done', 'Selesai') : copy.hint}
-                </span>
-              </span>
-              <span className="sr-only">
-                {done ? tx(lang, 'completed', 'selesai') : rejected ? tx(lang, 'needs attention', 'perlu diperbaiki')
-                  : waiting ? tx(lang, 'waiting', 'menunggu') : tx(lang, 'not done yet', 'belum')}
-              </span>
-              {actionable && <ChevronRight size={16} aria-hidden="true" className="shrink-0 text-ds-ink2" />}
-            </>
-          );
+      <ol className="ag-steps__rail mt-4" aria-label={tx(lang, `${requiredDone} of ${requiredTotal} steps done`, `${requiredDone} dari ${requiredTotal} langkah selesai`)}
+        style={{ ['--n' as string]: required.length, ['--done' as string]: required.length > 1 ? (current < 0 ? 1 : current / (required.length - 1)) : 0 }}>
+        {required.map((step, i) => {
+          const state = step.state === 'done' ? 'done' : i === current ? 'active' : 'todo';
           return (
-            <li key={step.id}>
-              {actionable ? (
-                <button type="button" onClick={() => onOpenStep?.(step.id)}
-                  className="flex min-h-11 w-full items-center gap-3 rounded-xl bg-ds-card/70 px-3 py-2 text-left hover:bg-ds-card focus-visible:outline focus-visible:outline-2 focus-visible:outline-ds-amber">
-                  {body}
-                </button>
-              ) : (
-                <div className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2">{body}</div>
-              )}
+            <li key={step.id} className="ag-steps__item" data-state={state} aria-current={state === 'active' ? 'step' : undefined}>
+              <span className="ag-steps__hit">
+                <span className="ag-steps__dot" aria-hidden="true">{state === 'done' && <Check size={11} strokeWidth={3.4} />}</span>
+                <span className="ag-steps__label">{stepShort(lang, step.id)}</span>
+              </span>
             </li>
           );
         })}
       </ol>
 
-      {next && nextCopy && onOpenStep && next !== 'agreement' && (
-        <button type="button" onClick={() => onOpenStep(next)}
-          className="mt-3 min-h-11 w-full rounded-xl bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 px-4 py-2.5 text-xs font-black">
-          {tx(lang, `Next: ${nextCopy.title}`, `Lanjut: ${nextCopy.title}`)}
-        </button>
+      {next && ask && !allOwnDone && onOpenStep && next !== 'agreement' && (
+        <button type="button" onClick={() => onOpenStep(next)} className="ag-btn ag-btn--primary ag-press mt-4 w-full">{ask.action}</button>
+      )}
+      <button type="button" aria-expanded={showAll} aria-controls={listId} onClick={() => setShowAll(v => !v)} className="ag-btn ag-btn--quiet ag-press mt-2 w-full">
+        {showAll ? tx(lang, 'Hide steps', 'Tutup langkah') : tx(lang, 'See every step', 'Lihat semua langkah')}
+        <ChevronDown size={16} aria-hidden="true" className={`transition-transform duration-200 motion-reduce:transition-none ${showAll ? 'rotate-180' : ''}`} />
+      </button>
+
+      {showAll && (
+        <ol id={listId} className="agb-onb__list">
+          {steps.map(step => {
+            const Icon = STEP_ICON[step.id];
+            const copy = stepCopy(lang, step.id);
+            const done = step.state === 'done';
+            const rejected = step.state === 'rejected';
+            const waiting = step.state === 'waiting';
+            const actionable = !done && !waiting && step.id !== 'email' && step.id !== 'agreement' && !!onOpenStep;
+            const body = (
+              <>
+                <span aria-hidden="true" className="agb-today__icon" data-tone={done ? 'leaf' : rejected ? 'danger' : undefined}>
+                  {done ? <Check size={18} /> : rejected ? <AlertTriangle size={18} /> : <Icon size={18} />}
+                </span>
+                <span className="min-w-0 flex-1 text-left">
+                  <span className="agb-today__title">
+                    {copy.title}{step.optional && <span className="font-normal"> · {tx(lang, 'optional', 'opsional')}</span>}
+                  </span>
+                  <span className="agb-today__hint" data-tone={rejected ? 'danger' : undefined}>
+                    {rejected
+                      ? (step.note
+                        ? tx(lang, `Please re-upload: ${step.note}`, `Mohon unggah ulang: ${step.note}`)
+                        : tx(lang, 'Please re-upload a clearer photo.', 'Mohon unggah ulang foto yang lebih jelas.'))
+                      : done ? tx(lang, 'Done', 'Selesai') : copy.hint}
+                  </span>
+                </span>
+                {actionable && <ChevronRight size={18} aria-hidden="true" className="shrink-0 opacity-50" />}
+              </>
+            );
+            return (
+              <li key={step.id}>
+                {actionable
+                  ? <button type="button" onClick={() => onOpenStep?.(step.id)} className="agb-today__row ag-row ag-press w-full">{body}</button>
+                  : <div className="agb-today__row">{body}</div>}
+              </li>
+            );
+          })}
+        </ol>
       )}
     </section>
   );

@@ -19,7 +19,6 @@ const WORKSPACE_BY_ROLE: Record<string, AdminWorkspaceKey> = {
   [UserRole.FINANCE]: 'finance',
   [UserRole.FINANCE_MANAGER]: 'finance',
   [UserRole.FINANCE_DIRECTOR]: 'finance',
-  [UserRole.INSURANCE_ADMIN]: 'insurer',
   [UserRole.MARKETING]: 'marketing',
 };
 

@@ -2,6 +2,10 @@
 
 import { supabase, callGateway } from './db';
 import type { SpCommission, SpQuote, AgentStats } from './dbTypes';
+import {
+  jakartaMonthStart, maskBoard, sumPaidSince,
+  type BoardRow, type PartnerBoard,
+} from '../supabase/functions/_shared/agentFigures';
 
 // ─── Commissions ──────────────────────────────────────────────────────────────
 
@@ -100,33 +104,39 @@ export async function updateQuoteStatus(id: string, status: SpQuote['status']): 
 
 // ─── Leaderboard ──────────────────────────────────────────────────────────────
 
-export async function getLeaderboard(): Promise<Array<{ agent_id: string; agent_name: string; agent_code: string; tier: string | null; total_commission: number }>> {
+/**
+ * Papan bulan ini untuk satu mitra. Nama, kode, tier, dan nominal mitra lain
+ * dibuang di sini, sebelum sampai ke layar mana pun (Roland, 25 Des 2026).
+ */
+export async function getPartnerBoard(agentId: string, strict = false): Promise<PartnerBoard> {
   const { data, error } = await callGateway('get_leaderboard', {});
-  if (error) { console.error('getLeaderboard:', error); return []; }
-  return (data as any) ?? [];
+  if (error) {
+    console.error('getPartnerBoard:', error);
+    if (strict) throw error;
+    return maskBoard([], agentId);
+  }
+  return maskBoard(data as BoardRow[] | null, agentId);
 }
 
 // ─── Agent Stats ──────────────────────────────────────────────────────────────
 
 export async function getAgentStats(agentId: string, strict = false): Promise<AgentStats> {
-  const now = new Date();
-  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
-
-  const [commissionsRes, clientsRes, policiesRes] = await Promise.all([
-    supabase.from('sp_commissions').select('commission_amount, status, created_at').eq('agent_id', agentId),
+  // v2.79.0: jumlah polis = order yang terbit, angka yang sama dengan syarat
+  // tier dan dashboard admin. Tabel sp_policies tidak terisi saat polis terbit,
+  // jadi Beranda dulu selalu menulis 0 polis.
+  const [commissionsRes, clientsRes, progressRes] = await Promise.all([
+    supabase.from('sp_commissions').select('commission_amount, status, paid_at, created_at').eq('agent_id', agentId),
     supabase.from('sp_clients').select('id', { count: 'exact', head: true }).eq('agent_id', agentId),
-    supabase.from('sp_policies').select('id', { count: 'exact', head: true }).eq('agent_id', agentId).eq('status', 'ACTIVE'),
+    callGateway('get_my_tier_progress', {}),
   ]);
 
-  const queryError = commissionsRes.error ?? clientsRes.error ?? policiesRes.error;
+  const queryError = commissionsRes.error ?? clientsRes.error ?? progressRes.error;
   if (queryError && strict) throw queryError;
   if (queryError) console.error('getAgentStats query error:', queryError);
 
   const commissions: SpCommission[] = (commissionsRes.data ?? []) as SpCommission[];
 
-  const totalCommissionMonth = commissions
-    .filter((c) => c.status === 'PAID' && (c.created_at ?? '') >= startOfMonth)
-    .reduce((sum, c) => sum + c.commission_amount, 0);
+  const totalCommissionMonth = sumPaidSince(commissions, jakartaMonthStart());
 
   const totalCommissionAllTime = commissions
     .filter((c) => c.status === 'PAID')
@@ -140,7 +150,7 @@ export async function getAgentStats(agentId: string, strict = false): Promise<Ag
     totalCommissionMonth,
     totalCommissionAllTime,
     clientsCount: clientsRes.count ?? 0,
-    policiesCount: policiesRes.count ?? 0,
+    policiesCount: Number((progressRes.data as { policiesCount?: number } | null)?.policiesCount) || 0,
     pendingCommission,
   };
 }

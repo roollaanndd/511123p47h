@@ -1,7 +1,7 @@
-"""Ilustrasi "kertas berlapis" pengenalan Apps Mitra.
+"""Ilustrasi "kertas berlapis" Apps Mitra: pengenalan dan layar kosong.
 
-Enam adegan asli SurePath untuk public/art/kertas: jual, stnk, komisi, penawaran,
-pasang, verifikasi. Tiap lembar kertas adalah bidang 2D yang ditebalkan sedikit,
+Sembilan adegan asli SurePath untuk public/art/kertas: jual, stnk, komisi, penawaran,
+pasang, verifikasi, dan sejak v2.77.0 klaim, klien, peringkat. Tiap lembar kertas adalah bidang 2D yang ditebalkan sedikit,
 ditumpuk ke dalam, lalu disinari satu matahari dari kiri atas.
 
 Dijalankan di luar CI, dengan Python yang punya Blender sebagai modul:
@@ -756,6 +756,77 @@ def adegan(which):
         )
         ground(lambda x: Y0 - (0.03 * (1 + math.cos(x * math.pi / 1.9)) if abs(x) < 1.9 else 0))
 
+    if which == "klaim":  # Payung kertas di atas mobil: dijaga sampai selesai
+        CX, CY, RX, H, TILT = 0.0, 0.34, 1.92, 1.42, -7
+        Tu = lambda g: affinity.rotate(g, TILT, origin=(CX, CY))
+
+        def rusuk(k, n=36):
+            """Garis rusuk payung dari pucuk ke tepi, k dari -1 sampai 1."""
+            return [(CX + k * RX * math.sin(math.pi / 2 * t / n), CY + H * math.cos(math.pi / 2 * t / n)) for t in range(n + 1)]
+
+        ks = [-1, -0.62, -0.21, 0.21, 0.62, 1]
+        lengkung = [circ(CX + RX * (a + b) / 2, CY - 0.10, RX * (b - a) / 2 * 1.02) for a, b in zip(ks, ks[1:])]
+        lengkung = [affinity.scale(c, 1, 0.55) for c in lengkung]
+        bidang = [Polygon(rusuk(a) + rusuk(b)[::-1]).buffer(0) for a, b in zip(ks, ks[1:])]
+        bidang = [b.difference(c) for b, c in zip(bidang, lengkung)]
+        penuh = Polygon(rusuk(-1) + rusuk(1)[::-1]).buffer(0)
+        for c in lengkung:
+            penuh = penuh.difference(c)
+        sheet(BIG, 0, "p0", "#EFEFEF")
+        sheet(circ(1.72, 1.62, 0.44), 0.04, "sunp", "#F2C14E", 0.03, 0.008)
+        sheet(circ(1.72, 1.62, 0.62).difference(circ(1.72, 1.62, 0.54)), 0.03, "halo", "#F9E7B4", 0.03, 0.008)
+        sheet(Tu(sbox(CX - 0.04, -1.55, CX + 0.04, CY + 0.6)), 0.10, "tiang", "#DADDD6", 0.05, 0.012)
+        for i, (n, c) in enumerate((("p0w", "#FFFFFF"), ("p2", "#E2EFCB"), ("p3", "#C3E08F"))):
+            sheet(Tu(penuh.buffer(0.10 - 0.045 * i)), 0.16 + 0.06 * i, n, c, 0.05, 0.012)
+        for b, c, dz in zip(bidang, ("#5F9F41", "#9CCB5B", "#2B7A43", "#7DB534", "#146534"), (0, 0.05, 0.10, 0.05, 0)):
+            sheet(Tu(b.buffer(-0.018)), 0.36 + dz, "py" + c, c, 0.04, 0.012)
+        sheet(Tu(circ(CX, CY + H + 0.06, 0.085)), 0.46, "p0w", "#FFFFFF", 0.05, 0.014)
+        tetes = Polygon(bez((0, 0.17), (0.09, 0.02), (0.075, -0.08), (0, -0.08)) + bez((0, -0.08), (-0.075, -0.08), (-0.09, 0.02), (0, 0.17)))
+        for x, y, k, c in (
+            (-2.42, 1.62, 1.0, "#9CCB5B"), (-1.72, 2.02, 0.8, "#C3E08F"), (-2.72, 0.72, 0.8, "#C3E08F"), (-2.22, 0.06, 1.0, "#9CCB5B"),
+            (-2.60, -0.78, 0.9, "#C3E08F"), (2.62, 0.86, 0.9, "#9CCB5B"), (2.34, -0.02, 0.8, "#C3E08F"), (2.66, -0.80, 1.0, "#9CCB5B"),
+        ):
+            sheet(tr(tetes, x=x, y=y, s=k * 1.15, r=-12), 0.08, "tt" + c, c, 0.035, 0.010)
+        ground(lambda x: Y0)
+        carp(0.04, -1.80, 1.24, 0.24, "#FFFFFF", "#0A3319")
+    if which == "klien":  # Tiga jendela bundar: orang-orang yang Anda jaga
+        BUL = ((-1.62, -0.36, 0.74), (0, 0.34, 1.16), (1.62, -0.36, 0.74))
+        g = None
+        for x, y, r in BUL:
+            g = circ(x, y, r) if g is None else g.union(circ(x, y, r))
+        sheet(g.buffer(0.09).difference(g), 0.07, "frame", "#FFFFFF", 0.05, 0.014)
+        z, inn = window(g, 0.062, 0.09)
+        for (x, y, r), latar, bukit, badan in zip(BUL, ("#E2EFCB", "#F4F7E6", "#E2EFCB"), ("#C3E08F", "#CFE6A6", "#C3E08F"), ("#5F9F41", "#2B7A43", "#146534")):
+            c = circ(x, y, r + 0.02)
+            sheet(c, z - 0.34, "lt" + latar, latar)
+            sheet(wave(y - r * 0.18, 0.06, 2.4, x).intersection(c), z - 0.28, "bk" + bukit, bukit)
+            sheet(circ(x, y + r * 0.20, r * 0.30), z - 0.10, "kp" + badan, badan, 0.04, 0.012)
+            sheet(affinity.scale(circ(x, y - r * 0.86, r * 0.66), 1, 0.98).intersection(c), z - 0.16, "kp" + badan, badan, 0.04, 0.012)
+        sheet(circ(0.86, -0.56, 0.40), 0.16, "bdw", "#FFFFFF", 0.05, 0.014)
+        sheet(circ(0.86, -0.56, 0.32), 0.21, "bdg", "#7DB534", 0.05, 0.014)
+        sheet(sbox(0.86 - 0.16, -0.56 - 0.035, 0.86 + 0.16, -0.56 + 0.035).union(sbox(0.86 - 0.035, -0.56 - 0.16, 0.86 + 0.035, -0.56 + 0.16)).buffer(0.012), 0.26, "ck", "#FFFFFF", 0.04, 0.010)
+        ground(lambda x: Y0)
+    if which == "peringkat":  # Podium di jendela bundar, bintang emas di puncaknya
+        g = circ(0, 0.14, 1.66)
+        sheet(g.buffer(0.10).difference(g), 0.07, "frame", "#FFFFFF", 0.05, 0.014)
+        z, inn = window(g, 0.08, 0.10)
+        clip = g.buffer(0.02)
+        sheet(clip, z - 0.40, "sky", "#F4F7E6")
+        sheet(circ(0, 0.74, 0.70).difference(circ(0, 0.74, 0.62)).intersection(clip), z - 0.36, "halo", "#F9E7B4")
+        hills(clip, z, ((0.02, 0.10, 2.2, 0.7, "#CFE6A6"), (-0.36, 0.09, 2.5, 2.4, "#9CCB5B")))
+        for x, y1, w, c, dz in ((-0.62, -0.34, 0.60, "#5F9F41", 0.0), (0.62, -0.52, 0.60, "#7DB534", 0.0), (0, 0.02, 0.68, "#2B7A43", 0.07)):
+            sheet(sbox(x - w / 2, -2.2, x + w / 2, y1).buffer(0.03).intersection(clip), z - 0.06 + dz, "pd" + c, c, 0.05, 0.014)
+        bintang = Polygon([((0.50 if k % 2 == 0 else 0.225) * math.sin(math.pi * k / 5), 0.74 + (0.50 if k % 2 == 0 else 0.225) * math.cos(math.pi * k / 5)) for k in range(10)]).buffer(0.05)
+        sheet(bintang, z + 0.06, "sunp", "#F2C14E", 0.05, 0.016)
+        for n, x, y in (("1", 0, -0.36), ("2", -0.62, -0.66), ("3", 0.62, -0.82)):
+            t = text(n, 0.34, 0.012, pap("putih", "#FFFFFF"), None, "sora")
+            place(t, (x, y, z + (0.10 if n == "1" else 0.03)))
+        for sx in (-1, 1):
+            for k in range(4):
+                a = math.radians(-58 + 26 * k)
+                leafp(sx * 1.98 * math.cos(a), 0.10 + 1.98 * math.sin(a), 0.44, 0.13, sx * (-34 + 20 * k) * 1.0, 0.16, "#7DB534" if k % 2 else "#2B7A43")
+        ground(lambda x: Y0 - (0.05 * (1 + math.cos(x * math.pi / 1.9)) if abs(x) < 1.9 else 0))
+
 
 KERTAS = 243  # abu kanvas: sama dengan .agp-stage di src/styles/agent-paper.css
 
@@ -777,7 +848,7 @@ def akhiri(src, name):
 
 
 if __name__ == "__main__":
-    semua = ["jual", "stnk", "komisi", "penawaran", "pasang", "verifikasi"]
+    semua = ["jual", "stnk", "komisi", "penawaran", "pasang", "verifikasi", "klaim", "klien", "peringkat"]
     pratinjau = "pre" in sys.argv[1:]
     pilih = [a for a in sys.argv[1:] if a in semua] or semua
     skala, sampel = (0.42, 20) if pratinjau else (1, 72)

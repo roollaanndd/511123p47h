@@ -169,14 +169,21 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
 
   const installSheet = page.getByRole('dialog', { name: /Pasang aplikasi/ });
   if (await installSheet.isVisible().catch(() => false)) await page.keyboard.press('Escape');
-  await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Buat', { exact: true }).click();
+  await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
   await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
   await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
+  // v2.76.0: jual polis dibuka dengan kartu Foto STNK. Tes ini mengisi sendiri.
+  await expect(page.getByRole('button', { name: 'Buka kamera untuk memotret STNK' })).toBeVisible({ timeout: 15_000 });
+  await shot(page, '00-foto-stnk');
+  await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).click();
   await expect(page.getByText('Merek', { exact: false }).first()).toBeVisible({ timeout: 15_000 });
   await shot(page, '01-langkah1-kosong');
 
   await pick(page, 'Pilih merek...', 'Toyota', true);
   await pick(page, 'Cari model...', 'Avanza');
+  // v2.79.0: tahun tidak lagi terisi diam-diam. Tombol tetap mati sampai dipilih.
+  await expect(page.getByRole('button', { name: /Pilih Asuransi/ }).last()).toBeDisabled();
+  await page.locator('select').filter({ hasText: 'Pilih tahun...' }).first().selectOption(String(new Date().getFullYear() - 3));
   await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
   const up = page.getByPlaceholder('0').first();
   if (!(await up.inputValue())) await up.fill('250000000');

@@ -72,7 +72,7 @@ describe('Beranda shows real numbers only', () => {
     expect(actions).toBeGreaterThan(amount);
     expect(stats).toBeGreaterThan(actions);
     expect(home).not.toContain('/art/heroes/agent-hero.webp');
-    expect(home).toContain("target: 'quotes:buy'");
+    expect(home).toContain("target: 'quotes:buy:CAR'");
   });
 });
 

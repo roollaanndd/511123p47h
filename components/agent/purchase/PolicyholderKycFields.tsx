@@ -106,18 +106,18 @@ const PolicyholderKycFields: React.FC<Props> = ({
     <div className="space-y-4">
       {/* Foto KTP: dibaca Pathy dan diarsipkan bersama order */}
       <div className="rounded-xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/70 dark:bg-white/[0.02] p-3">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {ktpPreview ? (
             <img src={ktpPreview} alt="Foto KTP pemegang polis" className="h-14 w-[88px] shrink-0 rounded-lg object-cover border border-neutral-200 dark:border-white/10" />
           ) : (
-            <span aria-hidden className="flex h-14 w-[88px] shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-neutral-200 dark:border-white/10 text-neutral-400">
+            <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
               <IdCard size={20} strokeWidth={1.75} />
             </span>
           )}
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-neutral-900 dark:text-white">Foto KTP pemegang polis</p>
-            <p className="text-2xs text-neutral-500 dark:text-neutral-400 leading-snug">
-              Pathy mengisi nama, NIK dan alamat. Fotonya ikut diarsipkan untuk SPPA.
+          <div className="min-w-[10rem] flex-1">
+            <p className="text-sm font-semibold text-neutral-900 dark:text-white">Foto KTP pemegang polis</p>
+            <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
+              Nama, NIK, dan alamat terisi sendiri. Fotonya disimpan untuk SPPA.
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">

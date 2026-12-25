@@ -110,3 +110,48 @@ export const AGREEMENT_CLAUSES: AgreementClause[] = [
     ],
   },
 ];
+
+/** Kalimat persetujuan di samping kotak centang. Sama di gerbang aplikasi dan di pendaftaran. */
+export const AGREEMENT_CONSENT = {
+  EN: 'I have read, understood, and agree to be legally bound by this Partnership Agreement, including that data I provide is forwarded to the insurance company and that the insurance company holds final authority over acceptance and claims. My name and KTP number above serve as valid, voluntary electronic consent.',
+  ID: 'Saya telah membaca, memahami, dan menyetujui untuk terikat secara hukum pada Perjanjian Kemitraan ini, termasuk bahwa data yang saya berikan akan diteruskan kepada perusahaan asuransi dan bahwa perusahaan asuransi memegang wewenang akhir atas akseptasi dan klaim. Nama dan Nomor KTP di atas merupakan persetujuan elektronik yang sah dan sukarela.',
+} as const;
+
+/**
+ * Empat hal terpenting untuk langkah 3 pendaftaran (v2.81.0). Ringkasan ini
+ * hanya membantu membaca: tiap butir menunjuk pasalnya, dan yang mengikat
+ * tetap teks lengkap di atas. Kalau pasalnya direvisi, butirnya ikut.
+ */
+export const AGREEMENT_SUMMARY = [
+  {
+    clause: 2, icon: 'profile',
+    ID: ['Mitra mandiri', 'Bukan karyawan, pajak diurus sendiri.'],
+    EN: ['Independent partner', 'Not an employee, you handle your own tax.'],
+  },
+  {
+    clause: 4, icon: 'wallet',
+    ID: ['Komisi setelah premi lunas', 'Bisa ditarik kembali kalau polis batal.'],
+    EN: ['Commission once the premium is paid', 'It can be taken back if the policy is cancelled.'],
+  },
+  {
+    clause: 3, icon: 'policy',
+    ID: ['Premi hanya lewat aplikasi', 'Jangan pernah menerima uang nasabah.'],
+    EN: ['Premiums only through the app', 'Never take a client’s money yourself.'],
+  },
+  {
+    clause: 9, icon: 'claims',
+    ID: ['Keputusan di asuransi', 'Terima, tolak, dan klaim bukan wewenang mitra.'],
+    EN: ['The insurer decides', 'Approval, refusal, and claims are not up to partners.'],
+  },
+] as const;
+
+/** "PASAL 1 — DEFINISI" ditata dua baris; kata-katanya tetap sama. */
+export const splitHeading = (heading: string): [string, string] => {
+  const at = heading.indexOf(' — ');
+  return at < 0 ? ['', heading] : [heading.slice(0, at), heading.slice(at + 3)];
+};
+/** Nomor ayat menggantung di kiri supaya mudah dicari. */
+export const splitNumber = (text: string): [string, string] => {
+  const m = /^(\d+\.\d+\.)\s+/.exec(text);
+  return m ? [m[1], text.slice(m[0].length)] : ['', text];
+};

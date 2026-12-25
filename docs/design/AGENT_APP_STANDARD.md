@@ -1,6 +1,6 @@
 # Standar Desain Apps Mitra (Agent) — Persyaratan Minimum
 
-Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A), v2.73.0 (Bersih, §0.0), dan v2.75.0 (Bukit bertingkat, §0.0.1). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
+Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A), v2.73.0 (Bersih, §0.0), v2.75.0 (Bukit bertingkat, §0.0.1), dan v2.76.0 (satu langkah, §0.0.2). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
 
 Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro (Desember 2026). Yang diambil adalah **pola informasi**, bukan warna, ilustrasi, atau aset merek mereka.
 
@@ -30,6 +30,82 @@ Permintaan pemilik 24 Desember 2026: tampilan lama lebih disukai, tetapi hierark
 - **Kerangka muat** meniru bentuk layar aslinya: `AgHomeSkeleton`, `AgWalletSkeleton`, `AgProfileSkeleton`, `AgScreenSkeleton` untuk layar daftar, atau `AgListSkeleton` untuk daftarnya saja. Jangan memakai spinner untuk memuat satu layar.
 - **Blur** hanya untuk latar sheet dan dock, tidak untuk kartu.
 - **Gambar baru** dibuat dengan `scripts/art/kertas/bukit.py`, WebP di bawah 20 KB, tanpa teks di dalam gambar.
+
+### 0.0.2 "Satu langkah" (v2.76.0)
+
+Tahap 2 proposal UI/UX yang disetujui pemilik 24 Desember 2026. Aturan gayanya di `agent-bukit.css` §8 dan §9.
+
+- **Beranda punya dua wajah.** Mitra baru (belum ada polis, komisi, dan saldo) melihat satu kartu langkah berikutnya dan produk yang bisa dijual, tanpa angka nol. Mitra aktif melihat "Hari ini, N hal" (`AgentToday`): perpanjangan, draf, komisi menunggu, masing-masing satu tombol. Data yang gagal dimuat tidak pernah dianggap mitra baru.
+- **Pathy ada di bar atas** (`AgTopBar.onPathy`), bukan tombol mengambang. Jangan menaruh apa pun mengambang di atas isi layar selain dock.
+- **Alur jual memakai satu jalan mundur.** Layar beralur memanggil `useFocusBar({ title, onBack })`; judul dan tombol kembali pindah ke bar atas, dan layar tidak menggambar tombol kembali kedua. `AgStepHeader` untuk rel langkah berlabel.
+- **Jual polis dibuka dengan kamera** (`StnkScanHero`, dipakai juga di Hitung cepat). Formulir muncul setelah STNK terbaca atau setelah "Tanpa STNK, isi data kendaraan sendiri".
+- **Pilih asuransi**: harga yang sama ditulis sekali di atas; baris hanya memuat yang membedakan; rincian hanya di baris terpilih. Angka di baris wajib sama dengan total di bilah bawah.
+- **Order terkirim** adalah layar sendiri dengan satu tombol utama: kirim tautan pembayaran ke nasabah. Bila gagal terkirim, data tetap ada dan bisa diperiksa lalu dikirim lagi.
+
+### 0.0.3 "Uang dan klaim yang jelas" (v2.77.0)
+
+Tahap 3 proposal UI/UX yang disetujui pemilik 24 Desember 2026. Aturan gayanya di `agent-bukit.css` §10.
+
+- **Dompet satu layar** (`AgentWallet.tsx`, rute `commission`). Di langit hanya yang siap ditarik dan satu tombol. Yang menunggu, yang sedang dicairkan, dan total ada di lapisan bukit; lapisan yang punya daftar bisa diketuk. Riwayat, Komisi, dan Penarikan tiga tab di bawahnya. Rekening, Koin, dan Simulator di lembar kecil. Jangan membuat layar saldo kedua.
+- **Tarik dana** (rute `wallet`) hanya formulir. Formulir dibuka oleh saldo yang baru dibaca dari server, tidak pernah oleh angka simpanan. Isi, biaya, dan syarat `WithdrawForm` tidak berubah.
+- **Angka lama harus mengaku lama.** Saat sinyal putus, saldo terakhir tetap tampil dengan jamnya dan Tarik dana dikunci. Simpanannya hanya di memori (`useDompet`), per akun, dan hilang saat keluar. Jangan menyimpan saldo ke penyimpanan HP.
+- **Klaim menjawab "giliran siapa"** (`claimTurn` di `lib/agentClaimFlow.ts`): mitra, tim klaim, asuransi, atau selesai. Klaim yang menunggu mitra selalu paling atas. Catatan pemeriksa (`adjuster_notes`) wajib tampil; catatan mesin tidak.
+- **Kosong bukan gagal.** Pembaca data untuk layar mitra dipanggil dengan `strict = true`. Gagal muat memakai `AgLoadError` dengan tombol coba lagi; daftar yang pernah terbaca tetap di layar.
+- **Kosong memakai `AgEmpty`**: satu kalimat apa yang akan muncul di sini, lalu paling banyak satu tombol. Layar yang seluruhnya kosong memakai adegan kertas (`scene`), daftar kecil dan hasil pencarian memakai ikon. Alat cari, saring, dan kepala bergambar baru tampil setelah ada isinya, jadi hanya ada satu gambar per layar.
+
+### 0.0.4 "Jarak ke langkah berikutnya" (v2.78.0)
+
+Bagian Tahap 4 yang tidak butuh akun dari luar. Aturan gayanya di `agent-bukit.css` §11.
+
+- **Peringkat** (`AgentLeaderboard.tsx`, rute `leaderboard`) menjawab "saya di mana": posisi di langit, tiga puncak bukit, jalur ke puncak, dan komisi cair sendiri di lapisan daun. Sejak v2.79.0 papannya tersamar, lihat §0.0.5. Tempat yang belum terisi tertulis "Masih terbuka", tidak diisi contoh.
+- **Perjalanan tier** (`TierJourney.tsx`) satu-satunya tempat kemajuan tier. Lengkap di Peringkat, `compact` di Profil. Belum lengkap tidak pernah dibulatkan jadi 100%, dan kenaikan selalu disebut disahkan tim SurePath. Tier awal tidak masuk daftar, sama dengan admin.
+- **Profil tidak mengulang angka Beranda atau Dompet.** Yang ada di sini: identitas, perjalanan tier, dokumen, bisnis, data diri, perjanjian, tampilan, dan keamanan.
+- **Mode gelap** hanya di Profil, bagian Tampilan & sentuhan.
+
+### 0.0.5 "Data yang jujur" (v2.79.0)
+
+Permintaan pemilik 25 Desember 2026: data kendaraan harus terlihat sebelum asuransi, angka mitra harus sama dengan dashboard lain, dan peringkat tidak boleh membuka nama atau pencapaian orang.
+
+- **Tidak terbaca berarti kosong.** Jangan mengisi nilai bawaan untuk merek, tipe, tahun, wilayah, atau nilai kendaraan. Tulis "Belum terbaca" dan sebut isian yang kurang. Harga baru tampil setelah semua penentunya terisi.
+- **Satu jalan dari STNK ke formulir**: `vehicleFromStnk` dan `vehicleValue` di `services/stnkVehicle.ts`, dengan `StnkReadCard` di atas formulirnya. Jangan memanggil `getMarketValue` tanpa tahun di layar mitra.
+- **Peringkat tersamar.** Layar mitra hanya menerima `PartnerBoard`: jumlah posisi, dan baris miliknya. Jangan menampilkan nama, kode, tier, atau nominal mitra lain, juga tidak sebagai inisial atau selisih rupiah. Posisi lain memakai nama gunung (`PLACE_NAMES`), jaraknya memakai `climbLine`.
+- **Angka mitra** dihitung di `supabase/functions/_shared/agentFigures.ts`: bulan menurut WIB, komisi pada bulan cairnya, polis = order `ISSUED`. Layar dan server memakai modul yang sama.
+
+### 0.0.6 "Lebih hidup, lebih lega" (v2.80.0)
+
+Permintaan pemilik 25 Desember 2026: ikon yang kreatif dan interaktif, bagian promosi di Beranda, kepala alur beli yang tidak ramai, dan perjanjian yang enak dibaca.
+
+- **Ikon**: `PaperIcon` untuk menu, ubin, dan baris (`AgTile`, `AgMark`, `<AgIcon paper>`). Ikon garis (`AgIcon` biasa) tinggal untuk tombol dan bar. Jangan menaruh ikon kertas di atas kapsul berwarna; lembarnya sendiri sudah berwarna. Urutan yang menang: gambar admin, ikon kertas, ikon garis.
+- **Gerak ikon** hanya dari `agent-icons.css`: merenggang saat ditekan, gerak khas sekali saat disentuh, muncul berlapis di kisi menu. Tidak ada gerak yang berulang sendiri.
+- **Alur bertahap**: layar mengirim `steps` lewat `useFocusBar`; bar atas menulis "Langkah 2 dari 5", garis tipis di tepinya menunjukkan sejauh mana, dan daftar langkah ada di lembar. Jangan menambah rel langkah, judul kedua, atau kartu total di bawah bar.
+- **Promosi** (`AgentPromoBanner.tsx`): promosi admin dulu, lalu poster. Tidak bergeser sendiri. Kalimat poster (`services/promoPoster.ts`) menyebut perusahaan asuransi sebagai penerbit polis, tidak memuat harga, diskon, atau janji hasil klaim, dan nomor HP mitra mati dari awal.
+- **Izin OJK** dimiliki perusahaan asuransi penerbit polis. Jangan menulis SurePath atau PT Ruang Proteksi Indonesia sebagai "berizin", "terdaftar", penanggung, atau pialang.
+- **Perjanjian** (`AgentAgreementGate.tsx`): baca, lalu setujui. Teks tampil kata per kata dari `agreementContent.ts`; hanya tata letaknya yang boleh diubah di sini. Tombolnya tetap bertulis SAYA SETUJU karena disebut di Pasal 11.2, dan kotaknya tidak pernah tercentang dari awal.
+- **Yang disimpan di HP** hanya pilihan kalkulator dan id klien (`services/quoteDraft.ts`), 7 hari, dan dihapus saat keluar akun. Jangan menyimpan nama, nomor HP, KTP, atau foto dokumen.
+
+### 0.0.7 "Masuk tanpa hambatan" (v2.81.0)
+
+Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada 25 Desember 2026.
+
+- **Bar bawah** (`AgDock`, `ui/DockHills.tsx`, `agent-nav.css`): punggung bukit kertas selebar layar. Bukitnya naik di bawah menu yang aktif dan bergeser dengan pegas (pakai `springStep`, langkah tetap 1/60 detik). Semua nama menu selalu terlihat. **Jual** adalah matahari, satu-satunya tombol bulat, dan membuka kamera STNK. Jangan menambah menu keenam; sisanya di lembar Semua fitur.
+- **Layar masuk dan daftar** (`components/agent/auth/`, `agent-auth.css`, kelas `.pa`): langit hijau dengan matahari atau bulan menurut jam, lalu satu lembar putih. `PartnerViews` hanya tampilan; aturan masuk, kode, dan atur ulang tetap di `AuthGate` dan sama untuk semua aplikasi.
+- **Akun yang diingat** (`partnerDevice.ts`): hanya nama depan dan email, tampil tersamar. Tidak pernah kata sandi, KTP, atau nomor HP. Terhapus lewat Ganti akun atau saat akun dihapus.
+- **Daftar 3 langkah**: Akun (nama, WhatsApp, email, sandi satu kali), Kode, Perjanjian. Tiap data ditanya satu kali. KTP hanya di perjanjian. Alamat hanya saat pencairan pertama (`AgentKycSheet`). Pesan salah muncul setelah kolomnya ditinggalkan, bukan selagi mengetik.
+- **Langkah 3** (`AgentSignupAgreement.tsx`): ringkasan empat butir yang menyebut pasalnya, teks lengkap satu layar, dan **dua kotak centang terpisah** (perjanjian, S&K). Keduanya terkunci sampai teksnya dibaca ke akhir dan tidak pernah tercentang dari awal. Ringkasan harus ikut berubah bila pasal 2, 3, 4, atau 9 direvisi. Pencatatannya satu dengan gerbang di dalam aplikasi (`useAgreementConsent.ts`).
+- **PIN 6 angka** tetap wajib setelah langkah 3.
+- **Pengenalan aplikasi** tidak terbuka sendiri: kartu "Kenali aplikasi" di Beranda sampai dibuka atau ditutup, dan selalu ada di Profil.
+
+### 0.0.8 "Sambil menunggu" (v2.82.0)
+
+Game ringan untuk waktu tunggu mitra (permintaan pemilik 24 Des 2026).
+
+- **Satu pintu, letaknya tetap.** Kartu "Sambil menunggu" (`components/agent/game/WaitCard.tsx`) ada di Beranda di bawah Produk dan Menu cepat, dan di layar Order terkirim di bawah semua tombolnya. Juga ada di Semua fitur. Tidak di nav bar, tidak pernah muncul sendiri, tanpa lencana atau notifikasi ajakan main.
+- **Pekerjaan lebih dulu.** Kabar yang masuk selagi main menghentikan gamenya dan tampil di panel bawah dengan tombol Buka. Meninggalkan aplikasi juga menghentikan, bukan membuat kalah.
+- **Alur fokus** (`#game`): tanpa dock, tutup di bar atas, setinggi layar tanpa digulir, tombol jawaban di jangkauan ibu jari. Selalu ada pilihan "Tanpa waktu".
+- **Jaminan di game = tabel Pathy.** Jawaban Tameng Jalan (`game/tameng.ts`) harus sama dengan `PERILS` di `pathy-agent/serviceTools.ts`; ujinya gagal bila berbeda. Setiap yang luput dijelaskan sebabnya.
+- **Tanpa hadiah.** Tidak ada koin, komisi, taruhan, atau peringkat antar mitra. Yang disimpan di HP hanya angka permainan, per akun, tanpa data klien.
+- **Menambah game**: satu entri di `game/registry.ts` dan satu layar di `game/AgentGame.tsx`. Kartunya tidak diubah.
+- Yang bergerak terus hanya transform, dan loop animasinya berhenti saat dijeda. Gambarnya di `public/art/game`, masing-masing di bawah 20 KB.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
@@ -67,7 +143,7 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 ### 0.3 Aturan kunjungan pertama
 
 - Sebelum masuk, formulir login tidak boleh tertutup: tidak ada lembar "Pasang aplikasi" yang menutupi layar dan tidak ada notifikasi "Pembaruan tersedia" (`auth.tsx`, `AppUpdateNotification.tsx`). Sejak v2.70.0 (permintaan owner 24 Des 2026) boleh ada satu kartu pasang kecil di bawah layar (`AgentInstallBanner`): logo SurePath, satu tombol Pasang, bisa ditutup, tunda 7 hari per versi. Tombolnya menjalankan pemasangan asli atau membuka panduan bergambar.
-- Setelah masuk, paling banyak satu gangguan per kunjungan, dan baru setelah perjanjian dan tur selesai (`AgentInstallNudge`).
+- Setelah masuk, paling banyak satu gangguan per kunjungan. Kunjungan pertama setelah mendaftar tidak punya gangguan sama sekali: ajakan pasang (`AgentInstallNudge`) mulai sehari kemudian.
 - Angka di Beranda hanya dari data nyata. Tidak ada angka perkiraan seperti "Estimasi GWP" (dihapus v2.33.0).
 
 ### 0.4 Tahap revamp
@@ -92,7 +168,7 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 | R1 | Di Beranda, saldo dan rel "Jual sekarang" terlihat penuh di 390×844 tanpa gulir | Screenshot Playwright |
 | R2 | Kartu produk yang punya riwayat komisi menampilkan "Rata-rata Anda X%". Tanpa riwayat: **tidak ada lencana**. Tarif tidak boleh dikarang | Tinjau `ownRateByProduct` di `AgentHome.tsx` |
 | R3 | Blok "Perlu ditindak hari ini" hanya tampil bila ada isi nyata; tiap baris membuka layar tujuan | Uji manual dengan draf/komisi PENDING |
-| R4 | Tidak ada konten terbaca di celah bawah dock (scrim `.ag-dock-wrap::before`) | Screenshot setelah gulir |
+| R4 | Bar bawah menutup penuh sampai tepi bawah layar; tidak ada isi yang terbaca di bawahnya | Screenshot setelah gulir |
 | R5 | Asisten Pathy tidak menutupi nominal, tombol, atau lencana: peluncur melayang disembunyikan di Beranda (kartu Pathy sudah ada) dan menyingkir saat menggulir turun di layar lain | Gulir layar daftar |
 | R6 | Angka uang memakai angka tabular (`ag-num`), bukan monospace | `grep "font-mono" components/agent` hanya boleh untuk kode/nomor dokumen |
 | R7 | Satu sumber data untuk angka yang sama; tidak ada "0 polis" di sebelah daftar yang berisi | Bandingkan stat dan daftar |
@@ -100,22 +176,18 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 | R9 | Teks antarmuka Bahasa Indonesia; label tidak terpotong ("Perpanja…") | Tinjau di 360 px |
 | R10 | Gerak menghormati `prefers-reduced-motion` dan `prefers-reduced-transparency` | Sudah ditangani di `agent-glass.css` |
 | R11 | Rasa aplikasi: tidak bisa pinch/double-tap zoom di `/agapps` dalam konteks apa pun (termasuk setelah navigasi SPA dari `/`), dan kolom isian minimal 16 px | `claimPortalViewportLock` di `AgentPortal`; uji `pathyService.test.ts` ("locks a portal mounted inside the website document") |
-| R12 | Dock selalu menunjukkan posisi: tab aktif punya pil tint di belakang ikon + label tebal; layar dari menu atas menyalakan tab induknya (`DOCK_PARENT`) | Screenshot Klien/Klaim: Beranda menyala |
-| R14 | Dock menyingkir saat gulir turun dan kembali sebagai pil ringkas saat gulir naik (penuh di puncak); tidak menyingkir saat lembar menu atau pintasan terbuka (`useAutoHideNav`, v2.30.0) | `services/__tests__/navAutoHide.test.tsx` |
+| R12 | Dock selalu menunjukkan posisi: bukit naik di bawah tab aktif + label tebal; layar dari menu atas menyalakan tab induknya (`DOCK_PARENT`) | Screenshot Klien/Klaim: Beranda menyala |
+| R14 | Dock menyingkir saat gulir turun dan kembali utuh saat gulir naik; tidak menyingkir saat lembar menu atau pintasan terbuka (`useAutoHideNav`, v2.30.0) | `services/__tests__/navAutoHide.test.tsx` |
 | R13 | Radius (§0.2): tombol 12 px, kartu 16 px, lembar dan kartu saldo 24 px, chip penuh. Tidak ada kotak bersudut tajam. Kartu lama 20 px dipindah bertahap di tahap 2–4 | Screenshot 12 layar |
 
 ## 3. Urutan Beranda (baku)
 
-1. Bilah atas
-2. Kartu saldo (`ag-hero`): Jual polis, Tarik dana
-3. Rel produk "Jual sekarang" + lencana komisi
-4. "Perlu ditindak hari ini" (draf, komisi menunggu bayar)
-5. Kartu "Pasang Apps Mitra di HP" (hanya ponsel, hilang setelah terpasang; v2.18.0)
-6. Perpanjangan (`RenewalAlerts`)
-7. Pintasan bundar (Kalkulator, Kutipan PDF, Komisi, Peringkat)
-8. Kartu krem "Cara kerja komisi" (ilustrasi `banner-sell`, membuka panduan 4 langkah)
-9. Kartu Pathy
-10. Kinerja Anda (komisi menunggu, konversi), Fitur mitra, promo, Komisi terbaru
+1. Kepala bukit (saldo dan sapaan) dengan bar atas: Pathy, notifikasi, akun
+2. Baris aksi: Jual polis, Tarik, Riwayat, Klaim (mitra aktif saja)
+3. Kartu "Jual polis pertama Anda" (mitra baru), atau langkah akun yang belum selesai
+4. "Hari ini, N hal" (`AgentToday`): perpanjangan, draf, komisi menunggu
+5. Pilihan Produk dan Menu cepat, lalu kartu "Sambil menunggu"
+6. Angka bulan ini, Kinerja Anda, promo, Komisi terbaru (mitra aktif saja)
 
 Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
 
@@ -125,8 +197,8 @@ Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
 |---|---|
 | Rel produk satu ketukan menuju penawaran | Ada; dinaikkan ke posisi 3 |
 | Lencana komisi di kartu produk | Selesai (tarif riil milik mitra) |
-| Blok "Perlu ditindak hari ini" | Selesai (draf, komisi PENDING; perpanjangan lewat `RenewalAlerts`) |
-| Asisten berlabel yang tidak menutupi konten | Sebagian: peluncur menyingkir; label teks belum |
+| Blok "Hari ini" | Selesai (perpanjangan, draf, komisi menunggu dalam satu daftar, `AgentToday`, v2.76.0) |
+| Asisten berlabel yang tidak menutupi konten | Selesai: Pathy di bar atas (v2.76.0) |
 | Satu kolom cari di atas ("Cari klien, polis, plat") | **Belum**; kandidat PR berikutnya |
 | Banner carousel kecil (target bulanan, tantangan tier) | **Belum**; kandidat PR berikutnya |
 

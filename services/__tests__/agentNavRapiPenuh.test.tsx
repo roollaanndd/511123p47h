@@ -69,30 +69,30 @@ describe('AgTopBar leading button and sections', () => {
     render(
       <AgTopBar
         {...base}
-        segments={{ label: 'Bagian Dompet', items: [{ id: 'commission', label: 'Komisi' }, { id: 'wallet', label: 'Tarik dana' }], activeId: 'wallet', onSelect: vi.fn() }}
+        segments={{ label: 'Bagian Dompet', items: [{ id: 'commission', label: 'Dompet' }, { id: 'leaderboard', label: 'Peringkat' }], activeId: 'leaderboard', onSelect: vi.fn() }}
       />,
     );
     const nav = screen.getByRole('navigation', { name: 'Bagian Dompet' });
-    expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe('Tarik dana');
+    expect(nav.querySelector('[aria-current="page"]')?.textContent).toBe('Peringkat');
   });
 });
 
 describe('AgentPortal wiring', () => {
   const portal = read('components/agent/AgentPortal.tsx');
 
-  it('groups claims, renewals and endorsements under Polis, and withdraw and ranking under Dompet', () => {
+  it('groups claims, renewals and endorsements under Polis, and ranking under Dompet', () => {
     expect(portal).toMatch(/policy: \['policy', 'claims', 'renewals', 'endorsements'\]/);
-    expect(portal).toMatch(/commission: \['commission', 'wallet', 'leaderboard'\]/);
+    expect(portal).toMatch(/commission: \['commission', 'leaderboard'\]/);
     expect(portal).toMatch(/claims: 'policy'/);
     expect(portal).toMatch(/leaderboard: 'commission'/);
     expect(portal).toMatch(/network: 'profile'/);
   });
 
-  it('hides the dock in the focused quote flow and reserves room for sections only where they exist', () => {
-    expect(portal).toContain("new Set(['quotes', 'quick'])");
+  it('hides the dock in the quote flow and the withdrawal form, and reserves room for sections only where they exist', () => {
+    expect(portal).toContain("AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick', 'wallet', 'game'])");
     expect(portal).toContain('{!focusMode && (');
     // v2.75.0: Beranda tidak lagi menyisakan ruang kosong setinggi baris pilihan.
-    expect(portal).toContain("const mainTop = topSegments ? '6.35rem' : '4rem';");
+    expect(portal).toContain("const mainTop = topSegments ? '6.85rem' : '4rem';");
   });
 
   it('leaves the old feature rail out of the styles', () => {

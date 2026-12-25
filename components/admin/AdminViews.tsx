@@ -779,7 +779,6 @@ const BackupView: React.FC = () => {
 const CONFIGURABLE_ROLES = [
   UserRole.ADMIN,
   UserRole.FINANCE,
-  UserRole.INSURANCE_ADMIN,
   UserRole.FINANCE_MANAGER,
   UserRole.FINANCE_DIRECTOR,
 ] as const;

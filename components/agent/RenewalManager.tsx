@@ -13,7 +13,7 @@ import { formatIDR } from '../car-wizard/WizardUI';
 import { AgentArtKeyframes, AgentHero } from './AgentArt';
 import { AgArt } from './ui/art';
 import RenewalModal from './RenewalModal';
-import { AgChip, AgEmpty, AgGlass, AgSegmentedTabs, AgScreenSkeleton, type AgChipTone } from './ui/kit';
+import { AgChip, AgEmpty, AgGlass, AgLoadError, AgSegmentedTabs, AgScreenSkeleton, type AgChipTone } from './ui/kit';
 import { safeWhatsAppUrl } from '../../services/agentSecurity';
 
 interface Props {
@@ -71,16 +71,26 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
   const [orders,   setOrders]   = useState<SpPolicyOrder[]>([]);
   const [renewals, setRenewals] = useState<SpRenewal[]>([]);
   const [loading,  setLoading]  = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [filter,   setFilter]   = useState<FilterBand>('ALL');
   const [modal,    setModal]    = useState<SpPolicyOrder | null>(null);
   const [sentIds,  setSentIds]  = useState<Set<string>>(new Set());
 
   const load = useCallback(async () => {
     setLoading(true);
-    const [ordersData, renewalsData] = await Promise.all([
-      getExpiringOrders(agentId, 30),
-      getRenewalsByAgent(agentId),
-    ]);
+    let ordersData: SpPolicyOrder[];
+    let renewalsData: SpRenewal[];
+    try {
+      [ordersData, renewalsData] = await Promise.all([
+        getExpiringOrders(agentId, 30, true),
+        getRenewalsByAgent(agentId),
+      ]);
+    } catch {
+      setLoadError(true);
+      setLoading(false);
+      return;
+    }
+    setLoadError(false);
     setOrders(ordersData);
     setRenewals(renewalsData);
 
@@ -131,16 +141,24 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
 
   return (
     <div className="px-4 pt-4 pb-6 space-y-5 max-w-2xl mx-auto font-sora">
-      {/* Hero banner */}
+      {/* Kepala bergambar, hanya saat ada isinya: layar kosong punya gambar sendiri. */}
       <AgentArtKeyframes />
-      <AgentHero
+      {orders.length > 0 && <AgentHero
         title={t('Policy renewals', 'Perpanjangan polis')}
         subtitle={t('Policies ending in the next 30 days.', 'Polis yang berakhir dalam 30 hari ke depan.')}
         art={<AgArt name="hero-renewals" width={150} className="ag-herocard__art" />}
         tone="sun"
-      />
-      {/* Filter tabs */}
-      <AgSegmentedTabs<FilterBand>
+      />}
+      {loadError && (
+        <AgLoadError
+          title={t('Renewals could not be loaded', 'Daftar perpanjangan belum bisa dimuat')}
+          body={t('Check your connection, then try again.', 'Periksa koneksi internet, lalu coba lagi.')}
+          retryLabel={t('Try again', 'Coba lagi')}
+          onRetry={() => void load()}
+        />
+      )}
+      {/* Pilihan rentang baru berguna setelah ada polis di daftar. */}
+      {orders.length > 0 && <AgSegmentedTabs<FilterBand>
         layoutId="ag-renewal-band-tabs"
         value={filter}
         onChange={setFilter}
@@ -149,22 +167,26 @@ const RenewalManager: React.FC<Props> = ({ agentId, lang }) => {
           label: lang === Language.EN ? b.labelEn : b.labelId,
           count: b.id === 'ALL' ? orders.length : b.id === '7' ? count7 : b.id === '14' ? count14 : count30,
         }))}
-      />
+      />}
 
       {/* Policy list */}
-      {filtered.length === 0 ? (
-        <AgGlass strong>
-          <AgEmpty
-            icon="renewals"
-            tone="sun"
-            title={filter === 'ALL'
-              ? t('No policies ending in the next 30 days', 'Tidak ada polis yang berakhir dalam 30 hari')
-              : t('No policies in this range', 'Tidak ada polis di rentang ini')}
-            body={filter === 'ALL'
-              ? undefined
-              : t('Pick another range or view all.', 'Pilih rentang lain atau lihat semua.')}
-            action={filter === 'ALL' ? undefined : { label: t('View all', 'Lihat semua'), onClick: () => setFilter('ALL') }}
-          />
+      {loadError && orders.length === 0 ? null : filtered.length === 0 ? (
+        <AgGlass strong className="overflow-hidden">
+          {filter === 'ALL' ? (
+            <AgEmpty
+              scene="verifikasi"
+              title={t('No policies ending in the next 30 days', 'Tidak ada polis yang berakhir dalam 30 hari')}
+              body={t('A policy appears here 30 days before it ends, ready to be offered again.', 'Polis nasabah muncul di sini 30 hari sebelum berakhir, siap ditawarkan lagi.')}
+            />
+          ) : (
+            <AgEmpty
+              icon="renewals"
+              tone="sun"
+              title={t('No policies in this range', 'Tidak ada polis di rentang ini')}
+              body={t('Pick another range or view all.', 'Pilih rentang lain atau lihat semua.')}
+              action={{ label: t('View all', 'Lihat semua'), onClick: () => setFilter('ALL') }}
+            />
+          )}
         </AgGlass>
       ) : (
         <div className="space-y-3">

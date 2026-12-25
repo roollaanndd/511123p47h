@@ -95,8 +95,8 @@ describe('Isi sambutan', () => {
 
 describe('Gambar kertas berlapis', () => {
   it('ships both sizes of every scene, light enough for a slow phone, with a recorded origin', () => {
-    const names = [...read('components/agent/ui/PaperScene.tsx').matchAll(/PaperSceneName = ([^;]+);/g)][0][1].match(/[a-z]+/g) ?? [];
-    expect(names).toHaveLength(6);
+    const names = [...read('components/agent/ui/PaperScene.tsx').matchAll(/PaperSceneName =\s*([^;]+);/g)][0][1].match(/[a-z]+/g) ?? [];
+    expect(names).toHaveLength(9);
     const dir = join(ROOT, 'public/art/kertas');
     expect(readdirSync(dir).sort()).toEqual(names.flatMap(n => [`${n}-1680.webp`, `${n}-840.webp`]).sort());
     for (const n of names) {

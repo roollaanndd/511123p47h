@@ -11,8 +11,8 @@ import { hasSeenWelcome } from './welcomeState';
 
 /* Pengenalan Apps Mitra (v2.17.0).
  *
- * Tampil sekali, setelah mitra baru menyetujui perjanjian (AgentPortal), dan
- * menggantikan empat slide AGENT lama di OnboardingFlow. Urutannya:
+ * Sejak v2.81.0 dibuka mitra sendiri, dari kartu "Kenali aplikasi" di Beranda
+ * atau dari Profil; sebelumnya terbuka otomatis setelah pendaftaran. Urutannya:
  *
  *   1. Sambutan            — nama mitra, satu kalimat apa aplikasi ini
  *   2. Yang bisa dilakukan — tiga manfaat nyata, masing-masing fitur yang ada
@@ -22,16 +22,14 @@ import { hasSeenWelcome } from './welcomeState';
  *                            "Tambah klien" (Buat terkunci server-side)
  *
  * v2.74.0: gambarnya set kertas berlapis yang sama dengan sambutan sebelum masuk
- * (AgentWelcome). Mitra yang sudah melihat sambutan itu melewati langkah 1 dan 2,
- * karena isinya sama.
+ * (AgentWelcome). Mitra yang sudah melihat sambutan itu melewati langkah 1.
  *
  * Sengaja TIDAK ada langkah izin notifikasi: aplikasi belum punya web push,
  * jadi meminta izin OS hanya menghasilkan izin yang tidak dipakai (dan
  * menghabiskan satu-satunya kesempatan bertanya di iOS/Chrome).
  *
- * Kunci selesai tetap `SP_ONBOARDED_AGENT` (onboardingKey('AGENT')). Selama kunci
- * itu belum ada, tawaran pasang otomatis InstallPrompt di /agapps ditahan
- * (`deferOffer` di src/app/routes/agent.tsx) supaya mitra tidak ditanya dua kali.
+ * Kunci selesai tetap `SP_ONBOARDED_AGENT` (onboardingKey('AGENT')): selama belum
+ * ada, kartunya tampil di Beranda.
  */
 
 type StepId = 'welcome' | 'value' | 'install' | 'start';
@@ -65,7 +63,7 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
   // jalan, langkah "Pasang" tidak boleh hilang dan menggeser indeks.
   const [steps] = useState<StepId[]>(() => {
     const canInstallHere = !isAppMode() && !installed && method !== 'unsupported';
-    const intro: StepId[] = hasSeenWelcome() ? [] : ['welcome', 'value'];
+    const intro: StepId[] = hasSeenWelcome() ? ['value'] : ['welcome', 'value'];
     return canInstallHere ? [...intro, 'install', 'start'] : [...intro, 'start'];
   });
   const [index, setIndex] = useState(0);

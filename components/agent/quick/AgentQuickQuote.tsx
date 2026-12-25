@@ -8,7 +8,7 @@
 // terisi. Semua angka berasal dari services/quickQuote.ts, yang memakai rumus
 // yang sama dengan wizard pembelian dan server.
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import type { Language } from '../../../types';
 import type { SpClient, SpInsurerProduct, SpQuote } from '../../../services/dbTypes';
@@ -17,17 +17,21 @@ import { extractStnkOcr, type StnkOcrResult } from '../../../services/stnkOcr';
 import { listPurchasableInsurerProducts } from '../../../services/insurers';
 import { getAgentQuotes, saveQuote } from '../../../services/commissions';
 import { PROVINCES, TPL_OPTIONS, getZone, type AddOns, type CoverageType } from '../../../services/ojkRates';
+import { listWords, missingVehicleFields, vehicleFromStnk, vehicleValue } from '../../../services/stnkVehicle';
 import { useMyTierCoinRate } from '../../../hooks/useMyTierCoinRate';
 import { PremiumLinesList } from '../../shared/PremiumLinesList';
 import { useToast } from '../../ui';
 import VehicleUnderwritingWizard from '../VehicleUnderwritingWizard';
 import {
-  AgBottomSheet, AgButton, AgCountUp, AgEmpty, AgIcon, AgPageHeader, AgSegmentedTabs, AgSkeleton,
+  AgBottomSheet, AgButton, AgCountUp, AgEmpty, AgIcon, AgLoadError, AgPageHeader, AgSegmentedTabs, AgSkeleton,
   type AgIconName,
 } from '../ui/kit';
+import AgStepHeader from '../ui/AgStepHeader';
+import StnkScanHero from '../ui/StnkScanHero';
+import StnkReadCard from '../ui/StnkReadCard';
+import { useFocusBar } from '../ui/focusBar';
 import {
   EMPTY_ADDONS,
-  MATCH_CONFIDENT,
   VEHICLE_BRANDS,
   addonSummary,
   addonsForCoverage,
@@ -38,7 +42,6 @@ import {
   getModelsForBrand,
   isQuickQuoteExpired,
   marketRange,
-  matchVehicleFromStnk,
   parseQuickQuote,
   priceAllProducts,
   priceQuickQuote,
@@ -87,7 +90,8 @@ const idDate = (iso: string) => {
 const initials = (name: string) => name.split(/\s+/).filter(w => w && !/^(PT|ASURANSI|TBK)$/i.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || 'A';
 
 const EMPTY_VEHICLE: QuickQuoteVehicle = {
-  brand: '', model: '', year: CURRENT_YEAR - 3, plate: '', province: '', sumInsured: 0,
+  // 0 = belum diisi. Tahun tidak pernah ditebak (v2.79.0).
+  brand: '', model: '', year: 0, plate: '', province: '', sumInsured: 0,
 };
 
 interface SavedEntry { row: SpQuote; data: QuickQuoteData }
@@ -123,8 +127,6 @@ const AgentQuickQuote: React.FC<Props> = ({
   }, [view, reduce]);
 
   // ── Pindai STNK ──
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const galleryRef = useRef<HTMLInputElement>(null);
   const [stnkFile, setStnkFile] = useState<File | null>(null);
   const [stnkPreview, setStnkPreview] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
@@ -211,26 +213,20 @@ const AgentQuickQuote: React.FC<Props> = ({
 
   // ── Pindai ──
   const applyScan = useCallback((result: StnkOcrResult) => {
-    const m = matchVehicleFromStnk({
-      brand: result.brand, model: result.model, variant: result.variant, cylinderCc: result.cylinderCc, year: result.year,
-    });
-    const year = result.year ?? CURRENT_YEAR - 3;
-    const plate = (result.plate ?? '').toUpperCase();
-    const regionOk = result.region && PROVINCES.includes(result.region) ? result.region : null;
-    const best = m.best && m.best.score >= MATCH_CONFIDENT ? m.best : null;
-    setCandidates(m.candidates);
-    setMatch({ source: 'STNK', score: m.best?.score ?? null });
+    const read = vehicleFromStnk(result, 'CAR', PROVINCES);
+    setCandidates(read.candidates);
+    setMatch({ source: 'STNK', score: read.match.best?.score ?? null });
     setPriceTouched(false);
     setVehicle({
-      brand: m.brand ?? '',
-      model: best?.model ?? '',
-      year,
-      plate,
-      province: provinceFromPlate(plate, regionOk),
-      sumInsured: best?.marketValue ?? 0,
-      color: result.color ?? undefined,
-      chassis: result.vin ?? undefined,
-      engine: result.engineNo ?? undefined,
+      brand: read.make,
+      model: read.model && getModelsForBrand(read.make).includes(read.model) ? read.model : '',
+      year: read.year,
+      plate: read.plate || (result.plate ?? '').toUpperCase(),
+      province: read.province,
+      sumInsured: vehicleValue('CAR', read.make, read.model, read.year) ?? 0,
+      color: read.color || undefined,
+      chassis: read.chassis || undefined,
+      engine: read.engine || undefined,
       ownerName: result.ownerName ?? undefined,
     });
     if (result.ownerName) setCustomerName(prev => prev || titleCase(result.ownerName ?? ''));
@@ -256,6 +252,10 @@ const AgentQuickQuote: React.FC<Props> = ({
         setOcr(result);
         if (result.status === 'ERROR' || (!result.brand && !result.plate && !result.model)) {
           setScanError('Pathy belum bisa membaca STNK ini. Foto ulang di tempat terang, atau isi data kendaraan sendiri.');
+          return;
+        }
+        if (result.kind === 'MOTORCYCLE') {
+          setScanError('Ini STNK motor, sedangkan Hitung cepat baru untuk mobil. Untuk motor, buka Jual polis lalu pilih Motor.');
           return;
         }
         applyScan(result);
@@ -405,6 +405,22 @@ const AgentQuickQuote: React.FC<Props> = ({
     }));
   };
 
+  const back = () => {
+    if (view === 'start') onBack();
+    else if (view === 'saved') resetAll();
+    else go(VIEW_ORDER[VIEW_ORDER.indexOf(view) - 1]);
+  };
+
+  // Judul dan tombol mundur ada di bar atas. Saat beralih ke pembelian, wizard
+  // yang mengisi bar itu.
+  const inBar = useFocusBar(buying ? null : {
+    title: view === 'start' ? 'Hitung cepat' : VIEW_TITLE[view].title,
+    eyebrow: view === 'start' ? 'Premi mobil dalam satu menit'
+      : vehicle.model ? `${vehicle.brand} ${vehicle.model}`.trim() : 'Hitung cepat',
+    onBack: view === 'start' ? undefined : back,
+    steps: view === 'saved' ? undefined : { labels: STEPS.map(s => s.label), current: Math.max(0, STEPS.findIndex(s => s.id === view)) },
+  });
+
   if (buying) {
     return (
       <VehicleUnderwritingWizard
@@ -414,7 +430,9 @@ const AgentQuickQuote: React.FC<Props> = ({
         lang={lang}
         initialVehicleType="CAR"
         initialQuote={buying}
+        nested
         onBack={() => setBuying(null)}
+        onDone={onBack}
         onOrderCreated={() => { setBuying(null); onOrderCreated?.(); }}
       />
     );
@@ -426,30 +444,15 @@ const AgentQuickQuote: React.FC<Props> = ({
     center: { opacity: 1, x: 0 },
     exit: (d: number) => (reduce ? { opacity: 0 } : { opacity: 0, x: d * -20 }),
   };
-  const back = () => {
-    if (view === 'start') onBack();
-    else if (view === 'saved') resetAll();
-    else go(VIEW_ORDER[VIEW_ORDER.indexOf(view) - 1]);
-  };
-
   return (
     <div className="aqq pb-40">
-      <AgPageHeader
-        title={VIEW_TITLE[view].title}
-        subtitle={VIEW_TITLE[view].subtitle}
-        onBack={back}
-        backLabel={view === 'start' ? 'Kembali' : 'Langkah sebelumnya'}
-      />
-      {view !== 'saved' && (
-        <ol className="aqq-steps" aria-label="Langkah hitung cepat">
-          {STEPS.map((s, i) => (
-            <li key={s.id} className="aqq-steps__item" data-state={i < stepIndex ? 'done' : i === stepIndex ? 'active' : 'todo'} aria-current={i === stepIndex ? 'step' : undefined}>
-              <div className="aqq-steps__bar"><span /></div>
-              <span className="aqq-steps__label">{s.label}</span>
-            </li>
-          ))}
-        </ol>
-      )}
+      {view === 'saved'
+        ? !inBar && <AgPageHeader title={VIEW_TITLE.saved.title} subtitle={VIEW_TITLE.saved.subtitle} onBack={back} backLabel="Langkah sebelumnya" />
+        : (
+          <div className="px-4 pb-4 pt-3">
+            <AgStepHeader title={VIEW_TITLE[view].title} steps={STEPS.map(s => s.label)} current={stepIndex} onBack={back} inBar={inBar} />
+          </div>
+        )}
 
       <AnimatePresence mode="wait" custom={dir} initial={false}>
         <motion.div
@@ -466,8 +469,7 @@ const AgentQuickQuote: React.FC<Props> = ({
               scanning={scanning}
               preview={stnkPreview}
               error={scanError}
-              onCamera={() => cameraRef.current?.click()}
-              onGallery={() => galleryRef.current?.click()}
+              onPick={handlePick}
               onManual={startManual}
               savedList={savedList}
               listError={listError}
@@ -537,11 +539,6 @@ const AgentQuickQuote: React.FC<Props> = ({
         </motion.div>
       </AnimatePresence>
 
-      <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} aria-hidden="true"
-        onChange={(e) => { handlePick(e.target.files?.[0]); e.target.value = ''; }} />
-      <input ref={galleryRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden="true"
-        onChange={(e) => { handlePick(e.target.files?.[0]); e.target.value = ''; }} />
-
       <DetailSheet
         open={Boolean(detailProduct && detailPrice)}
         price={detailPrice}
@@ -574,50 +571,25 @@ const StartView: React.FC<{
   scanning: boolean;
   preview: string | null;
   error: string;
-  onCamera: () => void;
-  onGallery: () => void;
+  onPick: (file: File) => void;
   onManual: () => void;
   savedList: SavedEntry[] | null;
   listError: boolean;
   onRetryList: () => void;
   onOpenSaved: (e: SavedEntry) => void;
-}> = ({ scanning, preview, error, onCamera, onGallery, onManual, savedList, listError, onRetryList, onOpenSaved }) => {
+}> = ({ scanning, preview, error, onPick, onManual, savedList, listError, onRetryList, onOpenSaved }) => {
   const reduce = useReducedMotion();
   return (
     <div className="space-y-5 px-4">
-      <section className="aqq-hero" aria-label="Pindai STNK">
-        <p className="aqq-hero__eyebrow">Hitung premi mobil</p>
-        <h2 className="aqq-hero__title">Foto STNK, harga langsung muncul</h2>
-        <p className="aqq-hero__body">Pathy membaca merek, tipe, tahun dan nomor polisi, lalu mencocokkan harga kendaraan.</p>
-        <div className="mt-4" aria-live="polite">
-          {scanning || preview ? (
-            <div className="aqq-scan">
-              {preview && <img src={preview} alt="Foto STNK yang dipindai" />}
-              <div className="aqq-scan__frame" aria-hidden="true"><i /><i /><i /><i /></div>
-              {scanning && <div className="aqq-scan__laser" aria-hidden="true" />}
-              {scanning && (
-                <div className="aqq-scan__status" role="status"><span className="aqq-scan__dot" aria-hidden="true" />Pathy sedang membaca STNK…</div>
-              )}
-            </div>
-          ) : (
-            // Seluruh bingkai membuka kamera: satu ketukan, tanpa mencari tombol.
-            <button type="button" onClick={onCamera} aria-label="Buka kamera untuk memotret STNK" className="aqq-scan aqq-scan--tap ag-press">
-              <span className="aqq-scan__frame" aria-hidden="true"><i /><i /><i /><i /></span>
-              <span className="aqq-scan__hint">
-                <span className="aqq-scan__cam" aria-hidden="true"><AgIcon name="camera" size={30} strokeWidth={1.9} /></span>
-                Ketuk untuk memotret STNK
-              </span>
-            </button>
-          )}
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <AgButton variant="spark" icon="camera" onClick={onCamera} loading={scanning}>Foto STNK</AgButton>
-          <AgButton variant="glass" onClick={onGallery} disabled={scanning}>Pilih dari galeri</AgButton>
-        </div>
-        <button type="button" onClick={onManual} disabled={scanning} className="ag-press aqq-hero__link">
-          Tanpa STNK, isi data kendaraan sendiri
-        </button>
-      </section>
+      <StnkScanHero
+        eyebrow="Hitung premi mobil"
+        title="Foto STNK, harga langsung muncul"
+        body="Pathy membaca merek, tipe, tahun dan nomor polisi, lalu mencocokkan harga kendaraan."
+        scanning={scanning}
+        preview={preview}
+        onPick={onPick}
+        onManual={onManual}
+      />
       {error && (
         <div className="aqq-note" data-tone="warn" role="alert">
           <AgIcon name="warning" size={18} strokeWidth={2} className="shrink-0" />
@@ -636,7 +608,7 @@ const StartView: React.FC<{
             <AgSkeleton className="h-[76px] w-full" style={{ borderRadius: 16 }} />
           </div>
         ) : listError ? (
-          <div className="aqq-card"><AgEmpty icon="warning" title="Hitungan tersimpan gagal dimuat" body="Periksa koneksi lalu coba lagi." action={{ label: 'Coba lagi', onClick: onRetryList }} /></div>
+          <AgLoadError title="Hitungan tersimpan belum bisa dimuat" onRetry={onRetryList} />
         ) : savedList.length === 0 ? (
           <div className="aqq-card"><AgEmpty icon="calculator" title="Belum ada hitungan" body="Hitungan yang Anda simpan muncul di sini, siap dilanjutkan saat nasabah setuju." /></div>
         ) : (
@@ -675,20 +647,6 @@ const StartView: React.FC<{
 
 /* ══ Kendaraan ═════════════════════════════════════════════════════════════ */
 
-const MatchRing: React.FC<{ score: number }> = ({ score }) => {
-  const pct = Math.round(Math.max(0, Math.min(1, score)) * 100);
-  const c = 2 * Math.PI * 22;
-  return (
-    <div className="aqq-ring" data-low={score < MATCH_CONFIDENT} role="img" aria-label={`Kecocokan ${pct} persen`}>
-      <svg viewBox="0 0 52 52" aria-hidden="true">
-        <circle className="aqq-ring__track" cx="26" cy="26" r="22" />
-        <circle className="aqq-ring__value" cx="26" cy="26" r="22" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
-      </svg>
-      <span>{pct}%</span>
-    </div>
-  );
-};
-
 const Field: React.FC<{ label: string; htmlFor: string; children: React.ReactNode; hint?: React.ReactNode }> = ({ label, htmlFor, children, hint }) => (
   <div>
     <label className="aqq-label" htmlFor={htmlFor}>{label}</label>
@@ -716,60 +674,24 @@ const VehicleView: React.FC<{
   const models = useMemo(() => (vehicle.brand ? getModelsForBrand(vehicle.brand) : []), [vehicle.brand]);
   const zone = vehicle.province ? getZone(vehicle.province) : null;
   const priceOutOfRange = range && vehicle.sumInsured > 0 && (vehicle.sumInsured < range.min * 0.8 || vehicle.sumInsured > range.max * 1.2);
-  const warnings: string[] = [];
-  if (ocr) {
-    if (!ocr.validation.plate) warnings.push('nomor polisi');
-    if (!ocr.validation.year) warnings.push('tahun');
-    if (!ocr.validation.brand) warnings.push('merek');
-  }
   return (
     <div className="space-y-4 px-4">
       {match.source === 'STNK' && ocr && (
-        <section className="aqq-card" aria-label="Hasil pindai STNK">
-          <div className="flex items-start gap-3">
-            {preview
-              ? <img src={preview} alt="" className="h-[52px] w-[80px] shrink-0 rounded-[10px] object-cover" />
-              : <span className="aqq-insurer__logo"><AgIcon name="document" size={20} /></span>}
-            <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-bold">STNK terbaca</p>
-              <p className="ag-caption">{match.score !== null && match.score >= MATCH_CONFIDENT ? 'Kendaraan cocok dengan database harga.' : 'Tipe belum pasti. Pilih tipe yang sesuai di bawah.'}</p>
-            </div>
-            {match.score !== null && <MatchRing score={match.score} />}
-          </div>
-          <dl className="aqq-readout mt-4">
-            <div><dt>Nomor polisi</dt><dd>{ocr.plate ?? '-'}</dd></div>
-            <div><dt>Pemilik</dt><dd>{ocr.ownerName ?? '-'}</dd></div>
-            <div><dt>Merek / tipe di STNK</dt><dd>{[ocr.brand, ocr.model, ocr.variant].filter(Boolean).join(' ') || '-'}</dd></div>
-            <div><dt>Tahun · warna</dt><dd>{[ocr.year, ocr.color].filter(Boolean).join(' · ') || '-'}</dd></div>
-          </dl>
-          {warnings.length > 0 && (
-            <div className="aqq-note mt-3" data-tone="warn">
-              <AgIcon name="info" size={16} strokeWidth={2} className="mt-0.5 shrink-0" />
-              <span>Periksa lagi {warnings.join(', ')}: Pathy kurang yakin dengan bacaannya.</span>
-            </div>
-          )}
-          {candidates.length > 1 && (
-            <div className="mt-4">
-              <p className="aqq-label">Tipe yang paling mirip</p>
-              <div className="space-y-2" role="radiogroup" aria-label="Pilih tipe kendaraan">
-                {candidates.map(c => (
-                  <button key={c.model} type="button" role="radio" aria-checked={vehicle.model === c.model}
-                    onClick={() => onPickCandidate(c)} className="aqq-option ag-press items-center">
-                    <span className="aqq-option__check" aria-hidden="true">{vehicle.model === c.model && <AgIcon name="check" size={13} strokeWidth={3} />}</span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block text-[14px] font-bold">{c.model}</span>
-                      <span className="ag-caption">{c.marketValue ? `Harga pasar ${rp(c.marketValue)}` : 'Harga pasar belum ada'}</span>
-                    </span>
-                    <span className="ag-caption shrink-0 font-bold">{Math.round(c.score * 100)}%</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-          <button type="button" onClick={onRescan} className="ag-btn ag-btn--quiet ag-btn--sm ag-press mt-3 -ml-2">
-            <AgIcon name="camera" size={16} strokeWidth={2} />Pindai ulang
-          </button>
-        </section>
+        <StnkReadCard
+          preview={preview}
+          plate={vehicle.plate}
+          owner={ocr.ownerName}
+          typeOnStnk={[ocr.brand, ocr.modelRead ?? ocr.model, ocr.variant].filter(Boolean).join(' ')}
+          year={ocr.year}
+          color={ocr.color}
+          chassis={ocr.vin}
+          engine={ocr.engineNo}
+          missing={listWords(missingVehicleFields({ make: vehicle.brand, model: vehicle.model, year: vehicle.year, province: vehicle.province, sumInsured: vehicle.sumInsured }))}
+          candidates={candidates}
+          selectedModel={vehicle.model}
+          onPickCandidate={onPickCandidate}
+          onRescan={onRescan}
+        />
       )}
 
       <section className="aqq-card space-y-4" aria-label="Data kendaraan">
@@ -782,7 +704,7 @@ const VehicleView: React.FC<{
             </select>
           </Field>
           <Field label="Tahun" htmlFor="aqq-year">
-            <input id="aqq-year" className="aqq-input aqq-num" inputMode="numeric" value={vehicle.year || ''} maxLength={4}
+            <input id="aqq-year" className="aqq-input aqq-num" inputMode="numeric" value={vehicle.year || ''} maxLength={4} placeholder="Misal 2021"
               aria-invalid={vehicle.year > 0 && (vehicle.year < 1980 || vehicle.year > CURRENT_YEAR + 1)}
               onChange={e => onChange({ year: Number(e.target.value.replace(/\D/g, '').slice(0, 4)) || 0 })} />
           </Field>
@@ -824,7 +746,7 @@ const VehicleView: React.FC<{
 
       <div className="aqq-bar">
         <div className="min-w-0 flex-1">
-          <p className="ag-caption truncate">{vehicle.brand && vehicle.model ? `${vehicle.brand} ${vehicle.model} ${vehicle.year}` : 'Lengkapi data kendaraan'}</p>
+          <p className="ag-caption truncate">{vehicle.brand && vehicle.model ? `${vehicle.brand} ${vehicle.model} ${vehicle.year || ''}`.trim() : 'Lengkapi data kendaraan'}</p>
           <p className="aqq-num truncate text-[15px] font-bold">{vehicle.sumInsured ? rp(vehicle.sumInsured) : '-'}</p>
         </div>
         <AgButton onClick={onNext} disabled={!ready} iconRight="chevron">Pilih jaminan</AgButton>
@@ -874,7 +796,7 @@ const CoverageView: React.FC<{
                 <span className="block text-[15px] font-bold">{o.title}</span>
                 <span className="ag-body mt-0.5 block">{o.body}</span>
               </span>
-              <AgIcon name={o.icon} size={22} strokeWidth={1.8} className="shrink-0 opacity-70" />
+              <AgIcon name={o.icon} paper size={36} managedId={false} />
             </motion.button>
           ))}
         </div>
@@ -981,7 +903,7 @@ const InsurersView: React.FC<{
           {[0, 1, 2].map(i => <AgSkeleton key={i} className="h-[148px] w-full" style={{ borderRadius: 18 }} />)}
         </div>
       ) : error ? (
-        <div className="aqq-card"><AgEmpty icon="warning" title="Asuransi gagal dimuat" body={error} action={{ label: 'Coba lagi', onClick: onRetry }} /></div>
+        <AgLoadError title="Daftar asuransi belum bisa dimuat" onRetry={onRetry} />
       ) : rows.length === 0 ? (
         <div className="aqq-card"><AgEmpty icon="policy" title="Belum ada asuransi aktif" body="Belum ada produk asuransi mobil aktif untuk jaminan ini. Coba jaminan lain." action={{ label: 'Ubah jaminan', onClick: onChangeCoverage }} /></div>
       ) : (

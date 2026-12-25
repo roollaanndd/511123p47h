@@ -271,7 +271,7 @@ describe('PushDrawer', () => {
 const AG_TABS = [
   { id: 'home', label: 'Beranda', icon: 'home' as const },
   { id: 'policy', label: 'Polis', icon: 'policy' as const },
-  { id: 'quotes', label: 'Buat', icon: 'plus' as const, create: true },
+  { id: 'quotes', label: 'Jual', icon: 'plus' as const, create: true },
   { id: 'commission', label: 'Dompet', icon: 'wallet' as const },
   { id: 'profile', label: 'Profil', icon: 'profile' as const },
 ];
@@ -294,7 +294,7 @@ describe('AgDock navigation patterns', () => {
   it('keeps the e2e contract: one "Beranda", five tabs in "Navigasi utama", no sheet until asked', () => {
     render(<AgDock tabs={AG_TABS} activeId="home" onSelect={vi.fn()} menu={AG_MENU} labels={AG_LABELS} />);
     const nav = screen.getByRole('navigation', { name: 'Navigasi utama' });
-    for (const label of ['Beranda', 'Polis', 'Buat', 'Dompet', 'Profil']) {
+    for (const label of ['Beranda', 'Polis', 'Jual', 'Dompet', 'Profil']) {
       expect(within(nav).getByText(label, { exact: true })).toBeTruthy();
     }
     expect(screen.getAllByText('Beranda', { exact: true })).toHaveLength(1);
@@ -325,12 +325,12 @@ describe('AgDock navigation patterns', () => {
     fireEvent.click(within(menu).getByRole('menuitem', { name: 'Klaim' }));
     expect(claims).toHaveBeenCalledTimes(1);
 
-    const buat = screen.getByRole('button', { name: 'Buat' });
-    fireEvent.contextMenu(buat);
-    expect(await screen.findByRole('menu', { name: 'Pintasan Buat' })).toBeTruthy();
-    fireEvent.click(buat);               // the click right after a hold is swallowed
+    const jual = screen.getByRole('button', { name: 'Jual' });
+    fireEvent.contextMenu(jual);
+    expect(await screen.findByRole('menu', { name: 'Pintasan Jual' })).toBeTruthy();
+    fireEvent.click(jual);               // the click right after a hold is swallowed
     expect(onSelect).not.toHaveBeenCalled();
-    fireEvent.click(buat);               // a normal tap still navigates
+    fireEvent.click(jual);               // a normal tap still navigates
     expect(onSelect).toHaveBeenCalledWith('quotes');
   });
 
@@ -455,7 +455,7 @@ describe('portal wiring', () => {
     expect(agent).toContain("import '../../src/styles/nav-patterns.css'");
     expect(b2b).toContain("import '../../src/styles/nav-patterns.css'");
     expect(agent).toMatch(/SWIPE_TABS = \['home', 'policy', 'commission', 'profile'\]/);
-    expect(agent).toContain("SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile'])");
+    expect(agent).toContain("SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile', 'game'])");
     expect(agent).toContain('enabled: !SWIPE_EXCLUDE.has(activeTab)');
     expect(b2b).toContain("'new-unit', 'new-quote', 'new-bulk', 'new-single'");
   });

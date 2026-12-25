@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { ChevronRight, CheckCircle2, Send, RefreshCw, FileCheck, User, Download, ClipboardList, FileText, Calculator, ShoppingBag, Sparkles } from 'lucide-react';
+import { ChevronRight, CheckCircle2, Send, RefreshCw, FileCheck, User, Download, ClipboardList, FileText, Sparkles } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -7,6 +7,7 @@ import {
   saveQuote, addClient, listActiveInsurers, getActiveInsurerIdsForProduct, getActiveOjkRateSet,
   type SpClient, type SpQuote, type SpInsurer, type SpInsurerProduct
 } from '../../services/supabaseService';
+import { clearQuoteDraft, loadQuoteDraft, QUOTE_DRAFT_DAYS, saveQuoteDraft } from '../../services/quoteDraft';
 import { calculateInsurerQuotePricing, getInsurerQuoteDiscountCapPercent } from '../../services/agentQuotePricing';
 import { assessInsurerProduct, applyUwLoading } from '../../services/purchaseEligibility';
 import { listPurchasableInsurerProducts } from '../../services/supabaseService';
@@ -30,6 +31,8 @@ import AgentOrderStatus from './AgentOrderStatus';
 import LifeInsuranceWizard from './LifeInsuranceWizard';
 import AgentPremiumCalculator, { type AgentCalculatorPrefill } from './AgentPremiumCalculator';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
+import AgStepHeader from './ui/AgStepHeader';
+import { useFocusBar } from './ui/focusBar';
 import { PremiumLinesList } from '../shared/PremiumLinesList';
 import { buildPremiumLines } from '../../services/premiumLines';
 import TravelInsuranceWizard from '../TravelInsuranceWizard';
@@ -38,12 +41,13 @@ import MPARInsuranceWizard from '../MPARInsuranceWizard';
 import { ComingSoonPanel, ComingSoonPill, UpcomingProductsList, useProductAvailability } from '../shared/ProductComingSoon';
 import { comingSoonNote, isProductComingSoon } from '../../services/productAvailability';
 import {
-  VEHICLE_BRANDS, getModelsForBrand, getMarketValue, getMarketValueForYear,
-  MOTO_BRANDS, getModelsForMotoBrand, getMarketValueForMoto, getMarketValueForMotoYear,
+  VEHICLE_BRANDS, getModelsForBrand,
+  MOTO_BRANDS, getModelsForMotoBrand,
 } from '../../services/vehicleDatabase';
+import { listWords, missingVehicleFields, vehicleFromStnk, vehicleValue } from '../../services/stnkVehicle';
 import { moduleIcon } from '../shared/ModuleIcon';
 import { AgArt, type AgArtName } from './ui/art';
-import type { AgTone } from './ui/kit';
+import { triggerAgRipple, type AgTone } from './ui/kit';
 
 export type AgentJourneyIntent = 'calculator' | 'quote' | 'buy';
 
@@ -60,6 +64,8 @@ interface Props {
   initialProduct?: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR' | null;
   /** Optional client deep-link from CRM "Buat Penawaran untuk Klien Ini". */
   initialClientId?: string | null;
+  /** Game "Sambil menunggu" di layar Order terkirim. */
+  onPlay?: () => void;
 }
 
 type ProductType = 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
@@ -90,8 +96,8 @@ interface MPARInputs { category: 'ELECTRONIC' | 'GADGET'; itemName: string; pric
 const PRODUCT_MANAGED_ID: Record<ProductType, string> = { CAR: 'car_protection', MOTORCYCLE: 'moto_protection', TRAVEL: 'travel_safe', PA: 'personal_safety', MPAR: 'item_shield' };
 
 const PRODUCTS: { type: ProductType; icon: React.ElementType; art: AgArtName; tone: AgTone; color: string; bgColor: string; enLabel: string; idLabel: string; enDesc: string; idDesc: string; ojk?: boolean }[] = [
-  { type: 'CAR',        icon: moduleIcon('car_protection'), art: 'product-car', tone: 'forest',        color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Auto (Roda 4)',       idLabel: 'Kendaraan Roda 4',     enDesc: 'OJK Regulated Full Underwriting', idDesc: 'Underwriting Penuh OJK', ojk: true },
-  { type: 'MOTORCYCLE', icon: moduleIcon('car_protection'), art: 'product-motor', tone: 'sun',       color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Motorcycle (Roda 2)', idLabel: 'Kendaraan Roda 2',     enDesc: 'OJK Regulated Full Underwriting', idDesc: 'Underwriting Penuh OJK', ojk: true },
+  { type: 'CAR',        icon: moduleIcon('car_protection'), art: 'product-car', tone: 'forest',        color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Auto (Roda 4)',       idLabel: 'Kendaraan Roda 4',     enDesc: 'Official OJK rates', idDesc: 'Premi tarif resmi OJK', ojk: true },
+  { type: 'MOTORCYCLE', icon: moduleIcon('car_protection'), art: 'product-motor', tone: 'sun',       color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',    enLabel: 'Motorcycle (Roda 2)', idLabel: 'Kendaraan Roda 2',     enDesc: 'Official OJK rates', idDesc: 'Premi tarif resmi OJK', ojk: true },
   { type: 'TRAVEL',     icon: moduleIcon('travel_safe'), art: 'product-travel', tone: 'jade',      color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white', enLabel: 'Travel Insurance',    idLabel: 'Asuransi Perjalanan',  enDesc: 'Domestic & International',        idDesc: 'Domestik & Internasional' },
   { type: 'PA',         icon: moduleIcon('personal_safety'), art: 'product-pa', tone: 'clay',     color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',  enLabel: 'Personal Accident',   idLabel: 'Kecelakaan Diri',      enDesc: 'General & Student Plans',         idDesc: 'Umum & Pelajar' },
   { type: 'MPAR',       icon: moduleIcon('item_shield'), art: 'product-gadget', tone: 'plum', color: 'text-slate-900 dark:text-white', bgColor: 'bg-slate-100 text-slate-900 dark:bg-white/10 dark:text-white',   enLabel: 'Gadget / MPAR',       idLabel: 'Gadget / MPAR',        enDesc: 'Electronics & Gadgets',           idDesc: 'Elektronik & Gadget' },
@@ -140,7 +146,7 @@ const calcPremium = (product: ProductType, inputs: any, addonState?: AddonState)
 };
 
 const AgentQuoteBuilder: React.FC<Props> = ({
-  agentId, clients, lang, onBack, agent, initialIntent = null, initialProduct = null, initialClientId = null,
+  agentId, clients, lang, onBack, agent, initialIntent = null, initialProduct = null, initialClientId = null, onPlay,
 }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const toast = useToast();
@@ -148,6 +154,10 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   // Admin can mark Travel / PA / Gadget / Life "Segera hadir" (Ops Console).
   const { config: productAvailability } = useProductAvailability();
   const isSoon = (code: string | null | undefined) => isProductComingSoon(productAvailability, code);
+  const soonNames = [
+    ...PRODUCTS.filter(p => isSoon(p.type)).map(p => (lang === Language.EN ? p.enLabel : p.idLabel)),
+    ...(isSoon('LIFE') ? [t('Life Insurance', 'Asuransi Jiwa')] : []),
+  ];
   const autoAdvanceTimerRef = useRef<number | null>(null);
 
   useEffect(() => () => {
@@ -208,31 +218,25 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       try {
         const result = await extractStnkOcr(reader.result as string);
         setStnkOcrResult(result);
-        if (result.ok || result.status === 'PARTIAL') {
-          const matchedBrand = result.brand && VEHICLE_BRANDS.includes(result.brand) ? result.brand : '';
-          const modelList = product === 'MOTORCYCLE'
-            ? (matchedBrand ? getModelsForMotoBrand(matchedBrand) : [])
-            : (matchedBrand ? getModelsForBrand(matchedBrand) : []);
-          const matchedModel = matchedBrand
-            ? (modelList.find(m => result.model && m.toUpperCase() === result.model.toUpperCase()) ?? result.model)
-            : result.model;
-          const yearInt = result.year ?? new Date().getFullYear();
-          const price = matchedBrand && matchedModel
-            ? (product === 'MOTORCYCLE'
-                ? getMarketValueForMotoYear(matchedBrand, matchedModel, yearInt)
-                : getMarketValueForYear(matchedBrand, matchedModel, yearInt))
-            : null;
-          setCarInputs(v => ({
-            ...v,
-            brand: matchedBrand || result.brand || v.brand,
-            model: matchedModel || result.model || v.model,
-            year: yearInt || v.year,
-            price: price ?? v.price,
-          }));
-          toast.success(t(
-            `STNK read: ${result.brand ?? '-'} ${result.model ?? ''} ${yearInt}. Vehicle data filled automatically.`,
-            `STNK terbaca: ${result.brand ?? '-'} ${result.model ?? ''} ${yearInt}. Data kendaraan terisi otomatis.`,
-          ));
+        const opened = product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR';
+        if (result.kind && result.kind !== opened) {
+          toast.error(result.kind === 'MOTORCYCLE'
+            ? t('This STNK belongs to a motorcycle. Choose Motorcycle first.', 'Ini STNK motor. Pilih produk Motor dulu.')
+            : t('This STNK belongs to a car. Choose Car first.', 'Ini STNK mobil. Pilih produk Mobil dulu.'));
+        } else if (result.ok || result.status === 'PARTIAL') {
+          // Aturan yang sama dengan Jual polis (v2.79.0): STNK menggantikan
+          // semua isian kendaraan, dan yang tidak terbaca dikosongkan.
+          const read = vehicleFromStnk(result, opened, PROVINCES);
+          const models = opened === 'CAR' ? getModelsForBrand(read.make) : getModelsForMotoBrand(read.make);
+          const model = models.includes(read.model) ? read.model : '';
+          const price = vehicleValue(opened, read.make, model, read.year) ?? 0;
+          setCarInputs(v => ({ ...v, brand: read.make, model, year: read.year, price, province: read.province || v.province }));
+          const missing = listWords(missingVehicleFields({
+            make: read.make, model, year: read.year, province: read.province || carInputs.province, sumInsured: price,
+          }, opened));
+          toast.success(missing
+            ? t('STNK partly read. Check the fields still empty below.', `STNK terbaca sebagian. Isi ${missing} di bawah.`)
+            : t('STNK read. Check the vehicle data below.', 'STNK terbaca. Periksa data kendaraan di bawah.'));
         } else {
           toast.error(t(
             'The STNK could not be read. Fill the vehicle data manually below.',
@@ -290,7 +294,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     setDiscountRate(current => Math.min(current, cap));
   }, [selectedInsurerProduct]);
 
-  const [carInputs, setCarInputs] = useState<CarInputs>({ province: '', brand: '', model: '', year: new Date().getFullYear(), price: 0, coverage: 'COMPREHENSIVE' });
+  const [carInputs, setCarInputs] = useState<CarInputs>({ province: '', brand: '', model: '', year: 0, price: 0, coverage: 'COMPREHENSIVE' });
   const [addons, setAddons] = useState<AddonState>({ flood: false, earthquake: false, riot: false, tplLimit: 0, paDriver: false, paPassengerSeats: 0 });
   const [travelInputs, setTravelInputs] = useState<TravelInputs>({ destination: '', startDate: '', endDate: '', adults: 1, plan: 'GOLD' });
   const [paInputs, setPAInputs] = useState<PAInputs>({ category: 'GENERAL', plan: 'BASIC' });
@@ -326,10 +330,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   // supaya nasabah dan mitra melihat angka yang sama untuk kendaraan yang sama.
   // (Di sini setelah carInputs dideklarasikan — IIFE dieksekusi saat render.)
   const marketPriceRange = (() => {
-    if (!carInputs.brand || !carInputs.model) return null;
-    const base = product === 'MOTORCYCLE'
-      ? getMarketValueForMotoYear(carInputs.brand, carInputs.model, carInputs.year)
-      : getMarketValueForYear(carInputs.brand, carInputs.model, carInputs.year);
+    const base = vehicleValue(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.brand, carInputs.model, carInputs.year);
     if (!base) return null;
     return { min: Math.round(base * 0.95), max: Math.round(base * 1.05) };
   })();
@@ -339,35 +340,29 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   const [savedQuote, setSavedQuote] = useState<SpQuote | null>(null);
   const [draftRestoredForAgent, setDraftRestoredForAgent] = useState<string | null>(null);
   const [draftSavedAt, setDraftSavedAt] = useState<string | null>(null);
-  const draftStorageKey = 'surepath:agent-quote-draft:' + agentId;
 
-  // Resume the last non-sensitive draft for this signed-in agent. Customer
-  // names and phone numbers are intentionally excluded from browser storage.
+  // Lanjutkan draf terakhir mitra ini (services/quoteDraft.ts). Nama dan nomor
+  // nasabah tidak ikut disimpan; keduanya diisi lagi dari daftar klien.
   useEffect(() => {
     if (!agentId) { setDraftRestoredForAgent(null); return; }
     try {
-      const raw = window.sessionStorage.getItem(draftStorageKey);
-      if (raw && !initialProduct) {
-        const draft = JSON.parse(raw);
-        if (draft && draft.version === 1 && draft.agentId === agentId) {
-          if (draft.step && draft.step !== 'success') setStep(draft.step as Step);
-          if (draft.product) setProduct(draft.product as ProductType);
-          if (draft.quoteMode) setQuoteMode(draft.quoteMode as QuoteMode);
-          if (draft.selectedClientId && !initialClientId) {
-            setSelectedClientId(draft.selectedClientId);
-            const matched = clients.find(c => c.id === draft.selectedClientId);
-            if (matched) {
-              setCustomerName(matched.name ?? '');
-              setCustomerPhone(matched.phone ?? '');
-            }
-          }
-          if (draft.carInputs) setCarInputs(draft.carInputs);
-          if (draft.addons) setAddons(draft.addons);
-          if (draft.travelInputs) setTravelInputs(draft.travelInputs);
-          if (draft.paInputs) setPAInputs(draft.paInputs);
-          if (draft.mparInputs) setMPARInputs(draft.mparInputs);
-          setDraftSavedAt(draft.updatedAt ?? null);
-        }
+      const draft = initialProduct ? null : loadQuoteDraft(agentId);
+      if (draft) {
+        const vehicle = draft.product === 'CAR' || draft.product === 'MOTORCYCLE';
+        // Penawaran kendaraan dilanjutkan dari pilihan asuransi, dengan pilihan
+        // lamanya sudah tercentang: asuransi itu bisa saja sudah tidak aktif.
+        const resumed = vehicle && draft.step !== 'product' ? 'insurer' : draft.step;
+        if (resumed && resumed !== 'success') setStep(resumed as Step);
+        if (draft.product) setProduct(draft.product as ProductType);
+        if (vehicle || draft.quoteMode) setQuoteMode(vehicle ? 'penawaran' : draft.quoteMode as QuoteMode);
+        if (vehicle && draft.selectedInsurerId) setSelectedInsurerId(draft.selectedInsurerId);
+        if (draft.selectedClientId && !initialClientId) setSelectedClientId(draft.selectedClientId);
+        if (draft.carInputs) setCarInputs(draft.carInputs as CarInputs);
+        if (draft.addons) setAddons(draft.addons as typeof addons);
+        if (draft.travelInputs) setTravelInputs(draft.travelInputs as TravelInputs);
+        if (draft.paInputs) setPAInputs(draft.paInputs as PAInputs);
+        if (draft.mparInputs) setMPARInputs(draft.mparInputs as MPARInputs);
+        setDraftSavedAt(draft.updatedAt);
       }
       if (initialIntent) {
         setJourneyIntent(initialIntent);
@@ -400,42 +395,29 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     } finally {
       setDraftRestoredForAgent(agentId);
     }
-  }, [agentId, draftStorageKey, initialIntent, initialProduct, initialClientId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [agentId, initialIntent, initialProduct, initialClientId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Daftar klien bisa datang belakangan, terutama saat aplikasi baru dibuka.
+  useEffect(() => {
+    if (!selectedClientId || customerName || customerPhone) return;
+    const matched = clients.find(c => c.id === selectedClientId);
+    if (!matched) return;
+    setCustomerName(matched.name ?? '');
+    setCustomerPhone(matched.phone ?? '');
+  }, [clients, selectedClientId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!agentId || draftRestoredForAgent !== agentId) return;
-    try {
-      if (step === 'success') {
-        window.sessionStorage.removeItem(draftStorageKey);
-        setDraftSavedAt(null);
-        return;
-      }
-      if (!product && step === 'product') {
-        window.sessionStorage.removeItem(draftStorageKey);
-        setDraftSavedAt(null);
-        return;
-      }
-      const updatedAt = new Date().toISOString();
-      window.sessionStorage.setItem(draftStorageKey, JSON.stringify({
-        version: 1,
-        agentId,
-        step,
-        product,
-        quoteMode,
-        selectedClientId,
-        carInputs,
-        addons,
-        travelInputs,
-        paInputs,
-        mparInputs,
-        updatedAt,
-      }));
-      setDraftSavedAt(updatedAt);
-    } catch (error) {
-      // Private browsing / storage quota must never block quote creation.
-      console.warn('Could not save agent quote draft:', error);
+    if (step === 'success' || (!product && step === 'product')) {
+      clearQuoteDraft(agentId);
+      setDraftSavedAt(null);
+      return;
     }
-  }, [draftRestoredForAgent, agentId, draftStorageKey, step, product, quoteMode, selectedClientId, carInputs, addons, travelInputs, paInputs, mparInputs]);
+    setDraftSavedAt(saveQuoteDraft(agentId, {
+      step, product, quoteMode: quoteMode ?? undefined, selectedClientId: selectedClientId || undefined,
+      selectedInsurerId: selectedInsurerId || undefined, carInputs, addons, travelInputs, paInputs, mparInputs,
+    }));
+  }, [draftRestoredForAgent, agentId, step, product, quoteMode, selectedClientId, selectedInsurerId, carInputs, addons, travelInputs, paInputs, mparInputs]);
 
   const handleCalculatorToQuote = (prefill: AgentCalculatorPrefill) => {
     setProduct(prefill.vehicleType);
@@ -499,6 +481,41 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
   const clientId = selectedClientId || createdClientId || undefined;
 
+  const vehicleQuoteSteps: Step[] = ['product', 'insurer', 'inputs', 'client', 'quote_summary'];
+  const otherQuoteSteps: Step[] = ['product', 'inputs', 'summary'];
+  const activeSteps: Step[] = product === 'CAR' || product === 'MOTORCYCLE'
+    ? vehicleQuoteSteps
+    : otherQuoteSteps;
+  const activeStepLabels = activeSteps === vehicleQuoteSteps
+    ? [t('Product', 'Produk'), t('Insurer', 'Asuransi'), t('Vehicle', 'Kendaraan'), t('Client', 'Nasabah'), t('Quote', 'Penawaran')]
+    : [t('Product', 'Produk'), t('Details', 'Detail'), t('Quote', 'Penawaran')];
+  const shellStepIdx = Math.max(0, activeSteps.indexOf(step));
+
+  // Judul dan tombol mundur ada di bar atas aplikasi. Wizard pembelian mengisi
+  // bar itu sendiri; alur produk lain masih memakai kepalanya sendiri.
+  const openedToBuy = initialIntent === 'buy' && (initialProduct === 'CAR' || initialProduct === 'MOTORCYCLE');
+  const quoting = quoteTab === 'new' && journeyIntent === 'quote' && step !== 'product';
+  const flowTitle: Record<Step, string> = {
+    product: t('New quote', 'Buat penawaran'),
+    insurer: t('Choose an insurer', 'Pilih asuransi'),
+    inputs: product === 'CAR' || product === 'MOTORCYCLE' ? t('Vehicle details', 'Data kendaraan') : t('Coverage details', 'Detail perlindungan'),
+    client: t('Who is it for?', 'Untuk siapa?'),
+    quote_summary: t('Quote ready', 'Penawaran siap'),
+    summary: t('Quote ready', 'Penawaran siap'),
+    success: t('Quote saved', 'Penawaran tersimpan'),
+  };
+  const laneTitle = quoteTab === 'orders' ? t('My orders', 'Order saya')
+    : journeyIntent === 'calculator' ? t('Premium calculator', 'Kalkulator premi')
+    : journeyIntent === 'buy' ? t('Buy a policy', 'Beli polis')
+    : flowTitle.product;
+  const inBar = useFocusBar(vehicleWizardType || activeProduct ? null : {
+    title: quoting ? flowTitle[step] : laneTitle,
+    eyebrow: quoting ? t('New quote', 'Buat penawaran') : undefined,
+    onBack: quoting ? () => handleQuoteBack() : undefined,
+    // Jumlah langkahnya baru pasti setelah produknya dipilih.
+    steps: quoteTab === 'new' && journeyIntent === 'quote' && step !== 'product' ? { labels: activeStepLabels, current: shellStepIdx, onSelect: (i) => handleQuoteStepSelect(i) } : undefined,
+  });
+
   // Route OJK products to full underwriting wizard
   if (vehicleWizardType) {
     return (
@@ -531,7 +548,10 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           insurerId: selectedInsurerId || undefined,
           insurerProductId: selectedInsurerProduct?.id,
         } : undefined}
+        nested={!openedToBuy || convertQuoteToPurchase}
         onBack={() => setVehicleWizardType(null)}
+        onDone={onBack}
+        onPlay={onPlay}
         onOrderCreated={() => { setVehicleWizardType(null); setQuoteTab('orders'); }}
       />
     );
@@ -598,7 +618,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       })
     : null;
   const quoteDeclined = quoteUw?.decision === 'DECLINE';
-  const vehiclePremiumBreakdown = isVehicleQuickQuote && carInputs.province && carInputs.price > 0
+  const vehiclePremiumBreakdown = isVehicleQuickQuote && carInputs.province && carInputs.year >= 1980 && carInputs.price > 0
     ? applyUwLoading(calcOjkPremium(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.coverage, carInputs.price, getZone(carInputs.province), {
         flood: addons.flood, earthquake: addons.earthquake, riot: addons.riot,
         tplLimit: addons.tplLimit, paDriver: addons.paDriver, paPassengerSeats: addons.paPassengerSeats,
@@ -657,7 +677,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     proceedAfterClient();
   };
   const canProceedInputs = (): boolean => {
-    if (product === 'CAR' || product === 'MOTORCYCLE') return !!carInputs.province && !!carInputs.brand && !!carInputs.model && carInputs.price > 0;
+    if (product === 'CAR' || product === 'MOTORCYCLE') return !!carInputs.province && !!carInputs.brand && !!carInputs.model && carInputs.year >= 1980 && carInputs.price > 0;
     if (product === 'TRAVEL') return !!travelInputs.destination && !!travelInputs.startDate && !!travelInputs.endDate;
     if (product === 'PA') return true;
     if (product === 'MPAR') return !!mparInputs.itemName && mparInputs.price > 0;
@@ -861,24 +881,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     }
   };
 
-  const vehicleQuoteSteps: Step[] = ['product', 'insurer', 'inputs', 'client', 'quote_summary'];
-  const otherQuoteSteps: Step[] = ['product', 'inputs', 'summary'];
-  const activeSteps: Step[] = isVehicleQuickQuote || product === 'CAR' || product === 'MOTORCYCLE'
-    ? vehicleQuoteSteps
-    : otherQuoteSteps;
-  const activeStepLabels = activeSteps === vehicleQuoteSteps
-    ? [t('Product', 'Produk'), t('Insurer', 'Asuransi'), t('Vehicle', 'Kendaraan'), t('Client', 'Nasabah'), t('Quote', 'Penawaran')]
-    : [t('Product', 'Produk'), t('Details', 'Detail'), t('Quote', 'Penawaran')];
-  const shellStepIdx = Math.max(0, activeSteps.indexOf(step));
-
   const quoteStepMeta: Record<Step, { title: string; subtitle: string; nextLabel?: string; canNext?: boolean; onNext?: () => void }> = {
     product: {
       title: t('Choose Product for Quotation', 'Pilih Produk untuk Penawaran'),
-      subtitle: t('Tap a product to start building a clean PDF/WhatsApp quote.', 'Pilih produk untuk membuat penawaran PDF/WhatsApp.'),
+      subtitle: t('Pick a product for a PDF or WhatsApp quote.', 'Pilih produk untuk penawaran PDF atau WhatsApp.'),
     },
     insurer: {
       title: t('Select Insurance Partner', 'Pilih Perusahaan Asuransi'),
-      subtitle: t('Tap any active insurer card to continue directly to Vehicle Details.', 'Pilih salah satu kartu asuransi untuk lanjut ke Data Kendaraan.'),
+      subtitle: t('Tap an insurer to continue.', 'Ketuk satu asuransi untuk lanjut.'),
       nextLabel: t('Vehicle Details', 'Data Kendaraan'),
       canNext: Boolean(selectedInsurerId && selectedInsurer?.logo_url),
       onNext: () => setStep('inputs'),
@@ -888,7 +898,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         ? t('Vehicle & Sum Insured', 'Data Kendaraan & Harga')
         : t('Coverage Details', 'Detail Perlindungan'),
       subtitle: (product === 'CAR' || product === 'MOTORCYCLE')
-        ? t('Scan STNK optionally or enter vehicle info in 1 compact screen.', 'Pindai STNK opsional atau isi data kendaraan secara ringkas.')
+        ? t('Scan the STNK, or type the details.', 'Pindai STNK, atau isi datanya sendiri.')
         : t('Fill key parameters for instant quotation estimate.', 'Lengkapi parameter untuk estimasi penawaran.'),
       nextLabel: (product === 'CAR' || product === 'MOTORCYCLE') ? t('Customer Info', 'Data Nasabah') : t('View Quote', 'Lihat Penawaran'),
       canNext: canProceedInputs(),
@@ -896,14 +906,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     },
     client: {
       title: t('Who Is This Quote For?', 'Penawaran Ini Untuk Siapa?'),
-      subtitle: t('Type customer name & phone or tap a CRM contact — new clients save automatically.', 'Ketik nama & HP atau pilih kontak CRM — nasabah baru tersimpan otomatis.'),
+      subtitle: t('Type a name and phone, or pick a client. New clients are saved automatically.', 'Ketik nama dan HP, atau pilih dari daftar klien. Nasabah baru tersimpan otomatis.'),
       nextLabel: t('Review & Export', 'Lihat Penawaran'),
       canNext: canProceedClient && !addingClient,
       onNext: handleClientNext,
     },
     quote_summary: {
       title: t('Vehicle Quotation Summary', 'Ringkasan Penawaran Kendaraan'),
-      subtitle: t('Adjust coverage, extensions, or discount — then export PDF, WhatsApp, or buy.', 'Sesuaikan jaminan, perluasan, atau diskon — lalu cetak PDF, WA, atau beli.'),
+      subtitle: t('Adjust coverage, extensions, or discount, then share it or buy.', 'Atur jaminan, perluasan, atau diskon, lalu kirim atau lanjut beli.'),
     },
     summary: {
       title: t('Quotation Summary', 'Ringkasan Penawaran'),
@@ -954,26 +964,21 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   return (
     <div className="sp-agent-quote bg-gray-50 dark:bg-ds-dk-bg min-h-screen px-3 sm:px-4 pt-3 pb-24 max-w-2xl mx-auto space-y-3 font-sora">
       {/* Top 3-Lane Intent Switcher + Compact Orders Pill */}
+      {!quoting && (
       <div className="flex items-center gap-2">
-        <div
-          role="tablist"
-          aria-label={t('Choose journey', 'Pilih alur kerja')}
-          className="flex-1 grid grid-cols-3 gap-1 bg-white dark:bg-ds-card2 border border-slate-200 dark:border-white/10 rounded-2xl p-1 shadow-xs"
-        >
+        <div role="tablist" aria-label={t('Choose journey', 'Pilih alur kerja')} className="ag-segbar min-w-0 flex-1">
           {([
-            { id: 'calculator', label: t('Calculator', 'Kalkulator'), icon: Calculator },
-            { id: 'quote', label: t('Quote', 'Penawaran'), icon: FileText },
-            { id: 'buy', label: t('Buy Policy', 'Beli Polis'), icon: ShoppingBag },
+            { id: 'calculator', label: t('Calculator', 'Kalkulator') },
+            { id: 'quote', label: t('Quote', 'Penawaran') },
+            { id: 'buy', label: t('Buy Policy', 'Beli Polis') },
           ] as const).map(lane => {
-            const Icon = lane.icon;
             const active = quoteTab === 'new' && journeyIntent === lane.id;
             return (
-              <motion.button
+              <button
                 key={lane.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
-                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
                 onClick={() => {
                   setQuoteTab('new');
                   setJourneyIntent(lane.id);
@@ -981,38 +986,32 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     setStep('product');
                   }
                 }}
-                className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded-xl text-[11px] sm:text-xs font-black transition-colors ${
-                  active
-                    ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950 shadow-sm'
-                    : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-50 dark:hover:bg-white/5'
-                }`}
+                className="ag-segbar__item ag-press"
               >
-                <Icon size={13} className="shrink-0" />
-                <span className="truncate">{lane.label}</span>
-              </motion.button>
+                {active && <motion.span layoutId="ag-quote-lane" className="ag-segbar__thumb" transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.22, 1, 0.36, 1] }} aria-hidden="true" />}
+                <span className="relative truncate">{lane.label}</span>
+              </button>
             );
           })}
         </div>
 
-        <motion.button
+        <button
           type="button"
-          whileTap={reduceMotion ? undefined : { scale: 0.95 }}
           onClick={() => setQuoteTab(quoteTab === 'orders' ? 'new' : 'orders')}
-          className={`shrink-0 h-10 px-3 rounded-2xl border text-xs font-black flex items-center gap-1.5 transition-colors ${
-            quoteTab === 'orders'
-              ? 'border-emerald-700 bg-emerald-700 text-white dark:border-emerald-400 dark:bg-emerald-400 dark:text-neutral-950 shadow-sm'
-              : 'border-neutral-200 dark:border-white/10 bg-white dark:bg-ds-card2 text-neutral-700 dark:text-neutral-200 hover:border-neutral-300 dark:hover:border-white/20'
-          }`}
+          aria-pressed={quoteTab === 'orders'}
+          aria-label={t('My orders', 'Order saya')}
+          className="ag-iconbtn ag-press shrink-0"
+          data-on={quoteTab === 'orders' || undefined}
         >
-          <ClipboardList size={14} />
-          <span className="hidden sm:inline">{t('My Orders', 'Order Saya')}</span>
-        </motion.button>
+          <ClipboardList size={18} aria-hidden="true" />
+        </button>
       </div>
+      )}
 
       {draftSavedAt && quoteTab === 'new' && journeyIntent === 'quote' && step !== 'product' && (
-        <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-2xs font-semibold text-brand-700 dark:border-white/10 dark:bg-white/5 dark:text-brand-300" role="status">
-          <CheckCircle2 size={13} />
-          <span>{t('Draft saved automatically for this session.', 'Draf tersimpan otomatis untuk sesi ini.')}</span>
+        <div className="ag-caption flex items-center gap-1.5" role="status">
+          <CheckCircle2 size={14} aria-hidden="true" className="shrink-0 text-brand-700 dark:text-brand-300" />
+          <span>{t(`Draft kept on this phone for ${QUOTE_DRAFT_DAYS} days.`, `Draf tersimpan di HP ini selama ${QUOTE_DRAFT_DAYS} hari.`)}</span>
         </div>
       )}
 
@@ -1032,73 +1031,47 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
       {/* ─── LANE 3: BELI POLIS (1-SCREEN DIRECT PURCHASE LAUNCHER) ─── */}
       {quoteTab === 'new' && journeyIntent === 'buy' && (
-        <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 p-4 space-y-3 shadow-xs">
-          <div>
-            <span className="inline-flex items-center rounded-full bg-brand-50 dark:bg-brand-500/15 border border-brand-200 dark:border-brand-500/30 px-2.5 py-0.5 text-2xs font-black uppercase tracking-wider text-brand-700 dark:text-brand-300">
-              {t('Direct Policy Purchase', 'Beli Polis Langsung')}
-            </span>
-            <h2 className="text-base font-black text-slate-900 dark:text-white mt-1">
-              {t('Select a product to start full underwriting', 'Pilih produk untuk langsung ajukan polis')}
-            </h2>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {t('Vehicle-first 5-step flow: specs & premium → insurer → AI survey → client → pay.', 'Alur 5 langkah cepat: kendaraan & premi → asuransi → foto AI → nasabah → bayar.')}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            {PRODUCTS.map(p => {
+        <section className="ag-glass p-4" aria-labelledby="buy-lane-title">
+          <h2 id="buy-lane-title" className="ag-title">{t('What are you selling?', 'Polis apa yang dijual?')}</h2>
+          <p className="ag-caption mt-1">{t('Start with a photo of the client’s STNK. The rest fills itself in.', 'Mulai dari foto STNK klien, sisanya terisi sendiri.')}</p>
+          <div className="agb-sell mt-4">
+            {PRODUCTS.filter(p => !isSoon(p.type)).map(p => {
+              const isVehicle = p.type === 'CAR' || p.type === 'MOTORCYCLE';
               return (
-                <motion.button
+                <button
                   key={p.type}
                   type="button"
-                  whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-                  onClick={() => {
+                  onClick={(e) => {
+                    triggerAgRipple(e);
                     setQuoteMode('beli');
                     setConvertQuoteToPurchase(false);
-                    if (p.type === 'CAR' || p.type === 'MOTORCYCLE') {
-                      setVehicleWizardType(p.type);
-                    } else if (p.type === 'TRAVEL') {
-                      setActiveProduct('buy_TRAVEL');
-                    } else if (p.type === 'PA') {
-                      setActiveProduct('buy_PA');
-                    } else if (p.type === 'MPAR') {
-                      setActiveProduct('buy_MPAR');
-                    }
+                    if (p.type === 'CAR' || p.type === 'MOTORCYCLE') setVehicleWizardType(p.type);
+                    else setActiveProduct(`buy_${p.type}`);
                   }}
-                  className="p-3.5 rounded-[20px] border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-brand-500 hover:bg-white dark:hover:bg-white/5 text-left transition-all"
+                  className="agb-sell__card ag-press ag-ripple"
                 >
-                  <span className="ag-qb-art mb-2" data-tone={p.tone}>
-                    <AgArt name={p.art} width={48} managedId={PRODUCT_MANAGED_ID[p.type]} />
+                  <AgArt name={p.art} width={56} managedId={PRODUCT_MANAGED_ID[p.type]} />
+                  <span className="min-w-0">
+                    <span className="agb-sell__title">{lang === Language.EN ? p.enLabel : p.idLabel}</span>
+                    <span className="agb-sell__hint">
+                      {isVehicle ? t('Start with the STNK', 'Mulai dari foto STNK') : lang === Language.EN ? p.enDesc : p.idDesc}
+                    </span>
                   </span>
-                  <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
-                    {lang === Language.EN ? p.enLabel : p.idLabel}
-                  </p>
-                  <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-                    {lang === Language.EN ? p.enDesc : p.idDesc}
-                  </p>
-                  {isSoon(p.type) && <ComingSoonPill className="mt-1.5" />}
-                </motion.button>
+                </button>
               );
             })}
-            <motion.button
-              type="button"
-              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-              onClick={() => { setProduct(null); setActiveProduct('life'); }}
-              className="p-3.5 rounded-[20px] border border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-white/[0.03] hover:border-brand-500 hover:bg-white dark:hover:bg-white/5 text-left transition-all"
-            >
-              <span className="ag-qb-art mb-2" data-tone="leaf">
-                <AgArt name="product-life" width={48} managedId="family_health" />
-              </span>
-              <p className="font-black text-xs text-slate-900 dark:text-white leading-tight">
-                {lang === Language.EN ? 'Life Insurance' : 'Asuransi Jiwa'}
-              </p>
-              <p className="text-[11px] text-slate-400 mt-0.5 leading-snug">
-                {lang === Language.EN ? 'Term, Whole Life & Unit Link' : 'Jiwa, Seumur Hidup & Unit Link'}
-              </p>
-              {isSoon('LIFE') && <ComingSoonPill className="mt-1.5" />}
-            </motion.button>
+            {!isSoon('LIFE') && (
+              <button type="button" onClick={(e) => { triggerAgRipple(e); setProduct(null); setActiveProduct('life'); }} className="agb-sell__card ag-press ag-ripple">
+                <AgArt name="product-life" width={56} managedId="family_health" />
+                <span className="min-w-0">
+                  <span className="agb-sell__title">{t('Life Insurance', 'Asuransi Jiwa')}</span>
+                  <span className="agb-sell__hint">{t('Term, Whole Life & Unit Link', 'Jiwa, Seumur Hidup & Unit Link')}</span>
+                </span>
+              </button>
+            )}
           </div>
-          <UpcomingProductsList config={productAvailability} title={t('Coming soon', 'Produk lain segera hadir')} className="pt-1" />
-        </div>
+          {soonNames.length > 0 && <p className="agb-sell__soon">{t('Coming soon', 'Segera hadir')}: {soonNames.join(', ')}</p>}
+        </section>
       )}
 
       {/* ─── LANE 2: BUAT PENAWARAN (SINGLE-SCREEN STEPPER) ─── */}
@@ -1107,7 +1080,18 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           intentLabel={t('Quick Quote', 'Buat Penawaran')}
           intentTone="emerald"
           title={activeQuoteMeta.title}
-          subtitle={activeQuoteMeta.subtitle}
+          header={(
+            <AgStepHeader
+              title={activeQuoteMeta.title}
+              steps={activeStepLabels}
+              current={shellStepIdx}
+              onBack={handleQuoteBack}
+              onStepSelect={handleQuoteStepSelect}
+              note={step === 'product' ? undefined : activeQuoteMeta.subtitle}
+              inBar={inBar}
+              en={lang === Language.EN}
+            />
+          )}
           steps={activeStepLabels}
           currentStep={shellStepIdx}
           onBack={handleQuoteBack}
@@ -1347,10 +1331,9 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                         disabled={!carInputs.brand}
                         onChange={e => {
                           const model = e.target.value;
-                          const mv = product === 'CAR'
-                            ? getMarketValue(carInputs.brand, model)
-                            : getMarketValueForMoto(carInputs.brand, model);
-                          setCarInputs(v => ({ ...v, model, price: mv ?? v.price }));
+                          // Nilai mengikuti tahun; tanpa tahun dibiarkan kosong.
+                          const mv = vehicleValue(product === 'CAR' ? 'CAR' : 'MOTORCYCLE', carInputs.brand, model, carInputs.year);
+                          setCarInputs(v => ({ ...v, model, price: mv ?? 0 }));
                         }}
                         className={`${inputClass} disabled:opacity-50`}
                       >
@@ -1361,17 +1344,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                       </select>
                     </div>
                     <div>
-                      <label className={labelClass}>{t('Year', 'Tahun')}</label>
+                      <label className={labelClass}>{t('Year', 'Tahun')} *</label>
                       <input
                         type="number"
-                        value={carInputs.year}
+                        value={carInputs.year || ''}
+                        placeholder={t('e.g. 2021', 'Misal 2021')}
                         onChange={e => {
-                          const yr = parseInt(e.target.value) || new Date().getFullYear();
-                          const yearPrice = carInputs.model
-                            ? (product === 'CAR'
-                                ? getMarketValueForYear(carInputs.brand, carInputs.model, yr)
-                                : getMarketValueForMotoYear(carInputs.brand, carInputs.model, yr))
-                            : null;
+                          const yr = parseInt(e.target.value) || 0;
+                          const yearPrice = vehicleValue(product === 'CAR' ? 'CAR' : 'MOTORCYCLE', carInputs.brand, carInputs.model, yr);
                           setCarInputs(v => ({ ...v, year: yr, price: yearPrice ?? v.price }));
                         }}
                         className={inputClass}
@@ -1785,7 +1765,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                 <button
                   type="button"
                   onClick={handlePrintQuote}
-                  disabled={printingQuote || loadingInsurerProduct || !selectedInsurerProduct || !selectedInsurer?.logo_url || !insurerQuotePricing || !carInputs.province || !carInputs.brand || !carInputs.model || carInputs.price <= 0}
+                  disabled={printingQuote || loadingInsurerProduct || !selectedInsurerProduct || !selectedInsurer?.logo_url || !insurerQuotePricing || !carInputs.province || !carInputs.brand || !carInputs.model || carInputs.year < 1980 || carInputs.price <= 0}
                   className="h-11 px-3 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 font-bold text-xs active:scale-95 transition-all disabled:opacity-40 flex items-center justify-center gap-1.5"
                 >
                   {printingQuote ? <RefreshCw size={13} className="animate-spin" /> : <Download size={13} />}

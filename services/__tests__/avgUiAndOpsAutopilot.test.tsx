@@ -10,7 +10,7 @@ vi.mock('../../components/agent/AgentPromoBanner', () => ({
   ),
 }));
 
-vi.mock('../../components/agent/RenewalAlerts', () => ({
+vi.mock('../../components/agent/AgentToday', () => ({
   default: () => <div data-testid="mock-renewal-alerts" />,
 }));
 
@@ -49,7 +49,7 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
 
     // Primary CTA goes straight to the purchase flow
     fireEvent.click(screen.getByRole('button', { name: /Jual polis/i }));
-    expect(onNavigate).toHaveBeenCalledWith('quotes:buy');
+    expect(onNavigate).toHaveBeenCalledWith('quotes:buy:CAR');
 
     // Privacy toggle masks & restores wallet balance
     fireEvent.click(screen.getByRole('button', { name: /Sembunyikan saldo/i }));

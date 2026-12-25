@@ -128,7 +128,6 @@ const SEGMENT_SCREENS: Array<[string, string, string, string]> = [
   ['claims', 'Polis', 'Bagian Polis', 'Klaim'],
   ['renewals', 'Polis', 'Bagian Polis', 'Perpanjangan'],
   ['endorsements', 'Polis', 'Bagian Polis', 'Endorsemen'],
-  ['wallet', 'Dompet', 'Bagian Dompet', 'Tarik dana'],
   ['leaderboard', 'Dompet', 'Bagian Dompet', 'Peringkat'],
 ];
 const HASH_SCREENS: Array<[string, string]> = [['clients', 'klien'], ['network', 'jaringan']];
@@ -184,9 +183,19 @@ for (const vp of [
         await page.locator('.ag-topbar [data-leading="back"]').click();
         await expect(page.locator(`[data-screen="${id}"]`)).toHaveCount(0);
       }
+      // Tarik dana: formulir penuh dari Dompet, kembali lewat tombol kembali.
+      screen = 'wallet';
+      await page.evaluate(() => { window.location.hash = 'tarik-dana'; });
+      await expect(page.locator('[data-screen="wallet"]').first()).toBeVisible();
+      await expect(dock).toHaveCount(0);
+      await expect(page.getByText('Saldo belum cukup untuk ditarik')).toBeVisible({ timeout: 15_000 });
+      await page.screenshot({ path: `${SHOT_DIR}/${vp.name}-wallet.png`, fullPage: true });
+      await page.getByRole('button', { name: 'Buka Dompet' }).click();
+      await expect(page.locator('[data-screen="commission"]').first()).toBeVisible();
+      await expect(dock).toBeVisible();
       // Alur buat penawaran: tanpa dock, keluar lewat tombol tutup.
       screen = 'quotes';
-      await dock.getByText('Buat', { exact: true }).click();
+      await dock.getByText('Jual', { exact: true }).click();
       await expect(page.locator('[data-screen="quotes"]').first()).toBeVisible();
       await expect(dock).toHaveCount(0);
       await page.waitForTimeout(600);
@@ -373,7 +382,7 @@ test.describe('Apps Mitra bersih · hp', () => {
 
     // Laci akun dari foto profil.
     await page.locator('.ag-topbar').getByRole('button', { name: 'Menu akun' }).click();
-    await expect(page.getByRole('dialog').getByText('Mode gelap')).toBeVisible();
+    await expect(page.getByRole('dialog').getByText('Profil saya')).toBeVisible();
     await page.waitForTimeout(700);
     await expectBrightScrim(page);
     await shot(page, 'laci-akun');
@@ -385,6 +394,14 @@ test.describe('Apps Mitra bersih · hp', () => {
       await page.waitForTimeout(900);
       await shot(page, name);
     }
+
+    // Saklar tema ada di Profil, dan mengubah tampilan saat itu juga.
+    const theme = page.getByRole('switch', { name: 'Mode gelap' });
+    await expect(theme).toHaveAttribute('aria-checked', 'false');
+    await theme.click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await theme.click();
+    await expect(page.locator('html')).not.toHaveClass(/dark/);
 
     // Sheet dari bawah: tambah klien.
     await page.evaluate(() => { window.location.hash = 'klien'; });
@@ -408,11 +425,12 @@ test.describe('Apps Mitra bersih · hp', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
-  test('tur setelah masuk memakai gambar kertas yang sama', async ({ page }) => {
+  test('tur dari kartu Beranda memakai gambar kertas yang sama', async ({ page }) => {
     test.setTimeout(60_000);
     await installMocks(page);
     await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Kenali aplikasi/ }).click({ timeout: 25_000 });
     const tour = page.locator('.agw');
     await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toBeVisible({ timeout: 25_000 });
     for (let n = 1; n <= 4; n += 1) {
@@ -426,7 +444,7 @@ test.describe('Apps Mitra bersih · hp', () => {
     }
   });
 
-  test('tur setelah masuk singkat bagi yang sudah melihat sambutan', async ({ page }) => {
+  test('tur lebih singkat bagi yang sudah melihat sambutan', async ({ page }) => {
     test.setTimeout(60_000);
     await installMocks(page);
     await page.addInitScript(() => {
@@ -434,8 +452,37 @@ test.describe('Apps Mitra bersih · hp', () => {
       localStorage.setItem('SP_AGENT_WELCOME_SEEN', '1');
     });
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Kenali aplikasi/ }).click({ timeout: 25_000 });
     const tour = page.locator('.agw');
-    await expect(tour).toBeVisible({ timeout: 25_000 });
+    await expect(tour.getByRole('heading', { name: /Semua untuk berjualan/ })).toBeVisible({ timeout: 25_000 });
     await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toHaveCount(0);
+  });
+
+  // v2.82.1: di HP berponi, body dan layarnya sama-sama menambah jarak poni,
+  // jadi ada celah kosong setinggi poni di bawah bar atas.
+  test('jarak poni dihitung sekali di Beranda dan Polis', async ({ page, context }) => {
+    test.setTimeout(60_000);
+    const NOTCH = 59;
+    const cdp = await context.newCDPSession(page);
+    const notch = (top: number) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, bottom: 0, bottomMax: 0, left: 0, right: 0 } });
+    const layout = () => page.evaluate(() => {
+      const bar = document.querySelector('.ag-topbar')!.getBoundingClientRect();
+      const screen = document.querySelector('.ag-screen')!.getBoundingClientRect();
+      return { bar: Math.round(bar.height), gap: Math.round(screen.top + window.scrollY - bar.bottom) };
+    });
+    await installMocks(page);
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    const dock = page.getByRole('navigation', { name: 'Navigasi utama' });
+    await expect(dock).toBeVisible({ timeout: 25_000 });
+    for (const tab of ['Beranda', 'Polis']) {
+      await dock.getByText(tab, { exact: true }).click();
+      await page.waitForTimeout(900);
+      await notch(0);
+      const flat = await layout();
+      await notch(NOTCH);
+      await expect.poll(async () => (await layout()).bar, { message: `${tab}: bar atas turun setinggi poni` }).toBe(flat.bar + NOTCH);
+      expect((await layout()).gap, `${tab}: celah di bawah bar atas`).toBe(flat.gap);
+    }
+    await shot(page, 'poni-polis');
   });
 });

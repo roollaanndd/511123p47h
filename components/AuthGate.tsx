@@ -3,7 +3,7 @@ import {
   Eye, EyeOff, Mail, KeyRound, User,
   AlertCircle, Smartphone, Briefcase,
   ArrowRight, Shield, CheckCircle2, Building2,
-  FileText, Wallet, ShieldCheck, Sparkles, ShieldAlert,
+  FileText, ShieldCheck, Sparkles, ShieldAlert,
 } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { SurePathLogo } from './Navbar';
@@ -14,6 +14,8 @@ import { initializeGoogleButton, isGoogleSignInConfigured } from '../services/go
 import { isNativeShell } from '../services/appViewport';
 import { isUntrustedEmail } from '../supabase/functions/_shared/trust';
 import AgentOnboarding from './agent/AgentOnboarding';
+import { PartnerEmailSent, PartnerForgot, PartnerLogin, PartnerReset } from './agent/auth/PartnerViews';
+import { forgetPartner, heldSignup, readPartner, releaseSignup, rememberPartner } from './agent/auth/partnerDevice';
 import { OjkBadge, EncryptionBadge } from './ui';
 import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from './shared/LoginSplitShell';
 import { triggerAdminRipple } from './admin/dashboard/ui';
@@ -54,14 +56,23 @@ const AuthGate: React.FC<AuthGateProps> = ({
 }) => {
   type AuthMode = 'LOGIN' | 'REGISTER' | 'CHECK_EMAIL' | 'FORGOT_PASSWORD' | 'FORGOT_SENT' | 'EMAIL_OTP_VERIFY' | 'RESET_PASSWORD';
   const reduceMotion = useReducedMotion();
-  const [mode, setMode] = useState<AuthMode>(initialMode as AuthMode);
+  // v2.81.0: Apps Mitra punya tampilan sendiri (agent/auth). Aturan masuk,
+  // daftar, dan atur ulang di berkas ini tetap satu untuk semua aplikasi.
+  const isAgentPortal = intendedRole === UserRole.AGENT;
+  const isCustomerPortal = intendedRole === UserRole.CUSTOMER;
+  // Mitra yang kembali dari aplikasi email melanjutkan pendaftarannya.
+  const [resumeSignup] = useState(() => isAgentPortal && heldSignup() !== null);
+  const firstMode = (resumeSignup && initialMode === 'LOGIN' ? 'REGISTER' : initialMode) as AuthMode;
+  const [mode, setMode] = useState<AuthMode>(firstMode);
   const [showPass, setShowPass]     = useState(false);
   const [capsLockOn, setCapsLockOn] = useState(false);
   const [loading, setLoading]       = useState(false);
   const [error, setError]           = useState<string | null>(null);
   const [lang]                      = useState<Language>(initialLang);
   const [regRole, setRegRole]       = useState<UserRole | null>(intendedRole ?? null);
-  const [formData, setFormData]     = useState({ name: '', email: '', password: '' });
+  // Nama depan dan email mitra yang terakhir masuk di HP ini (tanpa kata sandi).
+  const [partner, setPartner]       = useState(() => (isAgentPortal ? readPartner() : null));
+  const [formData, setFormData]     = useState({ name: '', email: partner?.email ?? '', password: '' });
   const [showAgentOnboarding, setShowAgentOnboarding] = useState(false);
   const [signupAgreed, setSignupAgreed] = useState(false);
   const [newPassword, setNewPass]   = useState('');
@@ -76,15 +87,16 @@ const AuthGate: React.FC<AuthGateProps> = ({
   // v2.22.0 — mode terkini untuk listener auth (closure-nya dibuat sekali).
   // Kode atur-ulang di layar FORGOT_SENT harus berakhir di formulir kata
   // sandi baru, tidak pernah langsung masuk aplikasi.
-  const modeRef = useRef<AuthMode>(initialMode as AuthMode);
+  const modeRef = useRef<AuthMode>(firstMode);
   useEffect(() => { modeRef.current = mode; }, [mode]);
 
   // v2.9.28 — host untuk tombol Google resmi (GIS renderButton). Dipakai
   // hanya pada mode LOGIN/REGISTER — mode CHECK_EMAIL / RESET / dsb. tidak
-  // menampilkan slot Google, jadi ref bisa null di render-render tersebut.
-  const googleButtonRef = useRef<HTMLDivElement | null>(null);
+  // menampilkan slot Google. Disimpan sebagai state (v2.81.0): slotnya bisa
+  // hilang dan muncul lagi di mode yang sama (pendaftaran mitra langkah 1 dan 2).
+  const [googleHost, setGoogleHost] = useState<HTMLDivElement | null>(null);
 
-  useEffect(() => { setMode(initialMode as AuthMode); }, [initialMode]);
+  useEffect(() => { setMode(firstMode); }, [firstMode]);
   useEffect(() => { if (intendedRole) setRegRole(intendedRole); }, [intendedRole]);
 
   // v2.9.28 — mount/unmount Google button sesuai mode. Re-mount saat mode
@@ -93,7 +105,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
   // "signup_with" menyesuaikan konteks.
   useEffect(() => {
     if (mode !== 'LOGIN' && mode !== 'REGISTER') return;
-    const host = googleButtonRef.current;
+    const host = googleHost;
     if (!host) return;
     // Reset host sebelum mount ulang (GIS menambahkan child; re-mount tanpa
     // reset akan menumpuk tombol).
@@ -121,7 +133,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
     });
     return cleanup;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mode]);
+  }, [mode, googleHost]);
 
   // The account type the signup flow already established for this user, if any.
   // Email/password registration puts it in the Supabase Auth metadata, so it
@@ -216,6 +228,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
         // (actions/welcome.ts memakai sp_activity_log). Sengaja tidak ditunggu —
         // kegagalan email tidak boleh menahan atau menggagalkan login.
         void callGateway('send_welcome_email').catch(() => {});
+        if (isAgentPortal && outcome.user.role === UserRole.AGENT) rememberPartner(outcome.user);
         onAuthSuccess(outcome.user);
         return;
       }
@@ -245,7 +258,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
       setLoading(false);
       setError(t(
         'Could not load your profile. Check your connection and try again.',
-        'Tidak bisa memuat profilmu. Cek koneksi lalu coba lagi.',
+        'Profil tidak bisa dimuat. Cek koneksi, lalu coba lagi.',
       ));
     } catch (e: any) {
       resolvedRef.current = false;
@@ -253,7 +266,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
       console.error('resolveAndLogin error:', e);
       setError(t(
         'Could not load your profile. Check your connection and try again.',
-        'Tidak bisa memuat profilmu. Cek koneksi lalu coba lagi.',
+        'Profil tidak bisa dimuat. Cek koneksi, lalu coba lagi.',
       ));
     }
   };
@@ -332,9 +345,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
       if (authErr || !data.user) {
         const msg = authErr?.message ?? '';
         const friendlyError = msg.includes('Email not confirmed')
-          ? t('Please confirm your email first. Check your inbox.', 'Konfirmasi email kamu dulu. Cek kotak masuk.')
+          ? t('Please confirm your email first. Check your inbox.', 'Emailnya belum dikonfirmasi. Cek kotak masuk dulu.')
           : msg.includes('Invalid login credentials')
-          ? t('Email or password is incorrect.', 'Email atau password salah.')
+          ? t('Email or password is incorrect.', 'Email atau kata sandi salah.')
           : msg || t('Login failed. Please try again.', 'Login gagal. Coba lagi.');
         setError(friendlyError);
         setLoading(false);
@@ -512,55 +525,114 @@ const AuthGate: React.FC<AuthGateProps> = ({
     setLoading(false);
   };
 
+  // Halaman umum tanpa peran: yang sudah diketik ikut dibawa ke pendaftaran mitra.
   if (showAgentOnboarding) {
     return (
       <AgentOnboarding
         lang={lang}
-        onBack={() => setShowAgentOnboarding(false)}
-        onSuccess={(agent) => onAuthSuccess({ ...agent, supabaseId: agent.id })}
+        initial={formData}
+        onBack={(email) => {
+          setShowAgentOnboarding(false);
+          setMode('LOGIN');
+          if (email) setFormData(f => ({ ...f, email }));
+        }}
       />
     );
   }
 
-  // ── Role-aware brand configuration (Agent Apps /agapps vs Customer /custapp) ──
-  const isAgentPortal = intendedRole === UserRole.AGENT;
-  const isCustomerPortal = intendedRole === UserRole.CUSTOMER;
+  // ── Apps Mitra: tampilan kertas (v2.81.0) ─────────────────────────────────
+  if (isAgentPortal) {
+    const go = (next: AuthMode) => { setError(null); setMode(next); };
+    const base = { lang, t, loading, error };
+    const setEmail = (email: string) => setFormData(f => ({ ...f, email }));
+    // Tombolnya digambar Google sendiri ke dalam <div> ini (efek di atas).
+    const google = isGoogleSignInConfigured() ? (
+      <div>
+        <div ref={setGoogleHost} className="pa__google" />
+        {mode === 'REGISTER' && (
+          <p className="pa__note">
+            {t(
+              `By signing up with Google you confirm you are at least ${MIN_ACCOUNT_AGE} and agree to the Terms & Conditions and Privacy Policy.`,
+              `Dengan daftar lewat Google, Anda menyatakan berusia minimal ${MIN_ACCOUNT_AGE} tahun dan menyetujui Syarat & Ketentuan serta Kebijakan Privasi.`,
+            )}
+          </p>
+        )}
+      </div>
+    ) : undefined;
 
-  const eyebrow = isAgentPortal
-    ? t('SurePath Partner Portal', 'Portal Mitra & Agen Resmi')
-    : isCustomerPortal
+    if (mode === 'REGISTER' || mode === 'CHECK_EMAIL') {
+      return (
+        <AgentOnboarding
+          lang={lang}
+          initial={{ email: partner ? '' : formData.email }}
+          google={google}
+          onBack={(email) => {
+            releaseSignup();
+            if (email) { setPartner(null); setEmail(email); }
+            go('LOGIN');
+          }}
+        />
+      );
+    }
+    if (mode === 'FORGOT_PASSWORD') {
+      return <PartnerForgot {...base} email={formData.email} onEmail={setEmail} onSubmit={handleForgotPassword} onBack={() => go('LOGIN')} />;
+    }
+    if (mode === 'FORGOT_SENT') {
+      return (
+        <PartnerEmailSent
+          kind="recovery" lang={lang} t={t} email={formData.email.trim()} onResend={resendResetLink}
+          onChangeEmail={() => go('FORGOT_PASSWORD')} onVerified={() => go('RESET_PASSWORD')} onBack={() => go('LOGIN')}
+        />
+      );
+    }
+    if (mode === 'EMAIL_OTP_VERIFY') {
+      return (
+        <PartnerEmailSent
+          kind="login" lang={lang} t={t} email={formData.email.trim()} onResend={resendLoginLink}
+          onChangeEmail={() => { setPartner(null); go('LOGIN'); }} onBack={() => go('LOGIN')}
+        />
+      );
+    }
+    if (mode === 'RESET_PASSWORD') {
+      const edit = (set: (v: string) => void) => (v: string) => { set(v); if (error) setError(null); };
+      return (
+        <PartnerReset
+          {...base} account={resetEmail} saved={resetSaved} password={newPassword} confirm={confirmPassword}
+          onPassword={edit(setNewPass)} onConfirm={edit(setConfirmPass)} onSubmit={handleResetPassword}
+        />
+      );
+    }
+    return (
+      <PartnerLogin
+        {...base} error={error ?? externalError} email={formData.email} password={formData.password} account={partner}
+        onEmail={setEmail} onPassword={(password) => setFormData(f => ({ ...f, password }))}
+        onSwitch={() => { forgetPartner(); setPartner(null); setError(null); setFormData({ name: '', email: '', password: '' }); }}
+        onSubmit={handleLogin} onForgot={() => go('FORGOT_PASSWORD')} onEmailCode={() => void handleSendEmailOtp()}
+        onRegister={() => go('REGISTER')} google={google} corporate={!isNativeShell()}
+      />
+    );
+  }
+
+  // ── Tampilan Nasabah (/custapp) dan halaman masuk umum ──
+  const eyebrow = isCustomerPortal
     ? t('SurePath Customer Portal', 'Portal Nasabah SurePath')
     : t('SurePath Digital Insurance', 'Asuransi Digital SurePath');
 
   const portalTitle = mode === 'REGISTER'
-    ? (isAgentPortal
-      ? t('Join as a SurePath Partner', 'Daftar sebagai Mitra SurePath')
-      : t('Create your account', 'Buat akun kamu'))
+    ? t('Create your account', 'Buat akun kamu')
     : mode === 'FORGOT_PASSWORD' || mode === 'FORGOT_SENT'
     ? t('Reset Password', 'Atur Ulang Password')
     : mode === 'RESET_PASSWORD'
     ? t('Create New Password', 'Buat Password Baru')
-    : isAgentPortal
-    ? t('Agent App Sign In', 'Masuk ke Agent App')
     : isCustomerPortal
     ? t('Customer Sign In', 'Masuk sebagai Nasabah')
     : t('Welcome back', 'Selamat datang kembali');
 
   const portalSubtitle = mode === 'REGISTER'
     ? t('Join SurePath and protect what matters, in a few easy steps.', 'Gabung dengan SurePath, lindungi yang penting dalam beberapa langkah mudah.')
-    : isAgentPortal
-    ? t('Manage quotes, policies, and real-time commissions from one place.', 'Kelola penawaran, terbit polis, dan pantau komisi secara real-time.')
     : t('Sign in to keep your protection moving forward.', 'Masuk untuk melanjutkan perlindungan dan pantau polis Anda.');
 
-  const heroHeadline = isAgentPortal ? (
-    <>
-      {t('Grow your insurance', 'Tumbuhkan bisnis')}
-      <br />
-      <span className="text-ds-admin-lime">
-        {t('business, faster.', 'asuransi Anda, lebih cepat.')}
-      </span>
-    </>
-  ) : (
+  const heroHeadline = (
     <>
       {t('Smart protection', 'Perlindungan cerdas')}
       <br />
@@ -570,55 +642,30 @@ const AuthGate: React.FC<AuthGateProps> = ({
     </>
   );
 
-  const heroDescription = isAgentPortal
-    ? t(
-        'Issue 4-page quotation slips in seconds, track underwriting status, and withdraw commissions with complete transparency.',
-        'Buat slip penawaran 4 halaman dalam hitungan detik, pantau underwriting, dan cairkan komisi secara transparan.',
-      )
-    : t(
-        'Compare OJK-compliant rates, issue digital policies, and track claims in real time — all from your phone or desktop.',
-        'Bandingkan tarif resmi OJK, terbitkan polis digital, dan pantau klaim real-time dari satu aplikasi terpadu.',
-      );
+  const heroDescription = t(
+    'Compare OJK-compliant rates, issue digital policies, and track claims in real time — all from your phone or desktop.',
+    'Bandingkan tarif resmi OJK, terbitkan polis digital, dan pantau klaim real-time dari satu aplikasi terpadu.',
+  );
 
-  const features = isAgentPortal
-    ? [
-        {
-          icon: <FileText size={17} />,
-          title: t('Instant 4-page Quotation Slips', 'Slip Penawaran PDF instan'),
-          desc: t('Calculate OJK rates, apply promo tiers, and share PDFs directly to clients.', 'Hitung tarif OJK, terapkan promo tier, dan kirim PDF langsung ke nasabah.'),
-        },
-        {
-          icon: <Wallet size={17} />,
-          title: t('Transparent Wallet & Commissions', 'Dompet & komisi transparan'),
-          desc: t('Monitor every policy commission, override tier, and withdrawal status live.', 'Pantau komisi setiap polis, override jaringan, dan status pencairan secara live.'),
-        },
-        {
-          icon: <ShieldCheck size={17} />,
-          title: t('Real-time Policy & Claim Tracking', 'Pantau polis & klaim real-time'),
-          desc: t('Follow every submission from survey photos to issued policy PDF.', 'Ikuti status pengajuan dari foto survey hingga polis PDF diterbitkan.'),
-        },
-      ]
-    : [
-        {
-          icon: <Sparkles size={17} />,
-          title: t('Instant OJK-compliant Quotes', 'Simulasi premi resmi OJK'),
-          desc: t('Transparent coverage comparison across trusted Indonesian insurers.', 'Perbandingan perlindungan transparan dari mitra asuransi tepercaya.'),
-        },
-        {
-          icon: <ShieldCheck size={17} />,
-          title: t('Digital Policy Vault 24/7', 'Polis digital siap akses 24/7'),
-          desc: t('Download certificates, endorsements, and renewal reminders anytime.', 'Unduh e-polis, endorsemen, dan pengingat perpanjangan kapan saja.'),
-        },
-        {
-          icon: <FileText size={17} />,
-          title: t('Guided Claims & Live Status', 'Pengajuan klaim terpandu'),
-          desc: t('Submit incident photos and monitor every step directly in the app.', 'Unggah bukti kejadian dan pantau progres klaim langsung dari aplikasi.'),
-        },
-      ];
+  const features = [
+    {
+      icon: <Sparkles size={17} />,
+      title: t('Instant OJK-compliant Quotes', 'Simulasi premi resmi OJK'),
+      desc: t('Transparent coverage comparison across trusted Indonesian insurers.', 'Perbandingan perlindungan transparan dari mitra asuransi tepercaya.'),
+    },
+    {
+      icon: <ShieldCheck size={17} />,
+      title: t('Digital Policy Vault 24/7', 'Polis digital siap akses 24/7'),
+      desc: t('Download certificates, endorsements, and renewal reminders anytime.', 'Unduh e-polis, endorsemen, dan pengingat perpanjangan kapan saja.'),
+    },
+    {
+      icon: <FileText size={17} />,
+      title: t('Guided Claims & Live Status', 'Pengajuan klaim terpandu'),
+      desc: t('Submit incident photos and monitor every step directly in the app.', 'Unggah bukti kejadian dan pantau progres klaim langsung dari aplikasi.'),
+    },
+  ];
 
-  const sessionLabel = isAgentPortal
-    ? 'Agent Session'
-    : isCustomerPortal
+  const sessionLabel = isCustomerPortal
     ? 'Customer Session'
     : 'SurePath Session';
 
@@ -975,7 +1022,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     </div>
                     {intendedRole ? (
                       <p className="rounded-xl border border-ds-admin-forest/15 bg-ds-admin-lime-tint/50 px-3.5 py-2.5 text-xs font-semibold text-ds-admin-forest">
-                        Akun ini akan dibuat sebagai {intendedRole === UserRole.AGENT ? 'Mitra' : 'Nasabah'} sesuai aplikasi yang kamu pilih.
+                        Akun ini akan dibuat sebagai Nasabah sesuai aplikasi yang kamu pilih.
                       </p>
                     ) : (
                       <div className="grid grid-cols-2 gap-2">
@@ -1143,7 +1190,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     v2.10.2: hanya bila client id ada — tanpa ruang kosong. */}
                 {isGoogleSignInConfigured() && (
                   <div
-                    ref={googleButtonRef}
+                    ref={setGoogleHost}
                     className="w-full h-12 flex items-center justify-center"
                     aria-label={mode === 'REGISTER' ? t('Sign up with Google', 'Daftar dengan Google') : t('Continue with Google', 'Lanjut dengan Google')}
                   />

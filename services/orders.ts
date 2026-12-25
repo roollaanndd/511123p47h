@@ -6,6 +6,7 @@
 // of those tables lives here.
 
 import { supabase, callGateway } from './db';
+import { addDaysISO, jakartaTodayISO } from '../supabase/functions/_shared/insuredKyc';
 import type {
   SpPolicy,
   SpPolicyOrder,
@@ -18,17 +19,39 @@ import type {
 
 // ─── Policies ─────────────────────────────────────────────────────────────────
 
-export async function getAgentPolicies(agentId: string): Promise<SpPolicy[]> {
-  const { data, error } = await supabase
-    .from('sp_policies')
-    .select('*')
-    .eq('agent_id', agentId)
-    .order('created_at', { ascending: false });
-  if (error) {
-    console.error('getAgentPolicies error:', error);
-    return [];
-  }
-  return (data ?? []) as SpPolicy[];
+/** Order terbit dalam bentuk polis, untuk layar yang bicara tentang polis klien. */
+function policyFromOrder(o: SpPolicyOrder): SpPolicy {
+  const code = (o.product_code ?? '').toUpperCase();
+  const type: SpPolicy['type'] = o.vehicle_type === 'MOTORCYCLE' || code.startsWith('MRKB2') ? 'MOTORCYCLE'
+    : o.vehicle_type === 'CAR' || code.startsWith('MRKB') ? 'CAR'
+    : code.startsWith('PA') ? 'PA'
+    : code.startsWith('MPAR') || code.startsWith('GADGET') ? 'MPAR'
+    : 'TRAVEL';
+  const end = o.end_date ?? '';
+  return {
+    id: o.id,
+    agent_id: o.agent_id,
+    client_id: o.client_id,
+    client_name: o.client_name,
+    client_phone: o.client_phone,
+    type,
+    status: end && end < jakartaTodayISO() ? 'EXPIRED' : 'ACTIVE',
+    premium: Number(o.total_premium) || 0,
+    start_date: o.start_date ?? '',
+    end_date: end,
+    policy_number: o.policy_number,
+    created_at: o.issued_at ?? o.created_at,
+  };
+}
+
+/**
+ * Polis milik mitra = ordernya yang sudah terbit (v2.79.0). Tabel sp_policies
+ * hanya terisi data contoh; penerbitan polis tidak pernah menulis ke sana, jadi
+ * polis klien dan perpanjangan dulu selalu kosong.
+ */
+export async function getAgentPolicies(agentId: string, strict = false): Promise<SpPolicy[]> {
+  const orders = await getAgentOrders(agentId, strict);
+  return orders.filter(o => o.status === 'ISSUED').map(policyFromOrder);
 }
 
 export async function createPolicy(data: Omit<SpPolicy, 'id' | 'created_at'>): Promise<SpPolicy | null> {
@@ -51,49 +74,8 @@ export async function getExpiringPolicies(
   agentId: string,
   daysAhead = 30,
 ): Promise<Array<SpPolicy & { client_name_resolved: string }>> {
-  const today = new Date();
-  const future = new Date(today);
-  future.setDate(today.getDate() + daysAhead);
-
-  const todayStr = today.toISOString().split('T')[0];
-  const futureStr = future.toISOString().split('T')[0];
-
-  const { data, error } = await supabase
-    .from('sp_policies')
-    .select('*')
-    .eq('agent_id', agentId)
-    .eq('status', 'ACTIVE')
-    .gte('end_date', todayStr)
-    .lte('end_date', futureStr)
-    .order('end_date', { ascending: true });
-
-  if (error) return [];
-
-  const policies = (data ?? []) as SpPolicy[];
-
-  const clientIds = policies
-    .map((p) => p.client_id)
-    .filter((id): id is string => !!id);
-
-  const clientMap: Record<string, string> = {};
-
-  if (clientIds.length > 0) {
-    const { data: clientRows } = await supabase
-      .from('sp_clients')
-      .select('id, name')
-      .in('id', clientIds);
-
-    (clientRows ?? []).forEach((c: any) => {
-      clientMap[c.id] = c.name;
-    });
-  }
-
-  return policies.map((p) => ({
-    ...p,
-    client_name_resolved: p.client_id
-      ? (clientMap[p.client_id] ?? p.client_name)
-      : p.client_name,
-  }));
+  const orders = await getExpiringOrders(agentId, daysAhead, true);
+  return orders.map(o => ({ ...policyFromOrder(o), client_name_resolved: o.client_name }));
 }
 
 // ─── Policy Orders ────────────────────────────────────────────────────────────
@@ -106,13 +88,17 @@ export async function createPolicyOrder(data: Omit<SpPolicyOrder, 'id' | 'order_
   return (result as SpPolicyOrder) ?? null;
 }
 
-export async function getAgentOrders(_agentId: string): Promise<SpPolicyOrder[]> {
+export async function getAgentOrders(_agentId: string, strict = false): Promise<SpPolicyOrder[]> {
   // FIX v1.50.0: sp_policy_orders is deny-all (gateway only) — the old direct
   // read always returned an empty list, so agents never saw their own orders
   // ("pengajuan tidak tersimpan"). Ownership is derived server-side; the
   // param is kept for signature stability.
   const { data, error } = await callGateway('get_my_orders');
-  if (error) { console.error('getAgentOrders:', error); return []; }
+  if (error) {
+    console.error('getAgentOrders:', error);
+    if (strict) throw error;
+    return [];
+  }
   return (data ?? []) as SpPolicyOrder[];
 }
 
@@ -217,18 +203,19 @@ export async function getAdminFinancialReports(year: number): Promise<{
 
 // ─── Renewal Engine ───────────────────────────────────────────────────────────
 
-export async function getExpiringOrders(_agentId: string, days: number): Promise<SpPolicyOrder[]> {
+export async function getExpiringOrders(_agentId: string, days: number, strict = false): Promise<SpPolicyOrder[]> {
   // FIX v1.50.0: sp_policy_orders is deny-all (gateway only) — fetch own
   // orders via the gateway and filter the expiry window client-side.
-  const today = new Date();
-  const future = new Date(today);
-  future.setDate(today.getDate() + days);
-
-  const todayStr  = today.toISOString().split('T')[0];
-  const futureStr = future.toISOString().split('T')[0];
+  // Tanggal menurut WIB: sebelum jam 7 pagi, tanggal UTC masih kemarin.
+  const todayStr = jakartaTodayISO();
+  const futureStr = addDaysISO(todayStr, days);
 
   const { data, error } = await callGateway('get_my_orders');
-  if (error) { console.error('getExpiringOrders:', error); return []; }
+  if (error) {
+    console.error('getExpiringOrders:', error);
+    if (strict) throw error;
+    return [];
+  }
   return ((data ?? []) as SpPolicyOrder[])
     .filter(o => o.status === 'ISSUED' && !!o.end_date && o.end_date >= todayStr && o.end_date <= futureStr)
     .sort((a, b) => (a.end_date ?? '').localeCompare(b.end_date ?? ''));
@@ -283,13 +270,17 @@ export async function createEndorsement(
   return result as SpEndorsement;
 }
 
-export async function getAgentEndorsements(agentId: string): Promise<SpEndorsement[]> {
+export async function getAgentEndorsements(agentId: string, strict = false): Promise<SpEndorsement[]> {
   const { data, error } = await supabase
     .from('sp_endorsements')
     .select('*')
     .eq('agent_id', agentId)
     .order('created_at', { ascending: false });
-  if (error) { console.error('getAgentEndorsements:', error); return []; }
+  if (error) {
+    console.error('getAgentEndorsements:', error);
+    if (strict) throw error;
+    return [];
+  }
   return (data ?? []) as SpEndorsement[];
 }
 
