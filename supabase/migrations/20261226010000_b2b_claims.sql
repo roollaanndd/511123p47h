@@ -13,3 +13,8 @@ ALTER TABLE public.sp_claims
 
 COMMENT ON COLUMN public.sp_claims.b2b_batch_id IS 'Order B2B asal klaim; kosong untuk klaim nasabah individual.';
 COMMENT ON COLUMN public.sp_claims.b2b_item_id IS 'Unit di dalam order B2B yang diklaim.';
+
+CREATE INDEX IF NOT EXISTS idx_sp_claims_b2b_batch
+  ON public.sp_claims (b2b_batch_id) WHERE b2b_batch_id IS NOT NULL;
+
+NOTIFY pgrst, 'reload schema';
