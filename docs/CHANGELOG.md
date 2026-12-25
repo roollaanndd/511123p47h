@@ -1,5 +1,20 @@
 # SurePath - Changelog
 
+## v2.88.0 - 2026-12-25
+
+### Portal B2B dan Portal Asuransi: menu lainnya ikut Meja kerja
+
+- **Setiap baris membuka berkasnya**: Pembayaran, Dokumen, Riwayat Aktivitas, Kalender Armada, dan Analitik di Portal B2B, serta Pembayaran di Portal Asuransi.
+- **Pembayaran**: yang harus dibayar selalu di atas, sisanya per bulan. Di Portal Asuransi, armada B2B yang sudah dibayar klien ikut tampil dan ikut di laporan; sebelumnya hanya order satuan. Daftarnya diperbarui tiap 5 menit, sama dengan portalnya.
+- **Kalender Armada**: satu daftar, dari perlindungan yang paling dekat berakhir, per bulan, bisa dicari per pelat.
+- **Analitik**: memilih satu bulan di grafik menampilkan order bulan itu.
+- **Profil**: formulir tidak tampil bila datanya gagal dimuat (sebelumnya formulir kosong bisa tersimpan menimpa isi), perubahan bisa dibatalkan, dan kartu asuransi langsung terlihat saat diisi.
+- **Bantuan** ditulis ulang mengikuti layar dan aturan sekarang (polis mobil baru sampai 3 tahun, batas tunggu 24 jam), dengan tombol ke menunya.
+- **Order Unit**: total premi tidak lagi menampilkan biaya admin saja sebelum harga kendaraan diisi. Jaminan ya atau tidak di penawaran ditulis "Termasuk" atau "Tidak termasuk".
+- **Kode bersama**: `components/shared/meja/Halaman.tsx` dan `Tanya.tsx`. Hanya tampilan: harga, komisi, tagihan, aturan akseptasi, server, dan basis data tidak berubah.
+- **Dihapus**: `InsurerHero`, serta `B2BKpi`, `B2BCountUp`, `B2BAvatar`, `B2BFilterTabs`, `B2BLoadErrorState` di `b2b/dashboard/ui.tsx`.
+- **Uji**: `services/__tests__/mejaHalaman.test.tsx`.
+
 ## v2.87.0 - 2026-12-25
 
 ### Portal B2B dan Portal Asuransi: semua menu berkas memakai Meja kerja

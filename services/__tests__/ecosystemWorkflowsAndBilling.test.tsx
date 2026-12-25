@@ -36,7 +36,7 @@ describe('Workstream B — Insurer My Profile brief info & logo sync to Agent & 
     const profile = read('components/insurer/InsurerProfile.tsx');
     expect(profile).toContain('updateInsurerProfile');
     expect(profile).toContain('uploadInsurerProfileLogo');
-    expect(profile).toContain('Pratinjau Kartu di Agent Apps & B2B Portal');
+    expect(profile).toContain('Begini kartu Anda terlihat');
   });
 
   it('AgentQuoteBuilder and InsurerChoiceList display synced insurer description and highlight bullets', () => {

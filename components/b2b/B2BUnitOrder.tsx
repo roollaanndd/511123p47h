@@ -438,7 +438,7 @@ const B2BUnitOrder: React.FC<Props> = ({
       ? t(`Zone ${built.zone} (from plate)`, `Zona ${built.zone} (dari plat)`)
       : built.zoneSource === 'region'
         ? t(`Zone ${built.zone} (from region)`, `Zona ${built.zone} (dari wilayah)`)
-        : t('Zone 3 (default — verify)', 'Zona 3 (default — perlu verifikasi)');
+        : t('Zone 3 (please check)', 'Zona 3 (perlu dicek)');
 
   // Validasi klien mengikuti aturan gateway (server tetap memeriksa ulang).
   const validate = (): string | null => validateB2BUnitOrder({
@@ -690,8 +690,8 @@ const B2BUnitOrder: React.FC<Props> = ({
             : null;
           applyPrice(price);
           setOcrMessage(t(
-            `STNK read: ${brand || '-'} ${knownModel} ${yearInt || ''}. Vehicle fields filled automatically — check them before submitting.`,
-            `STNK terbaca: ${brand || '-'} ${knownModel} ${yearInt || ''}. Data kendaraan terisi otomatis — periksa kembali sebelum kirim.`,
+            `STNK read: ${brand || '-'} ${knownModel} ${yearInt || ''}. Vehicle fields filled in. Please check them before submitting.`,
+            `STNK terbaca: ${brand || '-'} ${knownModel} ${yearInt || ''}. Data kendaraan sudah terisi, periksa lagi sebelum mengirim.`,
           ));
           // Foto STNK ikut tersimpan sebagai lampiran (tidak dihitung sebagai
           // foto wajib BEKAS — slot 'stnk' sengaja dikecualikan gateway).
@@ -841,7 +841,7 @@ const B2BUnitOrder: React.FC<Props> = ({
       { id: 'period', label: t('Period & Plan', 'Periode & Paket'), title: t('Coverage Period, Discount & Plan', 'Periode, Diskon & Paket Asuransi'), subtitle: t('Set effective date, tenor, discount ceiling, plan, insurer, and riders.', 'Atur tanggal efektif, tenor, diskon, paket, asuransi, dan perluasan.') },
       { id: 'customer', label: t('Customer', 'Nasabah'), title: t('Customer, Contract & Vehicle IDs', 'Nasabah, Kontrak & Identitas Unit'), subtitle: t('Enter debtor details, financing contract, engine/VIN, and colour.', 'Isi nama debitur, no. kontrak, no. mesin/rangka, dan warna.') },
       ...(!isHeavy ? [{ id: 'docs', label: t('Docs & AI', 'Lampiran'), title: t('Documents & AI Photo Survey', 'Lampiran & Survei Foto AI'), subtitle: vehicleCondition === 'BARU' ? t('Upload BSTK or vehicle invoice (no photos required).', 'Unggah BSTK atau faktur kendaraan (tanpa foto).') : t('Upload min. 3 vehicle photos and run Pathy AI survey pre-check.', 'Unggah min. 3 foto kendaraan lalu jalankan analisa survei AI.') }] : []),
-      { id: 'review', label: t('Review', 'Review'), title: t('Review & Submit Unit Order', 'Tinjau & Kirim Order Unit'), subtitle: t('Verify fleet rating breakdown, then submit or download quotation PDF.', 'Periksa rincian tarif fleet, lalu kirim order atau unduh PDF penawaran.') },
+      { id: 'review', label: t('Review', 'Periksa'), title: t('Review & Submit Unit Order', 'Tinjau & Kirim Order Unit'), subtitle: t('Verify fleet rating breakdown, then submit or download quotation PDF.', 'Periksa rincian tarif fleet, lalu kirim order atau unduh PDF penawaran.') },
     ];
     return base;
   }, [isQuoteMode, isHeavy, vehicleCondition, lang]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -865,8 +865,8 @@ const B2BUnitOrder: React.FC<Props> = ({
           </p>
           <p className="text-2xs text-ds-ink3 leading-relaxed">
             {t(
-              'The server has re-priced this order against the active fleet rate set. Next: pay the invoice — the policy is issued after payment is confirmed.',
-              'Server sudah menghitung ulang order ini terhadap rate set yang aktif. Selanjutnya: bayar invoice — polis terbit setelah pembayaran dikonfirmasi.',
+              'The price has been checked against the current fleet rates. Next, pay the invoice. The policy is issued once the payment is received.',
+              'Harganya sudah dicek ulang dengan tarif armada yang berlaku. Berikutnya, bayar tagihannya. Polis terbit setelah pembayaran diterima.',
             )}
           </p>
           {(() => {
@@ -876,7 +876,7 @@ const B2BUnitOrder: React.FC<Props> = ({
                 href={safeInvoice}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-white hover:bg-emerald-500 transition-all active:scale-95"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black text-white hover:bg-emerald-500 transition-all active:scale-95"
               >
                 <ExternalLink size={13} /> {t('Open payment invoice', 'Buka invoice pembayaran')}
               </a>
@@ -885,7 +885,7 @@ const B2BUnitOrder: React.FC<Props> = ({
                 type="button"
                 onClick={handleCreateInvoice}
                 disabled={invoiceLoading}
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black uppercase tracking-widest text-white hover:bg-emerald-500 transition-all active:scale-95 disabled:opacity-50"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-black text-white hover:bg-emerald-500 transition-all active:scale-95 disabled:opacity-50"
               >
                 {invoiceLoading ? <Loader2 size={13} className="animate-spin" /> : <ExternalLink size={13} />}
                 {t('Create payment invoice', 'Buat invoice pembayaran')}
@@ -1019,7 +1019,7 @@ const B2BUnitOrder: React.FC<Props> = ({
         {includeStnk && !isHeavy && (
           <label className={`inline-flex items-center gap-1.5 rounded-lg border border-jade-300 bg-jade-50 dark:bg-jade-950/40 px-2.5 py-1 text-2xs font-black text-jade-800 dark:text-jade-200 cursor-pointer hover:bg-jade-100 ${ocrBusy ? 'opacity-60 cursor-wait' : ''}`}>
             {ocrBusy ? <Loader2 size={12} className="animate-spin" /> : <ScanLine size={12} />}
-            {ocrBusy ? t('Scanning STNK…', 'Memindai STNK…') : t('Scan STNK (Auto-Fill)', 'Pindai STNK (Auto-Isi)')}
+            {ocrBusy ? t('Scanning STNK…', 'Memindai STNK…') : t('Scan STNK to fill in', 'Pindai STNK, langsung terisi')}
             <input
               type="file"
               accept="image/*"
@@ -1055,7 +1055,7 @@ const B2BUnitOrder: React.FC<Props> = ({
               >
                 <option value="">{t('Choose brand', 'Pilih merk')}</option>
                 {brandList.map(b => <option key={b} value={b}>{b}</option>)}
-                <option value={OTHER}>{t('Other — manual', 'Lainnya — manual')}</option>
+                <option value={OTHER}>{t('Not listed, type it in', 'Tidak ada di daftar, ketik sendiri')}</option>
               </select>
               {manualBrand && (
                 <input className={`${inputCls} mt-1.5`} value={make} onChange={e => setMake(e.target.value)} placeholder={t('Type brand', 'Ketik merk')} aria-label={t('Brand (manual)', 'Merk (manual)')} />
@@ -1080,7 +1080,7 @@ const B2BUnitOrder: React.FC<Props> = ({
                 >
                   <option value="">{brandInList ? t('Choose type', 'Pilih tipe') : t('Brand first', 'Pilih merk dulu')}</option>
                   {modelList.map(m => <option key={m} value={m}>{m}</option>)}
-                  {brandInList && <option value={OTHER}>{t('Other — manual', 'Lainnya — manual')}</option>}
+                  {brandInList && <option value={OTHER}>{t('Not listed, type it in', 'Tidak ada di daftar, ketik sendiri')}</option>}
                 </select>
               )}
               {manualModel && (
@@ -1116,9 +1116,9 @@ const B2BUnitOrder: React.FC<Props> = ({
           <label className={labelCls}>{t('Zone', 'Zona')}</label>
           <select className={inputCls} value={zoneOverride} onChange={e => setZoneOverride(e.target.value === '' ? '' : (Number(e.target.value) as Zone))}>
             <option value="">{zoneLabel}</option>
-            <option value={1}>{t('Zone 1 — Sumatera', 'Zona 1 — Sumatera')}</option>
-            <option value={2}>{t('Zone 2 — Jabodetabek', 'Zona 2 — Jabodetabek')}</option>
-            <option value={3}>{t('Zone 3 — Other', 'Zona 3 — Lainnya')}</option>
+            <option value={1}>{t('Zone 1, Sumatera', 'Zona 1, Sumatera')}</option>
+            <option value={2}>{t('Zone 2, Jabodetabek', 'Zona 2, Jabodetabek')}</option>
+            <option value={3}>{t('Zone 3, other areas', 'Zona 3, wilayah lain')}</option>
           </select>
         </div>
         <div>
@@ -1237,7 +1237,7 @@ const B2BUnitOrder: React.FC<Props> = ({
               <div className="overflow-x-auto">
                 <table className="w-full text-2xs">
                   <thead>
-                    <tr className="text-left text-neutral-400 uppercase">
+                    <tr className="text-left text-neutral-500">
                       <th className="py-1 pr-2">{t('Yr', 'Thn')}</th>
                       <th className="py-1 pr-2 hidden sm:table-cell">{t('Period', 'Periode')}</th>
                       <th className="py-1 pr-2 text-right">TSI</th>
@@ -1637,7 +1637,7 @@ const B2BUnitOrder: React.FC<Props> = ({
                     type="button"
                     disabled={surveyPhotoEntries.length < 3 || surveyAiLoading}
                     onClick={runB2BSurveyAi}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 px-3 py-1.5 text-2xs font-black uppercase tracking-wider text-white transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-45 px-3 py-1.5 text-2xs font-black text-white transition-colors"
                   >
                     {surveyAiLoading ? (
                       <><Loader2 size={12} className="animate-spin" /> {t('Analyzing…', 'Menganalisa…')}</>
@@ -1696,7 +1696,7 @@ const B2BUnitOrder: React.FC<Props> = ({
                   <label className="rounded-xl border-2 border-dashed border-ds-border hover:border-emerald-400 bg-neutral-50/60 cursor-pointer flex items-center gap-2.5 p-2.5">
                     <FileText size={15} className="text-emerald-600 shrink-0" />
                     <span className="text-2xs font-bold truncate">
-                      {photos.find(p => p.slot === POLICY_COPY_SLOT) ? t('Uploaded — replace', 'Terunggah — ganti') : t('Upload PDF/JPG/PNG', 'Unggah PDF/JPG/PNG')}
+                      {photos.find(p => p.slot === POLICY_COPY_SLOT) ? t('Replace file', 'Ganti file') : t('Upload PDF/JPG/PNG', 'Unggah PDF/JPG/PNG')}
                     </span>
                     <input type="file" accept="application/pdf,image/jpeg,image/png" className="sr-only" disabled={uploadingSlot === POLICY_COPY_SLOT}
                       onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) handleDocumentUpload(POLICY_COPY_SLOT, t('Policy copy', 'Copy polis'), f); }} />
@@ -1714,7 +1714,7 @@ const B2BUnitOrder: React.FC<Props> = ({
       <div className="space-y-3">
         <div className="rounded-2xl border border-ds-border bg-white dark:bg-ds-card2 p-4 grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
           <PreviewRow label={t('Unit', 'Unit')} value={`${make || vehicleClass} ${model} ${modelYear}`.trim()} />
-          <PreviewRow label={t('Customer', 'Nasabah')} value={nasabahName || '—'} />
+          <PreviewRow label={t('Customer', 'Nasabah')} value={nasabahName || '-'} />
           <PreviewRow label={t('Period', 'Periode')} value={`${fmtDate(startDate, lang)} – ${fmtDate(endDate, lang)}`} />
           <PreviewRow label={t('Condition', 'Kondisi')} value={isHeavy ? 'Alat Berat' : vehicleCondition} />
           <PreviewRow label={t('Insurer', 'Penanggung')} value={preferredInsurer?.name ?? t('Auto / Admin', 'Otomatis / Admin')} />
@@ -1790,8 +1790,9 @@ const B2BUnitOrder: React.FC<Props> = ({
       nextLoading={!isQuoteMode && isLastStep && submitting}
       secondaryActions={secondaryFooterActions}
       livePremiumLabel={t('Total premium', 'Total premi')}
-      livePremiumValue={formatIDR(built.totalPremium)}
-      livePremiumSub={selectedPlan?.name ?? (effectiveCoverage === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}
+      // Sebelum harga diisi, totalnya hanya biaya admin; jangan tampil seperti premi.
+      livePremiumValue={built.premiumGross > 0 ? formatIDR(built.totalPremium) : t('Not calculated yet', 'Belum dihitung')}
+      livePremiumSub={built.premiumGross > 0 ? selectedPlan?.name ?? (effectiveCoverage === 'COMPREHENSIVE' ? 'All Risk' : 'TLO') : t('Enter the vehicle value', 'Isi harga kendaraan dulu')}
       lang={lang === Language.EN ? 'EN' : 'ID'}
       maxWidthClass="max-w-3xl"
       appearance="glass"
@@ -1934,7 +1935,7 @@ const PlanCard: React.FC<PlanCardProps> = ({
       {((pros && pros.length) || (cons && cons.length)) && (
         <div className="mt-3 pt-3 border-t border-ds-border/60 grid grid-cols-2 gap-x-3 gap-y-1">
           <div>
-            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink2 mb-1 flex items-center gap-1">
+            <p className="text-2xs font-black text-ds-ink2 mb-1 flex items-center gap-1">
               <span className="w-1 h-1 rounded-full" style={{ background: accent }} /> Plus
             </p>
             {(pros ?? []).slice(0, 5).map((it, i) => (
@@ -1942,10 +1943,10 @@ const PlanCard: React.FC<PlanCardProps> = ({
                 <span className="shrink-0 font-black" style={{ color: accent }}>+</span>{it}
               </p>
             ))}
-            {!pros?.length && <p className="text-[11px] text-ds-ink3 italic">—</p>}
+            {!pros?.length && <p className="text-[11px] text-ds-ink3 ">-</p>}
           </div>
           <div>
-            <p className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-400 mb-1 flex items-center gap-1">
+            <p className="text-2xs font-black text-rose-700 dark:text-rose-400 mb-1 flex items-center gap-1">
               <span className="w-1 h-1 rounded-full bg-rose-500" /> Minus
             </p>
             {(cons ?? []).slice(0, 5).map((it, i) => (
@@ -1953,7 +1954,7 @@ const PlanCard: React.FC<PlanCardProps> = ({
                 <span className="text-rose-500 shrink-0 font-black">−</span>{it}
               </p>
             ))}
-            {!cons?.length && <p className="text-[11px] text-ds-ink3 italic">—</p>}
+            {!cons?.length && <p className="text-[11px] text-ds-ink3 ">-</p>}
           </div>
         </div>
       )}

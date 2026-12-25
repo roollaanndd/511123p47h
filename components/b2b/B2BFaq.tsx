@@ -1,224 +1,122 @@
-import React, { useMemo, useState } from 'react';
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { ChevronDown, HelpCircle, Search, ShieldCheck } from 'lucide-react';
+// Bantuan & FAQ — jawaban singkat, dengan tombol langsung ke menunya.
+import React from 'react';
+import { MessageCircle } from 'lucide-react';
 import { Language } from '../../types';
-import { B2BGlass, B2BSectionHeader } from './dashboard/ui';
+import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
+import { Halaman } from '../shared/meja/Halaman';
+import { Tombol } from '../shared/meja/Meja';
+import Tanya, { type ButirTanya } from '../shared/meja/Tanya';
 
 interface Props {
   lang: Language;
   onNavigate?: (section: string) => void;
 }
 
-interface B2BFaqItem {
-  id: string;
-  category: 'Order & Armada' | 'Penawaran & Polis' | 'Pembayaran & Laporan' | 'Akun & Keamanan';
-  qId: string;
-  aId: string;
-  qEn: string;
-  aEn: string;
-}
+type Pasangan = [id: string, en: string];
+interface Butir { id: string; kelompok: Pasangan; tanya: Pasangan; jawab: Pasangan; menu?: [menu: string, id: string, en: string] }
 
-const B2B_FAQS: B2BFaqItem[] = [
+const ORDER: Pasangan = ['Order', 'Orders'];
+const TAWARAN: Pasangan = ['Penawaran', 'Quotes'];
+const BAYAR: Pasangan = ['Pembayaran dan dokumen', 'Payments and documents'];
+const AKUN: Pasangan = ['Akun', 'Account'];
+
+const ISI: Butir[] = [
   {
-    id: 'unit-order',
-    category: 'Order & Armada',
-    qId: 'Kendaraan apa saja yang bisa dihitung dan dipesan di Order Satuan?',
-    aId: 'Menu Kalkulator & Order Satuan mendukung Mobil (Roda 4), Sepeda Motor (Roda 2), dan Alat Berat. Tersedia jaminan Comprehensive (Mobil & Motor) serta TLO (termasuk Alat Berat), dengan tarif OJK yang dikelola server, opsi polis multi-tahun hingga 6 tahun (depresiasi 10%/tahun), pindai STNK OCR, dan survei foto AI.',
-    qEn: 'Which vehicles are supported in Single-Unit Calculator & Order?',
-    aEn: 'Single-Unit Calculator & Order supports Cars, Motorcycles, and Heavy Equipment. Comprehensive (Cars & Motorcycles) and TLO (all, including Heavy Equipment) are available with server-managed OJK rates, multi-year terms up to 6 years (10%/yr depreciation), STNK OCR, and AI photo survey.',
+    id: 'unit', kelompok: ORDER, menu: ['new-unit', 'Buka Order Unit', 'Open unit order'],
+    tanya: ['Kendaraan apa saja yang bisa saya order?', 'Which vehicles can I order cover for?'],
+    jawab: [
+      'Mobil, motor, dan alat berat. Mobil dan motor bisa memakai perlindungan menyeluruh atau kerugian total (TLO), alat berat hanya TLO. Polis berlaku 6 bulan atau 1 tahun, dan mobil baru bisa sampai 3 tahun bila asuransinya mendukung.',
+      'Cars, motorcycles, and heavy equipment. Cars and motorcycles can take comprehensive or total loss (TLO) cover; heavy equipment takes TLO only. Policies run for 6 months or 1 year, and new cars can go up to 3 years where the insurer supports it.',
+    ],
   },
   {
-    id: 'bulk-import',
-    category: 'Order & Armada',
-    qId: 'Bagaimana cara mengimpor armada secara massal (Bulk Import)?',
-    aId: 'Buka menu Aksi → Impor Armada Massal. Unduh template resmi .xlsx lalu unggah file .xlsx, .xls, atau .csv (maks 10 MB). Sistem akan memandu 4 langkah: Unggah → Pemetaan Kolom → Tinjau & Hitung Premi (server-authoritative) → Selesai. Anda juga dapat mengunduh rincian penawaran Excel sebelum submit.',
-    qEn: 'How do I import a fleet in bulk?',
-    aEn: 'Open Create → Bulk Fleet Import. Download the official .xlsx template and upload your .xlsx, .xls, or .csv file (max 10 MB). Follow the 4 steps: Upload → Column Mapping → Review & Calculate (server-authoritative) → Done. You can also download the detailed Excel quotation before submitting.',
+    id: 'impor', kelompok: ORDER, menu: ['new-bulk', 'Buka Impor Massal', 'Open bulk import'],
+    tanya: ['Bagaimana memasukkan banyak kendaraan sekaligus?', 'How do I add many vehicles at once?'],
+    jawab: [
+      'Pakai Impor Massal. Unduh template Excel, isi, lalu unggah kembali (.xlsx, .xls, atau .csv, paling besar 10 MB). Anda mencocokkan kolomnya, memeriksa premi tiap unit, lalu mengirimnya sebagai satu order.',
+      'Use Bulk Import. Download the Excel template, fill it in, and upload it (.xlsx, .xls, or .csv, up to 10 MB). You match the columns, check the premium for each unit, then submit it as one order.',
+    ],
   },
   {
-    id: 'corporate-submission',
-    category: 'Penawaran & Polis',
-    qId: 'Bagaimana cara mengajukan asuransi korporat selain kendaraan (Bonding / Kesehatan)?',
-    aId: 'Gunakan menu Aksi → Pengajuan Korporat Lainnya untuk mengajukan Fleet MV khusus, Surety Bond, atau Asuransi Kesehatan Grup. Anda dapat memilih hingga 3 perusahaan asuransi preferensi dan mengunggah dokumen pendukung. Penawaran dari asuransi akan masuk di menu Penawaran (Quotes) dan dapat dibandingkan hingga 4 penawaran berdampingan.',
-    qEn: 'How do I submit non-motor corporate risks (Surety Bond / Group Health)?',
-    aEn: 'Use Create → Other Corporate Submissions to request custom Fleet MV, Surety Bond, or Group Health policies. Select up to 3 preferred insurers and attach supporting documents. Returned quotes appear in Quotes where you can compare up to 4 offers side-by-side.',
+    id: 'tahap', kelompok: ORDER, menu: ['batches', 'Lihat order saya', 'See my orders'],
+    tanya: ['Apa arti tahapan di sebuah order?', 'What do the stages of an order mean?'],
+    jawab: [
+      'Diajukan berarti order tercatat dan Anda bisa membuat tagihannya. Tagihan berarti siap dibayar. Dibayar berarti asuransi sedang menerbitkan polis. Polis terbit berarti polis induknya bisa diunduh.',
+      'Submitted means the order is recorded and you can create its invoice. Invoice means it is ready to pay. Paid means the insurer is issuing the policy. Policy issued means the master policy can be downloaded.',
+    ],
   },
   {
-    id: 'batch-lifecycle',
-    category: 'Penawaran & Polis',
-    qId: 'Apa arti status Submitted, Invoiced, Paid, dan Issued pada Batch Armada?',
-    aId: 'Submitted berarti order telah dikirim dan menunggu invoice/review; Invoiced berarti tautan tagihan DOKU sudah terbit dan siap dibayar; Paid berarti pembayaran telah diterima dan asuransi sedang menerbitkan Polis Induk; Issued berarti Polis Induk & Jadwal Kendaraan PDF sudah terbit dan siap diunduh di menu Dokumen atau detail Batch.',
-    qEn: 'What do Submitted, Invoiced, Paid, and Issued mean on Fleet Batches?',
-    aEn: 'Submitted means the order is logged and awaiting invoice/review; Invoiced means a DOKU payment invoice is ready; Paid means payment is settled and the insurer is issuing the Master Policy; Issued means the Master Policy and Vehicle Schedule PDF are ready to download in Documents or the Batch detail view.',
+    id: 'berakhir', kelompok: ORDER, menu: ['fleet', 'Buka Kalender Armada', 'Open the fleet calendar'],
+    tanya: ['Bagaimana saya tahu perlindungan yang akan berakhir?', 'How do I see which covers are about to end?'],
+    jawab: [
+      'Kalender Armada menampilkan unit yang perlindungannya berakhir dalam 90 hari, dari yang paling dekat. Jadwalnya bisa diunduh untuk tim Anda.',
+      'The Fleet Calendar lists units whose cover ends within 90 days, nearest first. You can download the schedule for your team.',
+    ],
   },
   {
-    id: 'payments-doku',
-    category: 'Pembayaran & Laporan',
-    qId: 'Bagaimana proses pembayaran dan rekonsiliasi tagihan B2B?',
-    aId: 'Semua tagihan batch maupun polis satuan diproses melalui payment gateway resmi DOKU. Buka menu Pembayaran untuk memantau status Lunas, Menunggu, atau Kedaluwarsa, membuka tautan pembayaran langsung, serta melihat bukti tagihan.',
-    qEn: 'How do B2B payments and billing reconciliation work?',
-    aEn: 'All batch and single-unit invoices are processed through the official DOKU payment gateway. Open Payments to track Paid, Pending, or Expired statuses, launch direct payment links, and inspect invoice records.',
+    id: 'pengajuan', kelompok: TAWARAN, menu: ['new-single', 'Buat pengajuan', 'Make a request'],
+    tanya: ['Bagaimana mengajukan jaminan proyek atau kesehatan karyawan?', 'How do I request a project bond or employee health cover?'],
+    jawab: [
+      'Pakai Pengajuan Lain. Anda bisa memilih sampai 3 asuransi dan melampirkan dokumen pendukung. SurePath meneruskannya, dan penawaran yang masuk tampil di menu Penawaran.',
+      'Use Other Request. You can choose up to 3 insurers and attach supporting documents. SurePath passes it on, and quotes appear in the Quotes menu.',
+    ],
   },
   {
-    id: 'report-export',
-    category: 'Pembayaran & Laporan',
-    qId: 'Bagaimana cara mengunduh laporan polis korporat dalam Excel, CSV, atau PDF?',
-    aId: 'Gunakan tombol "Unduh Laporan" di bagian atas Dasbor atau menu Batch & Order Armada. Pilih Excel (.xlsx dengan sheet ringkasan KPI & tabel detail), CSV (.csv aman dari formula injection), atau PDF (.pdf lanskap siap cetak). Untuk daftar kendaraan per batch, buka detail batch lalu unduh Jadwal Kendaraan PDF atau CSV.',
-    qEn: 'How can I export corporate policy reports in Excel, CSV, or PDF?',
-    aEn: 'Click "Download Report" at the top of Dashboard or Fleet Orders & Batches. Choose Excel (.xlsx with KPI summary & detail sheet), CSV (formula-injection safe), or print-ready landscape PDF. For vehicle-level lists inside a batch, open the batch detail to export Vehicle Schedule PDF or CSV.',
+    id: 'banding', kelompok: TAWARAN, menu: ['quotes', 'Buka Penawaran', 'Open Quotes'],
+    tanya: ['Bagaimana membandingkan beberapa penawaran?', 'How do I compare several quotes?'],
+    jawab: [
+      'Buka pengajuannya. Semua penawaran tampil berdampingan: premi, nilai pertanggungan, dan masa berlakunya. Anda menerima satu penawaran dari sana.',
+      'Open the request. All quotes are shown side by side: premium, sum insured, and how long each is valid. You accept one from there.',
+    ],
   },
   {
-    id: 'documents-signed',
-    category: 'Penawaran & Polis',
-    qId: 'Mengapa tautan unduhan Polis Induk hanya berlaku 5 menit?',
-    aId: 'Demi keamanan dokumen korporat Anda, seluruh file polis disimpan di penyimpanan privat terenkripsi dan diakses melalui signed URL berdurasi 5 menit. Jika tautan kedaluwarsa, cukup klik ulang tombol Unduh di menu Dokumen untuk membuat tautan baru secara instan.',
-    qEn: 'Why do Master Policy download links expire after 5 minutes?',
-    aEn: 'To protect your corporate documents, policy files live in encrypted private storage accessed via 5-minute signed URLs. If a link expires, simply click Download again in Documents to mint a fresh link instantly.',
+    id: 'bayar', kelompok: BAYAR, menu: ['payments', 'Buka Pembayaran', 'Open Payments'],
+    tanya: ['Bagaimana cara membayar tagihan?', 'How do I pay an invoice?'],
+    jawab: [
+      'Buka order-nya atau menu Pembayaran, lalu pilih Bayar. Halaman pembayaran resmi terbuka di tab baru. Setelah pembayaran diterima, order Anda berlanjut ke penerbitan polis.',
+      'Open the order or the Payments menu, then choose Pay. The official payment page opens in a new tab. Once the payment is received, your order moves on to policy issuance.',
+    ],
   },
   {
-    id: 'security-session',
-    category: 'Akun & Keamanan',
-    qId: 'Bagaimana keamanan akun B2B dan fitur auto-lock 30 menit bekerja?',
-    aId: 'Setiap akun B2B diisolasi secara ketat dengan JWT + Row-Level Security (RLS) sehingga data perusahaan lain tidak pernah bisa diakses. Portal juga otomatis mengunci sesi setelah 30 menit tanpa aktivitas (dengan peringatan 5 menit sebelumnya). Anda dapat mengganti kata sandi kapan saja di menu Profil.',
-    qEn: 'How does B2B account security and 30-minute auto-lock work?',
-    aEn: 'Every B2B account is strictly isolated with JWT + Row-Level Security (RLS). The portal automatically locks after 30 minutes of inactivity (with a 5-minute warning). You can update your password anytime from Profile.',
+    id: 'tautan', kelompok: BAYAR, menu: ['documents', 'Buka Dokumen', 'Open Documents'],
+    tanya: ['Mengapa tautan unduhan polis hanya berlaku 5 menit?', 'Why do policy download links last only 5 minutes?'],
+    jawab: [
+      'Supaya polis perusahaan Anda tidak bisa dibuka orang lain dari tautan lama. Bila tautannya sudah mati, pilih Unduh polis sekali lagi untuk mendapat yang baru.',
+      'So nobody else can open your company\'s policy from an old link. If a link has expired, choose Download policy again to get a new one.',
+    ],
+  },
+  {
+    id: 'laporan', kelompok: BAYAR, menu: ['batches', 'Buka daftar order', 'Open the order list'],
+    tanya: ['Bagaimana mengunduh laporan?', 'How do I download a report?'],
+    jawab: [
+      'Tombol laporan ada di Beranda dan di menu Order Unit & Batch, dalam bentuk Excel, CSV, atau PDF. Daftar kendaraan satu order ada di tab Unit pada order itu.',
+      'The report button is on Home and in Orders & Batches, as Excel, CSV, or PDF. The vehicle list of one order is in that order\'s Units tab.',
+    ],
+  },
+  {
+    id: 'akun', kelompok: AKUN, menu: ['profile', 'Buka Profil & Keamanan', 'Open Profile & Security'],
+    tanya: ['Bagaimana akun perusahaan saya dilindungi?', 'How is my company account protected?'],
+    jawab: [
+      'Akun Anda hanya menampilkan data perusahaan Anda sendiri. Portal keluar sendiri setelah 30 menit tidak dipakai, dengan peringatan 5 menit sebelumnya. Kata sandi bisa diganti di Profil & Keamanan.',
+      'Your account shows only your own company\'s data. The portal signs out after 30 minutes without use, with a warning 5 minutes before. You can change your password in Profile & Security.',
+    ],
   },
 ];
 
-const CATEGORIES = ['Semua', 'Order & Armada', 'Penawaran & Polis', 'Pembayaran & Laporan', 'Akun & Keamanan'] as const;
-
 const B2BFaq: React.FC<Props> = ({ lang, onNavigate }) => {
-  const isEn = lang === Language.EN;
-  const reduceMotion = useReducedMotion();
-  const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('Semua');
-  const [openId, setOpenId] = useState<string | null>(B2B_FAQS[0].id);
-
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return B2B_FAQS.filter(item => {
-      if (category !== 'Semua' && item.category !== category) return false;
-      if (!q) return true;
-      const text = `${item.qId} ${item.aId} ${item.qEn} ${item.aEn}`.toLowerCase();
-      return text.includes(q);
-    });
-  }, [query, category]);
-
+  const en = lang === Language.EN;
+  const p = (x: Pasangan) => x[en ? 1 : 0];
+  const isi: ButirTanya[] = ISI.map((b) => ({
+    id: b.id, kelompok: p(b.kelompok), tanya: p(b.tanya), jawab: p(b.jawab),
+    tuju: b.menu && onNavigate ? { label: b.menu[en ? 2 : 1], onPilih: () => onNavigate(b.menu![0]) } : undefined,
+  }));
   return (
-    <div className="space-y-5">
-      <B2BSectionHeader
-        title={isEn ? 'Help Center & B2B FAQ' : 'Pusat Bantuan & FAQ B2B'}
-        subtitle={
-          isEn
-            ? 'Accurate usage guide for fleet orders, bulk imports, DOKU billing, documents, and reporting.'
-            : 'Panduan lengkap order armada, impor massal, pembayaran DOKU, dokumen polis, dan ekspor laporan.'
-        }
-      />
-
-      <B2BGlass className="p-4 sm:p-5 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-          <div className="relative flex-1">
-            <Search size={15} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-400" />
-            <input
-              type="search"
-              value={query}
-              onChange={e => setQuery(e.target.value)}
-              placeholder={isEn ? 'Search topics (bulk import, DOKU, Excel, PDF, security)…' : 'Cari topik (impor massal, DOKU, Excel, PDF, keamanan)…'}
-              className="w-full rounded-xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/5 pl-10 pr-3.5 py-2.5 text-sm text-neutral-900 dark:text-white placeholder:text-neutral-400 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-          </div>
-          {onNavigate && (
-            <motion.button
-              type="button"
-              whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-              onClick={() => onNavigate('batches')}
-              className="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 px-4 py-2.5 text-xs font-semibold text-white transition-colors"
-            >
-              <ShieldCheck size={14} />
-              {isEn ? 'View Fleet Policies' : 'Lihat Polis Armada'}
-            </motion.button>
-          )}
-        </div>
-
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter kategori FAQ B2B">
-          {CATEGORIES.map(cat => {
-            const active = category === cat;
-            return (
-              <motion.button
-                key={cat}
-                type="button"
-                aria-pressed={active}
-                whileTap={reduceMotion ? undefined : { scale: 0.96 }}
-                onClick={() => setCategory(cat)}
-                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
-                  active
-                    ? 'bg-emerald-700 text-white dark:bg-emerald-400 dark:text-neutral-950'
-                    : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70 dark:bg-white/10 dark:text-neutral-300'
-                }`}
-              >
-                {cat}
-              </motion.button>
-            );
-          })}
-        </div>
-
-        <div className="divide-y divide-neutral-100 dark:divide-white/10 rounded-2xl border border-neutral-200/80 dark:border-white/10 overflow-hidden">
-          {filtered.length === 0 ? (
-            <div className="p-8 text-center space-y-1.5">
-              <HelpCircle size={24} className="mx-auto text-neutral-400" />
-              <p className="text-sm font-semibold text-neutral-700 dark:text-neutral-200">
-                {isEn ? 'No matching guide found' : 'Tidak ada panduan yang cocok'}
-              </p>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                {isEn ? 'Try another keyword or reset the category filter.' : 'Coba kata kunci lain atau pilih kategori Semua.'}
-              </p>
-            </div>
-          ) : (
-            filtered.map(item => {
-              const isOpen = openId === item.id;
-              return (
-                <div key={item.id} className="bg-white dark:bg-white/[0.02]">
-                  <button
-                    type="button"
-                    aria-expanded={isOpen}
-                    onClick={() => setOpenId(isOpen ? null : item.id)}
-                    className="flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left hover:bg-neutral-50/80 dark:hover:bg-white/5 transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <span className="inline-block rounded-full bg-emerald-50 dark:bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300 mb-1">
-                        {item.category}
-                      </span>
-                      <p className="text-sm font-semibold text-neutral-900 dark:text-white leading-snug">
-                        {isEn ? item.qEn : item.qId}
-                      </p>
-                    </div>
-                    <ChevronDown
-                      size={17}
-                      className={`shrink-0 text-neutral-400 transition-transform duration-200 ${isOpen ? 'rotate-180 text-emerald-700 dark:text-emerald-300' : ''}`}
-                    />
-                  </button>
-                  <AnimatePresence initial={false}>
-                    {isOpen && (
-                      <motion.div
-                        initial={reduceMotion ? { opacity: 1 } : { height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-                        className="overflow-hidden"
-                      >
-                        <p className="px-4 pb-4 pt-0.5 text-xs sm:text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
-                          {isEn ? item.aEn : item.aId}
-                        </p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
-              );
-            })
-          )}
-        </div>
-      </B2BGlass>
-    </div>
+    <Halaman
+      judul={en ? 'Help & FAQ' : 'Bantuan & FAQ'} ket={en ? 'Short answers, with a button to the right menu' : 'Jawaban singkat, dengan tombol langsung ke menunya'}
+      alat={<Tombol kecil onClick={() => window.dispatchEvent(new CustomEvent(PATHY_OPEN_EVENT))}><MessageCircle size={16} aria-hidden />{en ? 'Ask Pathy' : 'Tanya Pathy'}</Tombol>}
+    >
+      <Tanya isi={isi} label={en ? { cari: 'Search questions', hapus: 'Clear search', semua: 'All', saring: 'Filter topics', kosong: 'No answers match that', tampilkan: 'Show all' } : undefined} />
+    </Halaman>
   );
 };
 

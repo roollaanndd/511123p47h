@@ -46,7 +46,7 @@ const BandingPenawaran: React.FC<{ penawaran: SpB2BQuote[]; perusahaan: string; 
     { id: 'premi', label: t('Premi setahun', 'Annual premium'), isi: (q) => <><strong>{rupiah(q.premium_amount)}</strong>{q.id === hemat && <><br /><span className="mj-pil" data-nada="ok">{t('Paling hemat', 'Lowest price')}</span></>}</> },
     { id: 'status', label: 'Status', isi: status },
     { id: 'berlaku', label: t('Berlaku sampai', 'Valid until'), isi: (q) => (q.valid_until ? tanggal(q.valid_until, en) : t('Tanpa batas waktu', 'No expiry')) },
-    ...kolom.map((k) => ({ id: k, label: coverageLabel(k, bahasa), isi: (q: SpB2BQuote) => { const v = q.coverage_details?.[k]; return v === undefined || v === null || v === '' ? '-' : coverageValue(k, v); } })),
+    ...kolom.map((k) => ({ id: k, label: coverageLabel(k, bahasa), isi: (q: SpB2BQuote) => { const v = q.coverage_details?.[k]; return v === undefined || v === null || v === '' ? '-' : coverageValue(k, v, bahasa); } })),
     ...(penawaran.some((q) => q.terms || q.coverage_details?.underwriting_notes) ? [{ id: 'syarat', label: t('Syarat', 'Terms'), isi: (q: SpB2BQuote) => [q.terms, q.coverage_details?.underwriting_notes].filter(Boolean).join(' ') || '-' }] : []),
     { id: 'pdf', label: t('Dokumen', 'Document'), isi: (q) => <Tombol kecil onClick={() => void simpan(q)} sibuk={unduh === q.id} disabled={unduh !== null} aria-label={t(`Unduh PDF ${q.insurer_name ?? ''}`, `Download PDF ${q.insurer_name ?? ''}`)}>{unduh !== q.id && <Download size={16} aria-hidden />}PDF</Tombol> },
   ];

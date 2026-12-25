@@ -172,7 +172,7 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     // PageTransition no longer uses blur layer hazard; B2BAnalytics receives loading prop
     expect(b2bPortal).not.toContain("filter: 'blur(3px)'");
     expect(b2bPortal).toContain('loading={initialLoading}');
-    expect(b2bAnalytics).toContain('B2BKpiSkeleton');
+    expect(b2bAnalytics).toContain('<Kerangka angka');
 
     // WA CRM desktop container + 11px typography floor
     expect(b2bWaCrm).toContain('max-w-7xl mx-auto');

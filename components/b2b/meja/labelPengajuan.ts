@@ -47,7 +47,8 @@ export const coverageLabel = (key: string, lang: Language) => {
   if (!pair) return key.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
   return lang === Language.EN ? pair[0] : pair[1];
 };
-export const coverageValue = (key: string, value: unknown) => {
+export const coverageValue = (key: string, value: unknown, lang: Language = Language.ID) => {
+  if (typeof value === 'boolean') return lang === Language.EN ? (value ? 'Included' : 'Not included') : value ? 'Termasuk' : 'Tidak termasuk';
   if (typeof value === 'number' && MONEY_KEYS.has(key)) return formatIDR(value);
   if (typeof value === 'number') return value.toLocaleString('id-ID');
   if (typeof value === 'string') return COVERAGE_TYPE_LABEL[value] ?? value;

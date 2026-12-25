@@ -8,7 +8,7 @@
 //   - Sesi yang ditinggalkan dikunci: peringatan 25 menit, keluar 30 menit
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ShieldCheck, RefreshCw, Sun, Moon, FileCheck, LayoutGrid, Inbox, MessageCircle } from 'lucide-react';
+import { RefreshCw, Sun, Moon, LayoutGrid, MessageCircle } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language, UserRole } from '../../types';
 import {
@@ -25,7 +25,7 @@ import '../../src/styles/b2b-craft.css';
 import '../../src/styles/dash-terrace.css';
 import '../../src/styles/nav-patterns.css';
 import {
-  B2BAmbient, B2BGlass, B2BToastProvider, B2BPageSkeleton, B2BConfirmModal, B2BButton, type B2BNavItem,
+  B2BAmbient, B2BToastProvider, B2BPageSkeleton, B2BConfirmModal, type B2BNavItem,
 } from './dashboard/ui';
 import type { B2BMobileTab, B2BMobileNavLabels } from './dashboard/mobileNav';
 import PortalFrame, { type LabelRangka } from '../shared/meja/PortalFrame';
@@ -33,6 +33,7 @@ import LembarCari, { usePintasanCari, type AksiCari, type MenuCari, type UnitDit
 import LembarKabar, { type Kabar } from '../shared/meja/LembarKabar';
 import { ikonKertas, type PaperIconName } from '../shared/meja/ikon';
 import { kapan } from '../shared/meja/format';
+import { Grup, Halaman, Kerangka, Kosong } from '../shared/meja/Halaman';
 import { berkasDariNotifikasi, kelompokBerkas, susunBerkasB2B, type DokumenBerkas } from '../../services/berkas';
 
 // Creation forms and long inputs: a stray horizontal swipe there would throw
@@ -496,52 +497,43 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     setNotifications(prev => prev.map(x => ({ ...x, read: true })));
   };
 
+  const bukaBerkasDari = useCallback((id: string) => handleSelect(`berkas:${id}`),
+    // handleSelect dibuat ulang tiap render, tetapi perilakunya sama.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []);
+  /** Menu yang isinya milik satu klien: Master Admin diberi tahu di mana melihatnya. */
+  const pantau = (judul: string, isi: string, tombol?: { label: string; onPilih: () => void }) => (
+    <Halaman judul={judul}><Grup><Kosong ikon="lock" judul={t('Milik akun klien', 'Belongs to a client account')} isi={isi} tombol={tombol} /></Grup></Halaman>
+  );
+
+  const tunggu = <div className="mj-wadah mj-hal"><Kerangka angka label={t('Loading', 'Memuat')} /></div>;
+
   const renderContent = () => {
-    if (isMaster && (activeId === 'new-unit' || activeId === 'new-quote' || activeId === 'new-single' || activeId === 'new-bulk')) {
-      const isQuote = activeId === 'new-quote';
-      return (
-        <div className="max-w-md mx-auto mt-8">
-          <B2BGlass className="p-6 text-center space-y-3">
-            <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
-              <ShieldCheck size={18} className="text-emerald-700" />
-            </div>
-            <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-            <p className="text-xs text-neutral-600 leading-relaxed">
-              {isQuote
-                ? t('The calculator and quotes are made from a B2B client account, because the price uses that client\'s rates and data. As Master Admin you can review every client quote in Quotes.',
-                    'Kalkulator dan penawaran dibuat dari akun klien B2B, karena harganya memakai tarif dan data klien itu. Sebagai Master Admin, Anda dapat melihat semua penawaran klien di menu Penawaran.')
-                : t('Submissions are created by B2B client accounts. As Master Admin you can review all client submissions in Requests and Quotes.',
-                    'Pengajuan dibuat oleh akun klien B2B. Sebagai Master Admin, Anda dapat memantau seluruh ajuan klien pada Pengajuan dan Penawaran.')}
-            </p>
-            <div className="pt-1">
-              <B2BButton variant="ghost" icon={isQuote ? FileCheck : Inbox} onClick={() => handleSelect(isQuote ? 'quotes' : 'submissions')}>
-                {isQuote ? t('Open Quotes', 'Buka Penawaran') : t('Open Requests', 'Buka Pengajuan')}
-              </B2BButton>
-            </div>
-          </B2BGlass>
-        </div>
-      );
-    }
-    if (isMaster && activeId === 'fleet') {
-      return (
-        <div className="max-w-md mx-auto mt-8">
-          <B2BGlass className="p-6 text-center space-y-3">
-            <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
-              <ShieldCheck size={18} className="text-emerald-700" />
-            </div>
-            <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-            <p className="text-xs text-neutral-600 leading-relaxed">
-              {t('The fleet calendar shows one client\'s own units. Renewals for every client are visible under CMS → B2B → Bulk Batches.',
-                 'Kalender armada menampilkan unit milik satu klien. Perpanjangan seluruh klien dapat dilihat pada CMS → B2B → Bulk Batches.')}
-            </p>
-          </B2BGlass>
-        </div>
-      );
+    if (isMaster) {
+      const diAdmin = t('To see this for every client, open the Admin dashboard, then B2B.', 'Untuk melihatnya di semua klien, buka Dashboard Admin, lalu B2B.');
+      if (activeId === 'new-quote') {
+        return pantau(t('Calculator & Quote', 'Kalkulator & Penawaran'),
+          t('Quotes are made from a client account, because the price uses that client\'s rates and data.', 'Penawaran dibuat dari akun klien, karena harganya memakai tarif dan data klien itu.'),
+          { label: t('See client quotes', 'Lihat penawaran klien'), onPilih: () => handleSelect('quotes') });
+      }
+      if (activeId === 'new-unit' || activeId === 'new-single' || activeId === 'new-bulk') {
+        return pantau(t('Create order', 'Buat order'), t('Orders and requests are made from a client account.', 'Order dan pengajuan dibuat dari akun klien.'),
+          { label: t('See client requests', 'Lihat pengajuan klien'), onPilih: () => handleSelect('submissions') });
+      }
+      if (activeId === 'fleet') return pantau(t('Fleet Calendar', 'Kalender Armada'), diAdmin);
+      if (activeId === 'payments') return pantau(t('Payments', 'Pembayaran'), diAdmin);
+      if (activeId === 'documents') return pantau(t('Documents', 'Dokumen'), diAdmin);
+      if (activeId === 'audit') return pantau(t('Activity Log', 'Riwayat Aktivitas'), diAdmin);
     }
 
     switch (activeId) {
       case 'fleet':
-        return <B2BFleetCalendar lang={lang} clientId={client?.id ?? ''} />;
+        return (
+          <B2BFleetCalendar
+            lang={lang} clientId={client?.id ?? ''} onBerkas={bukaBerkasDari}
+            unitArmada={bulkBatches.filter(b => b.status === 'ISSUED').reduce((n, b) => n + (Number(b.item_count) || 0), 0)}
+          />
+        );
 
       case 'workshops':
         return (
@@ -626,7 +618,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         );
       case 'submissions': case 'batches': case 'quotes':
         return (
-          <Suspense fallback={<B2BPageSkeleton variant="list" />}>
+          <Suspense fallback={tunggu}>
             <MenuB2B
               menu={activeId}
               pantau={isMaster}
@@ -646,92 +638,45 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           </Suspense>
         );
       case 'payments':
-        if (isMaster) {
-          return (
-            <div className="max-w-md mx-auto mt-8">
-              <B2BGlass className="p-6 text-center space-y-3">
-                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
-                  <ShieldCheck size={18} className="text-emerald-700" />
-                </div>
-                <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-                <p className="text-xs text-neutral-600 leading-relaxed">
-                  {t('Payments for all clients are visible in the Admin Bulk Batches view.',
-                     'Pembayaran seluruh klien dapat dilihat pada CMS Admin, tab Bulk Batches.')}
-                </p>
-              </B2BGlass>
-            </div>
-          );
-        }
         return (
-          <Suspense fallback={<B2BPageSkeleton variant="list" />}>
-            <B2BPayments lang={lang} />
+          <Suspense fallback={tunggu}>
+            <B2BPayments lang={lang} onBerkas={bukaBerkasDari} />
           </Suspense>
         );
       case 'analytics':
         return (
-          <Suspense fallback={<B2BPageSkeleton variant="dashboard" />}>
+          <Suspense fallback={tunggu}>
             <B2BAnalytics
               submissions={submissions}
               quotes={quotes}
               bulkBatches={bulkBatches}
               lang={lang}
               loading={initialLoading}
+              onBerkas={bukaBerkasDari}
             />
           </Suspense>
         );
       case 'documents':
-        if (isMaster) {
-          return (
-            <div className="max-w-md mx-auto mt-8">
-              <B2BGlass className="p-6 text-center space-y-3">
-                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
-                  <ShieldCheck size={18} className="text-emerald-700" />
-                </div>
-                <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-                <p className="text-xs text-neutral-600 leading-relaxed">
-                  {t('Documents for all clients are visible under CMS → B2B → Bulk Batches.',
-                     'Dokumen seluruh klien dapat dilihat pada CMS → B2B → Bulk Batches.')}
-                </p>
-              </B2BGlass>
-            </div>
-          );
-        }
         return (
-          <Suspense fallback={<B2BPageSkeleton variant="list" />}>
-            <B2BDocuments lang={lang} />
+          <Suspense fallback={tunggu}>
+            <B2BDocuments lang={lang} onBerkas={bukaBerkasDari} />
           </Suspense>
         );
       case 'audit':
-        if (isMaster) {
-          return (
-            <div className="max-w-md mx-auto mt-8">
-              <B2BGlass className="p-6 text-center space-y-3">
-                <div className="mx-auto w-11 h-11 rounded-2xl flex items-center justify-center" style={{ background: 'color-mix(in srgb, var(--sp-brand-emerald, #2B8040) 12%, transparent)' }}>
-                  <ShieldCheck size={18} className="text-emerald-700" />
-                </div>
-                <p className="font-black text-sm text-neutral-900">{t('Monitor Mode', 'Mode Pantau')}</p>
-                <p className="text-xs text-neutral-600 leading-relaxed">
-                  {t('Full activity log for every client is available under CMS → B2B → Aktivitas.',
-                     'Log aktivitas seluruh klien tersedia di CMS → B2B → Aktivitas.')}
-                </p>
-              </B2BGlass>
-            </div>
-          );
-        }
         return (
-          <Suspense fallback={<B2BPageSkeleton variant="list" />}>
-            <B2BAuditLog lang={lang} />
+          <Suspense fallback={tunggu}>
+            <B2BAuditLog lang={lang} onBerkas={bukaBerkasDari} />
           </Suspense>
         );
       case 'faq':
         return (
-          <Suspense fallback={<B2BPageSkeleton variant="list" />}>
+          <Suspense fallback={tunggu}>
             <B2BFaq lang={lang} onNavigate={handleSelect} />
           </Suspense>
         );
       case 'profile':
         return (
-          <Suspense fallback={<B2BPageSkeleton variant="form" />}>
+          <Suspense fallback={tunggu}>
             <B2BProfile
               client={client}
               clientId={client?.id ?? ''}

@@ -1,28 +1,20 @@
-// B2BFleetCalendar — the fleet's renewal calendar & 90-day batch renewal radar.
-//
-// Security & flow refinements:
-//   - Neutralizes CSV formula injection (CWE-1236) via sanitizeCsvCell() in
-//     both fleetCsv() and batchRenewalsCsv().
-//   - Adds animated urgency filter tabs + search on the 90-day batch renewal
-//     radar, plus direct CSV export of expiring batch units.
-
+// Kalender Armada — kapan perlindungan tiap unit berakhir, dari yang paling
+// dekat. Menggabungkan unit di order armada (radar 90 hari dari server) dan
+// polis satuan milik akun ini. Unit order armada membuka berkas order-nya.
+// CSV dinetralkan dari formula lewat sanitizeCsvCell() (CWE-1236).
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { CalendarDays, Download, AlertTriangle, ShieldCheck, Truck, RefreshCw } from 'lucide-react';
+import { Download, RefreshCw } from 'lucide-react';
 import { Language } from '../../types';
 import {
-  getCustomerOrders, getMyB2BFleetRenewals, b2bFriendlyError, type B2BFleetRenewalItem,
+  b2bFriendlyError, getCustomerOrders, getMyB2BFleetRenewals, type B2BFleetRenewalItem,
 } from '../../services/supabaseService';
-import {
-  buildRenewalQueue, TIER_LABEL_ID, TIER_LABEL_EN,
-  formatEndDate, type RenewalCandidate,
-} from '../../services/renewalEngine';
+import { buildRenewalQueue, type RenewalCandidate } from '../../services/renewalEngine';
 import { sanitizeCsvCell } from '../../services/b2bSecurity';
 import {
-  B2BGlass, B2BKpi, B2BKpiSkeleton, B2BPill, B2BButton, B2BFilterTabs, B2BSearchInput, B2BListSkeleton,
-  B2BLoadErrorState,
-  type B2BPillTone, type B2BFilterOption,
-} from './dashboard/ui';
-import { EmptyState } from '../ui/EmptyState';
+  AngkaRingkas, Baris, GagalSegar, Grup, Halaman, Kerangka, Kosong, KotakCari, SaringKeping, type BarisIsi,
+} from '../shared/meja/Halaman';
+import { Tombol } from '../shared/meja/Meja';
+import { tanggal } from '../shared/meja/format';
 
 /** Deterministic, formula-safe CSV (finance-calendar paste). */
 export function fleetCsv(queue: RenewalCandidate[]): string {
@@ -52,317 +44,146 @@ export function batchRenewalsCsv(items: B2BFleetRenewalItem[]): string {
   return [head, ...rows].join('\n');
 }
 
-const TIER_TONE: Record<string, B2BPillTone> = {
-  HEALTHY:  'success',
-  SOON:     'warn',
-  CRITICAL: 'warn',
-  EXPIRED:  'danger',
-};
-
-const RENEWAL_TONE: Record<B2BFleetRenewalItem['urgency'], B2BPillTone> = {
-  CRITICAL: 'danger',
-  SOON:     'warn',
-  PLANNED:  'info',
-};
-const RENEWAL_LABEL: Record<B2BFleetRenewalItem['urgency'], { en: string; id: string }> = {
-  CRITICAL: { en: 'Critical', id: 'Kritis' },
-  SOON:     { en: 'Soon',     id: 'Segera' },
-  PLANNED:  { en: 'Planned',  id: 'Terjadwal' },
-};
+const RENEWAL_TONE: Record<B2BFleetRenewalItem['urgency'], BarisIsi['nada']> = { CRITICAL: 'merah', SOON: 'emas', PLANNED: undefined };
 
 interface Props {
   lang: Language;
   /** id akun klien B2B (sp_users.id). Hanya polis yang dipegang akun ini yang dihitung. */
   clientId?: string;
+  /** Unit di order armada yang polisnya sudah terbit; angkanya sama dengan di Beranda. */
+  unitArmada?: number;
+  onBerkas?: (id: string) => void;
 }
 
-const B2BFleetCalendar: React.FC<Props> = ({ lang, clientId }) => {
-  const t = (en: string, id: string) => (lang === Language.EN ? en : id);
+interface Jadwal { id: string; judul: string; ket: string; akhir: string; sisa: number; nada: BarisIsi['nada']; batch: string | null; cari: string; mobil: boolean }
+type Saring = 'semua' | 'dekat' | 'berakhir';
+
+const unduhCsv = (isi: string, nama: string) => {
+  const url = URL.createObjectURL(new Blob([isi], { type: 'text/csv;charset=utf-8' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = nama; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+};
+
+const B2BFleetCalendar: React.FC<Props> = ({ lang, clientId, unitArmada = 0, onBerkas }) => {
+  const en = lang === Language.EN;
+  const t = useCallback((id: string, eng: string) => (en ? eng : id), [en]);
   const [orders, setOrders] = useState<Awaited<ReturnType<typeof getCustomerOrders>>>([]);
-  const [loading, setLoading] = useState(true);
-  const [ordersError, setOrdersError] = useState('');
   const [renewals, setRenewals] = useState<B2BFleetRenewalItem[]>([]);
-  const [renewalError, setRenewalError] = useState('');
-  const [renewalLoading, setRenewalLoading] = useState(true);
-  const [urgencyFilter, setUrgencyFilter] = useState<'ALL' | 'CRITICAL' | 'SOON' | 'PLANNED'>('ALL');
-  const [renewalSearch, setRenewalSearch] = useState('');
-  const [reloadKey, setReloadKey] = useState(0);
-  const reload = useCallback(() => setReloadKey(k => k + 1), []);
+  const [memuat, setMemuat] = useState(true);
+  const [gagal, setGagal] = useState('');
+  const [versi, setVersi] = useState(0);
+  const [kata, setKata] = useState('');
+  const [saring, setSaring] = useState<Saring>('semua');
+  const ulang = () => setVersi((v) => v + 1);
 
   useEffect(() => {
-    let alive = true;
-    const en = lang === Language.EN;
-    setLoading(true); setOrdersError('');
-    setRenewalLoading(true); setRenewalError('');
+    let hidup = true;
+    setMemuat(true); setGagal('');
     // get_my_orders mengembalikan order di mana akun ini agen ATAU pemegang
-    // polis (maks. 100, semua kanal). Kalender armada hanya menghitung polis
-    // yang dipegang akun klien B2B ini (client_id = akun ini) — definisi yang
-    // sama dengan b2b_my_payments — bukan order ritel yang dijual akun ini
-    // sebagai agen.
-    getCustomerOrders(clientId ?? '', true)
-      .then(o => {
-        if (!alive) return;
-        setOrders(clientId ? o.filter(x => x.client_id === clientId) : []);
-      })
-      .catch(err => { if (alive) setOrdersError(b2bFriendlyError(err, en)); })
-      .finally(() => { if (alive) setLoading(false); });
-    getMyB2BFleetRenewals(90)
-      .then(items => { if (alive) setRenewals(items); })
-      .catch(err => { if (alive) setRenewalError(b2bFriendlyError(err, en)); })
-      .finally(() => { if (alive) setRenewalLoading(false); });
-    return () => { alive = false; };
-  }, [clientId, reloadKey, lang]);
-
-  const queue = useMemo(() => buildRenewalQueue(orders), [orders]);
-  const dueSoon = queue.filter(q => q.tier === 'CRITICAL' || q.tier === 'SOON').length;
-  const expired = queue.filter(q => q.tier === 'EXPIRED').length;
-
-  const urgencyOptions: Array<B2BFilterOption<'ALL' | 'CRITICAL' | 'SOON' | 'PLANNED'>> = useMemo(() => [
-    { id: 'ALL',      label: t('All', 'Semua'),          count: renewals.length },
-    { id: 'CRITICAL', label: t('Critical', 'Kritis'),    count: renewals.filter(r => r.urgency === 'CRITICAL').length },
-    { id: 'SOON',     label: t('Soon', 'Segera'),        count: renewals.filter(r => r.urgency === 'SOON').length },
-    { id: 'PLANNED',  label: t('Planned', 'Terjadwal'),  count: renewals.filter(r => r.urgency === 'PLANNED').length },
-  ], [renewals, lang]);
-
-  const filteredRenewals = useMemo(() => {
-    const q = renewalSearch.trim().toLowerCase();
-    return renewals.filter(r => {
-      if (urgencyFilter !== 'ALL' && r.urgency !== urgencyFilter) return false;
-      if (!q) return true;
-      return (
-        r.nasabah_name.toLowerCase().includes(q) ||
-        (r.plate_no ?? '').toLowerCase().includes(q) ||
-        (r.batch_number ?? '').toLowerCase().includes(q) ||
-        (r.make ?? '').toLowerCase().includes(q) ||
-        (r.model ?? '').toLowerCase().includes(q)
-      );
+    // polis. Kalender hanya menghitung polis yang dipegang akun klien ini
+    // (client_id = akun ini), definisi yang sama dengan b2b_my_payments.
+    void Promise.allSettled([getCustomerOrders(clientId ?? '', true), getMyB2BFleetRenewals(90)]).then(([polis, unit]) => {
+      if (!hidup) return;
+      if (polis.status === 'fulfilled') setOrders(clientId ? polis.value.filter((x) => x.client_id === clientId) : []);
+      if (unit.status === 'fulfilled') setRenewals(unit.value);
+      const galat = [polis, unit].find((r): r is PromiseRejectedResult => r.status === 'rejected');
+      if (galat) setGagal(b2bFriendlyError(galat.reason, en));
+      setMemuat(false);
     });
-  }, [renewals, urgencyFilter, renewalSearch]);
+    return () => { hidup = false; };
+  }, [clientId, versi, en]);
 
-  const months = useMemo(() => {
-    const map = new Map<string, RenewalCandidate[]>();
-    for (const q of queue) {
-      const key = (q.endDate ?? '').slice(0, 7);
-      if (!key) continue;
-      if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push(q);
+  const antrean = useMemo(() => buildRenewalQueue(orders), [orders]);
+  const jadwal = useMemo<Jadwal[]>(() => [
+    ...renewals.map((r) => {
+      const mobil = [r.make, r.model].filter(Boolean).join(' ');
+      return {
+        id: `unit-${r.id}`, judul: r.plate_no || mobil || r.nasabah_name, ket: [r.plate_no ? mobil : '', r.nasabah_name, r.batch_number].filter(Boolean).join(' · '),
+        akhir: r.coverage_end_date, sisa: r.days_remaining, nada: r.days_remaining < 0 ? 'merah' as const : RENEWAL_TONE[r.urgency], batch: r.batch_id, mobil: true,
+        cari: `${r.plate_no ?? ''} ${(r.plate_no ?? '').replace(/\s+/g, '')} ${mobil} ${r.nasabah_name} ${r.batch_number ?? ''}`.toLowerCase(),
+      };
+    }),
+    ...antrean.map((q) => ({
+      id: `polis-${q.orderId}`, judul: q.productName || q.policyNumber, ket: [q.policyNumber, q.orderNumber].filter(Boolean).join(' · '), akhir: q.endDate, sisa: q.daysLeft,
+      nada: q.tier === 'EXPIRED' ? 'merah' as const : q.tier === 'CRITICAL' ? 'merah' as const : q.tier === 'SOON' ? 'emas' as const : undefined, batch: null, mobil: false,
+      cari: `${q.policyNumber} ${q.orderNumber} ${q.productName}`.toLowerCase(),
+    })),
+  ].sort((a, b) => a.akhir.localeCompare(b.akhir)), [renewals, antrean]);
+
+  const dekat = jadwal.filter((j) => j.sisa >= 0 && j.sisa <= 30);
+  const berakhir = jadwal.filter((j) => j.sisa < 0);
+  const terlihat = useMemo(() => {
+    const q = kata.trim().toLowerCase();
+    return jadwal.filter((j) => (saring === 'semua' || (saring === 'dekat' ? j.sisa >= 0 && j.sisa <= 30 : j.sisa < 0)) && (!q || j.cari.includes(q)));
+  }, [jadwal, kata, saring]);
+  const bulan = useMemo(() => {
+    const peta = new Map<string, Jadwal[]>();
+    for (const j of terlihat) {
+      const k = j.sisa < 0 ? t('Sudah berakhir', 'Already ended') : new Date(j.akhir).toLocaleDateString(en ? 'en-GB' : 'id-ID', { month: 'long', year: 'numeric' });
+      peta.set(k, [...(peta.get(k) ?? []), j]);
     }
-    return [...map.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [queue]);
-
-  const monthLabel = (key: string) => {
-    const d = new Date(`${key}-01T00:00:00Z`);
-    if (Number.isNaN(d.getTime())) return key;
-    return d.toLocaleDateString(lang === Language.EN ? 'en-GB' : 'id-ID', { month: 'long', year: 'numeric' });
-  };
-
-  const triggerDownload = (content: string, filename: string) => {
-    const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const downloadCsv = () => {
-    triggerDownload(fleetCsv(queue), `SurePath-Fleet-Renewal-${new Date().toISOString().slice(0, 10)}.csv`);
-  };
-
-  const downloadRenewalsCsv = () => {
-    triggerDownload(batchRenewalsCsv(filteredRenewals), `SurePath-Batch-Renewals-${new Date().toISOString().slice(0, 10)}.csv`);
-  };
+    return [...peta];
+  }, [terlihat, en, t]);
+  const sisaTeks = (n: number) => (n < 0 ? t(`Berakhir ${Math.abs(n)} hari lalu`, `Ended ${Math.abs(n)} days ago`)
+    : n === 0 ? t('Berakhir hari ini', 'Ends today') : t(`${n} hari lagi`, `${n} days left`));
+  const pilih = (s: Saring) => setSaring((v) => (v === s ? 'semua' : s));
+  const hariIni = new Date().toISOString().slice(0, 10);
+  const terlindungi = unitArmada + antrean.filter((q) => q.tier !== 'EXPIRED').length;
+  const siap = jadwal.length > 0 || terlindungi > 0;
 
   return (
-    <div className="max-w-7xl mx-auto space-y-5 pb-24">
-      {/* KPI row */}
-      {loading ? (
-        <B2BKpiSkeleton />
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 lg:gap-4 b2b-stagger">
-          <B2BKpi
-            label={t('Covered units', 'Unit terlindungi')}
-            value={queue.length}
-            tone="success"
-            icon={ShieldCheck}
-          />
-          <B2BKpi
-            label={t('Due ≤30 days', 'Tempo ≤30 hari')}
-            value={dueSoon + renewals.filter(r => r.days_remaining <= 30).length}
-            tone={(dueSoon + renewals.filter(r => r.days_remaining <= 30).length) > 0 ? 'warn' : 'default'}
-            icon={CalendarDays}
-          />
-          <B2BKpi
-            label={t('Expired', 'Kedaluwarsa')}
-            value={expired}
-            tone={expired > 0 ? 'spark' : 'default'}
-            icon={AlertTriangle}
-          />
-        </div>
-      )}
-
-      {/* CSV export bar */}
-      <B2BGlass className="p-5 flex items-center justify-between gap-3 flex-wrap">
-        <p className="text-xs text-neutral-500 m-0 pr-3">
-          {t('Renewal schedule for the finance calendar (formula-safe CSV).',
-             'Jadwal perpanjangan untuk kalender keuangan (CSV aman dari formula).')}
-        </p>
-        <div className="flex items-center gap-2">
-          {renewals.length > 0 && (
-            <B2BButton variant="ghost" icon={Download} onClick={downloadRenewalsCsv}>
-              {t('Batch Radar CSV', 'CSV Radar Batch')}
-            </B2BButton>
-          )}
-          <B2BButton
-            variant="primary"
-            icon={Download}
-            onClick={downloadCsv}
-            disabled={queue.length === 0}
-          >
-            {t('Policy CSV', 'CSV Polis')}
-          </B2BButton>
-        </div>
-      </B2BGlass>
-
-      {/* Renewal radar — units inside bulk batches */}
-      <B2BGlass className="p-5 space-y-3">
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(4,120,87,0.08)' }}>
-              <Truck size={16} className="text-emerald-700" />
-            </div>
-            <div>
-              <p className="text-sm font-black text-neutral-900">{t('Renewal radar — batch units', 'Radar perpanjangan — unit batch')}</p>
-              <p className="text-xs text-neutral-500 mt-0.5">
-                {t('Batch vehicles whose cover ends within 90 days.', 'Kendaraan batch yang pertanggungannya berakhir dalam 90 hari.')}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            {renewals.length > 0 && (
-              <B2BSearchInput
-                value={renewalSearch}
-                onChange={setRenewalSearch}
-                placeholder={t('Search plate or name…', 'Cari plat atau nama…')}
-                className="w-44 sm:w-52"
-              />
-            )}
-            <B2BPill tone={renewals.length > 0 ? 'warn' : 'neutral'}>
-              {renewals.length} {t('units', 'unit')}
-            </B2BPill>
-          </div>
-        </div>
-
-        {renewals.length > 0 && (
-          <B2BFilterTabs
-            options={urgencyOptions}
-            value={urgencyFilter}
-            onChange={setUrgencyFilter}
-            layoutId="b2b-fleet-urgency"
-          />
-        )}
-
-        {renewalLoading && renewals.length === 0 ? (
-          <B2BListSkeleton rows={3} />
-        ) : renewalError ? (
-          <div role="alert" className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 p-3">
-            <AlertTriangle size={14} className="text-amber-700 flex-shrink-0 mt-0.5" />
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold text-amber-900">
-                {t('Renewal radar could not load.', 'Radar perpanjangan belum bisa dimuat.')}
-              </p>
-              <p className="text-xs text-amber-800 mt-0.5">{renewalError}</p>
-            </div>
-            <B2BButton variant="ghost" icon={RefreshCw} onClick={reload} loading={renewalLoading} className="flex-shrink-0">
-              {t('Try again', 'Coba lagi')}
-            </B2BButton>
-          </div>
-        ) : filteredRenewals.length === 0 ? (
-          <p className="text-xs text-neutral-500 py-2">
-            {renewals.length === 0
-              ? t('No batch unit cover ends in the next 90 days.',
-                  'Tidak ada pertanggungan unit batch yang berakhir dalam 90 hari ke depan.')
-              : t('No units match this filter.', 'Tidak ada unit yang cocok dengan filter ini.')}
-          </p>
+    <Halaman
+      judul={t('Kalender Armada', 'Fleet Calendar')} idJudul="b2b-fleet-title"
+      ket={siap ? (dekat.length ? t(`${dekat.length} perlindungan berakhir dalam 30 hari`, `${dekat.length} covers end within 30 days`) : t('Tidak ada yang berakhir dalam 30 hari', 'Nothing ends within 30 days')) : undefined}
+      alat={<button type="button" className="mj-bulat" onClick={ulang} disabled={memuat} aria-label={t('Perbarui', 'Refresh')}><RefreshCw size={18} className={memuat ? 'mj-putar' : ''} aria-hidden /></button>}
+    >
+      {memuat && !jadwal.length ? <Kerangka angka label={t('Memuat kalender armada', 'Loading fleet calendar')} />
+        : gagal && !jadwal.length ? (
+          <Grup><Kosong gagal ikon="calendar" judul={t('Kalender belum bisa dimuat', 'The calendar could not load')} isi={gagal} tombol={{ label: t('Coba lagi', 'Try again'), onPilih: ulang, utama: true, sibuk: memuat }} /></Grup>
+        ) : !siap ? (
+          <Grup><Kosong ikon="calendar" judul={t('Belum ada unit yang terlindungi', 'No covered units yet')} isi={t('Setelah polis terbit, tanggal berakhir tiap unit muncul di sini.', 'Once policies are issued, each unit\'s end date appears here.')} /></Grup>
         ) : (
-          <ul className="divide-y divide-neutral-100">
-            {filteredRenewals.map((r) => (
-              <li key={r.id} className="flex items-center justify-between gap-3 py-2.5">
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-neutral-900 truncate">
-                    {r.nasabah_name}
-                    {r.plate_no && (
-                      <span className="ml-2 font-mono text-2xs text-neutral-500">{r.plate_no}</span>
-                    )}
-                  </p>
-                  <p className="text-2xs text-neutral-500 truncate mt-0.5">
-                    {[r.make, r.model].filter(Boolean).join(' ') || t('Vehicle', 'Kendaraan')}
-                    {' · '}{r.batch_number ?? '—'}
-                    {' · '}{t('ends', 'berakhir')} {formatEndDate(r.coverage_end_date, lang === Language.EN ? 'EN' : 'ID')}
-                  </p>
-                </div>
-                <B2BPill tone={RENEWAL_TONE[r.urgency] ?? 'neutral'} className="flex-shrink-0">
-                  {lang === Language.EN ? RENEWAL_LABEL[r.urgency].en : RENEWAL_LABEL[r.urgency].id}
-                  {' · '}{Math.abs(r.days_remaining)}{t('d', 'h')}
-                </B2BPill>
-              </li>
+          <>
+            {gagal && <GagalSegar isi={t('Sebagian jadwal belum bisa dimuat.', 'Part of the schedule could not load.')} label={t('Coba lagi', 'Try again')} onUlang={ulang} />}
+            <AngkaRingkas label={t('Ringkasan armada', 'Fleet summary')} angka={[
+              { id: 'lindung', label: t('Unit terlindungi', 'Covered units'), nilai: terlindungi.toLocaleString(en ? 'en-GB' : 'id-ID') },
+              { id: 'dekat', label: t('Berakhir dalam 30 hari', 'Ending within 30 days'), nilai: String(dekat.length), nada: dekat.length ? 'emas' : undefined, aktif: saring === 'dekat', onPilih: () => pilih('dekat') },
+              { id: 'akhir', label: t('Sudah berakhir', 'Already ended'), nilai: String(berakhir.length), nada: berakhir.length ? 'merah' : undefined, aktif: saring === 'berakhir', onPilih: () => pilih('berakhir') },
+            ]} />
+            {jadwal.length > 0 && (
+              <div className="mj-hal__saring">
+                <KotakCari nilai={kata} onUbah={setKata} petunjuk={t('Cari pelat, mobil, atau nomor polis', 'Search plate, vehicle, or policy')} labelHapus={t('Hapus kata pencarian', 'Clear search')} />
+                <SaringKeping<Saring>
+                  label={t('Saring jadwal', 'Filter schedule')} nilai={saring} semua="semua" onPilih={setSaring}
+                  pilihan={[{ id: 'semua', label: t('Semua', 'All') }, { id: 'dekat', label: t('30 hari ke depan', 'Next 30 days'), hitung: dekat.length }, { id: 'berakhir', label: t('Sudah berakhir', 'Already ended'), hitung: berakhir.length }]}
+                />
+              </div>
+            )}
+            {bulan.map(([nama, isi]) => (
+              <Grup key={nama} judul={nama} hitung={isi.length}>
+                {isi.map((j) => {
+                  const batch = j.batch;
+                  return <Baris key={j.id} ikon={j.mobil ? 'car' : 'policy'} judul={j.judul} ket={j.ket} kanan={tanggal(j.akhir, en)} status={sisaTeks(j.sisa)} nada={j.nada} onBuka={batch && onBerkas ? () => onBerkas(`batch-${batch}`) : undefined} />;
+                })}
+              </Grup>
             ))}
-          </ul>
+            {!terlihat.length && (
+              <Grup>
+                {jadwal.length
+                  ? <Kosong ikon="calendar" judul={t('Tidak ada unit di saringan ini', 'No units in this filter')} tombol={{ label: t('Tampilkan semua', 'Show all'), onPilih: () => { setSaring('semua'); setKata(''); } }} />
+                  : <Kosong ikon="check" judul={t('Tidak ada yang berakhir dalam 90 hari', 'Nothing ends within 90 days')} isi={t('Unit order armada muncul di sini 90 hari sebelum perlindungannya berakhir.', 'Fleet units appear here 90 days before their cover ends.')} />}
+              </Grup>
+            )}
+            {(renewals.length > 0 || antrean.length > 0) && (
+              <div className="mj-unduh">
+                {renewals.length > 0 && <Tombol kecil onClick={() => unduhCsv(batchRenewalsCsv(renewals), `SurePath-Batch-Renewals-${hariIni}.csv`)}><Download size={16} aria-hidden />{t('Unduh jadwal unit (CSV)', 'Download unit schedule (CSV)')}</Tombol>}
+                {antrean.length > 0 && <Tombol kecil onClick={() => unduhCsv(fleetCsv(antrean), `SurePath-Fleet-Renewal-${hariIni}.csv`)}><Download size={16} aria-hidden />{t('Unduh jadwal polis (CSV)', 'Download policy schedule (CSV)')}</Tombol>}
+              </div>
+            )}
+          </>
         )}
-      </B2BGlass>
-
-      {/* Month sections */}
-      {loading ? (
-        <B2BGlass className="p-5">
-          <B2BListSkeleton rows={4} />
-        </B2BGlass>
-      ) : ordersError ? (
-        <B2BGlass className="p-5">
-          <B2BLoadErrorState
-            title={t('Unit policies could not be loaded', 'Polis unit belum bisa dimuat')}
-            message={ordersError}
-            retryLabel={t('Try again', 'Coba lagi')}
-            onRetry={reload}
-          />
-        </B2BGlass>
-      ) : months.length === 0 ? (
-        <B2BGlass className="p-5">
-          <EmptyState size="sm" title={t('No issued unit policies yet.', 'Belum ada polis unit yang diterbitkan.')} />
-        </B2BGlass>
-      ) : months.map(([key, units]) => (
-        <section key={key} className="space-y-2">
-          <p className="text-2xs font-black uppercase tracking-widest text-neutral-500">{monthLabel(key)}</p>
-          <div className="space-y-2">
-            {units.map(u => {
-              const label = lang === Language.EN ? TIER_LABEL_EN[u.tier] : TIER_LABEL_ID[u.tier];
-              const tone = TIER_TONE[u.tier] ?? 'neutral';
-              const daySuffix = u.tier !== 'HEALTHY' ? ` · ${u.daysLeft < 0 ? Math.abs(u.daysLeft) : u.daysLeft}h` : '';
-              return (
-                <B2BGlass key={u.orderId} className="flex items-center justify-between gap-3 p-4">
-                  <div className="min-w-0">
-                    <p className="text-sm font-black text-neutral-900 truncate" style={{ fontFamily: '"JetBrains Mono",monospace', fontSize: 12 }}>
-                      {u.policyNumber}
-                    </p>
-                    <p className="text-xs text-neutral-500 truncate mt-0.5">
-                      {u.productName} · {formatEndDate(u.endDate, lang === Language.EN ? 'EN' : 'ID')}
-                    </p>
-                  </div>
-                  <B2BPill tone={tone} className="flex-shrink-0">
-                    {label}{daySuffix}
-                  </B2BPill>
-                </B2BGlass>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-
-      <p className="text-2xs text-neutral-500 leading-relaxed">
-        {t('Units inside bulk batches appear here once issued as individual policies.',
-           'Unit dalam batch massal muncul di sini setelah diterbitkan sebagai polis individual.')}
-      </p>
-    </div>
+    </Halaman>
   );
 };
 

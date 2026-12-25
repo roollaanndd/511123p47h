@@ -30,7 +30,7 @@ interface Props {
 type ProductType = 'FLEET_MV' | 'BONDING' | 'GROUP_HEALTH';
 
 const INPUT = 'w-full rounded-xl border border-neutral-200 bg-white/80 px-4 py-2.5 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 transition-all';
-const LABEL = 'block text-2xs font-bold text-neutral-500 mb-1.5 uppercase tracking-wider';
+const LABEL = 'block text-2xs font-bold text-neutral-500 mb-1.5';
 
 const PRODUCT_LABEL: Record<string, string> = {
   FLEET_MV:     'Armada Kendaraan',
@@ -125,7 +125,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
         if (!cancelled) {
           setInsurersError(
             t(
-              'Could not load insurer list. You can still submit — SurePath will route the quote.',
+              'Could not load insurer list. You can still submit; SurePath will route the quote.',
               'Daftar penanggung tidak dapat dimuat. Anda tetap bisa mengirim pengajuan, dan SurePath akan meneruskannya ke penanggung.',
             ),
           );
@@ -484,7 +484,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
           >
             <Sparkles size={15} strokeWidth={B2B_ICON_STROKE} className="text-emerald-700 flex-shrink-0 mt-0.5" />
             <div className="min-w-0">
-              <p className="text-2xs font-black text-emerald-900 uppercase tracking-widest">
+              <p className="text-2xs font-black text-emerald-900">
                 {t('SurePath will route for you', 'SurePath akan merutekan untuk Anda')}
               </p>
               <p className="text-xs text-emerald-900/80 mt-1 leading-snug">
@@ -644,7 +644,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
       <div className="space-y-4">
         <h2 className="font-black text-lg text-neutral-900">{t('Review & Confirm', 'Periksa & Konfirmasi')}</h2>
         <div className="rounded-2xl bg-neutral-50/80 border border-neutral-200/70 p-4 space-y-2">
-          <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('Product', 'Produk')}</span><span className="font-bold text-neutral-900">{productType ? (PRODUCT_LABEL[productType] ?? productType) : '—'}</span></div>
+          <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('Product', 'Produk')}</span><span className="font-bold text-neutral-900">{productType ? (PRODUCT_LABEL[productType] ?? productType) : '-'}</span></div>
           <div className="flex justify-between text-sm"><span className="text-neutral-500">{t('Company', 'Perusahaan')}</span><span className="font-bold text-neutral-900">{company.company_name}</span></div>
           <div className="flex justify-between text-sm"><span className="text-neutral-500">PIC</span><span className="font-bold text-neutral-900">{company.pic_name}</span></div>
           <div className="flex justify-between text-sm"><span className="text-neutral-500">Email</span><span className="font-bold text-neutral-900 truncate ml-2">{company.pic_email}</span></div>

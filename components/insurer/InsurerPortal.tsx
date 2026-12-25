@@ -283,9 +283,9 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
     }
     switch (alamat.hal) {
       case 'payments':
-        return <InsurerPayments authToken={authToken} lang={lang} refreshTick={refreshTick} />;
+        return <InsurerPayments authToken={authToken} refreshTick={refreshTick} batches={data.batches} berkas={berkas} onBerkas={bukaBerkas} />;
       case 'profile':
-        return <InsurerProfile authToken={authToken} lang={lang} onLogout={onLogout} insurerName={insurerName}
+        return <InsurerProfile authToken={authToken} onLogout={onLogout} insurerName={insurerName}
                  darkMode={darkMode} onToggleDark={() => setDarkMode(!darkMode)} />;
       default:
         return (
@@ -317,7 +317,6 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
         {habis ? renderHal() : <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={alamat.hal}
-            className={alamat.hal === 'home' || adalahMenuBerkas(alamat.hal) ? undefined : 'mj-lama'}
             // Geser + skala halus tanpa `filter` (filter memutus blur kaca anak).
             initial={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.995 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
