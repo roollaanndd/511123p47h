@@ -1,3 +1,0 @@
-1.01 | Klaim | 13px | 255,255,255 di 254,254,254 | ag-seg__item ag-press ag-ripple
-1.09 | Semua | 12px | 255,255,255 di 245,245,245 | relative z-10
-1.07 | 0 | 11px | 255,255,255 di 247,247,247 | relative z-10 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none bg-white/20 dark:

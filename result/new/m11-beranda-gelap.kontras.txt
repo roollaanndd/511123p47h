@@ -1,1 +1,0 @@
-1.41 | Produk | 13px | 14,59,34 di 18,26,22 | relative z-10 inline-flex items-center justify-center gap-1.5

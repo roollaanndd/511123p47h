@@ -15,12 +15,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: v281b
-            ref: 378938df340e686c2c265db01535e27685a57d36
-            only: v281Masuk,v281Masuk2,v281Daftar,v281Setuju,v281Nav,v281Baru,v281Alamat
-          - version: v281lama
-            ref: 6511b55d32f8ffb1906ac266f8b1a8c3eb4f2dcb
-            only: v281Sebelum
+          - version: poni-lama
+            ref: 59113b6d5b965bde82cee0a501c131364e51c3c1
+            only: v282Poni,v282PoniMasuk
+          - version: poni-baru
+            ref: 59113b6d5b965bde82cee0a501c131364e51c3c1
+            patch: poni.patch
+            only: v282Poni,v282PoniMasuk
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
@@ -29,6 +30,9 @@ jobs:
           path: app
           ref: ${{ matrix.ref }}
           persist-credentials: false
+      - if: matrix.patch
+        working-directory: app
+        run: git apply --stat --apply ../tool/shots/${{ matrix.patch }}
       - uses: actions/setup-node@v4
         with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
       - run: npm ci --no-audit --no-fund

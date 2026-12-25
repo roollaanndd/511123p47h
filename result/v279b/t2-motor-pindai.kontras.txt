@@ -1,5 +1,0 @@
-2.22 | Cara tercepat | 13px | 217,242,180 di 144,163,144 | aqq-hero__eyebrow
-2.70 | Foto STNK klien | 24px | 255,255,255 di 144,163,144 | aqq-hero__title
-2.39 | Merek, tahun, plat, dan wilayah terisi sendiri. An | 15px | 239,242,239 di 144,163,144 | aqq-hero__body
-2.29 | Pilih dari galeri | 15px | 255,255,255 di 159,176,159 | ag-btn ag-press ag-ripple ag-btn--glass
-2.70 | Tanpa STNK, isi data kendaraan sendiri | 14px | 255,255,255 di 144,163,144 | ag-press aqq-hero__link

@@ -1,4 +1,0 @@
-1.01 | Polis | 13px | 255,255,255 di 254,254,254 | ag-seg__item ag-press ag-ripple
-1.09 | Semua | 12px | 255,255,255 di 245,245,245 | relative z-10
-1.07 | 4 | 11px | 255,255,255 di 247,247,247 | relative z-10 text-2xs font-bold px-1.5 py-0.5 rounded-full leading-none bg-white/20 dark:
-3.35 | Notifikasi baru | 12px | 201,122,0 di 255,255,255 | block text-xs font-semibold

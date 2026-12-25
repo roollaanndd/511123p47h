@@ -1,3 +1,0 @@
-4.49 | Dibayar | 12px | 180,83,9 di 242,242,242 | text-xs font-bold text-amber-700 dark:text-amber-300
-4.49 | · sedang berjalan | 11px | 180,83,9 di 242,242,242 | ml-1.5 text-2xs font-semibold
-4.10 | 5 | 11px | 102,102,102 di 218,218,218 | relative z-10 w-6 h-6 rounded-full flex items-center justify-center text-2xs font-bold shr

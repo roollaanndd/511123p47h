@@ -1,1 +1,0 @@
-3.59 | Plat | 16px | 115,115,115 di 28,28,28 | line-clamp-2 min-w-0 text-left leading-6 text-neutral-400 dark:text-neutral-500

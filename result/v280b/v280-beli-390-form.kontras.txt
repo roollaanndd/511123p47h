@@ -1,1 +1,0 @@
-4.39 | Lecet, tabrakan, hingga hilang | 12px | 115,115,115 di 242,248,238 | text-xs leading-4 font-medium text-neutral-500 dark:text-neutral-400 mt-1

@@ -1,1 +1,0 @@
-3.08 | Upload | 12px | 239,68,68 di 254,226,226 | ag-press rounded-xl px-3 py-1.5 text-xs font-semibold transition disabled:opacity-50 bg-ds

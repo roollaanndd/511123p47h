@@ -1,3 +1,0 @@
-1.08 | Selamat siang, | 14px | 253,253,253 di 245,245,245 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
-1.09 | Raden | 17px | 255,255,255 di 245,245,245 | ag-topbar__title truncate text-[1.0625rem] font-bold leading-tight tracking-[-0.025em] tra
-3.61 | Gold | 11px | 154,106,18 di 231,224,211 | ag-chip shrink-0

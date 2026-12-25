@@ -1,1 +1,0 @@
-1.01 | Endorsemen | 13px | 255,255,255 di 254,254,254 | ag-seg__item ag-press ag-ripple

@@ -1,4 +1,0 @@
-2.70 | SurePath Mitra · SP-AGT-0021 | 14px | 156,158,157 di 255,255,255 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
-1.00 | Tarik dana | 13px | 255,255,255 di 255,255,255 | ag-seg__item ag-press ag-ripple is-rippling
-3.45 | Gagal membuat penarikan | 12px | 239,68,68 di 245,245,245 | text-xs text-ds-red font-bold px-1
-3.06 | · tahan | 11px | 87,152,110 di 233,244,236 | text-2xs font-semibold opacity-70

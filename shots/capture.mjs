@@ -85,9 +85,10 @@ const browser = await chromium.launch();
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
 const DESK = { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5 };
 
-async function open(path, { role, device = PHONE, profile = {}, dark = false, fail = [], failRest = false, seed = {}, unlocked = true, actions = {}, splash = false, firstRun = false, tables = {}, slow = 0, hour = null, tc = true } = {}) {
+async function open(path, { role, device = PHONE, profile = {}, dark = false, fail = [], failRest = false, seed = {}, unlocked = true, actions = {}, splash = false, firstRun = false, tables = {}, slow = 0, hour = null, tc = true, poni = false } = {}) {
   const ctx = await browser.newContext({ ...device, locale: 'id-ID', timezoneId: 'Asia/Jakarta', serviceWorkers: 'block' });
   const page = await ctx.newPage();
+  if (poni) await (await ctx.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34, left: 0, right: 0 } }).catch(e => console.log('  poni gagal', e.message));
   const sent = new Set();
   const user = role ? { ...person(role), ...profile } : null;
   const json = (status, body) => ({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
@@ -481,6 +482,45 @@ const scenes = {
     const hold = page.getByRole('button', { name: /^Tahan untuk tarik dana/ }); await hold.scrollIntoViewIfNeeded(); const bx = await hold.boundingBox();
     await hold.dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0, clientX: bx.x + 40, clientY: bx.y + 20 }); await page.waitForTimeout(1500); await hold.dispatchEvent('pointerup', { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 }).catch(() => {});
     await page.getByLabel('Alamat tinggal').waitFor({ timeout: 8000 }); await page.getByLabel('Alamat tinggal').scrollIntoViewIfNeeded(); await shot(page, 'v281-alamat');
+  },
+  // iPhone berponi (59 px atas, 34 px bawah): sebelum dan sesudah jarak poni dihitung sekali.
+  async v282Poni(open) {
+    const HP = { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const dasar = { device: HP, poni: true, hour: 9, tables: UANG, actions: { ...AKSI4(), get_my_claims: { data: KLAIM }, list_my_claims: { data: KLAIM }, ...PENDAMPING } };
+    const ukur = async (page, n) => console.log('  ukur', n, JSON.stringify(await page.evaluate(() => {
+      const bar = document.querySelector('.ag-topbar')?.getBoundingClientRect(); const main = document.querySelector('.ag-app main'); const isi = main?.querySelector('.ag-screen')?.getBoundingClientRect();
+      const probe = document.createElement('div'); probe.style.cssText = 'position:fixed;padding-top:env(safe-area-inset-top)'; document.body.append(probe); const poni = getComputedStyle(probe).paddingTop; probe.remove();
+      return { poni, body: getComputedStyle(document.body).paddingTop, barBawah: bar && Math.round(bar.bottom), isiAtas: isi && Math.round(isi.top + scrollY), scroll: [document.documentElement.scrollHeight, innerHeight] };
+    })));
+    for (const [n, opts] of [['terang', {}], ['malam', { dark: true, hour: 21 }]]) {
+      const { page, ctx } = await agent(open, '', { ...dasar, ...opts });
+      await shot(page, `poni-${n}-beranda`); await ukur(page, 'beranda');
+      for (const tab of ['Polis', 'Dompet', 'Profil']) { await ke(page, tab, 1300); await shot(page, `poni-${n}-${tab.toLowerCase()}`); await ukur(page, tab); }
+      await ctx.close();
+    }
+    const { page, ctx } = await agent(open, '', dasar);
+    await page.evaluate(() => window.scrollTo({ top: 420 })); await page.waitForTimeout(700); await shot(page, 'poni-beranda-turun');
+    await page.evaluate(() => window.scrollTo({ top: 0 })); await page.waitForTimeout(500);
+    await page.locator('.ag-topbar').getByRole('button', { name: 'Menu akun' }).click().catch(e => console.log('  akun', e.message.split('\n')[0])); await page.waitForTimeout(700); await shot(page, 'poni-akun'); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    await page.locator('.ag-topbar').getByRole('button', { name: /Notifikasi/ }).first().click().catch(e => console.log('  kabar', e.message.split('\n')[0])); await page.waitForTimeout(700); await shot(page, 'poni-kabar'); await page.keyboard.press('Escape'); await page.waitForTimeout(500);
+    await page.locator('.ag-topbar').getByRole('button', { name: /Pathy/ }).first().click().catch(e => console.log('  pathy', e.message.split('\n')[0])); await page.waitForTimeout(1500); await shot(page, 'poni-pathy'); await ctx.close();
+    for (const hash of ['klaim', 'klien', 'penawaran', 'peringkat', 'komisi', 'tarik', 'promosi', 'jaringan', 'pengaturan', 'pelatihan']) {
+      const h = await agent(open, `#${hash}`, dasar); await h.page.waitForTimeout(1200); await shot(h.page, `poni-${hash}`); await ukur(h.page, hash); await h.ctx.close();
+    }
+    const j = await agent(open, '', dasar); await dockOf(j.page).getByRole('button', { name: /^(Jual|Buat)$/ }).click(); await j.page.waitForTimeout(700); await shot(j.page, 'poni-buat');
+    await j.page.getByRole('tab', { name: /Beli Polis/ }).first().click().catch(() => {}); await j.page.waitForTimeout(1200); await shot(j.page, 'poni-beli'); await ukur(j.page, 'beli'); await j.ctx.close();
+  },
+  async v282PoniMasuk(open) {
+    const HP = { viewport: { width: 393, height: 852 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+    const o = { device: HP, poni: true, hour: 9 };
+    const a = await open('/agapps', o); await a.page.getByRole('heading', { name: 'Masuk' }).waitFor({ timeout: 45000 }); await a.page.waitForTimeout(1200); await shot(a.page, 'poni-masuk');
+    await a.page.getByRole('button', { name: 'Daftar jadi mitra' }).click(); await a.page.waitForTimeout(900); await shot(a.page, 'poni-daftar'); await a.ctx.close();
+    const s = await open('/agapps', { ...o, firstRun: true }); await s.page.waitForTimeout(6000); await shot(s.page, 'poni-sambutan'); await s.ctx.close();
+    const belum = { get_my_agreement: { data: null, required: true, active_version: 'v1.0-2026' } };
+    const d = await open('/agapps', { ...o, role: 'AGENT', tc: false, profile: { tc_accepted: false }, actions: belum, seed: { sp_tc_accepted_ids: null, SP_ONBOARDED_AGENT: null } });
+    await d.page.getByRole('heading', { name: 'Perjanjian mitra' }).waitFor({ timeout: 45000 }); await d.page.waitForTimeout(900); await shot(d.page, 'poni-setuju'); await d.page.getByRole('button', { name: /Baca perjanjian lengkap/ }).click(); await d.page.waitForTimeout(700); await shot(d.page, 'poni-setuju-baca'); await d.ctx.close();
+    const g = await open('/agapps', { ...o, role: 'AGENT', actions: belum }); await g.page.locator('.agb-deal__scroll').waitFor({ timeout: 45000 }); await g.page.waitForTimeout(900); await shot(g.page, 'poni-deal'); await g.ctx.close();
+    const p = await open('/agapps', { ...o, role: 'AGENT', unlocked: false }); await p.page.waitForTimeout(6000); await shot(p.page, 'poni-pin'); await p.ctx.close();
   },
   // Layar yang sama di versi sebelumnya, untuk gambar sebelum dan sesudah.
   async v281Sebelum(open) {
