@@ -138,7 +138,7 @@ async function open(path, { role, device = PHONE, profile = {}, dark = false, fa
     set('sp_dark_mode', String(isDark)); set('sp_pwa_installed', '1'); set('sp_cookie_consent', 'denied');
     for (const r of ['AGENT', 'CUSTOMER', 'OPERATOR', 'INSURER', 'ADMIN']) if (!fresh) set(`SP_ONBOARDED_${r}`, '1');
     if (!withSplash) sessionStorage.setItem('sp_splash_done_v2', '1');
-    if (!u) { if (!asGuest) sessionStorage.setItem('SUREPATH_INSURER_TOKEN', 'uji-token'); return; }
+    if (!u) { if (!asGuest) sessionStorage.setItem('SUREPATH_INSURER_TOKEN', 'uji-token'); for (const [k, v] of Object.entries(extra)) { if (v === null) localStorage.removeItem(k); else set(k, v); } return; }
     const id = u.id;
     set('SUREPATH_SESSION', JSON.stringify(u)); set('sp_tc_accepted_ids', JSON.stringify([id]));
     if (pinOpen) { set(`sp_pin_unlocked:${id}`, '1'); set(`sp_pin_last_activity:${id}`, String(Date.now())); }
@@ -272,7 +272,7 @@ const AKSI4 = () => ({ get_tier_definitions: { data: TANGGA }, get_leaderboard: 
 const PANJANG = { name: 'Raden Ayu Kusumaningrum Wiryodiningrat Prasetyawati', tier: 'GOLD', agent_tier: 'GOLD' };
 const ke = async (page, tab, wait = 1500) => { await dockOf(page).getByText(tab, { exact: true }).click(); await page.waitForTimeout(wait); };
 const bukaJual = async page => {
-  if (!(await page.getByRole('tab', { name: /Beli Polis/ }).count())) await dockOf(page).getByText('Buat', { exact: true }).click();
+  if (!(await page.getByRole('tab', { name: /Beli Polis/ }).count())) await dockOf(page).getByText(/^(Jual|Buat)$/).click();
   await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
   await page.waitForTimeout(500);
   await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
@@ -282,7 +282,7 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
   const { page, sent } = await agent(open, '', { hour: 9, ...opts });
   const S = (n, o) => shot(page, `t2-${tag}-${n}`, o);
   const atas = () => page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); for (const e of document.querySelectorAll('main, .overflow-y-auto')) e.scrollTo(0, 0); });
-  if (semua) { await dockOf(page).getByText('Buat', { exact: true }).click(); await S('0-buat'); await page.getByRole('tab', { name: /Beli Polis/ }).first().click(); await S('0-produk'); }
+  if (semua) { await dockOf(page).getByText(/^(Jual|Buat)$/).click(); await S('0-buat'); await page.getByRole('tab', { name: /Beli Polis/ }).first().click(); await S('0-produk'); }
   await bukaJual(page);
   await S('1-pindai');
   await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).click();
@@ -397,12 +397,96 @@ const scenes = {
   },
   async v280Lain(open) {
     const { page, ctx } = await agent(open, '', { hour: 9, tables: UANG, actions: AKSI4() });
-    await dockOf(page).getByRole('button', { name: 'Buat' }).click(); await page.waitForTimeout(700); await shot(page, 'v280-buat'); await page.goto('about:blank'); await ctx.close(); },
+    await dockOf(page).getByRole('button', { name: /^(Jual|Buat)$/ }).click(); await page.waitForTimeout(700); await shot(page, 'v280-buat'); await page.goto('about:blank'); await ctx.close(); },
   async v280Lain2(open) { const { page, ctx } = await agent(open, '', { hour: 9, tables: UANG, actions: AKSI4() });
     await ke(page, 'Dompet'); await shot(page, 'v280-dompet', { tall: true });
     await ke(page, 'Profil'); await shot(page, 'v280-profil', { tall: true });
     await ctx.close();
     const k = await agent(open, '#klaim', { hour: 9, actions: { get_my_claims: { data: KLAIM }, list_my_claims: { data: KLAIM }, ...PENDAMPING } }); await shot(k.page, 'v280-klaim', { tall: true });
+  },
+  // v2.81.0: layar masuk, daftar 3 langkah, nav bar.
+  async v281Masuk(open) {
+    const akun = { seed: { sp_partner_account: JSON.stringify({ name: 'Rina', email: 'rina@contoh.id' }) } };
+    const lebar = async page => console.log('  lebar', await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth, document.documentElement.scrollHeight, innerHeight]));
+    for (const [n, opts] of [['390', { hour: 9 }], ['320', { device: KECIL, hour: 9 }], ['malam', { dark: true, hour: 21 }]]) {
+      const a = await open('/agapps', opts); await a.page.getByRole('heading', { name: 'Masuk' }).waitFor({ timeout: 45000 }); await a.page.waitForTimeout(1200);
+      await shot(a.page, `v281-masuk-${n}`, { tall: n === '320' }); await lebar(a.page);
+      if (n === '390') {
+        await a.page.getByLabel('Alamat email').fill('rina@contoh.id'); await a.page.getByLabel('Kata sandi', { exact: true }).fill('salah12345'); await a.page.getByRole('button', { name: 'Masuk', exact: true }).click(); await a.page.waitForTimeout(1500); await shot(a.page, 'v281-masuk-salah');
+      }
+      await a.page.getByRole('button', { name: 'Lupa kata sandi?' }).click(); await shot(a.page, `v281-lupa-${n}`); await a.ctx.close();
+      const b = await open('/agapps', { ...opts, ...akun }); await b.page.getByRole('heading', { name: /Halo lagi/ }).waitFor({ timeout: 45000 }); await b.page.waitForTimeout(1200); await shot(b.page, `v281-kembali-${n}`); await lebar(b.page); await b.ctx.close();
+    }
+  },
+  async v281Masuk2(open) {
+    for (const [n, opts] of [['430', { device: LEBAR, hour: 9 }], ['375', { device: { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }, hour: 16 }], ['laptop', { device: DESK, hour: 9 }], ['laptopgelap', { device: DESK, hour: 21, dark: true }], ['pasang', { seed: { sp_pwa_installed: null }, hour: 9 }]]) {
+      const a = await open('/agapps', opts); await a.page.getByRole('heading', { name: 'Masuk' }).waitFor({ timeout: 45000 }); await a.page.waitForTimeout(2500); await shot(a.page, `v281-masuk-${n}`);
+      if (n !== 'pasang') { await a.page.getByRole('button', { name: 'Daftar jadi mitra' }).click(); await a.page.waitForTimeout(700); await shot(a.page, `v281-daftar1-${n}`); }
+      await a.ctx.close();
+    }
+    const r = await open('/agapps?reset=1', { hour: 9 }); await r.page.waitForTimeout(6000); await shot(r.page, 'v281-sandi-baru'); await r.ctx.close();
+  },
+  async v281Daftar(open) {
+    const kirim = { register_with_email: { data: { ok: true } }, resend_signup_verification: { data: { ok: true } } };
+    for (const [n, opts] of [['390', { hour: 9 }], ['320', { device: KECIL, hour: 9 }], ['malam', { dark: true, hour: 21 }]]) {
+      const { page, ctx } = await open('/agapps', { ...opts, actions: kirim }); await page.getByRole('button', { name: 'Daftar jadi mitra' }).click({ timeout: 45000 }); await page.waitForTimeout(900);
+      await shot(page, `v281-daftar1-${n}`, { tall: true });
+      await page.getByRole('button', { name: 'Lanjut' }).click(); await shot(page, `v281-daftar1-galat-${n}`, { tall: true });
+      await page.getByLabel('Nama lengkap sesuai KTP').fill('Rina Prasetyawati'); await page.getByLabel('Nomor WhatsApp').fill('0812 0000 0000'); await page.getByLabel('Email', { exact: true }).fill('rina@gmail.com'); await page.getByLabel('Kata sandi', { exact: true }).fill('jualan2026'); await page.getByRole('checkbox').check();
+      await page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); }); await shot(page, `v281-daftar1-isi-${n}`, { tall: true });
+      await page.getByRole('button', { name: 'Lanjut' }).click(); await page.getByRole('heading', { name: 'Masukkan kode dari email' }).waitFor(); await page.waitForTimeout(700); await page.evaluate(() => document.activeElement?.blur()); await shot(page, `v281-daftar2-${n}`, { tall: true });
+      await page.keyboard.type('').catch(() => {}); await page.locator('.pa__code input').first().fill('12345678').catch(e => console.log('  kode', e.message.split('\n')[0])); await page.waitForTimeout(1500); await shot(page, `v281-daftar2-salah-${n}`);
+      await ctx.close();
+    }
+  },
+  async v281Setuju(open) {
+    const belum = { get_my_agreement: { data: null, required: true, active_version: 'v1.0-2026' }, record_tc_acceptance: { data: { reference_number: 'TNC-1' } }, accept_agreement: { data: { id: 'ag', agent_id: 'uji-AGENT', agreement_no: 'SP-MITRA-2026-00021', doc_version: 'v1.0-2026', full_name: 'Rina Prasetyawati', ktp_number: '3171011003900000', accepted_at: iso(0) } } };
+    for (const [n, opts] of [['390', { hour: 9 }], ['320', { device: KECIL, hour: 9 }], ['malam', { dark: true, hour: 21 }], ['laptop', { device: DESK, hour: 9 }]]) {
+      const { page, ctx, sent } = await open('/agapps', { role: 'AGENT', tc: false, profile: { tc_accepted: false }, actions: belum, ...opts, seed: { sp_tc_accepted_ids: null, SP_ONBOARDED_AGENT: null } });
+      await page.getByRole('heading', { name: 'Perjanjian mitra' }).waitFor({ timeout: 45000 }); await page.waitForTimeout(900); await shot(page, `v281-setuju-${n}-1`, { tall: true });
+      await page.getByRole('button', { name: /Baca perjanjian lengkap/ }).click(); await page.waitForTimeout(700); await shot(page, `v281-setuju-${n}-2`);
+      await page.locator('.pa-doc__scroll').evaluate(e => { e.scrollTop = e.scrollHeight; }); await page.waitForTimeout(500); await shot(page, `v281-setuju-${n}-3`);
+      await page.getByRole('button', { name: 'Selesai membaca' }).click(); await page.waitForTimeout(500); await page.getByLabel('Nomor KTP').fill('3171011003900000'); for (const b of await page.getByRole('checkbox').all()) await b.check(); await page.evaluate(() => document.activeElement?.blur()); await shot(page, `v281-setuju-${n}-4`, { tall: true });
+      await page.getByRole('button', { name: 'SAYA SETUJU' }).click(); await page.getByText('SP-MITRA-2026-00021').waitFor(); await page.waitForTimeout(700); await shot(page, `v281-setuju-${n}-5`);
+      if (n === '390') { await page.getByRole('button', { name: 'Lanjut' }).click(); await page.waitForTimeout(3500); await shot(page, 'v281-setelah-setuju'); console.log('  aksi:', [...sent].join(' ')); }
+      await ctx.close();
+    }
+  },
+  async v281Nav(open) {
+    for (const [n, opts] of [['390', { hour: 9 }], ['320', { device: KECIL, hour: 9 }], ['malam', { dark: true, hour: 21 }], ['430', { device: LEBAR, hour: 16 }]]) {
+      const { page, ctx } = await agent(open, '', { tables: UANG, actions: AKSI4(), ...opts });
+      await shot(page, `v281-nav-${n}-beranda`);
+      for (const tab of ['Polis', 'Dompet', 'Profil']) { await ke(page, tab, 1300); await shot(page, `v281-nav-${n}-${tab.toLowerCase()}`); }
+      await ke(page, 'Beranda', 900); await page.mouse.wheel?.(0, 500).catch(() => {}); await page.evaluate(() => window.scrollTo({ top: 500 })); await page.waitForTimeout(700); await shot(page, `v281-nav-${n}-turun`);
+      await page.evaluate(() => window.scrollTo({ top: 380 })); await page.waitForTimeout(800); await shot(page, `v281-nav-${n}-naik`);
+      const semua = page.getByRole('button', { name: /Semua fitur/ }); if (await semua.count()) { await semua.first().click(); await page.waitForTimeout(900); await shot(page, `v281-nav-${n}-semua`); }
+      await ctx.close();
+    }
+  },
+  async v281Baru(open) {
+    const baru = { role: 'AGENT', hour: 9, tables: NOL, seed: { SP_ONBOARDED_AGENT: null, SP_AGENT_WELCOME_SEEN: '1' }, actions: { get_my_orders: { data: [] }, get_my_clients: { data: [] } } };
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['malam', { dark: true, hour: 21 }]]) {
+      const { page, ctx } = await agent(open, '', { ...baru, ...opts }); await page.getByRole('button', { name: /Kenali aplikasi/ }).waitFor({ timeout: 20000 }); await shot(page, `v281-kartu-${n}`, { tall: true });
+      if (n === '390') { await page.getByRole('button', { name: /Kenali aplikasi/ }).click(); await page.waitForTimeout(1200); await shot(page, 'v281-kartu-tur'); await page.getByRole('button', { name: 'Lewati' }).click().catch(() => {}); await page.waitForTimeout(900); await ke(page, 'Profil'); await page.getByText('Kenali aplikasi').scrollIntoViewIfNeeded(); await shot(page, 'v281-profil-kartu'); }
+      await ctx.close();
+    }
+    const terkunci = await agent(open, '', { ...baru, actions: { ...baru.actions, get_my_account_trust: { data: { canOrder: false, reasons: ['KYC'], tier: 1 } } }, profile: { verified: false, trust_tier: 1, can_order: false } }); await shot(terkunci.page, 'v281-terkunci', { tall: true }); await terkunci.ctx.close();
+  },
+  async v281Alamat(open) {
+    const docs = ['ktp', 'selfie_ktp', 'buku_tabungan'].map((type, i) => ({ type, present: i < 2, status: i < 2 ? 'SUBMITTED' : null }));
+    const { page } = await agent(open, '', { hour: 9, tables: UANG, profile: { address: '' }, actions: { ...AKSI4(), get_my_kyc_status: { data: { complete: false, docs } }, agent_kyc_status: { data: { complete: false, docs } }, get_agent_kyc_status: { data: { complete: false, docs } } } });
+    await ke(page, 'Dompet'); await page.getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }).click().catch(() => {}); await page.waitForTimeout(1200); await buttons(page); await shot(page, 'v281-tarik', { tall: true });
+    await jsClick(page.getByRole('button', { name: /^Tarik/ }).last()); await page.waitForTimeout(900);
+    await page.getByPlaceholder('0').first().fill('500000'); await page.getByLabel('Bank', { exact: true }).selectOption({ index: 1 }).catch(() => {}); await page.getByLabel('Nomor rekening').fill('0000000000').catch(() => {}); await page.getByLabel('Nama pemilik rekening').fill('Rina Prasetyawati').catch(() => {});
+    const hold = page.getByRole('button', { name: /^Tahan untuk tarik dana/ }); await hold.scrollIntoViewIfNeeded(); const bx = await hold.boundingBox();
+    await hold.dispatchEvent('pointerdown', { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0, clientX: bx.x + 40, clientY: bx.y + 20 }); await page.waitForTimeout(1500); await hold.dispatchEvent('pointerup', { pointerId: 1, pointerType: 'touch', isPrimary: true, button: 0 }).catch(() => {});
+    await page.getByLabel('Alamat tinggal').waitFor({ timeout: 8000 }); await page.getByLabel('Alamat tinggal').scrollIntoViewIfNeeded(); await shot(page, 'v281-alamat');
+  },
+  // Layar yang sama di versi sebelumnya, untuk gambar sebelum dan sesudah.
+  async v281Sebelum(open) {
+    const a = await open('/agapps', { hour: 9 }); await a.page.locator('input[type="password"]').first().waitFor({ timeout: 45000 }); await a.page.waitForTimeout(1500); await shot(a.page, 'lama-masuk'); await buttons(a.page);
+    await a.page.getByRole('button', { name: /Daftar/ }).last().click(); await a.page.waitForTimeout(1200); await shot(a.page, 'lama-daftar', { tall: true }); await a.ctx.close();
+    const { page, ctx } = await agent(open, '', { hour: 9, tables: UANG, actions: AKSI4() }); await shot(page, 'lama-beranda'); await ke(page, 'Dompet'); await shot(page, 'lama-dompet'); await ctx.close();
   },
   // Halaman contoh yang bisa diketuk, disajikan dari tool/contoh.
   // Halaman usulan (statis, tanpa data nyata).
@@ -442,7 +526,7 @@ const scenes = {
       await f.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Dompet', { exact: true }).click(); await foto('4-komisi', 2200);
       await f.getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }).click(); await foto('5-dompet', 2200);
       await f.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Profil', { exact: true }).click(); await foto('6-profil', 2200);
-      await f.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('button', { name: 'Buat' }).click(); await foto('7-stnk', 2600);
+      await f.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('button', { name: /^(Jual|Buat)$/ }).click(); await foto('7-stnk', 2600);
       await f.getByRole('button', { name: /Buka kamera/ }).click(); await foto('8-pindai', 900); await page.waitForTimeout(2500); await foto('9-selesai', 300);
       await page.locator('#sore').check({ force: true }); await f.locator('.ag-topbar button').first().click(); await foto('10-sore', 1500); await page.locator('#malam').check({ force: true }); await foto('11-malam', 900); await page.locator('#gelap').check({ force: true }); await foto('12-gelap', 900); await page.locator('#muat').click(); await foto('13-muat', 500);
       await ctx.close();
@@ -638,7 +722,7 @@ const scenes = {
   },
   async ujung(open) {
     const { page } = await agent(open);
-    await dockOf(page).getByText('Buat', { exact: true }).click();
+    await dockOf(page).getByText(/^(Jual|Buat)$/).click();
     await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
     await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
     const btn = page.getByRole('button', { name: /^Pilih Asuransi/ }).last();
@@ -1034,7 +1118,7 @@ const scenes = {
   async peringkat(open) { const { page } = await agent(open, '#peringkat'); await shot(page, 'm41-peringkat'); },
   async beliMobil(open) {
     const { page, sent } = await agent(open);
-    await dockOf(page).getByText('Buat', { exact: true }).click();
+    await dockOf(page).getByText(/^(Jual|Buat)$/).click();
     await shot(page, 'm50-buat');
     await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
     await shot(page, 'm51-pilih-produk');
