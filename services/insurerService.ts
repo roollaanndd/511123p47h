@@ -321,6 +321,7 @@ export interface InsurerBulkBatch {
   master_policy_number: string | null;
   master_policy_signed_url: string | null;
   created_at: string;
+  updated_at?: string;
   /** v2.55.0 — ringkasan periode unit di batch (dihitung server). */
   period_summary?: {
     start_min: string | null;

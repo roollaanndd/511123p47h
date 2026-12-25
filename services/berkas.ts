@@ -1,0 +1,496 @@
+// berkas.ts — satu bentuk untuk semua pekerjaan di Portal B2B dan Portal Asuransi
+// (v2.84.0, arah "Meja kerja" pilihan pemilik 25 Des 2026).
+//
+// Batch armada, pengajuan korporat, order individual dan klaim dulu punya layar,
+// hitungan dan batas terlambat sendiri-sendiri, sehingga angka "menunggu" tidak
+// sama antar layar. Di sini semuanya menjadi "berkas" dengan pertanyaan yang
+// sama: sampai tahap mana, giliran siapa, dan apa yang harus dikerjakan.
+//
+// Murni (tanpa React, tanpa jaringan) supaya bisa diuji. Modul ini tidak pernah
+// membaca nama atau kontak agen: asuransi hanya menerima kode agen.
+import type { SpB2BSubmission, SpB2BQuote, SpNotification } from './dbTypes';
+import type { SpB2BBatch } from './b2bBulk';
+import type { InsurerB2BSubmissionAssignment, InsurerBulkBatch, InsurerOrder } from './insurerService';
+import type { InsurerClaim } from './insurerClaims';
+import { insurerStage } from './insurerWorkflow';
+import { orderSourceOf } from './insurerOrderQueue';
+
+export type JenisBerkas = 'batch' | 'pengajuan' | 'order' | 'klaim';
+/** Pihak yang sedang memegang giliran. */
+export type PihakBerkas = 'b2b' | 'ins' | 'sp' | 'mitra' | 'nasabah';
+/** Siapa yang melihat. `pantau` = Master Admin yang membuka Portal B2B. */
+export type SisiMeja = 'b2b' | 'ins' | 'pantau';
+/** Pekerjaan yang bisa diselesaikan di tempat oleh pihak yang melihat. */
+export type PerluBerkas =
+  | 'tagihan' | 'bayar' | 'jawab' | 'tawaran' | 'ajukan-ulang'
+  | 'putus' | 'polis' | 'tawar' | 'polis-induk' | 'klaim';
+export type KelompokBerkas = 'anda' | 'menunggu' | 'selesai';
+export type SaringBerkas = 'semua' | KelompokBerkas;
+export type LangBerkas = 'ID' | 'EN';
+
+export interface Berkas<T = unknown> {
+  /** `batch-<id>`, `pengajuan-<id>`, `order-<id>`, `klaim-<id>`: sekaligus alamatnya. */
+  id: string;
+  jenis: JenisBerkas;
+  nomor: string;
+  judul: string;
+  ket: string;
+  ikon: 'car' | 'document' | 'bank' | 'health' | 'policy' | 'claims' | 'box';
+  nilai: number | null;
+  unit: number | null;
+  /** Posisi berkas sekarang di `tahapan`; sama dengan panjangnya bila sudah selesai. */
+  tahap: number;
+  tahapan: string[];
+  giliran: PihakBerkas | null;
+  perlu: PerluBerkas | null;
+  /** Kalimat pendek di ujung baris, mis. "Bayar tagihan" atau "Menunggu asuransi". */
+  status: string;
+  batal: boolean;
+  /** Sejak kapan giliran ini berjalan (ISO). */
+  sejak: string;
+  /** Kabar baru di berkas ini, mis. "2 dokumen baru". */
+  baru: string | null;
+  /** Teks pencarian, huruf kecil. */
+  cari: string;
+  sumber: T;
+}
+
+/**
+ * Satu batas terlambat untuk seluruh portal: 24 jam sejak giliran asuransi
+ * dimulai. Dulu daftar polis memakai 24 jam dan papan alur memakai 72 jam.
+ */
+export const BATAS_JAM = 24;
+
+const JAM = 3_600_000;
+const HARI = 86_400_000;
+const pilih = (lang: LangBerkas) => (id: string, en: string) => (lang === 'EN' ? en : id);
+const low = (...v: Array<string | number | null | undefined>) =>
+  v.filter((x) => x !== null && x !== undefined && x !== '').join(' ').toLowerCase();
+const waktu = (iso?: string | null) => (iso ? Date.parse(iso) || 0 : 0);
+const angka = (v: unknown): number | null => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+};
+
+export function namaPihak(p: PihakBerkas | null, sisi: SisiMeja, lang: LangBerkas = 'ID'): string {
+  const t = pilih(lang);
+  if (!p) return '';
+  if ((sisi === 'b2b' && p === 'b2b') || (sisi === 'ins' && p === 'ins')) return t('Anda', 'you');
+  return {
+    b2b: sisi === 'pantau' ? t('klien', 'the client') : t('klien korporat', 'the corporate client'),
+    ins: t('asuransi', 'the insurer'),
+    sp: 'SurePath',
+    mitra: t('mitra', 'the partner'),
+    nasabah: t('nasabah', 'the customer'),
+  }[p];
+}
+
+/** Berapa jam giliran ini sudah berjalan. */
+export function jamBerkas(b: Pick<Berkas, 'sejak'>, now = Date.now()): number {
+  const t = waktu(b.sejak);
+  return t ? Math.max(0, Math.floor((now - t) / JAM)) : 0;
+}
+
+export function lamaBerkas(jam: number, lang: LangBerkas = 'ID'): string {
+  const t = pilih(lang);
+  if (jam < 1) return t('Baru saja', 'Just now');
+  if (jam < 24) return t(`${jam} jam`, `${jam}h`);
+  const hari = Math.floor(jam / 24);
+  return t(`${hari} hari`, `${hari}d`);
+}
+
+export const berjalan = (b: Pick<Berkas, 'giliran' | 'batal'>): boolean => b.giliran !== null && !b.batal;
+
+/** Terlambat hanya ada pada giliran asuransi, dan batasnya satu. */
+export function telatBerkas(b: Pick<Berkas, 'giliran' | 'batal' | 'sejak'>, now = Date.now()): boolean {
+  return b.giliran === 'ins' && !b.batal && jamBerkas(b, now) >= BATAS_JAM;
+}
+
+export function kelompokBerkas(b: Pick<Berkas, 'giliran' | 'batal'>, sisi: SisiMeja): KelompokBerkas {
+  if (!berjalan(b)) return 'selesai';
+  if (sisi === 'pantau') return b.giliran === 'sp' ? 'anda' : 'menunggu';
+  return b.giliran === sisi ? 'anda' : 'menunggu';
+}
+
+/** Yang paling lama menunggu di atas; yang sudah selesai dari yang terbaru. */
+export function urutkanBerkas<T extends Berkas>(list: T[], kelompok: KelompokBerkas): T[] {
+  return [...list].sort((a, b) => (kelompok === 'selesai'
+    ? waktu(b.sejak) - waktu(a.sejak)
+    : waktu(a.sejak) - waktu(b.sejak)));
+}
+
+export function kelompokkan<T extends Berkas>(list: T[], sisi: SisiMeja): Record<KelompokBerkas, T[]> {
+  const out: Record<KelompokBerkas, T[]> = { anda: [], menunggu: [], selesai: [] };
+  for (const b of list) out[kelompokBerkas(b, sisi)].push(b);
+  return {
+    anda: urutkanBerkas(out.anda, 'anda'),
+    menunggu: urutkanBerkas(out.menunggu, 'menunggu'),
+    selesai: urutkanBerkas(out.selesai, 'selesai'),
+  };
+}
+
+/** Semua kata harus cocok, jadi "b 9123 truk" menemukan berkas yang memuat ketiganya. */
+export function cariBerkas<T extends Berkas>(list: T[], query: string): T[] {
+  const kata = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  if (!kata.length) return list;
+  return list.filter((b) => {
+    const isi = `${b.cari} ${b.cari.replace(/[\s.-]+/g, '')}`;
+    return kata.every((k) => isi.includes(k) || isi.includes(k.replace(/[\s.-]+/g, '')));
+  });
+}
+
+const POLA_ID = /^(batch|pengajuan|order|klaim)-[a-z0-9][a-z0-9-]{0,63}$/;
+/** Alamat berkas dari URL; bentuk yang tidak dikenal ditolak. */
+export function bacaIdBerkas(raw: string | null | undefined): string | null {
+  const v = String(raw ?? '').trim().toLowerCase();
+  return POLA_ID.test(v) ? v : null;
+}
+export const idBerkas = (jenis: JenisBerkas, id: string) => `${jenis}-${String(id).toLowerCase()}`;
+
+/** Sisa hari berlaku penawaran; negatif berarti sudah lewat. Null = tanpa batas. */
+export function sisaHari(validUntil: string | null | undefined, now = Date.now()): number | null {
+  const t = waktu(validUntil);
+  return t ? Math.ceil((t - now) / HARI) : null;
+}
+export const penawaranBisaDiterima = (q: Pick<SpB2BQuote, 'status' | 'valid_until'>, now = Date.now()): boolean => {
+  const sisa = sisaHari(q.valid_until, now);
+  return q.status === 'PENDING' && (sisa === null || sisa >= 0);
+};
+
+// ── Portal B2B ─────────────────────────────────────────────────────────────
+
+export interface DokumenBerkas {
+  id: string;
+  submission_id: string;
+  doc_type: string;
+  file_name: string;
+  file_path?: string;
+  file_size?: number | null;
+  mime_type?: string | null;
+  uploaded_at: string;
+}
+
+/** Permintaan dokumen dari asuransi yang belum dijawab klien. */
+export interface PermintaanInfo {
+  asuransi: string;
+  catatan: string;
+  pada: string;
+}
+
+/**
+ * Permintaan informasi yang masih terbuka untuk satu pengajuan.
+ *
+ * Klien tidak punya akses ke baris penugasan asuransi, tetapi server mengirim
+ * notifikasi B2B_UPDATE berisi submission_id, assignment_id dan keputusannya.
+ * Keputusan terakhir per asuransi yang berlaku; dokumen yang diunggah sesudah
+ * permintaan dianggap menjawabnya.
+ */
+export function permintaanTerbuka(
+  submissionId: string,
+  notifikasi: Array<Pick<SpNotification, 'type' | 'body' | 'metadata' | 'created_at'>>,
+  dokumen: DokumenBerkas[],
+): { terbuka: PermintaanInfo[]; semuaMenolak: boolean } {
+  const terakhir = new Map<string, { decision: string; pada: string; body: string }>();
+  for (const n of notifikasi) {
+    if (String(n.type) !== 'B2B_UPDATE' || String(n.metadata?.submission_id ?? '') !== submissionId) continue;
+    const kunci = String(n.metadata?.assignment_id ?? n.metadata?.insurer_id ?? '-');
+    const pada = n.created_at ?? '';
+    const lama = terakhir.get(kunci);
+    if (!lama || waktu(pada) > waktu(lama.pada)) {
+      terakhir.set(kunci, { decision: String(n.metadata?.decision ?? ''), pada, body: n.body ?? '' });
+    }
+  }
+  const dokTerbaru = Math.max(0, ...dokumen.filter((d) => d.submission_id === submissionId).map((d) => waktu(d.uploaded_at)));
+  const semua = [...terakhir.values()];
+  const terbuka = semua
+    .filter((k) => k.decision === 'REQUEST_INFO' && waktu(k.pada) > dokTerbaru)
+    .map((k) => {
+      const i = k.body.indexOf(': ');
+      return i > 0 && i < 80
+        ? { asuransi: k.body.slice(0, i), catatan: k.body.slice(i + 2), pada: k.pada }
+        : { asuransi: '', catatan: k.body, pada: k.pada };
+    })
+    .sort((a, b) => waktu(b.pada) - waktu(a.pada));
+  return { terbuka, semuaMenolak: semua.length > 0 && semua.every((k) => /^DECLINE/.test(k.decision)) };
+}
+
+export function berkasBatch(b: SpB2BBatch, sisi: SisiMeja, lang: LangBerkas = 'ID'): Berkas<SpB2BBatch> {
+  const t = pilih(lang);
+  const asuransi = b.insurer_name?.trim() || '';
+  const n = Number(b.item_count) || 0;
+  const dasar = {
+    id: idBerkas('batch', b.id), jenis: 'batch' as const, nomor: b.batch_number,
+    judul: n > 1 ? t(`Armada ${n} unit`, `Fleet of ${n} units`) : t('Order 1 unit', '1-unit order'),
+    ket: low(b.company_name) && sisi === 'pantau' ? `${b.company_name} · ${b.batch_number}` : b.batch_number,
+    ikon: (n > 1 ? 'box' : 'car') as Berkas['ikon'],
+    nilai: angka(b.total_amount), unit: n,
+    tahapan: [t('Diajukan', 'Submitted'), t('Tagihan', 'Invoice'), t('Dibayar', 'Paid'), t('Polis terbit', 'Policy issued')],
+    batal: false, baru: null,
+    cari: low(b.batch_number, b.company_name, b.master_policy_number, asuransi, 'armada batch order unit fleet'),
+    sumber: b,
+  };
+  switch (b.status) {
+    case 'INVOICED':
+      return { ...dasar, tahap: 1, giliran: 'b2b', perlu: 'bayar', status: t('Bayar tagihan', 'Pay invoice'), sejak: b.updated_at };
+    case 'PAID':
+      return asuransi || b.insurer_id
+        ? { ...dasar, tahap: 2, giliran: 'ins', perlu: null, status: t(`${asuransi || 'Asuransi'} menerbitkan polis`, `${asuransi || 'Insurer'} issuing policy`), sejak: b.updated_at }
+        : { ...dasar, tahap: 2, giliran: 'sp', perlu: null, status: t('SurePath menugaskan asuransi', 'SurePath assigning insurer'), sejak: b.updated_at };
+    case 'ISSUED':
+      return { ...dasar, tahap: 4, giliran: null, perlu: null, status: t('Polis terbit', 'Policy issued'), sejak: b.issued_at ?? b.updated_at };
+    case 'CANCELLED':
+      return { ...dasar, tahap: 0, giliran: null, perlu: null, status: t('Dibatalkan', 'Cancelled'), batal: true, sejak: b.updated_at };
+    default:
+      return { ...dasar, tahap: 0, giliran: 'b2b', perlu: 'tagihan', status: t('Buat tagihan', 'Create invoice'), sejak: b.created_at };
+  }
+}
+
+const PRODUK: Record<string, { ikon: Berkas['ikon']; id: string; en: string }> = {
+  FLEET_MV: { ikon: 'car', id: 'Penawaran armada', en: 'Fleet quote' },
+  BONDING: { ikon: 'bank', id: 'Jaminan proyek', en: 'Project bond' },
+  GROUP_HEALTH: { ikon: 'health', id: 'Kesehatan karyawan', en: 'Employee health' },
+};
+
+function judulPengajuan(produk: string, data: Record<string, unknown> | null | undefined, lang: LangBerkas): { judul: string; unit: number | null; ikon: Berkas['ikon'] } {
+  const t = pilih(lang);
+  const p = PRODUK[produk] ?? { ikon: 'document' as const, id: 'Pengajuan', en: 'Request' };
+  const unit = angka(data?.num_vehicles);
+  const orang = angka(data?.num_employees);
+  const proyek = String(data?.project_name ?? '').trim();
+  const nama = t(p.id, p.en);
+  const judul = produk === 'FLEET_MV' && unit ? `${nama} ${t(`${unit} unit`, `(${unit} units)`)}`
+    : produk === 'GROUP_HEALTH' && orang ? `${nama} (${orang})`
+      : produk === 'BONDING' && proyek ? `${nama}: ${proyek}` : nama;
+  return { judul, unit: produk === 'FLEET_MV' ? unit : null, ikon: p.ikon };
+}
+
+const tanggal = (iso: string | null | undefined, lang: LangBerkas) => {
+  const w = waktu(iso);
+  return w ? new Date(w).toLocaleDateString(lang === 'EN' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+};
+
+export interface SumberPengajuan {
+  pengajuan: SpB2BSubmission;
+  penawaran: SpB2BQuote[];
+  dokumen: DokumenBerkas[];
+  permintaan: PermintaanInfo[];
+}
+
+export function berkasPengajuan(
+  s: SpB2BSubmission,
+  ctx: { quotes: SpB2BQuote[]; dokumen: DokumenBerkas[]; notifikasi: SpNotification[] },
+  sisi: SisiMeja,
+  lang: LangBerkas = 'ID',
+  now = Date.now(),
+): Berkas<SumberPengajuan> {
+  const t = pilih(lang);
+  const penawaran = ctx.quotes.filter((q) => q.submission_id === s.id).sort((a, b) => waktu(b.created_at) - waktu(a.created_at));
+  const dokumen = ctx.dokumen.filter((d) => d.submission_id === s.id).sort((a, b) => waktu(b.uploaded_at) - waktu(a.uploaded_at));
+  const { terbuka, semuaMenolak } = permintaanTerbuka(s.id, ctx.notifikasi, dokumen);
+  const { judul, unit, ikon } = judulPengajuan(s.product_type, s.submission_data, lang);
+  const aktif = penawaran.filter((q) => penawaranBisaDiterima(q, now));
+  const diterima = penawaran.find((q) => q.status === 'ACCEPTED');
+  const tgl = tanggal(s.created_at, lang);
+  const dasar = {
+    id: idBerkas('pengajuan', s.id), jenis: 'pengajuan' as const, nomor: tgl,
+    judul, ket: sisi === 'pantau' ? `${s.company_name} · ${tgl}` : t(`Diajukan ${tgl}`, `Submitted ${tgl}`),
+    ikon, unit, batal: false, baru: null,
+    nilai: angka((diterima ?? aktif[0] ?? penawaran[0])?.premium_amount),
+    tahapan: [t('Diajukan', 'Submitted'), t('Ditinjau', 'Under review'), t('Penawaran', 'Quote'), t('Diterima', 'Accepted'), t('Polis', 'Policy')],
+    cari: low(judul, s.company_name, tgl, s.pic_name, ...penawaran.map((q) => q.insurer_name), 'pengajuan penawaran request quote',
+      String(s.submission_data?.project_name ?? ''), String(s.submission_data?.locations ?? '')),
+    sumber: { pengajuan: s, penawaran, dokumen, permintaan: terbuka },
+  };
+  if (s.status === 'ACCEPTED' || diterima) {
+    // Setelah diterima, SurePath yang melanjutkan ke penerbitan. Belum ada
+    // status terbit untuk pengajuan, jadi berkasnya tidak ditampilkan sebagai polis.
+    return { ...dasar, tahap: 3, giliran: 'sp', perlu: null, status: t('SurePath menyiapkan penerbitan', 'SurePath preparing issuance'), sejak: diterima?.updated_at ?? s.updated_at };
+  }
+  if (s.status === 'REJECTED') {
+    return { ...dasar, tahap: 2, giliran: null, perlu: null, status: t('Tidak dilanjutkan', 'Not continued'), batal: true, sejak: s.updated_at };
+  }
+  if (aktif.length) {
+    return {
+      ...dasar, tahap: 2, giliran: 'b2b', perlu: 'tawaran',
+      status: aktif.length > 1 ? t(`Pilih dari ${aktif.length} penawaran`, `Choose from ${aktif.length} quotes`) : t('Putuskan penawaran', 'Decide on quote'),
+      sejak: aktif[aktif.length - 1].created_at,
+    };
+  }
+  if (terbuka.length) {
+    return { ...dasar, tahap: 1, giliran: 'b2b', perlu: 'jawab', status: t('Kirim dokumen', 'Send documents'), sejak: terbuka[0].pada };
+  }
+  if (penawaran.some((q) => q.status === 'PENDING')) {
+    return { ...dasar, tahap: 2, giliran: 'b2b', perlu: 'ajukan-ulang', status: t('Penawaran kedaluwarsa', 'Quote expired'), sejak: penawaran[0].valid_until ?? penawaran[0].updated_at };
+  }
+  if (s.status === 'SUBMITTED') {
+    return { ...dasar, tahap: 0, giliran: 'sp', perlu: null, status: t('SurePath menugaskan asuransi', 'SurePath assigning insurer'), sejak: s.created_at };
+  }
+  if (semuaMenolak || penawaran.length > 0) {
+    return { ...dasar, tahap: 1, giliran: 'sp', perlu: null, status: t('SurePath mencari pilihan lain', 'SurePath finding other options'), sejak: s.updated_at };
+  }
+  const dijawab = dokumen[0] && waktu(dokumen[0].uploaded_at) > waktu(s.updated_at) ? dokumen[0].uploaded_at : null;
+  return { ...dasar, tahap: 1, giliran: 'ins', perlu: null, status: t('Asuransi meninjau', 'Insurer reviewing'), sejak: dijawab ?? s.updated_at };
+}
+
+export function susunBerkasB2B(
+  data: { batches: SpB2BBatch[]; submissions: SpB2BSubmission[]; quotes: SpB2BQuote[]; dokumen: DokumenBerkas[]; notifikasi: SpNotification[] },
+  sisi: SisiMeja,
+  lang: LangBerkas = 'ID',
+  now = Date.now(),
+): Array<Berkas<SpB2BBatch> | Berkas<SumberPengajuan>> {
+  return [
+    ...data.batches.filter((b) => b.status !== 'DRAFT').map((b) => berkasBatch(b, sisi, lang)),
+    ...data.submissions.map((s) => berkasPengajuan(s, { quotes: data.quotes, dokumen: data.dokumen, notifikasi: data.notifikasi }, sisi, lang, now)),
+  ];
+}
+
+/** Berkas yang dimaksud sebuah notifikasi; null bila isinya tidak menyebut berkas. */
+export function berkasDariNotifikasi(n: Pick<SpNotification, 'metadata'>): string | null {
+  const m = (n.metadata ?? {}) as Record<string, unknown>;
+  if (m.batch_id) return bacaIdBerkas(idBerkas('batch', String(m.batch_id)));
+  if (m.submission_id) return bacaIdBerkas(idBerkas('pengajuan', String(m.submission_id)));
+  return null;
+}
+
+// ── Portal Asuransi ────────────────────────────────────────────────────────
+
+const teksKendaraan = (vd: Record<string, any> | null | undefined): { nama: string; pelat: string } => ({
+  nama: [vd?.make ?? vd?.brand, vd?.model, vd?.year].filter(Boolean).join(' '),
+  pelat: String(vd?.plate_number ?? vd?.plate ?? `${vd?.plateCode ?? ''} ${vd?.plateNum ?? ''} ${vd?.plateSuffix ?? ''}`).trim(),
+});
+
+export function berkasOrder(o: InsurerOrder): Berkas<InsurerOrder> {
+  const { nama, pelat } = teksKendaraan(o.vehicle_details);
+  const tahap = insurerStage(o);
+  const pengirim: PihakBerkas = orderSourceOf(o) === 'MITRA' ? 'mitra' : 'nasabah';
+  const dasar = {
+    id: idBerkas('order', o.id), jenis: 'order' as const, nomor: o.order_number ?? o.id.slice(0, 8),
+    judul: nama || o.product_name || 'Order polis',
+    ket: [o.client_name, pelat].filter(Boolean).join(' · ') || (o.order_number ?? ''),
+    ikon: (nama || pelat ? 'car' : 'policy') as Berkas['ikon'],
+    nilai: angka(o.total_premium), unit: null,
+    tahapan: ['Diajukan', 'Keputusan', 'E-polis', 'Terbit'],
+    batal: false, baru: null,
+    cari: low(o.order_number, o.client_name, o.product_name, o.policy_number, nama, pelat, o.agent_code, 'order polis'),
+    sumber: o,
+  };
+  switch (tahap) {
+    case 'ISSUED':
+      return { ...dasar, tahap: 4, giliran: null, perlu: null, status: 'Polis terbit', sejak: o.issued_at ?? o.insurer_decision_at ?? o.created_at };
+    case 'EPOLICY':
+      return { ...dasar, tahap: 2, giliran: 'ins', perlu: 'polis', status: 'Unggah e-polis', sejak: o.insurer_decision_at ?? o.created_at };
+    case 'CLOSED':
+      return { ...dasar, tahap: 1, giliran: null, perlu: null, batal: true, status: o.status === 'CANCELLED' ? 'Dibatalkan' : 'Ditolak', sejak: o.insurer_decision_at ?? o.created_at };
+    case 'INFO':
+      return { ...dasar, tahap: 1, giliran: pengirim, perlu: null, status: `Menunggu ${pengirim}`, sejak: o.insurer_decision_at ?? o.created_at };
+    default:
+      return { ...dasar, tahap: 1, giliran: 'ins', perlu: 'putus', status: 'Putuskan', sejak: o.created_at };
+  }
+}
+
+export function berkasTugas(a: InsurerB2BSubmissionAssignment): Berkas<InsurerB2BSubmissionAssignment> {
+  const s = a.submission;
+  const { judul, unit, ikon } = judulPengajuan(s.product_type, s.submission_data, 'ID');
+  const dok = s.documents ?? [];
+  const jawaban = dok.filter((d) => waktu(d.uploaded_at) > waktu(a.updated_at));
+  const dasar = {
+    id: idBerkas('pengajuan', a.id), jenis: 'pengajuan' as const, nomor: tanggal(s.created_at, 'ID'),
+    judul, ket: s.company_name, ikon, nilai: null, unit,
+    tahapan: ['Ditugaskan', 'Penawaran', 'Keputusan klien'],
+    batal: false, baru: null as string | null,
+    cari: low(judul, s.company_name, s.pic_name, String(s.submission_data?.project_name ?? ''), 'pengajuan korporat b2b penawaran'),
+    sumber: a,
+  };
+  if (a.status === 'DECLINED') {
+    return { ...dasar, tahap: 0, giliran: null, perlu: null, batal: true, status: 'Anda menolak', sejak: a.updated_at };
+  }
+  if (a.status === 'QUOTED') {
+    // Asuransi tidak diberi tahu penawaran siapa yang dipilih bila lebih dari
+    // satu asuransi menawar, jadi kalimatnya tidak mengaku "penawaran Anda diterima".
+    if (s.status === 'ACCEPTED') return { ...dasar, tahap: 3, giliran: null, perlu: null, status: 'Klien sudah memilih', sejak: s.updated_at };
+    if (s.status === 'REJECTED') return { ...dasar, tahap: 2, giliran: null, perlu: null, batal: true, status: 'Klien tidak melanjutkan', sejak: s.updated_at };
+    return { ...dasar, tahap: 2, giliran: 'b2b', perlu: null, status: 'Menunggu klien', sejak: a.quoted_at ?? a.updated_at };
+  }
+  if (a.status === 'REQUEST_INFO') {
+    return jawaban.length
+      ? {
+        ...dasar, tahap: 0, giliran: 'ins', perlu: 'tawar', status: 'Jawaban baru', baru: `${jawaban.length} dokumen baru dari klien`,
+        sejak: jawaban.map((d) => d.uploaded_at).sort().at(-1)!,
+      }
+      : { ...dasar, tahap: 0, giliran: 'b2b', perlu: null, status: 'Menunggu klien', sejak: a.updated_at };
+  }
+  return { ...dasar, tahap: 0, giliran: 'ins', perlu: 'tawar', status: 'Buat penawaran', sejak: a.created_at };
+}
+
+export function berkasBatchAsuransi(b: InsurerBulkBatch): Berkas<InsurerBulkBatch> {
+  const n = Number(b.item_count) || 0;
+  const terbit = b.status === 'ISSUED';
+  return {
+    id: idBerkas('batch', b.id), jenis: 'batch', nomor: b.batch_number,
+    judul: n > 1 ? `Armada ${n} unit` : 'Order 1 unit', ket: b.company_name, ikon: n > 1 ? 'box' : 'car',
+    nilai: angka(b.total_amount), unit: n,
+    tahapan: ['Diajukan', 'Dibayar', 'Polis terbit'],
+    tahap: terbit ? 3 : 1, giliran: terbit ? null : 'ins', perlu: terbit ? null : 'polis-induk',
+    status: terbit ? 'Polis terbit' : 'Terbitkan polis induk', batal: false, baru: null,
+    sejak: b.updated_at ?? b.created_at,
+    cari: low(b.batch_number, b.company_name, b.master_policy_number, 'batch armada b2b polis induk'),
+    sumber: b,
+  };
+}
+
+export function berkasKlaim(c: InsurerClaim): Berkas<InsurerClaim> {
+  const dasar = {
+    id: idBerkas('klaim', c.id), jenis: 'klaim' as const, nomor: c.claim_number ?? c.id.slice(0, 8),
+    judul: c.claim_type?.trim() || c.policy?.product_name || 'Klaim',
+    ket: [c.client_name, c.policy?.policy_number].filter(Boolean).join(' · '), ikon: 'claims' as const,
+    nilai: angka(c.amount_approved ?? c.amount_estimated), unit: null,
+    tahapan: ['Dilaporkan', 'Diperiksa', 'Disetujui', 'Dibayar'],
+    batal: false, baru: null,
+    cari: low(c.claim_number, c.client_name, c.claim_type, c.policy?.policy_number, c.policy?.order_number, c.location, c.agent_code, 'klaim'),
+    sumber: c,
+  };
+  const dibuat = c.created_at ?? c.updated_at ?? '';
+  const diubah = c.updated_at ?? dibuat;
+  switch (c.status) {
+    case 'APPROVED':
+      return { ...dasar, tahap: 2, giliran: 'sp', perlu: null, status: 'SurePath membayar', sejak: diubah };
+    case 'PAID':
+      return { ...dasar, tahap: 4, giliran: null, perlu: null, status: 'Dibayar', sejak: diubah };
+    case 'REJECTED':
+      return { ...dasar, tahap: 1, giliran: null, perlu: null, batal: true, status: 'Ditolak', sejak: diubah };
+    case 'UNDER_REVIEW':
+      // Catatan pada klaim yang ditinjau = permintaan dokumen yang sudah dikirim.
+      return (c.adjuster_notes ?? '').trim()
+        ? { ...dasar, tahap: 1, giliran: 'nasabah', perlu: null, status: 'Menunggu nasabah', sejak: diubah }
+        : { ...dasar, tahap: 1, giliran: 'ins', perlu: 'klaim', status: 'Putuskan klaim', sejak: dibuat };
+    default:
+      return { ...dasar, tahap: 0, giliran: 'ins', perlu: 'klaim', status: 'Periksa klaim', sejak: dibuat };
+  }
+}
+
+export type BerkasAsuransi =
+  | Berkas<InsurerOrder> | Berkas<InsurerB2BSubmissionAssignment> | Berkas<InsurerBulkBatch> | Berkas<InsurerClaim>;
+
+export function susunBerkasAsuransi(data: {
+  orders: InsurerOrder[];
+  tugas: InsurerB2BSubmissionAssignment[];
+  batches: InsurerBulkBatch[];
+  klaim: InsurerClaim[];
+}): BerkasAsuransi[] {
+  return [
+    ...data.orders.map(berkasOrder),
+    ...data.tugas.filter((a) => a.submission).map(berkasTugas),
+    ...data.batches.map(berkasBatchAsuransi),
+    ...data.klaim.map(berkasKlaim),
+  ];
+}
+
+/** Asuransi masih boleh memutuskan selagi menunggu jawaban (server mengizinkannya). */
+export function bolehPutusLebihAwal(b: Berkas): PerluBerkas | null {
+  if (b.batal || b.giliran === 'ins' || b.giliran === null) return null;
+  if (b.jenis === 'order' && (b.giliran === 'mitra' || b.giliran === 'nasabah')) return 'putus';
+  if (b.jenis === 'pengajuan' && (b.sumber as InsurerB2BSubmissionAssignment)?.status === 'REQUEST_INFO') return 'tawar';
+  if (b.jenis === 'klaim' && b.giliran === 'nasabah') return 'klaim';
+  return null;
+}
