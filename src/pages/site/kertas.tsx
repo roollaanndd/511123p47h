@@ -150,8 +150,8 @@ export const PaperVideo: React.FC<{
             poster={poster} style={{ position: 'absolute', inset: 0 }} />
         )}
       </div>
-      <img className="sk-frame__art" src="/art/situs/bingkai-700.webp"
-        srcSet="/art/situs/bingkai-700.webp 700w, /art/situs/bingkai-1000.webp 1000w, /art/situs/bingkai-1400.webp 1400w"
+      <img className="sk-frame__art" src="/art/situs/bingkai-alpha-700.webp"
+        srcSet="/art/situs/bingkai-alpha-700.webp 700w, /art/situs/bingkai-alpha-1000.webp 1000w, /art/situs/bingkai-alpha-1400.webp 1400w"
         sizes="(min-width: 1024px) 560px, 66vw" width={1400} height={1400} alt="" aria-hidden
         fetchPriority={priority ? 'high' : 'auto'} loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
       {children}
