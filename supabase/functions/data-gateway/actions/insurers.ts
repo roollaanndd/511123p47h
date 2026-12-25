@@ -10,6 +10,7 @@ import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
+import { ownQuoteByAssignment } from '../../_shared/insurerBatchView.ts';
 import { issuePolicyLink } from '../../_shared/policyLinkServer.ts';
 import {
   INSURER_CLAIM_POLICY_SELECT, INSURER_CLAIM_SELECT, INSURER_DECIDABLE_STATUSES, claimBelongsToInsurer,
@@ -1087,9 +1088,16 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           list.push(doc);
           docsBySubmission.set(doc.submission_id, list);
         }
+        // v2.89.0: asuransi melihat hasil penawarannya sendiri (diterima, ditolak,
+        // atau menunggu). Penawaran asuransi lain tidak ikut.
+        const { data: quoteRows, error: quotesErr } = await db.from('sp_b2b_quotes')
+          .select('status, premium_amount, valid_until, created_at, updated_at, assignment_id:coverage_details->>__assignment_id')
+          .in('submission_id', submissionIds);
+        if (quotesErr) { const _err = safeError(quotesErr); return json(_err.body, _err.status); }
+        const ownQuotes = ownQuoteByAssignment(quoteRows ?? [], (assignments ?? []).map((a: any) => a.id));
         const result = (assignments ?? []).flatMap((a: any) => {
           const submission = byId.get(a.submission_id);
-          return submission ? [{ ...a, submission: { ...submission, documents: docsBySubmission.get(a.submission_id) ?? [] } }] : [];
+          return submission ? [{ ...a, quote: ownQuotes.get(a.id) ?? null, submission: { ...submission, documents: docsBySubmission.get(a.submission_id) ?? [] } }] : [];
         });
         logActivity(authToken.insurer_id, null, 'B2B_QUEUE_VIEWED', { count: result.length });
         return json({ data: result });

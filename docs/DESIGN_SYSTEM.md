@@ -466,6 +466,7 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 
 - **Menu yang isinya berkas** (v2.87.0) memakai `Meja` dengan properti `menu`: kepala ringkas tanpa bukit, kotak cari, keping saring, dan urutan. Keping menyebut pekerjaan, bukan nama status server; keping tanpa isi disembunyikan. Jangan membuat daftar, tabel, atau laci rincian sendiri untuk order, pengajuan, penawaran, batch, dan klaim.
 - **Menu yang isinya bukan berkas** (v2.88.0: Pembayaran, Dokumen, Kalender Armada, Analitik, Profil, Bantuan) disusun dari `components/shared/meja/Halaman.tsx`: `Halaman`, `AngkaRingkas`, `KotakCari`, `SaringKeping`, `Grup`, `Baris`, `Kosong`, `Kerangka`, `GagalSegar`, dan `Tanya` untuk tanya jawab. Baris yang punya berkas selalu bisa dibuka (`onBuka`); yang tidak punya tidak dibuat seperti tombol.
+- **Formulir order lama** (v2.89.0) mendapat huruf, kertas, dan kolom isian Meja kerja dari `.mj-form` di `meja.css` bagian 10, dipasang di `HAL_FORMULIR` (`B2BPortal.tsx`). Formulir baru disusun langsung dari komponen Meja.
 - Formulir tidak ditampilkan bila datanya gagal dimuat. Tombol simpan aktif hanya bila ada perubahan.
 - Dua penawaran atau lebih dibandingkan di `BandingPenawaran` (tabel berdampingan, kolom pertama diam saat digeser).
 

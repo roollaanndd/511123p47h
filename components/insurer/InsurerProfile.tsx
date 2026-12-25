@@ -126,7 +126,7 @@ const InsurerProfile: React.FC<Props> = ({ authToken, onLogout, insurerName, dar
         <div className="mj-kolom" data-kolom="isi">
           <form className="mj-lbr" onSubmit={(e) => void simpan(e)} aria-labelledby="ins-profil-kartu">
             <header><div><h2 id="ins-profil-kartu">Kartu Anda</h2><p>Logo, info singkat, dan keunggulan yang dibaca sebelum orang memilih.</p></div></header>
-            <div className="mj-diri">
+            <div className="mj-diri" data-tombol>
               <Logo url={profil?.logo_url} nama={nama} />
               <div><h3>{nama}</h3><p>PNG, JPG, atau WebP. Foto besar diperkecil sendiri.</p></div>
               <input ref={berkasLogo} type="file" accept="image/png,image/jpeg,image/webp" onChange={(e) => void gantiLogo(e)} hidden />

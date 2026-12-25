@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.89.0 - 2026-12-25
+
+### Portal Asuransi melihat unit armada, formulir order B2B ikut Meja kerja
+
+- **Tab Unit di berkas armada (Portal Asuransi)**: data risiko tiap unit untuk menyusun polis induk, bisa dicari per pelat, nama, atau nomor rangka, dan bisa diunduh. Datanya dari aksi server baru `insurer_list_batch_units`; kolom yang keluar diatur di `_shared/insurerBatchView.ts`. Sebelum server diperbarui, layarnya mengatakan daftar unit belum tersedia.
+- **Hasil penawaran**: asuransi melihat penawarannya sendiri diterima, tidak dipilih, atau masih menunggu, berikut nilainya. Penawaran asuransi lain tidak ditampilkan.
+- **Kabar ke klien**: klien B2B mendapat notifikasi saat asuransi ditugaskan ke ordernya, dan notifikasinya membuka berkas itu.
+- **Penawaran**: menolak satu penawaran tidak lagi menutup pengajuan selama masih ada penawaran lain yang menunggu.
+- **Admin**: peringatan unit di luar aturan akseptasi tampil lagi saat menugaskan asuransi (kuerinya memuat kolom yang tidak ada).
+- **Formulir**: Kalkulator, Order Unit, Impor Massal, Pengajuan Lain, dan Direktori Bengkel di Portal B2B memakai huruf, kertas, dan kolom isian Meja kerja. Isi dan langkahnya tidak berubah.
+- **Uji**: `services/__tests__/insurerBatchView.test.ts` dan tambahan di `berkas.test.ts`. Harga, komisi, tagihan, dan aturan akseptasi tidak berubah.
+
 ## v2.88.0 - 2026-12-25
 
 ### Portal B2B dan Portal Asuransi: menu lainnya ikut Meja kerja

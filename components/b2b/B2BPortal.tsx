@@ -788,6 +788,9 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   );
 };
 
+/** Formulir dan direktori memakai huruf, kertas, dan kolom isian Meja kerja (meja.css bagian 10). */
+const HAL_FORMULIR = new Set(['new-quote', 'new-unit', 'new-bulk', 'new-single', 'workshops']);
+
 /* Smooth page transition: crisp vertical glide without blur layer trap, reduced-motion safe. */
 const PageTransition: React.FC<{ pageKey: string; children: React.ReactNode }> = ({ pageKey, children }) => {
   const reduce = useReducedMotion();
@@ -795,6 +798,7 @@ const PageTransition: React.FC<{ pageKey: string; children: React.ReactNode }> =
     <AnimatePresence mode="wait" initial={false}>
       <motion.div
         key={pageKey}
+        className={HAL_FORMULIR.has(pageKey) ? 'mj-form' : undefined}
         initial={reduce ? { opacity: 0 } : { opacity: 0, y: 10, scale: 0.995 }}
         animate={reduce ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
         exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.997 }}

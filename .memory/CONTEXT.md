@@ -1,5 +1,10 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.88.0 semua menu portal memakai Meja kerja)
+**Updated:** 2026-12-25 (v2.89.0 unit armada untuk asuransi dan formulir order)
+
+## 25 Des 2026 — v2.89.0 Unit armada untuk asuransi, formulir order
+
+- `insurer_list_batch_units` dan `_shared/insurerBatchView.ts` mengatur kolom unit yang keluar ke asuransi; `insurer_list_b2b_submissions` membawa `quote` milik asuransi itu sendiri. Layar tetap jalan dengan server lama (`listInsurerBatchUnits` mengembalikan `null`).
+- Formulir order B2B dan Direktori Bengkel diseragamkan lewat `.mj-form` (meja.css bagian 10), bukan dengan menulis ulang isinya.
 
 ## 25 Des 2026 — v2.88.0 Portal B2B dan Portal Asuransi: menu lainnya
 

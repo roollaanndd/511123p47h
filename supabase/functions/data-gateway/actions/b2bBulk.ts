@@ -26,6 +26,7 @@ import {
   normalizePolicyNumber, reconcileBatchTotal, type PolicyNumberRow, type UnitPolicyAssignment,
 } from '../../_shared/b2bBatchIntegrity.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
+import { INSURER_BATCH_SELECT, INSURER_BATCH_UNIT_SELECT, toInsurerBatchUnit } from '../../_shared/insurerBatchView.ts';
 import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 import { matchesFileSignature } from '../../_shared/fileUploadSecurity.ts';
 import { termMonthsError } from '../../_shared/policyTerm.ts';
@@ -806,8 +807,17 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
 
       // Sinkronkan pipeline pengajuan induk — tanpa ini pengajuan selamanya
       // tampak QUOTED walaupun klien sudah setuju atau menolak.
+      // v2.89.0: menolak satu penawaran tidak menutup pengajuan selama masih ada
+      // penawaran lain yang menunggu keputusan.
+      let submissionStatus = decision;
+      if (decision === 'REJECTED') {
+        const { count: menunggu } = await db.from('sp_b2b_quotes')
+          .select('id', { count: 'exact', head: true })
+          .eq('submission_id', quote.submission_id).eq('status', 'PENDING');
+        if ((menunggu ?? 0) > 0) submissionStatus = 'QUOTED';
+      }
       const { data: submission } = await db.from('sp_b2b_submissions')
-        .update({ status: decision, updated_at: ts })
+        .update({ status: submissionStatus, updated_at: ts })
         .eq('id', quote.submission_id)
         .select('id, company_name, status').maybeSingle();
 
@@ -1006,7 +1016,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // tapi jumlah dan alasan unit yang ditolak dikembalikan ke admin dan
       // dicatat di log aktivitas.
       const { data: uwItems } = await db.from('sp_b2b_batch_items')
-        .select('row_no, vehicle_class, make, model_year, otr, financing_value, commercial_body, vehicle_condition, addons')
+        .select('row_no, vehicle_class, make, model_year, otr, financing_value, vehicle_condition, addons')
         .eq('batch_id', batchId);
       const uwWarning = describeDeclinedUnits(assessFleetUnits(
         await loadFleetUwProduct(db, insurerId),
@@ -1017,7 +1027,6 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
           modelYear: r.model_year,
           otr: r.otr,
           financingValue: r.financing_value,
-          commercialBody: r.commercial_body,
           vehicleCondition: r.vehicle_condition,
           paPassengerSeats: Number(r.addons?.paPassengerSeats ?? 0),
         })),
@@ -1035,6 +1044,19 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
         metadata: { batch_id: batchId, insurer_id: insurerId, insurer_name: insurer.name, status: data.status },
         read: false,
       }).then(() => {}, () => {});
+      // v2.89.0: klien ikut tahu siapa yang menangani armadanya.
+      if (data.client_id) {
+        await db.from('sp_notifications').insert({
+          agent_id: data.client_id,
+          type: 'B2B_UPDATE',
+          title: `${insurer.name} menangani order Anda`,
+          body: data.status === 'PAID'
+            ? `Polis untuk ${data.batch_number ?? 'order ini'} (${data.item_count ?? 0} unit) sedang disiapkan.`
+            : `Polis untuk ${data.batch_number ?? 'order ini'} (${data.item_count ?? 0} unit) terbit setelah pembayaran masuk.`,
+          read: false,
+          metadata: { batch_id: batchId, insurer_id: insurerId, insurer_name: insurer.name },
+        }).then(() => {}, () => {});
+      }
 
       const insurerPhone = insurer.contact_whatsapp || insurer.pic_phone;
       if (insurerPhone) {
@@ -1085,7 +1107,7 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       if (new Date(authToken.expires_at) < new Date()) return err('Token expired', 410);
 
       const { data: batches, error: batchesErr } = await db.from('sp_b2b_batches')
-        .select('*').eq('insurer_id', authToken.insurer_id).in('status', ['PAID', 'ISSUED'])
+        .select(INSURER_BATCH_SELECT).eq('insurer_id', authToken.insurer_id).in('status', ['PAID', 'ISSUED'])
         .order('created_at', { ascending: false });
       if (batchesErr) { const _err = safeError(batchesErr); return err(_err.body.error, _err.status); }
 
@@ -1118,13 +1140,50 @@ export async function handleB2BBulkAction(action: string, ctx: GatewayContext): 
       // the dashboard can offer a working download link without a second
       // round trip (same inline-signing shape as insurer_list_order_documents).
       const withUrls = await Promise.all((batches ?? []).map(async (b: any) => {
-        if (!b.master_policy_document_url || b.master_policy_document_url.startsWith('http')) {
-          return { ...b, master_policy_signed_url: null, period_summary: periodByBatch.get(b.id) ?? null };
+        const { master_policy_document_url: path, ...isi } = b;
+        if (!path || path.startsWith('http')) {
+          return { ...isi, master_policy_signed_url: null, period_summary: periodByBatch.get(b.id) ?? null };
         }
-        const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(b.master_policy_document_url, 300);
-        return { ...b, master_policy_signed_url: signed?.signedUrl ?? null, period_summary: periodByBatch.get(b.id) ?? null };
+        const { data: signed } = await db.storage.from('b2b-documents').createSignedUrl(path, 300);
+        return { ...isi, master_policy_signed_url: signed?.signedUrl ?? null, period_summary: periodByBatch.get(b.id) ?? null };
       }));
       return ok(withUrls);
+    }
+
+    // ── Insurer (token-authed): the units of one batch assigned to them ─────
+    // v2.89.0: tanpa daftar ini asuransi harus meminta data unit ke SurePath
+    // sebelum bisa menyusun polis induk. Hanya batch miliknya yang sudah
+    // dibayar atau terbit, dan hanya kolom di INSURER_BATCH_UNIT_SELECT.
+    case 'insurer_list_batch_units': {
+      const token = String(params.token ?? '');
+      const batchId = String(params.batch_id ?? '');
+      if (!token || !batchId) return err('token, batch_id required', 400);
+      const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
+      if (authErr) { const _err = safeError(authErr); return err(_err.body.error, _err.status); }
+      if (!authToken) return err('Invalid token', 404);
+      if (new Date(authToken.expires_at) < new Date()) return err('Token expired', 410);
+      const allowed = await ctx.checkRateLimit(`insurer:${authToken.insurer_id}`, 200);
+      if (!allowed) return err('Rate limit exceeded', 429);
+
+      const { data: batch, error: batchErr } = await db.from('sp_b2b_batches')
+        .select('id, status, insurer_id').eq('id', batchId).maybeSingle();
+      if (batchErr) { const _err = safeError(batchErr); return err(_err.body.error, _err.status); }
+      if (!batch || batch.insurer_id !== authToken.insurer_id || !['PAID', 'ISSUED'].includes(batch.status)) {
+        return err('Batch not found or not assigned to your insurer', 404);
+      }
+
+      // PostgREST memotong satu select di 1.000 baris; batch bisa 2.000 unit.
+      const PAGE = 1000;
+      const units: Record<string, unknown>[] = [];
+      for (let from = 0; from < MAX_BATCH_ROWS; from += PAGE) {
+        const { data: rows, error: rowsErr } = await db.from('sp_b2b_batch_items')
+          .select(INSURER_BATCH_UNIT_SELECT).eq('batch_id', batchId)
+          .order('row_no').order('id').range(from, from + PAGE - 1);
+        if (rowsErr) { const _err = safeError(rowsErr); return err(_err.body.error, _err.status); }
+        units.push(...(rows ?? []).map((r: any) => toInsurerBatchUnit(r)));
+        if ((rows ?? []).length < PAGE) break;
+      }
+      return ok(units);
     }
 
     // ── Insurer (token-authed): request a signed upload URL ────────────────

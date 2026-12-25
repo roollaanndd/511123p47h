@@ -382,6 +382,8 @@ export const PanelAsuransi: React.FC<{ b: Berkas; token: string }> = ({ b, token
       return <Kertas judul={`Polis terbit: ${o.policy_number ?? 'nomor belum diisi'}`}><p>{o.issued_at ? `Terbit ${tanggal(o.issued_at)}. ` : ''}Salinannya ada di tab Dokumen.</p></Kertas>;
     }
     if (b.jenis === 'klaim') return <Kertas judul="Klaim sudah dibayar"><p>{uang((b.sumber as InsurerClaim).amount_approved)} sudah dibayarkan ke nasabah.</p></Kertas>;
+    const q = (b.sumber as InsurerB2BSubmissionAssignment).quote;
+    if (q?.status === 'ACCEPTED') return <Kertas judul="Penawaran Anda diterima"><p>{b.ket} menerima penawaran {uang(q.premium_amount)}. Kabar lanjutannya datang dari SurePath.</p></Kertas>;
     return <Kertas judul={b.status}><p>Klien sudah memutuskan. Kabar lanjutannya datang dari SurePath.</p></Kertas>;
   }
 
