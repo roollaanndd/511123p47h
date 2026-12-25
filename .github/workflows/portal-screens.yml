@@ -8,47 +8,30 @@ concurrency:
   group: portal-screens
   cancel-in-progress: true
 jobs:
-  shoot:
+  contoh:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - version: sebelum
-            ref: 033a48915313fc905b66a8100f3c21538eeb4d51
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
-      - uses: actions/checkout@v4
-        with:
-          path: app
-          ref: ${{ matrix.ref }}
-          persist-credentials: false
       - uses: actions/setup-node@v4
-        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
-      - run: npm ci --no-audit --no-fund
-        working-directory: app
-      - run: npx playwright install chromium
-        working-directory: app
-      - name: Capture with sample data
-        working-directory: app
+        with: { node-version: 20 }
+      - run: |
+          mkdir -p run && cd run && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.56.1 && npx playwright install chromium
+      - name: Capture the sample page
+        working-directory: run
         env:
-          VITE_SUPABASE_URL: https://placeholder.supabase.co
-          VITE_SUPABASE_ANON_KEY: placeholder-key
-          VERSION: ${{ matrix.version }}
-          OUT: ${{ github.workspace }}/out/${{ matrix.version }}
+          OUT: ${{ github.workspace }}/out/contoh
         run: |
           mkdir -p "$OUT"
-          (npm run dev -- --host 127.0.0.1 > "$OUT/server.log" 2>&1 &)
-          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
-          timeout 1300 node ../tool/shots/capture.mjs 2>&1 | tee "$OUT/run.log" || true
+          (python3 -m http.server 4173 --bind 127.0.0.1 --directory ../tool/contoh >/dev/null 2>&1 &)
+          sleep 1
+          timeout 400 node ../tool/shots/contoh.mjs 2>&1 | tee "$OUT/run.log" || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: "shots-${{ matrix.version }}", path: out, retention-days: 3 }
-  # Token tulis hanya dipakai di sini, terpisah dari pemasangan paket proyek.
+        with: { name: shots-contoh, path: out, retention-days: 3 }
   save:
-    needs: shoot
+    needs: contoh
     if: always()
     runs-on: ubuntu-latest
     permissions:
