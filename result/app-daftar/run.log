@@ -19,4 +19,6 @@ shot gr-3-catur-dari-bawah
   mundur dari Catur #game 1
 shot gr-3-tumpuk-dari-bawah
   bar ["rgba(0, 0, 0, 0)","rgb(23, 25, 24)",{"scrolled":"false","heroStage":"true","condensed":"false"},0,""]
-GAGAL grDaftar: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
+  alamat lama #game daftar 1 Tameng 0
+shot gr-4-alamat-lama
+OK grDaftar 29s
