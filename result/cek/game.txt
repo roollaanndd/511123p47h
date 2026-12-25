@@ -1,0 +1,417 @@
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/runner/work/511123p47h/511123p47h/app[39m
+
+ [31m❯[39m services/__tests__/agentGame.test.tsx [2m([22m[2m15 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 1012[2mms[22m[39m
+     [32m✓[39m menjawab sama dengan tabel jaminan Pathy[32m 4[2mms[22m[39m
+     [32m✓[39m tiap kasus punya gambar, dan gambarnya ringan[32m 1[2mms[22m[39m
+     [32m✓[39m menyusun lima kasus yang jawabannya selalu ada di layar[32m 111[2mms[22m[39m
+     [32m✓[39m memberi poin untuk yang tepat dan mengambil satu tameng untuk yang luput[32m 2[2mms[22m[39m
+     [32m✓[39m berhenti setelah tiga kali luput, dan sampai Denpasar bila semuanya tepat[32m 1[2mms[22m[39m
+     [32m✓[39m melanjutkan perjalanan yang sama, terpisah per akun, hanya berisi angka[32m 1[2mms[22m[39m
+     [32m✓[39m mengabaikan simpanan yang rusak atau diubah[32m 0[2mms[22m[39m
+     [33m[2m✓[22m[39m dimulai dari penjelasan, lalu memberi poin dan menjelaskan yang luput [33m 335[2mms[22m[39m
+[31m     [31m×[31m menghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis[39m[32m 216[2mms[22m[39m
+     [32m✓[39m berhenti saat ada kabar pekerjaan dan bisa dilanjutkan di tempat yang sama[32m 91[2mms[22m[39m
+     [32m✓[39m menawarkan lanjut setelah layarnya ditutup[32m 104[2mms[22m[39m
+     [32m✓[39m menutup dengan hasil dan hal yang perlu diingat setelah tiga kali luput[32m 136[2mms[22m[39m
+     [32m✓[39m satu kartu yang bisa menampung game berikutnya tanpa diubah[32m 5[2mms[22m[39m
+     [32m✓[39m ada di Beranda dan Order terkirim, tidak di nav bar bawah[32m 1[2mms[22m[39m
+     [32m✓[39m gayanya menghormati pengurangan gerak dan tidak mengunduh dari luar[32m 1[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis
+[31m[1mTestingLibraryElementError[22m[39m: Unable to find an accessible element with the role "heading" and name "Tamengnya terlambat"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Tameng Jalan":
+  [36m<section[39m
+    [33maria-label[39m=[32m"Tameng Jalan"[39m
+    [33mclass[39m=[32m"agg"[39m
+    [33mdata-sky[39m=[32m"pagi"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  img:
+
+  Name "Sisa 2 tameng cadangan":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Sisa 2 tameng cadangan"[39m
+    [33mclass[39m=[32m"agg-spares"[39m
+    [33mrole[39m=[32m"img"[39m
+  [36m/>[39m
+
+  Name "Kasus 2 dari 5":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Kasus 2 dari 5"[39m
+    [33mclass[39m=[32m"agg-dots"[39m
+    [33mrole[39m=[32m"img"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Jeda":
+  [36m<button[39m
+    [33maria-label[39m=[32m"Jeda"[39m
+    [33mclass[39m=[32m"agg-pause ag-press"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Jaminan dasarAll Risk":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "BanjirBanjir & angin topan":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mdata-mark[39m=[32m"right"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Tidak dijaminDikecualikan":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p />[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "Pilih bagian polis":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Pilih bagian polis"[39m
+    [33mclass[39m=[32m"agg-panel agg-shields"[39m
+    [33mdata-count[39m=[32m"3"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"Tameng Jalan"[39m
+      [33mclass[39m=[32m"agg"[39m
+      [33mdata-sky[39m=[32m"pagi"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"agg-hud"[39m
+      [36m>[39m
+        [36m<span[39m
+          [33maria-label[39m=[32m"Sisa 2 tameng cadangan"[39m
+          [33mclass[39m=[32m"agg-spares"[39m
+          [33mrole[39m=[32m"img"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"agg-spare"[39m
+            [33mfocusable[39m=[32m"false"[39m
+            [33mviewBox[39m=[32m"0 0 32 32"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"[39m
+              [33mfill[39m=[32m"#A9D568"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M16 9c-4.500 2.500-5 7.500-2.500 11.500 5-1 6.500-6 2.500-11.500z"[39m
+              [33mfill[39m=[32m"#14532F"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"agg-spare"[39m
+            [33mfocusable[39m=[32m"false"[39m
+            [33mviewBox[39m=[32m"0 0 32 32"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"[39m
+              [33mfill[39m=[32m"#A9D568"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M16 9c-4.500 2.500-5 7.500-2.500 11.500 5-1 6.500-6 2.500-11.500z"[39m
+              [33mfill[39m=[32m"#14532F"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"agg-spare"[39m
+            [33mdata-lost[39m=[32m"true"[39m
+            [33mfocusable[39m=[32m"false"[39m
+            [33mviewBox[39m=[32m"0 0 32 32"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"[39m
+              [33mfill[39m=[32m"#A9D568"[39m
+            [36m/>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M16 9c-4.500 2.500-5 7.500-2.500 11.500 5-1 6.500-6 2.500-11.500z"[39m
+              [33mfill[39m=[32m"#14532F"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+        [36m</span>[39m
+        [36m<span[39m
+          [33maria-label[39m=[32m"Kasus 2 dari 5"[39m
+          [33mclass[39m=[32m"agg-dots"[39m
+          [33mrole[39m=[32m"img"[39m
+        [36m>[39m
+          [36m<i[39m
+            [33mdata-state[39m=[32m"done"[39m
+          [36m/>[39m
+          [36m<i[39m
+            [33mdata-state[39m=[32m"now"[39m
+          [36m/>[39m
+          [36m<i />[39m
+          [36m<i />[39m
+          [36m<i />[39m
+        [36m</span>[39m
+        [36m<span[39m
+          [33maria-label[39m=[32m"Skor 0"[39m
+          [33mclass[39m=[32m"agg-score"[39m
+        [36m>[39m
+          [0m0[0m
+        [36m</span>[39m
+        [36m<button[39m
+          [33maria-label[39m=[32m"Jeda"[39m
+          [33mclass[39m=[32m"agg-pause ag-press"[39m
+          [33mdisabled[39m=[32m""[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mheight[39m=[32m"18"[39m
+            [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [33mwidth[39m=[32m"18"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M8 5.500v13M16 5.500v13"[39m
+              [33mstroke[39m=[32m"currentColor"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"3.400"[39m
+            [36m/>[39m
+          [36m</svg>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33maria-live[39m=[32m"polite"[39m
+        [33mclass[39m=[32m"agg-case"[39m
+      [36m>[39m
+        [36m<p>[39m
+          [0mTerseret arus banjir[0m
+        [36m</p>[39m
+        [36m<span[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"agg-time"[39m
+          [33mdata-low[39m=[32m"true"[39m
+          [33mstyle[39m=[32m"transform: scaleX(0.0000);"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33maria-hidden[39m=[32m"true"[39m
+        [33mclass[39m=[32m"agg-scene"[39m
+        [33mdata-short[39m=[32m"true"[39m
+      [36m>[39m
+        [36m<span[39m
+          [33mclass[39m=[32m"agg-orb"[39m
+        [36m/>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agg-layer agg-layer--0"[39m
+          [33mstyle[39m=[32m"transform: translate3d(-34.6px,0,0);"[39m
+        [36m/>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agg-layer agg-layer--1"[39m
+          [33mstyle[39m=[32m"transform: translate3d(-92.2px,0,0);"[39m
+        [36m/>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agg-layer agg-layer--2"[39m
+          [33mstyle[39m=[32m"transform: translate3d(-207.4px,0,0);"[39m
+        [36m/>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agg-layer agg-layer--3"[39m
+          [33mstyle[39m=[32m"transform: translate3d(-518.5px,0,0);"[39m
+        [36m/>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agg-layer agg-layer--4"[39m
+          [33mstyle[39m=[32m"transform: translate3d(-372.3px,0,0);"[39m
+        [36m/>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agg-hazard"[39m
+          [33mstyle[39m=[32m"transform: translate3d(134.0px,0,0);"[39m
+        [36m>[39m
+          [36m<img[39m
+            [33malt[39m=[32m""[39m
+            [33mdecoding[39m=[32m"async"[39m
+            [33mdraggable[39m=[32m"false"[39m
+            [33mheight[39m=[32m"300"[39m
+            [33msrc[39m=[32m"/art/game/bahaya-banjir.webp"[39m
+            [33mwidth[39m=[32m"300"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agg-car"[39m
+          [33mdata-struck[39m=[32m"true"[39m
+        [36m>[39m
+          [36m<img[39m
+            [33malt[39m=[32m""[39m
+            [33mdecoding[39m=[32m"async"[39m
+            [33mdraggable[39m=[32m"false"[39m
+            [33mheight[39m=[32m"240"[39m
+            [33msrc[39m=[32m"/art/game/mobil-putih.webp"[39m
+            [33mwidth[39m=[32m"420"[39m
+          [36m/>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"Pilih bagian polis"[39m
+        [33mclass[39m=[32m"agg-panel agg-shields"[39m
+        [33mdata-count[39m=[32m"3"[39m
+        [33mrole[39m=[32m"group"[39m
+      [36m>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"ag-press"[39m
+          [33mdisabled[39m=[32m""[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mfocusable[39m=[32m"false"[39m
+            [33mheight[39m=[32m"28"[39m
+            [33mviewBox[39m=[32m"0 0 32 32"[39m
+            [33mwidth[39m=[32m"28"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"[39m
+              [33mfill[39m=[32m"#187038"[39m
+            [36m/>[39m
+            [36m<g[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mstroke[39m=[32m"#FFFFFF"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2.200"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M11 15.500l3.600 3.600 6.600-7"[39m
+              [36m/>[39m
+            [36m</g>[39m
+          [36m</svg>[39m
+          [36m<b>[39m
+            [0mJaminan dasar[0m
+          [36m</b>[39m
+          [36m<small>[39m
+            [0mAll Risk[0m
+          [36m</small>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"ag-press"[39m
+          [33mdata-mark[39m=[32m"right"[39m
+          [33mdisabled[39m=[32m""[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mfocusable[39m=[32m"false"[39m
+            [33mheight[39m=[32m"28"[39m
+            [33mviewBox[39m=[32m"0 0 32 32"[39m
+            [33mwidth[39m=[32m"28"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"[39m
+              [33mfill[39m=[32m"#1C7F78"[39m
+            [36m/>[39m
+            [36m<g[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mstroke[39m=[32m"#FFFFFF"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2.200"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M9.500 13c2-2 3.500 1.500 5.500 0s4-1.500 7 0M9.500 18c2-2 3.500 1.500 5.500 0s4-1.500 7 0"[39m
+              [36m/>[39m
+            [36m</g>[39m
+          [36m</svg>[39m
+          [36m<b>[39m
+            [0mBanjir[0m
+          [36m</b>[39m
+          [36m<small>[39m
+            [0mBanjir & angin topan[0m
+          [36m</small>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"ag-press"[39m
+          [33mdisabled[39m=[32m""[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<svg[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mfocusable[39m=[32m"false"[39m
+            [33mheight[39m=[32m"28"[39m
+            [33mviewBox[39m=[32m"0 0 32 32"[39m
+            [33mwidth[39m=[32m"28"[39m
+          [36m>[39m
+            [36m<path[39m
+              [33md[39m=[32m"M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"[39m
+              [33mfill[39m=[32m"#676C69"[39m
+            [36m/>[39m
+            [36m<g[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mstroke[39m=[32m"#FFFFFF"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2.200"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M11.500 11l9 9M20.500 11l-9 9"[39m
+              [36m/>[39m
+            [36m</g>[39m
+          [36m</svg>[39m
+          [36m<b>[39m
+            [0mTidak dijamin[0m
+          [36m</b>[39m
+          [36m<small>[39m
+            [0mDikecualikan[0m
+          [36m</small>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+[90m [2m❯[22m Object.getElementError node_modules/@testing-library/dom/dist/config.js:[2m37:19[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m76:38[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m52:17[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m95:19[22m[39m
+[36m [2m❯[22m services/__tests__/agentGame.test.tsx:[2m161:19[22m[39m
+    [90m159|[39m     fireEvent.click(screen.getByRole('button', { name: 'Mulai dari Jak…
+    [90m160|[39m     [34mwait[39m([33mCITIES[39m[[34m0[39m][33m.[39mseconds [33m*[39m [34m1000[39m [33m+[39m [34m2500[39m)[33m;[39m
+    [90m161|[39m     expect(screen.getByRole('heading', { name: 'Tamengnya terlambat' }…
+    [90m   |[39m                   [31m^[39m
+    [90m162|[39m     [34mcleanup[39m()[33m;[39m
+    [90m163|[39m     localStorage[33m.[39m[34mclear[39m()[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[90m (1)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m14 passed[39m[22m[90m (15)[39m
+[2m   Start at [22m 04:11:46
+[2m   Duration [22m 4.07s[2m (transform 1.30s, setup 48ms, import 1.87s, tests 1.01s, environment 859ms)[22m
+
+
+::error file=/home/runner/work/511123p47h/511123p47h/app/services/__tests__/agentGame.test.tsx,title=services/__tests__/agentGame.test.tsx > Layar Tameng Jalan > menghitung waktu habis sebagai luput%2C dan "Tanpa waktu" tidak pernah habis,line=161,column=19::TestingLibraryElementError: Unable to find an accessible element with the role "heading" and name "Tamengnya terlambat"%0A%0AHere are the accessible roles:%0A%0A  region:%0A%0A  Name "Tameng Jalan":%0A  <section%0A    aria-label="Tameng Jalan"%0A    class="agg"%0A    data-sky="pagi"%0A  />%0A%0A  --------------------------------------------------%0A  img:%0A%0A  Name "Sisa 2 tameng cadangan":%0A  <span%0A    aria-label="Sisa 2 tameng cadangan"%0A    class="agg-spares"%0A    role="img"%0A  />%0A%0A  Name "Kasus 2 dari 5":%0A  <span%0A    aria-label="Kasus 2 dari 5"%0A    class="agg-dots"%0A    role="img"%0A  />%0A%0A  --------------------------------------------------%0A  button:%0A%0A  Name "Jeda":%0A  <button%0A    aria-label="Jeda"%0A    class="agg-pause ag-press"%0A    disabled=""%0A    type="button"%0A  />%0A%0A  Name "Jaminan dasarAll Risk":%0A  <button%0A    class="ag-press"%0A    disabled=""%0A    type="button"%0A  />%0A%0A  Name "BanjirBanjir & angin topan":%0A  <button%0A    class="ag-press"%0A    data-mark="right"%0A    disabled=""%0A    type="button"%0A  />%0A%0A  Name "Tidak dijaminDikecualikan":%0A  <button%0A    class="ag-press"%0A    disabled=""%0A    type="button"%0A  />%0A%0A  --------------------------------------------------%0A  paragraph:%0A%0A  Name "":%0A  <p />%0A%0A  --------------------------------------------------%0A  group:%0A%0A  Name "Pilih bagian polis":%0A  <div%0A    aria-label="Pilih bagian polis"%0A    class="agg-panel agg-shields"%0A    data-count="3"%0A    role="group"%0A  />%0A%0A  --------------------------------------------------%0A%0AIgnored nodes: comments, script, style%0A<body>%0A  <div>%0A    <section%0A      aria-label="Tameng Jalan"%0A      class="agg"%0A      data-sky="pagi"%0A    >%0A      <div%0A        class="agg-hud"%0A      >%0A        <span%0A          aria-label="Sisa 2 tameng cadangan"%0A          class="agg-spares"%0A          role="img"%0A        >%0A          <svg%0A            aria-hidden="true"%0A            class="agg-spare"%0A            focusable="false"%0A            viewBox="0 0 32 32"%0A          >%0A            <path%0A              d="M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"%0A              fill="#A9D568"%0A            />%0A            <path%0A              d="M16 9c-4.500 2.500-5 7.500-2.500 11.500 5-1 6.500-6 2.500-11.500z"%0A              fill="#14532F"%0A            />%0A          </svg>%0A          <svg%0A            aria-hidden="true"%0A            class="agg-spare"%0A            focusable="false"%0A            viewBox="0 0 32 32"%0A          >%0A            <path%0A              d="M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"%0A              fill="#A9D568"%0A            />%0A            <path%0A              d="M16 9c-4.500 2.500-5 7.500-2.500 11.500 5-1 6.500-6 2.500-11.500z"%0A              fill="#14532F"%0A            />%0A          </svg>%0A          <svg%0A            aria-hidden="true"%0A            class="agg-spare"%0A            data-lost="true"%0A            focusable="false"%0A            viewBox="0 0 32 32"%0A          >%0A            <path%0A              d="M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"%0A              fill="#A9D568"%0A            />%0A            <path%0A              d="M16 9c-4.500 2.500-5 7.500-2.500 11.500 5-1 6.500-6 2.500-11.500z"%0A              fill="#14532F"%0A            />%0A          </svg>%0A        </span>%0A        <span%0A          aria-label="Kasus 2 dari 5"%0A          class="agg-dots"%0A          role="img"%0A        >%0A          <i%0A            data-state="done"%0A          />%0A          <i%0A            data-state="now"%0A          />%0A          <i />%0A          <i />%0A          <i />%0A        </span>%0A        <span%0A          aria-label="Skor 0"%0A          class="agg-score"%0A        >%0A          0%0A        </span>%0A        <button%0A          aria-label="Jeda"%0A          class="agg-pause ag-press"%0A          disabled=""%0A          type="button"%0A        >%0A          <svg%0A            aria-hidden="true"%0A            height="18"%0A            viewBox="0 0 24 24"%0A            width="18"%0A          >%0A            <path%0A              d="M8 5.500v13M16 5.500v13"%0A              stroke="currentColor"%0A              stroke-linecap="round"%0A              stroke-width="3.400"%0A            />%0A          </svg>%0A        </button>%0A      </div>%0A      <div%0A        aria-live="polite"%0A        class="agg-case"%0A      >%0A        <p>%0A          Terseret arus banjir%0A        </p>%0A        <span%0A          aria-hidden="true"%0A          class="agg-time"%0A          data-low="true"%0A          style="transform: scaleX(0.0000);"%0A        />%0A      </div>%0A      <div%0A        aria-hidden="true"%0A        class="agg-scene"%0A        data-short="true"%0A      >%0A        <span%0A          class="agg-orb"%0A        />%0A        <div%0A          class="agg-layer agg-layer--0"%0A          style="transform: translate3d(-34.6px,0,0);"%0A        />%0A        <div%0A          class="agg-layer agg-layer--1"%0A          style="transform: translate3d(-92.2px,0,0);"%0A        />%0A        <div%0A          class="agg-layer agg-layer--2"%0A          style="transform: translate3d(-207.4px,0,0);"%0A        />%0A        <div%0A          class="agg-layer agg-layer--3"%0A          style="transform: translate3d(-518.5px,0,0);"%0A        />%0A        <div%0A          class="agg-layer agg-layer--4"%0A          style="transform: translate3d(-372.3px,0,0);"%0A        />%0A        <div%0A          class="agg-hazard"%0A          style="transform: translate3d(134.0px,0,0);"%0A        >%0A          <img%0A            alt=""%0A            decoding="async"%0A            draggable="false"%0A            height="300"%0A            src="/art/game/bahaya-banjir.webp"%0A            width="300"%0A          />%0A        </div>%0A        <div%0A          class="agg-car"%0A          data-struck="true"%0A        >%0A          <img%0A            alt=""%0A            decoding="async"%0A            draggable="false"%0A            height="240"%0A            src="/art/game/mobil-putih.webp"%0A            width="420"%0A          />%0A        </div>%0A      </div>%0A      <div%0A        aria-label="Pilih bagian polis"%0A        class="agg-panel agg-shields"%0A        data-count="3"%0A        role="group"%0A      >%0A        <button%0A          class="ag-press"%0A          disabled=""%0A          type="button"%0A        >%0A          <svg%0A            aria-hidden="true"%0A            focusable="false"%0A            height="28"%0A            viewBox="0 0 32 32"%0A            width="28"%0A          >%0A            <path%0A              d="M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"%0A              fill="#187038"%0A            />%0A            <g%0A              fill="none"%0A              stroke="#FFFFFF"%0A              stroke-linecap="round"%0A              stroke-linejoin="round"%0A              stroke-width="2.200"%0A            >%0A              <path%0A                d="M11 15.500l3.600 3.600 6.600-7"%0A              />%0A            </g>%0A          </svg>%0A          <b>%0A            Jaminan dasar%0A          </b>%0A          <small>%0A            All Risk%0A          </small>%0A        </button>%0A        <button%0A          class="ag-press"%0A          data-mark="right"%0A          disabled=""%0A          type="button"%0A        >%0A          <svg%0A            aria-hidden="true"%0A            focusable="false"%0A            height="28"%0A            viewBox="0 0 32 32"%0A            width="28"%0A          >%0A            <path%0A              d="M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"%0A              fill="#1C7F78"%0A            />%0A            <g%0A              fill="none"%0A              stroke="#FFFFFF"%0A              stroke-linecap="round"%0A              stroke-linejoin="round"%0A              stroke-width="2.200"%0A            >%0A              <path%0A                d="M9.500 13c2-2 3.500 1.500 5.500 0s4-1.500 7 0M9.500 18c2-2 3.500 1.500 5.500 0s4-1.500 7 0"%0A              />%0A            </g>%0A          </svg>%0A          <b>%0A            Banjir%0A          </b>%0A          <small>%0A            Banjir & angin topan%0A          </small>%0A        </button>%0A        <button%0A          class="ag-press"%0A          disabled=""%0A          type="button"%0A        >%0A          <svg%0A            aria-hidden="true"%0A            focusable="false"%0A            height="28"%0A            viewBox="0 0 32 32"%0A            width="28"%0A          >%0A            <path%0A              d="M16 2.5l11 3.7v8.6c0 7-4.6 12-11 14.7C9.6 26.800 5 21.800 5 14.800V6.200z"%0A              fill="#676C69"%0A            />%0A            <g%0A              fill="none"%0A              stroke="#FFFFFF"%0A              stroke-linecap="round"%0A              stroke-linejoin="round"%0A              stroke-width="2.200"%0A            >%0A              <path%0A                d="M11.500 11l9 9M20.500 11l-9 9"%0A              />%0A            </g>%0A          </svg>%0A          <b>%0A            Tidak dijamin%0A          </b>%0A          <small>%0A            Dikecualikan%0A          </small>%0A        </button>%0A      </div>%0A    </section>%0A  </div>%0A</body>%0A ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19%0A ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38%0A ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17%0A ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19%0A ❯ services/__tests__/agentGame.test.tsx:161:19%0A%0A

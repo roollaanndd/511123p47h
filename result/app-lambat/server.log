@@ -1,0 +1,20 @@
+
+> surepath---neural-insurtech@2.81.0 dev
+> tsx server.ts --host 127.0.0.1
+
+⚠ GROQ_API_KEY not set — AI Gateway will use fallback mode
+⚠ Set GROQ_API_KEY in environment or Supabase Secrets to enable AI features
+Neural Backend running on port 3000
+[AI Admin] Engine started — running every 5 minutes
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m

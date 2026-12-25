@@ -1,0 +1,19 @@
+
+> surepath---neural-insurtech@2.81.0 lint
+> node scripts/check-design-polish.mjs && node scripts/check-edge-functions.mjs && node scripts/check-email-templates.mjs && tsc --noEmit && eslint . && vitest run
+
+check-design-polish ok (443 files)
+✓ Edge function: 27 dideklarasikan, 5 sengaja tidak dihidupkan, 32 di repo — semua punya sikap tertulis.
+  · create-xendit-invoice sengaja mati — digantikan oleh create-doku-invoice.
+  · xendit-disburse sengaja mati — digantikan oleh doku-disburse.
+  · xendit-webhook sengaja mati — digantikan oleh doku-webhook.
+  · wacrm-webhook sengaja mati — menunggu server wacrm eksternal aktif & WACRM_WEBHOOK_SECRET di Supabase Secrets.
+  · ai-gateway sengaja mati — kembaran AI gateway lokal `server.ts` (`/api/ai-gateway`, hanya ada saat `npm run dev`); versi edge function-nya tidak punya pemanggil
+✓ 6 template email Auth valid (/home/runner/work/511123p47h/511123p47h/app/supabase/templates/email)
+  · confirmation      2919 byte → mailer_templates_confirmation_content
+  · recovery          2949 byte → mailer_templates_recovery_content
+  · magic-link        3388 byte → mailer_templates_magic_link_content
+  · email-change      3403 byte → mailer_templates_email_change_content
+  · invite            2870 byte → mailer_templates_invite_content
+  · reauthentication  2874 byte → mailer_templates_reauthentication_content
+services/__tests__/agentGame.test.tsx(4,1): error TS6133: 'React' is declared but its value is never read.
