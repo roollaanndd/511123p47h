@@ -56,6 +56,7 @@ import {
 } from '../../services/agentOnboardingChecklist';
 import type { AccountTrustProfile } from '../../services/users';
 import AgentHome from './AgentHome';
+import AgentGame from './game/AgentGame';
 import AgentCRM from './AgentCRM';
 import AgentQuoteBuilder from './AgentQuoteBuilder';
 import AgentQuickQuote from './quick/AgentQuickQuote';
@@ -100,14 +101,14 @@ const TABS: AgDockTab[] = [
 
 // Urutan layar untuk arah transisi: pindah ke layar yang lebih kanan masuk
 // dari kanan, sebaliknya dari kiri.
-const SCREEN_ORDER = ['home', 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'quick', 'commission', 'wallet', 'profile'];
+const SCREEN_ORDER = ['home', 'game', 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'quick', 'commission', 'wallet', 'profile'];
 
 // #4 Geser antar tab: hanya tab dock tingkat atas. "Jual" sengaja dilewati —
 // itu formulir, dan geser horizontal di tengah formulir terlalu mudah memicu
 // pindah layar tanpa sengaja. Layar lain (Klien, Klaim, …) adalah layar
 // turunan: di sana geser ke kanan berarti kembali (#10).
 const SWIPE_TABS = ['home', 'policy', 'commission', 'profile'] as const;
-const SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile']);
+const SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile', 'game']);
 
 // Tab yang aksi intinya ditolak server selama akun belum diverifikasi:
 // "Jual" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
@@ -136,7 +137,7 @@ function lockedScreens(pending: boolean, canOrder: boolean): Record<string, stri
 
 // Polis tab: order tracking + quote builder toggle
 /** Layar dengan kepala bukit kertas (ui/BukitHero). */
-const HERO_SCREENS = new Set(['home', 'commission', 'leaderboard', 'profile']);
+const HERO_SCREENS = new Set(['home', 'commission', 'leaderboard', 'profile', 'game']);
 /** Layar yang isinya datang dari portal, jadi pesan gagal muatnya juga dari portal. */
 const PORTAL_DATA_SCREENS = new Set(['home', 'profile', 'quotes', 'quick']);
 
@@ -150,6 +151,7 @@ const PORTAL_DATA_SCREENS = new Set(['home', 'profile', 'quotes', 'quick']);
 const DOCK_PARENT: Record<string, string> = {
   clients: 'home',
   quick: 'home',
+  game: 'home',
   claims: 'policy',
   renewals: 'policy',
   endorsements: 'policy',
@@ -169,7 +171,7 @@ const AGENT_SEGMENT_GROUPS: Record<'policy' | 'commission', string[]> = {
 
 /** Alur fokus: tanpa dock, dengan tombol tutup di kiri atas. */
 // v2.77.0: Tarik dana juga alur fokus; Dompet satu layar, formulirnya terpisah.
-const AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick', 'wallet']);
+const AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick', 'wallet', 'game']);
 
 /** Layar turunan tanpa kelompok: tombol kembali menggantikan avatar. */
 const AGENT_BACK_SCREENS = new Set(['clients', 'network']);
@@ -549,6 +551,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     // case-nya → layar kosong). Petakan alias, dan tujuan tak dikenal → Beranda.
     if (tab === 'policies') tab = 'policy';
     if (!SCREEN_ORDER.includes(tab)) tab = 'home';
+    // Di layar game kabar baru tampil di panelnya; yang lama cukup di lonceng.
+    if (tab === 'game') setNotificationPopup(null);
     setScreenDir(SCREEN_ORDER.indexOf(tab) < SCREEN_ORDER.indexOf(activeTab) ? 'back' : 'forward');
     setTabKey(k => k + 1);
     setActiveTab(tab);
@@ -604,6 +608,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     { id: 'leaderboard',  label: t('Ranking', 'Peringkat'),      icon: 'rank',         managedId: 'leaderboard' },
     { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), icon: 'endorsements', managedId: 'endorsements' },
     { id: 'wallet',       label: t('Withdraw', 'Tarik Dana'),    icon: 'withdraw',     managedId: 'withdraw' },
+    { id: 'game',         label: t('Games', 'Game'), icon: 'game' },
     { id: 'pathy',        label: 'Pathy',                        icon: 'pathy',        managedId: 'pathy', onPress: () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT)) },
   ];
 
@@ -620,6 +625,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     network: t('Network', 'Jaringan'),
     endorsements: t('Endorsements', 'Endorsemen'),
     profile: t('Profile', 'Profil'),
+    game: t('Game', 'Game'),
   };
   const greeting = {
     pagi: t('Good morning', 'Selamat pagi'),
@@ -766,6 +772,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             initialIntent={quoteDeepLink.intent ?? null}
             initialProduct={quoteDeepLink.product ?? null}
             initialClientId={quoteDeepLink.clientId ?? null}
+            onPlay={() => handleTabChange('game')}
           />
         );
       case 'quick':
@@ -778,6 +785,16 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             pendingVerification={pendingVerification && !canOrder}
             onBack={() => handleTabChange('home')}
             onOrderCreated={() => handleTabChange('policy')}
+          />
+        );
+      case 'game':
+        return (
+          <AgentGame
+            agentId={agent?.id ?? ''}
+            onExit={() => handleTabChange('home')}
+            news={notificationPopup}
+            onOpenNews={openNotifications}
+            onDismissNews={() => setNotificationPopup(null)}
           />
         );
       case 'claims':
@@ -839,7 +856,8 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // v2.47.0 "Rapi penuh" — apa yang tampil di kiri atas dan di bawah judul.
   const screenLocked = !!lockedScreens(pendingVerification, canOrder)[activeTab];
   const focusMode = AGENT_FOCUS_SCREENS.has(activeTab) && !screenLocked;
-  const goBack = () => handleTabChange(popBack() ?? DOCK_PARENT[activeTab] ?? 'home');
+  // Game bisa dibuka dari Order terkirim; menutupnya tidak kembali ke formulir order kosong.
+  const goBack = () => handleTabChange(activeTab === 'game' ? 'home' : popBack() ?? DOCK_PARENT[activeTab] ?? 'home');
   // Alur fokus menitipkan judul dan tombol mundurnya ke bar atas (ui/focusBar).
   const flowBar = focusMode ? focusBar : null;
   const topLeading = AGENT_FOCUS_SCREENS.has(activeTab)
@@ -1100,7 +1118,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         </OverlayPortal>
       )}
 
-      {notificationPopup && !showNotifications && !showOnboarding && (
+      {notificationPopup && activeTab !== 'game' && !showNotifications && !showOnboarding && (
         <div className="fixed right-4 z-[60] w-[min(22rem,calc(100vw-2rem))] animate-in fade-in slide-in-from-bottom-2"
           style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${focusMode ? '1.25rem' : '6.75rem'})` }}
           role="status" aria-live="polite">

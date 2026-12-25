@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.82.0 - 2026-12-25
+
+### Apps Mitra: game Tameng Jalan untuk waktu tunggu
+
+- **Kartu "Sambil menunggu"** (permintaan pemilik 24 Des 2026, pilihan "Ketiganya" 25 Des): satu pintu di Beranda di atas Promosi, juga di bawah layar Order terkirim dan di Semua fitur. Tidak masuk nav bar dan tidak pernah terbuka sendiri.
+- **Tameng Jalan**: bahaya datang dari depan, mitra memilih bagian polis yang menjaminnya sebelum sampai. 39 kasus, 6 kota, bisa dimainkan tanpa waktu. Yang luput selalu dijelaskan sebabnya. Jawabannya sama dengan tabel jaminan Pathy, dan ujinya gagal bila berbeda.
+- **Pekerjaan lebih dulu**: kabar baru, Pathy, dan meninggalkan aplikasi menghentikan game. Posisinya tersimpan.
+- **Tanpa server**: yang disimpan hanya angka skor dan posisi, di HP itu saja. Tanpa hadiah dan tanpa peringkat. Semua gambar dibuat sendiri.
+- Catur dan Juragan Jalur menyusul lewat `components/agent/game/registry.ts`.
+- **Uji**: `services/__tests__/agentGame.test.tsx`, `agentNavRapiPenuh.test.tsx`, `navPatterns.test.tsx`.
+
 ## v2.81.1 - 2026-12-25
 
 ### Akun Admin Asuransi bekerja di Portal Asuransi

@@ -51,6 +51,7 @@ import UnderwritingProfileCard, {
 } from './purchase/UnderwritingProfileCard';
 import InsurerChoiceList, { estimatedRowTotal, type InsurerChoiceRow } from './purchase/InsurerChoiceList';
 import BukitHero, { AgHeroScene, useDayPart } from './ui/BukitHero';
+import WaitCard from './game/WaitCard';
 import AgStepHeader from './ui/AgStepHeader';
 import StnkScanHero from './ui/StnkScanHero';
 import StnkReadCard from './ui/StnkReadCard';
@@ -97,6 +98,8 @@ interface Props {
   onOrderCreated?: (orderNumber: string) => void;
   /** Tombol "Selesai" setelah order terkirim; tanpa ini sama dengan onBack. */
   onDone?: () => void;
+  /** Membuka game "Sambil menunggu" setelah order terkirim. Kosong = kartunya tidak tampil. */
+  onPlay?: () => void;
   /**
    * Dibuka dari layar lain di alur yang sama (Hitung cepat, Penawaran): panah di
    * langkah pertama kembali ke sana. Tanpa ini tombol kiri menutup alurnya.
@@ -300,11 +303,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   agentId,
   agent,
   clients,
+  lang,
   initialVehicleType,
   initialQuote,
   onBack,
   onOrderCreated,
   onDone = onBack,
+  onPlay,
   nested = false,
 }) => {
   const reduceMotion = useReducedMotion();
@@ -2942,6 +2947,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             )}
             <button type="button" onClick={onDone} className="ag-btn ag-btn--quiet ag-press">Selesai</button>
           </div>
+
+          {onPlay && <WaitCard lang={lang} onOpen={onPlay} />}
         </div>
       </div>
     );

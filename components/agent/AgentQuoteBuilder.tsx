@@ -64,6 +64,8 @@ interface Props {
   initialProduct?: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR' | null;
   /** Optional client deep-link from CRM "Buat Penawaran untuk Klien Ini". */
   initialClientId?: string | null;
+  /** Game "Sambil menunggu" di layar Order terkirim. */
+  onPlay?: () => void;
 }
 
 type ProductType = 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
@@ -144,7 +146,7 @@ const calcPremium = (product: ProductType, inputs: any, addonState?: AddonState)
 };
 
 const AgentQuoteBuilder: React.FC<Props> = ({
-  agentId, clients, lang, onBack, agent, initialIntent = null, initialProduct = null, initialClientId = null,
+  agentId, clients, lang, onBack, agent, initialIntent = null, initialProduct = null, initialClientId = null, onPlay,
 }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const toast = useToast();
@@ -549,6 +551,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         nested={!openedToBuy || convertQuoteToPurchase}
         onBack={() => setVehicleWizardType(null)}
         onDone={onBack}
+        onPlay={onPlay}
         onOrderCreated={() => { setVehicleWizardType(null); setQuoteTab('orders'); }}
       />
     );

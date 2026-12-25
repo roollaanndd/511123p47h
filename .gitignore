@@ -83,3 +83,6 @@ keystore.properties
 # never part of the project.
 supabase/.temp/
 screenshots/
+
+# Hasil sementara penggambar game (scripts/art/game)
+scripts/art/game/out/

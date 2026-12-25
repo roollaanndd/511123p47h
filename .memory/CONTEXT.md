@@ -1,5 +1,14 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.81.1 akun Admin Asuransi dibatasi ke Portal Asuransi)
+**Updated:** 2026-12-25 (v2.82.0 Apps Mitra: game Tameng Jalan)
+
+## 25 Des 2026 — v2.82.0 Apps Mitra: "Sambil menunggu" dan Tameng Jalan
+
+- Pemilik memilih "Ketiganya" (25 Des 11:54 WIB): Tameng Jalan tayang dulu, Catur dan Juragan Jalur menyusul. Cari lawan di aplikasi butuh server dan tabel baru, dan BELUM disetujui pemilik.
+- Game ada di `components/agent/game/`. Menambah game: satu entri di `registry.ts` dan satu layar di `AgentGame.tsx`.
+- Jawaban Tameng Jalan harus sama dengan `PERILS` di `pathy-agent/serviceTools.ts`.
+- Kunci HP baru: `surepath:agent-game:tameng:<agentId>` (angka saja).
+- Layar game tidak lazy: impor chunk yang gagal memicu muat ulang penuh (`vite:preloadError`).
+- Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.8.
 
 ## 25 Des 2026 — v2.81.1 akun Admin Asuransi (INSURANCE_ADMIN) dibatasi
 
