@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: sesudah-asuransi, bagian: asuransi, ref: 90d2d6b906db7f9ef70c45c9db4c8ff62b8307b4 }
-          - { version: sesudah-b2b, bagian: b2b, ref: 90d2d6b906db7f9ef70c45c9db4c8ff62b8307b4 }
+          - { version: tayang286-asuransi, bagian: asuransi, ref: b49246cce486cbd8433635ac3f8800f5a313cb8d }
+          - { version: tayang286-b2b, bagian: b2b, ref: b49246cce486cbd8433635ac3f8800f5a313cb8d }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
