@@ -47,11 +47,14 @@ import { lupakanRincianBatch } from './meja/PanelB2B';
 import { lupakanAktivitas } from './meja/IsiB2B';
 import B2BFleetCalendar from './B2BFleetCalendar';
 import type { B2BUnitDraft } from './B2BUnitOrder';
+import { getB2BClaims, type B2BClaim } from '../../services/b2bClaims';
+import { KonteksLapor, type TujuanLapor } from './meja/konteksKlaim';
 
 const B2BNewSubmission  = lazy(() => import('./B2BNewSubmission'));
 const B2BUnitOrder      = lazy(() => import('./B2BUnitOrder'));
 const B2BBulkImport     = lazy(() => import('./B2BBulkImport'));
 const MenuB2B           = lazy(() => import('./meja/MenuB2B'));
+const LaporKlaim        = lazy(() => import('./meja/LaporKlaim'));
 const B2BProfile        = lazy(() => import('./B2BProfile'));
 const B2BAuditLog       = lazy(() => import('./B2BAuditLog'));
 const B2BPayments       = lazy(() => import('./B2BPayments'));
@@ -74,7 +77,7 @@ type Section =
   | 'fleet'
   | 'new-quote' | 'new-unit' | 'new-single' | 'new-bulk'
   | 'submissions' | 'batches'
-  | 'quotes'
+  | 'quotes' | 'claims'
   | 'workshops'
   | 'payments' | 'audit' | 'analytics' | 'documents' | 'faq'
   | 'profile';
@@ -83,7 +86,7 @@ const IDLE_WARN_MS = 25 * 60 * 1000;   // 25 min inactivity → show security wa
 const IDLE_LOGOUT_MS = 30 * 60 * 1000; // 30 min inactivity → auto-logout
 
 const IKON_KABAR: Array<[RegExp, PaperIconName]> = [
-  [/ISSUED|POLICY/, 'policy'], [/QUOTE/, 'quote'], [/PAY|INVOICE/, 'wallet'], [/BULK|BATCH/, 'box'], [/B2B_UPDATE|SUBMISSION|REQUEST/, 'document'],
+  [/CLAIM/, 'claims'], [/ISSUED|POLICY/, 'policy'], [/QUOTE/, 'quote'], [/PAY|INVOICE/, 'wallet'], [/BULK|BATCH/, 'box'], [/B2B_UPDATE|SUBMISSION|REQUEST/, 'document'],
 ];
 const ikonKabar = (type: string): PaperIconName => IKON_KABAR.find(([pola]) => pola.test(type))?.[1] ?? 'bell';
 
@@ -145,6 +148,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const [quotes, setQuotes] = useState<SpB2BQuote[]>([]);
   const [bulkBatches, setBulkBatches] = useState<SpB2BBatch[]>([]);
   const [dokumen, setDokumen] = useState<DokumenBerkas[]>([]);
+  // v2.90.0 — klaim armada. `false` = server belum mengenal klaim B2B, jadi
+  // tombol lapor disembunyikan dan menunya mengarahkan ke WhatsApp.
+  const [klaim, setKlaim] = useState<B2BClaim[]>([]);
+  const [klaimAktif, setKlaimAktif] = useState<boolean | null>(null);
+  const [klaimGagal, setKlaimGagal] = useState(false);
+  const [lapor, setLapor] = useState<{ buka: boolean; tujuan: TujuanLapor } | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [loadErrorDetail, setLoadErrorDetail] = useState('');
@@ -165,6 +174,19 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const lastActivityRef = useRef<number>(Date.now());
   const [idleWarningSec, setIdleWarningSec] = useState<number | null>(null);
 
+  // Terpisah dari data utama: klaim yang gagal dimuat tidak menutup order.
+  const loadKlaim = useCallback(async () => {
+    try {
+      const daftar = await getB2BClaims(isMaster ? { all: true } : {});
+      setKlaimAktif(daftar !== null);
+      setKlaim(daftar ?? []);
+      setKlaimGagal(false);
+    } catch (err) {
+      console.error('Unable to load B2B claims:', err);
+      setKlaimGagal(true);
+    }
+  }, [isMaster]);
+
   const loadData = useCallback(async (silent = false) => {
     if (!client?.id || dataLoadInFlight.current) return;
     dataLoadInFlight.current = true;
@@ -172,6 +194,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     setLoadError(false);
     setLoadErrorDetail('');
     let succeeded = false;
+    const klaimDimuat = loadKlaim();
     try {
       if (isMaster) {
         const [subs, qs, batches, docs] = await Promise.all([
@@ -204,6 +227,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       setLoadErrorDetail('Gagal memuat data. Silakan coba lagi nanti.');
       setLoadError(true);
     } finally {
+      // Klaim ikut ditunggu supaya alamat klaim langsung terbuka, tetapi sebentar saja.
+      await Promise.race([klaimDimuat, new Promise(beres => { window.setTimeout(beres, 2500); })]);
       setInitialLoading(false);
       setDataRefreshing(false);
       dataLoadInFlight.current = false;
@@ -212,7 +237,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         setLastDataUpdatedAt(lastDataSuccessAt.current);
       }
     }
-  }, [client?.id, isMaster]);
+  }, [client?.id, isMaster, loadKlaim]);
 
   const loadNotifications = useCallback(async () => {
     if (!client?.id) return;
@@ -311,11 +336,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const bahasa = lang === Language.EN ? 'EN' as const : 'ID' as const;
   const sisi = isMaster ? 'pantau' as const : 'b2b' as const;
   const berkas = useMemo(
-    () => susunBerkasB2B({ batches: bulkBatches, submissions, quotes, dokumen, notifikasi: notifications }, sisi, bahasa),
-    [bulkBatches, submissions, quotes, dokumen, notifications, sisi, bahasa],
+    () => susunBerkasB2B({ batches: bulkBatches, submissions, quotes, dokumen, notifikasi: notifications, klaim }, sisi, bahasa),
+    [bulkBatches, submissions, quotes, dokumen, notifications, klaim, sisi, bahasa],
   );
   // Satu hitungan untuk semua angka di menu: berkas yang menunggu pihak ini.
   const menungguAnda = useMemo(() => berkas.filter(b => kelompokBerkas(b, sisi) === 'anda').length, [berkas, sisi]);
+  const klaimMenunggu = useMemo(() => berkas.filter(b => b.jenis === 'klaim' && kelompokBerkas(b, sisi) === 'anda').length, [berkas, sisi]);
   const unreadNotifCount = notifications.filter(n => !n.read).length;
 
   const nav: B2BNavItem[] = useMemo(() => [
@@ -346,13 +372,14 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         { id: 'quotes',      label: t('Quotes', 'Penawaran'), icon: ikonKertas('quote') },
       ],
     },
+    { id: 'claims', label: t('Claims', 'Klaim'), icon: ikonKertas('claims'), badge: klaimMenunggu, groupLabel: t('Operations', 'Operasional') },
     { id: 'payments', label: t('Payments', 'Pembayaran'), icon: ikonKertas('wallet'), groupLabel: t('Operations', 'Operasional') },
     { id: 'documents', label: t('Documents', 'Dokumen'), icon: ikonKertas('policy'), groupLabel: t('Operations', 'Operasional') },
     { id: 'workshops', label: t('Workshop directory', 'Direktori Bengkel'), icon: ikonKertas('settings'), groupLabel: t('Operations', 'Operasional') },
     { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ikonKertas('history'), groupLabel: t('Account', 'Akun') },
     { id: 'faq', label: t('Help & FAQ', 'Bantuan & FAQ'), icon: ikonKertas('help'), groupLabel: t('Account', 'Akun') },
     { id: 'profile', label: t('Profile & Security', 'Profil & Keamanan'), icon: ikonKertas('profile'), groupLabel: t('Account', 'Akun') },
-  ], [menungguAnda, lang]);
+  ], [menungguAnda, klaimMenunggu, lang]);
 
   // Bottom tab bar below lg. Order = swipe order for the non-featured tabs
   // (Dashboard ⇄ Riwayat ⇄ Bayar); "Buat" is the raised centre action and
@@ -366,11 +393,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       ],
     },
     {
-      id: 'batches', label: t('Activity', 'Riwayat'), icon: ikonKertas('history'), matches: ['batches', 'submissions', 'quotes'],
+      id: 'batches', label: t('Activity', 'Riwayat'), icon: ikonKertas('history'), matches: ['batches', 'submissions', 'quotes', 'claims'],
       shortcuts: [
         { id: 'batches', label: t('Orders & Batches', 'Order Unit & Batch'), icon: ikonKertas('history') },
         { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: ikonKertas('document') },
         { id: 'quotes', label: t('Quotes', 'Penawaran'), icon: ikonKertas('quote') },
+        { id: 'claims', label: t('Claims', 'Klaim'), icon: ikonKertas('claims') },
       ],
     },
     {
@@ -437,13 +465,14 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     ...(isMaster ? [] : [
       { id: 'order', label: t('Order a unit', 'Order unit baru'), ikon: ikonKertas('car'), onPilih: () => handleSelect('new-unit') },
       { id: 'impor', label: t('Import a fleet from Excel', 'Impor armada dari Excel'), ikon: ikonKertas('box'), onPilih: () => handleSelect('new-bulk') },
+      ...(klaimAktif ? [{ id: 'lapor', label: t('Report a claim', 'Lapor klaim'), ikon: ikonKertas('claims'), onPilih: () => setLapor({ buka: true, tujuan: {} }) }] : []),
     ]),
     { id: 'pathy', label: t('Ask Pathy', 'Tanya Pathy'), ikon: MessageCircle, onPilih: openPathy },
     { id: 'segarkan', label: t('Refresh data', 'Perbarui data'), ikon: RefreshCw, onPilih: () => { void loadData(true); void loadNotifications(); } },
     { id: 'tema', label: darkMode ? t('Switch to light mode', 'Ganti ke mode terang') : t('Switch to dark mode', 'Ganti ke mode gelap'), ikon: darkMode ? Sun : Moon, onPilih: () => setDarkMode(!darkMode) },
     // handleSelect dibuat ulang tiap render, tetapi perilakunya sama.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  ], [darkMode, lang, isMaster, loadData, loadNotifications, setDarkMode]);
+  ], [darkMode, lang, isMaster, klaimAktif, loadData, loadNotifications, setDarkMode]);
 
   // Pelat dicari lewat daftar unit yang polisnya berjalan (gateway membatasi
   // hasilnya ke unit milik akun ini).
@@ -466,6 +495,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   }, [isMaster, bulkBatches]);
 
   const menuDariKabar = (type: string): string => {
+    if (type.includes('CLAIM')) return 'claims';
     if (type.includes('BULK_ISSUED') || type.includes('POLICY') || type.includes('DOCUMENT')) return 'documents';
     if (type.includes('BULK') || type.includes('BATCH')) return 'batches';
     if (type.includes('QUOTE')) return 'quotes';
@@ -501,6 +531,16 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     // handleSelect dibuat ulang tiap render, tetapi perilakunya sama.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     []);
+  const bukaLapor = useMemo(() => (klaimAktif && !isMaster ? (tujuan: TujuanLapor) => setLapor({ buka: true, tujuan }) : null), [klaimAktif, isMaster]);
+  const tutupLapor = useCallback(() => setLapor(l => (l ? { ...l, buka: false } : l)), []);
+  // Klaim yang baru dikirim langsung terbuka di menunya, tanpa menunggu muat ulang.
+  const klaimTerkirim = useCallback((k: B2BClaim) => {
+    setLapor(null);
+    setKlaim(p => [k, ...p.filter(x => x.id !== k.id)]);
+    setActiveId('claims');
+    setBukaBerkas(`klaim-${k.id}`);
+    void loadKlaim();
+  }, [loadKlaim]);
   /** Menu yang isinya milik satu klien: Master Admin diberi tahu di mana melihatnya. */
   const pantau = (judul: string, isi: string, tombol?: { label: string; onPilih: () => void }) => (
     <Halaman judul={judul}><Grup><Kosong ikon="lock" judul={t('Milik akun klien', 'Belongs to a client account')} isi={isi} tombol={tombol} /></Grup></Halaman>
@@ -616,7 +656,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             />
           </Suspense>
         );
-      case 'submissions': case 'batches': case 'quotes':
+      case 'submissions': case 'batches': case 'quotes': case 'claims':
         return (
           <Suspense fallback={tunggu}>
             <MenuB2B
@@ -630,10 +670,11 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               onBuka={setBukaBerkas}
               onNavigate={handleSelect}
               lang={lang}
-              memuat={initialLoading}
+              memuat={initialLoading || (activeId === 'claims' && klaimAktif === null && !klaimGagal)}
               menyegarkan={dataRefreshing}
-              gagal={loadError ? loadErrorDetail || t('Check your connection, then try again.', 'Periksa koneksi internet Anda, lalu coba lagi.') : null}
+              gagal={loadError || (activeId === 'claims' && klaimGagal) ? loadErrorDetail || t('Check your connection, then try again.', 'Periksa koneksi internet Anda, lalu coba lagi.') : null}
               onUlang={muatUlang}
+              klaimAktif={klaimAktif}
             />
           </Suspense>
         );
@@ -720,7 +761,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         >
           <PlatformBroadcastBanner target="b2b" className="mb-4 max-w-7xl mx-auto" />
           <PageTransition pageKey={activeId}>
-            {renderContent()}
+            <KonteksLapor.Provider value={bukaLapor}>{renderContent()}</KonteksLapor.Provider>
           </PageTransition>
         </PortalFrame>
 
@@ -732,6 +773,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
           buka={notifOpen} onTutup={tutupKabar} kabar={kabar} memuat={notifLoading} gagal={notifGagal}
           onUlang={() => void loadNotifications()} onBacaSemua={() => void handleMarkAllNotifs()} en={lang === Language.EN}
         />
+
+        {lapor && (
+          <Suspense fallback={null}>
+            <LaporKlaim buka={lapor.buka} tujuan={lapor.tujuan} bahasa={lang} onTutup={tutupLapor} onTerkirim={klaimTerkirim} />
+          </Suspense>
+        )}
 
         {/* Keluar dari wizard order/penawaran dengan isian yang belum dikirim */}
         <B2BConfirmModal

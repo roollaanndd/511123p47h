@@ -16,6 +16,9 @@ import { Galat, Kertas, PanelMenunggu, Tombol, useMeja } from '../../shared/meja
 import { rupiah, tanggal } from '../../shared/meja/format';
 import { useToast } from '../../ui/Toast';
 import { coverageLabel, coverageValue } from './labelPengajuan';
+import { PanelKlaimB2B } from './KlaimB2B';
+import { useLaporKlaim } from './konteksKlaim';
+import type { B2BClaim } from '../../../services/b2bClaims';
 
 /* ── Rincian batch (unit dan tautan bayar), sekali ambil untuk panel dan tab ── */
 
@@ -108,6 +111,7 @@ const PanelBatch: React.FC<{ b: Berkas<SpB2BBatch> }> = ({ b }) => {
   const { lang, sisi, selesai, muatUlang } = useMeja();
   const t = (id: string, en: string) => (lang === 'EN' ? en : id);
   const toast = useToast();
+  const lapor = useLaporKlaim();
   const batch = b.sumber;
   const [sibuk, setSibuk] = useState<'tagihan' | 'batal' | 'polis' | null>(null);
   const [yakin, setYakin] = useState(false);
@@ -153,7 +157,7 @@ const PanelBatch: React.FC<{ b: Berkas<SpB2BBatch> }> = ({ b }) => {
       <Kertas judul={batch.master_policy_number ? t(`Polis terbit: ${batch.master_policy_number}`, `Policy issued: ${batch.master_policy_number}`) : t('Polis sudah terbit', 'Policy issued')}>
         <p>{t(`${batch.insurer_name ?? 'Asuransi'} melindungi ${b.unit} unit sejak ${tanggal(batch.issued_at)}.`, `${batch.insurer_name ?? 'The insurer'} covers ${b.unit} units since ${tanggal(batch.issued_at, true)}.`)}</p>
         <Galat>{galat}</Galat>
-        {sisi === 'b2b' && <div className="mj-aksi"><Tombol onClick={() => void bukaPolis()} sibuk={sibuk === 'polis'}>{t('Buka polis', 'Open policy')}</Tombol></div>}
+        {sisi === 'b2b' && <div className="mj-aksi"><Tombol onClick={() => void bukaPolis()} sibuk={sibuk === 'polis'}>{t('Buka polis', 'Open policy')}</Tombol>{lapor && <Tombol onClick={() => lapor({ batchId: batch.id, nomor: batch.batch_number })}>{t('Lapor klaim', 'Report a claim')}</Tombol>}</div>}
       </Kertas>
     );
   }
@@ -328,5 +332,7 @@ const PanelPengajuan: React.FC<{ b: Berkas<SumberPengajuan>; clientId: string; p
 };
 
 export const PanelB2B: React.FC<{ b: Berkas; clientId: string; perusahaan: string; bahasa: Language; onAjukan: () => void }> = ({ b, ...rest }) => (
-  b.jenis === 'batch' ? <PanelBatch key={b.id} b={b as Berkas<SpB2BBatch>} /> : <PanelPengajuan key={b.id} b={b as Berkas<SumberPengajuan>} {...rest} />
+  b.jenis === 'batch' ? <PanelBatch key={b.id} b={b as Berkas<SpB2BBatch>} />
+    : b.jenis === 'klaim' ? <PanelKlaimB2B key={b.id} b={b as Berkas<B2BClaim>} />
+      : <PanelPengajuan key={b.id} b={b as Berkas<SumberPengajuan>} {...rest} />
 );

@@ -12,7 +12,7 @@ interface Props {
   onBerkas?: (id: string) => void;
 }
 
-type Golongan = 'semua' | 'order' | 'bayar' | 'tawaran';
+type Golongan = 'semua' | 'order' | 'bayar' | 'tawaran' | 'klaim';
 
 const AKSI: Record<string, { id: string; en: string }> = {
   bulk_batch_created: { id: 'Order dibuat', en: 'Order created' },
@@ -27,11 +27,13 @@ const AKSI: Record<string, { id: string; en: string }> = {
   bulk_master_policy_issued: { id: 'Polis induk terbit', en: 'Master policy issued' },
   bulk_insurer_uploaded_master_policy: { id: 'Polis induk diunggah', en: 'Master policy uploaded' },
   bulk_source_file_downloaded: { id: 'File sumber diunduh', en: 'Source file downloaded' },
+  claim_submitted: { id: 'Klaim dilaporkan', en: 'Claim reported' },
+  claim_answered: { id: 'Permintaan klaim dijawab', en: 'Claim request answered' },
   quote_decided: { id: 'Keputusan penawaran', en: 'Quote decided' },
 };
 
-const golonganAksi = (aksi: string): Golongan => (aksi.includes('paid') || aksi.includes('invoice') ? 'bayar' : aksi.includes('quote') ? 'tawaran' : 'order');
-const ikonAksi = (aksi: string): PaperIconName => (aksi.includes('quote') ? 'quote'
+const golonganAksi = (aksi: string): Golongan => (aksi.includes('claim') ? 'klaim' : aksi.includes('paid') || aksi.includes('invoice') ? 'bayar' : aksi.includes('quote') ? 'tawaran' : 'order');
+const ikonAksi = (aksi: string): PaperIconName => (aksi.includes('claim') ? 'claims' : aksi.includes('quote') ? 'quote'
   : aksi.includes('paid') || aksi.includes('invoice') ? 'wallet'
     : aksi.includes('download') ? 'download'
       : aksi.includes('policy') || aksi.includes('insurer') ? 'policy' : 'box');
@@ -96,7 +98,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang, onBerkas }) => {
               <KotakCari nilai={kata} onUbah={setKata} petunjuk={t('Cari kejadian atau nomor order', 'Search events or orders')} labelHapus={t('Hapus kata pencarian', 'Clear search')} />
               <SaringKeping<Golongan>
                 label={t('Saring aktivitas', 'Filter activity')} nilai={golongan} semua="semua" onPilih={setGolongan}
-                pilihan={[{ id: 'semua', label: t('Semua', 'All') }, { id: 'order', label: t('Order dan polis', 'Orders and policies'), hitung: hitung('order') }, { id: 'bayar', label: t('Pembayaran', 'Payments'), hitung: hitung('bayar') }, { id: 'tawaran', label: t('Penawaran', 'Quotes'), hitung: hitung('tawaran') }]}
+                pilihan={[{ id: 'semua', label: t('Semua', 'All') }, { id: 'order', label: t('Order dan polis', 'Orders and policies'), hitung: hitung('order') }, { id: 'bayar', label: t('Pembayaran', 'Payments'), hitung: hitung('bayar') }, { id: 'tawaran', label: t('Penawaran', 'Quotes'), hitung: hitung('tawaran') }, { id: 'klaim', label: t('Klaim', 'Claims'), hitung: hitung('klaim') }]}
               />
             </div>
             {hari.map(([nama, isi]) => (
