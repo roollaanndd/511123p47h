@@ -1,0 +1,62 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+Kalkulator & Penawaran
+Order Unit
+Impor Massal
+Pengajuan Lain
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Pengajuan Baru
+
+Ajukan permintaan asuransi korporat satuan (Armada, Surety Bond, atau Kesehatan Kumpulan).
+
+Produk
+2
+Perusahaan
+3
+Detail
+4
+Dokumen
+5
+Penanggung
+6
+Konfirmasi
+Perusahaan & Kontak
+Nama Perusahaan *
+Nama PIC *
+Telepon PIC
+Email PIC *
+NPWP / No. Perusahaan
+Industri
+Kembali
+Lanjut

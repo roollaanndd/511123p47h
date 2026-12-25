@@ -1,0 +1,27 @@
+Cari
+2
+Order Unit
+Langkah 3/5
+Nasabah, Kontrak & Identitas Unit
+
+Isi nama debitur, no. kontrak, no. mesin/rangka, dan warna.
+
+3
+4
+5
+
+Langkah 3 dari 5·Nasabah
+
+Nama nasabah *
+No. HP
+No. kontrak pembiayaan
+Alamat
+No. mesin
+No. rangka / VIN
+Warna
+
+Total premi
+
+Rp 3.925.000
+
+Lanjut

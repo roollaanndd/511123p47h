@@ -1,0 +1,96 @@
+SurePath
+Portal Asuransi
+Beranda
+6
+
+Berkas
+
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+1
+
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+6
+A
+Asuransi Contoh
+Portal Asuransi
+Profil perusahaan
+
+Yang Anda isi di sini tampil saat mitra dan klien memilih asuransi
+
+Kartu Anda
+
+Logo, info singkat, dan keunggulan yang dibaca sebelum orang memilih.
+
+Asuransi Contoh
+
+PNG, JPG, atau WebP. Foto besar diperkecil sendiri.
+
+Unggah logo
+Info singkat
+84/400
+Keunggulan, paling banyak 4
+Tambah keunggulan
+Kontak
+
+Orang yang dihubungi SurePath untuk urusan harian.
+
+Nama
+Email
+Telepon atau WhatsApp
+Simpan perubahan
+Begini kartu Anda terlihat
+
+Di Agent App dan Portal B2B
+
+Asuransi Contoh
+
+Jaringan 450 bengkel rekanan di 34 provinsi, derek 24 jam, dan klaim lewat aplikasi.
+
+Derek 24 jam di seluruh Indonesia
+Klaim diputuskan dalam 2 hari kerja
+Portal ini
+Mode gelap
+Hanya di perangkat ini
+Pasang di layar utama
+Di iPhone: Bagikan, lalu Tambahkan ke Layar Utama. Di Android: menu Chrome, lalu Tambahkan ke layar utama
+Sesi masuk
+Berlaku sampai 1 Januari 2027 selama tab ini terbuka
+Keluar
+
+SurePath v2.89.0, PT Ruang Proteksi Indonesia
+
+Panduan singkat
+Semua
+Keputusan
+Penerbitan
+Laporan
+Akun
+Bagaimana memutuskan sebuah order?
+
+Buka order dari Beranda atau menu Polis. Periksa data, dokumen, dan hasil pemeriksaannya di tab yang tersedia, lalu pilih Setujui, Minta dokumen, atau Tolak. Permintaan dokumen dan penolakan perlu catatan, supaya pengirimnya tahu alasannya.
+
+Kapan sebuah berkas disebut lewat waktu?
+Apa bedanya Batch B2B dan Penawaran B2B?
+Bagaimana menerbitkan e-polis?
+Bagaimana mengunduh laporan?
+Seberapa cepat berkas baru muncul?
+Bagaimana cara masuk, dan berapa lama saya tetap masuk?
+Mengapa nama dan komisi mitra tidak tampil?
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.21
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.21
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.21

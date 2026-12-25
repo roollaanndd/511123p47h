@@ -1,0 +1,66 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+Kalkulator & Penawaran
+Order Unit
+Impor Massal
+Pengajuan Lain
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Order Unit
+Langkah 3/5
+Nasabah, Kontrak & Identitas Unit
+
+Isi nama debitur, no. kontrak, no. mesin/rangka, dan warna.
+
+Unit
+Periode & Paket
+3
+Nasabah
+4
+Lampiran
+5
+Periksa
+Nama nasabah *
+No. HP
+No. kontrak pembiayaan
+Alamat
+No. mesin
+No. rangka / VIN
+Warna
+
+Total premi
+
+Rp 3.925.000
+
+· All Risk
+Lanjut

@@ -1,0 +1,114 @@
+SurePath
+Portal Asuransi
+Beranda
+6
+
+Berkas
+
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+1
+
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+6
+A
+Asuransi Contoh
+Portal Asuransi
+Batch B2B
+
+4 berkas, 1 menunggu Anda
+
+Semua
+Perlu polis induk1
+Terbit3
+Urut giliran
+Terbaru dulu
+Nilai terbesar
+Giliran Anda
+1
+Armada 11 unit
+Baru telat
+PT Contoh Armada
+Terbitkan polis induk
+Selesai
+3
+Armada 18 unit
+1 hari
+PT Contoh Armada
+Polis terbit
+Armada 9 unit
+70 hari
+PT Contoh Armada
+Polis terbit
+Armada 14 unit
+98 hari
+PT Contoh Armada
+Polis terbit
+Armada 11 unit
+
+PT Contoh Armada · SP-B2B-UJI-03 · Rp 40.120.000
+
+Giliran Anda
+Diajukan
+Dibayar
+Polis terbit
+Pembayaran sudah masuk, unggah polis induk
+
+Rp 40.120.000 dari PT Contoh Armada untuk 11 unit. Setelah terbit, polis langsung tampil di klien.
+
+Nomor polis resmi
+Pilih atau seret PDF polis ke sini
+Hanya PDF, paling besar 15 MB
+Terbitkan polis induk
+Data
+Unit11
+Unduh daftar unit
+B 9121 KXU
+Mitsubishi Colt Diesel 2021
+Rp 3.640.000
+1 tahun
+B 9340 TCA
+Isuzu Traga 2022
+Rp 3.680.000
+1 tahun
+B 9417 PQR
+Mitsubishi Colt Diesel 2023
+Rp 3.720.000
+1 tahun
+B 9552 LMN
+Isuzu Traga 2024
+Rp 3.760.000
+1 tahun
+B 9608 RST
+Mitsubishi Colt Diesel 2025
+Rp 3.800.000
+1 tahun
+B 9733 UVW
+Isuzu Traga 2021
+Rp 3.840.000
+1 tahun
+B 9810 XYZ
+Mitsubishi Colt Diesel 2022
+Rp 3.880.000
+1 tahun
+B 9902 QRS
+Isuzu Traga 2023
+Rp 3.920.000
+1 tahun
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.21
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.21
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.21

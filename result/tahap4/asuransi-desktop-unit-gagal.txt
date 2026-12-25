@@ -1,0 +1,85 @@
+SurePath
+Portal Asuransi
+Beranda
+6
+
+Berkas
+
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+1
+
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+6
+A
+Asuransi Contoh
+Portal Asuransi
+Batch B2B
+
+4 berkas, 1 menunggu Anda
+
+Semua
+Perlu polis induk1
+Terbit3
+Urut giliran
+Terbaru dulu
+Nilai terbesar
+Giliran Anda
+1
+Armada 11 unit
+Baru telat
+PT Contoh Armada
+Terbitkan polis induk
+Selesai
+3
+Armada 18 unit
+1 hari
+PT Contoh Armada
+Polis terbit
+Armada 9 unit
+70 hari
+PT Contoh Armada
+Polis terbit
+Armada 14 unit
+98 hari
+PT Contoh Armada
+Polis terbit
+Armada 11 unit
+
+PT Contoh Armada · SP-B2B-UJI-03 · Rp 40.120.000
+
+Giliran Anda
+Diajukan
+Dibayar
+Polis terbit
+Pembayaran sudah masuk, unggah polis induk
+
+Rp 40.120.000 dari PT Contoh Armada untuk 11 unit. Setelah terbit, polis langsung tampil di klien.
+
+Nomor polis resmi
+Pilih atau seret PDF polis ke sini
+Hanya PDF, paling besar 15 MB
+Terbitkan polis induk
+Data
+Unit11
+
+Daftar unit belum bisa dimuat.
+
+Coba lagi
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.21
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.21
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.21

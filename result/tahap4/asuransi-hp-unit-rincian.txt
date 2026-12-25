@@ -1,0 +1,77 @@
+Cari
+6
+Armada 11 unit
+
+PT Contoh Armada · SP-B2B-UJI-03 · Rp 40.120.000
+
+Giliran Anda
+Diajukan
+Dibayar
+Polis terbit
+Pembayaran sudah masuk, unggah polis induk
+
+Rp 40.120.000 dari PT Contoh Armada untuk 11 unit. Setelah terbit, polis langsung tampil di klien.
+
+Nomor polis resmi
+Pilih atau seret PDF polis ke sini
+Hanya PDF, paling besar 15 MB
+Terbitkan polis induk
+Data
+Unit11
+Unduh daftar unit
+B 9121 KXU
+Mitsubishi Colt Diesel 2021
+1 tahun
+B 9340 TCA
+Isuzu Traga 2022
+1 tahun
+Tertanggung
+Sari Contoh
+Jenis
+Mobil, bekas
+Nomor rangka
+MHCUJI0001K1234
+Nomor mesin
+4JA1UJI1
+Wilayah
+Jakarta, zona 2
+Jaminan
+Komprehensif
+Perluasan
+Banjir, Tanggung jawab pihak ketiga Rp 50.000.000
+Nilai pertanggungan
+Rp 250.000.000
+Berlaku
+30 Desember 2026 sampai 30 Desember 2027
+Premi
+Rp 3.680.000
+B 9417 PQR
+Mitsubishi Colt Diesel 2023
+1 tahun
+B 9552 LMN
+Isuzu Traga 2024
+1 tahun
+B 9608 RST
+Mitsubishi Colt Diesel 2025
+1 tahun
+B 9733 UVW
+Isuzu Traga 2021
+1 tahun
+B 9810 XYZ
+Mitsubishi Colt Diesel 2022
+1 tahun
+B 9902 QRS
+Isuzu Traga 2023
+1 tahun
+6
+Beranda
+Polis
+Klaim
+Bayar
+Lainnya
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.23
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.23
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.23

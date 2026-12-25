@@ -1,0 +1,166 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+Kalkulator & Penawaran
+Order Unit
+Impor Massal
+Pengajuan Lain
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Order Unit
+Langkah 1/5
+Data Unit & Nilai Pertanggungan
+
+Pilih kelas kendaraan, kondisi, jaminan, dan nilai pertanggungan.
+
+1
+Unit
+2
+Periode & Paket
+3
+Nasabah
+4
+Lampiran
+5
+Periksa
+Skema tarif fleet aktif
+· 2.08% · diskon s/d 25% · admin Rp 25.000
+Kelas kendaraan
+Mobil
+Motor
+Alat Berat
+Jaminan
+All Risk
+TLO
+Kondisi *
+Baru
+Bekas
+Bodi komersial (pickup / truk / van)
+Pindai STNK, langsung terisi
+Merk *
+Pilih merk
+Aion
+Audi
+BAIC
+BMW
+BYD
+Chery
+Chevrolet
+Citroën
+Daihatsu
+Datsun
+Dongfeng Sokon
+Ford
+Honda
+Hyundai
+Isuzu
+KIA
+Land Rover
+Lexus
+MG (Morris Garage)
+MINI
+Mahindra
+Maxus
+Mazda
+Mercedes-Benz
+Mitsubishi
+Neta
+Nissan
+Peugeot
+Proton
+Renault
+Subaru
+Suzuki
+Tata
+Tesla
+Toyota
+Volkswagen
+Volvo
+Wuling
+Tidak ada di daftar, ketik sendiri
+Tipe / model *
+Pilih tipe
+ATTO 3 ADVANCED
+ATTO 3 SUPERIOR
+BYD SEAL AWD PERFORMANCE EV
+BYD SEAL EXTENDED RANGE PREMIUM EV
+DOLPHIN DYNAMIC
+DOLPHIN PREMIUM
+M6 STANDARD 7 SEATER
+M6 SUPERIOR 7 SEATER
+M6 SUPERIOR CAPTAIN SET
+SEAL 06 DM-i
+DOLPHIN MINI EV
+SEAL PREMIUM AWD
+Tidak ada di daftar, ketik sendiri
+Tahun
+2027
+2026
+2025
+2024
+2023
+2022
+2021
+2020
+2019
+2018
+2017
+2016
+2015
+2014
+2013
+2012
+2011
+2010
+2009
+2008
+2007
+2006
+
+Harga pasar: Rp 415.149.300 (Rp 394.391.835 – Rp 435.906.765)
+
+No. plat
+Zona
+Zona 2 (dari plat)
+Zona 1, Sumatera
+Zona 2, Jabodetabek
+Zona 3, wilayah lain
+Nilai pertanggungan (TSI) *
+Harga OTR *
+Wilayah / kota
+
+Total premi
+
+Rp 3.925.000
+
+· All Risk
+Lanjut

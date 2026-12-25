@@ -1,0 +1,24 @@
+Cari
+2
+1
+Unggah
+2
+Pemetaan
+3
+Tinjau & Hitung
+4
+Selesai
+Impor armada TLO
+
+Unggah Excel kendaraan yang dibiayai, satu baris per nasabah. Premi TLO tiap unit dihitung dari tarif OJK, dan baris yang perlu diperiksa ditandai.
+
+Pilih file atau seret ke sini
+.xlsx, .xls, .csv · maks. 10 MB
+Unduh Template Excel Resmi
+Kolom di template resmi langsung cocok, tanpa pengaturan tambahan.
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

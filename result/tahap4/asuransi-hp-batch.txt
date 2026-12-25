@@ -1,0 +1,46 @@
+Cari
+6
+Armada 11 unit
+
+PT Contoh Armada · SP-B2B-UJI-03 · Rp 40.120.000
+
+Giliran Anda
+Diajukan
+Dibayar
+Polis terbit
+Pembayaran sudah masuk, unggah polis induk
+
+Rp 40.120.000 dari PT Contoh Armada untuk 11 unit. Setelah terbit, polis langsung tampil di klien.
+
+Nomor polis resmi
+Pilih atau seret PDF polis ke sini
+Hanya PDF, paling besar 15 MB
+Terbitkan polis induk
+Data
+Unit11
+Perusahaan
+PT Contoh Armada
+Jumlah unit
+11
+Total
+Rp 40.120.000
+Diajukan
+13 Desember 2026
+K
+Klien korporat
+S
+SurePath
+A
+Anda, giliran sekarang
+6
+Beranda
+Polis
+Klaim
+Bayar
+Lainnya
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.23
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.23
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.23

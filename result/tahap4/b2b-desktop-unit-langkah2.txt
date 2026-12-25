@@ -1,0 +1,74 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+Kalkulator & Penawaran
+Order Unit
+Impor Massal
+Pengajuan Lain
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Order Unit
+Langkah 2/5
+Periode, Diskon & Paket Asuransi
+
+Atur tanggal efektif, tenor, diskon, paket, asuransi, dan perluasan.
+
+Unit
+2
+Periode & Paket
+3
+Nasabah
+4
+Lampiran
+5
+Periksa
+Tanggal efektif *
+Berakhir
+25 Des 2027
+1 thn
+Jangka waktu
+6 bln
+1 thn
+
+Paling lama 1 tahun. Multi-tahun (maks. 3 tahun) hanya untuk mobil baru dengan asuransi OONA atau Intra Asia.
+
+Diskon % (maks. 25%)
+Diskon tertera di polis
+Perluasan pertanggungan (Banjir, Gempa, SRCC, TPL, PA)
+· Tambahan opsional OJK
+
+Total premi
+
+Rp 3.925.000
+
+· All Risk
+Lanjut
