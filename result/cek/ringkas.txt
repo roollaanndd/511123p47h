@@ -1,3 +1,3 @@
-      Tests  1 failed | 2780 passed | 1 skipped (2782)
- FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Juragan Jalur: melawan komputer sampai musim selesai
+      Tests  1 failed | 2774 passed | 1 skipped (2776)
+ FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Catur: giliran datang lewat tautan, dibalas, dan diterima HP rekan
  Test Files  1 failed | 219 passed | 1 skipped (221)

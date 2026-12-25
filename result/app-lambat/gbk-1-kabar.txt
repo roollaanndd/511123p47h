@@ -1,28 +1,13 @@
-Putaran 8 dari 12
+Komputer sedang
 
-Juragan Jalur
+Catur
 
-Hijau
-14
-5
-Oranye
-12
-2
-Banjir di Lembah atau huru-hara di Kota
-Datang 1 putaran lagi
+Komputer
+Tingkat sedang
 Order disetujui
 Buka
-Lembah
-Kota
-Lereng
-2
-5
-
-Giliran hijau, pilih langkah
-
-2
-Usaha lawan, +1
-5
-Toko sendiri
-5
-Toko sendiri
+Anda
+Giliran Anda
+Urungkan
+Petunjuk
+Akhiri

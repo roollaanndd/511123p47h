@@ -4,16 +4,22 @@ Catur
 
 Lawan
 Bidak hijau
-87654321abcdefgh
 Anda
 Bidak putih
 Urungkan
-Putar papan
+Petunjuk
 Pilih lawan
-Main dengan siapa?
 Lawan komputer
-Langsung main, juga tanpa sinyal
+Santai
+Buat pemula
+Sedang
+Cukup seru
+Serius
+Menantang
+
+Atau dengan rekan
+
 Berdua di satu HP
-Bergantian di kantor atau bengkel, sekitar 15 menit
 Bergantian lewat WhatsApp
-Balas kapan sempat, tidak perlu online bersamaan
+Balas kapan sempat
+Cara jalan tiap bidak

@@ -4,9 +4,8 @@ Catur
 
 Komputer
 Tingkat serius
-87654321abcdefgh
 Anda
 Giliran Anda
 Urungkan
-Putar papan
+Petunjuk
 Akhiri

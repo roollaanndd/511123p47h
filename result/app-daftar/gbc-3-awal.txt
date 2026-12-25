@@ -4,9 +4,8 @@ Catur
 
 Komputer
 Tingkat serius
-87654321abcdefgh
 Anda
-Giliran Anda
+Ketuk satu bidak putih untuk mulai
 Urungkan
-Putar papan
+Petunjuk
 Akhiri

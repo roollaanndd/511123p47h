@@ -2,48 +2,30 @@ shot gbu-320-catur
   ukur 320 catur {"layar":[320,568],"gulir":0,"isi":0,"papan":[11,158,309,456],"bawah":[0,514,320,568],"kepala":[0,0,320,154],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-320-tautan
   ukur 320 tautan {"layar":[320,568],"gulir":0,"isi":20,"papan":[51,120,269,338],"bawah":[0,534,320,588],"kepala":[0,0,320,116],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-320-juragan
-  ukur 320 juragan {"layar":[320,568],"gulir":0,"isi":12,"papan":[60,212,260,464],"bawah":[0,464,320,580],"kepala":[0,0,320,212],"luber":["min-w-0","agm-owner__sum","SPAN"],"keluar":0,"kecil":[]}
-shot gbu-320-bangun
-  ukur 320 bangun {"layar":[320,568],"gulir":0,"isi":12,"papan":[60,211,260,463],"bawah":[0,463,320,579],"kepala":[0,-1,320,211],"luber":["min-w-0","agm-owner__sum","SPAN"],"keluar":0,"kecil":[]}
+shot gbu-320-lawan
 shot gbu-360-catur
   ukur 360 catur {"layar":[360,740],"gulir":0,"isi":0,"papan":[11,260,349,598],"bawah":[0,686,360,740],"kepala":[0,0,360,256],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-360-tautan
   ukur 360 tautan {"layar":[360,740],"gulir":0,"isi":0,"papan":[11,144,349,482],"bawah":[0,686,360,740],"kepala":[0,0,360,140],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-360-juragan
-  ukur 360 juragan {"layar":[360,740],"gulir":0,"isi":0,"papan":[18,202,342,610],"bawah":[0,610,360,740],"kepala":[0,0,360,202],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-360-bangun
-  ukur 360 bangun {"layar":[360,740],"gulir":0,"isi":0,"papan":[18,202,342,610],"bawah":[0,610,360,740],"kepala":[0,0,360,202],"luber":[],"keluar":0,"kecil":[]}
+shot gbu-360-lawan
 shot gbu-375-catur
   ukur 375 catur {"layar":[375,667],"gulir":0,"isi":0,"papan":[11,202,364,555],"bawah":[0,613,375,667],"kepala":[0,0,375,198],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-375-tautan
   ukur 375 tautan {"layar":[375,667],"gulir":0,"isi":2,"papan":[29,120,346,437],"bawah":[0,614,375,669],"kepala":[0,0,375,116],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-375-juragan
-  ukur 375 juragan {"layar":[375,667],"gulir":0,"isi":0,"papan":[48,200,327,551],"bawah":[0,551,375,667],"kepala":[0,0,375,200],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-375-bangun
-  ukur 375 bangun {"layar":[375,667],"gulir":0,"isi":0,"papan":[48,200,327,551],"bawah":[0,551,375,667],"kepala":[0,0,375,200],"luber":[],"keluar":0,"kecil":[]}
+shot gbu-375-lawan
 shot gbu-430-catur
   ukur 430 catur {"layar":[430,932],"gulir":0,"isi":0,"papan":[11,260,419,668],"bawah":[0,878,430,932],"kepala":[0,0,430,256],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-430-tautan
   ukur 430 tautan {"layar":[430,932],"gulir":0,"isi":0,"papan":[11,260,419,668],"bawah":[0,878,430,932],"kepala":[0,0,430,256],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-430-juragan
-  ukur 430 juragan {"layar":[430,932],"gulir":0,"isi":0,"papan":[8,240,422,760],"bawah":[0,802,430,932],"kepala":[0,0,430,240],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-430-bangun
-  ukur 430 bangun {"layar":[430,932],"gulir":0,"isi":0,"papan":[8,240,422,760],"bawah":[0,802,430,932],"kepala":[0,0,430,240],"luber":[],"keluar":0,"kecil":[]}
+shot gbu-430-lawan
 shot gbu-tablet-catur
   ukur tablet catur {"layar":[820,1180],"gulir":0,"isi":0,"papan":[130,260,690,820],"bawah":[130,1126,690,1180],"kepala":[0,0,820,256],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-tablet-tautan
   ukur tablet tautan {"layar":[820,1180],"gulir":0,"isi":0,"papan":[130,260,690,820],"bawah":[130,1126,690,1180],"kepala":[0,0,820,256],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-tablet-juragan
-  ukur tablet juragan {"layar":[820,1180],"gulir":0,"isi":0,"papan":[150,240,670,894],"bawah":[138,1050,682,1180],"kepala":[0,0,820,240],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-tablet-bangun
-  ukur tablet bangun {"layar":[820,1180],"gulir":0,"isi":0,"papan":[150,240,670,894],"bawah":[138,1050,682,1180],"kepala":[0,0,820,240],"luber":[],"keluar":0,"kecil":[]}
+shot gbu-tablet-lawan
 shot gbu-gelap-catur
   ukur gelap catur {"layar":[390,844],"gulir":0,"isi":0,"papan":[11,260,379,628],"bawah":[0,790,390,844],"kepala":[0,0,390,256],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-gelap-tautan
   ukur gelap tautan {"layar":[390,844],"gulir":0,"isi":0,"papan":[11,236,379,604],"bawah":[0,790,390,844],"kepala":[0,0,390,232],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-gelap-juragan
-  ukur gelap juragan {"layar":[390,844],"gulir":0,"isi":0,"papan":[8,240,382,710],"bawah":[0,714,390,844],"kepala":[0,0,390,240],"luber":[],"keluar":0,"kecil":[]}
-shot gbu-gelap-bangun
-  ukur gelap bangun {"layar":[390,844],"gulir":0,"isi":0,"papan":[8,240,382,710],"bawah":[0,714,390,844],"kepala":[0,0,390,240],"luber":[],"keluar":0,"kecil":[]}
-OK gbUkuran 120s
+shot gbu-gelap-lawan
+OK gbUkuran 75s

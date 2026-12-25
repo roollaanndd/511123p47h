@@ -5,9 +5,8 @@ Catur
 Rekan
 Bidak hijau
 Langkah bagus
-87654321abcdefgh
 Anda
 Giliran Anda
 Reaksi
-Putar papan
+Petunjuk
 Akhiri

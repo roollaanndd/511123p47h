@@ -4,22 +4,6 @@ Catur
 
 Rekan
 Menunggu balasan
-8
-7
-6
-5
-4
-3
-2
-1
-a
-b
-c
-d
-e
-f
-g
-h
 Anda
 Bidak putih
 
@@ -28,5 +12,5 @@ Anda yang memilih penerima dan menekan kirim.
 
 Kirim lewat WhatsApp
 Reaksi
-Putar papan
+Petunjuk
 Akhiri

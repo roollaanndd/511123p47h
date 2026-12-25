@@ -4,11 +4,10 @@ Catur
 
 Komputer
 Tingkat sedang
-87654321abcdefgh
 Anda
-Giliran Anda
+Coba langkah yang menyala
 Urungkan
-Putar papan
+Petunjuk
 Akhiri
 Akhiri permainan ini?
 
