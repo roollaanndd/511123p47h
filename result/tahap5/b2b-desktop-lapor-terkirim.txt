@@ -1,0 +1,132 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+5
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Klaim
+1
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Klaim
+
+7 berkas, 1 menunggu Anda
+
+Lapor klaim
+Semua
+Perlu dijawab1
+Diperiksa3
+Disetujui1
+Dibayar1
+Tidak disetujui1
+Urut giliran
+Terbaru dulu
+Nilai terbesar
+Giliran Anda
+1
+Tabrakan, B 9121 KXU
+7 jam
+Mitsubishi Colt Diesel 2023 · CLM-UJI-01
+Jawab permintaan
+Menunggu pihak lain
+4
+Kerusakan lain, B 9552 LMN
+1 hari
+Isuzu Traga 2022 · CLM-UJI-04
+Menunggu dibayar
+Banjir atau bencana, B 9340 TCA
+9 jam
+Isuzu Traga 2022 · CLM-UJI-02
+Asuransi memeriksa
+Tabrakan, B 9417 PQR
+2 jam
+Mitsubishi Colt Diesel 2023 · CLM-UJI-03
+Asuransi memeriksa
+Tabrakan, B 9902 QRS
+Baru saja
+Isuzu Traga 2022 · CLM-UJI-08
+Asuransi memeriksa
+Selesai
+2
+Tabrakan, B 9608 RST
+12 hari
+Mitsubishi Colt Diesel 2023 · CLM-UJI-05
+Sudah dibayar
+Kerusakan lain, B 9733 UVW
+15 hari
+Isuzu Traga 2022 · CLM-UJI-06
+Tidak disetujui
+Tabrakan, B 9902 QRS
+
+Isuzu Traga 2022 · CLM-UJI-08 · Rp 8.500.000
+
+Menunggu asuransi
+Dilaporkan
+Diperiksa
+Disetujui
+Dibayar
+Sekarang giliran asuransi
+
+Asuransi Contoh memeriksa data dan foto Anda. Bila ada yang kurang, permintaannya muncul di sini.
+
+Kejadian
+Foto3
+Riwayat
+Kronologi
+
+Mobil ditabrak motor saat parkir di depan gudang. Pintu kiri penyok.
+
+Rincian
+Tanggal kejadian
+22 Desember 2026
+Lokasi
+Jl. Raya Bekasi KM 21
+Perkiraan kerugian
+Rp 8.500.000
+Unit dan polis
+Pelat
+B 9902 QRS
+Kendaraan
+Isuzu Traga 2022
+Nama
+Sari Contoh
+Nomor polis
+POL-CONTOH-0018
+Order
+SP-B2B-UJI-04
+Asuransi
+Asuransi Contoh
+Berlaku
+22 Desember 2025 sampai 22 Desember 2026
+K
+Anda
+A
+Asuransi, giliran sekarang
+S
+SurePath

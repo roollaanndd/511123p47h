@@ -3,9 +3,9 @@ shot b2b-desktop-jawab
 shot b2b-desktop-lapor-1
 shot b2b-desktop-lapor-galat
 shot b2b-desktop-lapor-2
-GAGAL lapor locator.setInputFiles: Error: strict mode violation: locator('.mj-jatuh input[type=file]') resolved to 2 elements:
-    1) <input multiple type="file" accept="image/*"/> aka getByRole('button', { name: 'Tambah foto atau foto dokumen' })
-    2) <input multiple type="file" accept="image/*"/> aka getByR
+shot b2b-desktop-lapor-3
+shot b2b-desktop-lapor-4
+shot b2b-desktop-lapor-terkirim
 shot b2b-desktop-tanya
 shot b2b-desktop-foto
 shot b2b-desktop-ditolak
@@ -16,15 +16,14 @@ shot b2b-desktop-kosong
 shot b2b-desktop-lapor-tanpa-unit
 shot b2b-desktop-gagal
 shot b2b-desktop-belum
-  aksi get_active_b2b_fleet_rate_config,get_my_profile,b2b_list_claims,b2b_bulk_list_batches,get_my_notifications,b2b_bulk_get_batch,b2b_claim_units,b2b_claim_photos
+  aksi get_active_b2b_fleet_rate_config,get_my_profile,b2b_list_claims,b2b_bulk_list_batches,get_my_notifications,b2b_bulk_get_batch,b2b_claim_units,,b2b_submit_claim,b2b_claim_photos
 shot b2b-desktop-klaim-gelap
 shot b2b-desktop-jawab-gelap
 shot b2b-desktop-lapor-1-gelap
 shot b2b-desktop-lapor-2-gelap
-GAGAL lapor locator.setInputFiles: Error: strict mode violation: locator('.mj-jatuh input[type=file]') resolved to 2 elements:
-    1) <input multiple type="file" accept="image/*"/> aka getByRole('button', { name: 'Tambah foto atau foto dokumen' })
-    2) <input multiple type="file" accept="image/*"/> aka getByR
-  aksi get_active_b2b_fleet_rate_config,get_my_profile,b2b_list_claims,b2b_bulk_list_batches,get_my_notifications,b2b_bulk_get_batch,b2b_claim_units
+shot b2b-desktop-lapor-3-gelap
+shot b2b-desktop-lapor-4-gelap
+  aksi get_active_b2b_fleet_rate_config,get_my_profile,b2b_list_claims,b2b_bulk_list_batches,get_my_notifications,b2b_bulk_get_batch,b2b_claim_units,
 shot asuransi-desktop-klaim
 shot asuransi-desktop-jawaban
 shot asuransi-desktop-foto

@@ -59,7 +59,7 @@ Menunggu pihak lain
 Kerusakan lain, B 9552 LMN
 1 hari
 Isuzu Traga 2022 · CLM-UJI-04
-Disetujui, menunggu dibayar
+Menunggu dibayar
 Banjir atau bencana, B 9340 TCA
 9 jam
 Isuzu Traga 2022 · CLM-UJI-02
@@ -143,23 +143,15 @@ Tabrakan
 Pencurian
 Banjir atau bencana
 Kerusakan lain
-
 Pilih jenis kejadiannya.
-
 Tanggal kejadian
 Jam (boleh kosong)
-
 Isi tanggal kejadian.
-
 Lokasi kejadian
-
 Isi lokasi kejadian.
-
 Ceritakan kejadiannya
 0/2000
-
 Ceritakan kejadiannya, paling sedikit 30 huruf.
-
 Perkiraan kerugian, Rp (boleh kosong)
 Kembali
 Lanjut

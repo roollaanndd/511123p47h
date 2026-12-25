@@ -1,10 +1,53 @@
 Cari
 2
-Berkas ini tidak bisa dibuka
+Tabrakan, B 9902 QRS
 
-Berkas ini tidak ada atau bukan milik akun Anda. Periksa kembali alamatnya.
+Isuzu Traga 2022 · CLM-UJI-08 · Rp 8.500.000
 
-Kembali ke daftar
+Menunggu asuransi
+Dilaporkan
+Diperiksa
+Disetujui
+Dibayar
+Sekarang giliran asuransi
+
+Asuransi Contoh memeriksa data dan foto Anda. Bila ada yang kurang, permintaannya muncul di sini.
+
+Kejadian
+Foto3
+Riwayat
+Kronologi
+
+Mobil ditabrak motor saat parkir di depan gudang. Pintu kiri penyok.
+
+Rincian
+Tanggal kejadian
+22 Desember 2026
+Lokasi
+Jl. Raya Bekasi KM 21
+Perkiraan kerugian
+Rp 8.500.000
+Unit dan polis
+Pelat
+B 9902 QRS
+Kendaraan
+Isuzu Traga 2022
+Nama
+Sari Contoh
+Nomor polis
+POL-CONTOH-0018
+Order
+SP-B2B-UJI-04
+Asuransi
+Asuransi Contoh
+Berlaku
+22 Desember 2025 sampai 22 Desember 2026
+K
+Anda
+A
+Asuransi, giliran sekarang
+S
+SurePath
 5
 Beranda
 Riwayat
