@@ -1,0 +1,63 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Total lunas
+Rp 0
+0 invoice
+Menunggu bayar
+Rp 0
+0 invoice
+Transaksi
+0
+sepanjang waktu
+Bulan ini
+Rp 0
+lunas bulan ini
+Riwayat Pembayaran
+
+Invoice dari batch massal dan polis individual.
+
+Muat ulang
+SEMUA
+0
+LUNAS
+0
+MENUNGGU
+0
+LAINNYA
+0
+
+Belum ada pembayaran.
+
+Invoice dan kuitansi diterbitkan melalui gerbang pembayaran resmi (DOKU). Untuk pertanyaan rekonsiliasi, hubungi keuangan SurePath.

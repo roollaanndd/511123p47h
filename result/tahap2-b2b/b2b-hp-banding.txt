@@ -1,0 +1,68 @@
+Cari
+2
+Kesehatan 180 karyawan
+
+Asuransi Teladan, Asuransi Contoh, Asuransi Ilustrasi · mulai Rp 38,5 jt · 16 Des 2026 · Rp 41.250.000
+
+Giliran Anda
+Diajukan
+Ditinjau
+Penawaran
+Diterima
+Polis
+Pilih satu dari 2 penawaran
+Asuransi Contoh
+Berlaku 9 hari lagi
+Rp 38.500.000
+Dibanding yang lain
+Paling hemat
+Rawat inap
+500.000
+Rawat jalan
+300.000
+Melahirkan
+true
+
+Risiko sendiri Rp 1.000.000 per kejadian
+
+Terima
+Tolak
+Unduh PDF
+Asuransi Teladan
+Berlaku 12 hari lagi
+Rp 41.250.000
+Rawat inap
+600.000
+Rawat jalan
+350.000
+Melahirkan
+true
+
+Tanpa risiko sendiri
+
+Terima
+Tolak
+Unduh PDF
+Ringkasan
+Penawaran3
+Dokumen0
+Riwayat
+Asuransi	Asuransi Teladan	Asuransi Contoh	Asuransi Ilustrasi
+Premi setahun	Rp 41.250.000	Rp 38.500.000
+Paling hemat	Rp 36.900.000
+Status	Bisa dipilih	Bisa dipilih	Kedaluwarsa
+Berlaku sampai	6 Januari 2027	3 Januari 2027	24 Desember 2026
+Rawat inap	600.000	500.000	450.000
+Rawat jalan	350.000	300.000	250.000
+Melahirkan	true	true	-
+Syarat	Tanpa risiko sendiri	Risiko sendiri Rp 1.000.000 per kejadian	-
+Dokumen	
+PDF	
+PDF	
+PDF
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

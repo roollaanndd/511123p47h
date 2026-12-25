@@ -1,0 +1,150 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+
+PT Contoh Armada
+
+4 hal menunggu Anda
+Unduh laporan
+Harus dibayar
+Rp 21,3 jt
+Penawaran masuk
+1
+Unit terlindungi
+18
+Sedang berjalan
+6
+Semua
+Anda4
+Menunggu2
+Selesai
+Giliran Anda
+4
+Armada 24 unit
+2 hari
+SP-B2B-UJI-01
+Buat tagihan
+Kesehatan 180 karyawan
+2 hari
+Diajukan 16 Des 2026
+Pilih dari 2 penawaran
+Armada 6 unit
+1 hari
+SP-B2B-UJI-02
+Bayar tagihan
+Penawaran armada 14 unit
+2 jam
+Diajukan 22 Des 2026
+Kirim dokumen
+Menunggu pihak lain
+2
+Armada 11 unit
+Baru telat
+SP-B2B-UJI-03
+Asuransi Contoh menerbitkan polis
+Jaminan proyek: Gudang Cikarang
+1 hari
+Diajukan 24 Des 2026
+SurePath menugaskan asuransi
+Selesai
+1
+Armada 18 unit
+40 hari
+SP-B2B-UJI-04
+Polis terbit
+Kesehatan 180 karyawan
+
+Diajukan 16 Des 2026 · Rp 41.250.000
+
+Giliran Anda
+Diajukan
+Ditinjau
+Penawaran
+Diterima
+Polis
+Pilih satu dari 2 penawaran
+Asuransi Contoh
+Berlaku 9 hari lagi
+Rp 38.500.000
+Dibanding yang lain
+Paling hemat
+Rawat inap
+500.000
+Rawat jalan
+300.000
+Melahirkan
+true
+
+Risiko sendiri Rp 1.000.000 per kejadian
+
+Terima
+Tolak
+Unduh PDF
+Asuransi Teladan
+Berlaku 12 hari lagi
+Rp 41.250.000
+Rawat inap
+600.000
+Rawat jalan
+350.000
+Melahirkan
+true
+
+Tanpa risiko sendiri
+
+Terima
+Tolak
+Unduh PDF
+Ringkasan
+Penawaran3
+Dokumen0
+Riwayat
+Jumlah karyawan
+180
+Usia termuda
+21
+Usia tertua
+54
+Paket manfaat
+Rawat inap dan rawat jalan
+Kontak
+Dina Contoh, 081200000000, dina@contoh.id
+Diajukan
+16 Desember 2026
+K
+Anda, giliran sekarang
+S
+SurePath
+A
+Asuransi

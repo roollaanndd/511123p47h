@@ -1,0 +1,94 @@
+SurePath
+Portal Asuransi
+Beranda
+6
+
+Berkas
+
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+1
+
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+4
+A
+Asuransi Contoh
+Portal Asuransi
+Penawaran B2B
+
+1 berkas, 1 menunggu Anda
+
+Urut giliran
+Terbaru dulu
+Nilai terbesar
+Giliran Anda
+1
+Penawaran armada 14 unit
+Telat 1 hari
+PT Contoh Armada
+Buat penawaran
+Penawaran armada 14 unit
+
+PT Contoh Armada · 22 Des 2026
+
+Giliran Anda
+Ditugaskan
+Penawaran
+Keputusan klien
+Buat penawaran untuk PT Contoh Armada
+
+Data risiko dan dokumennya ada di bawah. Harga dan syarat sepenuhnya dari Anda.
+
+Buat penawaran
+Minta dokumen
+Tolak
+Data
+Dokumen1
+Riwayat
+Data risiko
+Tanggal efektif
+6 Januari 2027
+Masa pertanggungan
+1 tahun
+Jumlah kendaraan
+14
+Jenis kendaraan
+Truk box dan pikap
+Nilai armada
+Rp 3.150.000.000
+Jenis pertanggungan
+Komprehensif
+Lokasi operasional
+Jabodetabek
+Perusahaan
+Nama
+PT Contoh Armada
+Kontak
+Dina Contoh
+Telepon
+081200000000
+Email
+dina@contoh.id
+K
+Klien korporat
+S
+SurePath
+A
+Anda, giliran sekarang
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 22.51
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 22.51
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 22.51

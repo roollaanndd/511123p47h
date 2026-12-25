@@ -1,0 +1,43 @@
+Cari
+2
+Order unit dan batch
+
+4 berkas, 2 menunggu Anda
+
+Order baru
+Semua
+Buat tagihan1
+Harus dibayar1
+Menunggu polis1
+Polis terbit1
+Urut giliran
+Terbaru dulu
+Nilai terbesar
+Giliran Anda
+2
+Armada 24 unit
+2 hari
+SP-B2B-UJI-01
+Buat tagihan
+Armada 6 unit
+1 hari
+SP-B2B-UJI-02
+Bayar tagihan
+Menunggu pihak lain
+1
+Armada 11 unit
+Baru telat
+SP-B2B-UJI-03
+Asuransi Contoh menerbitkan polis
+Selesai
+1
+Armada 18 unit
+40 hari
+SP-B2B-UJI-04
+Polis terbit
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

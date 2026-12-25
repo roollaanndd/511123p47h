@@ -1,0 +1,63 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+PC
+PT Contoh Armada
+Klien B2B
+dina@contoh.id
+081200000000
+
+Keamanan Akun
+
+Perlindungan sesi korporat
+
+Kunci otomatis
+30 mnt
+Gateway terenkripsi
+RLS + JWT
+Ubah Kata Sandi
+Lihat Log Aktivitas
+Keluar
+Detail Akun
+
+Perbarui informasi perusahaan dan PIC.
+
+NAMA PERUSAHAAN
+NO. REGISTRASI
+INDUSTRI
+KONTAK PIC
+NAMA PIC
+TELEPON PIC
+EMAIL (TIDAK DAPAT DIUBAH)
+Simpan Perubahan

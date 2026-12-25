@@ -1,0 +1,54 @@
+shot asuransi-desktop-beranda
+shot asuransi-desktop-beranda-penuh
+shot asuransi-desktop-order
+shot asuransi-desktop-order-yakin
+shot asuransi-desktop-order-kabar
+shot asuransi-desktop-order-dokumen
+shot asuransi-desktop-order-riwayat
+shot asuransi-desktop-epolis
+shot asuransi-desktop-pengajuan
+GAGAL tawar locator.fill: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByLabel(/Premi setahun/)
+
+shot asuransi-desktop-klaim-berkas
+shot asuransi-desktop-cari
+shot asuransi-desktop-cari-isi
+shot asuransi-desktop-kabar
+shot asuransi-desktop-menu-polis
+shot asuransi-desktop-menu-batch
+shot asuransi-desktop-menu-penawaran
+shot asuransi-desktop-menu-klaim
+shot asuransi-desktop-menu-pembayaran
+shot asuransi-desktop-menu-profil
+shot asuransi-desktop-menu-polis-berkas
+shot asuransi-desktop-menu-polis-cari
+shot asuransi-desktop-menu-polis-nihil
+  aksi get_insurer_dashboard,insurer_list_b2b_submissions,insurer_list_bulk_batches,insurer_list_claims,insurer_submit_decision_authed,insurer_list_order_documents,insurer_list_payments
+shot asuransi-desktop-gelap
+shot asuransi-hp-beranda
+shot asuransi-hp-beranda-penuh
+shot asuransi-hp-order
+shot asuransi-hp-order-yakin
+shot asuransi-hp-order-kabar
+shot asuransi-hp-order-dokumen
+shot asuransi-hp-order-riwayat
+shot asuransi-hp-epolis
+shot asuransi-hp-pengajuan
+shot asuransi-hp-pengajuan-tawar
+shot asuransi-hp-klaim-berkas
+shot asuransi-hp-cari
+shot asuransi-hp-cari-isi
+shot asuransi-hp-kabar
+shot asuransi-hp-menu-polis
+shot asuransi-hp-menu-batch
+shot asuransi-hp-menu-penawaran
+shot asuransi-hp-menu-klaim
+shot asuransi-hp-menu-pembayaran
+shot asuransi-hp-menu-profil
+shot asuransi-hp-menu-polis-berkas
+shot asuransi-hp-menu-polis-cari
+shot asuransi-hp-menu-polis-nihil
+shot asuransi-hp-lainnya
+  aksi get_insurer_dashboard,insurer_list_b2b_submissions,insurer_list_bulk_batches,insurer_list_claims,insurer_submit_decision_authed,insurer_list_order_documents,insurer_list_payments
+shot asuransi-hp-gelap

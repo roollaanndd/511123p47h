@@ -1,0 +1,38 @@
+Cari
+2
+Total lunas
+Rp 0
+0 invoice
+Menunggu bayar
+Rp 0
+0 invoice
+Transaksi
+0
+sepanjang waktu
+Bulan ini
+Rp 0
+lunas bulan ini
+Riwayat Pembayaran
+
+Invoice dari batch massal dan polis individual.
+
+Muat ulang
+SEMUA
+0
+LUNAS
+0
+MENUNGGU
+0
+LAINNYA
+0
+
+Belum ada pembayaran.
+
+Invoice dan kuitansi diterbitkan melalui gerbang pembayaran resmi (DOKU). Untuk pertanyaan rekonsiliasi, hubungi keuangan SurePath.
+
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya
