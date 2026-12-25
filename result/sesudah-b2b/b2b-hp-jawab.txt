@@ -1,0 +1,50 @@
+Cari
+2
+Penawaran armada 14 unit
+
+Diajukan 22 Des 2026
+
+Giliran Anda
+Diajukan
+Ditinjau
+Penawaran
+Diterima
+Polis
+Asuransi Contoh meminta dokumen
+Mohon kirim foto STNK dua unit yang belum terbaca.
+Pilih atau seret dokumen ke sini
+PDF, foto, Excel, CSV atau ZIP, paling besar 10 MB
+Ringkasan
+Penawaran0
+Dokumen1
+Riwayat
+Tanggal efektif
+2027-01-06
+Masa pertanggungan
+1 tahun
+Jumlah Kendaraan
+14
+Jenis Kendaraan
+Truk box dan pikap
+Nilai Armada
+Rp 3.150.000.000
+Pertanggungan
+Komprehensif
+Lokasi Operasional
+Jabodetabek
+Kontak
+Dina Contoh, 081200000000, dina@contoh.id
+Diajukan
+22 Desember 2026
+K
+Anda, giliran sekarang
+S
+SurePath
+A
+Asuransi
+4
+Dashboard
+Riwayat
+Buat
+Bayar
+Lainnya

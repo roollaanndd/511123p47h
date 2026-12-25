@@ -1,0 +1,37 @@
+Cari
+2
+PC
+PT Contoh Armada
+Klien B2B
+dina@contoh.id
+081200000000
+
+Keamanan Akun
+
+Perlindungan sesi korporat
+
+Kunci otomatis
+30 mnt
+Gateway terenkripsi
+RLS + JWT
+Ubah Kata Sandi
+Lihat Log Aktivitas
+Keluar
+Detail Akun
+
+Perbarui informasi perusahaan dan PIC.
+
+NAMA PERUSAHAAN
+NO. REGISTRASI
+INDUSTRI
+KONTAK PIC
+NAMA PIC
+TELEPON PIC
+EMAIL (TIDAK DAPAT DIUBAH)
+Simpan Perubahan
+4
+Dashboard
+Riwayat
+Buat
+Bayar
+Lainnya

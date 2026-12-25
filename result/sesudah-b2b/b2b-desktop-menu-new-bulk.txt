@@ -1,0 +1,54 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Dashboard
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+Kalkulator & Penawaran
+Order Unit
+Impor Massal
+Pengajuan Lain
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+1
+Unggah
+2
+Pemetaan
+3
+Tinjau & Hitung
+4
+Selesai
+Impor Massal — TLO Armada
+
+Unggah atau seret spreadsheet kendaraan yang dibiayai (satu baris per nasabah). Sistem menghitung premi TLO per unit sesuai tarif OJK dan menandai baris yang perlu diperiksa.
+
+Seret & lepas, atau pilih file
+.xlsx, .xls, .csv · maks. 10 MB
+Unduh Template Excel Resmi
+Header template resmi otomatis terpetakan 1:1 tanpa pengaturan manual.

@@ -1,0 +1,55 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Dashboard
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Order Unit & Batch
+Pengajuan
+Penawaran
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Penawaran Penanggung
+
+1 dari 1 total
+
+SEMUA
+1
+MENUNGGU
+1
+DITERIMA
+0
+DITOLAK
+0
+PENANGGUNG	PREMI TAHUNAN	BERLAKU S.D.	STATUS
+
+Asuransi Contoh
+	Rp 38.500.000	
+03 Jan 2027
+	Menunggu keputusan

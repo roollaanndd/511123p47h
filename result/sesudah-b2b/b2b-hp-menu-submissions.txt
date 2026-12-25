@@ -1,0 +1,38 @@
+Cari
+2
+Pengajuan Saya
+
+3 dari 3 total
+
+Ajuan Baru
+SEMUA
+3
+MENUNGGU
+1
+SEDANG DITINJAU
+0
+SIAP TAWARAN
+1
+DITERIMA
+0
+DITOLAK
+0
+PERUSAHAAN	STATUS
+
+PT Contoh Armada
+#00000000
+	Menunggu peninjauan
+
+PT Contoh Armada
+#00000000
+	Sedang ditinjau
+
+PT Contoh Armada
+#00000000
+	Penawaran siap
+4
+Dashboard
+Riwayat
+Buat
+Bayar
+Lainnya

@@ -1,0 +1,24 @@
+Cari
+2
+Penawaran Penanggung
+
+1 dari 1 total
+
+SEMUA
+1
+MENUNGGU
+1
+DITERIMA
+0
+DITOLAK
+0
+PENANGGUNG	PREMI TAHUNAN	STATUS
+
+Asuransi Contoh
+	Rp 38.500.000	Menunggu keputusan
+4
+Dashboard
+Riwayat
+Buat
+Bayar
+Lainnya

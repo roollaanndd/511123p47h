@@ -1,0 +1,31 @@
+Cari
+2
+Unit terlindungi
+0
+Tempo ≤30 hari
+0
+Kedaluwarsa
+0
+
+Jadwal perpanjangan untuk kalender keuangan (CSV aman dari formula).
+
+CSV Polis
+
+Radar perpanjangan — unit batch
+
+Kendaraan batch yang pertanggungannya berakhir dalam 90 hari.
+
+0 unit
+
+Tidak ada pertanggungan unit batch yang berakhir dalam 90 hari ke depan.
+
+Belum ada polis unit yang diterbitkan.
+
+Unit dalam batch massal muncul di sini setelah diterbitkan sebagai polis individual.
+
+4
+Dashboard
+Riwayat
+Buat
+Bayar
+Lainnya

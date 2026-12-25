@@ -1,0 +1,56 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Dashboard
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Unit terlindungi
+0
+Tempo ≤30 hari
+0
+Kedaluwarsa
+0
+
+Jadwal perpanjangan untuk kalender keuangan (CSV aman dari formula).
+
+CSV Polis
+
+Radar perpanjangan — unit batch
+
+Kendaraan batch yang pertanggungannya berakhir dalam 90 hari.
+
+0 unit
+
+Tidak ada pertanggungan unit batch yang berakhir dalam 90 hari ke depan.
+
+Belum ada polis unit yang diterbitkan.
+
+Unit dalam batch massal muncul di sini setelah diterbitkan sebagai polis individual.

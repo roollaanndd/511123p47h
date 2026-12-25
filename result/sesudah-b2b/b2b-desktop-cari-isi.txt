@@ -1,0 +1,130 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Dashboard
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+
+PT Contoh Armada
+
+4 hal menunggu Anda
+Unduh laporan
+Harus dibayar
+Tidak ada
+Penawaran masuk
+1
+Unit terlindungi
+18
+Sedang berjalan
+6
+Semua
+Anda4
+Menunggu2
+Selesai
+Giliran Anda
+4
+Armada 6 unit
+SP-B2B-UJI-02
+Buat tagihan
+6 hari
+Armada 24 unit
+SP-B2B-UJI-01
+Buat tagihan
+2 hari
+Kesehatan karyawan (180)
+Diajukan 16 Des 2026
+Putuskan penawaran
+2 hari
+Penawaran armada 14 unit
+Diajukan 22 Des 2026
+Kirim dokumen
+2 jam
+Menunggu pihak lain
+2
+Armada 11 unit
+SP-B2B-UJI-03
+Asuransi Contoh menerbitkan polis
+Telat baru saja
+Jaminan proyek: Gudang Cikarang
+Diajukan 24 Des 2026
+SurePath menugaskan asuransi
+1 hari
+Selesai
+1
+Armada 18 unit
+SP-B2B-UJI-04
+Polis terbit
+40 hari
+Armada 18 unit
+
+SP-B2B-UJI-04 · Rp 66.450.000
+
+Selesai
+Diajukan
+Tagihan
+Dibayar
+Polis terbit
+Polis terbit: POL-CONTOH-0018
+
+Asuransi Contoh melindungi 18 unit sejak 15 November 2026.
+
+Buka polis
+Unit18
+Ringkasan
+Riwayat
+B 9121 KXU
+Mitsubishi Colt Diesel 2021
+Rp 3,6 jt
+1 tahun
+B 9340 TCA
+Isuzu Traga 2022
+Rp 3,6 jt
+1 tahun
+B 9417 PQR
+Mitsubishi Colt Diesel 2023
+Rp 3,6 jt
+1 tahun
+B 9552 LMN
+Isuzu Traga 2021
+Rp 3,6 jt
+1 tahun
+B 9608 RST
+Mitsubishi Colt Diesel 2022
+Rp 3,6 jt
+1 tahun
+B 9733 UVW
+Isuzu Traga 2023
+Rp 3,6 jt
+1 tahun
+Cari
+Tidak ada yang cocok
+
+Belum ada berkas atau menu untuk "9340". Coba nomor pelat atau nomor berkas.

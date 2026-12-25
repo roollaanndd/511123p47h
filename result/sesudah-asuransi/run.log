@@ -1,0 +1,68 @@
+shot asuransi-desktop-beranda
+shot asuransi-desktop-beranda-penuh
+shot asuransi-desktop-order
+GAGAL putus locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: 'Setujui' }).visible().first()
+
+GAGAL dokumen locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByRole('tab', { name: /Dokumen/ })
+
+shot asuransi-desktop-epolis
+shot asuransi-desktop-pengajuan
+GAGAL tawar locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: 'Buat penawaran' }).visible().first()
+
+shot asuransi-desktop-klaim-berkas
+shot asuransi-desktop-cari
+shot asuransi-desktop-cari-isi
+GAGAL kabar locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /^Notifikasi/ }).visible().first()
+
+shot asuransi-desktop-menu-polis
+shot asuransi-desktop-menu-batch
+shot asuransi-desktop-menu-penawaran
+shot asuransi-desktop-menu-klaim
+shot asuransi-desktop-menu-pembayaran
+shot asuransi-desktop-menu-profil
+  aksi get_insurer_dashboard,insurer_list_b2b_submissions,insurer_list_bulk_batches,insurer_list_claims,insurer_list_payments
+shot asuransi-desktop-gelap
+shot asuransi-hp-beranda
+shot asuransi-hp-beranda-penuh
+shot asuransi-hp-order
+GAGAL putus locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: 'Setujui' }).visible().first()
+
+GAGAL dokumen locator.click: Timeout 30000ms exceeded.
+Call log:
+  - waiting for getByRole('tab', { name: /Dokumen/ })
+
+shot asuransi-hp-epolis
+shot asuransi-hp-pengajuan
+GAGAL tawar locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: 'Buat penawaran' }).visible().first()
+
+shot asuransi-hp-klaim-berkas
+shot asuransi-hp-cari
+shot asuransi-hp-cari-isi
+GAGAL kabar locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /^Notifikasi/ }).visible().first()
+
+shot asuransi-hp-menu-polis
+shot asuransi-hp-menu-batch
+shot asuransi-hp-menu-penawaran
+shot asuransi-hp-menu-klaim
+shot asuransi-hp-menu-pembayaran
+shot asuransi-hp-menu-profil
+GAGAL lainnya locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /Lainnya/ }).visible().first()
+
+  aksi get_insurer_dashboard,insurer_list_b2b_submissions,insurer_list_bulk_batches,insurer_list_claims,insurer_list_payments
+shot asuransi-hp-gelap
