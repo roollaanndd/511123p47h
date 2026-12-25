@@ -1,0 +1,113 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Laporan keuangan
+
+Pemasukan, komisi, dan laporan per periode.
+
+Keuangan & Laporan
+
+Data real-time dari Supabase
+
+Ikhtisar
+Laporan Periode
+Pendapatan Asuransi
+Bulan Ini
+Bulan Lalu
+Semua
+
+GWP (Premi Bruto)
+
+Rp 0
+
+Polis ISSUED
+
+Net Premium Terbayar
+
+Rp 0
+
+Pembayaran PAID
+
+Total Komisi
+
+Rp 0
+
+Semua status
+
+Komisi Pending
+
+Rp 0
+
+0% dari total
+
+Koin Beredar
+
+0
+
+Earned − Redeemed
+
+Nilai Koin
+
+Rp 0
+
+× Rp 1.000 / koin
+
+Diskon Diberikan
+
+Rp 0
+
+Polis ISSUED
+
+Mitra Aktif
+
+0
+
+Role AGENT
+
+Order Terbaru — Status ISSUED
+
+Maksimal 50 order terbaru untuk periode yang dipilih
+
+Ekspor CSV (0)
+ORDER#	KLIEN	PRODUK	PREMI	DISKON	NET	KOMISI	KOIN	TGL
+Tidak ada data untuk periode ini.

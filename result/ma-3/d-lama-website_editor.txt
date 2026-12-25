@@ -1,0 +1,114 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Pantauan
+Website
+Isi website
+Ikon portal
+Pesan
+Asisten
+Jejak dan keamanan
+Pengaturan
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Isi website
+
+Teks dan gambar di website publik.
+
+Sections
+
+Promo Banner
+
+Banner situs dan Promosi di Apps Mitra
+
+Splash Screen
+
+Loading / welcome screen awal
+
+Onboarding Apps
+
+Tur perkenalan aplikasi nasabah & agen
+
+Hero
+
+Headline utama & CTA pertama
+
+Ticker
+
+Strip teks berjalan
+
+Produk
+
+Grid kartu produk asuransi
+
+Cara Kerja
+
+Langkah-langkah penggunaan
+
+Statistik
+
+Bar angka kepercayaan
+
+Testimoni
+
+Ulasan dari pelanggan
+
+Tentang
+
+Seksi cerita perusahaan
+
+Footer
+
+Bagian bawah halaman
+
+Hero
+Visible
+Konten
+Background
+Headline
+Subtitle / Deskripsi
+Teks CTA Utama
+Teks CTA Sekunder
+Simpan Perubahan
+Reset ke Default
+Live · Tersimpan di Supabase
+
+Perubahan disimpan ke Supabase dan langsung aktif di website setelah pengunjung refresh. Kosongkan field untuk kembali ke konten default.

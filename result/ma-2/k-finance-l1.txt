@@ -1,0 +1,107 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+SurePath
+Admin
+Beranda
+3
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Aplikasi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Finance
+
+Raka Contoh
+
+3 hal menunggu Anda
+Angka bisnis
+Lewat 24 jam
+0
+Uang yang harus keluar
+Rp 40,1 jt
+Menunggu pihak lain
+0
+Semua
+Anda3
+Menunggu
+Selesai
+Giliran Anda
+3
+Penarikan Yoga Contoh
+14 jam
+BCA · Yoga Contoh
+Setujui penarikan
+Penarikan Wulan Contoh
+9 jam
+BCA · Wulan Contoh
+Setujui tahap 2
+Penarikan Bagas Contoh
+4 jam
+BCA · Bagas Contoh
+Kirim ke bank
+Selesai
+2
+Penarikan Intan Contoh
+3 hari
+BCA · Intan Contoh
+Sudah cair
+Penarikan Fajar Contoh
+6 hari
+BCA · Fajar Contoh
+Ditolak
+Penarikan Yoga Contoh
+
+BCA · Yoga Contoh · 00000000 · Rp 3.200.000
+
+Giliran Anda
+Diajukan
+Disetujui
+Dikirim
+Cair
+Setujui penarikan Rp 3.200.000?
+
+Persetujuan tahap 1. Cocokkan nama rekening dengan nama mitranya.
+
+Penerima
+Yoga Contoh
+Rekening
+BCA 1234567890
+Diterima mitra
+Rp 3.195.000
+Setujui
+Tolak
+Data
+Riwayat
+Mitra
+Nama
+Yoga Contoh
+Telepon
+081200000010
+Email
+yoga@contoh.id
+Rekening tujuan
+Bank
+BCA
+Nomor rekening
+1234567890
+Atas nama
+Yoga Contoh
+Nominal
+Ditarik dari saldo
+Rp 3.200.000
+Biaya kirim
+Rp 5.000
+Diterima mitra
+Rp 3.195.000

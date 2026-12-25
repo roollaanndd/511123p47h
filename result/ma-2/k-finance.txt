@@ -1,0 +1,96 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+SurePath
+Admin
+Beranda
+4
+Keuangan
+Penarikan mitra
+3
+Tambah komisi manual
+Produk dan harga
+1
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Finance Manager
+
+Raka Contoh
+
+4 hal menunggu Anda
+Angka bisnis
+Lewat 24 jam
+1
+Uang yang harus keluar
+Rp 40,1 jt
+Menunggu pihak lain
+0
+Semua
+Anda4
+Menunggu
+Selesai
+Giliran Anda
+4
+Yoga Contoh ke Platinum
+Telat 7 jam
+Sekarang Gold
+Putuskan tier
+Penarikan Yoga Contoh
+14 jam
+BCA · Yoga Contoh
+Setujui penarikan
+Penarikan Wulan Contoh
+9 jam
+BCA · Wulan Contoh
+Setujui tahap 2
+Penarikan Bagas Contoh
+4 jam
+BCA · Bagas Contoh
+Kirim ke bank
+Selesai
+2
+Penarikan Intan Contoh
+3 hari
+BCA · Intan Contoh
+Sudah cair
+Penarikan Fajar Contoh
+6 hari
+BCA · Fajar Contoh
+Ditolak
+Yoga Contoh ke Platinum
+
+Sekarang Gold · SP-AGT-0022
+
+Giliran Anda
+Diajukan
+Diputuskan
+Pindahkan Yoga Contoh ke tier Platinum?
+
+Sekarang Gold. Diajukan otomatis karena penjualannya sudah memenuhi syarat.
+
+Alasan pengajuan
+Premi 3 bulan terakhir di atas batas Platinum
+Setujui tier
+Tolak
+Data
+Mitra
+Yoga Contoh, SP-AGT-0022
+Email
+yoga@contoh.id
+Tier sekarang
+Gold
+Tier yang diminta
+Platinum
+Cara diajukan
+Otomatis, syarat penjualan terpenuhi
+Alasan
+Premi 3 bulan terakhir di atas batas Platinum
+Diajukan
+24 Des 2026, 21.00

@@ -1,0 +1,186 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Pengguna dan akses
+Permintaan hapus akun
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Pengguna dan akses
+
+Akun, peran, dan akses ke tiap aplikasi.
+
+Kelola Akun
+Partner Aktif
+Kelola User
+
+11 user terdaftar
+
+Refresh
+Tambah Pengguna
+All
+MASTER ADMIN
+ADMIN
+FINANCE
+INSURANCE ADMIN
+AGENT
+CUSTOMER
+B2B CLIENT
+NAMA	ROLE	APPS	STATUS	MEMBER SEJAK	T&C	AKSI
+
+T
+Tari Contoh
+tari@contoh.id
+	
+AGENT
+	
+AGENT
+	Aktif	6 Des 2026	–	
+Nonaktifkan
+
+
+Y
+Yoga Contoh
+yoga@contoh.id
+	
+AGENT
+	
+AGENT
+	Aktif	27 Nov 2026	–	
+Nonaktifkan
+
+
+W
+Wulan Contoh
+wulan@contoh.id
+	
+AGENT
+	
+AGENT
+	Aktif	18 Nov 2026	–	
+Nonaktifkan
+
+
+B
+Bagas Contoh
+bagas@contoh.id
+	
+AGENT
+	
+AGENT
+	Aktif	9 Nov 2026	–	
+Nonaktifkan
+
+
+I
+Intan Contoh
+intan@contoh.id
+	
+AGENT
+	
+AGENT
+	Aktif	31 Okt 2026	–	
+Nonaktifkan
+
+
+F
+Fajar Contoh
+fajar@contoh.id
+	
+AGENT
+	
+AGENT
+	Aktif	22 Okt 2026	–	
+Nonaktifkan
+
+
+T
+Tari Contoh
+tari@contoh.id
+	
+AGENT
+	
+AGENT
+	Aktif	13 Okt 2026	–	
+Nonaktifkan
+
+
+Y
+Yoga Contoh
+yoga@contoh.id
+	
+AGENT
+	
+AGENT
+	Aktif	4 Okt 2026	–	
+Nonaktifkan
+
+
+W
+Wulan Contoh
+wulan@contoh.id
+	
+AGENT
+	
+AGENT
+	Aktif	25 Sep 2026	–	
+Nonaktifkan
+
+
+R
+Raka Contoh
+raka@contoh.id
+	
+MASTER ADMIN
+	
+MASTER_ADMIN
+	Aktif	2 Jan 2026	–	
+Nonaktifkan
+
+
+D
+Dina Contoh
+dina@contoh.id
+	
+B2B CLIENT
+	
+B2B_CLIENT
+	Aktif	2 Mar 2026	–	
+Nonaktifkan

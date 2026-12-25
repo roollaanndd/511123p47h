@@ -1,0 +1,57 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Daftar mitra
+1
+Perjanjian mitra
+Syarat dan ketentuan
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Syarat dan ketentuan
+
+Isi perjanjian yang ditandatangani mitra saat bergabung.
+
+Syarat & Ketentuan Mitra
+
+0 versi tersimpan · dibaca saat mitra menyetujui perjanjian (AgentAgreementGate)
+
++ Versi Baru
+Belum ada dokumen. Pilih "+ Versi Baru" untuk mulai.

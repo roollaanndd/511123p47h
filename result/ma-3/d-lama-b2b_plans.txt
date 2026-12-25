@@ -1,0 +1,63 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+Produk
+Tier dan promo
+1
+Perusahaan asuransi
+Tarif dan paket
+Tarif OJK
+Tarif armada
+Paket B2B
+Harga kendaraan
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Paket B2B
+
+Paket yang bisa dipilih klien korporat saat memesan.
+
+Paket Asuransi B2B
+
+Paket yang bisa dipilih klien B2B saat memesan. Loading rate diterapkan di atas premi setelah diskon.
+
+Tambah paket
+0 paket total
+0 aktif
+Belum ada paket. Klik Tambah paket untuk membuat paket pertama.

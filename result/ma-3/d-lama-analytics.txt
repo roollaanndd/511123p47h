@@ -1,0 +1,127 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Pantauan
+Analitik
+Konsol operasi
+Website
+Pesan
+Asisten
+Jejak dan keamanan
+Pengaturan
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Analitik
+
+Kunjungan, pendaftaran, dan pertumbuhan.
+
+Analytics
+
+Dashboard Analitik
+
+GWP YTD
+
+0.0 Jt
+
+Rp 0
+
+Polis Diterbitkan
+
+0
+
+Status ISSUED
+
+Mitra Terverifikasi
+
+0
+
+Akun AGENT terverifikasi
+
+Claims Ratio
+
+N/A
+
+Menunggu denominator premi terverifikasi
+
+Tren GWP — 6 Bulan Terakhir (Juta IDR)
+
+Jul 2026
+Agu 2026
+Sep 2026
+Okt 2026
+Nov 2026
+Des 2026
+0Jt
+1Jt
+2Jt
+3Jt
+4Jt
+
+Pendapatan per Produk
+
+Belum ada data
+
+Top 5 Mitra Bulan Ini (GWP)
+
+Belum ada data bulan ini
+
+Funnel Pembayaran
+
+Dibayar
+Pending
+Kedaluwarsa
+0
+1
+2
+3
+4
+
+Pipeline Status Pesanan
+
+Diajukan
+0
+Ditinjau
+0
+Disetujui
+0
+Diterbitkan
+0
+0

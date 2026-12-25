@@ -1,0 +1,95 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.12
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.12
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.12
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+Produk
+Tier dan promo
+1
+Perusahaan asuransi
+Tarif dan paket
+Harga kendaraan
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Perusahaan asuransi
+
+Asuransi rekanan, kontak, dan produknya.
+
+Manajemen
+
+Mitra Asuransi
+Refresh
+Tambah Perusahaan
+Perusahaan
+Pendapatan SurePath
+Token Akses
+Link Review
+
+Total
+
+3
+
+Aktif
+
+2
+
+Nonaktif
+
+1
+
+Asuransi Contoh
+CTH
+Logo Belum Ada
+Aktif
+Edit
+Hapus
+Lihat Produk
+Asuransi Teladan
+TLD
+Logo Belum Ada
+Aktif
+Edit
+Hapus
+Lihat Produk
+Asuransi Ilustrasi
+ILS
+Logo Belum Ada
+Nonaktif
+Edit
+Hapus
+Lihat Produk

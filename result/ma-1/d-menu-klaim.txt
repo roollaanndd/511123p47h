@@ -1,0 +1,112 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.12
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.12
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.12
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Klaim
+
+4 berkas, 3 menunggu Anda
+
+Semua
+Perlu keputusan2
+Perlu dibayar1
+Dibayar1
+Semua pelapor
+Nasabah
+Klien armada
+Urut giliran
+Terbaru dulu
+Nilai terbesar
+Giliran Anda
+3
+Pencurian, Sari Contoh
+Telat 2 hari
+Bekasi
+Bayar klaim
+Banjir atau bencana, PT Contoh Armada
+Telat 14 jam
+Kelapa Gading, Jakarta Utara
+Putuskan klaim
+Tabrakan, Joko Contoh
+Baru telat
+POL-CONTOH-0005 · Jakarta Selatan
+Periksa klaim
+Selesai
+1
+Kerusakan lain, Andi Contoh
+21 hari
+Depok
+Dibayar
+Pencurian, Sari Contoh
+
+Bekasi · CLM-UJI-03 · Rp 190.000.000
+
+Giliran Anda
+Dilaporkan
+Diperiksa
+Disetujui
+Dibayar
+Bayar klaim Rp 190.000.000
+
+Kirim uangnya ke nasabah lewat rekening perusahaan, lalu catat di sini. Portal ini hanya mencatat, tidak mengirim uang.
+
+Uangnya sudah dikirim
+Data
+Foto0
+Riwayat
+Kronologi
+
+Mobil hilang di parkiran.
+
+Kejadian
+Tanggal kejadian
+5 Desember 2026
+Lokasi
+Bekasi
+Perkiraan kerugian
+Rp 198.000.000
+Disetujui
+Rp 190.000.000
+Polis
+Tertanggung
+Sari Contoh
+Produk
+CAR

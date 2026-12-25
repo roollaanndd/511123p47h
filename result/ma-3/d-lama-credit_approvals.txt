@@ -1,0 +1,66 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Buku komisi
+Tambah komisi manual
+Setujui komisi manual
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Setujui komisi manual
+
+Permintaan komisi manual yang menunggu Master Admin.
+
+Approval Kredit Manual
+
+Tinjau & putuskan permintaan Finance — four-eyes rule
+
+0
+Menunggu
+Rp 0
+Total Nilai Menunggu
+0
+Sudah Terkredit
+Menunggu (0)
+Riwayat (0)
+
+Antrean bersih
+
+Tidak ada permintaan kredit manual yang menunggu keputusan.

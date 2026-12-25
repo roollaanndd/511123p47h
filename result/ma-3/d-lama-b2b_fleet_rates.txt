@@ -1,0 +1,64 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 04.13
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+Produk
+Tier dan promo
+1
+Perusahaan asuransi
+Tarif dan paket
+Tarif OJK
+Tarif armada
+Paket B2B
+Harga kendaraan
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Tarif armada
+
+Tarif pickup, truk, alat berat, diskon, dan biaya admin untuk order armada.
+
+Rate Fleet B2B — Impor Massal
+
+Pickup/truk, alat berat, diskon & biaya admin · 0 versi tersimpan
+
++ Versi Baru
+
+Tarif TLO mobil penumpang & motor TIDAK di sini — keduanya ikut versi aktif di Rate OJK (menu sebelah). Halaman ini hanya untuk nilai yang khusus dipakai impor massal B2B: pickup/truk, alat berat, diskon, dan biaya admin.
+
+Belum ada rate set. Pilih "+ Versi Baru" untuk mulai.
