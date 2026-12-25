@@ -16,4 +16,7 @@ shot gr-2-tumpuk
   gulir daftar 501
 shot gr-3-catur-dari-bawah
   bar ["rgba(0, 0, 0, 0)","rgb(23, 25, 24)",{"scrolled":"false","heroStage":"true","condensed":"false"},0,""]
-GAGAL grDaftar: locator.click: Timeout 30000ms exceeded. | Call log: |   - waiting for getByRole('button', { name: /^(Kembali|Tutup)$/ }).first() |     - locator resolved to <button type="button" data-leading="back" aria-label="Kembali" class="ag-iconbtn ag-iconbtn--lead ag-press ag-ripple shrink-0 is-rippling">…</button> |   - attempting click action |     2 × waiting for element to be visible, enabled and stable
+  mundur dari Catur #game 1
+shot gr-3-tumpuk-dari-bawah
+  bar ["rgba(0, 0, 0, 0)","rgb(23, 25, 24)",{"scrolled":"false","heroStage":"true","condensed":"false"},0,""]
+GAGAL grDaftar: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
