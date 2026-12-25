@@ -3,9 +3,6 @@ Yogyakarta, kota 4 dari 6
 Tameng Jalan
 
 3.200
-
-Perjalanan selesai
-
 Perjalanan berhenti di Yogyakarta
 Skor
 3.200
@@ -21,4 +18,5 @@ Banjir, badai, angin topan, dan tanah longsor bukan jaminan dasar. Perlu perluas
 
 Acuannya PSAKBI, sama dengan tabel jaminan Pathy. Keputusan klaim tetap di perusahaan asuransi.
 
-Main lagiKembali ke Beranda
+Main lagi
+Kembali ke Beranda

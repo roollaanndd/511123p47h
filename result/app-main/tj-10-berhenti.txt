@@ -3,24 +3,20 @@ Jakarta, kota 1 dari 6
 Tameng Jalan
 
 0
-
-Perjalanan selesai
-
 Perjalanan berhenti di Jakarta
 Skor
 0
 Tepat
 0/3
 Terbaik
-7.940
+7.960
 Yang perlu diingat
-Ditabrak dari belakang: jaminan dasar
-Tabrakan, benturan, terbalik, dan tergelincir termasuk jaminan dasar All Risk. TLO hanya mengganti bila rusaknya total, 75% atau lebih.
-Menabrak, SIM pengemudi sudah mati: tidak dijamin
-Pengemudi tanpa SIM yang sah atau mabuk dikecualikan. Ingatkan klien memeriksa masa berlaku SIM.
-Tertimbun tanah longsor: banjir
+Terendam banjir di parkiran bawah: banjir
 Banjir, badai, angin topan, dan tanah longsor bukan jaminan dasar. Perlu perluasan Banjir & Angin Topan.
+Kaca depan pecah saat tabrakan: jaminan dasar
+Kaca, lampu, dan spion pecah ikut jaminan dasar bila akibat risiko yang dijamin. Tetap ada risiko sendiri per kejadian.
 
 Acuannya PSAKBI, sama dengan tabel jaminan Pathy. Keputusan klaim tetap di perusahaan asuransi.
 
-Main lagiKembali ke Beranda
+Main lagi
+Kembali ke Beranda

@@ -1,5 +1,12 @@
+  poni dipasang
+shot tjp-lanjut
+  bingkai 6x: median 16.7 p95 16.7 maks 100.0
+shot tjp-main
+  gulir 0 bawah panel 0
+shot tjp-beranda
   bingkai 6x: median 16.7 p95 16.8 maks 16.8
-  bingkai 6x: median 16.7 p95 16.8 maks 16.8
+shot tjp-polis
+OK tjPoni 14s
   bingkai 6x: median 16.7 p95 16.8 maks 16.8
 shot tjl-lambat
-OK tjLambat 17s
+OK tjLambat 19s

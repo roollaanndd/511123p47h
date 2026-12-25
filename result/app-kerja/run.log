@@ -2,5 +2,22 @@
 shot t2-tj-1-pindai
 shot t2-tj-2-form-kosong
 shot t2-tj-2-form-terisi
-GAGAL tjTerkirim: locator.waitFor: Timeout 15000ms exceeded. | Call log: |   - waiting for getByText('OONA Insurance').first() to be visible | 
-GAGAL tjKabar: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for locator('.agg-note') to be visible | 
+shot t2-tj-3-asuransi
+shot t2-tj-3-asuransi-pilih
+shot t2-tj-4-foto-kosong
+shot t2-tj-4-foto
+  patch name,phone,ktp 1
+  patch email,birthDate,occupation,postalCode 1
+  patch private_use,info_true 1
+shot t2-tj-5-nasabah
+shot t2-tj-6-terkirim
+  aksi: data-gateway:get_active_b2b_fleet_rate_config data-gateway:get_my_profile data-gateway:get_tier_definitions data-gateway:get_my_agreement data-gateway:get_my_tier_progress data-gateway:get_my_notifications data-gateway:get_my_orders data-gateway:list_purchasable_insurer_products ai-proxy: verify-survey-photos: data-gateway:get_product_config data-gateway:create_policy_order data-gateway:upload_validated_document data-gateway:create_notification
+shot tjt-1-kartu
+shot tjt-2-game
+shot tjk-1-kabar
+shot tjt-3-tutup
+  setelah tutup ""
+OK tjTerkirim 35s
+shot tjk-2-dibuka
+shot tjk-3-kembali
+OK tjKabar 38s

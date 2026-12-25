@@ -42,7 +42,7 @@ Kalkulator
 Kutipan PDF
 Klien
 Sambil menunggu
-Tameng Jalan: pilih jaminan yang tepat sebelum bahaya sampai
+Tameng Jalan: pilih jaminan sebelum bahaya sampai
 Promosi
 Asuransi mobil
 Bagikan poster
@@ -77,28 +77,6 @@ Mobil
 +Rp 1.470.150
 Menunggu
 Cara kerja komisi
-
-Semua fitur
-
-Ringkasan
-Polis & Penawaran
-Buat Penawaran
-Komisi & dompet
-Hitung cepat
-Klien
-Klaim
-Perpanjangan
-Jaringan
-Peringkat
-Endorsemen
-Tarik Dana
-Game sambil menunggu
-Profil & Akun
-Pathy
-
-Tips: tahan ikon menu di bawah untuk pintasan.
-
-Cari fitur
 Beranda
 Polis
 Jual

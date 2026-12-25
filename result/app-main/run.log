@@ -1,31 +1,31 @@
 shot tj-beranda-terang
 shot tj-1-mulai
-  kartu {"x":16,"y":1163.203125,"width":358,"height":114.265625} dari atas 1163
-  alamat #game dock 0 gulir 16
-  kembali "" 1
+  kartu {"x":16,"y":1163.203125,"width":358,"height":135.859375} dari atas 1163
 shot tj-2-main
+  alamat #game dock 0 gulir 0
 shot tj-3-tepat
+  kembali "" 1
 shot tj-4-luput
-shot tj-semua-fitur
 shot tj-5-penjelasan
 shot tj-6-jeda
-shot tj-beranda-gelap
-  kartu {"x":16,"y":104.203125,"width":358,"height":114.265625} dari atas 1163
 shot tj-8-antar-0
 shot tj-7-kota-1
-shot tj-beranda-kecil
-  kartu {"x":16,"y":-53.515625,"width":288,"height":154.75} dari atas 1187
-OK tjBeranda 23s
 shot tj-8-antar-1
 shot tj-7-kota-2
 shot tj-8-antar-2
 shot tj-7-kota-3
 shot tj-8-antar-3
+shot tj-semua-fitur
 shot tj-7-kota-4
 shot tj-8-antar-4
+shot tj-beranda-gelap
+  kartu {"x":16,"y":93.203125,"width":358,"height":135.859375} dari atas 1163
 shot tj-7-kota-5
 shot tj-9-sampai
+shot tj-beranda-kecil
+  kartu {"x":16,"y":-53.515625,"width":288,"height":154.75} dari atas 1187
+OK tjBeranda 64s
 shot tj-10-berhenti
-  simpanan surepath:agent-game:tameng:uji-AGENT,{"version":1,"best":7940,"calm":false,"trip":null}
+  simpanan surepath:agent-game:tameng:uji-AGENT,{"version":1,"best":7960,"calm":false,"trip":null}
   setelah selesai "" 1
-OK tjMain 61s
+OK tjMain 69s

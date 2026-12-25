@@ -46,6 +46,11 @@ Pilih tahun...
 2001
 2000
 Varian (opsional)
+Nilai pasar tahun 2023
+Rp 191.520.000
+
+Rentang wajar ±5%: Rp 181.944.000 sampai Rp 201.096.000
+
 Kode plat / provinsi
 Zona 2 — Jakarta, Jabar, Banten
 Plat
@@ -91,7 +96,7 @@ Sumatera Utara
 Uang pertanggungan
 Rp
 
-Kategori OJK 3 · 200 sampai 400 jt
+Kategori OJK 2 · 125 sampai 200 jt
 
 Jaminan & perluasan
 
@@ -166,8 +171,14 @@ Coupe/roadster performa tinggi
 Kendaraan kredit / leasing
 Nama perusahaan pembiayaan dicek ke syarat asuransi
 
-Lengkapi tahun untuk menghitung premi tarif OJK.
+Tarif referensi OJK · All Risk
 
-Premi muncul di sini setelah data kendaraan lengkap.
+Rp 5.045.520 / thn
+
+Rate 2,60% · Zona 2 · Kategori 2 · termasuk biaya polis, meterai, dan layanan aplikasi. Nilai akhir mengikuti asuransi pilihan di langkah berikutnya.
+
+Total bayar
+
+Rp 5.045.520
 
 Pilih Asuransi
