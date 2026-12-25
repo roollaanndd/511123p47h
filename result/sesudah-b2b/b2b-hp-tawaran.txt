@@ -1,6 +1,6 @@
 Cari
 2
-Kesehatan karyawan (180)
+Kesehatan 180 karyawan
 
 Diajukan 16 Des 2026 · Rp 38.500.000
 
@@ -24,13 +24,13 @@ Ringkasan
 Penawaran1
 Dokumen0
 Riwayat
-Jumlah Karyawan
+Jumlah karyawan
 180
-Usia Min
+Usia termuda
 21
-Usia Maks
+Usia tertua
 54
-Paket Manfaat
+Paket manfaat
 Rawat inap dan rawat jalan
 Kontak
 Dina Contoh, 081200000000, dina@contoh.id
@@ -43,7 +43,7 @@ SurePath
 A
 Asuransi
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

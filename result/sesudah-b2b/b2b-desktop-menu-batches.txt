@@ -3,7 +3,7 @@ Portal B2B
 
 Ikhtisar
 
-Dashboard
+Beranda
 4
 Kalender Armada
 Analitik
@@ -46,7 +46,7 @@ SEMUA
 TUNGGU INVOICE
 1
 TUNGGU BAYAR
-0
+1
 LUNAS
 1
 TERBIT
@@ -59,7 +59,7 @@ SP-B2B-UJI-01
 	23 Des 2026	24	Rp 89.760.000	Menunggu invoice
 
 SP-B2B-UJI-02
-	19 Des 2026	6	Rp 21.340.000	Menunggu pembayaran
+	19 Des 2026	6	Rp 21.340.000	Menunggu bayar
 
 SP-B2B-UJI-03
 	13 Des 2026	11	Rp 40.120.000	Lunas

@@ -3,7 +3,7 @@ Portal B2B
 
 Ikhtisar
 
-Dashboard
+Beranda
 4
 Kalender Armada
 Analitik
@@ -38,7 +38,7 @@ PT Contoh Armada
 4 hal menunggu Anda
 Unduh laporan
 Harus dibayar
-Tidak ada
+Rp 21,3 jt
 Penawaran masuk
 1
 Unit terlindungi
@@ -51,39 +51,39 @@ Menunggu2
 Selesai
 Giliran Anda
 4
-Armada 6 unit
-SP-B2B-UJI-02
-Buat tagihan
-6 hari
 Armada 24 unit
+2 hari
 SP-B2B-UJI-01
 Buat tagihan
+Kesehatan 180 karyawan
 2 hari
-Kesehatan karyawan (180)
 Diajukan 16 Des 2026
 Putuskan penawaran
-2 hari
+Armada 6 unit
+1 hari
+SP-B2B-UJI-02
+Bayar tagihan
 Penawaran armada 14 unit
+2 jam
 Diajukan 22 Des 2026
 Kirim dokumen
-2 jam
 Menunggu pihak lain
 2
 Armada 11 unit
+Baru telat
 SP-B2B-UJI-03
 Asuransi Contoh menerbitkan polis
-Telat baru saja
 Jaminan proyek: Gudang Cikarang
+1 hari
 Diajukan 24 Des 2026
 SurePath menugaskan asuransi
-1 hari
 Selesai
 1
 Armada 18 unit
+40 hari
 SP-B2B-UJI-04
 Polis terbit
-40 hari
-Kesehatan karyawan (180)
+Kesehatan 180 karyawan
 
 Diajukan 16 Des 2026 · Rp 38.500.000
 
@@ -107,13 +107,13 @@ Ringkasan
 Penawaran1
 Dokumen0
 Riwayat
-Jumlah Karyawan
+Jumlah karyawan
 180
-Usia Min
+Usia termuda
 21
-Usia Maks
+Usia tertua
 54
-Paket Manfaat
+Paket manfaat
 Rawat inap dan rawat jalan
 Kontak
 Dina Contoh, 081200000000, dina@contoh.id

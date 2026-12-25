@@ -19,7 +19,7 @@ Belum ada aktivitas. Buat pengajuan atau batch untuk memulai.
 Detail staf internal, alamat IP, dan path penyimpanan disaring di server demi privasi.
 
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

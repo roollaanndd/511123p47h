@@ -48,7 +48,7 @@ Semua menu
 
 Ikhtisar
 
-Dashboard
+Beranda
 Kalender Armada
 Analitik
 
@@ -78,7 +78,7 @@ Tips: tahan tab untuk pintasan.
 
 Cari menu
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

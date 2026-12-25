@@ -17,7 +17,7 @@ PENANGGUNG	PREMI TAHUNAN	STATUS
 Asuransi Contoh
 	Rp 38.500.000	Menunggu keputusan
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

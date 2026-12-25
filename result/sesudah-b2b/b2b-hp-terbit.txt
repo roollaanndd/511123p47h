@@ -36,7 +36,7 @@ B 9733 UVW
 Isuzu Traga 2023
 1 tahun
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

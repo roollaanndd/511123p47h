@@ -1,7 +1,58 @@
-SurePath
+Cari
+5
 
-Terjadi kesalahan. Refresh halaman atau coba lagi.
+Manajemen Klaim
 
-data.tugas.filter is not a function
+Klaim Polis
 
-Refresh
+Klaim nasabah atas polis Anda. Tinjau kronologi dan foto, lalu setujui atau tolak.
+
+BARU
+
+1
+
+DITINJAU
+
+0
+
+NILAI DISETUJUI
+
+-
+
+Perlu keputusan 1
+Selesai 0
+Semua 1
+
+KLM-UJI-001
+
+Joko Contoh
+
+Asuransi Mobil All Risk · POL-CONTOH-0005
+
+Baru
+SP-AGT-0021
+
+KEJADIAN
+
+21 Des 2026
+
+ESTIMASI
+
+Rp 6.500.000
+
+FOTO
+
+4
+
+6
+Beranda
+Polis
+Klaim
+Bayar
+Lainnya
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14

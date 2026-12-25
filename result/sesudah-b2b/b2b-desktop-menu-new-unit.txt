@@ -3,7 +3,7 @@ Portal B2B
 
 Ikhtisar
 
-Dashboard
+Beranda
 4
 Kalender Armada
 Analitik
@@ -42,11 +42,16 @@ Data Unit & Nilai Pertanggungan
 
 Pilih kelas kendaraan, kondisi, jaminan, dan nilai pertanggungan.
 
-1Unit
-2Periode & Paket
-3Nasabah
-4Lampiran
-5Review
+1
+Unit
+2
+Periode & Paket
+3
+Nasabah
+4
+Lampiran
+5
+Review
 Skema tarif fleet aktif
 · 2.53% · diskon s/d 25% · admin Rp 25.000
 Kelas kendaraan

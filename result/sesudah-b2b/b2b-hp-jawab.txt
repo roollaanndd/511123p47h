@@ -19,18 +19,18 @@ Penawaran0
 Dokumen1
 Riwayat
 Tanggal efektif
-2027-01-06
+6 Januari 2027
 Masa pertanggungan
 1 tahun
-Jumlah Kendaraan
+Jumlah kendaraan
 14
-Jenis Kendaraan
+Jenis kendaraan
 Truk box dan pikap
-Nilai Armada
+Nilai armada
 Rp 3.150.000.000
 Pertanggungan
 Komprehensif
-Lokasi Operasional
+Lokasi operasional
 Jabodetabek
 Kontak
 Dina Contoh, 081200000000, dina@contoh.id
@@ -43,7 +43,7 @@ SurePath
 A
 Asuransi
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

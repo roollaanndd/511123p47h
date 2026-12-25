@@ -11,7 +11,7 @@ SEMUA
 TUNGGU INVOICE
 1
 TUNGGU BAYAR
-0
+1
 LUNAS
 1
 TERBIT
@@ -24,7 +24,7 @@ SP-B2B-UJI-01
 	Rp 89.760.000	Menunggu invoice
 
 SP-B2B-UJI-02
-	Rp 21.340.000	Menunggu pembayaran
+	Rp 21.340.000	Menunggu bayar
 
 SP-B2B-UJI-03
 	Rp 40.120.000	Lunas
@@ -32,7 +32,7 @@ SP-B2B-UJI-03
 SP-B2B-UJI-04
 	Rp 66.450.000	Polis terbit
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

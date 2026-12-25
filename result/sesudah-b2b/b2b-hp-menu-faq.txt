@@ -45,7 +45,7 @@ Akun & Keamanan
 Bagaimana keamanan akun B2B dan fitur auto-lock 30 menit bekerja?
 
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

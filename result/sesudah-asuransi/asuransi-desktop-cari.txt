@@ -1,7 +1,153 @@
 SurePath
+Portal Asuransi
+Beranda
+6
 
-Terjadi kesalahan. Refresh halaman atau coba lagi.
+Berkas
 
-data.tugas.filter is not a function
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+1
 
-Refresh
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+4
+A
+Asuransi Contoh
+Portal Asuransi
+
+Asuransi Contoh
+
+6 hal menunggu Anda
+Unduh laporan
+Lewat 24 jam
+5
+Perlu keputusan
+4
+Perlu diterbitkan
+2
+Premi polis terbit
+Rp 72,8 jt
+Semua
+Anda6
+Menunggu1
+Selesai
+Giliran Anda
+6
+Honda Brio RS CVT 2022
+Telat 1 hari
+Budi Contoh · B 2210 SPT
+Putuskan
+Penawaran armada 14 unit
+Telat 1 hari
+PT Contoh Armada
+Buat penawaran
+Toyota Avanza 1.3 E CVT 2023
+Baru telat
+Sari Contoh · B 1234 SPT
+Unggah e-polis
+Armada 11 unit
+Baru telat
+PT Contoh Armada
+Terbitkan polis induk
+TABRAKAN
+Baru telat
+Joko Contoh · POL-CONTOH-0005
+Periksa klaim
+Toyota Avanza 1.3 E CVT 2023
+4 jam
+Klien Contoh · B 1234 SPT
+Putuskan
+Menunggu pihak lain
+1
+Toyota Avanza 1.3 E CVT 2023
+4 hari
+Andi Contoh · B 1234 SPT
+Menunggu mitra
+Selesai
+3
+Armada 18 unit
+1 hari
+PT Contoh Armada
+Polis terbit
+Toyota Avanza 1.3 E CVT 2023
+8 hari
+Joko Contoh · B 1234 SPT
+Polis terbit
+Toyota Avanza 1.3 E CVT 2023
+15 hari
+Rama Contoh · B 1234 SPT
+Dibatalkan
+TABRAKAN
+
+Joko Contoh · POL-CONTOH-0005 · KLM-UJI-001 · Rp 6.500.000
+
+Giliran Anda
+Dilaporkan
+Diperiksa
+Disetujui
+Dibayar
+Klaim Rp 6.500.000
+
+Baca kronologi dan foto di bawah, lalu putuskan.
+
+Setujui klaim
+Minta dokumen
+Tandai sedang diperiksa
+Tolak
+Data
+Foto4
+Riwayat
+Kronologi
+
+Mobil ditabrak dari belakang saat berhenti.
+
+Kejadian
+Tanggal kejadian
+21 Desember 2026
+Lokasi
+Jakarta Selatan
+Perkiraan kerugian
+Rp 6.500.000
+Polis
+Tertanggung
+Joko Contoh
+Nomor polis
+POL-CONTOH-0005
+Nomor order
+SP-UJI-0005
+Produk
+Asuransi Mobil All Risk
+Nilai pertanggungan
+Rp 212.800.000
+Kode mitra
+SP-AGT-0021
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.12
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.12
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.12
+Cari
+Giliran Anda
+Honda Brio RS CVT 2022
+Budi Contoh · B 2210 SPT · Putuskan
+Penawaran armada 14 unit
+PT Contoh Armada · Buat penawaran
+Toyota Avanza 1.3 E CVT 2023
+Sari Contoh · B 1234 SPT · Unggah e-polis
+Armada 11 unit
+PT Contoh Armada · Terbitkan polis induk
+Aksi cepat
+Perbarui data
+Ganti ke mode gelap

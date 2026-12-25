@@ -17,7 +17,7 @@ Seret & lepas, atau pilih file
 Unduh Template Excel Resmi
 Header template resmi otomatis terpetakan 1:1 tanpa pengaturan manual.
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

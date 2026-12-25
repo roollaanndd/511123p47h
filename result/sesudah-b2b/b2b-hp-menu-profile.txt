@@ -30,7 +30,7 @@ TELEPON PIC
 EMAIL (TIDAK DAPAT DIUBAH)
 Simpan Perubahan
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

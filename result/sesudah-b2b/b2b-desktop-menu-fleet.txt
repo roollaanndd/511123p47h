@@ -3,7 +3,7 @@ Portal B2B
 
 Ikhtisar
 
-Dashboard
+Beranda
 4
 Kalender Armada
 Analitik
@@ -41,15 +41,58 @@ Kedaluwarsa
 
 Jadwal perpanjangan untuk kalender keuangan (CSV aman dari formula).
 
+CSV Radar Batch
 CSV Polis
 
 Radar perpanjangan — unit batch
 
 Kendaraan batch yang pertanggungannya berakhir dalam 90 hari.
 
-0 unit
+6 unit
+SEMUA
+6
+KRITIS
+0
+SEGERA
+0
+TERJADWAL
+6
 
-Tidak ada pertanggungan unit batch yang berakhir dalam 90 hari ke depan.
+PT Contoh ArmadaB 9121 KXU
+
+Mitsubishi Colt Diesel · SP-B2B-UJI-04 · berakhir 21 Okt 2027
+
+Terjadwal · 300h
+
+PT Contoh ArmadaB 9340 TCA
+
+Isuzu Traga · SP-B2B-UJI-04 · berakhir 11 Sep 2027
+
+Terjadwal · 260h
+
+PT Contoh ArmadaB 9417 PQR
+
+Mitsubishi Colt Diesel · SP-B2B-UJI-04 · berakhir 2 Agu 2027
+
+Terjadwal · 220h
+
+PT Contoh ArmadaB 9552 LMN
+
+Isuzu Traga · SP-B2B-UJI-04 · berakhir 23 Jun 2027
+
+Terjadwal · 180h
+
+PT Contoh ArmadaB 9608 RST
+
+Mitsubishi Colt Diesel · SP-B2B-UJI-04 · berakhir 14 Mei 2027
+
+Terjadwal · 140h
+
+PT Contoh ArmadaB 9733 UVW
+
+Isuzu Traga · SP-B2B-UJI-04 · berakhir 4 Apr 2027
+
+Terjadwal · 100h
 
 Belum ada polis unit yang diterbitkan.
 

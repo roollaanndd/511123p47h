@@ -1,7 +1,43 @@
-SurePath
+Cari
+5
 
-Terjadi kesalahan. Refresh halaman atau coba lagi.
+Underwriting & Penerbitan
 
-data.tugas.filter is not a function
+Pengajuan Polis
 
-Refresh
+Review, putuskan, dan terbitkan polis dari penempatan SurePath.
+
+POLIS
+BATCH B2B
+PENAWARAN B2B
+SP-B2B-UJI-03
+MENUNGGU POLIS
+
+PT Contoh Armada
+
+11 unit · Rp 40.120.000 · 13 Des 2026
+
+Terbitkan Polis Induk
+SP-B2B-UJI-04
+TERBIT
+
+PT Contoh Armada
+
+18 unit · Rp 66.450.000 · 03 Nov 2026
+
+Polis POL-CONTOH-0018
+
+Dokumen hanya terlihat oleh Anda dan admin SurePath — bukan tautan publik.
+
+6
+Beranda
+Polis
+Klaim
+Bayar
+Lainnya
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14

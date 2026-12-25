@@ -3,7 +3,7 @@ Portal B2B
 
 Ikhtisar
 
-Dashboard
+Beranda
 4
 Kalender Armada
 Analitik

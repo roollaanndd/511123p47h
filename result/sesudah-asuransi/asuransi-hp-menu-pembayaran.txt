@@ -1,7 +1,45 @@
-SurePath
+Cari
+5
 
-Terjadi kesalahan. Refresh halaman atau coba lagi.
+Rekonsiliasi & Premi
 
-data.tugas.filter is not a function
+Notifikasi Pembayaran
 
-Refresh
+Pantau pembayaran premi setiap polis yang Anda terbitkan.
+
+Laporan
+0
+
+TOTAL LUNAS
+
+Rp 0
+
+0
+
+TOTAL PENDING
+
+Rp 0
+
+LUNAS
+0
+PENDING
+0
+SEMUA
+0
+
+Tidak ada pembayaran
+
+Notifikasi pembayaran akan muncul di sini saat nasabah membayar premi.
+
+6
+Beranda
+Polis
+Klaim
+Bayar
+Lainnya
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14

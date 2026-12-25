@@ -1,7 +1,80 @@
-SurePath
+Cari
+5
 
-Terjadi kesalahan. Refresh halaman atau coba lagi.
+Underwriting & Penerbitan
 
-data.tugas.filter is not a function
+Pengajuan Polis
 
-Refresh
+Review, putuskan, dan terbitkan polis dari penempatan SurePath.
+
+Laporan
+POLIS
+BATCH B2B
+PENAWARAN B2B
+BARU
+2
+DITINJAU
+1
+DISETUJUI
+1
+TERBIT
+1
+DITOLAK
+0
+SEMUA
+6
+Semua
+Mitra
+Langsung
+Urutkan
+Terbaru
+Terlama dulu
+Premi terbesar
+
+SP-UJI-0001
+
+Klien Contoh
+
+Asuransi Mobil All Risk
+
+COMPREHENSIVE · Rp 6.380.160
+
+28 Des 2026 – 28 Des 2027
+1 tahun
+DIAJUKAN
+SP-AGT-0021
+
+Menunggu 4 jam
+
+Detail
+Review
+
+SP-UJI-0002
+
+Budi Contoh
+
+Asuransi Mobil All Risk
+
+COMPREHENSIVE · Rp 6.380.160
+
+28 Des 2026 – 28 Des 2027
+1 tahun
+DIAJUKAN
+SP-AGT-0021
+
+Menunggu 2 hari · lewat 24 jam
+
+Detail
+Review
+6
+Beranda
+Polis
+Klaim
+Bayar
+Lainnya
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14

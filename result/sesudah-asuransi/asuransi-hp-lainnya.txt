@@ -1,0 +1,140 @@
+Cari
+5
+
+Mitra Asuransi Terdaftar
+
+Asuransi Contoh
+Aktif
+Logo belum diunggah
+
+PROFIL PUBLIK & LOGO (TAMPIL DI AGENT APPS & B2B)
+
+Logo Resmi Perusahaan
+
+Format PNG, JPG, atau WebP. Foto besar otomatis diperkecil. Otomatis tampil pada kartu pilihan asuransi di Agent Apps, B2B Portal, dan PDF Penawaran.
+
+Unggah Logo
+Info Singkat Perusahaan
+0/400
+
+Ringkasan ini muncul langsung di bawah nama perusahaan saat agen atau klien B2B memilih penanggung.
+
+Keunggulan Utama (Maks. 4 Poin)
+Tambah Poin
+
+Kontak PIC Operasional
+
+Nama PIC
+Email PIC
+Telepon / WA PIC
+
+Pratinjau Kartu di Agent Apps & B2B Portal
+
+Asuransi Contoh
+
+Tambahkan info singkat perusahaan Anda agar agen & klien B2B mengenal keunggulan layanan Anda.
+
+Simpan & Sinkronkan Profil
+
+PENGATURAN
+
+Mode Gelap
+
+PASANG APLIKASI (PWA)
+
+Pasang Insurer Portal di perangkat
+
+Pasang di layar utama agar notifikasi pengajuan baru muncul di perangkat ini.
+
+Tambahkan ke Layar Utama
+
+iOS Safari: tap Share → Add to Home Screen. Chrome Android: menu ⋮ → Add to Home screen.
+
+Panduan Penggunaan & FAQ Insurer
+
+Jawaban singkat seputar alur underwriting, e-Polis, B2B, dan ekspor laporan.
+
+Semua
+Underwriting
+e-Polis & B2B
+Laporan & Bayar
+Akun & Keamanan
+Akun & Keamanan
+
+Bagaimana cara masuk dan berapa lama sesi portal insurer aktif?
+
+Masuk menggunakan email kantor yang didaftarkan oleh admin SurePath lalu masukkan kode OTP 6 digit yang dikirim ke email tersebut (atau melalui tautan akses resmi). Sesi disimpan sementara di sessionStorage dengan masa berlaku rolling 7 hari. Saat Anda menekan Keluar, token langsung dicabut di server sehingga tidak dapat dipakai ulang.
+
+Underwriting
+
+Bagaimana alur review dan keputusan underwriting polis individual?
+
+e-Polis & B2B
+
+Bagaimana cara menerbitkan e-Polis dan syarat file PDF-nya?
+
+e-Polis & B2B
+
+Apa perbedaan tab Batch B2B dan Corporate B2B di menu Polis?
+
+Laporan & Bayar
+
+Bagaimana cara mengunduh laporan polis dan pembayaran dalam Excel, CSV, atau PDF?
+
+Underwriting
+
+Seberapa cepat data baru masuk dan apa arti penanda SLA merah?
+
+Akun & Keamanan
+
+Mengapa data nama atau komisi agen tidak tampil di portal insurer?
+
+Akun & Keamanan
+
+Bisakah portal insurer dipasang seperti aplikasi di ponsel atau desktop?
+
+KEAMANAN & INFO
+
+Sesi Aman
+
+Token-based auth · rolling 7-day
+
+Versi Aplikasi
+
+v2.85.0 · PT Ruang Proteksi Indonesia
+
+Keluar
+
+SurePath Insurer Portal · v2.85.0
+
+Semua menu
+
+Beranda
+
+Berkas
+
+Polis
+Batch B2B
+Penawaran B2B
+Klaim
+
+Akun
+
+Pembayaran
+Profil
+
+Tips: tahan tab untuk pintasan.
+
+Cari menu
+6
+Beranda
+Polis
+Klaim
+Bayar
+Lainnya
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.14

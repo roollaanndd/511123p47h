@@ -3,7 +3,7 @@ Portal B2B
 
 Ikhtisar
 
-Dashboard
+Beranda
 4
 Kalender Armada
 Analitik
@@ -36,8 +36,8 @@ Premi lunas tahun ini
 Rp 106.570.000
 2 batch lunas tahun ini
 Premi belum lunas
-Rp 89.760.000
-1 batch berjalan
+Rp 111.100.000
+2 batch berjalan
 Rata-rata per batch
 Rp 53.285.000
 seluruh batch lunas
@@ -85,7 +85,7 @@ Sepanjang waktu
 
 Diajukan
 1
-Menunggu pembayaran
+Ditagih
 1
 Lunas
 1

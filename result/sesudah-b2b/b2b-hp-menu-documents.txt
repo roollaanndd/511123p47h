@@ -12,7 +12,7 @@ Belum ada polis induk yang terbit.
 Setiap kali Anda memilih Unduh, kami membuat tautan aman baru yang berlaku 5 menit.
 
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

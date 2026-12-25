@@ -1,7 +1,64 @@
 SurePath
+Portal Asuransi
+Beranda
+6
 
-Terjadi kesalahan. Refresh halaman atau coba lagi.
+Berkas
 
-data.tugas.filter is not a function
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+1
 
-Refresh
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+4
+A
+Asuransi Contoh
+Portal Asuransi
+
+Rekonsiliasi & Premi
+
+Notifikasi Pembayaran
+
+Pantau pembayaran premi setiap polis yang Anda terbitkan.
+
+Laporan
+0
+
+TOTAL LUNAS
+
+Rp 0
+
+0
+
+TOTAL PENDING
+
+Rp 0
+
+LUNAS
+0
+PENDING
+0
+SEMUA
+0
+
+Tidak ada pembayaran
+
+Notifikasi pembayaran akan muncul di sini saat nasabah membayar premi.
+
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.13
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.13
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 18.13

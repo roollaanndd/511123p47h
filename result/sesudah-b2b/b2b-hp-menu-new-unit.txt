@@ -6,11 +6,11 @@ Data Unit & Nilai Pertanggungan
 
 Pilih kelas kendaraan, kondisi, jaminan, dan nilai pertanggungan.
 
-1Unit
-2Periode & Paket
-3Nasabah
-4Lampiran
-5Review
+1
+2
+3
+4
+5
 
 Langkah 1 dari 5·Unit
 
@@ -108,9 +108,3 @@ Total premi
 Rp 25.000
 
 Lanjut
-4
-Dashboard
-Riwayat
-Buat
-Bayar
-Lainnya

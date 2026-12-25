@@ -31,7 +31,7 @@ Belum ada pembayaran.
 Invoice dan kuitansi diterbitkan melalui gerbang pembayaran resmi (DOKU). Untuk pertanyaan rekonsiliasi, hubungi keuangan SurePath.
 
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar

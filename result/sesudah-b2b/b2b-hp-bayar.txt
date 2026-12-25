@@ -9,12 +9,12 @@ Diajukan
 Tagihan
 Dibayar
 Polis terbit
-Buat tagihan Rp 21.340.000
+Tagihan Rp 21.340.000
 
-Periksa unitnya di bawah. Setelah tagihan dibuat, tautan pembayaran langsung muncul di sini.
+Pembayaran dibuka di halaman baru. Setelah lunas, asuransi menerbitkan polis dan berkas ini berubah sendiri.
 
-Buat tagihan
-Batalkan order
+Bayar sekarang
+Saya sudah bayar, periksa
 Unit6
 Ringkasan
 Riwayat
@@ -37,7 +37,7 @@ B 9733 UVW
 Isuzu Traga 2023
 1 tahun
 4
-Dashboard
+Beranda
 Riwayat
 Buat
 Bayar
