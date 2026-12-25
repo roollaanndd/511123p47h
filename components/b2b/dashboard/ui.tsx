@@ -1,7 +1,7 @@
 // B2B Dashboard primitives — cards, tables, pills, buttons, toasts.
 // One file, so every B2B screen can import from the same vocabulary and the
 // portal reads as one surface. The frame around them (sidebar, topbar, phone
-// tabs, search) is components/shared/meja/PortalFrame.tsx since v2.85.0.
+// tabs, search) is components/shared/meja/PortalFrame.tsx since v2.86.0.
 
 import React, { useEffect, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';

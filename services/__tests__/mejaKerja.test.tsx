@@ -1,4 +1,4 @@
-// v2.85.0 — Meja kerja Portal B2B dan Portal Asuransi: daftar, berkas, aksi di
+// v2.86.0 — Meja kerja Portal B2B dan Portal Asuransi: daftar, berkas, aksi di
 // tempat, kabar sesudahnya, keadaan kosong/gagal, dan alamat halaman.
 import React from 'react';
 import { readFileSync } from 'node:fs';

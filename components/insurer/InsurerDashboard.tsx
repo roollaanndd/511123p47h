@@ -1,4 +1,4 @@
-// InsurerDashboard — Beranda Portal Asuransi sebagai Meja kerja (v2.85.0).
+// InsurerDashboard — Beranda Portal Asuransi sebagai Meja kerja (v2.86.0).
 //
 // Order individual, batch armada, pengajuan korporat dan klaim menjadi satu
 // daftar: mana yang menunggu Anda, mana yang menunggu pihak lain. Keputusan,

@@ -34,7 +34,7 @@ export const InsurerRoutes: React.FC<InsurerRoutesProps> = ({ pathname, lang, na
     // FIX v2.7.56 (audit): token bearer tidak boleh bertahan di address bar /
     // history / link yang ikut ter-copy. Sesudah ditangkap dan disimpan ke
     // sessionStorage, URL dibersihkan agar sesi tetap hidup saat re-render/refresh.
-    // Menu dan berkas yang dituju ikut dipertahankan (v2.85.0).
+    // Menu dan berkas yang dituju ikut dipertahankan (v2.86.0).
     if (urlToken && window.history?.replaceState) {
       window.history.replaceState(null, '', alamatTanpaToken(window.location.search));
     }

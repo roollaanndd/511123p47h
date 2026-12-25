@@ -1,4 +1,4 @@
-// B2BPortal — tuan rumah Portal B2B (v2.85.0: rangka Meja kerja).
+// B2BPortal — tuan rumah Portal B2B (v2.86.0: rangka Meja kerja).
 //
 //   - Rangka bersama <PortalFrame>: rel menu, bar atas, menu bawah di HP
 //   - Data dimuat sekali di sini, lalu disusun menjadi "berkas"
@@ -94,7 +94,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const [activeId, setActiveId] = useState<Section>(
     () => (b2bSectionFromPath(window.location.pathname) ?? 'dashboard') as Section,
   );
-  // v2.85.0 — berkas yang terbuka di Dashboard juga punya alamat sendiri.
+  // v2.86.0 — berkas yang terbuka di Dashboard juga punya alamat sendiri.
   const [bukaBerkas, setBukaBerkas] = useState<string | null>(() => b2bBerkasFromPath(window.location.pathname));
   // Setiap menu punya alamat sendiri: pindah menu menulis alamat (push),
   // pembukaan pertama merapikan alamat (replace), back/forward mengikuti

@@ -805,7 +805,7 @@ export async function getB2BSubmissions(clientId: string): Promise<SpB2BSubmissi
 }
 
 /**
- * Dokumen pengajuan milik klien yang sedang masuk (v2.85.0). Pembatasannya di
+ * Dokumen pengajuan milik klien yang sedang masuk (v2.86.0). Pembatasannya di
  * RLS sp_b2b_documents (b2b_doc_client_sel), bukan di query ini; Master Admin
  * menerima dokumen semua klien lewat kebijakan adminnya.
  */

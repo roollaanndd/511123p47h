@@ -402,7 +402,7 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 
 ## 17. Kaca Es (Icy Glass) — Portal B2B dan Portal Asuransi (v2.57.0)
 
-> Sejak v2.85.0 rangka dan Beranda kedua portal memakai Meja kerja (§18). Bagian ini berlaku untuk menu yang belum pindah; di dalam `.mj` tokennya menjadi kertas putih polos.
+> Sejak v2.86.0 rangka dan Beranda kedua portal memakai Meja kerja (§18). Bagian ini berlaku untuk menu yang belum pindah; di dalam `.mj` tokennya menjadi kertas putih polos.
 
 **Keputusan owner (23 Des 2026):** UI portal B2B, menu order B2B dan portal asuransi dibuat lebih modern: kaca penuh yang berkilau (glossy) di atas latar es bening yang transparan dan blur, tetap sesuai DNA SurePath, dengan ikon khusus, transisi halus, skeleton loading dan stepper. Ini pengecualian sadar dari §3 ("tidak ada atmosfer berwarna") **khusus untuk dua portal ini**; Agent, Customer, Operator dan Admin tetap memakai kanvas putih §3.
 
@@ -448,7 +448,7 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 ### 17.6 Transisi
 - Ganti halaman: opacity + geser 10–12px + skala 0.995 → 1, 260ms `cubic-bezier(.2,.8,.2,1)`. Ganti langkah wizard: geser 18px sesuai arah + skala, 260ms. Hover kartu `.icy-lift`: naik 2px. Semua kembali ke opacity saja dengan `prefers-reduced-motion`.
 
-## 18. Meja kerja — Portal B2B dan Portal Asuransi (v2.85.0)
+## 18. Meja kerja — Portal B2B dan Portal Asuransi (v2.86.0)
 
 **Keputusan owner (25 Des 2026):** "A. Meja kerja", sejalan dengan gaya kertas berlapis Agent App. Menggantikan latar es dan sidebar kaca di §17 untuk rangka dan Beranda.
 

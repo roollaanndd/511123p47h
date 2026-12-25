@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.85.0 - 2026-12-25
+## v2.86.0 - 2026-12-25
 
 ### Portal B2B dan Portal Asuransi: Meja kerja
 
@@ -15,6 +15,20 @@
 - Hanya tampilan: harga, komisi, tagihan, aturan akseptasi, server, dan basis data tidak berubah.
 - **Dihapus**: `B2BShell`, `B2BCommandPalette`, `InsurerWorkflowBoard`, `InsurerDecisionQueue`, `InsurerNotifications` (digantikan `components/shared/meja/`).
 - **Uji**: `services/__tests__/berkas.test.ts`, `mejaKerja.test.tsx`, `b2bRoutes.test.ts`.
+
+## v2.85.0 - 2026-12-25
+
+### Apps Mitra: empat game ringan, Tameng Jalan dilepas
+
+- **Empat game untuk satu orang** (contohnya dicoba pemilik, lalu "Tayangkan semua", 25 Des 2026). Semuanya jelas dari layar pertama dan tidak perlu membaca aturan:
+  - **Kuis Puncak**: 12 soal pengetahuan umum, makin sulit sampai ke bendera. Tiga bantuan, dan jawaban salah yang ketiga mengakhiri permainan. 113 soal, tiap jawabannya dicocokkan dengan sumber; yang baru muncul tidak keluar lagi sampai setingkat itu habis.
+  - **Cari Beda**: lima perbedaan di dua gambar. Gambarnya disusun di HP dari benda kertas, jadi selalu baru. Bisa dimainkan tanpa waktu.
+  - **Tebak Kata**: satu kata lima huruf tiap hari, berganti tengah malam WIB, plus latihan. Hasilnya bisa dibagikan tanpa membocorkan katanya.
+  - **Tumpuk Balok**: satu ketukan, setinggi mungkin.
+- **Tameng Jalan dilepas** (pemilik: susah dimengerti). Layar, gambar, dan ujinya dihapus. Alamat lamanya `#game-tameng` membuka daftar game.
+- **Daftar game** memakai ubin bergambar: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur. Skor terbaik dan kata hari ini terlihat di ubinnya.
+- **Tidak berubah**: tanpa server, tabel, hadiah, atau peringkat. Yang disimpan hanya angka permainan dan tebakan hari ini, di HP itu saja. Semua gambar dibuat sendiri.
+- **Uji**: `services/__tests__/agentGameRingan.test.tsx`, `agentGame.test.tsx`, `agentGameBoard.test.tsx`.
 
 ## v2.84.0 - 2026-12-25
 

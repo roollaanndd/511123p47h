@@ -1,4 +1,4 @@
-// B2BDashboard — Beranda Portal B2B sebagai Meja kerja (v2.85.0).
+// B2BDashboard — Beranda Portal B2B sebagai Meja kerja (v2.86.0).
 //
 // Dulu ringkasan angka dan dua tabel yang hanya membuka daftar lain. Sekarang
 // daftar pekerjaan di kiri dan berkasnya di kanan: tagihan dibuat dan dibayar,

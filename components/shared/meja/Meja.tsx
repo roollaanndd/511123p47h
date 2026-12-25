@@ -1,4 +1,4 @@
-// Meja — daftar pekerjaan di kiri, berkas yang terbuka di kanan (v2.85.0).
+// Meja — daftar pekerjaan di kiri, berkas yang terbuka di kanan (v2.86.0).
 //
 // Dipakai Beranda Portal B2B dan Portal Asuransi. Komponen ini hanya tahu
 // tentang "berkas" (services/berkas.ts): giliran siapa, tahap mana, terlambat

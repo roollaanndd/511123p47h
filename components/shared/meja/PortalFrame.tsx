@@ -1,4 +1,4 @@
-// PortalFrame — rangka bersama Portal B2B dan Portal Asuransi (v2.85.0).
+// PortalFrame — rangka bersama Portal B2B dan Portal Asuransi (v2.86.0).
 //
 // Layar lebar: rel menu di kiri dan bar atas berisi pencarian, Pathy,
 // notifikasi, tema dan akun. HP: bar atas ringkas dan menu bawah yang sama

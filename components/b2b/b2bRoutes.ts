@@ -3,7 +3,7 @@
 //
 //   /b2bapps               → Dashboard
 //   /b2bapps/<section>     → menu lain, mis. /b2bapps/quotes
-//   /b2bapps/berkas/<id>   → Dashboard dengan satu berkas terbuka (v2.85.0),
+//   /b2bapps/berkas/<id>   → Dashboard dengan satu berkas terbuka (v2.86.0),
 //                            mis. /b2bapps/berkas/batch-<uuid>
 //
 // Slug memakai id section apa adanya (sudah huruf kecil + tanda hubung) karena

@@ -28,15 +28,22 @@ export const AGENT_SCREEN_SLUGS: Record<string, string> = {
   endorsements: 'endorsemen',
   wallet: 'tarik-dana',
   game: 'game',
-  'game-tameng': 'game-tameng',
   'game-catur': 'game-catur',
+  'game-kuis': 'game-kuis',
+  'game-beda': 'game-beda',
+  'game-kata': 'game-kata',
+  'game-tumpuk': 'game-tumpuk',
 };
 
-const SCREEN_BY_SLUG: Record<string, string> = Object.fromEntries(
-  Object.entries(AGENT_SCREEN_SLUGS)
-    .filter(([, slug]) => slug !== '')
-    .map(([screen, slug]) => [slug, screen]),
-);
+const SCREEN_BY_SLUG: Record<string, string> = {
+  ...Object.fromEntries(
+    Object.entries(AGENT_SCREEN_SLUGS)
+      .filter(([, slug]) => slug !== '')
+      .map(([screen, slug]) => [slug, screen]),
+  ),
+  // Tameng Jalan (v2.82.0) sudah diganti: alamat lamanya membuka daftar game.
+  'game-tameng': 'game',
+};
 
 /** Hash yang bukan milik layar (token login, tautan pemulihan, dll.). */
 export function isForeignHash(hash: string): boolean {

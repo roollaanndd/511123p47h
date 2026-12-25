@@ -1,4 +1,4 @@
-// Alamat halaman Portal Asuransi (v2.85.0).
+// Alamat halaman Portal Asuransi (v2.86.0).
 //
 //   /insurerapp                        → Beranda
 //   /insurerapp?hal=klaim              → satu menu

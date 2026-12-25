@@ -1,4 +1,4 @@
-// InsurerPortal.tsx — tuan rumah /insurerapp (v2.85.0: rangka Meja kerja).
+// InsurerPortal.tsx — tuan rumah /insurerapp (v2.86.0: rangka Meja kerja).
 //
 // Sesi memakai token bergulir 7 hari di sessionStorage (bukan localStorage).
 // Data order, pengajuan korporat, batch dan klaim dimuat sekali di sini, lalu
