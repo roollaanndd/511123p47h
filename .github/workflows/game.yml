@@ -100,10 +100,6 @@ jobs:
       matrix:
         include:
           - { nama: daftar, mesin: webkit, adegan: 'grDaftar' }
-          - { nama: main, mesin: webkit, adegan: 'grMain' }
-          - { nama: ukuran, mesin: webkit, adegan: 'grUkuran' }
-          - { nama: catur, mesin: webkit, adegan: 'gbCatur,gbTautan' }
-          - { nama: kabar, mesin: chromium, adegan: 'grPoni,grKabar,tjTerkirim' }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

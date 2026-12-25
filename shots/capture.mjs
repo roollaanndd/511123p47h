@@ -565,12 +565,12 @@ const scenes = {
     await ikon.click(); await page.locator('.agm-hub').waitFor(); await page.waitForTimeout(600); await shot(page, 'gr-1-daftar', { tall: true }); await ukur(page, 'daftar');
     for (const [nama, id] of RINGAN) {
       await page.getByRole('button', { name: new RegExp(`^${nama}`) }).click(); await page.waitForTimeout(900); await shot(page, `gr-2-${id}`); await ukurGr(page, id);
-      await page.getByRole('button', { name: 'Tutup', exact: true }).first().click(); await page.waitForTimeout(700); console.log('  tutup', nama, new URL(page.url()).hash, await page.locator('.agm-hub').count());
+      await page.getByRole('button', { name: /^(Kembali|Tutup)$/ }).first().click(); await page.waitForTimeout(700); console.log('  tutup', nama, new URL(page.url()).hash, await page.locator('.agm-hub').count());
     }
     // Catur dibuka dari daftar yang sudah digulir: bar atasnya tidak boleh putih.
     await page.evaluate(() => window.scrollTo(0, 9999)); await page.waitForTimeout(500); console.log('  gulir daftar', await page.evaluate(() => scrollY));
     await page.getByRole('button', { name: /^Catur/ }).click(); await page.waitForTimeout(1200); await shot(page, 'gr-3-catur-dari-bawah'); console.log('  bar', await bar(page));
-    await page.getByRole('button', { name: 'Tutup', exact: true }).first().click(); await page.waitForTimeout(700); await page.evaluate(() => window.scrollTo(0, 9999)); await page.waitForTimeout(400);
+    await page.getByRole('button', { name: /^(Kembali|Tutup)$/ }).first().click(); await page.waitForTimeout(700); await page.evaluate(() => window.scrollTo(0, 9999)); await page.waitForTimeout(400);
     await page.getByRole('button', { name: /^Tumpuk Balok/ }).click(); await page.waitForTimeout(1000); await shot(page, 'gr-3-tumpuk-dari-bawah'); console.log('  bar', await bar(page)); await ctx.close();
     const t = await agent(open, '#game-tameng', { hour: 9 }); await t.page.waitForTimeout(500); console.log('  alamat lama', new URL(t.page.url()).hash, 'daftar', await t.page.locator('.agm-hub').count(), 'Tameng', await t.page.getByText('Tameng Jalan').count()); await shot(t.page, 'gr-4-alamat-lama'); await t.ctx.close();
   },

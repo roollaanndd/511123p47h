@@ -32,7 +32,7 @@ index 147083e..eae35f8 100644
          aaptOptions {
              ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
 diff --git a/components/agent/AgentPortal.tsx b/components/agent/AgentPortal.tsx
-index 886027d..c6b6339 100644
+index 886027d..37b09fc 100644
 --- a/components/agent/AgentPortal.tsx
 +++ b/components/agent/AgentPortal.tsx
 @@ -802,8 +802,11 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
@@ -48,6 +48,15 @@ index 886027d..c6b6339 100644
          return (
            <AgentGame
              agentId={agent?.id ?? ''}
+@@ -882,7 +885,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
+   const flowBar = focusMode ? focusBar : null;
+   const topLeading = AGENT_FOCUS_SCREENS.has(activeTab)
+     ? flowBar?.onBack
+-      ? { kind: 'back' as const, label: t('Previous step', 'Langkah sebelumnya'), onPress: flowBar.onBack }
++      ? { kind: 'back' as const, label: activeTab.startsWith('game-') ? t('Back', 'Kembali') : t('Previous step', 'Langkah sebelumnya'), onPress: flowBar.onBack }
+       : { kind: 'close' as const, label: t('Close', 'Tutup'), onPress: goBack }
+     : AGENT_BACK_SCREENS.has(activeTab)
+       ? { kind: 'back' as const, label: t('Back', 'Kembali'), onPress: goBack }
 diff --git a/components/agent/agentRoutes.ts b/components/agent/agentRoutes.ts
 index 07eec62..b011d99 100644
 --- a/components/agent/agentRoutes.ts
@@ -118,14 +127,15 @@ index bf687be..3325d3c 100644
    /** Kosong = daftar game. */
 diff --git a/components/agent/game/CariBeda.tsx b/components/agent/game/CariBeda.tsx
 new file mode 100644
-index 0000000..bb0c499
+index 0000000..7fd4fbe
 --- /dev/null
 +++ b/components/agent/game/CariBeda.tsx
-@@ -0,0 +1,165 @@
+@@ -0,0 +1,173 @@
 +// Layar Cari Beda: dua gambar, lima perbedaan. Gambarnya disusun beda.ts dari
 +// benda kertas, jadi tidak pernah sama. Ketuk di gambar mana pun.
 +import React, { useCallback, useEffect, useState } from 'react';
 +import '../../../src/styles/agent-game-ringan.css';
++import { PATHY_OPEN_EVENT } from '../../shared/PathyChat';
 +import { useHaptic } from '../../ui/useHaptic';
 +import { useFocusBar } from '../ui/focusBar';
 +import { useHeroStage } from '../ui/BukitHero';
@@ -169,7 +179,14 @@ index 0000000..bb0c499
 +  useFocusBar({ title: 'Cari Beda', eyebrow: `${THEMES[picture.theme]}, gambar ${round}`, hero: true, onBack: onExit });
 +
 +  /* Waktu berhenti saat ada kabar pekerjaan, aplikasi ditinggalkan, atau dimainkan tanpa waktu. */
-+  const running = stage === 'play' && !saved.calm && !news;
++  // Pathy dibuka dari bar atas: waktunya berhenti sampai layar ini disentuh lagi.
++  const [away, setAway] = useState(false);
++  useEffect(() => {
++    const leave = () => setAway(true);
++    window.addEventListener(PATHY_OPEN_EVENT, leave);
++    return () => window.removeEventListener(PATHY_OPEN_EVENT, leave);
++  }, []);
++  const running = stage === 'play' && !saved.calm && !news && !away;
 +  useEffect(() => {
 +    if (!running) return undefined;
 +    let last = performance.now();
@@ -255,7 +272,7 @@ index 0000000..bb0c499
 +  );
 +
 +  return (
-+    <section className="agg agm agr agr-beda" aria-label="Cari Beda">
++    <section className="agg agm agr agr-beda" aria-label="Cari Beda" onPointerDownCapture={() => setAway(false)} onClickCapture={() => setAway(false)}>
 +      <div className="agm-hills" aria-hidden="true"><i /><i /></div>
 +      <NewsBar news={news} onOpen={onOpenNews} onDismiss={onDismissNews} />
 +      <div className="agr-beda__status">
@@ -2331,7 +2348,7 @@ index e897ec9..5ec84a2 100644
  
  ### Apps Mitra: Catur, dan satu ikon Game di Beranda
 diff --git a/docs/design/AGENT_APP_STANDARD.md b/docs/design/AGENT_APP_STANDARD.md
-index 9839024..00adb15 100644
+index 9839024..c45afe5 100644
 --- a/docs/design/AGENT_APP_STANDARD.md
 +++ b/docs/design/AGENT_APP_STANDARD.md
 @@ -95,19 +95,22 @@ Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada
@@ -2349,7 +2366,7 @@ index 9839024..00adb15 100644
 -- **Pekerjaan lebih dulu.** Di game yang memakai waktu, kabar yang masuk menghentikan permainannya. Di papan, yang tidak memakai waktu, kabarnya tampil di atas. Dua-duanya memberi tombol Buka. Meninggalkan aplikasi tidak pernah membuat kalah.
 +- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur. Tameng Jalan dilepas di v2.84.0; `#game-tameng` membuka daftar.
 +- Tiap game punya alamat sendiri (`#game-kuis`, `#game-catur`, …), dan tutupnya kembali ke daftar.
-+- **Pekerjaan lebih dulu.** Kabar yang masuk selalu tampil di atas dengan tombol Buka, dan menghentikan waktu di Cari Beda serta gerak balok di Tumpuk Balok. Meninggalkan aplikasi tidak pernah membuat kalah.
++- **Pekerjaan lebih dulu.** Kabar yang masuk selalu tampil di atas dengan tombol Buka, dan menghentikan waktu di Cari Beda serta gerak balok di Tumpuk Balok. Membuka Pathy juga menghentikan waktu di Cari Beda. Meninggalkan aplikasi tidak pernah membuat kalah.
  - **Alur fokus**: tanpa dock, tutup di bar atas, setinggi layar tanpa digulir, tombol jawaban di jangkauan ibu jari. Papan memakai sisa tinggi layar (`--agm-board`), bukan ukuran tetap. Game berwaktu selalu punya pilihan "Tanpa waktu".
 -- **Jaminan di game = tabel Pathy.** Jawaban Tameng Jalan (`game/tameng.ts`) harus sama dengan `PERILS` di `pathy-agent/serviceTools.ts`; ujinya gagal bila berbeda. Setiap yang luput dijelaskan sebabnya.
 +- **Soal kuis harus benar** (`game/soalKuis.ts`). Tiap jawaban dicocokkan dengan halaman di `src` sebelum masuk; soal yang jawabannya cepat berubah (pejabat, harga, rekor musiman) tidak dipakai. Soal asuransi hanya istilah umum, bukan janji jaminan. Jangan memakai nama, logo, musik, atau tampilan acara kuis yang sudah ada.
@@ -16825,10 +16842,10 @@ index 9c8a933..16f9312 100644
      first.unmount();
 diff --git a/services/__tests__/agentGameRingan.test.tsx b/services/__tests__/agentGameRingan.test.tsx
 new file mode 100644
-index 0000000..b4af1bb
+index 0000000..dd1036d
 --- /dev/null
 +++ b/services/__tests__/agentGameRingan.test.tsx
-@@ -0,0 +1,276 @@
+@@ -0,0 +1,288 @@
 +// @vitest-environment jsdom
 +// Empat game ringan di Agent App: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok.
 +import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -16843,6 +16860,7 @@ index 0000000..b4af1bb
 +import { loadQuiz, loadSpot, loadTower, loadWord, saveQuiz, saveSpot, saveTower, saveWord } from '../../components/agent/game/progress';
 +import type { AgentGameId } from '../../components/agent/game/registry';
 +import { QUESTIONS } from '../../components/agent/game/soalKuis';
++import { PATHY_OPEN_EVENT } from '../../components/shared/PathyChat';
 +import { CLOSE, drop, heightOf, newTower, slideAt, START_WIDTH } from '../../components/agent/game/tumpuk';
 +
 +const root = join(__dirname, '..', '..');
@@ -17048,6 +17066,17 @@ index 0000000..b4af1bb
 +    act(() => { vi.advanceTimersByTime(3000); });
 +    press('Main lagi');
 +    expect(screen.getByText('Temukan 5 perbedaan')).toBeInTheDocument();
++  });
++
++  it('Cari Beda: waktunya berhenti saat Pathy dibuka, dan jalan lagi begitu layarnya disentuh', () => {
++    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
++    const { container } = show('beda');
++    act(() => { window.dispatchEvent(new Event(PATHY_OPEN_EVENT)); });
++    act(() => { vi.advanceTimersByTime(200_000); });
++    expect(container.querySelectorAll('[data-state="missed"]')).toHaveLength(0);
++    fireEvent.pointerDown(screen.getByRole('region', { name: 'Cari Beda' }));
++    act(() => { vi.advanceTimersByTime(101_000); });
++    expect(container.querySelectorAll('[data-state="missed"]')).toHaveLength(2 * DIFFERENCES);
 +  });
 +
 +  it('Cari Beda: tanpa waktu, dan pilihannya diingat', () => {
