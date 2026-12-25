@@ -1,0 +1,23 @@
+Putaran 2 dari 12
+
+Juragan Jalur
+
+Anda
+2
+4
+Komputer
+0
+8
+Huru-hara di Kota atau banjir di Lembah
+Datang 1 putaran lagi
+LembahKotaLereng
+14
+
+Pilih langkah
+
+1
+Kios, 1 tameng
+4
+Gudang +3
+1
+Kios, 1 tameng

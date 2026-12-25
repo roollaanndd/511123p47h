@@ -1,0 +1,34 @@
+shot gb-daftar-terang
+  ukur terang {"layar":[390,844],"gulir":161,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
+shot gb-beranda-kartu
+shot gb-daftar-gelap
+shot gbc-1-lawan
+  ukur gelap {"layar":[390,844],"gulir":161,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
+shot gbc-2-tingkat
+shot gbc-3-awal
+shot gb-daftar-320
+  ukur 320 {"layar":[320,568],"gulir":553,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
+shot gbc-4-pilih
+shot gbc-5-berpikir
+  komputer membalas 607 ms
+shot gbc-6-balas
+shot gbc-7-seret
+  setelah seret f3, kuda putih
+  ukur catur {"layar":[390,844],"gulir":0,"isi":0,"papan":[11,260,379,628],"bawah":[0,790,390,844],"kepala":[0,0,390,256],"luber":[],"keluar":0,"kecil":[]}
+shot gb-daftar-tablet
+  ukur tablet {"layar":[820,1180],"gulir":0,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
+shot gbc-8-tengah
+shot gbc-9-makan
+shot gb-daftar-isi
+shot gbc-10-mat
+shot gbc-11-hasil
+shot gb-daftar-tempel
+shot gb-daftar-tiba-1
+shot gbc-12-promosi
+shot gb-daftar-tiba-2
+  alamat #game-catur
+  kembali #game 1
+OK gbDaftar 34s
+shot gbc-13-ramai
+shot gbc-14-akhiri
+OK gbCatur 39s

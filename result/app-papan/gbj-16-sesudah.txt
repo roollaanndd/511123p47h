@@ -1,0 +1,24 @@
+Putaran 4 dari 12
+
+Juragan Jalur
+
+Anda
+5
+4
+Komputer
+5
+2
+Gempa di Lereng atau huru-hara di Kota
+Datang 2 putaran lagi
+Banjir di Lembah: 1 usaha rusak, 1 selamat karena tameng.
+LembahKotaLereng
+254
+
+Pilih langkah
+
+2
+Kios, 1 tameng
+5
+Gudang +3
+4
+Lahan kosong

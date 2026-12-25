@@ -1,12 +1,35 @@
-  poni dipasang
-shot tjp-lanjut
-  bingkai 6x: median 16.7 p95 16.7 maks 16.8
-shot tjp-main
-  gulir 0 bawah panel 0
-shot tjp-beranda
-  bingkai 6x: median 16.7 p95 16.7 maks 16.8
-shot tjp-polis
-OK tjPoni 13s
-  bingkai 6x: median 16.7 p95 16.8 maks 16.8
-shot tjl-lambat
-OK tjLambat 18s
+shot gbp-game
+  ukur poni #game {"layar":[390,844],"gulir":272,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
+shot gbk-1-kabar
+  ukur kabar {"layar":[390,844],"gulir":0,"isi":0,"papan":[8,240,382,710],"bawah":[0,714,390,844],"kepala":[0,0,390,240],"luber":[],"keluar":0,"kecil":[]}
+  kabar setelah ditutup 0
+OK gbKabar 8s
+  bingkai 6x #game-juragan: median 16.7 p95 150.0 maks 1350.0
+shot gbp-game-catur
+  ukur poni #game-catur {"layar":[390,844],"gulir":0,"isi":0,"papan":[11,202,379,570],"bawah":[0,756,390,844],"kepala":[0,0,390,198],"luber":[],"keluar":0,"kecil":[]}
+shot tj-1-mulai
+shot gbp-game-juragan
+  ukur poni #game-juragan {"layar":[390,844],"gulir":0,"isi":0,"papan":[28,261,362,680],"bawah":[0,680,390,844],"kepala":[0,0,390,261],"luber":[],"keluar":0,"kecil":[]}
+OK gbPoni 18s
+shot tj-2-main
+shot tj-3-tepat
+  bingkai 6x #game-catur: median 16.7 p95 166.7 maks 749.9
+OK gbLambat 19s
+shot tj-4-luput
+shot tj-5-penjelasan
+shot tj-6-jeda
+shot tj-8-antar-0
+shot tj-7-kota-1
+shot tj-8-antar-1
+shot tj-7-kota-2
+shot tj-8-antar-2
+shot tj-7-kota-3
+shot tj-8-antar-3
+shot tj-7-kota-4
+shot tj-8-antar-4
+shot tj-7-kota-5
+shot tj-9-sampai
+shot tj-10-berhenti
+  simpanan surepath:agent-game:tameng:uji-AGENT,{"version":1,"best":7932,"calm":false,"trip":null}
+  setelah selesai "#game" 1
+OK tjMain 59s

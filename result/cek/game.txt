@@ -2,24 +2,1067 @@
 [1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/runner/work/511123p47h/511123p47h/app[39m
 
  [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mmenjawab sama dengan tabel jaminan Pathy[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mtiap kasus punya gambar, dan gambarnya ringan[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmenyusun lima kasus yang jawabannya selalu ada di layar[32m 244[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmemberi poin untuk yang tepat dan mengambil satu tameng untuk yang luput[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mberhenti setelah tiga kali luput, dan sampai Denpasar bila semuanya tepat[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmelanjutkan perjalanan yang sama, terpisah per akun, hanya berisi angka[32m 4[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mtiap kasus punya gambar, dan gambarnya ringan[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mjumlah langkahnya sama dengan angka baku[32m 150[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mmengenali skakmat, pat, dan bidak yang tidak cukup[32m 14[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mpermainan acak bisa disimpan sebagai teks dan diputar ulang persis[33m 658[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mkomputer mengambil skakmat yang tersedia[32m 25[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmenyusun lima kasus yang jawabannya selalu ada di layar[33m 314[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmemberi poin untuk yang tepat dan mengambil satu tameng untuk yang luput[32m 5[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mberhenti setelah tiga kali luput, dan sampai Denpasar bila semuanya tepat[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmelanjutkan perjalanan yang sama, terpisah per akun, hanya berisi angka[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmengabaikan simpanan yang rusak atau diubah[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mdimulai dari penjelasan, lalu memberi poin dan menjelaskan yang luput[33m 569[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis[33m 1463[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat ada kabar pekerjaan dan bisa dilanjutkan di tempat yang sama[32m 174[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat Pathy dibuka[32m 76[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenawarkan lanjut setelah layarnya ditutup[32m 158[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenutup dengan hasil dan hal yang perlu diingat setelah tiga kali luput[33m 398[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[32m 14[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mJuragan Jalur: aturan[2m > [22mpermainan penuh selalu selesai, dan memutar ulang teksnya memberi papan yang sama[33m 328[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mJuragan Jalur: aturan[2m > [22mmenolak giliran yang tidak sah[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mJuragan Jalur: aturan[2m > [22musaha bertameng selamat, yang lain rusak dan tidak dihitung[32m 10[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mJuragan Jalur: aturan[2m > [22mramalan selalu memuat cuaca yang benar-benar datang[32m 38[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mbolak-balik utuh, tanpa nama, dan ketahuan bila terpotong atau diubah[32m 4[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22misinya ada di belakang tanda pagar, jadi tidak terkirim ke server[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mWhatsApp dibuka dengan teksnya saja, penerimanya dipilih mitra[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mpermainan baru: yang membuka tautan jadi pemain kedua[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mhanya menerima satu langkah baru, saat memang giliran rekan[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mJuragan Jalur memakai aturan yang sama[32m 5[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mterpisah per akun, satu permainan lokal dan paling banyak lima dengan rekan[32m 16[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mmengabaikan simpanan yang rusak[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: membuka yang baru, dan melanjutkan yang tersimpan[33m 511[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: menempel pesan dari WhatsApp[32m 238[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mdimulai dari penjelasan, lalu memberi poin dan menjelaskan yang luput[33m 763[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis[33m 1573[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat ada kabar pekerjaan dan bisa dilanjutkan di tempat yang sama[32m 246[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat Pathy dibuka[32m 69[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenawarkan lanjut setelah layarnya ditutup[32m 182[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenutup dengan hasil dan hal yang perlu diingat setelah tiga kali luput[32m 270[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[32m 10[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mada di Beranda dan Order terkirim, tidak di nav bar bawah[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya menghormati pengurangan gerak dan tidak mengunduh dari luar[32m 0[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya menghormati pengurangan gerak dan tidak mengunduh dari luar[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: komputer membalas, dan langkah bisa diurungkan[33m 1233[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa[33m 1386[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: giliran datang lewat tautan, dibalas, dan diterima HP rekan[33m 324[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: tautan yang tidak cocok tidak mengubah papan[32m 75[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mJuragan Jalur: jalan, tutup giliran, lalu giliran pemain kedua[32m 171[2mms[22m[39m
+ [31m×[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mJuragan Jalur: melawan komputer sampai musim selesai[32m 274[2mms[22m[39m
+[31m   → Unable to find an accessible element with the role "table"
 
-[2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
-[2m      Tests [22m [1m[32m16 passed[39m[22m[90m (16)[39m
-[2m   Start at [22m 04:33:54
-[2m   Duration [22m 8.68s[2m (transform 2.69s, setup 80ms, import 3.54s, tests 3.13s, environment 1.46s)[22m
+Here are the accessible roles:
+
+  region:
+
+  Name "Juragan Jalur":
+  [36m<section[31m
+    [33maria-label[31m=[32m"Juragan Jalur"[31m
+    [33mclass[31m=[32m"agg agm agm--juragan"[31m
+    [33mdata-player[31m=[32m"0"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  presentation:
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"156"[31m
+    [33msrc[31m=[32m"/art/game/mobil-hijau.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"132"[31m
+    [33msrc[31m=[32m"/art/game/peti.webp"[31m
+    [33mwidth[31m=[32m"132"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"156"[31m
+    [33msrc[31m=[32m"/art/game/mobil-oranye.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"132"[31m
+    [33msrc[31m=[32m"/art/game/peti.webp"[31m
+    [33mwidth[31m=[32m"132"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"312"[31m
+    [33msrc[31m=[32m"/art/game/toko-oranye.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"312"[31m
+    [33msrc[31m=[32m"/art/game/toko-hijau.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"312"[31m
+    [33msrc[31m=[32m"/art/game/toko-hijau.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"312"[31m
+    [33msrc[31m=[32m"/art/game/toko-oranye.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"312"[31m
+    [33msrc[31m=[32m"/art/game/toko-oranye.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mclass[31m=[32m"agm-shop__shield"[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"288"[31m
+    [33msrc[31m=[32m"/art/game/tameng.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"312"[31m
+    [33msrc[31m=[32m"/art/game/toko-hijau.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mclass[31m=[32m"agm-shop__shield"[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"288"[31m
+    [33msrc[31m=[32m"/art/game/tameng.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"312"[31m
+    [33msrc[31m=[32m"/art/game/toko-hijau.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mclass[31m=[32m"agm-shop__shield"[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"288"[31m
+    [33msrc[31m=[32m"/art/game/tameng.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"240"[31m
+    [33msrc[31m=[32m"/art/game/warung-hijau.webp"[31m
+    [33mwidth[31m=[32m"240"[31m
+  [36m/>[31m
+
+  Name "":
+  [36m<img[31m
+    [33malt[31m=[32m""[31m
+    [33mdecoding[31m=[32m"async"[31m
+    [33mdraggable[31m=[32m"false"[31m
+    [33mheight[31m=[32m"312"[31m
+    [33msrc[31m=[32m"/art/game/toko-oranye.webp"[31m
+    [33mwidth[31m=[32m"264"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  img:
+
+  Name "22 poin":
+  [36m<span[31m
+    [33maria-label[31m=[32m"22 poin"[31m
+    [33mrole[31m=[32m"img"[31m
+  [36m/>[31m
+
+  Name "1 bahan":
+  [36m<span[31m
+    [33maria-label[31m=[32m"1 bahan"[31m
+    [33mrole[31m=[32m"img"[31m
+  [36m/>[31m
+
+  Name "22 poin":
+  [36m<span[31m
+    [33maria-label[31m=[32m"22 poin"[31m
+    [33mrole[31m=[32m"img"[31m
+  [36m/>[31m
+
+  Name "7 bahan":
+  [36m<span[31m
+    [33maria-label[31m=[32m"7 bahan"[31m
+    [33mrole[31m=[32m"img"[31m
+  [36m/>[31m
+
+  Name "Toko oranye":
+  [36m<span[31m
+    [33maria-label[31m=[32m"Toko oranye"[31m
+    [33mclass[31m=[32m"agm-shop"[31m
+    [33mrole[31m=[32m"img"[31m
+    [33mstyle[31m=[32m"left: 30.28%; top: 91.49%;"[31m
+  [36m/>[31m
+
+  Name "Toko hijau":
+  [36m<span[31m
+    [33maria-label[31m=[32m"Toko hijau"[31m
+    [33mclass[31m=[32m"agm-shop"[31m
+    [33mrole[31m=[32m"img"[31m
+    [33mstyle[31m=[32m"left: 12.67%; top: 84.77%;"[31m
+  [36m/>[31m
+
+  Name "Toko hijau":
+  [36m<span[31m
+    [33maria-label[31m=[32m"Toko hijau"[31m
+    [33mclass[31m=[32m"agm-shop"[31m
+    [33mrole[31m=[32m"img"[31m
+    [33mstyle[31m=[32m"left: 24.31%; top: 57.54%;"[31m
+  [36m/>[31m
+
+  Name "Toko oranye":
+  [36m<span[31m
+    [33maria-label[31m=[32m"Toko oranye"[31m
+    [33mclass[31m=[32m"agm-shop"[31m
+    [33mrole[31m=[32m"img"[31m
+    [33mstyle[31m=[32m"left: 24.35%; top: 42.53%;"[31m
+  [36m/>[31m
+
+  Name "Toko oranye, bertameng":
+  [36m<span[31m
+    [33maria-label[31m=[32m"Toko oranye, bertameng"[31m
+    [33mclass[31m=[32m"agm-shop"[31m
+    [33mrole[31m=[32m"img"[31m
+    [33mstyle[31m=[32m"left: 14.65%; top: 15.73%;"[31m
+  [36m/>[31m
+
+  Name "Toko hijau, bertameng":
+  [36m<span[31m
+    [33maria-label[31m=[32m"Toko hijau, bertameng"[31m
+    [33mclass[31m=[32m"agm-shop"[31m
+    [33mrole[31m=[32m"img"[31m
+    [33mstyle[31m=[32m"left: 30.98%; top: 10.39%;"[31m
+  [36m/>[31m
+
+  Name "Toko hijau, bertameng":
+  [36m<span[31m
+    [33maria-label[31m=[32m"Toko hijau, bertameng"[31m
+    [33mclass[31m=[32m"agm-shop"[31m
+    [33mrole[31m=[32m"img"[31m
+    [33mstyle[31m=[32m"left: 83.2%; top: 11.79%;"[31m
+  [36m/>[31m
+
+  Name "Warung hijau, rusak":
+  [36m<span[31m
+    [33maria-label[31m=[32m"Warung hijau, rusak"[31m
+    [33mclass[31m=[32m"agm-shop"[31m
+    [33mdata-broken[31m=[32m"true"[31m
+    [33mrole[31m=[32m"img"[31m
+    [33mstyle[31m=[32m"left: 87.48%; top: 82.39%;"[31m
+  [36m/>[31m
+
+  Name "Toko oranye":
+  [36m<span[31m
+    [33maria-label[31m=[32m"Toko oranye"[31m
+    [33mclass[31m=[32m"agm-shop"[31m
+    [33mrole[31m=[32m"img"[31m
+    [33mstyle[31m=[32m"left: 69.52%; top: 88.35%;"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  button:
+
+  Name "Musim selesai":
+  [36m<button[31m
+    [33mclass[31m=[32m"ag-press"[31m
+    [33mdisabled[31m=[32m""[31m
+    [33mtype[31m=[32m"button"[31m
+  [36m/>[31m
+
+  Name "Menu permainan":
+  [36m<button[31m
+    [33maria-label[31m=[32m"Menu permainan"[31m
+    [33mclass[31m=[32m"agm-round ag-press"[31m
+    [33mtype[31m=[32m"button"[31m
+  [36m/>[31m
+
+  Name "Lihat hasil":
+  [36m<button[31m
+    [33mclass[31m=[32m"ag-btn ag-press ag-ripple ag-btn--primary"[31m
+    [33mstyle[31m=[32m"--ag-ripple-color: rgba(255, 255, 255, 0.28);"[31m
+    [33mtype[31m=[32m"button"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<div[31m
+    [33mclass[31m=[32m"agm-note"[31m
+    [33mrole[31m=[32m"status"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+  group:
+
+  Name "Papan Juragan Jalur":
+  [36m<div[31m
+    [33maria-label[31m=[32m"Papan Juragan Jalur"[31m
+    [33mclass[31m=[32m"agm-map"[31m
+    [33mrole[31m=[32m"group"[31m
+  [36m/>[31m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[31m
+  [36m<div>[31m
+    [36m<section[31m
+      [33maria-label[31m=[32m"Juragan Jalur"[31m
+      [33mclass[31m=[32m"agg agm agm--juragan"[31m
+      [33mdata-player[31m=[32m"0"[31m
+    [36m>[31m
+      [36m<div[31m
+        [33mclass[31m=[32m"agm-head"[31m
+      [36m>[31m
+        [36m<div[31m
+          [33maria-hidden[31m=[32m"true"[31m
+          [33mclass[31m=[32m"agm-hills"[31m
+        [36m>[31m
+          [36m<span[31m
+            [33mclass[31m=[32m"agm-orb"[31m
+          [36m/>[31m
+          [36m<i />[31m
+          [36m<i />[31m
+          [36m<i />[31m
+        [36m</div>[31m
+        [36m<div[31m
+          [33mclass[31m=[32m"agm-duo"[31m
+        [36m>[31m
+          [36m<div[31m
+            [33mclass[31m=[32m"agm-owner"[31m
+            [33mdata-owner[31m=[32m"0"[31m
+          [36m>[31m
+            [36m<img[31m
+              [33malt[31m=[32m""[31m
+              [33mdecoding[31m=[32m"async"[31m
+              [33mdraggable[31m=[32m"false"[31m
+              [33mheight[31m=[32m"156"[31m
+              [33msrc[31m=[32m"/art/game/mobil-hijau.webp"[31m
+              [33mwidth[31m=[32m"264"[31m
+            [36m/>[31m
+            [36m<span[31m
+              [33mclass[31m=[32m"min-w-0"[31m
+            [36m>[31m
+              [36m<b>[31m
+                [0mAnda[0m
+              [36m</b>[31m
+              [36m<span[31m
+                [33mclass[31m=[32m"agm-owner__sum"[31m
+              [36m>[31m
+                [36m<span[31m
+                  [33maria-label[31m=[32m"22 poin"[31m
+                  [33mrole[31m=[32m"img"[31m
+                [36m>[31m
+                  [36m<svg[31m
+                    [33maria-hidden[31m=[32m"true"[31m
+                    [33mfill[31m=[32m"none"[31m
+                    [33mfocusable[31m=[32m"false"[31m
+                    [33mheight[31m=[32m"15"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-linecap[31m=[32m"round"[31m
+                    [33mstroke-linejoin[31m=[32m"round"[31m
+                    [33mstroke-width[31m=[32m"1.9"[31m
+                    [33mviewBox[31m=[32m"0 0 24 24"[31m
+                    [33mwidth[31m=[32m"15"[31m
+                  [36m>[31m
+                    [36m<path[31m
+                      [33md[31m=[32m"m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8L12 3.6Z"[31m
+                    [36m/>[31m
+                  [36m</svg>[31m
+                  [0m22[0m
+                [36m</span>[31m
+                [36m<span[31m
+                  [33maria-label[31m=[32m"1 bahan"[31m
+                  [33mrole[31m=[32m"img"[31m
+                [36m>[31m
+                  [36m<img[31m
+                    [33malt[31m=[32m""[31m
+                    [33mdecoding[31m=[32m"async"[31m
+                    [33mdraggable[31m=[32m"false"[31m
+                    [33mheight[31m=[32m"132"[31m
+                    [33msrc[31m=[32m"/art/game/peti.webp"[31m
+                    [33mwidth[31m=[32m"132"[31m
+                  [36m/>[31m
+                  [0m1[0m
+                [36m</span>[31m
+              [36m</span>[31m
+            [36m</span>[31m
+          [36m</div>[31m
+          [36m<div[31m
+            [33mclass[31m=[32m"agm-owner"[31m
+            [33mdata-owner[31m=[32m"1"[31m
+          [36m>[31m
+            [36m<img[31m
+              [33malt[31m=[32m""[31m
+              [33mdecoding[31m=[32m"async"[31m
+              [33mdraggable[31m=[32m"false"[31m
+              [33mheight[31m=[32m"156"[31m
+              [33msrc[31m=[32m"/art/game/mobil-oranye.webp"[31m
+              [33mwidth[31m=[32m"264"[31m
+            [36m/>[31m
+            [36m<span[31m
+              [33mclass[31m=[32m"min-w-0"[31m
+            [36m>[31m
+              [36m<b>[31m
+                [0mKomputer[0m
+              [36m</b>[31m
+              [36m<span[31m
+                [33mclass[31m=[32m"agm-owner__sum"[31m
+              [36m>[31m
+                [36m<span[31m
+                  [33maria-label[31m=[32m"22 poin"[31m
+                  [33mrole[31m=[32m"img"[31m
+                [36m>[31m
+                  [36m<svg[31m
+                    [33maria-hidden[31m=[32m"true"[31m
+                    [33mfill[31m=[32m"none"[31m
+                    [33mfocusable[31m=[32m"false"[31m
+                    [33mheight[31m=[32m"15"[31m
+                    [33mstroke[31m=[32m"currentColor"[31m
+                    [33mstroke-linecap[31m=[32m"round"[31m
+                    [33mstroke-linejoin[31m=[32m"round"[31m
+                    [33mstroke-width[31m=[32m"1.9"[31m
+                    [33mviewBox[31m=[32m"0 0 24 24"[31m
+                    [33mwidth[31m=[32m"15"[31m
+                  [36m>[31m
+                    [36m<path[31m
+                      [33md[31m=[32m"m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8L12 3.6Z"[31m
+                    [36m/>[31m
+                  [36m</svg>[31m
+                  [0m22[0m
+                [36m</span>[31m
+                [36m<span[31m
+                  [33maria-label[31m=[32m"7 bahan"[31m
+                  [33mrole[31m=[32m"img"[31m
+                [36m>[31m
+                  [36m<img[31m
+                    [33malt[31m=[32m""[31m
+                    [33mdecoding[31m=[32m"async"[31m
+                    [33mdraggable[31m=[32m"false"[31m
+                    [33mheight[31m=[32m"132"[31m
+                    [33msrc[31m=[32m"/art/game/peti.webp"[31m
+                    [33mwidth[31m=[32m"132"[31m
+                  [36m/>[31m
+                  [0m7[0m
+                [36m</span>[31m
+              [36m</span>[31m
+            [36m</span>[31m
+          [36m</div>[31m
+        [36m</div>[31m
+        [36m<div[31m
+          [33mclass[31m=[32m"agm-forecast"[31m
+        [36m>[31m
+          [36m<button[31m
+            [33mclass[31m=[32m"ag-press"[31m
+            [33mdisabled[31m=[32m""[31m
+            [33mtype[31m=[32m"button"[31m
+          [36m>[31m
+            [36m<span[31m
+              [33mclass[31m=[32m"min-w-0"[31m
+            [36m>[31m
+              [36m<b>[31m
+                [0mMusim selesai[0m
+              [36m</b>[31m
+            [36m</span>[31m
+          [36m</button>[31m
+          [36m<button[31m
+            [33maria-label[31m=[32m"Menu permainan"[31m
+            [33mclass[31m=[32m"agm-round ag-press"[31m
+            [33mtype[31m=[32m"button"[31m
+          [36m>[31m
+            [36m<svg[31m
+              [33maria-hidden[31m=[32m"true"[31m
+              [33mfill[31m=[32m"none"[31m
+              [33mfocusable[31m=[32m"false"[31m
+              [33mheight[31m=[32m"22"[31m
+      ...[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mJuragan Jalur: giliran rekan diperagakan lalu disimpan[32m 68[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di atas papan dan bisa dibuka[33m 385[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msemua gambarnya ada dan ringan[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtiap game punya alamat dan layar sendiri[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msetelah masuk, tautan giliran tidak hilang dari alamat[32m 0[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtidak menyebut nama siapa pun dan tidak memanggil server[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mputih jalan lebih dulu[32m 0[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mJuragan Jalur: melawan komputer sampai musim selesai
+[31m[1mTestingLibraryElementError[22m[39m: Unable to find an accessible element with the role "table"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Juragan Jalur":
+  [36m<section[39m
+    [33maria-label[39m=[32m"Juragan Jalur"[39m
+    [33mclass[39m=[32m"agg agm agm--juragan"[39m
+    [33mdata-player[39m=[32m"0"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  presentation:
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"156"[39m
+    [33msrc[39m=[32m"/art/game/mobil-hijau.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"132"[39m
+    [33msrc[39m=[32m"/art/game/peti.webp"[39m
+    [33mwidth[39m=[32m"132"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"156"[39m
+    [33msrc[39m=[32m"/art/game/mobil-oranye.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"132"[39m
+    [33msrc[39m=[32m"/art/game/peti.webp"[39m
+    [33mwidth[39m=[32m"132"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"312"[39m
+    [33msrc[39m=[32m"/art/game/toko-oranye.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"312"[39m
+    [33msrc[39m=[32m"/art/game/toko-hijau.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"312"[39m
+    [33msrc[39m=[32m"/art/game/toko-hijau.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"312"[39m
+    [33msrc[39m=[32m"/art/game/toko-oranye.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"312"[39m
+    [33msrc[39m=[32m"/art/game/toko-oranye.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mclass[39m=[32m"agm-shop__shield"[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"288"[39m
+    [33msrc[39m=[32m"/art/game/tameng.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"312"[39m
+    [33msrc[39m=[32m"/art/game/toko-hijau.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mclass[39m=[32m"agm-shop__shield"[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"288"[39m
+    [33msrc[39m=[32m"/art/game/tameng.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"312"[39m
+    [33msrc[39m=[32m"/art/game/toko-hijau.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mclass[39m=[32m"agm-shop__shield"[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"288"[39m
+    [33msrc[39m=[32m"/art/game/tameng.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"240"[39m
+    [33msrc[39m=[32m"/art/game/warung-hijau.webp"[39m
+    [33mwidth[39m=[32m"240"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"312"[39m
+    [33msrc[39m=[32m"/art/game/toko-oranye.webp"[39m
+    [33mwidth[39m=[32m"264"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  img:
+
+  Name "22 poin":
+  [36m<span[39m
+    [33maria-label[39m=[32m"22 poin"[39m
+    [33mrole[39m=[32m"img"[39m
+  [36m/>[39m
+
+  Name "1 bahan":
+  [36m<span[39m
+    [33maria-label[39m=[32m"1 bahan"[39m
+    [33mrole[39m=[32m"img"[39m
+  [36m/>[39m
+
+  Name "22 poin":
+  [36m<span[39m
+    [33maria-label[39m=[32m"22 poin"[39m
+    [33mrole[39m=[32m"img"[39m
+  [36m/>[39m
+
+  Name "7 bahan":
+  [36m<span[39m
+    [33maria-label[39m=[32m"7 bahan"[39m
+    [33mrole[39m=[32m"img"[39m
+  [36m/>[39m
+
+  Name "Toko oranye":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Toko oranye"[39m
+    [33mclass[39m=[32m"agm-shop"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"left: 30.28%; top: 91.49%;"[39m
+  [36m/>[39m
+
+  Name "Toko hijau":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Toko hijau"[39m
+    [33mclass[39m=[32m"agm-shop"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"left: 12.67%; top: 84.77%;"[39m
+  [36m/>[39m
+
+  Name "Toko hijau":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Toko hijau"[39m
+    [33mclass[39m=[32m"agm-shop"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"left: 24.31%; top: 57.54%;"[39m
+  [36m/>[39m
+
+  Name "Toko oranye":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Toko oranye"[39m
+    [33mclass[39m=[32m"agm-shop"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"left: 24.35%; top: 42.53%;"[39m
+  [36m/>[39m
+
+  Name "Toko oranye, bertameng":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Toko oranye, bertameng"[39m
+    [33mclass[39m=[32m"agm-shop"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"left: 14.65%; top: 15.73%;"[39m
+  [36m/>[39m
+
+  Name "Toko hijau, bertameng":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Toko hijau, bertameng"[39m
+    [33mclass[39m=[32m"agm-shop"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"left: 30.98%; top: 10.39%;"[39m
+  [36m/>[39m
+
+  Name "Toko hijau, bertameng":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Toko hijau, bertameng"[39m
+    [33mclass[39m=[32m"agm-shop"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"left: 83.2%; top: 11.79%;"[39m
+  [36m/>[39m
+
+  Name "Warung hijau, rusak":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Warung hijau, rusak"[39m
+    [33mclass[39m=[32m"agm-shop"[39m
+    [33mdata-broken[39m=[32m"true"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"left: 87.48%; top: 82.39%;"[39m
+  [36m/>[39m
+
+  Name "Toko oranye":
+  [36m<span[39m
+    [33maria-label[39m=[32m"Toko oranye"[39m
+    [33mclass[39m=[32m"agm-shop"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"left: 69.52%; top: 88.35%;"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Musim selesai":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Menu permainan":
+  [36m<button[39m
+    [33maria-label[39m=[32m"Menu permainan"[39m
+    [33mclass[39m=[32m"agm-round ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Lihat hasil":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-btn ag-press ag-ripple ag-btn--primary"[39m
+    [33mstyle[39m=[32m"--ag-ripple-color: rgba(255, 255, 255, 0.28);"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  status:
+
+  Name "":
+  [36m<div[39m
+    [33mclass[39m=[32m"agm-note"[39m
+    [33mrole[39m=[32m"status"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "Papan Juragan Jalur":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Papan Juragan Jalur"[39m
+    [33mclass[39m=[32m"agm-map"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"Juragan Jalur"[39m
+      [33mclass[39m=[32m"agg agm agm--juragan"[39m
+      [33mdata-player[39m=[32m"0"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"agm-head"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"agm-hills"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"agm-orb"[39m
+          [36m/>[39m
+          [36m<i />[39m
+          [36m<i />[39m
+          [36m<i />[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agm-duo"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"agm-owner"[39m
+            [33mdata-owner[39m=[32m"0"[39m
+          [36m>[39m
+            [36m<img[39m
+              [33malt[39m=[32m""[39m
+              [33mdecoding[39m=[32m"async"[39m
+              [33mdraggable[39m=[32m"false"[39m
+              [33mheight[39m=[32m"156"[39m
+              [33msrc[39m=[32m"/art/game/mobil-hijau.webp"[39m
+              [33mwidth[39m=[32m"264"[39m
+            [36m/>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"min-w-0"[39m
+            [36m>[39m
+              [36m<b>[39m
+                [0mAnda[0m
+              [36m</b>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"agm-owner__sum"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33maria-label[39m=[32m"22 poin"[39m
+                  [33mrole[39m=[32m"img"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mfill[39m=[32m"none"[39m
+                    [33mfocusable[39m=[32m"false"[39m
+                    [33mheight[39m=[32m"15"[39m
+                    [33mstroke[39m=[32m"currentColor"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.9"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"15"[39m
+                  [36m>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8L12 3.6Z"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                  [0m22[0m
+                [36m</span>[39m
+                [36m<span[39m
+                  [33maria-label[39m=[32m"1 bahan"[39m
+                  [33mrole[39m=[32m"img"[39m
+                [36m>[39m
+                  [36m<img[39m
+                    [33malt[39m=[32m""[39m
+                    [33mdecoding[39m=[32m"async"[39m
+                    [33mdraggable[39m=[32m"false"[39m
+                    [33mheight[39m=[32m"132"[39m
+                    [33msrc[39m=[32m"/art/game/peti.webp"[39m
+                    [33mwidth[39m=[32m"132"[39m
+                  [36m/>[39m
+                  [0m1[0m
+                [36m</span>[39m
+              [36m</span>[39m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"agm-owner"[39m
+            [33mdata-owner[39m=[32m"1"[39m
+          [36m>[39m
+            [36m<img[39m
+              [33malt[39m=[32m""[39m
+              [33mdecoding[39m=[32m"async"[39m
+              [33mdraggable[39m=[32m"false"[39m
+              [33mheight[39m=[32m"156"[39m
+              [33msrc[39m=[32m"/art/game/mobil-oranye.webp"[39m
+              [33mwidth[39m=[32m"264"[39m
+            [36m/>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"min-w-0"[39m
+            [36m>[39m
+              [36m<b>[39m
+                [0mKomputer[0m
+              [36m</b>[39m
+              [36m<span[39m
+                [33mclass[39m=[32m"agm-owner__sum"[39m
+              [36m>[39m
+                [36m<span[39m
+                  [33maria-label[39m=[32m"22 poin"[39m
+                  [33mrole[39m=[32m"img"[39m
+                [36m>[39m
+                  [36m<svg[39m
+                    [33maria-hidden[39m=[32m"true"[39m
+                    [33mfill[39m=[32m"none"[39m
+                    [33mfocusable[39m=[32m"false"[39m
+                    [33mheight[39m=[32m"15"[39m
+                    [33mstroke[39m=[32m"currentColor"[39m
+                    [33mstroke-linecap[39m=[32m"round"[39m
+                    [33mstroke-linejoin[39m=[32m"round"[39m
+                    [33mstroke-width[39m=[32m"1.9"[39m
+                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                    [33mwidth[39m=[32m"15"[39m
+                  [36m>[39m
+                    [36m<path[39m
+                      [33md[39m=[32m"m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8L12 3.6Z"[39m
+                    [36m/>[39m
+                  [36m</svg>[39m
+                  [0m22[0m
+                [36m</span>[39m
+                [36m<span[39m
+                  [33maria-label[39m=[32m"7 bahan"[39m
+                  [33mrole[39m=[32m"img"[39m
+                [36m>[39m
+                  [36m<img[39m
+                    [33malt[39m=[32m""[39m
+                    [33mdecoding[39m=[32m"async"[39m
+                    [33mdraggable[39m=[32m"false"[39m
+                    [33mheight[39m=[32m"132"[39m
+                    [33msrc[39m=[32m"/art/game/peti.webp"[39m
+                    [33mwidth[39m=[32m"132"[39m
+                  [36m/>[39m
+                  [0m7[0m
+                [36m</span>[39m
+              [36m</span>[39m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agm-forecast"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"ag-press"[39m
+            [33mdisabled[39m=[32m""[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"min-w-0"[39m
+            [36m>[39m
+              [36m<b>[39m
+                [0mMusim selesai[0m
+              [36m</b>[39m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"Menu permainan"[39m
+            [33mclass[39m=[32m"agm-round ag-press"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33maria-hidden[39m=[32m"true"[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mfocusable[39m=[32m"false"[39m
+              [33mheight[39m=[32m"22"[39m
+      ...
+[90m [2m❯[22m Object.getElementError node_modules/@testing-library/dom/dist/config.js:[2m37:19[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m76:38[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m52:17[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m95:19[22m[39m
+[36m [2m❯[22m services/__tests__/agentGameBoard.test.tsx:[2m329:19[22m[39m
+    [90m327|[39m     [34mshow[39m([32m'juragan'[39m)[33m;[39m
+    [90m328|[39m     [35mawait[39m [34mwait[39m([34m12_000[39m)[33m;[39m
+    [90m329|[39m     [34mexpect[39m(screen[33m.[39m[34mgetByRole[39m([32m'table'[39m))[33m.[39m[34mtoBeInTheDocument[39m()[33m;[39m
+    [90m   |[39m                   [31m^[39m
+    [90m330|[39m     const { total } = juragan.scoreOf(juragan.replay(loadMatches(AGENT…
+    [90m331|[39m     expect(within(screen.getByRole('row', { name: /^Total/ })).getAllB…
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m46 passed[39m[22m[90m (47)[39m
+[2m   Start at [22m 05:34:57
+[2m   Duration [22m 12.24s[2m (transform 4.78s, setup 234ms, import 8.21s, tests 9.40s, environment 3.53s)[22m
 
