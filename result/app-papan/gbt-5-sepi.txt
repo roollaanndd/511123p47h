@@ -4,7 +4,6 @@ Catur
 
 Rekan
 Menunggu balasan
-87654321abcdefgh
 Anda
 Bidak putih
 
@@ -14,7 +13,7 @@ Buka tautan balasannya dari WhatsApp.
 Belum dibalas?
 Kirim ulang
 Reaksi
-Putar papan
+Petunjuk
 Akhiri
 Rekan belum membalas
 Ingatkan dengan sopan

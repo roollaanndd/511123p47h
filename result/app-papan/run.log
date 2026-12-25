@@ -1,35 +1,35 @@
 shot gbt-1-kirim
-shot gbj-1-lawan
 shot gbt-2-reaksi
-shot gbj-2-cara
 shot gbt-3-titip
-shot gbj-3-awal
+shot tj-1-mulai
 shot gbt-4-menunggu
   pesan https://wa.me/?text=Main Catur di Apps Mitra SurePath, yuk. Saya sudah jalan, sekarang giliran Anda. Kalau tautannya terbuka di luar aplikasi, salin pesan ini lalu tempel di menu Game.
 https://myinsurepath.com/agapps#main-c3-contoh01-G-ei
-shot gbj-4-jalan
+shot tj-2-main
 shot gbt-5-sepi
-shot gbj-5-bangun
-shot gbj-6-berdiri
+shot tj-3-tepat
+shot tj-4-luput
+shot tj-5-penjelasan
 shot gbt-6-rekan
   alamat #game-catur
-shot gbj-7-komputer
+shot tj-6-jeda
 shot gbt-7-balas
-shot gbj-8-lagi
-  ukur juragan {"layar":[390,844],"gulir":0,"isi":0,"papan":[8,240,382,710],"bawah":[0,714,390,844],"kepala":[0,0,390,240],"luber":[],"keluar":0,"kecil":[]}
+shot tj-8-antar-0
 shot gbt-8-rusak
-shot gbj-9-tengah
-shot gbj-10-ramalan
-shot gbt-9-juragan
-shot gbj-11-menu
-shot gbt-10-juragan
-shot gbj-12-rawat
+shot tj-7-kota-1
+shot tj-8-antar-1
 shot gbt-11-pindah
   alamat #game-catur
-OK gbTautan 46s
-shot gbj-14-badai
-shot gbj-15-akibat
-shot gbj-16-sesudah
-shot gbj-17-hasil
-shot gbj-18-kirim
-OK gbJuragan 69s
+OK gbTautan 31s
+shot tj-7-kota-2
+shot tj-8-antar-2
+shot tj-7-kota-3
+shot tj-8-antar-3
+shot tj-7-kota-4
+shot tj-8-antar-4
+shot tj-7-kota-5
+shot tj-9-sampai
+shot tj-10-berhenti
+  simpanan surepath:agent-game:tameng:uji-AGENT,{"version":1,"best":7940,"calm":false,"trip":null}
+  setelah selesai "#game" 1
+OK tjMain 63s

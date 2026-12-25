@@ -1,418 +1,50 @@
 
 [1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/runner/work/511123p47h/511123p47h/app[39m
 
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mjumlah langkahnya sama dengan angka baku[32m 103[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mmengenali skakmat, pat, dan bidak yang tidak cukup[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mmenjawab sama dengan tabel jaminan Pathy[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mtiap kasus punya gambar, dan gambarnya ringan[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mpermainan acak bisa disimpan sebagai teks dan diputar ulang persis[33m 368[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mkomputer mengambil skakmat yang tersedia[32m 11[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mbolak-balik utuh, tanpa nama, dan ketahuan bila terpotong atau diubah[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mmenjawab sama dengan tabel jaminan Pathy[32m 6[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mtiap kasus punya gambar, dan gambarnya ringan[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mjumlah langkahnya sama dengan angka baku[32m 139[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mmengenali skakmat, pat, dan bidak yang tidak cukup[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mpermainan acak bisa disimpan sebagai teks dan diputar ulang persis[33m 542[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mkomputer mengambil skakmat yang tersedia[32m 23[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mbolak-balik utuh, tanpa nama, dan ketahuan bila terpotong atau diubah[32m 5[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22misinya ada di belakang tanda pagar, jadi tidak terkirim ke server[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mWhatsApp dibuka dengan teksnya saja, penerimanya dipilih mitra[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mpermainan baru: yang membuka tautan jadi pemain kedua[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mhanya menerima satu langkah baru, saat memang giliran rekan[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mterpisah per akun, satu permainan lokal dan paling banyak lima dengan rekan[32m 8[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mWhatsApp dibuka dengan teksnya saja, penerimanya dipilih mitra[32m 5[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mpermainan baru: yang membuka tautan jadi pemain kedua[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mhanya menerima satu langkah baru, saat memang giliran rekan[32m 6[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mterpisah per akun, satu permainan lokal dan paling banyak lima dengan rekan[32m 9[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mmengabaikan simpanan yang rusak[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: membuka yang baru, dan melanjutkan yang tersimpan[32m 251[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmenyusun lima kasus yang jawabannya selalu ada di layar[32m 164[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmemberi poin untuk yang tepat dan mengambil satu tameng untuk yang luput[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mberhenti setelah tiga kali luput, dan sampai Denpasar bila semuanya tepat[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmenyusun lima kasus yang jawabannya selalu ada di layar[32m 263[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmemberi poin untuk yang tepat dan mengambil satu tameng untuk yang luput[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mberhenti setelah tiga kali luput, dan sampai Denpasar bila semuanya tepat[32m 2[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmelanjutkan perjalanan yang sama, terpisah per akun, hanya berisi angka[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmengabaikan simpanan yang rusak atau diubah[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: menempel pesan dari WhatsApp[32m 200[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mdimulai dari penjelasan, lalu memberi poin dan menjelaskan yang luput[33m 535[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis[33m 682[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat ada kabar pekerjaan dan bisa dilanjutkan di tempat yang sama[32m 147[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat Pathy dibuka[32m 25[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenawarkan lanjut setelah layarnya ditutup[32m 129[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenutup dengan hasil dan hal yang perlu diingat setelah tiga kali luput[32m 249[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu ikon Game di menu Beranda dan kartu di Order terkirim, tidak di nav bar bawah[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya menghormati pengurangan gerak dan tidak mengunduh dari luar[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: komputer membalas, dan langkah bisa diurungkan[33m 957[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa[33m 846[2mms[22m[39m
- [31m×[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: giliran datang lewat tautan, dibalas, dan diterima HP rekan[32m 103[2mms[22m[39m
-[31m   → Unable to find an element with the text: Giliran Anda. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
-
-Ignored nodes: comments, script, style
-[36m<body>[31m
-  [36m<div>[31m
-    [36m<section[31m
-      [33maria-label[31m=[32m"Catur"[31m
-      [33mclass[31m=[32m"agg agm"[31m
-    [36m>[31m
-      [36m<div[31m
-        [33mclass[31m=[32m"agm-head"[31m
-      [36m>[31m
-        [36m<div[31m
-          [33maria-hidden[31m=[32m"true"[31m
-          [33mclass[31m=[32m"agm-hills"[31m
-        [36m>[31m
-          [36m<span[31m
-            [33mclass[31m=[32m"agm-orb"[31m
-          [36m/>[31m
-          [36m<i />[31m
-          [36m<i />[31m
-          [36m<i />[31m
-        [36m</div>[31m
-        [36m<div[31m
-          [33mclass[31m=[32m"agm-person"[31m
-        [36m>[31m
-          [36m<span[31m
-            [33mclass[31m=[32m"agm-person__face"[31m
-          [36m>[31m
-            [36m<img[31m
-              [33malt[31m=[32m""[31m
-              [33mdecoding[31m=[32m"async"[31m
-              [33mdraggable[31m=[32m"false"[31m
-              [33mheight[31m=[32m"180"[31m
-              [33msrc[31m=[32m"/art/game/catur-putih-k.webp"[31m
-              [33mwidth[31m=[32m"180"[31m
-            [36m/>[31m
-          [36m</span>[31m
-          [36m<span[31m
-            [33mclass[31m=[32m"min-w-0"[31m
-          [36m>[31m
-            [36m<b>[31m
-              [0mRekan[0m
-            [36m</b>[31m
-            [36m<small>[31m
-              [0mBidak putih[0m
-            [36m</small>[31m
-          [36m</span>[31m
-          [36m<span[31m
-            [33maria-hidden[31m=[32m"true"[31m
-            [33mclass[31m=[32m"agm-person__taken"[31m
-          [36m/>[31m
-          [36m<span[31m
-            [33mclass[31m=[32m"agm-bubble"[31m
-          [36m>[31m
-            [0mLangkah bagus[0m
-          [36m</span>[31m
-        [36m</div>[31m
-      [36m</div>[31m
-      [36m<div[31m
-        [33mclass[31m=[32m"agm-note"[31m
-        [33mrole[31m=[32m"status"[31m
-      [36m/>[31m
-      [36m<div[31m
-        [33mclass[31m=[32m"agm-boardwrap"[31m
-      [36m>[31m
-        [36m<div[31m
-          [33maria-label[31m=[32m"Papan catur"[31m
-          [33mclass[31m=[32m"agm-board"[31m
-          [33mdata-mine[31m=[32m"true"[31m
-          [33mrole[31m=[32m"group"[31m
-        [36m>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"a8, benteng hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mdata-light[31m=[32m"true"[31m
-            [33mstyle[31m=[32m"left: 87.5%; top: 87.5%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"b8, kuda hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mstyle[31m=[32m"left: 75%; top: 87.5%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"c8, gajah hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mdata-light[31m=[32m"true"[31m
-            [33mstyle[31m=[32m"left: 62.5%; top: 87.5%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"d8, menteri hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mstyle[31m=[32m"left: 50%; top: 87.5%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"e8, raja hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mdata-light[31m=[32m"true"[31m
-            [33mstyle[31m=[32m"left: 37.5%; top: 87.5%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"f8, gajah hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mstyle[31m=[32m"left: 25%; top: 87.5%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"g8, kuda hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mdata-light[31m=[32m"true"[31m
-            [33mstyle[31m=[32m"left: 12.5%; top: 87.5%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"h8, benteng hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mstyle[31m=[32m"left: 0%; top: 87.5%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"a7, pion hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mstyle[31m=[32m"left: 87.5%; top: 75%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"b7, pion hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mdata-light[31m=[32m"true"[31m
-            [33mstyle[31m=[32m"left: 75%; top: 75%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"c7, pion hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mstyle[31m=[32m"left: 62.5%; top: 75%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"d7, pion hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mdata-light[31m=[32m"true"[31m
-            [33mstyle[31m=[32m"left: 50%; top: 75%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"e7, pion hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mstyle[31m=[32m"left: 37.5%; top: 75%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"f7, pion hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mdata-light[31m=[32m"true"[31m
-            [33mstyle[31m=[32m"left: 25%; top: 75%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"g7, pion hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mstyle[31m=[32m"left: 12.5%; top: 75%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"h7, pion hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mdata-light[31m=[32m"true"[31m
-            [33mstyle[31m=[32m"left: 0%; top: 75%;"[31m
-            [33mtype[31m=[32m"butt...[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: tautan yang tidak cocok tidak mengubah papan[32m 63[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya[32m 170[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: cara jalan tiap bidak bisa dibaca sebelum mulai[32m 212[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di atas papan dan bisa dibuka[32m 162[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msemua gambarnya ada dan ringan[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: membuka yang baru, dan melanjutkan yang tersimpan[33m 533[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mdimulai dari penjelasan, lalu memberi poin dan menjelaskan yang luput[33m 748[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: menempel pesan dari WhatsApp[33m 392[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis[33m 1191[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat ada kabar pekerjaan dan bisa dilanjutkan di tempat yang sama[32m 220[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat Pathy dibuka[32m 81[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenawarkan lanjut setelah layarnya ditutup[32m 292[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenutup dengan hasil dan hal yang perlu diingat setelah tiga kali luput[32m 279[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[32m 18[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu ikon Game di menu Beranda dan kartu di Order terkirim, tidak di nav bar bawah[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya menghormati pengurangan gerak dan tidak mengunduh dari luar[32m 4[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: komputer membalas, dan langkah bisa diurungkan[33m 1298[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa[33m 1385[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: giliran datang lewat tautan, dibalas, dan diterima HP rekan[32m 250[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: tautan yang tidak cocok tidak mengubah papan[32m 70[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya[32m 134[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: cara jalan tiap bidak bisa dibaca sebelum mulai[33m 357[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di atas papan dan bisa dibuka[32m 278[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msemua gambarnya ada dan ringan[32m 16[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtiap game punya alamat dan layar sendiri[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msetelah masuk, tautan giliran tidak hilang dari alamat[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtidak menyebut nama siapa pun dan tidak memanggil server[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtidak menyebut nama siapa pun dan tidak memanggil server[32m 10[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mputih jalan lebih dulu[32m 0[2mms[22m[39m
 
-[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 1 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
-
-[41m[1m FAIL [22m[49m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: giliran datang lewat tautan, dibalas, dan diterima HP rekan
-[31m[1mTestingLibraryElementError[22m[39m: Unable to find an element with the text: Giliran Anda. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
-
-Ignored nodes: comments, script, style
-[36m<body>[39m
-  [36m<div>[39m
-    [36m<section[39m
-      [33maria-label[39m=[32m"Catur"[39m
-      [33mclass[39m=[32m"agg agm"[39m
-    [36m>[39m
-      [36m<div[39m
-        [33mclass[39m=[32m"agm-head"[39m
-      [36m>[39m
-        [36m<div[39m
-          [33maria-hidden[39m=[32m"true"[39m
-          [33mclass[39m=[32m"agm-hills"[39m
-        [36m>[39m
-          [36m<span[39m
-            [33mclass[39m=[32m"agm-orb"[39m
-          [36m/>[39m
-          [36m<i />[39m
-          [36m<i />[39m
-          [36m<i />[39m
-        [36m</div>[39m
-        [36m<div[39m
-          [33mclass[39m=[32m"agm-person"[39m
-        [36m>[39m
-          [36m<span[39m
-            [33mclass[39m=[32m"agm-person__face"[39m
-          [36m>[39m
-            [36m<img[39m
-              [33malt[39m=[32m""[39m
-              [33mdecoding[39m=[32m"async"[39m
-              [33mdraggable[39m=[32m"false"[39m
-              [33mheight[39m=[32m"180"[39m
-              [33msrc[39m=[32m"/art/game/catur-putih-k.webp"[39m
-              [33mwidth[39m=[32m"180"[39m
-            [36m/>[39m
-          [36m</span>[39m
-          [36m<span[39m
-            [33mclass[39m=[32m"min-w-0"[39m
-          [36m>[39m
-            [36m<b>[39m
-              [0mRekan[0m
-            [36m</b>[39m
-            [36m<small>[39m
-              [0mBidak putih[0m
-            [36m</small>[39m
-          [36m</span>[39m
-          [36m<span[39m
-            [33maria-hidden[39m=[32m"true"[39m
-            [33mclass[39m=[32m"agm-person__taken"[39m
-          [36m/>[39m
-          [36m<span[39m
-            [33mclass[39m=[32m"agm-bubble"[39m
-          [36m>[39m
-            [0mLangkah bagus[0m
-          [36m</span>[39m
-        [36m</div>[39m
-      [36m</div>[39m
-      [36m<div[39m
-        [33mclass[39m=[32m"agm-note"[39m
-        [33mrole[39m=[32m"status"[39m
-      [36m/>[39m
-      [36m<div[39m
-        [33mclass[39m=[32m"agm-boardwrap"[39m
-      [36m>[39m
-        [36m<div[39m
-          [33maria-label[39m=[32m"Papan catur"[39m
-          [33mclass[39m=[32m"agm-board"[39m
-          [33mdata-mine[39m=[32m"true"[39m
-          [33mrole[39m=[32m"group"[39m
-        [36m>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"a8, benteng hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mdata-light[39m=[32m"true"[39m
-            [33mstyle[39m=[32m"left: 87.5%; top: 87.5%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"b8, kuda hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mstyle[39m=[32m"left: 75%; top: 87.5%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"c8, gajah hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mdata-light[39m=[32m"true"[39m
-            [33mstyle[39m=[32m"left: 62.5%; top: 87.5%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"d8, menteri hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mstyle[39m=[32m"left: 50%; top: 87.5%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"e8, raja hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mdata-light[39m=[32m"true"[39m
-            [33mstyle[39m=[32m"left: 37.5%; top: 87.5%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"f8, gajah hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mstyle[39m=[32m"left: 25%; top: 87.5%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"g8, kuda hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mdata-light[39m=[32m"true"[39m
-            [33mstyle[39m=[32m"left: 12.5%; top: 87.5%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"h8, benteng hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mstyle[39m=[32m"left: 0%; top: 87.5%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"a7, pion hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mstyle[39m=[32m"left: 87.5%; top: 75%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"b7, pion hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mdata-light[39m=[32m"true"[39m
-            [33mstyle[39m=[32m"left: 75%; top: 75%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"c7, pion hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mstyle[39m=[32m"left: 62.5%; top: 75%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"d7, pion hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mdata-light[39m=[32m"true"[39m
-            [33mstyle[39m=[32m"left: 50%; top: 75%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"e7, pion hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mstyle[39m=[32m"left: 37.5%; top: 75%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"f7, pion hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mdata-light[39m=[32m"true"[39m
-            [33mstyle[39m=[32m"left: 25%; top: 75%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"g7, pion hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mstyle[39m=[32m"left: 12.5%; top: 75%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"h7, pion hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mdata-light[39m=[32m"true"[39m
-            [33mstyle[39m=[32m"left: 0%; top: 75%;"[39m
-            [33mtype[39m=[32m"butt...
-[90m [2m❯[22m Object.getElementError node_modules/@testing-library/dom/dist/config.js:[2m37:19[22m[39m
-[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m76:38[22m[39m
-[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m52:17[22m[39m
-[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m95:19[22m[39m
-[36m [2m❯[22m services/__tests__/agentGameBoard.test.tsx:[2m238:19[22m[39m
-    [90m236|[39m     [35mawait[39m [34mwait[39m([34m700[39m)[33m;[39m
-    [90m237|[39m     [34mexpect[39m(screen[33m.[39m[34mgetByText[39m([32m'Langkah bagus'[39m))[33m.[39m[34mtoBeInTheDocument[39m()[33m;[39m
-    [90m238|[39m     [34mexpect[39m(screen[33m.[39m[34mgetByText[39m([32m'Giliran Anda'[39m))[33m.[39m[34mtoBeInTheDocument[39m()[33m;[39m
-    [90m   |[39m                   [31m^[39m
-    [90m239|[39m     expect(screen.queryByText('Kirim langkah ini ke rekan')).toBeNull(…
-    [90m240|[39m     [34mmove[39m([32m'e7'[39m[33m,[39m [32m'e5'[39m)[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
-
-
-[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (2)[39m
-[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m40 passed[39m[22m[90m (41)[39m
-[2m   Start at [22m 05:43:58
-[2m   Duration [22m 7.52s[2m (transform 3.45s, setup 170ms, import 5.26s, tests 5.43s, environment 2.26s)[22m
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m41 passed[39m[22m[90m (41)[39m
+[2m   Start at [22m 06:00:31
+[2m   Duration [22m 11.24s[2m (transform 4.16s, setup 254ms, import 6.82s, tests 8.59s, environment 3.76s)[22m
 

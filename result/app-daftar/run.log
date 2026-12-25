@@ -1,17 +1,17 @@
 shot gb-daftar-terang
-  ukur terang {"layar":[390,844],"gulir":16,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
 shot gb-beranda-atas
+  ukur terang {"layar":[390,844],"gulir":16,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
 shot gb-beranda-ikon
 shot gb-daftar-gelap
   ukur gelap {"layar":[390,844],"gulir":16,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
 shot gbc-1-lawan
-shot gb-daftar-320
 shot gbc-2-bidak
+shot gb-daftar-320
   ukur 320 {"layar":[320,568],"gulir":348,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
 shot gbc-3-awal
 shot gbc-4-pilih
 shot gbc-5-berpikir
-  komputer membalas 555 ms
+  komputer membalas 583 ms
 shot gb-daftar-tablet
   ukur tablet {"layar":[820,1180],"gulir":0,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
 shot gbc-6-balas
@@ -20,17 +20,17 @@ shot gbc-7-seret
   ukur catur {"layar":[390,844],"gulir":0,"isi":0,"papan":[11,260,379,628],"bawah":[0,790,390,844],"kepala":[0,0,390,256],"luber":[],"keluar":0,"kecil":[]}
 shot gb-daftar-isi
 shot gbc-8-tengah
-shot gb-daftar-tempel
 shot gbc-9-makan
+shot gb-daftar-tempel
 shot gbc-10-mat
 shot gb-daftar-tiba-1
+shot gbc-11-hasil
 shot gb-daftar-tiba-2
   alamat #game-catur
-shot gbc-11-hasil
   kembali #game 1
-OK gbDaftar 34s
+OK gbDaftar 31s
 shot gbc-12-promosi
 shot gbc-13-ramai
 shot gbc-15-petunjuk
 shot gbc-14-akhiri
-OK gbCatur 46s
+OK gbCatur 42s

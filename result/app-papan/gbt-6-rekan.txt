@@ -5,9 +5,8 @@ Catur
 Rekan
 Bidak putih
 Ditunggu balasannya
-abcdefg8h7654321
 Anda
-Giliran Anda
+Ketuk satu bidak hijau untuk mulai
 Reaksi
-Putar papan
+Petunjuk
 Akhiri

@@ -1,14 +1,13 @@
-Sambil menunggu
+Pilih lawan
 
 Catur
 
 Lawan
 Bidak hijau
-87654321abcdefgh
 Anda
 Bidak putih
 Urungkan
-Putar papan
+Petunjuk
 Pilih lawan
 Tautannya tidak lengkap
 

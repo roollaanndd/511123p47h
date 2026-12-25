@@ -4,9 +4,8 @@ Catur
 
 Rekan
 Bidak putih
-abcdefg8h7654321
 Anda
-Giliran Anda
+Ketuk satu bidak hijau untuk mulai
 Reaksi
-Putar papan
+Petunjuk
 Akhiri

@@ -1,3 +1,2 @@
-      Tests  1 failed | 2774 passed | 1 skipped (2776)
- FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Catur: giliran datang lewat tautan, dibalas, dan diterima HP rekan
- Test Files  1 failed | 219 passed | 1 skipped (221)
+      Tests  2775 passed | 1 skipped (2776)
+ Test Files  220 passed | 1 skipped (221)

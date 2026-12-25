@@ -4,11 +4,11 @@ shot gbk-1-kabar
   ukur kabar {"layar":[390,844],"gulir":0,"isi":0,"papan":[11,260,379,628],"bawah":[0,790,390,844],"kepala":[0,0,390,256],"luber":[],"keluar":0,"kecil":[]}
   kabar setelah ditutup 0
 OK gbKabar 7s
-  bingkai 6x #game-catur: median 16.7 p95 116.6 maks 616.7
+  bingkai 6x #game-catur: median 16.7 p95 100.0 maks 483.3
 OK gbLambat 8s
 shot gbp-game-catur
   ukur poni #game-catur {"layar":[390,844],"gulir":0,"isi":0,"papan":[11,202,379,570],"bawah":[0,756,390,844],"kepala":[0,0,390,198],"luber":[],"keluar":0,"kecil":[]}
-OK gbPoni 12s
+OK gbPoni 11s
 shot t2-tj-1-pindai
 shot t2-tj-2-form-kosong
 shot t2-tj-2-form-terisi
@@ -26,4 +26,4 @@ shot tjt-1-kartu
 shot tjt-2-game
 shot tjt-3-tutup
   setelah tutup ""
-OK tjTerkirim 35s
+OK tjTerkirim 34s

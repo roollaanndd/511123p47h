@@ -1,7 +1,7 @@
 shot gbu-320-catur
   ukur 320 catur {"layar":[320,568],"gulir":0,"isi":0,"papan":[11,158,309,456],"bawah":[0,514,320,568],"kepala":[0,0,320,154],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-320-tautan
-  ukur 320 tautan {"layar":[320,568],"gulir":0,"isi":20,"papan":[51,120,269,338],"bawah":[0,534,320,588],"kepala":[0,0,320,116],"luber":[],"keluar":0,"kecil":[]}
+  ukur 320 tautan {"layar":[320,568],"gulir":0,"isi":0,"papan":[53,141,267,355],"bawah":[0,514,320,568],"kepala":[0,0,320,137],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-320-lawan
 shot gbu-360-catur
   ukur 360 catur {"layar":[360,740],"gulir":0,"isi":0,"papan":[11,260,349,598],"bawah":[0,686,360,740],"kepala":[0,0,360,256],"luber":[],"keluar":0,"kecil":[]}
@@ -11,7 +11,7 @@ shot gbu-360-lawan
 shot gbu-375-catur
   ukur 375 catur {"layar":[375,667],"gulir":0,"isi":0,"papan":[11,202,364,555],"bawah":[0,613,375,667],"kepala":[0,0,375,198],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-375-tautan
-  ukur 375 tautan {"layar":[375,667],"gulir":0,"isi":2,"papan":[29,120,346,437],"bawah":[0,614,375,669],"kepala":[0,0,375,116],"luber":[],"keluar":0,"kecil":[]}
+  ukur 375 tautan {"layar":[375,667],"gulir":0,"isi":0,"papan":[31,122,344,435],"bawah":[0,613,375,667],"kepala":[0,0,375,118],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-375-lawan
 shot gbu-430-catur
   ukur 430 catur {"layar":[430,932],"gulir":0,"isi":0,"papan":[11,260,419,668],"bawah":[0,878,430,932],"kepala":[0,0,430,256],"luber":[],"keluar":0,"kecil":[]}
@@ -28,4 +28,4 @@ shot gbu-gelap-catur
 shot gbu-gelap-tautan
   ukur gelap tautan {"layar":[390,844],"gulir":0,"isi":0,"papan":[11,236,379,604],"bawah":[0,790,390,844],"kepala":[0,0,390,232],"luber":[],"keluar":0,"kecil":[]}
 shot gbu-gelap-lawan
-OK gbUkuran 75s
+OK gbUkuran 73s
