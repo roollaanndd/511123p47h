@@ -100,7 +100,7 @@ async function shot(page, name, full = false) {
 const run = async (name, fn) => { try { await fn(); } catch (e) { console.log('GAGAL', name, String(e.message).slice(0, 300)); } };
 const tap = async (page, name) => { const l = page.getByRole('button', { name }).filter({ visible: true }).first(); await l.click({ timeout: 6000 }); await page.waitForTimeout(1200); };
 const pencet = async (page, name) => { const l = page.getByRole('button', { name }).filter({ visible: true }).first(); await l.click({ timeout: 6000 }); await page.waitForTimeout(1000); };
-const lebarLebih = async (page, nama) => { const v = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth); if (v > 1) console.log('  MELEBAR', nama, v, 'px'); };
+const lebarLebih = async (page, nama) => { const v = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, innerWidth) - screen.width); if (v > 1) console.log('  MELEBAR', nama, v, 'px'); };
 const potret = async (page, nama, full = false) => { await lebarLebih(page, nama); await shot(page, nama, full); };
 
 const LAMA = [[70, 9, 31200000, 'Asuransi Contoh'], [98, 14, 48750000, 'Asuransi Teladan'], [131, 6, 19800000, 'Asuransi Contoh'], [190, 21, 72300000, 'Asuransi Contoh'], [222, 8, 26400000, 'Asuransi Teladan'], [285, 12, 41000000, 'Asuransi Contoh']];
