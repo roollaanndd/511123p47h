@@ -77,7 +77,7 @@ const adegan = {
     });
     await taruh(); await p.waitForTimeout(150); await shot(p, 'm2-pas'); await p.evaluate(() => { window.__meleset = .035; });
     for (let i = 0; i < 5; i += 1) await taruh(); await p.waitForTimeout(180); await shot(p, 'm3-enam'); await p.evaluate(() => { window.__meleset = 0; });
-    let t = 0; for (let i = 0; i < 36; i += 1) { t = await taruh(); if (i % 6 === 0) console.log('  memori', t, memori()); if (i === 8 || i === 18 || i === 26 || i === 35) { await p.waitForTimeout(500); await shot(p, `m4-${A === 'chromium' ? 'c' : ''}${t}`); } } console.log('  lantai', t);
+    let t = 0; for (let i = 0; i < 36; i += 1) { t = await taruh(); if (i % 6 === 0) console.log('  memori', t, memori()); if (i === 8 || i === 18 || i === 26 || i === 35) { await p.waitForTimeout(500); await shot(p, `m4-${A === 'chromium' ? 'c' : ''}${t}`); } } console.log('  lantai', t); for (let i = 0; i < 24; i += 1) t = await taruh(); console.log('  lantai', t); await shot(p, 'm4-malam');
     const f = await p.evaluate(() => new Promise(ok => { const s = []; const go = n => { s.push(n); if (s.length < 90) requestAnimationFrame(go); else ok(s.slice(1).map((x, i) => x - s[i]).sort((a, b) => a - b)); }; requestAnimationFrame(go); })); console.log('  bingkai', f[44].toFixed(1), f[84].toFixed(1));
     await p.waitForTimeout(200); for (let i = 0; i < 12; i += 1) { await p.touchscreen.tap(200, 500); await p.waitForTimeout(90); if (await p.locator('.agr-result').count()) break; } await p.waitForTimeout(1600); await shot(p, 'm5-hasil');
     await p.getByRole('button', { name: 'Main lagi' }).click(); await p.waitForTimeout(700); await shot(p, 'm6-lagi');

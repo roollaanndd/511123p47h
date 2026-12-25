@@ -622,10 +622,10 @@ index 0000000..9ac22d1
 +export default TebakKata;
 diff --git a/components/agent/game/TumpukBalok.tsx b/components/agent/game/TumpukBalok.tsx
 new file mode 100644
-index 0000000..b32592d
+index 0000000..610a0bc
 --- /dev/null
 +++ b/components/agent/game/TumpukBalok.tsx
-@@ -0,0 +1,216 @@
+@@ -0,0 +1,218 @@
 +// Layar Tumpuk Balok: satu ketukan, digambar di kanvas supaya halus di HP lambat.
 +// Aturannya di tumpuk.ts. Langitnya berganti dari pagi ke malam makin tinggi.
 +import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -723,7 +723,9 @@ index 0000000..b32592d
 +      const night = Math.max(0, Math.min(1, s - 2.6));
 +      if (night > 0) {
 +        ctx.fillStyle = '#FFFFFF';
-+        for (const st of STARS) { ctx.globalAlpha = night * 0.85; ctx.beginPath(); ctx.arc(st.x * w, ((st.y * h * 1.2 + cam * tall * 0.15) % h), st.r, 0, 7); ctx.fill(); }
++        ctx.globalAlpha = night * 0.85;
++        // Titik persegi, bukan lingkaran: puluhan jalur kecil per bingkai membuat WebKit berhenti.
++        for (const st of STARS) ctx.fillRect(st.x * w, (st.y * h * 1.2 + cam * tall * 0.15) % h, st.r * 1.7, st.r * 1.7);
 +        ctx.globalAlpha = 1;
 +      }
 +      for (const f of FLOATERS) {
