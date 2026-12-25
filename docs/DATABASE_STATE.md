@@ -3,6 +3,12 @@
 > ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
 
+## Akun Admin Asuransi dibatasi (v2.81.1, migrasi `20261225040000_insurance_admin_scope.sql`, **SUDAH DITERAPKAN 25 Des 2026**)
+
+- `is_admin()` kini hanya `MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR`. `is_staff()` = itu ditambah OPERATOR.
+- Delapan kebijakan yang menyebut `INSURANCE_ADMIN` langsung dipersempit (daftarnya, dan cara rollback, ada di kepala migrasi).
+- Diuji sebelum dan sesudah sebagai enam peran di 58 tabel: hanya INSURANCE_ADMIN yang kehilangan akses. Ia masih membaca barisnya sendiri di `sp_users` dan data yang memang terbuka untuk semua akun.
+
 ## Temuan 16 Des 2026 (v2.34.1) — **MENUNGGU APPLY**
 
 - `20261114120000_b2b_plans_pros_cons.sql` **belum diterapkan** di produksi: kolom `sp_b2b_plans.pros`/`cons` tidak ada, sehingga `list_active_b2b_plans` (daftar paket di Portal B2B) gagal 400 → gateway 500.
@@ -324,6 +330,6 @@ Ditambahkan oleh rangkaian rilis Operator App + Insurer App + rate limiting. Sem
 |---|---|---|
 | `increment_rate_limit(p_key text, p_window_seconds int)` | v1.23.0 | SECURITY DEFINER — atomic increment hit_count di `sp_rate_limits`, reset kalau window lewat, return `(hit_count, window_start)`. Gateway memanggil ini sebelum action dijalankan |
 | `is_operator()` | v1.18.0 | SECURITY DEFINER — return `true` jika `auth.uid()` punya role `OPERATOR`. Search_path hardened, EXECUTE revoked dari anon |
-| `is_staff()` | v1.18.0 | SECURITY DEFINER — return `true` jika role di (`MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR, INSURANCE_ADMIN, OPERATOR`) |
+| `is_staff()` | v1.18.0 | SECURITY DEFINER — return `true` jika role di (`MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR, OPERATOR`; tanpa INSURANCE_ADMIN sejak v2.81.1) |
 | `notify_new_withdrawal(p_withdrawal_id uuid)` | v1.20.0 | Trigger → insert row baru di `sp_admin_notifications` saat withdrawal request dibuat, supaya operator dapat notifikasi realtime |
 | `notify_paid_payment(p_payment_id uuid)` | v1.20.0 | Trigger → insert row baru di `sp_admin_notifications` saat payment PAID, supaya operator + agent dapat notifikasi realtime |

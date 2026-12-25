@@ -1,5 +1,6 @@
 import React, { lazy, Suspense } from 'react';
 import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
+import { isInsurerAccount } from '../routeHelpers';
 import { Language } from '../../../types';
 
 const InsurerLogin = lazy(() => import('../../../components/insurer/InsurerLogin'));
@@ -9,9 +10,13 @@ export interface InsurerRoutesProps {
   pathname: string;
   lang: Language;
   navigate: (path: string) => void;
+  currentUser?: any;
+  onLogout?: () => void;
 }
 
-export const InsurerRoutes: React.FC<InsurerRoutesProps> = ({ pathname, lang, navigate }) => {
+export const InsurerRoutes: React.FC<InsurerRoutesProps> = ({ pathname, lang, navigate, currentUser, onLogout }) => {
+  // Akun Admin Asuransi yang masuk lewat halaman lain (mis. /admin) dibawa ke sini.
+  const insurerAccount = isInsurerAccount(currentUser);
   if (pathname === '/insurer-portal') {
     const t = new URLSearchParams(window.location.search).get('token');
     window.location.href = t ? `/insurerapp?token=${encodeURIComponent(t)}` : '/insurerapp';
@@ -34,7 +39,14 @@ export const InsurerRoutes: React.FC<InsurerRoutesProps> = ({ pathname, lang, na
     if (!token) {
       return (
         <Suspense fallback={<PortalLoader lang={lang} />}>
-          <InsurerLogin onLoginSuccess={() => window.location.reload()} onBack={() => navigate('/')} />
+          <InsurerLogin
+            onLoginSuccess={() => window.location.reload()}
+            onBack={() => { if (insurerAccount && onLogout) onLogout(); else navigate('/'); }}
+            initialEmail={insurerAccount ? String(currentUser.email ?? '') : undefined}
+            notice={insurerAccount
+              ? 'Akun Admin Asuransi bekerja di portal ini, bukan di Admin CMS. Kirim kode ke email kantor Anda untuk melanjutkan.'
+              : undefined}
+          />
         </Suspense>
       );
     }

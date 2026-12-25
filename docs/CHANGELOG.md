@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.81.1 - 2026-12-25
+
+### Keamanan: akun Admin Asuransi tidak lagi melihat data pribadi mitra
+
+- **Temuan**: peran `INSURANCE_ADMIN` ikut dihitung admin, di basis data (`is_admin()`) dan di data-gateway (`isAdmin`). Satu akun perusahaan asuransi bisa membaca profil mitra, perjanjian mitra (nama dan NIK), nasabah, dan komisi. Aturan pemilik: asuransi hanya menerima kode agen. Keputusan pemilik 25 Des 2026: aksesnya dibatasi, akunnya tetap hidup.
+- **Basis data** (`20261225040000_insurance_admin_scope.sql`, **sudah diterapkan** 25 Des 2026): `is_admin()` tanpa INSURANCE_ADMIN, dan delapan kebijakan RLS yang menyebut peran itu dipersempit. Diuji sebagai enam peran di 58 tabel: hanya peran ini yang berubah.
+- **Server**: gerbang di data-gateway (`_shared/insurerAccount.ts`) menolak semua action selain profil sendiri untuk akun ini, juga di `_shared/auth.ts` dan proxy WA CRM. **Baru berlaku setelah edge function ter-deploy** (menunggu `SUPABASE_ACCESS_TOKEN` diperbarui).
+- **Layar**: akun ini tidak punya menu Admin CMS. Bila masuk lewat `/admin`, dibawa ke Portal Asuransi (`/insurerapp`) dengan penjelasan dan emailnya terisi. Order, klaim, dan dokumen polis mereka tetap di portal itu, lewat token asuransi yang tidak memakai aturan di atas.
+- Kodenya sama dengan bagian SEC-02 di PR #585, supaya keduanya bisa digabung tanpa beda perilaku.
+- **Uji**: `services/__tests__/insurerAccountGate.test.ts`, `appIsolation.test.tsx`, `adminNavigation.test.ts`.
+
 ## v2.81.0 - 2026-12-25
 
 ### Apps Mitra: layar masuk baru, daftar 3 langkah, dan nav bar "Punggung bukit"

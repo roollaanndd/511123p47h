@@ -13,8 +13,7 @@ export interface GatewayContext {
     // v2.9.17 (audit 2026-11-19): peran inti (MASTER_ADMIN/ADMIN). OPERATOR
     // tetap `isAdmin` untuk antrean, tetapi tidak untuk kredensial mitra.
     isCoreAdmin: boolean;
-    // Rate OJK menyentuh harga seluruh produk, jadi dipisah dari isCoreAdmin:
-    // INSURANCE_ADMIN memang mengelola rate (menu "Rate OJK" memberinya akses).
+    // Rate OJK menyentuh harga seluruh produk: hanya MASTER_ADMIN/ADMIN (SEC-02).
     isRateAdmin: boolean;
     isFinanceAdmin: boolean;  // FIX v1.44.0: excludes OPERATOR — for commission/wallet actions
     // v2.28.2: insurer yang ditautkan lewat app_metadata.insurer_id (staf

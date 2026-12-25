@@ -87,7 +87,7 @@ Operator + Insurer app berlangganan **Supabase Realtime** ke Postgres changes pa
 ### Prinsip keamanan
 - Tabel sensitif (`sp_users`, `sp_policy_orders`, `sp_payments`, `sp_claims`, dll) → **hanya** lewat data-gateway.
 - Gateway memverifikasi JWT (Supabase Auth apps) atau bearer token (Insurer app) atau review token (`/review/:uuid`), lalu menjalankan query dengan `service_role` dan otorisasi per-baris di kode.
-- Role admin: `MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR, INSURANCE_ADMIN, OPERATOR` (v1.18.0).
+- Role admin: `MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR, OPERATOR`. INSURANCE_ADMIN hanya memakai `/insurerapp` (v2.81.1).
 - Rate limiting (v1.23.0): 60 req/jam per IP, 200 req/jam per insurer-token, via `sp_rate_limits` + `increment_rate_limit()`.
 - Activity logging (v1.23.0): setiap aksi insurer di-insert ke `sp_insurer_activity_log` (append-only).
 

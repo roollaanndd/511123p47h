@@ -1,10 +1,9 @@
 /**
  * b2bAccess.ts — siapa yang boleh melihat data B2B lintas klien (v2.28.2).
  *
- * `isAdmin` di data-gateway memuat INSURANCE_ADMIN. Peran itu dipakai untuk
- * dua hal yang berbeda: staf SurePath yang mengelola rate dan antrean, dan
- * (sejak v2.18.6) staf perusahaan asuransi yang ditautkan ke satu insurer lewat
- * `auth.users.app_metadata.insurer_id`. Staf asuransi tidak boleh membuka batch,
+ * INSURANCE_ADMIN adalah staf perusahaan asuransi yang ditautkan ke satu insurer
+ * lewat `auth.users.app_metadata.insurer_id`, bukan staf SurePath (sejak v2.81.1
+ * peran itu tidak lagi termasuk `isAdmin`; pemeriksaan di sini tetap dipertahankan). Staf asuransi tidak boleh membuka batch,
  * KTP, alamat, berkas sumber atau log aktivitas milik semua klien korporat,
  * jadi aksi B2B lintas klien memakai pemeriksaan ini, bukan `isAdmin` saja.
  *
