@@ -5,8 +5,8 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: game-mitra-contoh
-  cancel-in-progress: true
+  group: game-mitra-${{ github.sha }}
+  cancel-in-progress: false
 jobs:
   beranda:
     if: contains(github.event.head_commit.message, '[beranda]')
@@ -133,7 +133,7 @@ jobs:
         with: { name: 'app-${{ matrix.nama }}', path: out, retention-days: 1 }
   # Halaman contoh game baru: dirakit dari komponen asli, lalu dimainkan di WebKit.
   contoh:
-    if: contains(github.event.head_commit.message, '[contoh]')
+    if: contains(github.event.head_commit.message, '[contoh]') || contains(github.event.head_commit.message, '[main]')
     runs-on: ubuntu-latest
     container: { image: 'mcr.microsoft.com/playwright:v1.56.1-noble' }
     timeout-minutes: 15
@@ -154,7 +154,7 @@ jobs:
           cp -r app/contoh-game/dist out/contoh/web
           (cd out/contoh/web && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &)
           sleep 2; cp tool/contoh/main.mjs main/main.mjs
-          for a in kuis beda kata tumpuk ukuran lain; do (cd main && ADEGAN=$a OUT=../out/contoh HOME=/root timeout 400 node main.mjs > ../out/contoh/run-$a.log 2>&1 || true) & done; wait
+          for a in kuis beda kata tumpuk catur ukuran lain; do (cd main && ADEGAN=$a OUT=../out/contoh HOME=/root timeout 400 node main.mjs > ../out/contoh/run-$a.log 2>&1 || true) & done; wait
           cat out/contoh/run-*.log
       - uses: actions/upload-artifact@v4
         if: always()
@@ -175,4 +175,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A result
           git commit -m "Hasil uji (data contoh) [skip ci]" || exit 0
-          git push
+          for i in 1 2 3; do git pull -q --rebase -X theirs origin claude/game-mitra-contoh && git push && break; sleep 3; done

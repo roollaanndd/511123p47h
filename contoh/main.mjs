@@ -84,6 +84,12 @@ const adegan = {
     for (const [n, vp] of [['320', { width: 320, height: 568 }], ['375', { width: 375, height: 667 }], ['360', { width: 360, height: 740 }], ['430', { width: 430, height: 932 }], ['safari', { width: 390, height: 664 }], ['tablet', { width: 820, height: 1180 }]])
       for (const g of ['', '#kuis', '#beda', '#kata', '#tumpuk']) { const p = await buka(g, { vp }); await shot(p, `u-${n}-${g.slice(1) || 'daftar'}`); await ukur(p, `${n} ${g || 'daftar'}`); await p.context().close(); }
   },
+  async catur() {
+    for (const [n, vp] of [['320', { width: 320, height: 568 }], ['360', { width: 360, height: 740 }], ['390', IP]]) {
+      const p = await buka('#catur', { vp, simpan: { 'surepath:agent-game:catur:contoh': { version: 1, matches: [{ id: 'contoh01', mode: 'link', level: 'sedang', me: 0, text: 'G', reaction: null, sent: false }] } } }); await shot(p, `c-${n}`);
+      console.log('  petak', n, await p.evaluate(() => { const b = document.querySelector('.agm-board').getBoundingClientRect(); const q = [...document.querySelectorAll('.agm-square')].map(e => e.getBoundingClientRect()); return [b.width / 8, Math.min(...q.map(r => r.height)), Math.max(...q.map(r => r.height)), q.length].join(' '); })); await p.context().close();
+    }
+  },
   async lain() {
     for (const g of ['', '#kuis', '#beda', '#kata', '#tumpuk']) { const p = await buka(g, { gelap: true }); await shot(p, `g-${g.slice(1) || 'daftar'}`); await p.context().close(); }
     const p = await buka(''); await shot(p, 'd-daftar'); await ukur(p, 'daftar'); await p.screenshot({ path: `${OUT}/d-daftar-penuh.png`, fullPage: true });
