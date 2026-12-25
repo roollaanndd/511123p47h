@@ -4,7 +4,7 @@ import { execSync } from 'child_process';
 const OUT = process.env.OUT, A = process.env.ADEGAN, URL_ = 'http://127.0.0.1:4173/';
 const IP = { width: 390, height: 844 };
 const b = await (A === 'chromium' ? chromium : webkit).launch();
-const memori = () => { try { return execSync("ps -eo rss,comm | awk '/WebKit|chrome|headless/{s+=$1} END{print int(s/1024)}'").toString().trim() + 'MB'; } catch { return '?'; } };
+const memori = () => { try { return execSync("ps -eo rss,comm | awk '/WebKit|chrome|headless/{s+=$1} END{print int(s/1024)}'").toString().trim() + 'MB shm ' + execSync("df -m /dev/shm | awk 'END{print $3\"/\"$2}'").toString().trim(); } catch { return '?'; } };
 b.on('disconnected', () => console.log('  browser putus', memori()));
 const buka = async (hash = '', { vp = IP, gelap = false, tenang = false, simpan } = {}) => {
   const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: tenang ? 'reduce' : 'no-preference' });
@@ -82,7 +82,7 @@ const adegan = {
     await p.waitForTimeout(200); for (let i = 0; i < 12; i += 1) { await p.touchscreen.tap(200, 500); await p.waitForTimeout(90); if (await p.locator('.agr-result').count()) break; } await p.waitForTimeout(1600); await shot(p, 'm5-hasil');
     await p.getByRole('button', { name: 'Main lagi' }).click(); await p.waitForTimeout(700); await shot(p, 'm6-lagi');
   },
-  async diam() { const p = await buka('#tumpuk'); for (let i = 0; i < 14; i += 1) { await p.waitForTimeout(4000); console.log('  diam', i * 4, memori()); } },
+  async diam() { const p = await buka('#tumpuk'); for (let i = 0; i < 24; i += 1) { await p.waitForTimeout(4000); console.log('  diam', i * 4, memori(), await p.evaluate(() => document.querySelector('.agr-tumpuk__score strong')?.textContent).catch(() => 'mati')); } },
   async chromium() { await adegan.tumpuk(); },
   async ukuran() {
     for (const [n, vp] of [['320', { width: 320, height: 568 }], ['375', { width: 375, height: 667 }], ['360', { width: 360, height: 740 }], ['430', { width: 430, height: 932 }], ['safari', { width: 390, height: 664 }], ['tablet', { width: 820, height: 1180 }]])
