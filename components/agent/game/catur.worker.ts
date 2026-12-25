@@ -1,5 +1,5 @@
 // Komputer berpikir di worker supaya papan tetap halus.
-import { replay, think, type ChessLevel } from './catur';
+import { replay, think, type ChessLevel } from './caturAturan';
 
 self.onmessage = (event: MessageEvent<{ id: number; text: string; level: ChessLevel }>) => {
   const { id, text, level } = event.data;

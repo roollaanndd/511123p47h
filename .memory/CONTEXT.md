@@ -6,7 +6,7 @@
 - Pemilik (25 Des 12:36 WIB): game yang ada susah dimengerti, hanya Catur yang cukup bagus. Juragan Jalur DIBATALKAN. Tameng Jalan tetap tayang sampai ada penggantinya. Empat game baru (kuis, cari beda, tebak kata, tumpuk balok) dibuat sebagai contoh dulu dan baru digabung setelah ia setuju.
 - "Kelompokkan games jadi 1 menu icon di home": ikon Game di deretan menu Beranda, menggantikan kartu "Sambil menunggu" dan pintasan Klien di deret itu.
 - `GAME_SCREENS` di `AgentPortal.tsx` dibaca dari `registry.ts`; tiap game punya alamat sendiri.
-- Tautan giliran (`game/link.ts`, `#main-…`): seluruh permainan di bagian hash, tanpa nama dan tanpa server. Mengubah urutan langkah di `catur.ts` membuat tautan dan simpanan lama tidak terbaca.
+- Tautan giliran (`game/link.ts`, `#main-…`): seluruh permainan di bagian hash, tanpa nama dan tanpa server. Mengubah urutan langkah di `caturAturan.ts` membuat tautan dan simpanan lama tidak terbaca.
 - `App.tsx` tidak memanggil `navigate()` setelah masuk bila hash-nya tautan giliran.
 - Kunci HP baru: `surepath:agent-game:catur:<agentId>`.
 - Cari lawan di aplikasi masih BELUM disetujui pemilik (butuh server dan tabel baru).

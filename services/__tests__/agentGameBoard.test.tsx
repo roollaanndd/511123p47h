@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 // Catur di Agent App: aturan, tautan giliran, simpanan di HP, daftar game, dan
 // layarnya.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import {
   endOf, from, GREEN, KNIGHT, legalMoves, newGame, parseFen, perft, play, promotion, QUEEN, replay, rewind, think, to, WHITE, type ChessGame,
-} from '../../components/agent/game/catur';
+} from '../../components/agent/game/caturAturan';
 import {
   newMatchId, openWhatsApp, readPastedTurn, readTurnHash, receiveTurn, turnHash, turnMessage, turnUrl, type Match, type TurnLink,
 } from '../../components/agent/game/link';
@@ -295,6 +295,11 @@ describe('Berkas dan pintu', () => {
       expect(existsSync(file), name).toBe(true);
       expect(statSync(file).size, name).toBeLessThan(26 * 1024);
     }
+  });
+
+  it('nama berkas game tidak bentrok di Mac, yang tidak membedakan huruf besar', () => {
+    const names = readdirSync(join(root, 'components/agent/game')).map(f => f.replace(/\.tsx?$/, '').toLowerCase());
+    expect(new Set(names).size).toBe(names.length);
   });
 
   it('tiap game punya alamat dan layar sendiri', () => {

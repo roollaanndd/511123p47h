@@ -10,7 +10,7 @@
 //                                        ││ └ nomor  └ langkah └ pemeriksa
 //                                        │└ reaksi (1 sampai 5) atau r (menyerah)
 //                                        └ c catur
-import { replay as replayChess } from './catur';
+import { replay as replayChess } from './caturAturan';
 
 /** Game yang bisa dimainkan bergantian lewat tautan. */
 export type LinkGameId = 'catur';

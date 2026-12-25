@@ -1,5 +1,5 @@
 // Layar Catur: lawan komputer (berpikir di worker), berdua di satu HP, atau
-// bergantian lewat tautan. Aturannya di catur.ts, tautannya di link.ts.
+// bergantian lewat tautan. Aturannya di caturAturan.ts, tautannya di link.ts.
 //
 // Bidak bisa diketuk (asal lalu tujuan) atau diseret. Tiap petak tetap tombol
 // dengan namanya sendiri, jadi papan bisa dimainkan dengan keyboard dan pembaca
@@ -12,7 +12,7 @@ import { AgBottomSheet, AgButton } from '../ui/kit';
 import {
   BISHOP, flags, from, GREEN, inCheck, KING, kindOf, KNIGHT, legalMoves, newGame, PAWN, play, promotion, QUEEN, replay, rewind, ROOK, sideOf,
   think, to, WHITE, type ChessEnd, type ChessGame, type ChessLevel, type Position, type Side,
-} from './catur';
+} from './caturAturan';
 import type { GameScreenProps } from './AgentGame';
 import { newMatchId, openWhatsApp, REACTIONS, receiveTurn, turnMessage, type Match, type MatchMode, type Seat } from './link';
 import { dropMatch, loadMatches, saveMatch } from './progress';
