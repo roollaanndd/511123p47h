@@ -15,6 +15,7 @@ import {
   type B2BColumn, type B2BPillTone, type B2BFilterOption,
   humanizeStatus,
 } from './dashboard/ui';
+import { DATA_FIELD_LABELS, MONEY_FIELDS } from './meja/labelPengajuan';
 
 interface Props {
   clientId: string;
@@ -36,32 +37,6 @@ const PRODUCT_LABEL: Record<string, string> = {
 };
 const PRODUCT_PILL_TONE: Record<string, B2BPillTone> = {
   FLEET_MV: 'info', BONDING: 'accent', GROUP_HEALTH: 'danger',
-};
-
-const MONEY_FIELDS = new Set(['fleet_value', 'contract_value', 'bond_amount', 'claim_limit']);
-const DATA_FIELD_LABELS: Record<string, [string, string]> = {
-  num_vehicles:  ['Vehicles', 'Jumlah Kendaraan'],
-  vehicle_types: ['Vehicle Types', 'Jenis Kendaraan'],
-  fleet_value:   ['Fleet Value', 'Nilai Armada'],
-  coverage_type: ['Coverage', 'Pertanggungan'],
-  locations:     ['Locations', 'Lokasi Operasional'],
-  bond_type:     ['Bond Type', 'Jenis Jaminan'],
-  project_name:  ['Project', 'Nama Proyek'],
-  project_owner: ['Project Owner', 'Pemilik Proyek'],
-  contract_value:['Contract Value', 'Nilai Kontrak'],
-  bond_amount:   ['Bond Amount', 'Nilai Jaminan'],
-  bond_period:   ['Bond Period (days)', 'Periode Jaminan (hari)'],
-  num_employees: ['Employees', 'Jumlah Karyawan'],
-  age_min:       ['Min Age', 'Usia Min'],
-  age_max:       ['Max Age', 'Usia Maks'],
-  dependants:    ['Dependants', 'Tanggungan'],
-  benefit_plan:  ['Benefit Plan', 'Paket Manfaat'],
-  claim_limit:   ['Annual Limit', 'Limit Klaim/Orang'],
-  npwp:          ['NPWP', 'NPWP'],
-  industry:      ['Industry', 'Industri'],
-  coverage_start:   ['Effective date', 'Tanggal efektif'],
-  policy_term:      ['Coverage length', 'Masa pertanggungan'],
-  vehicle_condition:['Vehicle condition', 'Kondisi kendaraan'],
 };
 
 const fmtDate = (iso: string, lang: Language) =>

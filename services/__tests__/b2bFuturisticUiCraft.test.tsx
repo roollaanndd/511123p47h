@@ -225,7 +225,7 @@ describe('B2B Craft Design System — CSS & cross-app wiring contracts', () => {
     const ui = readSource('components/b2b/dashboard/ui.tsx');
     expect(portal).toContain("import '../../src/styles/b2b-craft.css'");
     expect(portal).toContain('b2b-dvh-min');
-    expect(portal).toContain('<B2BListSkeleton');
+    expect(portal).toContain('<B2BPageSkeleton');
     expect(ui).toContain('export const B2BIconSwap');
     expect(ui).toContain('b2b-dvh-full');
     expect(ui).toContain('b2b-mask-y');

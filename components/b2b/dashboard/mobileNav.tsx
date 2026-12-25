@@ -10,8 +10,8 @@
 //   #5 icons pop when their tab becomes active
 //   #6 the sheet's search field sits at the bottom, under the thumb
 //   #8 hold (or right-click) a tab for its shortcuts
-// Swipe between tabs (#4), swipe back (#10), push-over drawer (#7) and the
-// collapsing title (#9) live in B2BShell, which owns the page surface.
+// Swipe between tabs (#4) and swipe back (#10) live in the portal frame
+// (components/shared/meja/PortalFrame.tsx), which owns the page surface.
 
 import React, { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';

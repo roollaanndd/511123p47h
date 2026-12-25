@@ -44,12 +44,12 @@ describe('SurePath §16 Standing UI, Motion, Typography & Dark Mode Guidelines',
   });
 
   it('uses the SurePath workspace treatment for B2B and licensed editorial heroes where designed', () => {
-    // Beranda Mitra and B2B use their product-specific workspace treatments;
-    // the insurer portal retains the editorial photograph and its license.
+    // Beranda Mitra, B2B dan Asuransi memakai bukit SurePath; menu lain di
+    // Portal Asuransi masih memakai foto editorial berlisensi.
     expect(read('components/agent/AgentHome.tsx')).toContain('<BukitHero');
     const b2bDashboard = read('components/b2b/B2BDashboard.tsx');
     expect(b2bDashboard).toContain('id="b2b-dash-title"');
-    expect(b2bDashboard).toContain("t('Request progress', 'Progres pengajuan')");
+    expect(b2bDashboard).toContain('<Meja');
     expect(b2bDashboard).not.toContain('/art/heroes/b2b-hero.webp');
     expect(read('components/insurer/InsurerHero.tsx')).toContain('/art/heroes/insurer-hero.webp');
     expect(read('public/art/LICENSE.md')).toContain('heroes/{agent,b2b,insurer}-hero.webp');
@@ -58,8 +58,9 @@ describe('SurePath §16 Standing UI, Motion, Typography & Dark Mode Guidelines',
 
   it('animates B2B page changes accessibly and keeps loading skeletons', () => {
     const shell = read('components/b2b/dashboard/ui.tsx');
-    expect(shell).toContain('key={activeId}');
-    expect(shell).toContain("transition={reduce ? { duration: 0.01 } : { duration: 0.18, ease: [0.22, 1, 0.36, 1] }}");
+    const portal = read('components/b2b/B2BPortal.tsx');
+    expect(portal).toContain('<PageTransition pageKey={activeId}>');
+    expect(portal).toContain('transition={reduce ? { duration: 0.01 } : { duration: 0.26, ease: [0.2, 0.8, 0.2, 1] }}');
     expect(shell).toContain('@media (prefers-reduced-motion: reduce)');
     expect(shell).toContain('export const B2BPageSkeleton');
     expect(shell).toContain('export const B2BTableSkeleton');

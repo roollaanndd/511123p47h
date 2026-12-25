@@ -1,13 +1,11 @@
-// v2.48.0 — watermark layar, antrean SLA Insurer, blok "Perlu tindakan hari ini" Admin,
+// v2.48.0 — watermark layar, blok "Perlu tindakan hari ini" Admin,
 // navigasi samping portal dan welcome screen layar penuh.
 import React from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import ScreenWatermark, { maskIdentity, sessionMarker } from '../../components/shared/dna/ScreenWatermark';
-import { slaInfo, pendingQueue, SLA_LATE_MS, SLA_WATCH_MS } from '../../components/insurer/InsurerDecisionQueue';
 import AdminTodayActions, { buildTodayActions } from '../../components/admin/dashboard/AdminTodayActions';
 import PortalSideRail from '../../components/shared/dna/PortalSideRail';
-import type { InsurerOrder } from '../../services/insurerService';
 
 const Dummy: React.FC<{ size?: number }> = () => <svg />;
 
@@ -44,27 +42,6 @@ describe('ScreenWatermark', () => {
   it('memotong identitas yang terlalu panjang', () => {
     render(<ScreenWatermark identity={'x'.repeat(60)} />);
     expect(screen.getByTestId('screen-watermark').textContent).toContain('…');
-  });
-});
-
-describe('antrean SLA insurer', () => {
-  const now = Date.parse('2026-12-17T10:00:00Z');
-  const ago = (ms: number) => new Date(now - ms).toISOString();
-  it('memberi nada sesuai umur pengajuan', () => {
-    expect(slaInfo(ago(30 * 60_000), now).tone).toBe('fresh');
-    expect(slaInfo(ago(SLA_WATCH_MS + 1), now).tone).toBe('watch');
-    const late = slaInfo(ago(SLA_LATE_MS + 3_600_000), now);
-    expect(late.tone).toBe('late');
-    expect(late.label).toContain('Lewat 24 jam');
-  });
-  it('hanya pengajuan tanpa keputusan, yang terlama di atas', () => {
-    const base = { client_name: 'A', product_name: 'P', order_number: 'O', total_premium: 1 };
-    const orders = [
-      { ...base, id: '1', status: 'SUBMITTED', created_at: ago(60_000), insurer_decision: null },
-      { ...base, id: '2', status: 'SUBMITTED', created_at: ago(SLA_LATE_MS * 2), insurer_decision: null },
-      { ...base, id: '3', status: 'APPROVED', created_at: ago(SLA_LATE_MS * 3), insurer_decision: 'APPROVED' },
-    ] as unknown as InsurerOrder[];
-    expect(pendingQueue(orders, now).map(q => q.order.id)).toEqual(['2', '1']);
   });
 });
 

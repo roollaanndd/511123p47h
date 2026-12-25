@@ -16,6 +16,7 @@ import {
 import { createClient } from '@supabase/supabase-js';
 import { createAdminNotification } from './notifications';
 import { recordPathyTurn } from './pathyLog';
+import type { DokumenBerkas } from './berkas';
 import type {
   SpWebsiteConfig,
   SpPolicyOrder,
@@ -800,6 +801,21 @@ export async function getB2BSubmissions(clientId: string): Promise<SpB2BSubmissi
       .select('*')
       .eq('client_id', clientId)
       .order('created_at', { ascending: false }),
+  );
+}
+
+/**
+ * Dokumen pengajuan milik klien yang sedang masuk (v2.85.0). Pembatasannya di
+ * RLS sp_b2b_documents (b2b_doc_client_sel), bukan di query ini; Master Admin
+ * menerima dokumen semua klien lewat kebijakan adminnya.
+ */
+export async function getB2BSubmissionDocuments(): Promise<DokumenBerkas[]> {
+  return runAuthedQuery<DokumenBerkas>('getB2BSubmissionDocuments', () =>
+    supabase
+      .from('sp_b2b_documents')
+      .select('id, submission_id, doc_type, file_name, file_path, file_size, mime_type, uploaded_at')
+      .order('uploaded_at', { ascending: false })
+      .limit(500),
   );
 }
 

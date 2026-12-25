@@ -402,6 +402,8 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 
 ## 17. Kaca Es (Icy Glass) — Portal B2B dan Portal Asuransi (v2.57.0)
 
+> Sejak v2.85.0 rangka dan Beranda kedua portal memakai Meja kerja (§18). Bagian ini berlaku untuk menu yang belum pindah; di dalam `.mj` tokennya menjadi kertas putih polos.
+
 **Keputusan owner (23 Des 2026):** UI portal B2B, menu order B2B dan portal asuransi dibuat lebih modern: kaca penuh yang berkilau (glossy) di atas latar es bening yang transparan dan blur, tetap sesuai DNA SurePath, dengan ikon khusus, transisi halus, skeleton loading dan stepper. Ini pengecualian sadar dari §3 ("tidak ada atmosfer berwarna") **khusus untuk dua portal ini**; Agent, Customer, Operator dan Admin tetap memakai kanvas putih §3.
 
 **Sumber:** `src/styles/sp-icy-glass.css` (token dan kelas `.icy-*`), komponen di `components/shared/glass/`. Cakupan dipasang dengan kelas `sp-icy-glass` di akar `B2BPortal` (`.sp-b2b-root`) dan `InsurerPortal` (`.sp-insurer-premium`). Di luar cakupan itu kelas `.icy-*` tidak punya efek.
@@ -445,3 +447,28 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 
 ### 17.6 Transisi
 - Ganti halaman: opacity + geser 10–12px + skala 0.995 → 1, 260ms `cubic-bezier(.2,.8,.2,1)`. Ganti langkah wizard: geser 18px sesuai arah + skala, 260ms. Hover kartu `.icy-lift`: naik 2px. Semua kembali ke opacity saja dengan `prefers-reduced-motion`.
+
+## 18. Meja kerja — Portal B2B dan Portal Asuransi (v2.85.0)
+
+**Keputusan owner (25 Des 2026):** "A. Meja kerja", sejalan dengan gaya kertas berlapis Agent App. Menggantikan latar es dan sidebar kaca di §17 untuk rangka dan Beranda.
+
+**Sumber:** `components/shared/meja/` (rangka, Beranda, pencarian, notifikasi, lembar), `src/styles/meja.css` (awalan `.mj-`), aturan di `services/berkas.ts`.
+
+### 18.1 Satu berkas, satu giliran
+- Semua pekerjaan adalah **berkas**: batch armada, pengajuan korporat, order, klaim. Setiap berkas selalu tahu giliran siapa (`b2b`, `sp`, `ins`), sejak kapan, dan apa yang perlu dilakukan (`perlu`).
+- Daftar selalu tiga kelompok: Giliran Anda (terlama di atas), Menunggu pihak lain, Selesai. Terlambat berarti lewat **24 jam** di giliran siapa pun. Jangan membuat batas atau hitungan lain di layar: pakai `kelompokBerkas` dan `telatBerkas`.
+- Portal Asuransi hanya menampilkan **kode mitra** (`agentCodeLabel`), tidak pernah nama atau kontaknya.
+
+### 18.2 Tata letak
+- Lebar kolom kerja 860px ke atas: daftar di kiri, berkas di kanan. Di bawah itu berkas terbuka penuh dengan tombol kembali. Yang diukur wadahnya (`.mj-wadah`, container query), bukan layar.
+- Kepala bukit tipis dengan satu kalimat ("2 hal menunggu Anda") dan empat angka. Angka yang bisa menyaring adalah tombol dengan `aria-pressed`.
+- Berkas: judul, jalur tahap, panel aksi berlapis kertas, lalu tab Data, Dokumen, Riwayat.
+
+### 18.3 Aksi
+- Aksi utama hanya satu per panel. Keputusan yang tidak bisa ditarik melewati satu langkah kepastian di panel yang sama, tanpa dialog tambahan.
+- Setelah berhasil tampil **kabar**: apa yang terjadi, siapa yang menerima kabarnya, dan tugas berikutnya. Sebut hanya pihak yang memang diberi tahu server.
+- Bila gagal, isian tetap ada dan pesannya memakai bahasa sehari-hari.
+
+### 18.4 Keadaan
+- Memuat: kerangka berbentuk daftar dan berkas (`.mj-skel`). Kosong: ikon kertas, satu kalimat, satu tombol. Gagal: data terakhir tetap tampil bila ada. Berkas milik akun lain: "Berkas ini tidak bisa dibuka" dengan jalan kembali.
+- Lembar dan pencarian memakai latar terang yang hanya diburamkan. Gerak mati dengan `prefers-reduced-motion`.

@@ -62,15 +62,12 @@ vi.mock('../../services/operatorService', () => ({
   markAllNotificationsRead: (...args: any[]) => mockMarkAllNotificationsRead(...args),
 }));
 
-const mockGetInsurerDashboard = vi.fn();
-vi.mock('../../services/insurerService', () => ({
-  getInsurerDashboard: (...args: any[]) => mockGetInsurerDashboard(...args),
-}));
-
 import OperatorDashboard from '../../components/operator/OperatorDashboard';
 import OperatorOrders from '../../components/operator/OperatorOrders';
 import OperatorNotifications from '../../components/operator/OperatorNotifications';
 import InsurerDashboard from '../../components/insurer/InsurerDashboard';
+import { susunBerkasAsuransi } from '../berkas';
+import type { InsurerB2BSubmissionAssignment, InsurerBulkBatch } from '../insurerService';
 
 describe('Cross-Portal Ecosystem Sync — Gateway & Security Contracts', () => {
   it('orders.ts dispatches INSURER_FOLLOWUP WA and includes B2B counts in admin_queue_summary', () => {
@@ -149,7 +146,7 @@ describe('AVG Polished White Skin & Realtime Subscriptions', () => {
     const insPortal = read('components/insurer/InsurerPortal.tsx');
     expect(insPortal).not.toContain('postgres_changes');
     expect(insPortal).toContain('getInsurerDashboard(authToken)');
-    expect(insPortal).toContain('pendingSubmissions');
+    expect(insPortal).toContain('listInsurerB2BSubmissions(authToken)');
     expect(insPortal).toContain("visibilitychange");
   });
 });
@@ -283,51 +280,24 @@ describe('Operator & Insurer Cross-Portal UI Interactions', () => {
     });
   });
 
-  it('InsurerDashboard renders live B2B pending counts and deep-links to bulk & corporate views', async () => {
-    mockGetInsurerDashboard.mockResolvedValue({
-      insurer: { id: 'ins-1', name: 'Asuransi Sinar Mas' },
-      orders: [
-        {
-          id: 'o-1',
-          order_number: 'SP-001',
-          client_name: 'Budi Santoso',
-          client_phone: '08123456789',
-          product_name: 'Komprehensif',
-          product_code: 'COMP',
-          coverage_type: 'Comprehensive',
-          sum_insured: 300000000,
-          total_premium: 4500000,
-          status: 'SUBMITTED',
-          insurer_decision: null,
-          policy_number: null,
-          policy_document_url: null,
-          vehicle_image_url: null,
-          vehicle_details: null,
-          created_at: new Date().toISOString(),
-          reviewed_at: null,
-          issued_at: null,
-        },
-      ],
-      kpi: { total: 4, pending: 1, approved: 1, request_info: 0, declined: 0, issued: 2 },
-      b2b: { pendingBatches: 2, pendingSubmissions: 3 },
-    });
-
-    const onNavigate = vi.fn();
+  it('Beranda asuransi memuat batch lunas dan pengajuan korporat, lalu membukanya di tempat', async () => {
+    const lama = new Date(Date.now() - 30 * 3_600_000).toISOString();
+    const batch = { id: '00000000-0000-4000-8000-0000000000b1', company_name: 'PT Rantai Dingin', batch_name: 'Armada pendingin', item_count: 12, total_amount: 96_000_000, status: 'PAID', payment_status: 'PAID', created_at: lama, updated_at: lama } as unknown as InsurerBulkBatch;
+    const tugas = {
+      id: '00000000-0000-4000-8000-0000000000c1', status: 'ASSIGNED', created_at: lama, updated_at: lama,
+      submission: { id: 's-1', company_name: 'PT Sinar Laut', product_type: 'FLEET_MV', submission_data: { num_vehicles: 8 }, status: 'UNDER_REVIEW', created_at: lama },
+    } as unknown as InsurerB2BSubmissionAssignment;
+    const onBuka = vi.fn();
     render(
       <InsurerDashboard
-        authToken="test-token"
-        lang={Language.ID}
-        onNavigate={onNavigate}
-        refreshTick={0}
+        authToken="test-token" nama="Asuransi Sinar Mas" orders={[]} batches={[batch]}
+        berkas={susunBerkasAsuransi({ orders: [], tugas: [tugas], batches: [batch], klaim: [] })}
+        buka={null} onBuka={onBuka} memuat={false} menyegarkan={false} gagal={null} diperbarui={null} onUlang={vi.fn()}
       />,
     );
-
-    const bulkBridge = await screen.findByText(/2 batch paid menunggu unggahan polis induk/i);
-    fireEvent.click(bulkBridge);
-    expect(onNavigate).toHaveBeenCalledWith('orders:bulk');
-
-    const corpBridge = screen.getByText(/3 pengajuan risiko b2b menunggu quote/i);
-    fireEvent.click(corpBridge);
-    expect(onNavigate).toHaveBeenCalledWith('orders:corporate');
+    // Dua-duanya giliran asuransi dan sudah lewat batas 24 jam yang sama.
+    expect(screen.getByRole('button', { name: /^Lewat 24 jam/ }).textContent).toContain('2');
+    fireEvent.click(screen.getAllByText(/PT Rantai Dingin/)[0]);
+    expect(onBuka).toHaveBeenCalledWith(`batch-${batch.id}`);
   });
 });

@@ -2,7 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EMAIL_CATALOG_BY_KEY, renderCatalogEmail, sampleVars } from '../../supabase/functions/_shared/emailCatalog';
-import { insurerStage, summarizeWorkflow, ageHours, slaLevel } from '../insurerWorkflow';
+import { insurerStage } from '../insurerWorkflow';
+import { BATAS_JAM, susunBerkasAsuransi, telatBerkas, urutkanBerkas } from '../berkas';
+import type { InsurerOrder } from '../insurerService';
 
 const read = (rel: string) => readFileSync(join(process.cwd(), rel), 'utf8');
 const NOW = Date.parse('2026-12-10T12:00:00Z');
@@ -50,17 +52,17 @@ describe('alur kerja insurer', () => {
     expect(insurerStage(o({ status: 'ISSUED' }))).toBe('ISSUED');
     expect(insurerStage(o({ status: 'REJECTED' }))).toBe('CLOSED');
   });
-  it('SLA dan urutan antrean (terlama dulu)', () => {
-    expect(ageHours(hoursAgo(30), NOW)).toBe(30);
-    expect(slaLevel(23)).toBe('ok'); expect(slaLevel(24)).toBe('warn'); expect(slaLevel(72)).toBe('late');
-    const s = summarizeWorkflow([
-      o({ id: 'a', created_at: hoursAgo(5) }), o({ id: 'b', created_at: hoursAgo(80) }),
-      o({ id: 'c', status: 'APPROVED', insurer_decision_at: hoursAgo(10), created_at: hoursAgo(100) }),
-    ], NOW);
-    expect(s.decisionQueue.map((x) => (x.order as { id: string }).id)).toEqual(['b', 'a']);
-    expect(s.epolicyQueue[0].hours).toBe(10);
-    expect(s.counts.EPOLICY).toBe(1);
-    expect(s.lateCount).toBe(1);
+  it('satu batas terlambat 24 jam dan yang terlama di atas', () => {
+    const berkas = susunBerkasAsuransi({
+      orders: [
+        o({ id: 'a', created_at: hoursAgo(5) }), o({ id: 'b', created_at: hoursAgo(80) }),
+        o({ id: 'c', status: 'APPROVED', insurer_decision: 'APPROVED', insurer_decision_at: hoursAgo(10), created_at: hoursAgo(100) }),
+      ] as unknown as InsurerOrder[],
+      tugas: [], batches: [], klaim: [],
+    });
+    expect(BATAS_JAM).toBe(24);
+    expect(berkas.filter((b) => telatBerkas(b, NOW)).map((b) => b.sumber.id)).toEqual(['b']);
+    expect(urutkanBerkas(berkas, 'anda').map((b) => b.sumber.id)).toEqual(['b', 'c', 'a']);
   });
 });
 
@@ -83,7 +85,7 @@ describe('insurer tidak menerima data agen', () => {
     expect(slice).toContain('orders: orders ??');
   });
   it('UI dan prompt AI insurer tidak memuat agen', () => {
-    for (const f of ['components/insurer/InsurerOrders.tsx', 'components/insurer/InsurerDashboard.tsx', 'components/insurer/InsurerWorkflowBoard.tsx', 'components/shared/InsurerAIPanel.tsx']) {
+    for (const f of ['components/insurer/InsurerOrders.tsx', 'components/insurer/InsurerDashboard.tsx', 'components/insurer/InsurerPortal.tsx', 'components/insurer/meja/IsiAsuransi.tsx', 'components/insurer/meja/PanelAsuransi.tsx', 'components/shared/InsurerAIPanel.tsx']) {
       expect(read(f)).not.toMatch(/agent_name|agentName|agentVerified|agent_id/);
     }
     expect(read('services/aiGateway.ts')).not.toMatch(/orderData\.agent/);

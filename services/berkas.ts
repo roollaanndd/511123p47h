@@ -1,5 +1,5 @@
 // berkas.ts — satu bentuk untuk semua pekerjaan di Portal B2B dan Portal Asuransi
-// (v2.84.0, arah "Meja kerja" pilihan pemilik 25 Des 2026).
+// (v2.85.0, arah "Meja kerja" pilihan pemilik 25 Des 2026).
 //
 // Batch armada, pengajuan korporat, order individual dan klaim dulu punya layar,
 // hitungan dan batas terlambat sendiri-sendiri, sehingga angka "menunggu" tidak
@@ -251,6 +251,9 @@ const PRODUK: Record<string, { ikon: Berkas['ikon']; id: string; en: string }> =
   BONDING: { ikon: 'bank', id: 'Jaminan proyek', en: 'Project bond' },
   GROUP_HEALTH: { ikon: 'health', id: 'Kesehatan karyawan', en: 'Employee health' },
 };
+
+/** Nama produk pengajuan korporat dalam bahasa sehari-hari. */
+export const namaProdukB2B = (produk: string, lang: LangBerkas = 'ID') => { const p = PRODUK[produk]; return pilih(lang)(p?.id ?? 'Pengajuan', p?.en ?? 'Request'); };
 
 function judulPengajuan(produk: string, data: Record<string, unknown> | null | undefined, lang: LangBerkas): { judul: string; unit: number | null; ikon: Berkas['ikon'] } {
   const t = pilih(lang);

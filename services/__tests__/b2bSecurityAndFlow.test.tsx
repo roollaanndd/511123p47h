@@ -7,8 +7,7 @@
 //      (source_file_path cross-tenant isolation, activity log PII/IP scrubbing,
 //      tenor/value bounds, Supabase storage URL check, rate limiting, and
 //      expired quote rejection).
-//   3. B2B Dashboard flow regressions (Fleet Batches links to 'batches' not
-//      'submissions', interactive KPIs, Action Needed pulse).
+//   3. Beranda B2B (Meja kerja): giliran klien dihitung dan berkasnya terbuka di tempat.
 //   4. Fleet Calendar CSV formula-injection neutralization.
 
 import { readFileSync } from 'node:fs';
@@ -26,6 +25,8 @@ import {
 import { fleetCsv } from '../../components/b2b/B2BFleetCalendar';
 import B2BDashboard from '../../components/b2b/B2BDashboard';
 import { Language } from '../../types';
+import { susunBerkasB2B } from '../berkas';
+import type { SpB2BBatch } from '../supabaseService';
 import type { RenewalCandidate } from '../renewalEngine';
 
 const B2B_GATEWAY = readFileSync(
@@ -134,50 +135,46 @@ describe('B2BFleetCalendar — CSV formula injection guard', () => {
   });
 });
 
-describe('B2BDashboard — corporate workflow navigation & action pulse', () => {
-  it('routes Fleet Batches "Lihat semua" and row clicks to "batches" (not "submissions")', () => {
-    const onNavigate = vi.fn();
-    const onNavigateBulk = vi.fn();
+describe('B2BDashboard: Meja kerja', () => {
+  it('batch yang belum dibayar menunggu klien dan terbuka di tempat, bukan di daftar lain', () => {
+    const batch = {
+      id: '00000000-0000-4000-8000-0000000000b1',
+      batch_number: 'SPB2B-2026-001',
+      client_id: 'c-1',
+      company_name: 'PT Armada Nusantara',
+      product_type: 'FLEET_MV',
+      source_file_name: 'fleet.xlsx',
+      source_file_path: null,
+      source_file_size: null,
+      source_file_mime: null,
+      item_count: 12,
+      total_premium_gross: 15_000_000,
+      total_discount: 1_500_000,
+      total_premium_net: 13_500_000,
+      total_admin_fee: 300_000,
+      total_amount: 13_800_000,
+      status: 'INVOICED',
+      insurer_id: null,
+      insurer_name: null,
+      master_policy_number: null,
+      master_policy_document_url: null,
+      notes: null,
+      created_at: '2026-11-15T08:00:00Z',
+      updated_at: '2026-11-15T08:00:00Z',
+      issued_at: null,
+    } as unknown as SpB2BBatch;
+    const berkas = susunBerkasB2B({ batches: [batch], submissions: [], quotes: [], dokumen: [], notifikasi: [] }, 'b2b');
+    const onBuka = vi.fn();
     render(
       <B2BDashboard
-        client={{ company_name: 'PT Armada Nusantara' }}
-        submissions={[]}
-        quotes={[]}
-        bulkBatches={[
-          {
-            id: 'b-1',
-            batch_number: 'SPB2B-2026-001',
-            client_id: 'c-1',
-            company_name: 'PT Armada Nusantara',
-            product_type: 'FLEET_MV',
-            source_file_name: 'fleet.xlsx',
-            source_file_path: null,
-            source_file_size: null,
-            source_file_mime: null,
-            item_count: 12,
-            total_premium_gross: 15_000_000,
-            total_discount: 1_500_000,
-            total_premium_net: 13_500_000,
-            total_admin_fee: 300_000,
-            total_amount: 13_800_000,
-            status: 'INVOICED',
-            insurer_id: null,
-            insurer_name: null,
-            master_policy_number: null,
-            master_policy_document_url: null,
-            notes: null,
-            created_at: '2026-11-15T08:00:00Z',
-            updated_at: '2026-11-15T08:00:00Z',
-            issued_at: null,
-          },
-        ]}
-        onNavigate={onNavigate}
-        onNavigateBulk={onNavigateBulk}
+        client={{ id: 'c-1', company_name: 'PT Armada Nusantara' }}
+        berkas={berkas} bulkBatches={[batch]} notifikasi={[]} buka={null} onBuka={onBuka} onNavigate={vi.fn()} onRefresh={vi.fn()}
         lang={Language.ID}
       />,
     );
 
-    fireEvent.click(screen.getByText('SPB2B-2026-001'));
-    expect(onNavigateBulk).toHaveBeenCalledWith('batches');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toMatch(/1 hal menunggu Anda/);
+    fireEvent.click(screen.getAllByText(/SPB2B-2026-001/)[0]);
+    expect(onBuka).toHaveBeenCalledWith(`batch-${batch.id}`);
   });
 });

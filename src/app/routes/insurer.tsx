@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
 import { isInsurerAccount } from '../routeHelpers';
 import { Language } from '../../../types';
+import { alamatTanpaToken } from '../../../components/insurer/insurerRoutes';
 
 const InsurerLogin = lazy(() => import('../../../components/insurer/InsurerLogin'));
 const InsurerPortal = lazy(() => import('../../../components/insurer/InsurerPortal'));
@@ -33,8 +34,9 @@ export const InsurerRoutes: React.FC<InsurerRoutesProps> = ({ pathname, lang, na
     // FIX v2.7.56 (audit): token bearer tidak boleh bertahan di address bar /
     // history / link yang ikut ter-copy. Sesudah ditangkap dan disimpan ke
     // sessionStorage, URL dibersihkan agar sesi tetap hidup saat re-render/refresh.
+    // Menu dan berkas yang dituju ikut dipertahankan (v2.85.0).
     if (urlToken && window.history?.replaceState) {
-      window.history.replaceState(null, '', '/insurerapp');
+      window.history.replaceState(null, '', alamatTanpaToken(window.location.search));
     }
     if (!token) {
       return (

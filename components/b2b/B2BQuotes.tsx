@@ -20,6 +20,7 @@ import {
   type B2BColumn, type B2BPillTone, type B2BFilterOption,
   humanizeStatus,
 } from './dashboard/ui';
+import { coverageLabel, coverageValue } from './meja/labelPengajuan';
 
 interface Props {
   clientId: string;
@@ -34,31 +35,6 @@ const STATUS_MAP: Record<string, { tone: B2BPillTone; en: string; id: string }> 
   PENDING:  { tone: 'warn',    en: 'Pending',  id: 'Menunggu keputusan' },
   ACCEPTED: { tone: 'success', en: 'Accepted', id: 'Diterima' },
   REJECTED: { tone: 'danger',  en: 'Rejected', id: 'Ditolak' },
-};
-
-const COVERAGE_LABEL: Record<string, [en: string, id: string]> = {
-  coverage_type: ['Coverage type', 'Jenis pertanggungan'],
-  deductible:    ['Deductible', 'Risiko sendiri'],
-  unit_count:    ['Units', 'Jumlah unit'],
-  sum_insured:   ['Sum insured', 'Nilai pertanggungan'],
-  period_months: ['Period', 'Periode'],
-  territory:     ['Territory', 'Wilayah'],
-};
-const COVERAGE_TYPE_LABEL: Record<string, string> = {
-  COMPREHENSIVE: 'Komprehensif', TLO: 'Total Loss Only (TLO)',
-};
-const MONEY_KEYS = new Set(['deductible', 'sum_insured', 'premium', 'premium_amount']);
-
-const coverageLabel = (key: string, lang: Language) => {
-  const pair = COVERAGE_LABEL[key];
-  if (!pair) return key.replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
-  return lang === Language.EN ? pair[0] : pair[1];
-};
-const coverageValue = (key: string, value: unknown) => {
-  if (typeof value === 'number' && MONEY_KEYS.has(key)) return formatIDR(value);
-  if (typeof value === 'number') return value.toLocaleString('id-ID');
-  if (typeof value === 'string') return COVERAGE_TYPE_LABEL[value] ?? value;
-  return String(value);
 };
 
 const fmtDate = (iso?: string | null, lang: Language = Language.ID) => {
@@ -135,7 +111,7 @@ const B2BQuotes: React.FC<Props> = ({
       onQuoteChanged?.();
       toast.success(
         status === 'ACCEPTED'
-          ? t('Quote accepted. Insurer will be notified.', 'Penawaran diterima. Penanggung akan diberi tahu.')
+          ? t('Quote accepted. SurePath has been notified.', 'Penawaran diterima. SurePath sudah menerima kabarnya.')
           : t('Quote rejected.', 'Penawaran ditolak.'),
       );
     } else {
@@ -505,8 +481,8 @@ const B2BQuotes: React.FC<Props> = ({
             <>
               {pendingDecision === 'ACCEPTED'
                 ? t(
-                    `You are about to accept the quote from ${selected.insurer_name ?? 'the insurer'} for ${formatIDR(selected.premium_amount ?? 0)}. SurePath ops and the insurer will be notified immediately.`,
-                    `Anda akan menerima penawaran dari ${selected.insurer_name ?? 'penanggung'} senilai ${formatIDR(selected.premium_amount ?? 0)}. Tim operasional SurePath dan penanggung akan segera menerima pemberitahuan.`,
+                    `You are about to accept the quote from ${selected.insurer_name ?? 'the insurer'} for ${formatIDR(selected.premium_amount ?? 0)}. SurePath is notified right away.`,
+                    `Anda akan menerima penawaran dari ${selected.insurer_name ?? 'penanggung'} senilai ${formatIDR(selected.premium_amount ?? 0)}. SurePath langsung menerima kabarnya.`,
                   )
                 : t(
                     `You are about to reject the quote from ${selected.insurer_name ?? 'the insurer'}. This action cannot be undone.`,
