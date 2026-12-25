@@ -92,7 +92,7 @@ jobs:
         if: always()
         with: { name: cek, path: out, retention-days: 1 }
   layar:
-    if: contains(github.event.head_commit.message, '[aplikasi]')
+    if: contains(github.event.head_commit.message, '[aplikasi]') || contains(github.event.head_commit.message, '[layar]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -159,7 +159,7 @@ jobs:
   # Token tulis hanya dipakai di sini.
   save:
     needs: [beranda, uji, cek, layar, contoh]
-    if: always() && (needs.beranda.result != 'skipped' || needs.uji.result != 'skipped' || needs.cek.result != 'skipped' || needs.contoh.result != 'skipped')
+    if: always() && (needs.beranda.result != 'skipped' || needs.uji.result != 'skipped' || needs.cek.result != 'skipped' || needs.layar.result != 'skipped' || needs.contoh.result != 'skipped')
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
