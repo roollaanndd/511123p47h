@@ -6,7 +6,9 @@ const TJ = JSON.parse(readFileSync(new URL('./tameng.json', import.meta.url), 'u
 const { chromium, webkit } = createRequire(`${process.cwd()}/package.json`)('playwright');
 const MESIN = process.env.MESIN === 'webkit' ? webkit : chromium;
 const OUT = process.env.OUT;
-const BASE = 'http://127.0.0.1:3000';
+const BASE = process.env.BASE || 'http://127.0.0.1:3000';
+// Saat memeriksa yang tayang, hanya berkas statis situsnya (GET) yang boleh diambil. API-nya tetap dijawab di sini.
+const SITUS = process.env.BASE ? new URL(BASE).hostname : null;
 const only = (process.env.ONLY ?? '').split(',').filter(Boolean);
 mkdirSync(OUT, { recursive: true });
 
@@ -94,7 +96,7 @@ async function open(path, { role, device = PHONE, profile = {}, dark = false, fa
   const user = role ? { ...person(role), ...profile } : null;
   const json = (status, body) => ({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
   // Hanya huruf publik Google yang boleh diambil dari luar; sisanya diputus.
-  await page.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), r => (/^fonts\.(googleapis|gstatic)\.com$/.test(new URL(r.request().url()).hostname) ? r.continue() : r.abort()));
+  await page.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), r => ((SITUS && new URL(r.request().url()).hostname === SITUS && r.request().method() === 'GET') || /^fonts\.(googleapis|gstatic)\.com$/.test(new URL(r.request().url()).hostname) ? r.continue() : r.abort()));
   await page.routeWebSocket(/supabase/, () => {});
   await page.route('**/auth/v1/**', r => r.fulfill(json(200, /\/user(\?|$)/.test(r.request().url()) && user ? { id: user.id, aud: 'authenticated', role: 'authenticated', email: user.email, app_metadata: {}, user_metadata: {}, created_at: iso(90) } : { user: null, session: null })));
   await page.route('**/functions/v1/**', r => {
@@ -437,6 +439,7 @@ const scenes = {
       const kartu = page.locator('.agg-card');
       await kartu.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, 260)); await page.waitForTimeout(700);
       await shot(page, `tj-beranda-${n}`, { tall: n === 'terang' });
+      if (SITUS) console.log('  versi', await page.evaluate(async () => { const t = await Promise.all([...new Set(performance.getEntriesByType('resource').map(r => r.name).filter(n => /\/assets\/.*\.js/.test(n)))].map(u => fetch(u).then(x => x.text()).catch(() => ''))); return [...new Set(t.join(' ').match(/["'`]2\.8\d\.\d["'`]/g) ?? [])].join(' '); }));
       console.log('  kartu', JSON.stringify(await kartu.boundingBox()), 'dari atas', await kartu.evaluate(e => Math.round(e.getBoundingClientRect().top + scrollY)));
       if (n === 'terang') {
         await kartu.click(); await page.waitForTimeout(700);

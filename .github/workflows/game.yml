@@ -131,10 +131,38 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'app-${{ matrix.nama }}', path: out, retention-days: 1 }
+  # Yang tayang: berkas situsnya sungguhan, datanya tetap contoh dan tidak ada yang sampai ke server.
+  produksi:
+    if: contains(github.event.head_commit.message, '[produksi]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: tool, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { path: app, ref: main, persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: npx playwright install --with-deps webkit
+        working-directory: app
+      - working-directory: app
+        env:
+          BASE: https://myinsurepath.com
+          ONLY: ${{ vars.TJ_PRODUKSI || 'tjBeranda,tjMain' }}
+          MESIN: webkit
+          OUT: ${{ github.workspace }}/out/produksi
+        run: |
+          mkdir -p "$OUT"
+          timeout 420 node ../tool/shots/capture.mjs 2>&1 | tee "$OUT/run.log" || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: produksi, path: out, retention-days: 1 }
   # Token tulis hanya dipakai di sini.
   save:
-    needs: [beranda, uji, cek, layar]
-    if: always() && (needs.beranda.result != 'skipped' || needs.uji.result != 'skipped' || needs.cek.result != 'skipped')
+    needs: [beranda, uji, cek, layar, produksi]
+    if: always() && (needs.beranda.result != 'skipped' || needs.uji.result != 'skipped' || needs.cek.result != 'skipped' || needs.produksi.result != 'skipped')
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
