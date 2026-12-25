@@ -578,9 +578,6 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
   :is(.mj-rel, .mj-atas, .mj-hero, .mj-meja, .mj-hal, .mj-skel, .mj-lapis) :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
 }
 
-/* Layar portal asuransi lama membawa jarak tepinya sendiri (px-5). */
-.mj-lama { margin-inline: -14px; }
-@media (min-width: 1024px) { .mj-lama { margin-inline: -12px; } }
 
 /* Bar langkah order: di HP ia menggantikan tab bawah, di laptop ia sejajar isi. */
 @media (max-width: 1023px) { .mj:has([data-bar-langkah]) .b2b-mnav { display: none; } }
@@ -592,7 +589,6 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
 .mj-hal { display: grid; gap: 16px; }
 .mj-hal > .mj-kepala { margin-bottom: 0; }
 .mj-hal > * { width: 100%; }
-.mj-hal[data-sempit] > * { max-width: 860px; }
 .mj-hal > .mj-cari-k { margin: 0; }
 .mj .mj-hal > .mj-cari-k input, .mj .mj-hal__saring .mj-cari-k input { background: var(--mj-kartu); box-shadow: var(--mj-e1); }
 .mj-hal__saring { display: grid; gap: 10px; }
@@ -630,10 +626,19 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
 .mj-brs__b em[data-nada="emas"] { color: var(--mj-emas); }
 .mj-brs__b em[data-nada="merah"] { color: var(--mj-merah); }
 .mj-brs__aksi { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 14px 13px 62px; }
+/* Tombol yang cukup dengan ikonnya di HP tetap di samping, supaya barisnya pendek. */
+.mj-brs-w[data-samping] { display: flex; align-items: center; }
+.mj-brs-w[data-samping] > .mj-brs { flex: 1; }
+.mj-brs-w[data-samping] > .mj-brs__aksi { flex: none; padding: 0 12px 0 0; }
+.mj-brs-w[data-samping] .mj-b { position: relative; width: 44px; min-height: 44px; padding: 0; }
+.mj-brs-w[data-samping] .mj-b > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 @container mj (min-width: 700px) {
   .mj-brs-w { display: flex; align-items: center; }
   .mj-brs-w > .mj-brs { flex: 1; }
   .mj-brs__aksi { flex: none; flex-wrap: nowrap; justify-content: flex-end; min-width: 158px; padding: 0 14px 0 4px; }
+  .mj-brs-w[data-samping] > .mj-brs__aksi { padding: 0 14px 0 4px; }
+  .mj-brs-w[data-samping] .mj-b { width: auto; min-height: 38px; padding: 0 14px; }
+  .mj-brs-w[data-samping] .mj-b > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
 }
 .mj-grp__alat { margin-left: auto; }
 .mj-grp__alat .mj-b { margin-block: -6px; }

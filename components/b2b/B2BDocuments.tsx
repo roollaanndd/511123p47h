@@ -76,9 +76,10 @@ const B2BDocuments: React.FC<Props> = ({ lang, onBerkas }) => {
           : b.status === 'PAID' ? t('Polis sedang diterbitkan', 'Policy being issued') : t('Belum dibayar', 'Not paid yet')}
         nada={tautanLama(b) ? 'emas' : undefined}
         onBuka={onBerkas ? () => onBerkas(`batch-${b.id}`) : undefined}
+        samping
         aksi={bisaDiunduh(b) && (
           <Tombol kecil onClick={() => void buka(b)} sibuk={membuka === b.id} disabled={!!membuka} aria-label={t(`Unduh polis ${b.master_policy_number ?? b.batch_number}`, `Download policy ${b.master_policy_number ?? b.batch_number}`)}>
-            {membuka !== b.id && <Download size={16} aria-hidden />}{t('Unduh polis', 'Download policy')}
+            {membuka !== b.id && <Download size={16} aria-hidden />}<span>{t('Unduh polis', 'Download policy')}</span>
           </Tombol>
         )}
       />

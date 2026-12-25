@@ -71,7 +71,7 @@ const B2BProfile: React.FC<Props> = ({ client, clientId, lang, onLogout, masterV
   if (masterView) {
     const nama = client?.name || 'Master Admin';
     return (
-      <Halaman judul={t('Profil', 'Profile')} sempit>
+      <Halaman judul={t('Profil', 'Profile')}>
         <section className="mj-lbr">
           <div className="mj-diri"><i aria-hidden="true">{huruf(nama)}</i><div><h2>{nama}</h2><p>{email}</p></div></div>
           <p>{t('Anda memantau portal ini sebagai Master Admin. Semua order, pengajuan, dan penawaran klien terlihat, tetapi tidak bisa diubah dari sini.', 'You are monitoring this portal as Master Admin. Every client order, request, and quote is visible, but nothing can be changed from here.')}</p>

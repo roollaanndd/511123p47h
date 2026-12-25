@@ -10,10 +10,10 @@ import { PaperIcon, type PaperIconName } from './ikon';
 import { Tombol } from './Meja';
 import '../../../src/styles/meja.css';
 
-export const Halaman: React.FC<{ judul: string; ket?: string; idJudul?: string; alat?: React.ReactNode; sempit?: boolean; children: React.ReactNode }> = ({
-  judul, ket, idJudul, alat, sempit, children,
+export const Halaman: React.FC<{ judul: string; ket?: string; idJudul?: string; alat?: React.ReactNode; children: React.ReactNode }> = ({
+  judul, ket, idJudul, alat, children,
 }) => (
-  <div className="mj-wadah mj-hal" data-sempit={sempit || undefined}>
+  <div className="mj-wadah mj-hal">
     <header className="mj-kepala">
       <div><h1 id={idJudul}>{judul}</h1>{ket && <p>{ket}</p>}</div>
       {alat && <div className="mj-kepala__alat">{alat}</div>}
@@ -75,10 +75,12 @@ export interface BarisIsi {
   nada?: 'ok' | 'emas' | 'merah';
   /** Tombol kecil di bawah isinya, mis. "Bayar" atau "Unduh". */
   aksi?: React.ReactNode;
+  /** Di HP tombolnya tinggal ikon di samping baris. Beri aria-label pada tombolnya. */
+  samping?: boolean;
   onBuka?: () => void;
 }
 /** Satu baris daftar: apa, keterangannya, nilainya, dan statusnya. */
-export const Baris: React.FC<BarisIsi> = ({ ikon, judul, ket, kanan, status, nada, aksi, onBuka }) => {
+export const Baris: React.FC<BarisIsi> = ({ ikon, judul, ket, kanan, status, nada, aksi, samping, onBuka }) => {
   const isi = (
     <>
       <PaperIcon name={ikon} size={36} />
@@ -89,7 +91,7 @@ export const Baris: React.FC<BarisIsi> = ({ ikon, judul, ket, kanan, status, nad
     </>
   );
   return (
-    <div className="mj-brs-w">
+    <div className="mj-brs-w" data-samping={(samping && !!aksi) || undefined}>
       {onBuka ? <button type="button" className="mj-brs" onClick={onBuka}>{isi}</button> : <div className="mj-brs" data-diam>{isi}</div>}
       {aksi && <div className="mj-brs__aksi">{aksi}</div>}
     </div>

@@ -81,7 +81,7 @@ const B2BAuditLog: React.FC<Props> = ({ lang, onBerkas }) => {
   const siap = entri.length > 0;
   return (
     <Halaman
-      sempit judul={t('Riwayat Aktivitas', 'Activity')} idJudul="b2b-audit-title" ket={t('Semua yang terjadi di akun perusahaan Anda', 'Everything that happened in your company account')}
+      judul={t('Riwayat Aktivitas', 'Activity')} idJudul="b2b-audit-title" ket={t('Semua yang terjadi di akun perusahaan Anda', 'Everything that happened in your company account')}
       alat={<button type="button" className="mj-bulat" onClick={() => void muat(0)} disabled={memuat} aria-label={t('Perbarui', 'Refresh')}><RefreshCw size={18} className={memuat ? 'mj-putar' : ''} aria-hidden /></button>}
     >
       {memuat && !siap ? <Kerangka label={t('Memuat riwayat', 'Loading activity')} />
