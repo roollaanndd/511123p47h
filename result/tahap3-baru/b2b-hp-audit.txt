@@ -10,30 +10,30 @@ Pembayaran2
 Penawaran1
 Hari ini
 Tagihan dibuat
-21.51
+21.58
 Tagihan SP-B2B-UJI-02 dibuat
 Anda
 Order dibuat
-18.15
+18.22
 SP-B2B-UJI-01, 24 unit
 Anda
 Kemarin
 Asuransi ditugaskan
-20.39
+20.46
 Asuransi Contoh menangani SP-B2B-UJI-03
 SurePath
 Pembayaran diterima
-15.51
+15.58
 Pembayaran SP-B2B-UJI-03 masuk
 Otomatis
 Selasa, 22 Desember 2026
 Keputusan penawaran
-23.03
+23.10
 Penawaran kesehatan karyawan ditolak
 Anda
 Minggu, 15 November 2026
 Polis induk terbit
-23.03
+23.10
 Polis induk SP-B2B-UJI-04 terbit
 Asuransi
 4
