@@ -1,0 +1,85 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Kalender Armada
+
+4 perlindungan berakhir dalam 30 hari
+
+Unit terlindungi
+88
+Berakhir dalam 30 hari
+4
+Sudah berakhir
+0
+Desember 2026
+1
+B 9121 KXU
+29 Desember 2026
+Mitsubishi Colt Diesel · PT Contoh Armada · SP-B2B-UJI-10
+4 hari lagi
+Januari 2027
+4
+B 9340 TCA
+5 Januari 2027
+Isuzu Traga · PT Contoh Armada · SP-B2B-UJI-11
+11 hari lagi
+B 9417 PQR
+6 Januari 2027
+Mitsubishi Colt Diesel · PT Contoh Armada · SP-B2B-UJI-12
+12 hari lagi
+B 9552 LMN
+21 Januari 2027
+Isuzu Traga · PT Contoh Armada · SP-B2B-UJI-10
+27 hari lagi
+B 9608 RST
+27 Januari 2027
+Mitsubishi Colt Diesel · PT Contoh Armada · SP-B2B-UJI-11
+33 hari lagi
+Februari 2027
+2
+B 9733 UVW
+11 Februari 2027
+Isuzu Traga · PT Contoh Armada · SP-B2B-UJI-12
+48 hari lagi
+B 9810 XYZ
+24 Februari 2027
+Mitsubishi Colt Diesel · PT Contoh Armada · SP-B2B-UJI-10
+61 hari lagi
+Maret 2027
+1
+B 9902 QRS
+18 Maret 2027
+Isuzu Traga · PT Contoh Armada · SP-B2B-UJI-11
+83 hari lagi
+Unduh jadwal unit (CSV)

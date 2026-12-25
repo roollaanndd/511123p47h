@@ -1,0 +1,153 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Total lunas
+Rp 206.320.000
+5 invoice
+Menunggu bayar
+Rp 21.340.000
+1 invoice
+Transaksi
+7
+sepanjang waktu
+Bulan ini
+Rp 40.120.000
+lunas bulan ini
+Riwayat Pembayaran
+
+Invoice dari batch massal dan polis individual.
+
+Muat ulang
+SEMUA
+7
+LUNAS
+5
+MENUNGGU
+1
+LAINNYA
+1
+
+SP-B2B-UJI-02
+
+Batch
+
+6 unit
+
+Dibuat: 19 Des 2026 · Kedaluwarsa: 28 Des 2026
+
+Rp 21.340.000
+
+Menunggu
+BAYAR SEKARANG
+Lihat invoice
+
+SP-B2B-UJI-03
+
+Batch
+
+11 unit
+
+Dibuat: 13 Des 2026 · Lunas: 23 Des 2026
+
+Rp 40.120.000
+
+Lunas
+Lihat invoice
+
+SP-B2B-UJI-04
+
+Batch
+
+18 unit
+
+Dibuat: 03 Nov 2026 · Lunas: 14 Nov 2026
+
+Rp 66.450.000
+
+Lunas
+Lihat invoice
+
+SP-B2B-UJI-10
+
+Batch
+
+9 unit
+
+Dibuat: 07 Okt 2026 · Lunas: 16 Okt 2026
+
+Rp 31.200.000
+
+Lunas
+Lihat invoice
+
+SP-B2B-UJI-11
+
+Batch
+
+14 unit
+
+Dibuat: 09 Sep 2026
+
+Rp 48.750.000
+
+Kedaluwarsa
+Lihat invoice
+
+SP-B2B-UJI-11
+
+Batch
+
+14 unit
+
+Dibuat: 09 Sep 2026 · Lunas: 18 Sep 2026
+
+Rp 48.750.000
+
+Lunas
+Lihat invoice
+
+SP-B2B-UJI-12
+
+Batch
+
+6 unit
+
+Dibuat: 07 Agu 2026 · Lunas: 16 Agu 2026
+
+Rp 19.800.000
+
+Lunas
+Lihat invoice
+
+Invoice dan kuitansi diterbitkan melalui gerbang pembayaran resmi (DOKU). Untuk pertanyaan rekonsiliasi, hubungi keuangan SurePath.

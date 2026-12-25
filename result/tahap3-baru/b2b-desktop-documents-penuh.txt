@@ -1,0 +1,74 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Dokumen
+
+7 polis bisa diunduh
+
+Polis terbit
+7
+POL-CONTOH-0018
+SP-B2B-UJI-04 · Asuransi Contoh · 18 unit · terbit 15 November 2026
+Unduh polis
+POL-CONTOH-010
+SP-B2B-UJI-10 · Asuransi Contoh · 9 unit · terbit 16 Oktober 2026
+Unduh polis
+POL-CONTOH-011
+SP-B2B-UJI-11 · Asuransi Teladan · 14 unit · terbit 18 September 2026
+Unduh polis
+POL-CONTOH-012
+SP-B2B-UJI-12 · Asuransi Contoh · 6 unit · terbit 16 Agustus 2026
+Unduh polis
+POL-CONTOH-013
+SP-B2B-UJI-13 · Asuransi Contoh · 21 unit · terbit 18 Juni 2026
+Unduh polis
+POL-CONTOH-014
+SP-B2B-UJI-14 · Asuransi Teladan · 8 unit · terbit 17 Mei 2026
+Unduh polis
+POL-CONTOH-015
+SP-B2B-UJI-15 · Asuransi Contoh · 12 unit · terbit 15 Maret 2026
+Unduh polis
+Belum terbit
+3
+SP-B2B-UJI-01
+24 unit
+Belum dibayar
+SP-B2B-UJI-02
+Asuransi Contoh · 6 unit
+Belum dibayar
+SP-B2B-UJI-03
+Asuransi Contoh · 11 unit
+Polis sedang diterbitkan
+
+Setiap unduhan memakai tautan baru yang berlaku 5 menit.

@@ -1,0 +1,61 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Profil & Keamanan
+Data perusahaan
+
+Dipakai di order, pengajuan, dan polis Anda berikutnya.
+
+Nama perusahaan
+Nomor registrasi perusahaan
+Bidang usaha
+Nama kontak
+Telepon kontak
+Simpan perubahan
+PC
+PT Contoh Armada
+
+dina@contoh.id
+
+Email untuk masuk hanya bisa diganti oleh SurePath.
+
+Keamanan
+Kata sandi
+Ganti bila ada yang mungkin mengetahuinya
+Ganti
+Keluar sendiri
+Setelah 30 menit tidak dipakai, dengan peringatan 5 menit sebelumnya
+Riwayat aktivitas
+Semua kejadian di akun Anda
+Keluar dari akun ini

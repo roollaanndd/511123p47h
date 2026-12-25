@@ -1,0 +1,100 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Pembayaran
+
+1 tagihan menunggu dibayar
+
+Harus dibayar
+Rp 21,3 jt
+1 tagihan
+Sudah dibayar
+Rp 206,3 jt
+5 tagihan
+Dibayar bulan ini
+Rp 40,1 jt
+1 tagihan
+Semua
+Harus dibayar1
+Lunas5
+Gagal atau kedaluwarsa1
+Harus dibayar
+1
+SP-B2B-UJI-02
+Rp 21.340.000
+6 unit · Bayar sebelum 28 Desember 2026
+Harus dibayar
+Bayar
+Desember 2026
+1
+SP-B2B-UJI-03
+Rp 40.120.000
+11 unit · Dibayar 23 Desember 2026
+Lunas
+Lihat tagihan
+November 2026
+1
+SP-B2B-UJI-04
+Rp 66.450.000
+18 unit · Dibayar 14 November 2026
+Lunas
+Lihat tagihan
+Oktober 2026
+1
+SP-B2B-UJI-10
+Rp 31.200.000
+9 unit · Dibayar 16 Oktober 2026
+Lunas
+Lihat tagihan
+September 2026
+2
+SP-B2B-UJI-11
+Rp 48.750.000
+14 unit · Dibayar 18 September 2026
+Lunas
+Lihat tagihan
+SP-B2B-UJI-11
+Rp 48.750.000
+14 unit · Dibuat 9 September 2026
+Kedaluwarsa
+Lihat tagihan
+Agustus 2026
+1
+SP-B2B-UJI-12
+Rp 19.800.000
+6 unit · Dibayar 16 Agustus 2026
+Lunas
+Lihat tagihan
+
+Tagihan dan kuitansi terbit lewat gerbang pembayaran resmi SurePath. Untuk pencocokan pembukuan, hubungi SurePath.

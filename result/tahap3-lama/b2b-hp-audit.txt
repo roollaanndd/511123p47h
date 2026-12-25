@@ -1,0 +1,77 @@
+Cari
+2
+Riwayat Aktivitas
+
+Setiap tindakan pada akun Anda, berikut stempel waktunya.
+
+Muat ulang
+SEMUA
+6
+BATCH & POLIS
+3
+PEMBAYARAN
+2
+PENAWARAN
+1
+
+Invoice dibuat
+
+Anda
+SP-B2B-UJI-02
+
+Tagihan SP-B2B-UJI-02 dibuat
+
+25 Des 2026, 21.50
+
+Pengajuan impor massal
+
+Anda
+SP-B2B-UJI-01
+
+SP-B2B-UJI-01, 24 unit
+
+25 Des 2026, 18.14
+
+Asuransi ditugaskan
+
+Tim SurePath
+SP-B2B-UJI-03
+
+Asuransi Contoh menangani SP-B2B-UJI-03
+
+24 Des 2026, 20.38
+
+Pembayaran diterima
+
+System
+SP-B2B-UJI-03
+
+Pembayaran SP-B2B-UJI-03 masuk
+
+24 Des 2026, 15.50
+
+Keputusan penawaran
+
+Anda
+
+Penawaran kesehatan karyawan ditolak
+
+22 Des 2026, 23.02
+
+Polis induk terbit
+
+Asuransi
+SP-B2B-UJI-04
+
+Polis induk SP-B2B-UJI-04 terbit
+
+15 Nov 2026, 23.02
+
+Detail staf internal, alamat IP, dan path penyimpanan disaring di server demi privasi.
+
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

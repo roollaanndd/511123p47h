@@ -1,0 +1,96 @@
+SurePath
+Portal Asuransi
+Beranda
+6
+
+Berkas
+
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+1
+
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+6
+A
+Asuransi Contoh
+Portal Asuransi
+Pembayaran
+
+1 pembayaran belum masuk
+
+Laporan
+Order sudah dibayar
+Rp 17,6 jt
+3 order
+Armada B2B sudah dibayar
+Rp 186,5 jt
+4 batch
+Menunggu dibayar
+Rp 6,4 jt
+1 order
+Semua
+Lunas3
+Armada B2B4
+Menunggu dibayar1
+Gagal atau kedaluwarsa1
+Menunggu dibayar
+1
+Sari Contoh
+Rp 6.380.160
+Asuransi Mobil All Risk · SP-UJI-0003 · ditagih 22 Desember 2026
+Menunggu dibayar
+Armada B2B yang sudah dibayar
+4
+PT Contoh Armada
+Rp 40.120.000
+Armada 11 unit · SP-B2B-UJI-03
+Lunas
+PT Contoh Armada
+Rp 66.450.000
+Armada 18 unit · SP-B2B-UJI-04
+Lunas
+PT Contoh Armada
+Rp 31.200.000
+Armada 9 unit · SP-B2B-UJI-10
+Lunas
+PT Contoh Armada
+Rp 48.750.000
+Armada 14 unit · SP-B2B-UJI-11
+Lunas
+Desember 2026
+3
+Budi Contoh
+Rp 6.380.160
+Asuransi Mobil All Risk · SP-UJI-0002 · Virtual account BCA · 24 Desember 2026
+Lunas
+Joko Contoh
+Rp 6.380.160
+Asuransi Mobil All Risk · SP-UJI-0005 · Virtual account BCA · 16 Desember 2026
+Lunas
+Rama Contoh
+Rp 6.380.160
+Asuransi Mobil All Risk · SP-UJI-0006
+Kedaluwarsa
+November 2026
+1
+Tono Contoh
+Rp 4.870.000
+Asuransi Mobil All Risk · SP-UJI-0009 · Dompet digital OVO · 11 November 2026
+Lunas
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.03
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.03
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.03

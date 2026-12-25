@@ -1,0 +1,95 @@
+SurePath
+Portal Asuransi
+Beranda
+6
+
+Berkas
+
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+1
+
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+6
+A
+Asuransi Contoh
+Portal Asuransi
+
+Rekonsiliasi & Premi
+
+Notifikasi Pembayaran
+
+Pantau pembayaran premi setiap polis yang Anda terbitkan.
+
+Laporan
+3
+
+TOTAL LUNAS
+
+Rp 17.630.320
+
+1
+
+TOTAL PENDING
+
+Rp 6.380.160
+
+LUNAS
+3
+PENDING
+1
+SEMUA
+5
+
+SP-UJI-0005
+
+Joko Contoh
+
+Asuransi Mobil All Risk
+
+Rp 6.380.160
+
+Virtual Account · BCA
+· 16/12/2026 23.02
+PAID
+
+SP-UJI-0002
+
+Budi Contoh
+
+Asuransi Mobil All Risk
+
+Rp 6.380.160
+
+Virtual Account · BCA
+· 24/12/2026 23.02
+PAID
+
+SP-UJI-0009
+
+Tono Contoh
+
+Asuransi Mobil All Risk
+
+Rp 4.870.000
+
+Ewallet · OVO
+· 11/11/2026 23.02
+PAID
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.03
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.03
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 23.03

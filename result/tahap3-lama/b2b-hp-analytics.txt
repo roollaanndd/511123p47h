@@ -1,0 +1,88 @@
+Cari
+2
+Premi lunas tahun ini
+Rp 346.020.000
+8 batch lunas tahun ini
+Premi belum lunas
+Rp 111.100.000
+2 batch berjalan
+Rata-rata per batch
+Rp 43.252.500
+seluruh batch lunas
+Pertumbuhan MoM
+-40%
+Bulan ini: Rp 40.120.000
+Tren Premi 12 Bulan
+
+Berdasarkan batch yang telah lunas atau terbit.
+
+Ekspor CSV
+Arahkan kursor atau pilih bulan untuk melihat nominal detail.
+Puncak: Rp 72.300.000
+Jan
+Feb
+Mar
+Apr
+Mei
+Jun
+Jul
+Agu
+Sep
+Okt
+Nov
+Des
+Bauran Produk
+
+Semua pengajuan
+
+Fleet MV
+1
+Group Health
+1
+Bonding
+1
+Penanggung Teratas
+
+Berdasarkan premi lunas
+
+Asuransi Contoh
+Rp 270.870.000
+Asuransi Teladan
+Rp 75.150.000
+Status Batch
+
+Sepanjang waktu
+
+Terbit
+7
+Diajukan
+1
+Ditagih
+1
+Lunas
+1
+
+RINGKASAN PORTOFOLIO
+
+Total unit
+
+129
+
+Semua pengajuan
+
+3
+
+Semua batch
+
+10
+
+Penawaran aktif
+
+3
+
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

@@ -1,0 +1,110 @@
+Cari
+2
+Order Unit
+Langkah 1/5
+Data Unit & Nilai Pertanggungan
+
+Pilih kelas kendaraan, kondisi, jaminan, dan nilai pertanggungan.
+
+1
+2
+3
+4
+5
+
+Langkah 1 dari 5·Unit
+
+Skema tarif fleet aktif
+Kelas kendaraan
+Mobil
+Motor
+Alat Berat
+Jaminan
+All Risk
+TLO
+Kondisi *
+Baru
+Bekas
+Bodi komersial (pickup / truk / van)
+Pindai STNK, langsung terisi
+Merk *
+Pilih merk
+Aion
+Audi
+BAIC
+BMW
+BYD
+Chery
+Chevrolet
+Citroën
+Daihatsu
+Datsun
+Dongfeng Sokon
+Ford
+Honda
+Hyundai
+Isuzu
+KIA
+Land Rover
+Lexus
+MG (Morris Garage)
+MINI
+Mahindra
+Maxus
+Mazda
+Mercedes-Benz
+Mitsubishi
+Neta
+Nissan
+Peugeot
+Proton
+Renault
+Subaru
+Suzuki
+Tata
+Tesla
+Toyota
+Volkswagen
+Volvo
+Wuling
+Tidak ada di daftar, ketik sendiri
+Tipe / model *
+Pilih merk dulu
+Tahun
+2027
+2026
+2025
+2024
+2023
+2022
+2021
+2020
+2019
+2018
+2017
+2016
+2015
+2014
+2013
+2012
+2011
+2010
+2009
+2008
+2007
+2006
+No. plat
+Zona
+Zona 3 (perlu dicek)
+Zona 1, Sumatera
+Zona 2, Jabodetabek
+Zona 3, wilayah lain
+Nilai pertanggungan (TSI) *
+Harga OTR *
+Wilayah / kota
+
+Total premi
+
+Belum dihitung
+
+Lanjut

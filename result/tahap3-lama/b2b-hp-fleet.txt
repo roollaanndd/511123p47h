@@ -1,0 +1,86 @@
+Cari
+2
+Unit terlindungi
+0
+Tempo ≤30 hari
+4
+Kedaluwarsa
+0
+
+Jadwal perpanjangan untuk kalender keuangan (CSV aman dari formula).
+
+CSV Radar Batch
+CSV Polis
+
+Radar perpanjangan — unit batch
+
+Kendaraan batch yang pertanggungannya berakhir dalam 90 hari.
+
+8 unit
+SEMUA
+8
+KRITIS
+1
+SEGERA
+3
+TERJADWAL
+4
+
+PT Contoh ArmadaB 9121 KXU
+
+Mitsubishi Colt Diesel · SP-B2B-UJI-10 · berakhir 29 Des 2026
+
+Kritis · 4h
+
+PT Contoh ArmadaB 9340 TCA
+
+Isuzu Traga · SP-B2B-UJI-11 · berakhir 5 Jan 2027
+
+Segera · 11h
+
+PT Contoh ArmadaB 9417 PQR
+
+Mitsubishi Colt Diesel · SP-B2B-UJI-12 · berakhir 6 Jan 2027
+
+Segera · 12h
+
+PT Contoh ArmadaB 9552 LMN
+
+Isuzu Traga · SP-B2B-UJI-10 · berakhir 21 Jan 2027
+
+Segera · 27h
+
+PT Contoh ArmadaB 9608 RST
+
+Mitsubishi Colt Diesel · SP-B2B-UJI-11 · berakhir 27 Jan 2027
+
+Terjadwal · 33h
+
+PT Contoh ArmadaB 9733 UVW
+
+Isuzu Traga · SP-B2B-UJI-12 · berakhir 11 Feb 2027
+
+Terjadwal · 48h
+
+PT Contoh ArmadaB 9810 XYZ
+
+Mitsubishi Colt Diesel · SP-B2B-UJI-10 · berakhir 24 Feb 2027
+
+Terjadwal · 61h
+
+PT Contoh ArmadaB 9902 QRS
+
+Isuzu Traga · SP-B2B-UJI-11 · berakhir 18 Mar 2027
+
+Terjadwal · 83h
+
+Belum ada polis unit yang diterbitkan.
+
+Unit dalam batch massal muncul di sini setelah diterbitkan sebagai polis individual.
+
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

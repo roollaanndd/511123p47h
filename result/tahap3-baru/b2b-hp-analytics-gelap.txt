@@ -1,0 +1,68 @@
+Cari
+2
+Analitik
+
+Premi yang sudah dibayar, per bulan dan per asuransi
+
+Unduh CSV
+Premi lunas tahun ini
+Rp 346 jt
+8 order
+Bulan ini
+Rp 40,1 jt
+Turun 40% dari bulan lalu
+Premi belum lunas
+Rp 111,1 jt
+2 order
+Rata-rata per order
+Rp 43,3 jt
+dari order yang lunas
+Premi 12 bulan terakhir
+
+Pilih satu bulan untuk melihat order-nya.
+
+Rp 40.120.000
+Desember 2026, 1 order
+
+Jan
+Feb
+Mar
+Apr
+Mei
+Jun
+Jul
+Agu
+Sep
+Okt
+Nov
+Des
+Order Desember 2026
+1
+Armada 11 unit
+Rp 40.120.000
+SP-B2B-UJI-03 · Asuransi Contoh · 24 Desember 2026
+Lunas
+Premi per asuransi
+
+Sepanjang waktu, dari order yang lunas
+
+Asuransi Contoh
+Rp 270,9 jt
+Asuransi Teladan
+Rp 75,2 jt
+Pengajuan per jenis
+
+2 penawaran menunggu keputusan Anda
+
+Penawaran armada
+1
+Kesehatan karyawan
+1
+Jaminan proyek
+1
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya
