@@ -15,7 +15,7 @@ interface Props {
   lang?: Language;
 }
 
-const TERMS_POINTS = {
+export const TERMS_POINTS = {
   EN: [
     'You are at least 18 years old and legally capable of entering into this agreement.',
     'You will comply with all applicable Indonesian insurance regulations (OJK / SEOJK).',
@@ -30,6 +30,12 @@ const TERMS_POINTS = {
     'Penarikan dana memerlukan persetujuan bertingkat (multi-level) sesuai batas nominal.',
     'SurePath berhak menangguhkan atau menonaktifkan akun apabila ditemukan indikasi kecurangan.',
   ],
+} as const;
+
+/** Kalimat di samping kotak centangnya; dipakai juga di pendaftaran mitra langkah 3. */
+export const TERMS_TICK = {
+  EN: 'I have read and agree to the Terms & Conditions',
+  ID: 'Saya telah membaca dan menyetujui Syarat & Ketentuan',
 } as const;
 
 const TermsModal: React.FC<Props> = ({ onAccept, onDone, lang = Language.ID }) => {
@@ -108,9 +114,7 @@ const TermsModal: React.FC<Props> = ({ onAccept, onDone, lang = Language.ID }) =
               className="h-6 w-6 shrink-0 accent-brand-700"
             />
             <span>
-              {isEn
-                ? 'I have read and agree to the Terms & Conditions'
-                : 'Saya telah membaca dan menyetujui Syarat & Ketentuan'}
+              {isEn ? TERMS_TICK.EN : TERMS_TICK.ID}
             </span>
           </label>
           <button

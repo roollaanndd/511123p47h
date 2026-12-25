@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { Car, Plane, ShieldAlert, Package, Heart } from 'lucide-react';
 import { Language, UserRole } from './types';
 import { db, seedDatabase } from './db';
@@ -12,6 +12,7 @@ import {
   reportAppDownloadedOnce,
 } from './services/agentPin';
 import { clearAllQuoteDrafts } from './services/quoteDraft';
+import { heldSignup, releaseSignup, rememberPartner } from './components/agent/auth/partnerDevice';
 import { setActiveBulkRateConfig } from './services/b2bFleetRating';
 import { initVehicleOverrides } from './services/vehicleOverrides';
 import { isStandalone } from './services/pwaInstall';
@@ -30,6 +31,9 @@ import { resolveSeo, applyDocumentHead } from './src/seo/seo';
 import { AppRoutes } from './src/app/routes/index';
 import { effectiveAppsFor, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
 import { verifySecurityIntegrity } from './services/security';
+
+// Langkah 3 pendaftaran mitra membawa teks perjanjian lengkap, jadi dimuat hanya saat perlu.
+const AgentSignupAgreement = lazy(() => import('./components/agent/AgentSignupAgreement'));
 
 const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.INSURANCE_ADMIN];
 
@@ -102,6 +106,9 @@ const App = ({ initialRoute }: AppProps = {}) => {
   useEffect(() => { currentPathRef.current = currentPath; }, [currentPath]);
   const [pendingRoleUser, setPendingRoleUser] = useState<{ id: string; name: string; email: string; intendedRole?: 'CUSTOMER' | 'AGENT' } | null>(null);
   const [showTc, setShowTc] = useState(false);
+  // v2.81.0: email yang baru selesai mendaftar di HP ini. Langsung ke langkah 3
+  // (perjanjian), tanpa layar sambutan "selamat datang kembali" di antaranya.
+  const freshSignup = useRef<string | null>(null);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [pinGate, setPinGate] = useState<{ mode: 'setup' | 'unlock'; userId: string } | null>(null);
   const [pinChecking, setPinChecking] = useState(false);
@@ -190,8 +197,22 @@ const App = ({ initialRoute }: AppProps = {}) => {
     if (enrichedUser.role === UserRole.AGENT) {
       const freshAgentId = String(enrichedUser.id ?? enrichedUser.supabaseId ?? '');
       if (freshAgentId) markAgentPinUnlocked(freshAgentId);
+      // Masuk lagi tanpa memuat ulang (misalnya setelah keluar dari langkah 3):
+      // S&K yang belum disetujui tetap ditanyakan.
+      if (freshAgentId && !isTcCachedLocally(freshAgentId)) {
+        getUserTcStatus(freshAgentId)
+          .then(ok => { if (ok) cacheTcAcceptedId(freshAgentId); else if (!isTcCachedLocally(freshAgentId)) setShowTc(true); })
+          .catch(() => {});
+      }
     }
-    setEntryUser({ name: enrichedUser.name?.split(' ')[0] || 'Pengguna' });
+    const email = String(enrichedUser.email ?? '').toLowerCase();
+    if (enrichedUser.role === UserRole.AGENT && email && heldSignup() === email) {
+      freshSignup.current = email;
+      releaseSignup();
+      rememberPartner(enrichedUser);
+    }
+    const fresh = Boolean(email) && freshSignup.current === email;
+    if (!fresh) setEntryUser({ name: enrichedUser.name?.split(' ')[0] || 'Pengguna' });
 
     try {
       const { setUserId, track } = await import('./services/analytics');
@@ -221,7 +242,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
           ? '/b2bapps'
           : rolePath(userWithVersion));
       }
-    }, 1400);
+    }, fresh ? 0 : 1400);
   }, [navigate]);
 
   useEffect(() => {
@@ -550,6 +571,8 @@ const App = ({ initialRoute }: AppProps = {}) => {
     if (agentUserId) clearAgentPinSession(agentUserId);
     clearAllQuoteDrafts();
     setPinGate(null);
+    setShowTc(false);
+    freshSignup.current = null;
     await supabase.auth.signOut().catch(() => {});
     setCurrentUser(null);
     localStorage.removeItem(SESSION_KEY);
@@ -560,6 +583,23 @@ const App = ({ initialRoute }: AppProps = {}) => {
 
   if (!isLoaded) return <SplashScreen onFinish={() => { sessionStorage.setItem('sp_splash_done_v2', '1'); setIsLoaded(true); }} lang={lang} setLang={handleSetLang} darkMode={darkMode} />;
   if (oauthLoading && !currentUser) return <PortalLoader />;
+  if (showTc && currentUser && !entryUser && !pendingRoleUser) {
+    const acceptTerms = async () => {
+      const userId = currentUser.id ?? currentUser.supabaseId;
+      const ref = await recordTcAcceptance(userId);
+      cacheTcAcceptedId(userId);
+      return ref;
+    };
+    if (currentUser.role !== UserRole.AGENT) return <TermsModal lang={lang} onAccept={acceptTerms} onDone={() => setShowTc(false)} />;
+    return (
+      <Suspense fallback={<PortalLoader />}>
+        <AgentSignupAgreement
+          agent={currentUser} lang={lang} fallback={<PortalLoader />}
+          onAcceptTerms={acceptTerms} onDone={() => setShowTc(false)} onLogout={() => { void handleLogout(); }}
+        />
+      </Suspense>
+    );
+  }
   if (pinChecking && agentUserId) return <PortalLoader />;
   if (pendingRoleUser) return (
     <RoleSelectionScreen
@@ -570,21 +610,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
     />
   );
   if (entryUser) return <AppEntryScreen name={entryUser.name} onDone={() => setEntryUser(null)} lang={lang} darkMode={darkMode} />;
-
-  if (showTc && currentUser) {
-    return (
-      <TermsModal
-        lang={lang}
-        onAccept={async () => {
-          const userId = currentUser.id ?? currentUser.supabaseId;
-          const ref = await recordTcAcceptance(userId);
-          cacheTcAcceptedId(userId);
-          return ref;
-        }}
-        onDone={() => setShowTc(false)}
-      />
-    );
-  }
 
   if (pinGate && agentUserId) {
     return (

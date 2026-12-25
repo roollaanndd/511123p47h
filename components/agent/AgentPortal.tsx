@@ -14,6 +14,8 @@ import '../../src/styles/agent-light.css';
 import '../../src/styles/agent-clean.css';
 // v2.75.0: kepala bukit kertas dan satu set bayangan, tekan, dan garis. Selalu terakhir.
 import '../../src/styles/agent-bukit.css';
+// v2.81.0: nav bar bawah "Punggung bukit".
+import '../../src/styles/agent-nav.css';
 // v2.80.0: ikon kertas berwarna dan geraknya saat disentuh.
 import '../../src/styles/agent-icons.css';
 import { Language } from '../../types';
@@ -70,9 +72,10 @@ import AgentOrderStatus from './AgentOrderStatus';
 import PathyChat, { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import { needsOnboarding, onboardingKey } from '../onboardingState';
+import AgentIntroCard from './AgentIntroCard';
 import AgentWelcomeTour from './AgentWelcomeTour';
 import { AgentInstallNudge } from './AgentInstallNudge';
-import { recordAsk } from '../../services/agentInstall';
+import { readAskRecord, recordAsk } from '../../services/agentInstall';
 import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTapHaptics } from '../ui/useHaptic';
 import { OverlayPortal, OverlayScope } from '../ui';
@@ -85,14 +88,12 @@ interface Props {
   lang: Language;
 }
 
-// Dock "Kaca Pagi" (v2.9.0): lima tujuan yang sama dengan sebelumnya, urutan
-// yang sama. Empat tab sederajat dengan pil hijau yang meluncur ke tab aktif;
-// "Buat" menjadi tombol oranye di tengah — aksi utama mitra, dan satu-satunya
-// oranye di navigasi.
+// Nav bar bawah: lima tujuan, urutan tetap sejak v2.9.0. "Jual" adalah
+// matahari di tengah (dulu bernama "Buat"): aksi utama mitra.
 const TABS: AgDockTab[] = [
   { id: 'home',       label: 'Beranda', icon: 'home' },
   { id: 'policy',     label: 'Polis',   icon: 'policy' },
-  { id: 'quotes',     label: 'Buat',    icon: 'plus', create: true },
+  { id: 'quotes',     label: 'Jual',    icon: 'plus', create: true },
   { id: 'commission', label: 'Dompet',  icon: 'wallet' },
   { id: 'profile',    label: 'Profil',  icon: 'profile' },
 ];
@@ -101,7 +102,7 @@ const TABS: AgDockTab[] = [
 // dari kanan, sebaliknya dari kiri.
 const SCREEN_ORDER = ['home', 'clients', 'claims', 'renewals', 'network', 'leaderboard', 'endorsements', 'policy', 'quotes', 'quick', 'commission', 'wallet', 'profile'];
 
-// #4 Geser antar tab: hanya tab dock tingkat atas. "Buat" sengaja dilewati —
+// #4 Geser antar tab: hanya tab dock tingkat atas. "Jual" sengaja dilewati —
 // itu formulir, dan geser horizontal di tengah formulir terlalu mudah memicu
 // pindah layar tanpa sengaja. Layar lain (Klien, Klaim, …) adalah layar
 // turunan: di sana geser ke kanan berarti kembali (#10).
@@ -109,7 +110,7 @@ const SWIPE_TABS = ['home', 'policy', 'commission', 'profile'] as const;
 const SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile']);
 
 // Tab yang aksi intinya ditolak server selama akun belum diverifikasi:
-// "Buat" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
+// "Jual" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
 // (agent_request_withdrawal). Lihat AgentVerificationPending.tsx untuk sebabnya.
 /** localStorage yang aman dipanggil: null kalau diblokir (mode privat, WebView). */
 function agentStore(): KeyValueStore | null {
@@ -117,7 +118,7 @@ function agentStore(): KeyValueStore | null {
 }
 
 const LOCKED_WHILE_PENDING: Record<string, string> = {
-  quotes: 'Buat',
+  quotes: 'Jual',
   commission: 'Dompet',
   wallet: 'Dompet',
 };
@@ -219,7 +220,20 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const [activeTab, setActiveTab] = useState(
     () => agentScreenFromHash(typeof window === 'undefined' ? '' : window.location.hash) ?? 'home',
   );
-  const [showOnboarding, setShowOnboarding] = useState(() => needsOnboarding('AGENT'));
+  // v2.81.0: pengenalan tidak terbuka sendiri. Selama belum pernah dibuka atau
+  // ditutup, kartunya ada di Beranda; setelah itu tetap bisa dibuka dari Profil.
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [introPending, setIntroPending] = useState(() => {
+    const pending = needsOnboarding('AGENT');
+    // Kunjungan pertama setelah mendaftar tidak langsung disambut lembar pasang
+    // aplikasi; ajakannya mulai besok, dan kartu pasang tetap ada di Beranda.
+    if (pending && !readAskRecord()) recordAsk();
+    return pending;
+  });
+  const closeIntro = () => {
+    try { localStorage.setItem(onboardingKey('AGENT'), '1'); } catch { /* mode privat */ }
+    setIntroPending(false);
+  };
   // Legal agreement gate — null = checking, false = must accept, true = signed
   const [agreementOk, setAgreementOk] = useState<boolean | null>(null);
   // Akun belum diverifikasi operator → mode terbatas (lihat AgentVerificationPending).
@@ -671,7 +685,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     search: t('Search features', 'Cari fitur'),
     searchPlaceholder: t('Search features…', 'Cari fitur…'),
     empty: t('No feature matches that search.', 'Tidak ada fitur yang cocok.'),
-    hint: t('Tip: hold a dock icon for shortcuts.', 'Tips: tahan ikon dock untuk pintasan.'),
+    hint: t('Tip: hold a menu icon for shortcuts.', 'Tips: tahan ikon menu di bawah untuk pintasan.'),
   };
 
   // #4 Geser antar tab dock tingkat atas · #10 geser ke kanan di layar turunan
@@ -812,6 +826,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             notices={notices}
             darkMode={darkMode}
             onDarkMode={setDarkMode}
+            onOpenIntro={() => setShowOnboarding(true)}
           />
         );
       default:
@@ -873,6 +888,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         />
       </div>
     )}
+    {introPending && activeTab === 'home' && <AgentIntroCard lang={lang} onOpen={() => setShowOnboarding(true)} onDismiss={closeIntro} />}
     </div>
   );
 
@@ -905,6 +921,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
           canOrder={canOrder}
           onComplete={(target) => {
             setShowOnboarding(false);
+            closeIntro();
             // Tur sudah punya langkah pasang: hitung sebagai ajakan pertama,
             // supaya lembar AgentInstallNudge tidak langsung bertanya lagi.
             recordAsk();

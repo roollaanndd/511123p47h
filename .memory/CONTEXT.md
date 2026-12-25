@@ -1,5 +1,15 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.80.0 Apps Mitra: ikon kertas, Promosi, kepala alur beli, layar perjanjian)
+**Updated:** 2026-12-25 (v2.81.0 Apps Mitra: layar masuk, daftar 3 langkah, nav bar Punggung bukit)
+
+## 25 Des 2026 — v2.81.0 Apps Mitra: layar masuk, daftar 3 langkah, nav bar
+
+- Pemilik: "Ya, nav bar A" (25 Des 08:20 WIB), termasuk layar masuk dan daftar 3 langkah, langsung tayang untuk semua mitra.
+- `AuthGate` masih satu gerbang untuk Nasabah, Mitra, dan halaman umum. Cabang Mitra (`isAgentPortal`) hanya mengganti tampilan ke `components/agent/auth/`.
+- Langkah 3 dipilih di `App.tsx` (`showTc`, peran AGENT) SEBELUM pemeriksaan PIN; akun yang perjanjiannya sudah ada, tidak berlaku, atau tidak bisa diperiksa tetap memakai `TermsModal`. Gerbang di `AgentPortal` tetap ada untuk mitra lama.
+- `accept_agreement` juga menandai `tc_accepted`, jadi S&K harus dicatat lebih dulu (`onAcceptTerms`), dan hanya sekali bila perjanjiannya dicoba ulang.
+- Kunci HP baru: `sp_partner_account` (nama depan, email) dan `sp_partner_signup` (email, 60 menit).
+- Tidak ada perubahan server. Bagian server v2.77.0 sampai v2.80.0 masih menunggu SUPABASE_ACCESS_TOKEN.
+- Masih menunggu pemilik: izin OJK yang dipegang PT, revisi perjanjian bersama pengacara, syarat dan override tier.
 
 ## 25 Des 2026 — v2.80.0 Apps Mitra: ikon kertas, Promosi, alur beli lega, layar perjanjian
 
@@ -7,7 +17,6 @@
 - Langkah alur fokus lewat `AgFocusBarState.steps`; `AgStepHeader` di dalam bar hanya menulis status untuk pembaca layar.
 - Banner admin untuk mitra: `sp_website_config` kunci `promo_banner_agent`, diedit di Banner Promo, pilihan Apps Mitra. Kosong atau disembunyikan = memakai `promo_banner`.
 - Teks perjanjian TIDAK berubah. Usulan teks baru menunggu pemilik dan pengacara. `AGREEMENT_DOC_VERSION` masih `v1.0-2026` sementara judulnya v2.0-2026.
-- Belum dibangun, menunggu persetujuan pemilik: masuk dan daftar 3 langkah, nav bar baru.
 - Prompt Pathy di `supabase/functions/pathy-agent*` ikut dibetulkan, berlaku setelah deploy edge function jalan lagi.
 - Aturan lengkap: `docs/design/AGENT_APP_STANDARD.md` §0.0.6.
 

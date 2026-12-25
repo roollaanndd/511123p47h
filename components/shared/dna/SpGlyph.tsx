@@ -98,20 +98,6 @@ export const SpShieldTile: React.FC<{
   );
 };
 
-/** Tanda tombol Jual di dock: perisai hutan, garis emas, plus putih. */
-export const SpJualMark: React.FC<{ size?: number }> = ({ size = 46 }) => (
-  <svg viewBox="0 0 56 56" width={size} height={size} aria-hidden="true" focusable="false" className="sp-jual-mark" style={{ display: 'block' }}>
-    <defs>
-      <linearGradient id="sp-jual-grad" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stopColor="#2E8A3E" />
-        <stop offset="1" stopColor="#0E3B22" />
-      </linearGradient>
-    </defs>
-    <path d={SP_SHIELD} fill="url(#sp-jual-grad)" stroke="#E0A23A" strokeWidth="1.6" />
-    <path d="M28 18 V36 M19 27 H37" stroke="#FFFFFF" strokeWidth="3.4" strokeLinecap="round" />
-  </svg>
-);
-
 /**
  * Seni kepala Beranda: garis kontur topo, Garis Jalur daun yang tergambar saat
  * muncul, dan tunas daun di ujungnya. Dekoratif.

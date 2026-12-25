@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.81.0 - 2026-12-25
+
+### Apps Mitra: layar masuk baru, daftar 3 langkah, dan nav bar "Punggung bukit"
+
+- **Nav bar baru** (pilihan pemilik): punggung bukit kertas yang naik di bawah menu aktif dan bergeser halus. Lima nama menu selalu terlihat, dan tombol tengah kini **Jual** dengan bentuk matahari (dulu "Buat"). Tombol Semua fitur muncul di atas bar saat layar digulir.
+- **Layar masuk baru** dengan langit dan bukit kertas. Mitra yang pernah masuk di HP itu disapa dengan nama depannya dan cukup mengisi kata sandi. Yang disimpan di HP hanya nama depan dan email. Lupa kata sandi, kode email, dan kata sandi baru memakai tampilan yang sama.
+- **Daftar 3 langkah**: Akun, Kode, Perjanjian. Kolom turun dari 13 menjadi 6: kata sandi diketik sekali, nomor KTP ditanya sekali, dan alamat ditanya saat pencairan komisi pertama. Kode email diperiksa sendiri begitu lengkap. Kalau HP menutup aplikasi saat kodenya diambil, pendaftarannya dilanjutkan dari langkah 2.
+- **Langkah 3** menyatukan Perjanjian Kemitraan dan Syarat & Ketentuan Agen yang dulu dua layar: ringkasan empat butir dengan nomor pasalnya, lalu teks lengkap. Kedua kotak centang tetap terpisah, terkunci sampai teks dibaca ke akhir, dan dicatat terpisah di server.
+- **Pengenalan aplikasi** tidak lagi terbuka sendiri setelah mendaftar. Ia menjadi kartu "Kenali aplikasi" di Beranda, dan selalu bisa dibuka dari Profil.
+- **Tidak berubah**: isi perjanjian, S&K, dan kalimat persetujuan; aturan kata sandi, kode email, PIN 6 angka, izin, pembayaran, komisi, dan akses data. Mitra lama tidak diminta menyetujui ulang. Tidak ada migrasi, tidak ada perubahan server, dan tidak ada paket baru.
+- **Uji**: `services/__tests__/agentMasuk281.test.tsx`, `agentSinarKaca.test.tsx`, `navAutoHide.test.tsx`, `agentWelcomeTour.test.tsx`, `tests/agentApp.spec.ts`.
+
 ## v2.80.0 - 2026-12-25
 
 ### Apps Mitra: ikon kertas, Promosi di Beranda, alur beli lebih lega, perjanjian yang nyaman dibaca

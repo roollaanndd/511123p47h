@@ -248,19 +248,19 @@ test.describe('Apps Mitra — UI/UX', () => {
     expect(errs, `error konsol nyata di apps mitra:\n${errs.join('\n')}`).toHaveLength(0);
   });
 
-  test('tab Buat membuka alur pembuatan penawaran', async ({ page }, testInfo) => {
+  test('tab Jual membuka alur pembuatan penawaran', async ({ page }, testInfo) => {
     await installMocks(page);
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
 
-    await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Buat', { exact: true }).click();
+    await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
     await page.waitForTimeout(1200);
-    await testInfo.attach('tab-Buat.png', { body: await page.screenshot(), contentType: 'image/png' });
+    await testInfo.attach('tab-Jual.png', { body: await page.screenshot(), contentType: 'image/png' });
     // Sesuatu harus berubah — bukan tab yang diam.
     await expect(page.locator('body')).not.toHaveText('', { timeout: 10_000 });
   });
 
-  test('mitra yang BELUM setuju S&K ditahan gerbang — fail-closed', async ({ page }, testInfo) => {
+  test('mitra yang BELUM setuju S&K dan perjanjian ditahan di langkah 3 — fail-closed', async ({ page }, testInfo) => {
     await installMocks(page);
     // Buang cache persetujuan: ini mitra baru (belum setuju S&K maupun Perjanjian Kemitraan).
     await page.addInitScript(() => localStorage.removeItem('sp_tc_accepted_ids'));
@@ -276,15 +276,34 @@ test.describe('Apps Mitra — UI/UX', () => {
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
 
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByText('Syarat & Ketentuan').first()).toBeVisible({ timeout: 25_000 });
-    // Tombol lanjut harus MATI sebelum kotak centang ditandai.
-    const lanjut = page.getByRole('button', { name: /Setuju & Lanjutkan/i });
-    await expect(lanjut).toBeDisabled();
+    // v2.81.0: S&K dan perjanjian dalam satu layar, dengan dua kotak centang terpisah.
+    await expect(page.getByRole('heading', { name: 'Perjanjian mitra' })).toBeVisible({ timeout: 25_000 });
+    const setuju = page.getByRole('button', { name: 'SAYA SETUJU' });
+    const kotak = page.getByRole('checkbox');
+    await expect(setuju).toBeDisabled();
+    await expect(kotak).toHaveCount(2);
+    await expect(kotak.nth(0)).toBeDisabled();
+    await expect(kotak.nth(1)).toBeDisabled();
     await testInfo.attach('gerbang-snk.png', { body: await page.screenshot(), contentType: 'image/png' });
+
+    // Kotaknya baru bisa dicentang setelah perjanjian dibaca sampai akhir.
+    await page.getByRole('button', { name: /Baca perjanjian lengkap/ }).click();
+    await expect(page.getByRole('button', { name: 'Gulir sampai akhir dulu' })).toBeDisabled();
+    const isi = page.locator('.pa-doc__scroll');
+    await expect(isi).toContainText('PASAL 11');
+    await isi.evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await page.getByRole('button', { name: 'Selesai membaca' }).click();
+    await page.getByLabel('Nomor KTP').fill('3174010101900001');
+    await kotak.nth(0).check();
+    // Satu centang saja belum cukup.
+    await expect(setuju).toBeDisabled();
+    await kotak.nth(1).check();
+    await expect(setuju).toBeEnabled();
   });
 
   test('mitra BARU melewati pengenalan sampai masuk portal', async ({ page }, testInfo) => {
-    // v2.17.0: tur mitra (AgentWelcomeTour) — Sambutan → Manfaat → [Pasang di HP] → Langkah pertama.
+    // Tur mitra (AgentWelcomeTour): Sambutan → Manfaat → [Pasang di HP] → Langkah pertama.
+    // v2.81.0: tidak terbuka sendiri lagi, dibuka dari kartu di Beranda.
     // Langkah Pasang hanya ada bila browser bisa memasang; di Chromium headless biasanya ada.
     await installMocks(page);
     await page.route('**/functions/v1/data-gateway', async route => {
@@ -305,6 +324,10 @@ test.describe('Apps Mitra — UI/UX', () => {
     });
     await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    const kartu = page.getByRole('button', { name: /Kenali aplikasi/ });
+    await expect(kartu).toBeVisible({ timeout: 25_000 });
+    await expect(page.locator('.agw')).toHaveCount(0);
+    await kartu.click();
 
     const tour = page.getByRole('dialog');
     await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toBeVisible({ timeout: 25_000 });
@@ -322,6 +345,7 @@ test.describe('Apps Mitra — UI/UX', () => {
     await tour.getByRole('button', { name: /Lihat Beranda dulu|Cek status di Profil/ }).click();
 
     await expect(page.locator('.agw')).toHaveCount(0, { timeout: 5_000 });
+    await expect(kartu).toHaveCount(0);
     expect(await page.evaluate(() => localStorage.getItem('SP_ONBOARDED_AGENT'))).toBe('1');
     await expect(page.getByText('Beranda', { exact: true }).first()).toBeVisible({ timeout: 15_000 });
   });

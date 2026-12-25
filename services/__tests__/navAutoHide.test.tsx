@@ -174,8 +174,8 @@ describe('PortalTabBar', () => {
   });
 });
 
-describe('AgDock on scroll (v2.46.0, gaya iPhone)', () => {
-  it('slides away on scroll down, returns on scroll up, and marks the page as scrolled for the blur band', async () => {
+describe('AgDock on scroll', () => {
+  it('slides away on scroll down, returns on scroll up, and marks the page as scrolled', async () => {
     const { container } = render(
       <AgDock
         tabs={[
@@ -211,7 +211,7 @@ describe('styles', () => {
     expect(block).toMatch(/\.nav-autohide\[data-nav-hidden="true"\]\s*\{[^}]*translate:/);
     expect(block).not.toMatch(/data-nav-hidden="true"\]\s*\{[^}]*transform:/);
     expect(block).toContain('@media (prefers-reduced-motion: reduce)');
-    for (const f of ['src/styles/agent-glass.css', 'src/styles/b2b-craft.css']) {
+    for (const f of ['src/styles/agent-nav.css', 'src/styles/b2b-craft.css']) {
       expect(read(f)).toMatch(/nav-push-layer \{[^}]*translate 0\.38s/);
     }
   });

@@ -169,7 +169,7 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
 
   const installSheet = page.getByRole('dialog', { name: /Pasang aplikasi/ });
   if (await installSheet.isVisible().catch(() => false)) await page.keyboard.press('Escape');
-  await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Buat', { exact: true }).click();
+  await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
   await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
   await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
   // v2.76.0: jual polis dibuka dengan kartu Foto STNK. Tes ini mengisi sendiri.
