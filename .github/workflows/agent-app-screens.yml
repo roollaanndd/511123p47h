@@ -15,13 +15,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: poni-lama
-            ref: 59113b6d5b965bde82cee0a501c131364e51c3c1
-            only: v282Poni,v282PoniMasuk
-          - version: poni-baru
-            ref: 59113b6d5b965bde82cee0a501c131364e51c3c1
+          - version: poni-akhir
+            ref: e3dee77fb3ed9b374a5cefb013f84e5c6b059e59
             patch: poni.patch
-            only: v282Poni,v282PoniMasuk
+            only: v282Poni,v281Nav
+          - version: datar-lama
+            ref: e3dee77fb3ed9b374a5cefb013f84e5c6b059e59
+            only: v281Nav
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
