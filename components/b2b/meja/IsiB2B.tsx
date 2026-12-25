@@ -10,6 +10,8 @@ import { KartuPenawaran, UnggahDokumen } from './PanelB2B';
 import BandingPenawaran from './BandingPenawaran';
 import { UnitBatch } from './UnitBatch';
 import { barisPengajuan } from './labelPengajuan';
+import { tabKlaimB2B } from './KlaimB2B';
+import type { B2BClaim } from '../../../services/b2bClaims';
 
 const Memuat: React.FC<{ baris?: number; label: string }> = ({ baris = 4, label }) => (
   <div className="mj-skel" role="status" aria-label={label}>{Array.from({ length: baris }, (_, i) => <i key={i} style={{ height: 44, borderRadius: 12 }} />)}</div>
@@ -144,6 +146,7 @@ export function tabB2B(b: Berkas, ctx: { bahasa: Language; clientId: string; per
       { id: 'riwayat', label: t('Riwayat', 'History'), isi: <RiwayatBatch key={b.id} b={x} /> },
     ];
   }
+  if (b.jenis === 'klaim') return tabKlaimB2B(b as Berkas<B2BClaim>, en, ctx.sisi);
   const x = b as Berkas<SumberPengajuan>;
   const { pengajuan, penawaran, dokumen } = x.sumber;
   return [

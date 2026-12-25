@@ -13,7 +13,7 @@ import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
 import { ownQuoteByAssignment } from '../../_shared/insurerBatchView.ts';
 import { issuePolicyLink } from '../../_shared/policyLinkServer.ts';
 import {
-  INSURER_CLAIM_POLICY_SELECT, INSURER_CLAIM_SELECT, INSURER_DECIDABLE_STATUSES, claimBelongsToInsurer,
+  INSURER_CLAIM_BATCH_SELECT, INSURER_CLAIM_POLICY_SELECT, INSURER_CLAIM_SELECT, INSURER_CLAIM_UNIT_SELECT, INSURER_DECIDABLE_STATUSES, claimBelongsToInsurer,
   claimPhotoPath, claimPhotoUrls, decideInsurerClaim, insurerClaimNotice, neutralClaimPhotoPath, toInsurerClaim,
 } from '../../_shared/insurerClaimView.ts';
 // Asuransi hanya melihat kode agen, tidak pernah data agen lain (v2.35.0).
@@ -71,6 +71,31 @@ function stripProductTerms<T extends Record<string, unknown>>(row: T): T {
   return out as T;
 }
 const PRODUCT_CODE_RE = /^[A-Z0-9_-]{1,40}$/;
+
+/**
+ * v2.90.0 — order dan unit B2B di balik klaim armada. Hanya order yang memang
+ * ditugaskan ke asuransi ini; kegagalan membacanya tidak menutup daftar klaim.
+ */
+async function armadaKlaim(
+  db: any, rows: Array<Record<string, unknown>>, insurerId: string,
+): Promise<Map<string, { batch: Record<string, unknown>; unit: Record<string, unknown> | null }>> {
+  const out = new Map<string, { batch: Record<string, unknown>; unit: Record<string, unknown> | null }>();
+  const klaim = rows.filter((c) => c.b2b_batch_id);
+  if (!klaim.length) return out;
+  const unik = (k: string) => [...new Set(klaim.map((c) => c[k]).filter(Boolean).map(String))].slice(0, 300);
+  const [b, u] = await Promise.all([
+    db.from('sp_b2b_batches').select(INSURER_CLAIM_BATCH_SELECT).eq('insurer_id', insurerId).in('id', unik('b2b_batch_id')),
+    db.from('sp_b2b_batch_items').select(INSURER_CLAIM_UNIT_SELECT).in('id', unik('b2b_item_id')),
+  ]);
+  const batch = new Map<string, Record<string, unknown>>(((b.data ?? []) as Array<Record<string, unknown>>).map((x) => [String(x.id), x]));
+  const unit = new Map<string, Record<string, unknown>>(((u.data ?? []) as Array<Record<string, unknown>>).map((x) => [String(x.id), x]));
+  for (const c of klaim) {
+    const milik = batch.get(String(c.b2b_batch_id));
+    const nya = unit.get(String(c.b2b_item_id)) ?? null;
+    if (milik) out.set(String(c.id), { batch: milik, unit: nya && String(nya.batch_id) === String(milik.id) ? nya : null });
+  }
+  return out;
+}
 
 export async function handleInsurersAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
   const { db, params, caller, sendTelegram, logActivity, checkRateLimit, RESEND_KEY } = ctx;
@@ -1358,10 +1383,12 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           })
           .sort((a, b) => String(b.created_at ?? '').localeCompare(String(a.created_at ?? '')));
         const codes = await lookupAgentCodes(db, rows.map((c) => c.agent_id));
+        const armada = await armadaKlaim(db, rows, insurerId);
         const claims = rows.map((c) => toInsurerClaim(
           c,
           codes.get(String(c.agent_id ?? '')) ?? null,
           c.policy_id ? orderMap.get(String(c.policy_id)) ?? null : null,
+          armada.get(String(c.id)) ?? null,
         ));
         return json({ data: { claims } });
       }

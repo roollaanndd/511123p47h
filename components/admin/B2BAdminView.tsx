@@ -1857,6 +1857,8 @@ const B2B_ACTION_LABEL: Record<string, string> = {
   bulk_master_policy_issued: 'Polis induk diterbitkan',
   bulk_insurer_uploaded_master_policy: 'Polis induk diunggah insurer',
   bulk_source_file_downloaded: 'File sumber diunduh',
+  claim_submitted: 'Klaim armada dilaporkan',
+  claim_answered: 'Permintaan klaim dijawab klien',
 };
 
 const B2B_ACTOR_CLS: Record<string, string> = {

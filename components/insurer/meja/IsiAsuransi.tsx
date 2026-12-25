@@ -25,6 +25,7 @@ import { FotoPenuh } from '../../shared/meja/Lembar';
 import { PaperIcon } from '../../shared/meja/ikon';
 import { kapan, rupiah, tanggal, tanggalJam, ukuranFile } from '../../shared/meja/format';
 import { useToast } from '../../ui/Toast';
+import { FotoKlaim, KronologiKlaim } from '../../shared/meja/Klaim';
 import { UnitAsuransi } from './UnitAsuransi';
 
 const Memuat: React.FC<{ label: string }> = ({ label }) => (
@@ -283,47 +284,26 @@ function riwayatTugas(a: InsurerB2BSubmissionAssignment): KejadianBerkas[] {
 
 /* ── Klaim ──────────────────────────────────────────────────────────────── */
 
-const FotoKlaim: React.FC<{ c: InsurerClaim; token: string }> = ({ c, token }) => {
-  const [foto, setFoto] = useState<Array<{ index: number; signed_url: string | null }> | null>(null);
-  const [gagal, setGagal] = useState(false);
-  const [buka, setBuka] = useState<{ url: string; nama: string } | null>(null);
-  const muat = useCallback(() => {
-    if (!c.photo_count) { setFoto([]); return; }
-    setGagal(false); setFoto(null);
-    getInsurerClaimPhotos(token, c.id).then(setFoto).catch(() => setGagal(true));
-  }, [token, c.id, c.photo_count]);
-  useEffect(() => { muat(); }, [muat]);
-  if (gagal) return <><Galat>Foto klaim belum bisa dimuat.</Galat><div className="mj-aksi" style={{ marginTop: 10 }}><Tombol kecil onClick={muat}>Coba lagi</Tombol></div></>;
-  if (!foto) return <Memuat label="Memuat foto" />;
-  const ada = foto.map((f) => ({ ...f, url: safeExternalUrl(f.signed_url) })).filter((f) => f.url);
-  if (!ada.length) return <p className="mj-sepi">Nasabah belum mengirim foto.</p>;
-  return (
-    <>
-      <div className="mj-foto">
-        {ada.map((f) => <button key={f.index} type="button" onClick={() => setBuka({ url: f.url!, nama: `Foto ${f.index + 1}` })} aria-label={`Lihat foto ${f.index + 1}`}><img src={f.url!} alt="" loading="lazy" /><span>Foto {f.index + 1}</span></button>)}
-      </div>
-      <FotoPenuh foto={buka} onTutup={() => setBuka(null)} labelTutup="Tutup foto" />
-    </>
-  );
-};
-
 const DataKlaim: React.FC<{ b: Berkas<InsurerClaim> }> = ({ b }) => {
   const { uang } = useMeja();
   const c = b.sumber;
   const kode = agentCodeLabel(c);
+  const u = c.fleet;
   return (
     <>
-      {c.chronology && <Seksi judul="Kronologi"><p style={{ whiteSpace: 'pre-line' }}>{c.chronology}</p></Seksi>}
+      <KronologiKlaim kronologi={c.chronology} siapa={(s) => (s === 'klien' ? u?.company_name ?? 'Klien' : s === 'surepath' ? 'SurePath' : 'Anda')} />
       <Seksi judul="Kejadian">
         <Data baris={[
           ['Tanggal kejadian', tanggal(c.incident_date)], ['Lokasi', c.location], ['Perkiraan kerugian', uang(c.amount_estimated)],
           c.amount_approved ? ['Disetujui', uang(c.amount_approved)] : null,
         ]} />
       </Seksi>
-      <Seksi judul="Polis">
+      <Seksi judul={u ? 'Unit dan polis' : 'Polis'}>
         <Data baris={[
+          u ? ['Perusahaan', u.company_name] : null, u ? ['Pelat', u.plate_no] : null, u ? ['Kendaraan', u.vehicle] : null,
           ['Tertanggung', c.client_name], ['Nomor polis', c.policy?.policy_number], ['Nomor order', c.policy?.order_number], ['Produk', c.policy?.product_name],
-          c.policy?.sum_insured ? ['Nilai pertanggungan', uang(c.policy.sum_insured)] : null, [kode.kind === 'direct' ? 'Sumber' : 'Kode mitra', kode.text],
+          c.policy?.sum_insured ? ['Nilai pertanggungan', uang(c.policy.sum_insured)] : null,
+          u && c.policy?.start_date && c.policy.end_date ? ['Berlaku', `${tanggal(c.policy.start_date)} sampai ${tanggal(c.policy.end_date)}`] : null, u ? null : [kode.kind === 'direct' ? 'Sumber' : 'Kode mitra', kode.text],
         ]} />
       </Seksi>
     </>
@@ -390,12 +370,12 @@ export function tabAsuransi(b: Berkas, ctx: { token: string; asuransi: string })
   const c = (b as Berkas<InsurerClaim>).sumber;
   return [
     { id: 'data', label: 'Data', isi: <DataKlaim b={b as Berkas<InsurerClaim>} /> },
-    { id: 'foto', label: 'Foto', hitung: c.photo_count, isi: <FotoKlaim key={b.id} c={c} token={ctx.token} /> },
+    { id: 'foto', label: 'Foto', hitung: c.photo_count, isi: <FotoKlaim key={`${b.id}:${c.photo_count}`} jumlah={c.photo_count} ambil={() => getInsurerClaimPhotos(ctx.token, c.id)} kosong={c.fleet ? 'Klien belum mengirim foto.' : 'Nasabah belum mengirim foto.'} /> },
     {
       id: 'riwayat', label: 'Riwayat', isi: (
         <Riwayat kosong="Belum ada kejadian." kejadian={[
           ...(c.status !== 'SUBMITTED' && c.updated_at ? [{ id: 'ubah', siapa: c.status === 'PAID' ? 'SurePath' : 'Anda', apa: `${b.status}. ${c.adjuster_notes ?? ''}`.trim(), kapan: tanggalJam(c.updated_at) }] : []),
-          { id: 'lapor', siapa: 'Nasabah', apa: 'Klaim dilaporkan.', kapan: tanggalJam(c.created_at) },
+          { id: 'lapor', siapa: c.fleet?.company_name ?? 'Nasabah', apa: 'Klaim dilaporkan.', kapan: tanggalJam(c.created_at) },
         ]} />
       ),
     },

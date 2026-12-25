@@ -22,6 +22,7 @@ export const INSURER_CLAIM_SELECT = [
   'incident_date', 'date', 'location', 'chronology', 'description',
   'amount_estimated', 'amount_approved', 'status', 'adjuster_notes',
   'photo_urls', 'photos',
+  'b2b_batch_id', 'b2b_item_id',
   'created_at', 'updated_at',
 ].join(', ');
 
@@ -46,6 +47,19 @@ export interface InsurerClaimPolicy {
 export const INSURER_CLAIM_POLICY_SELECT =
   'id, order_number, policy_number, product_name, coverage_type, sum_insured, start_date, end_date, insurer_id, status';
 
+/** Unit dan order B2B asal klaim. Tanpa KTP, telepon, dan alamat tertanggung. */
+export interface InsurerClaimFleet {
+  batch_id: string | null;
+  batch_number: string | null;
+  company_name: string | null;
+  plate_no: string | null;
+  vehicle: string | null;
+  row_no: number | null;
+}
+export const INSURER_CLAIM_BATCH_SELECT = 'id, batch_number, company_name, master_policy_number, insurer_id';
+export const INSURER_CLAIM_UNIT_SELECT =
+  'id, batch_id, row_no, plate_no, make, model, model_year, coverage_type, coverage_start_date, coverage_end_date, financing_value, policy_number';
+
 export type InsurerClaimStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'PAID';
 
 export interface InsurerClaimView {
@@ -65,6 +79,8 @@ export interface InsurerClaimView {
   created_at: string | null;
   updated_at: string | null;
   policy: InsurerClaimPolicy | null;
+  /** v2.90.0 — klaim unit armada B2B; null untuk klaim nasabah individual. */
+  fleet: InsurerClaimFleet | null;
   agent_code: string | null;
   order_source: AgentCodeInfo['order_source'];
 }
@@ -119,8 +135,18 @@ export function toInsurerClaim(
   row: Record<string, unknown>,
   info?: AgentCodeInfo | null,
   policy?: Record<string, unknown> | null,
+  armada?: { batch: Record<string, unknown>; unit: Record<string, unknown> | null } | null,
 ): InsurerClaimView {
   const resolved = info ?? agentCodeFor(null);
+  // Polis unit armada ada di order B2B, bukan di sp_policy_orders.
+  const u = armada?.unit ?? null;
+  const polisArmada = armada ? {
+    order_number: armada.batch.batch_number,
+    policy_number: str(u?.policy_number) ?? str(armada.batch.master_policy_number),
+    product_name: null, coverage_type: u?.coverage_type, sum_insured: u?.financing_value,
+    start_date: u?.coverage_start_date, end_date: u?.coverage_end_date,
+  } : null;
+  const polis: Record<string, unknown> | null = policy ?? polisArmada;
   return {
     id: String(row.id ?? ''),
     claim_number: str(row.claim_number),
@@ -137,19 +163,27 @@ export function toInsurerClaim(
     photo_count: claimPhotoUrls(row).length,
     created_at: str(row.created_at),
     updated_at: str(row.updated_at),
-    policy: policy
+    policy: polis
       ? {
-          order_number: str(policy.order_number),
-          policy_number: str(policy.policy_number) ?? str(row.policy_number),
-          product_name: str(policy.product_name),
-          coverage_type: str(policy.coverage_type),
-          sum_insured: num(policy.sum_insured),
-          start_date: str(policy.start_date),
-          end_date: str(policy.end_date),
+          order_number: str(polis.order_number),
+          policy_number: str(polis.policy_number) ?? str(row.policy_number),
+          product_name: str(polis.product_name),
+          coverage_type: str(polis.coverage_type),
+          sum_insured: num(polis.sum_insured),
+          start_date: str(polis.start_date),
+          end_date: str(polis.end_date),
         }
       : (str(row.policy_number)
           ? { order_number: null, policy_number: str(row.policy_number), product_name: null, coverage_type: null, sum_insured: null, start_date: null, end_date: null }
           : null),
+    fleet: armada ? {
+      batch_id: str(armada.batch.id),
+      batch_number: str(armada.batch.batch_number),
+      company_name: str(armada.batch.company_name),
+      plate_no: str(u?.plate_no),
+      vehicle: [u?.make, u?.model, u?.model_year].map((x) => String(x ?? '').trim()).filter(Boolean).join(' ') || null,
+      row_no: num(u?.row_no),
+    } : null,
     agent_code: resolved.agent_code,
     order_source: resolved.order_source,
   };

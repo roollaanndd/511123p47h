@@ -11,6 +11,18 @@
 - **Tulisan diperiksa ulang**: halaman Teknologi AI dipangkas dari delapan kemampuan dan enam pengaman yang panjang menjadi lima kemampuan dan tiga pengaman dalam bahasa sehari-hari. Fitur untuk produk kesehatan yang belum dijual dan alat internal tidak lagi ditampilkan. Tahun berdiri yang tidak bisa dipastikan dihapus dari halaman Tentang, janji yang tidak ada di produk (laporan berkala, konsultasi tanpa target penjualan) diganti yang benar ada, salah ketik "berijin" diperbaiki, dan sapaan di Beranda, Produk, dan AI disamakan menjadi "kamu".
 - **Hanya tampilan dan tulisan**: login, pendaftaran, pembayaran, dan data tidak berubah. Tidak ada paket baru.
 
+## v2.90.0 - 2026-12-26
+
+### Menu Klaim di Portal B2B, tersambung ke Portal Asuransi
+
+- **Lapor klaim**: klien memilih unit yang polisnya sudah terbit, mengisi kejadian, menambah foto, lalu memeriksa dan mengirimnya. Formulirnya bisa dibuka dari menu Klaim, dari order yang polisnya terbit, dan dari satu unit di daftarnya.
+- **Pantau dan jawab**: klaim menjadi berkas seperti order dan pengajuan (tahap, giliran, alamat sendiri, pencarian, notifikasi). Permintaan dokumen dari asuransi dijawab di berkasnya, dan percakapannya tercatat berurutan di kedua portal.
+- **Portal Asuransi**: klaim armada menampilkan pelat, kendaraan, dan perusahaannya, tanpa KTP, telepon, atau alamat. Jawaban klien memberi tanda "Jawaban baru".
+- **Server**: aksi `b2b_claim_units`, `b2b_list_claims`, `b2b_submit_claim`, `b2b_answer_claim`, `b2b_claim_photos` (`actions/b2bClaims.ts`). Aturannya satu, dipakai formulir dan server: `_shared/b2bClaim.ts`. Sebelum server diperbarui, menunya mengarahkan ke WhatsApp dan tombol lapor tidak tampil.
+- **Database**: `sp_claims.b2b_batch_id` dan `b2b_item_id`, dan order B2B menunjuk ke daftar asuransi (`20261226003500`, `20261226010000`).
+- **Bantuan dan Riwayat Aktivitas** memuat klaim.
+- **Uji**: `b2bClaim.test.ts`, `mejaKlaim.test.tsx`, dan tambahan di `berkas.test.ts`. Harga, komisi, tagihan, dan aturan akseptasi tidak berubah.
+
 ## v2.89.0 - 2026-12-25
 
 ### Portal Asuransi melihat unit armada, formulir order B2B ikut Meja kerja

@@ -6,7 +6,8 @@
 //   /b2bapps/berkas/<id>   → Dashboard dengan satu berkas terbuka (v2.86.0),
 //                            mis. /b2bapps/berkas/batch-<uuid>
 //   /b2bapps/<menu>?berkas=<id> → berkas yang sama, terbuka di dalam menunya
-//                            (v2.87.0: Order, Pengajuan, Penawaran)
+//                            (v2.87.0: Order, Pengajuan, Penawaran;
+//                            v2.90.0: Klaim)
 //
 // Slug memakai id section apa adanya (sudah huruf kecil + tanda hubung) karena
 // portal ini dwibahasa: alamatnya netral bahasa, labelnya ikut bahasa pengguna.
@@ -21,7 +22,7 @@ const B2B_BERKAS = `${B2B_BASE}/berkas/`;
 export const B2B_SECTIONS = [
   'dashboard', 'fleet',
   'new-quote', 'new-unit', 'new-single', 'new-bulk',
-  'submissions', 'batches', 'quotes', 'workshops',
+  'submissions', 'batches', 'quotes', 'claims', 'workshops',
   'payments', 'audit', 'analytics', 'documents', 'faq', 'profile',
 ] as const;
 
@@ -30,7 +31,7 @@ export type B2BSection = typeof B2B_SECTIONS[number];
 const KNOWN = new Set<string>(B2B_SECTIONS);
 
 /** Menu yang isinya berkas: berkasnya terbuka di sebelah daftar menu itu. */
-export const B2B_MENU_BERKAS = ['batches', 'submissions', 'quotes'] as const;
+export const B2B_MENU_BERKAS = ['batches', 'submissions', 'quotes', 'claims'] as const;
 export type B2BMenuBerkas = typeof B2B_MENU_BERKAS[number];
 export const adalahMenuBerkas = (section: string): section is B2BMenuBerkas => (B2B_MENU_BERKAS as readonly string[]).includes(section);
 

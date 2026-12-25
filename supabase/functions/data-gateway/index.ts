@@ -44,6 +44,7 @@ import { handleMarketingAction } from './actions/marketing.ts';
 import { handleMitraAccountsAction } from './actions/mitraAccounts.ts';
 import { handleDocumentsAction } from './actions/documents.ts';
 import { handleB2BBulkAction } from './actions/b2bBulk.ts';
+import { handleB2BClaimsAction } from './actions/b2bClaims.ts';
 import { insurerIdFromAppMetadata } from '../_shared/b2bAccess.ts';
 import { denyInsurerAccount } from '../_shared/insurerAccount.ts';
 import { handleB2BSettingsAction } from './actions/b2bSettings.ts';
@@ -418,6 +419,7 @@ Deno.serve(async (req) => {
       await handleEmailCrmAction(action, ctx) ??
       await handleEmailUnsubscribeAction(action, ctx) ??
       await handleB2BBulkAction(action, ctx) ??
+      await handleB2BClaimsAction(action, ctx) ??
       await handleB2BSettingsAction(action, ctx) ??
       await handleManualCommissionAction(action, ctx) ??
       await handleFinanceRevenueAction(action, ctx) ??
