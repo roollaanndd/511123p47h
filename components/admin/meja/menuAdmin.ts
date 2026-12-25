@@ -122,11 +122,13 @@ export function menuSerumpun(id: string, izin: ReadonlySet<string>): string[] {
 
 const LABEL_BAWAH: Record<string, string> = {
   dashboard: 'Beranda', policy_orders: 'Order', approvals: 'Order', claims_admin: 'Klaim', withdrawals: 'Penarikan', payments: 'Bayar',
-  commission_ledger: 'Komisi', financial: 'Laporan', agents: 'Mitra', ops_console: 'Operasi',
+  commission_ledger: 'Komisi', financial: 'Laporan', agents: 'Mitra', ops_console: 'Operasi', b2b: 'Korporat', endorsements: 'Perubahan', documents: 'Dokumen',
 };
+/** Pengisi menu bawah bagi peran yang pilihan utamanya kurang dari empat. */
+const CADANGAN_BAWAH = ['policy_orders', 'claims_admin', 'withdrawals', 'b2b', 'endorsements', 'payments', 'documents'];
 export function tabBawah(peran: string, izin: ReadonlySet<string>, hitung: (id: string) => number): B2BMobileTab[] {
   const id = bottomNavFor(peran, izin).map((x) => (x.id === 'approvals' && izin.has('policy_orders') ? 'policy_orders' : x.id));
-  const dipakai = [...new Set(['dashboard', ...id])].slice(0, 4);
+  const dipakai = [...new Set(['dashboard', ...id, ...CADANGAN_BAWAH.filter((x) => izin.has(x))])].slice(0, 4);
   return [
     ...dipakai.map((x): B2BMobileTab => ({
       id: x, label: LABEL_BAWAH[x] ?? MENU[x].label, icon: ikonKertas(MENU[x].ikon), badge: x === 'dashboard' ? hitung(x) : undefined,

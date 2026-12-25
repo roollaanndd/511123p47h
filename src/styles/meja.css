@@ -173,6 +173,10 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
     display: flex; flex-direction: column; overflow-y: auto; scrollbar-width: none;
   }
   .mj-rel::-webkit-scrollbar { display: none; }
+  .mj-rel > * { flex: none; }
+  /* Rel yang panjang (Admin) digulir di bawah logonya, jadi logonya tidak terpotong. */
+  .mj-rel[data-lipat] { padding-top: 0; }
+  .mj-rel[data-lipat] .mj-rel__logo { position: sticky; top: 0; z-index: 2; margin-bottom: 2px; padding-top: 18px; background: linear-gradient(var(--mj-kanvas) 84%, transparent); }
   .mj-rel__logo { display: flex; align-items: center; gap: 10px; padding: 4px 10px 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .mj-rel__logo img { height: 36px; width: auto; }
   .mj-rel__logo span { display: grid; font-size: 13px; line-height: 1.3; color: var(--mj-ink3); }
@@ -241,15 +245,16 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
 .mj-hero__atas { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .mj-hero p { font-size: 15px; color: rgba(255, 255, 255, .88); }
 .mj-hero h1 { font: 700 25px/1.2 var(--mj-judul); letter-spacing: -.02em; text-wrap: balance; color: #FFFFFF; }
-.mj-hero__alat { display: flex; gap: 6px; flex: none; }
-.mj-hero__alat .mj-bulat, .mj .mj-hero__alat > div > button { background: rgba(255, 255, 255, .95); color: #1C5C36; box-shadow: 0 8px 20px -8px rgba(0, 30, 12, .28); }
+.mj-hero__alat { display: flex; align-items: center; gap: 6px; flex: none; }
+.mj-hero__alat .mj-b { min-height: 40px; border-radius: 20px; }
+.mj-hero__alat :is(.mj-bulat, .mj-b), .mj .mj-hero__alat > div > button { background: rgba(255, 255, 255, .95); color: #1C5C36; box-shadow: 0 8px 20px -8px rgba(0, 30, 12, .28); }
 .mj-hero__alat .mj-bulat { width: 40px; height: 40px; }
 .mj-hero__alat > div > button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 20px; font: 600 14px/1 Inter, -apple-system, sans-serif; }
 /* HP: nama dan alat sebaris, judulnya memakai lebar penuh di bawahnya. */
 @container mj (max-width: 699px) {
   .mj-hero__atas { flex-wrap: wrap; align-items: center; gap: 6px 12px; }
   .mj-hero__atas > div:first-child { display: contents; }
-  .mj-hero__atas p { flex: 1; }
+  .mj-hero__atas p { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mj-hero__atas h1 { order: 3; flex: 0 1 calc(100% - 96px); }
   .mj-hero__orb { top: 66px; }
 }
@@ -286,6 +291,9 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
 .mj-kepala p { color: var(--mj-ink3); font-variant-numeric: tabular-nums; }
 .mj-kepala__alat { display: flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .mj-kepala[data-buka] { display: none; }
+/* Tombol di atas kanvas abu perlu alas putih supaya terbaca sebagai tombol. */
+:is(.mj-kepala__alat, .mj-kosong) .mj-b:not([data-jenis]) { background: var(--mj-kartu); box-shadow: var(--mj-e1); }
+.mj-kepala__alat .mj-b { min-height: 44px; border-radius: 22px; }
 .mj .mj-kepala__alat > div > button { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: var(--mj-kartu); color: var(--mj-ink2); box-shadow: var(--mj-e1); font: 600 14px/1 Inter, -apple-system, sans-serif; }
 @media (max-width: 699px) {
   .mj .mj-kepala__alat > div > button { width: 44px; padding: 0; justify-content: center; }
@@ -761,7 +769,8 @@ fieldset.mj-isian legend { padding: 0 0 6px; }
 html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
   --ds-bg: #F5F5F5; --ds-card: #FFFFFF; --ds-card2: #F2F2F2; --ds-surface: #FFFFFF; --ds-border: rgba(0, 0, 0, .085);
 }
-.mj .b2b-mnav__bar { background: var(--mj-kartu); border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--mj-e2); }
+/* Peran dengan sedikit menu tidak menyisakan lubang di kanan. */
+.mj .b2b-mnav__bar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--mj-kartu); border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--mj-e2); }
 .mj .b2b-mtab { font-size: 12px; color: var(--mj-ink3); }
 .mj .b2b-mtab[data-active="true"] { color: var(--mj-hijau-teks); font-weight: 650; }
 .mj .b2b-mtab__pill { background: var(--mj-pilih); box-shadow: none; }

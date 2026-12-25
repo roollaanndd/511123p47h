@@ -15,7 +15,7 @@ import {
   listDeletionRequests, processDeletionRequest,
 } from '../../services/accountDeletion';
 import { DELETION_PROCESSING_DAYS } from '../shared/DeleteAccountSheet';
-import { AdminPageHeader, AdminErrorBanner, AdminEmptyState } from './adminUI';
+import { AdminErrorBanner, AdminEmptyState } from './adminUI';
 import { AdminModal } from './shared/AdminModal';
 import { Button } from '../ui/Button';
 import { useToast } from '../ui';
@@ -70,11 +70,6 @@ export const AccountDeletionQueue: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
-        title="Hapus Akun"
-        subtitle={`Permintaan hapus akun nasabah dan mitra. Proses dalam ${DELETION_PROCESSING_DAYS} hari sejak diminta.`}
-      />
-
       {loadError && <AdminErrorBanner message={loadError} onRetry={() => load()} />}
 
       <div className="flex gap-1 bg-ds-card2 p-1 rounded-xl w-fit" role="tablist">

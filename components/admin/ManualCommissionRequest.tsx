@@ -61,8 +61,7 @@ export const ManualCommissionRequestView: React.FC = () => {
   return (
     <div className="space-y-6">
       <AdminPageHeader
-        title="Kredit Manual Komisi & Koin"
-        subtitle="Polis ditutup di luar aplikasi — butuh approval MASTER_ADMIN"
+        subtitle="Permintaan baru cair setelah disetujui Master Admin."
         actions={
           <button
             onClick={() => setShowForm(true)}

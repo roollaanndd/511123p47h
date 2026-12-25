@@ -2275,8 +2275,7 @@ export const UserManagementView = () => {
       </div>
       {/* Header */}
       <AdminPageHeader
-        title={<>Kelola <span className="text-ds-green">User</span></>}
-        subtitle={`${users.length} user terdaftar`}
+        subtitle={`${users.length} pengguna terdaftar`}
         actions={
           <>
             <button
@@ -2949,12 +2948,6 @@ export const PaymentsAdminView = () => {
 
     return (
         <div className="space-y-8 animate-fade-in">
-            {/* Header */}
-            <div>
-                <h2 className="text-2xl font-black uppercase tracking-tighter">Pembayaran <span className="text-ds-green">Xendit</span></h2>
-                <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">Semua transaksi invoice dari gateway Xendit</p>
-            </div>
-
             {loadError && (
                 <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3">
                     <p className="text-xs font-bold text-rose-700 dark:text-rose-300">Pembayaran gagal dimuat: {loadError}</p>
@@ -2963,7 +2956,7 @@ export const PaymentsAdminView = () => {
             )}
 
             {/* KPI Cards */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-[2rem] p-6 space-y-2">
                     <p className="text-2xs font-black uppercase tracking-widest text-ds-green">Total Terbayar</p>
                     <p className="text-2xl font-black">{formatIDR(totalPaid)}</p>

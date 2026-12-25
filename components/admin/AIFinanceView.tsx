@@ -54,14 +54,7 @@ const AIFinanceView: React.FC = () => {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <div className="w-7 h-7 bg-emerald-500/15 rounded-xl flex items-center justify-center">
-              <Bot size={14} className="text-emerald-700 dark:text-emerald-400" />
-            </div>
-            <p className="text-2xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">AI Finance Agent</p>
-          </div>
-          <h2 className="text-2xl font-black text-ds-ink">Analisis Keuangan Cerdas</h2>
-          <p className="text-xs text-ds-ink3 mt-1">Analisis keuangan mendalam dengan kecerdasan buatan SurePath AI</p>
+          <p className="text-ds-sm text-ds-ink3">Pilih periodenya, lalu Pathy merangkum angka keuangannya.</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2 bg-ds-card2 border border-ds-border rounded-2xl px-3 py-2">

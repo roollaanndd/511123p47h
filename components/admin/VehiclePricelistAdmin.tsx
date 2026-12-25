@@ -368,11 +368,7 @@ const VehiclePricelistAdmin: React.FC = () => {
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Manajemen</p>
-          <h1 className="text-2xl font-black text-ds-ink">Database Kendaraan</h1>
-        </div>
+      <div className="flex justify-end">
         <div className="flex items-center gap-3 flex-wrap">
           <button onClick={fetchOverrides} className={`${secondaryBtn} flex items-center gap-2`}>
             <RefreshCw size={12} /> Refresh

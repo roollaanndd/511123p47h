@@ -13,7 +13,7 @@ import {
   type SpManualCommissionRequest,
   listManualCommissionRequests, decideManualCommissionRequest,
 } from '../../services/supabaseService';
-import { AdminPageHeader, AdminErrorBanner, AdminEmptyState } from './adminUI';
+import { AdminErrorBanner, AdminEmptyState } from './adminUI';
 import { AdminModal } from './shared/AdminModal';
 import { useToast } from '../ui';
 
@@ -55,11 +55,6 @@ export const ManualCommissionApprovalView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <AdminPageHeader
-        title="Approval Kredit Manual"
-        subtitle="Tinjau & putuskan permintaan Finance — four-eyes rule"
-      />
-
       {loadError && <AdminErrorBanner message={loadError} onRetry={load} />}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">

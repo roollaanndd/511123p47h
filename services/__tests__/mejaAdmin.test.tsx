@@ -16,7 +16,10 @@ import { ToastProvider } from '../../components/ui/Toast';
 import BerandaAdmin from '../../components/admin/meja/BerandaAdmin';
 import MenuAdmin from '../../components/admin/meja/MenuAdmin';
 import { PenyediaAdmin, lupakanAsuransi } from '../../components/admin/meja/PanelAdmin';
-import { kalimatGagal } from '../../components/admin/meja/useBerkasAdmin';
+import { gagalDiMenu, kalimatGagal, type GagalMuat } from '../../components/admin/meja/useBerkasAdmin';
+import AppSwitcher from '../../components/shared/AppSwitcher';
+import { Language } from '../../types';
+import type { KunciSumber } from '../../services/adminBerkas';
 import type { MenuBerkasAdmin } from '../../components/admin/meja/alamatAdmin';
 import PortalFrame from '../../components/shared/meja/PortalFrame';
 import { susunBerkasAdmin } from '../berkasAdmin';
@@ -25,17 +28,17 @@ const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')
 const lalu = (hari: number) => new Date(Date.now() - hari * 86_400_000).toISOString();
 const order = (p = {}) => ({ id: id(1), order_number: 'SP-0001', client_name: 'Budi Santoso', client_ktp: '3171000000000001', agent_id: id(90), client_id: id(91), status: 'SUBMITTED', coverage_type: 'COMPREHENSIVE', sum_insured: 200_000_000, total_premium: 5_000_000, insurer_name: 'OONA', vehicle_details: { make: 'Toyota', model: 'Avanza', year: 2024, plate: 'B 1234 KXA' }, created_at: lalu(0.2), ...p });
 const tarik = (p = {}) => ({ id: id(2), agent_id: id(90), agent_name: 'Tari Lestari', amount: 3_000_000, net_amount: 2_995_000, status: 'PENDING_L1', bank_code: 'BCA', account_number: '1234567890', account_holder_name: 'Tari Lestari', created_at: lalu(0.5), ...p });
-const batch = (p = {}) => ({ id: id(3), batch_number: 'B2B-0001', company_name: 'PT Contoh', item_count: 24, total_amount: 89_000_000, status: 'SUBMITTED', insurer_id: null, insurer_name: null, created_at: lalu(2), updated_at: lalu(2), ...p });
+const batch = (p = {}) => ({ id: id(3), batch_number: 'B2B-0001', company_name: 'PT Contoh', item_count: 24, total_amount: 89_000_000, status: 'PAID', insurer_id: null, insurer_name: null, created_at: lalu(2), updated_at: lalu(2), ...p });
 const susun = (d: Record<string, unknown>) => susunBerkasAdmin(d as unknown as SumberAdmin);
 
-const Meja: React.FC<{ data: Record<string, unknown>; menu?: MenuBerkasAdmin; peran?: string; awal?: string | null; onUlang?: () => void; gagal?: string | null }> = ({ data, menu, peran = 'MASTER_ADMIN', awal = null, onUlang = () => {}, gagal = null }) => {
+const Meja: React.FC<{ data: Record<string, unknown>; menu?: MenuBerkasAdmin; peran?: string; awal?: string | null; onUlang?: () => void; gagal?: GagalMuat | null; belum?: KunciSumber[] }> = ({ data, menu, peran = 'MASTER_ADMIN', awal = null, onUlang = () => {}, gagal = null, belum = [] }) => {
   const [buka, setBuka] = React.useState<string | null>(awal);
   const berkas = React.useMemo(() => susun(data), [data]);
   const isi = { nama: 'Raka', berkas, buka, onBuka: setBuka, memuat: false, menyegarkan: false, gagal, diperbarui: null, onUlang };
   return (
     <ToastProvider>
       <PenyediaAdmin value={{ peran, bukaMenu: () => {}, bolehMenu: () => true }}>
-        {menu ? <MenuAdmin {...isi} menu={menu} /> : <BerandaAdmin {...isi} onAngka={() => {}} />}
+        {menu ? <MenuAdmin {...isi} menu={menu} /> : <BerandaAdmin {...isi} belum={new Set(belum)} onAngka={() => {}} />}
       </PenyediaAdmin>
     </ToastProvider>
   );
@@ -90,6 +93,25 @@ describe('Beranda Admin', () => {
     expect(kalimatGagal(['klaim', 'penarikan'], 7)).toBe('Bagian klaim dan penarikan belum bisa dimuat. Yang lain tetap bisa dikerjakan.');
     expect(kalimatGagal(['klaim'], 1)).toContain('koneksi internet');
     expect(kalimatGagal([], 7)).toBeNull();
+    const semua: KunciSumber[] = ['order', 'klaim', 'penarikan'];
+    expect(gagalDiMenu('dashboard', semua, ['klaim'])).toEqual({ isi: 'Bagian klaim belum bisa dimuat. Yang lain tetap bisa dikerjakan.', sebagian: true });
+    expect(gagalDiMenu('claims_admin', semua, ['klaim'])?.sebagian).toBe(false);
+    expect(gagalDiMenu('policy_orders', semua, ['klaim'])).toBeNull();
+  });
+
+  it('jumlah uang tidak ditulis nol selama klaim atau penarikan belum termuat', () => {
+    const { rerender } = render(<Meja data={{ orders: [order()] }} gagal={gagalDiMenu('dashboard', ['order', 'penarikan'], ['penarikan'])} belum={['penarikan']} />);
+    expect(screen.getByRole('button', { name: /Perlu dibayar/ }).textContent).toContain('Belum lengkap');
+    expect(screen.getByText(/Bagian penarikan belum bisa dimuat/)).toBeTruthy();
+    rerender(<Meja data={{ orders: [order()] }} />);
+    expect(screen.getByRole('button', { name: /Perlu dibayar/ }).textContent).toMatch(/Rp\s0/);
+  });
+
+  it('tombol pindah aplikasi tidak menutupi layar Admin, tetapi tetap ada di aplikasi lain', () => {
+    const { container, rerender } = render(<AppSwitcher pathname="/admin/klaim" navigate={() => {}} lang={Language.ID} />);
+    expect(container.innerHTML).toBe('');
+    rerender(<AppSwitcher pathname="/agapps" navigate={() => {}} lang={Language.ID} />);
+    expect(screen.getByRole('button', { name: 'Pindah aplikasi' })).toBeTruthy();
   });
 });
 

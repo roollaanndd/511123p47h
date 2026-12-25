@@ -158,14 +158,7 @@ const AIAdminView: React.FC = () => {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <div className="w-9 h-9 bg-emerald-500/10 rounded-xl flex items-center justify-center">
-              <ModuleIcon id="ai_admin" size={26} />
-            </div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-ds-ink3">AI Admin Agent</p>
-          </div>
-          <h2 className="text-2xl font-bold text-ds-ink">Kontrol Polis Otomatis</h2>
-          <p className="text-xs text-ds-ink3 mt-1">Analisis cerdas berbasis SurePath AI untuk setiap pengajuan polis</p>
+          <p className="text-ds-sm text-ds-ink3">Pathy membaca tiap pengajuan polis dan memberi saran. Keputusannya tetap di Anda.</p>
         </div>
         <div className="flex flex-col gap-2 items-end">
           {/* Auto-mode toggle */}

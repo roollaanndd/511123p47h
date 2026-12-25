@@ -11,6 +11,8 @@
 - **Angka bisnis**: dashboard grafik per peran pindah ke tombol "Angka bisnis" di Beranda, dan datanya baru dimuat saat dibuka. Peran tanpa pekerjaan berkas langsung melihat angkanya.
 - **Keadaan**: bagian yang gagal dimuat disebut namanya dan yang lain tetap bisa dikerjakan. Data dimuat ulang begitu ada notifikasi baru, bukan setiap dua menit.
 - **Penerbitan polis** dari Meja kerja dan layar lama memakai satu fungsi (`services/adminBerkas.ts`): bila server menolak, tidak ada komisi, koin, atau kabar yang tercatat.
+- **Pindah aplikasi** (Master Admin) ada di lembar Akun dan pencarian. Tombol mengapungnya tidak lagi menutupi angka di kanan bawah layar Admin.
+- **Menu lain** (mitra, pengguna, tarif, laporan, dan seterusnya) memakai satu judul dan satu kalimat penjelas di kepala halaman; judul kedua di dalamnya dilepas.
 - **Dilepas**: tombol ganti logo di rel (hanya berubah di layar itu dan hilang saat dimuat ulang).
 - **Uji**: `berkasAdmin.test.ts`, `adminBerkas.test.ts`, `menuAdmin.test.ts`, `mejaAdmin.test.tsx`. Harga, komisi, tagihan, tahap persetujuan, dan aturan akseptasi tidak berubah. Tidak ada perubahan database.
 

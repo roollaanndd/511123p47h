@@ -15,12 +15,13 @@ import '../../src/styles/admin-v4.css';
 import '../../src/styles/dash-terrace.css';
 import '../../src/styles/meja.css';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { BarChart3, Building2, ChevronLeft, ExternalLink, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
+import { BarChart3, Building2, ChevronLeft, ChevronRight, ExternalLink, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import { UserRole } from '../../types';
 import { kelompokBerkas, type JenisBerkas } from '../../services/berkas';
 import { getAdminNotifications, markAdminNotificationRead, type SpAdminNotification } from '../../services/supabaseService';
 import { useToast } from '../ui/Toast';
 import { SurePathLogo } from '../Navbar';
+import { APPS } from '../shared/AppSwitcher';
 import { IconStyleProvider } from '../shared/iconStyle';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import { applyDarkMode, readDarkMode } from '../shared/theme';
@@ -126,6 +127,7 @@ const JENIS_MENU: Record<string, JenisBerkas[]> = {
   b2b: ['batch', 'pengajuan'], tier_promo: ['tier'], agents: ['mitra'],
 };
 const KUNCI_LIPAT = 'sp_admin_collapsed_groups';
+const APLIKASI_LAIN = APPS.filter(a => a.id !== 'ADMIN');
 
 interface AlamatAdmin extends IsiAlamat { menu: string }
 const bacaAlamat = (): AlamatAdmin => {
@@ -135,13 +137,15 @@ const bacaAlamat = (): AlamatAdmin => {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 const AdminPortal = ({
-  onLogout, products, setProducts, userRole, currentUser,
+  onLogout, products, setProducts, userRole, currentUser, navigate,
 }: {
   onLogout: () => void;
   products: any[];
   setProducts: any;
   userRole: UserRole;
   currentUser?: any;
+  /** navigate() milik App, untuk pindah ke aplikasi SurePath lain. */
+  navigate?: (path: string) => void;
 }) => {
   const toast = useToast();
   const reduceMotion = useReducedMotion();
@@ -153,8 +157,10 @@ const AdminPortal = ({
   const [kabarBuka, setKabarBuka] = useState(false);
   const [akunBuka, setAkunBuka] = useState(false);
   const [asuransiBuka, setAsuransiBuka] = useState(false);
-  // Hanya Master Admin yang boleh membuka Portal Asuransi (server memeriksa lagi).
+  // Hanya Master Admin yang boleh membuka Portal Asuransi (server memeriksa lagi)
+  // dan berpindah ke aplikasi SurePath lain.
   const bolehAsuransi = userRole === UserRole.MASTER_ADMIN;
+  const pindahAplikasi = useCallback((path: string) => { if (navigate) navigate(path); else window.location.assign(path); }, [navigate]);
   usePintasanCari(() => setCariBuka(true));
 
   // Admin selalu terang. Kunci tema milik portal lain tidak ditulis: class dark
@@ -236,7 +242,7 @@ const AdminPortal = ({
   }, [activeTab]);
 
   // ── Pekerjaan ─────────────────────────────────────────────────────────────
-  const { berkas, punyaSumber, memuat, menyegarkan, gagal, diperbarui, muat } = useBerkasAdmin(izin);
+  const { berkas, punyaSumber, memuat, menyegarkan, gagalUntuk, belum, diperbarui, muat } = useBerkasAdmin(izin);
   const anda = useMemo(() => berkas.filter(b => kelompokBerkas(b, 'sp') === 'anda'), [berkas]);
   const hitung = useCallback((id: string) => {
     if (id === 'dashboard') return anda.length;
@@ -316,8 +322,11 @@ const AdminPortal = ({
   const aksiCari = useMemo<AksiCari[]>(() => [
     { id: 'segarkan', label: 'Perbarui data', ikon: RefreshCw, onPilih: muat },
     { id: 'angka', label: 'Angka bisnis', ikon: BarChart3, onPilih: () => pergi('dashboard', { lihat: 'angka' }) },
-    ...(bolehAsuransi ? [{ id: 'asuransi', label: 'Buka Portal Asuransi', ikon: Building2, onPilih: () => setAsuransiBuka(true) }] : []),
-  ], [muat, pergi, bolehAsuransi]);
+    ...(bolehAsuransi ? [
+      { id: 'asuransi', label: 'Buka Portal Asuransi', ikon: Building2, onPilih: () => setAsuransiBuka(true) },
+      ...APLIKASI_LAIN.map(a => ({ id: `app-${a.id}`, label: `Buka ${a.id_}`, ikon: a.Icon, onPilih: () => pindahAplikasi(a.path) })),
+    ] : []),
+  ], [muat, pergi, bolehAsuransi, pindahAplikasi]);
 
   // ── Tangkapan layar dan cetak (v2.8.8) ────────────────────────────────────
   // Pencegah di tingkat tampilan, bukan pengaman: keamanan sesungguhnya ada di
@@ -356,7 +365,7 @@ const AdminPortal = ({
   const konteks = useMemo(() => ({ peran: String(userRole), bukaMenu: pilihMenu, bolehMenu: (id: string) => izin.has(id) }), [userRole, pilihMenu, izin]);
 
   // ── Isi halaman ───────────────────────────────────────────────────────────
-  const isiMeja = { nama, berkas, buka: alamat.berkas, memuat, menyegarkan, gagal, diperbarui, onUlang: muat };
+  const isiMeja = { nama, berkas, buka: alamat.berkas, memuat, menyegarkan, gagal: gagalUntuk(activeTab), diperbarui, onUlang: muat };
   const angkaBisnis = activeTab === 'dashboard' && (alamat.lihat === 'angka' || !punyaSumber);
   const kelolaB2B = activeTab === 'b2b' && alamat.lihat === 'kelola';
   const isiMenu = () => {
@@ -423,7 +432,7 @@ const AdminPortal = ({
 
   const renderContent = () => {
     if (activeTab === 'dashboard' && !angkaBisnis) {
-      return <BerandaAdmin {...isiMeja} onBuka={bukaBerkas} onAngka={() => { pergi('dashboard', { lihat: 'angka' }); scrollPortalToTop(); }} />;
+      return <BerandaAdmin {...isiMeja} belum={belum} onBuka={bukaBerkas} onAngka={() => { pergi('dashboard', { lihat: 'angka' }); scrollPortalToTop(); }} />;
     }
     if (adalahMenuBerkasAdmin(activeTab) && !kelolaB2B) {
       const menu = activeTab;
@@ -513,6 +522,18 @@ const AdminPortal = ({
           <div><dt>Peran</dt><dd>{formatRole(userRole)}</dd></div>
           <div><dt>Menu yang bisa dibuka</dt><dd>{rel.reduce((n, m) => n + (m.children?.length ?? 1), 0)}</dd></div>
         </dl>
+        {bolehAsuransi && (
+          <section className="mj-seksi" aria-labelledby="admin-pindah-app">
+            <h3 id="admin-pindah-app">Pindah aplikasi</h3>
+            <div className="mj-pilihan">
+              {APLIKASI_LAIN.map(({ id, path, id_, Icon }) => (
+                <button key={id} type="button" onClick={() => { setAkunBuka(false); pindahAplikasi(path); }}>
+                  <span className="mj-pilihan__logo"><Icon size={19} aria-hidden /></span><span>{id_}</span><ChevronRight size={17} aria-hidden />
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
       </Lembar>
     </div>
     </IconStyleProvider>

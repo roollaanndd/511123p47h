@@ -14,7 +14,6 @@ import {
   type SpTncDocument,
 } from '../../services/supabaseService';
 import { useConfirmDialog, useToast } from '../ui';
-import ModuleIcon from '../shared/ModuleIcon';
 
 const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">{children}</p>
@@ -117,12 +116,7 @@ const TncAdmin: React.FC = () => {
     <div className="space-y-5 animate-fade-in">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="text-2xl font-black tracking-tight text-ds-ink flex items-center gap-2">
-            <ModuleIcon id="documents" size={32} /> Syarat &amp; Ketentuan Mitra
-          </h2>
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">
-            {docs.length} versi tersimpan · dibaca saat mitra menyetujui perjanjian (AgentAgreementGate)
-          </p>
+          <p className="text-ds-sm text-ds-ink3">{docs.length} versi tersimpan</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={load} className="w-9 h-9 rounded-full bg-ds-card2 border border-ds-border flex items-center justify-center text-ds-ink3 hover:text-ds-ink transition-all">

@@ -6,7 +6,7 @@
 // namanya, yang lain tetap bisa dikerjakan. Sumber yang menunya tidak boleh
 // dibuka peran ini tidak pernah diminta ke server.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NAMA_SUMBER, muatSumber, sumberUntuk, type KunciSumber } from '../../../services/adminBerkas';
+import { IZIN_SUMBER, NAMA_SUMBER, muatSumber, sumberUntuk, type KunciSumber } from '../../../services/adminBerkas';
 import { susunBerkasAdmin, type BerkasAdmin, type SumberAdmin } from '../../../services/berkasAdmin';
 
 // Pemuatan berkala sengaja jarang: notifikasi admin yang diperiksa tiap menit
@@ -20,10 +20,19 @@ export interface DataBerkasAdmin {
   punyaSumber: boolean;
   memuat: boolean;
   menyegarkan: boolean;
-  /** Kalimat siap tampil; null bila semua sumber termuat. */
-  gagal: string | null;
+  /** Kegagalan yang menyangkut menu ini saja; Beranda menyangkut semua sumber. */
+  gagalUntuk: (menu: string) => GagalMuat | null;
+  /** Sumber yang belum pernah termuat, jadi jumlahnya tidak boleh ditulis nol. */
+  belum: ReadonlySet<KunciSumber>;
   diperbarui: number | null;
   muat: () => void;
+}
+
+export interface GagalMuat {
+  /** Kalimat siap tampil. */
+  isi: string;
+  /** Sebagian sumber lain berhasil dimuat. */
+  sebagian: boolean;
 }
 
 export const kalimatGagal = (kunci: KunciSumber[], total: number): string | null => {
@@ -33,6 +42,13 @@ export const kalimatGagal = (kunci: KunciSumber[], total: number): string | null
   return `Bagian ${nama.length > 1 ? `${nama.slice(0, -1).join(', ')} dan ${nama[nama.length - 1]}` : nama[0]} belum bisa dimuat. Yang lain tetap bisa dikerjakan.`;
 };
 
+/** Menu hanya mengabarkan sumbernya sendiri: penarikan yang gagal bukan urusan menu Klaim. */
+export function gagalDiMenu(menu: string, sumber: KunciSumber[], rusak: KunciSumber[]): GagalMuat | null {
+  const punya = menu === 'dashboard' ? sumber : sumber.filter((k) => IZIN_SUMBER[k].includes(menu));
+  const isi = kalimatGagal(punya.filter((k) => rusak.includes(k)), punya.length);
+  return isi ? { isi, sebagian: punya.some((k) => !rusak.includes(k)) } : null;
+}
+
 export function useBerkasAdmin(izin: ReadonlySet<string>): DataBerkasAdmin {
   const kunciIzin = sumberUntuk(izin).join(',');
   const sumber = useMemo(() => (kunciIzin ? (kunciIzin.split(',') as KunciSumber[]) : []), [kunciIzin]);
@@ -40,6 +56,7 @@ export function useBerkasAdmin(izin: ReadonlySet<string>): DataBerkasAdmin {
   const [memuat, setMemuat] = useState(true);
   const [menyegarkan, setMenyegarkan] = useState(false);
   const [gagal, setGagal] = useState<KunciSumber[]>([]);
+  const [pernah, setPernah] = useState<ReadonlySet<KunciSumber>>(new Set());
   const [diperbarui, setDiperbarui] = useState<number | null>(null);
   const [kini, setKini] = useState(() => Date.now());
   const hidup = useRef(true);
@@ -71,6 +88,7 @@ export function useBerkasAdmin(izin: ReadonlySet<string>): DataBerkasAdmin {
       });
       setData((lama) => ({ ...lama, ...isi }));
       setGagal(rusak);
+      setPernah((lama) => new Set([...lama, ...sumber.filter((k) => !rusak.includes(k))]));
       setKini(Date.now());
       if (rusak.length < sumber.length) setDiperbarui(Date.now());
     }
@@ -83,7 +101,7 @@ export function useBerkasAdmin(izin: ReadonlySet<string>): DataBerkasAdmin {
   useEffect(() => {
     // Izin bisa berubah lewat Pengaturan: data menu yang dicabut ikut dibuang.
     giliran.current += 1;
-    setData({}); setMemuat(sumber.length > 0); setGagal([]);
+    setData({}); setMemuat(sumber.length > 0); setGagal([]); setPernah(new Set());
     void muat();
     const jam = window.setInterval(() => { if (document.visibilityState === 'visible') void muat(); }, JEDA);
     const terlihat = () => { if (document.visibilityState === 'visible' && Date.now() - terakhir.current > 3 * 60_000) void muat(); };
@@ -92,5 +110,7 @@ export function useBerkasAdmin(izin: ReadonlySet<string>): DataBerkasAdmin {
   }, [muat, sumber.length]);
 
   const berkas = useMemo(() => susunBerkasAdmin(data, kini), [data, kini]);
-  return { berkas, punyaSumber: sumber.length > 0, memuat, menyegarkan, gagal: kalimatGagal(gagal, sumber.length), diperbarui, muat: useCallback(() => { void muat(); }, [muat]) };
+  const belum = useMemo(() => new Set(gagal.filter((k) => !pernah.has(k))), [gagal, pernah]);
+  const gagalUntuk = useCallback((menu: string) => gagalDiMenu(menu, sumber, gagal), [sumber, gagal]);
+  return { berkas, punyaSumber: sumber.length > 0, memuat, menyegarkan, gagalUntuk, belum, diperbarui, muat: useCallback(() => { void muat(); }, [muat]) };
 }

@@ -182,12 +182,6 @@ const OpsConsoleView: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h2 className="text-xl font-bold text-ds-ink">Konsol Operasi</h2>
-          <p className="text-ds-sm text-ds-ink3 mt-1">
-            Apa yang perlu dikerjakan hari ini, dan pusat kendali siaran lintas-platform SurePath.
-          </p>
-        </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div
             role="tablist"

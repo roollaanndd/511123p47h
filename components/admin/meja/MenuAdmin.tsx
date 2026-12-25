@@ -15,6 +15,7 @@ import { AlatAdmin } from './BerandaAdmin';
 import { PanelAdmin } from './PanelAdmin';
 import { tabAdmin } from './IsiAdmin';
 import { tulisAlamatAdmin, type MenuBerkasAdmin } from './alamatAdmin';
+import type { GagalMuat } from './useBerkasAdmin';
 import { useSamarAdmin } from './samarAdmin';
 
 const dariMitra = (b: Berkas) => { const o = b.sumber as OrderAdmin; return !!o.agent_id && o.agent_id !== o.client_id; };
@@ -94,7 +95,7 @@ interface Props {
   onBuka: (id: string | null) => void;
   memuat: boolean;
   menyegarkan: boolean;
-  gagal: string | null;
+  gagal: GagalMuat | null;
   diperbarui: number | null;
   onUlang: () => void;
   /** Hanya di menu B2B: pengguna korporat, paket, dan jejak order. */
@@ -124,7 +125,7 @@ const MenuAdmin: React.FC<Props> = ({ menu, nama, berkas, buka, onBuka, memuat, 
   return (
     <Meja
       key={tata.judul} sisi="sp" lang="ID" berkas={isi} buka={buka} onBuka={onBuka} nama={nama} idJudul="admin-menu-title" samar={samar}
-      menu={tata} memuat={memuat} gagal={gagal} onUlang={onUlang}
+      menu={tata} memuat={memuat} gagal={gagal?.isi} ketGagal={gagal?.sebagian ? gagal.isi : undefined} onUlang={onUlang}
       alamat={(id) => `${window.location.origin}${tulisAlamatAdmin(menu, { berkas: id })}`}
       atas={penuh ? <p className="mj-catatan">Menampilkan {BATAS_ORDER.toLocaleString('id-ID')} order terbaru. Order yang lebih lama ada di Laporan keuangan.</p> : undefined}
       alat={(terlihat) => (

@@ -223,6 +223,8 @@ export interface MejaProps {
   alat?: React.ReactNode | ((terlihat: Berkas[]) => React.ReactNode);
   memuat: boolean;
   gagal?: string | null;
+  /** Pengumuman di atas daftar bila yang gagal hanya sebagian; tanpa ini dipakai kalimat umum. */
+  ketGagal?: string;
   onUlang: () => void;
   /** Tampil saat belum ada satu pun berkas. */
   kosong: React.ReactNode;
@@ -237,7 +239,7 @@ export interface MejaProps {
 }
 
 const Meja: React.FC<MejaProps> = ({
-  sisi, lang, berkas, buka, onBuka, nama, idJudul, angka = [], menu, alat, memuat, gagal, onUlang, kosong, panel, tab, alamat, atas, samar,
+  sisi, lang, berkas, buka, onBuka, nama, idJudul, angka = [], menu, alat, memuat, gagal, ketGagal, onUlang, kosong, panel, tab, alamat, atas, samar,
 }) => {
   const t = useCallback((id: string, en: string) => (lang === 'EN' ? en : id), [lang]);
   const toast = useToast();
@@ -436,7 +438,7 @@ const Meja: React.FC<MejaProps> = ({
         {!buka || lebar ? atas : null}
         <div className="mj-meja" data-buka={buka ? '' : undefined}>
           <div className="mj-kiri" onKeyDown={panahDaftar}>
-            {gagal && <Galat>{t('Data terbaru belum bisa dimuat. Yang tampil adalah data terakhir.', 'Latest data could not load. Showing the last known data.')}</Galat>}
+            {gagal && <Galat>{ketGagal ?? t('Data terbaru belum bisa dimuat. Yang tampil adalah data terakhir.', 'Latest data could not load. Showing the last known data.')}</Galat>}
             {menu ? (
               <div className="mj-alat-daftar">
                 <div className="mj-cari-k">
