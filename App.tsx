@@ -109,6 +109,8 @@ const App = ({ initialRoute }: AppProps = {}) => {
   // v2.81.0: email yang baru selesai mendaftar di HP ini. Langsung ke langkah 3
   // (perjanjian), tanpa layar sambutan "selamat datang kembali" di antaranya.
   const freshSignup = useRef<string | null>(null);
+  // Pernah keluar sejak halaman ini dimuat: pemeriksaan S&K di awal tidak berjalan lagi.
+  const signedOutHere = useRef(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [pinGate, setPinGate] = useState<{ mode: 'setup' | 'unlock'; userId: string } | null>(null);
   const [pinChecking, setPinChecking] = useState(false);
@@ -199,7 +201,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
       if (freshAgentId) markAgentPinUnlocked(freshAgentId);
       // Masuk lagi tanpa memuat ulang (misalnya setelah keluar dari langkah 3):
       // S&K yang belum disetujui tetap ditanyakan.
-      if (freshAgentId && !isTcCachedLocally(freshAgentId)) {
+      if (signedOutHere.current && freshAgentId && !isTcCachedLocally(freshAgentId)) {
         getUserTcStatus(freshAgentId)
           .then(ok => { if (ok) cacheTcAcceptedId(freshAgentId); else if (!isTcCachedLocally(freshAgentId)) setShowTc(true); })
           .catch(() => {});
@@ -573,6 +575,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
     setPinGate(null);
     setShowTc(false);
     freshSignup.current = null;
+    signedOutHere.current = true;
     await supabase.auth.signOut().catch(() => {});
     setCurrentUser(null);
     localStorage.removeItem(SESSION_KEY);

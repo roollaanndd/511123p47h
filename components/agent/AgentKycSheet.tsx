@@ -102,9 +102,10 @@ const AgentKycSheet: React.FC<Props> = ({ open, onClose, onComplete, reason = 'r
     setDocs(res.state.docs);
   };
 
+  // Satu baris di kepala lembar, jadi pendek supaya tidak terpotong.
   const subtitle = reason === 'withdrawal'
-    ? askAddress ? 'Komisi pertama bisa dicairkan setelah tiga foto dan alamat Anda lengkap.' : 'Komisi pertama bisa dicairkan setelah tiga foto ini lengkap.'
-    : 'Lengkapi sekarang supaya pencairan komisi tidak tertahan nanti.';
+    ? askAddress ? 'Lengkapi 3 foto dan alamat Anda dulu' : 'Lengkapi 3 foto ini dulu'
+    : 'Supaya pencairan komisi tidak tertahan';
 
   return (
     <AgBottomSheet open={open} onClose={onClose} title="Verifikasi foto" subtitle={subtitle}>

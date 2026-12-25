@@ -258,7 +258,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
       setLoading(false);
       setError(t(
         'Could not load your profile. Check your connection and try again.',
-        'Tidak bisa memuat profilmu. Cek koneksi lalu coba lagi.',
+        'Profil tidak bisa dimuat. Cek koneksi, lalu coba lagi.',
       ));
     } catch (e: any) {
       resolvedRef.current = false;
@@ -266,7 +266,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
       console.error('resolveAndLogin error:', e);
       setError(t(
         'Could not load your profile. Check your connection and try again.',
-        'Tidak bisa memuat profilmu. Cek koneksi lalu coba lagi.',
+        'Profil tidak bisa dimuat. Cek koneksi, lalu coba lagi.',
       ));
     }
   };
@@ -345,9 +345,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
       if (authErr || !data.user) {
         const msg = authErr?.message ?? '';
         const friendlyError = msg.includes('Email not confirmed')
-          ? t('Please confirm your email first. Check your inbox.', 'Konfirmasi email kamu dulu. Cek kotak masuk.')
+          ? t('Please confirm your email first. Check your inbox.', 'Emailnya belum dikonfirmasi. Cek kotak masuk dulu.')
           : msg.includes('Invalid login credentials')
-          ? t('Email or password is incorrect.', 'Email atau password salah.')
+          ? t('Email or password is incorrect.', 'Email atau kata sandi salah.')
           : msg || t('Login failed. Please try again.', 'Login gagal. Coba lagi.');
         setError(friendlyError);
         setLoading(false);
