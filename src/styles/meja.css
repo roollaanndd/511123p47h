@@ -790,6 +790,7 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .dark .mj-form :is(.text-rose-700, .text-rose-600, .text-rose-500) { color: var(--mj-merah); }
 .dark .mj-form :is(.bg-white, .bg-white\/80, .bg-white\/70, .bg-white\/50, .bg-white\/40):not([class*="dark:bg-"]) { background-color: var(--mj-rata) !important; }
 .dark .mj-form :is(.bg-neutral-50, .bg-neutral-50\/80, .bg-neutral-50\/60, .bg-neutral-100):not([class*="dark:bg-"]) { background-color: var(--mj-isi) !important; }
+.dark .mj-form :is(.bg-slate-50, .bg-slate-50\/50, .bg-slate-50\/70, .bg-slate-50\/80, .bg-slate-100):not([class*="dark:bg-"]) { background-color: var(--mj-isi) !important; }
 .dark .mj-form :is(.bg-emerald-50, .bg-emerald-50\/50, .bg-emerald-50\/60, .bg-emerald-50\/70, .bg-emerald-100, .bg-jade-50):not([class*="dark:bg-"]) { background-color: var(--mj-pilih) !important; }
 .dark .mj-form :is(.bg-amber-50, .bg-amber-50\/40):not([class*="dark:bg-"]) { background-color: var(--mj-emas-l) !important; }
 .dark .mj-form .bg-rose-50:not([class*="dark:bg-"]) { background-color: var(--mj-merah-l) !important; }
