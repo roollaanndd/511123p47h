@@ -12,7 +12,7 @@ import {
   SHIELDS, SPARES, stageOf, startTrip, type ShieldId, type Trip,
 } from '../../components/agent/game/tameng';
 import { loadTameng, saveTameng } from '../../components/agent/game/progress';
-import { AGENT_GAMES, gamesArt, gamesLine, type AgentGameInfo } from '../../components/agent/game/registry';
+import { AGENT_GAMES, gamesArt, gamesLine } from '../../components/agent/game/registry';
 import WaitCard from '../../components/agent/game/WaitCard';
 import { PATHY_OPEN_EVENT } from '../../components/shared/PathyChat';
 import AgentGame, { type GameNews } from '../../components/agent/game/AgentGame';
@@ -128,7 +128,7 @@ describe('Simpanan di HP', () => {
 });
 
 describe('Layar Tameng Jalan', () => {
-  const base = { agentId: 'mitra-a', onExit: vi.fn(), onOpenNews: vi.fn(), onDismissNews: vi.fn() };
+  const base = { agentId: 'mitra-a', game: 'tameng' as const, onOpenGame: vi.fn(), opening: null, onOpened: vi.fn(), onExit: vi.fn(), onOpenNews: vi.fn(), onDismissNews: vi.fn() };
   const shown = () => CASES.find(c => screen.queryByText(c.text))!;
   const tap = (s: ShieldId) => fireEvent.click(screen.getByRole('button', { name: new RegExp(`^${SHIELDS[s].name}`) }));
   const wait = (ms: number) => act(() => { vi.advanceTimersByTime(ms); });
@@ -223,7 +223,7 @@ describe('Layar Tameng Jalan', () => {
     expect(screen.getByRole('heading', { name: 'Perjalanan berhenti di Jakarta' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Yang perlu diingat' })).toBeInTheDocument();
     expect(loadTameng('mitra-a').trip).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Kembali ke Beranda' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pilih game lain' }));
     expect(base.onExit).toHaveBeenCalledTimes(1);
   });
 });
@@ -235,17 +235,20 @@ describe('Pintu ke game', () => {
     fireEvent.click(screen.getByRole('button', { name: /Sambil menunggu/ }));
     expect(onOpen).toHaveBeenCalledTimes(1);
 
-    const more = [...AGENT_GAMES, { ...AGENT_GAMES[0], name: 'Catur' }, { ...AGENT_GAMES[0], name: 'Juragan Jalur' }] as AgentGameInfo[];
-    expect(gamesLine(more.slice(0, 2))).toBe('Tameng Jalan dan Catur');
-    expect(gamesLine(more)).toBe('Tameng Jalan, Catur, dan Juragan Jalur');
+    expect(gamesLine(AGENT_GAMES.slice(0, 1))).toBe(AGENT_GAMES[0].hook.id);
+    expect(gamesLine(AGENT_GAMES)).toBe('Catur dan Tameng Jalan');
+    const more = [...AGENT_GAMES, { ...AGENT_GAMES[0], name: 'Kuis' }];
+    expect(gamesLine(more)).toBe('Catur, Tameng Jalan, dan Kuis');
     expect(gamesArt(more)).toHaveLength(3);
   });
 
-  it('ada di Beranda dan Order terkirim, tidak di nav bar bawah', () => {
+  it('satu ikon Game di menu Beranda dan kartu di Order terkirim, tidak di nav bar bawah', () => {
     const home = read('components/agent/AgentHome.tsx');
-    expect(home.match(/<WaitCard /g)).toHaveLength(1);
-    expect(home.indexOf('<WaitCard ')).toBeGreaterThan(home.indexOf('ag-ovo-grid-card'));
-    expect(home.indexOf('<WaitCard ')).toBeLessThan(home.indexOf('<AgentPromoBanner '));
+    const tools = home.slice(home.indexOf('const tools:'), home.indexOf('];', home.indexOf('const tools:')));
+    expect(tools).toContain("target: 'game'");
+    expect(tools.match(/\{ id: '/g)).toHaveLength(4);
+    expect(home).toContain("{ id: 'clients',      label");
+    expect(home).not.toContain('WaitCard');
     expect(read('components/agent/VehicleUnderwritingWizard.tsx').match(/<WaitCard /g)).toHaveLength(1);
     const portal = read('components/agent/AgentPortal.tsx');
     expect(portal.slice(portal.indexOf('const TABS'), portal.indexOf('];', portal.indexOf('const TABS')))).not.toMatch(/game/);

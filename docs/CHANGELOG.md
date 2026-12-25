@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.83.0 - 2026-12-25
+
+### Apps Mitra: Catur, dan satu ikon Game di Beranda
+
+- **Ikon "Game"** di deretan menu Beranda membuka daftar semua game (permintaan pemilik 25 Des 2026). Ikon ini menggantikan kartu "Sambil menunggu" di Beranda dan menempati tempat pintasan Klien, yang tetap ada di angka bulan ini dan di Menu cepat.
+- **Catur**: lawan komputer tiga tingkat, dihitung di HP dan jalan tanpa sinyal. Layarnya memberi tahu apa yang harus diketuk, ada tombol Petunjuk, Urungkan, dan penjelasan cara jalan tiap bidak. Mesinnya ditulis sendiri dan lolos uji perft baku.
+- **Dengan rekan**: berdua di satu HP, atau bergantian lewat WhatsApp. Giliran dikirim sebagai tautan oleh mitra sendiri. Isinya hanya langkah, tanpa nama, dan tidak sampai ke server. HP penerima memeriksa ulang seluruh permainan sebelum menerimanya.
+- Tautan giliran tetap terbuka setelah mitra masuk ke akunnya (`App.tsx`).
+- Tanpa hadiah, tanpa peringkat, tanpa tabel atau server baru.
+- **Uji**: `services/__tests__/agentGameBoard.test.tsx`, `agentGame.test.tsx`, `agentRoutes.test.ts`.
+
 ## v2.82.1 - 2026-12-25
 
 ### Apps Mitra: jarak atas di iPhone berponi
@@ -16,7 +27,7 @@
 - **Tameng Jalan**: bahaya datang dari depan, mitra memilih bagian polis yang menjaminnya sebelum sampai. 39 kasus, 6 kota, bisa dimainkan tanpa waktu. Yang luput selalu dijelaskan sebabnya. Jawabannya sama dengan tabel jaminan Pathy, dan ujinya gagal bila berbeda.
 - **Pekerjaan lebih dulu**: kabar baru, Pathy, dan meninggalkan aplikasi menghentikan game. Posisinya tersimpan.
 - **Tanpa server**: yang disimpan hanya angka skor dan posisi, di HP itu saja. Tanpa hadiah dan tanpa peringkat. Semua gambar dibuat sendiri.
-- Catur dan Juragan Jalur menyusul lewat `components/agent/game/registry.ts`.
+- Game berikutnya ditambah lewat `components/agent/game/registry.ts`.
 - **Uji**: `services/__tests__/agentGame.test.tsx`, `agentNavRapiPenuh.test.tsx`, `navPatterns.test.tsx`.
 
 ## v2.81.1 - 2026-12-25

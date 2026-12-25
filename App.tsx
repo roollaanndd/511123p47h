@@ -241,6 +241,9 @@ const App = ({ initialRoute }: AppProps = {}) => {
         if (b2bEntryEligible && entryPath.startsWith('/b2bapps/')) return;
         // v2.40.0 — Pathy Coll: staf yang masuk dari /wacrm tetap di sana.
         if (WACRM_ROLES.includes(userWithVersion.role) && isWacrmPath(entryPath)) return;
+        // v2.83.0 — giliran game dari rekan (/agapps#main-…) tetap terbuka
+        // setelah mitra masuk; navigate() akan menghapus bagian hash-nya.
+        if (entryPath === '/agapps' && rolePath(userWithVersion) === entryPath && /^#main-c/.test(window.location.hash)) return;
         navigate(entryPath === '/b2bapps' && b2bEntryEligible
           ? '/b2bapps'
           : rolePath(userWithVersion));
