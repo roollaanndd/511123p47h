@@ -622,10 +622,10 @@ index 0000000..9ac22d1
 +export default TebakKata;
 diff --git a/components/agent/game/TumpukBalok.tsx b/components/agent/game/TumpukBalok.tsx
 new file mode 100644
-index 0000000..610a0bc
+index 0000000..95d4a9f
 --- /dev/null
 +++ b/components/agent/game/TumpukBalok.tsx
-@@ -0,0 +1,218 @@
+@@ -0,0 +1,239 @@
 +// Layar Tumpuk Balok: satu ketukan, digambar di kanvas supaya halus di HP lambat.
 +// Aturannya di tumpuk.ts. Langitnya berganti dari pagi ke malam makin tinggi.
 +import React, { useCallback, useEffect, useRef, useState } from 'react';
@@ -656,6 +656,24 @@ index 0000000..610a0bc
 +  const n = (h: string, i: number) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
 +  return `rgb(${[0, 1, 2].map(i => Math.round(n(a, i) + (n(b, i) - n(a, i)) * t)).join(',')})`;
 +};
++const PAD = 2;
++/** Balok: muka kertas, sisi bawah lebih gelap, jendela kecil. Sudut kiri atasnya di (0, 0). */
++function paintSlab(c: CanvasRenderingContext2D, bw: number, tall: number, paint: number): void {
++  const [face, side, glass] = PAINT[paint % PAINT.length];
++  const box = (x: number, y: number, w: number, h: number, r: number | number[]) => { c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); };
++  c.fillStyle = 'rgba(16, 39, 26, 0.16)';
++  box(3, 5, bw, tall, 5);
++  c.fillStyle = side;
++  box(0, 0, bw, tall, 5);
++  c.fillStyle = face;
++  box(0, 0, bw, tall - 5, [5, 5, 3, 3]);
++  c.fillStyle = 'rgba(255, 255, 255, 0.34)';
++  c.fillRect(4, 1.5, Math.max(0, bw - 8), 1.5);
++  const size = tall * 0.36, gap = tall * 0.74;
++  const n = Math.floor((bw - 8) / gap);
++  c.fillStyle = glass;
++  for (let k = 0; k < n; k += 1) box(bw / 2 + (k - (n - 1) / 2) * gap - size / 2, tall * 0.21, size, size * 1.1, 2);
++}
 +interface Falling extends Slab { level: number; paint: number; y: number; vy: number; spin: number; angle: number; vx: number }
 +
 +const TumpukBalok: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, onDismissNews }) => {
@@ -689,6 +707,22 @@ index 0000000..610a0bc
 +      pictures.set(name, img);
 +    }
 +    const ready = (name: string) => { const img = pictures.get(name); return img?.complete && img.naturalWidth > 0 ? img : null; };
++    // Tiap balok digambar sekali ke kanvas kecil, lalu ditempel. Menggambar semua
++    // jendelanya di setiap bingkai membuat WebKit berhenti setelah puluhan lantai.
++    const stamps = new Map<string, HTMLCanvasElement>();
++    const stamp = (bw: number, tall: number, paint: number, ratio: number): HTMLCanvasElement => {
++      const key = `${paint % PAINT.length}:${Math.round(bw * 2)}:${Math.round(tall * 4)}:${ratio}`;
++      const known = stamps.get(key);
++      if (known) return known;
++      if (stamps.size > 90) stamps.clear();
++      const made = document.createElement('canvas');
++      made.width = Math.max(1, Math.round((bw + PAD * 2 + 3) * ratio));
++      made.height = Math.max(1, Math.round((tall + PAD * 2 + 5) * ratio));
++      const c = made.getContext('2d');
++      if (c) { c.scale(ratio, ratio); c.translate(PAD, PAD); paintSlab(c, bw, tall, paint); }
++      stamps.set(key, made);
++      return made;
++    };
 +    let frame = 0;
 +    let last = performance.now();
 +
@@ -724,7 +758,7 @@ index 0000000..610a0bc
 +      if (night > 0) {
 +        ctx.fillStyle = '#FFFFFF';
 +        ctx.globalAlpha = night * 0.85;
-+        // Titik persegi, bukan lingkaran: puluhan jalur kecil per bingkai membuat WebKit berhenti.
++        // Titik persegi, bukan lingkaran: lebih ringan digambar.
 +        for (const st of STARS) ctx.fillRect(st.x * w, (st.y * h * 1.2 + cam * tall * 0.15) % h, st.r * 1.7, st.r * 1.7);
 +        ctx.globalAlpha = 1;
 +      }
@@ -748,22 +782,9 @@ index 0000000..610a0bc
 +        ctx.fillRect(0, y + bh - 1, w, h);
 +      }
 +
-+      /* Balok: muka kertas, sisi bawah lebih gelap, jendela kecil. */
 +      const slab = (sl: Slab, y: number, paint: number, glow = 0) => {
-+        const [face, side, glass] = PAINT[paint % PAINT.length];
 +        const x = left + (sl.x - sl.w / 2) * lane, bw = sl.w * lane;
-+        ctx.fillStyle = 'rgba(16, 39, 26, 0.16)';
-+        ctx.beginPath(); ctx.roundRect(x + 3, y - tall + 5, bw, tall, 5); ctx.fill();
-+        ctx.fillStyle = side;
-+        ctx.beginPath(); ctx.roundRect(x, y - tall, bw, tall, 5); ctx.fill();
-+        ctx.fillStyle = face;
-+        ctx.beginPath(); ctx.roundRect(x, y - tall, bw, tall - 5, [5, 5, 3, 3]); ctx.fill();
-+        ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
-+        ctx.fillRect(x + 4, y - tall + 1.5, Math.max(0, bw - 8), 1.5);
-+        const size = tall * 0.36, gap = tall * 0.74;
-+        const n = Math.floor((bw - 8) / gap);
-+        ctx.fillStyle = glass;
-+        for (let k = 0; k < n; k += 1) { ctx.beginPath(); ctx.roundRect(x + bw / 2 + (k - (n - 1) / 2) * gap - size / 2, y - tall * 0.79, size, size * 1.1, 2); ctx.fill(); }
++        ctx.drawImage(stamp(bw, tall, paint, ratio), x - PAD, y - tall - PAD, bw + PAD * 2 + 3, tall + PAD * 2 + 5);
 +        if (glow > 0) { ctx.globalAlpha = glow; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x - 3, y - tall - 3, bw + 6, tall + 6, 8); ctx.stroke(); ctx.globalAlpha = 1; }
 +      };
 +      pulse.current = Math.max(0, pulse.current - dt * 2.4);

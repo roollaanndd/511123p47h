@@ -50,7 +50,7 @@ const adegan = {
     }
     await p.getByRole('button', { name: 'Tanpa waktu' }).click(); await p.waitForTimeout(300); await shot(p, 'b6-tanpa'); await p.getByRole('button', { name: 'Tanpa waktu' }).click();
     for (let i = 0; i < 14; i += 1) { await ketuk(99, 1); await p.waitForTimeout(60); } await p.waitForTimeout(500); await shot(p, 'b7-habis'); await p.waitForTimeout(2600); await shot(p, 'b8-hasil');
-    await p.getByRole('button', { name: 'Main lagi' }).click(); await p.waitForTimeout(800); await shot(p, 'b9-lagi');
+    await p.getByRole('button', { name: 'Main lagi' }).click(); await p.waitForTimeout(2200); await shot(p, 'b9-lagi'); console.log('  lagi', await p.evaluate(() => [document.querySelectorAll('.agr-beda__art img').length, getComputedStyle(document.querySelector('.agr-beda__pair')).opacity, document.querySelector('.agr-beda__status em i').style.transform].join(' ')));
   },
   async kata() {
     const p = await buka('#kata'); await shot(p, 't1-mulai'); await ukur(p, 'kata');

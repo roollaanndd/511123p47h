@@ -33,7 +33,7 @@ const App: React.FC = () => {
   const [game, setGame] = useState<AgentGameId | null>(fromHash);
   const [opening, setOpening] = useState<GameOpening | null>(null);
   const [bar, setBar] = useState<AgFocusBarState | null>(null);
-  const open = useCallback((id: AgentGameId, how?: GameOpening) => { setOpening(how ?? null); setGame(id); window.scrollTo(0, 0); }, []);
+  const open = useCallback((id: AgentGameId, how?: GameOpening) => { window.scrollTo(0, 0); requestAnimationFrame(() => requestAnimationFrame(() => { setOpening(how ?? null); setGame(id); })); }, []);
   const exit = useCallback(() => { setGame(null); window.scrollTo(0, 0); }, []);
   useEffect(() => { try { history.replaceState(null, '', game ? `#${game}` : '#'); } catch { /* halaman dibingkai */ } }, [game]);
   const look = 'sp-modern-app sp-agent-premium ag-app font-sans text-ds-ink dark:text-ds-dk-ink';
