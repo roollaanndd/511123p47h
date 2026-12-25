@@ -759,6 +759,7 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 /* Kalkulator, Order Unit, Impor Massal, Pengajuan Lain, dan Direktori Bengkel
  * (v2.89.0). Isi dan langkahnya tetap; huruf, kertas, kolom isian, dan tombolnya
  * mengikuti Meja kerja. Hanya di dalam Portal B2B. */
+:where(.mj-form) * { min-width: 0; }
 .mj-form { color: var(--mj-ink); font: 400 15px/1.5 Inter, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
 .mj-form :is(.text-2xs, .text-\[10px\], .text-\[11px\], .text-\[12px\]) { font-size: 13px; line-height: 1.45; }
 .mj-form :is(.text-xs, .text-\[13px\]) { font-size: 14px; line-height: 1.5; }
@@ -781,6 +782,19 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .mj-form .border-indigo-500 { border-color: var(--mj-hijau); }
 .mj-form .bg-indigo-50 { background-color: var(--mj-pilih); }
 .mj-form .text-indigo-700 { color: var(--mj-hijau-teks); }
+/* Formulir lama ditulis untuk mode terang saja; di sini warnanya dipetakan ke token. */
+.dark .mj-form { --sp-brand-mint: var(--mj-kertas); }
+.dark .mj-form :is(.text-neutral-900, .text-neutral-800, .text-neutral-700) { color: var(--mj-ink); }
+.dark .mj-form :is(.text-emerald-900, .text-emerald-900\/80, .text-emerald-800, .text-emerald-700, .text-emerald-600, .text-jade-900) { color: var(--mj-hijau-teks); }
+.dark .mj-form :is(.text-amber-800, .text-amber-700, .text-amber-600) { color: var(--mj-emas); }
+.dark .mj-form :is(.text-rose-700, .text-rose-600, .text-rose-500) { color: var(--mj-merah); }
+.dark .mj-form :is(.bg-white, .bg-white\/80, .bg-white\/70, .bg-white\/50, .bg-white\/40):not([class*="dark:bg-"]) { background-color: var(--mj-rata) !important; }
+.dark .mj-form :is(.bg-neutral-50, .bg-neutral-50\/80, .bg-neutral-50\/60, .bg-neutral-100):not([class*="dark:bg-"]) { background-color: var(--mj-isi) !important; }
+.dark .mj-form :is(.bg-emerald-50, .bg-emerald-50\/50, .bg-emerald-50\/60, .bg-emerald-50\/70, .bg-emerald-100, .bg-jade-50):not([class*="dark:bg-"]) { background-color: var(--mj-pilih) !important; }
+.dark .mj-form :is(.bg-amber-50, .bg-amber-50\/40):not([class*="dark:bg-"]) { background-color: var(--mj-emas-l) !important; }
+.dark .mj-form .bg-rose-50:not([class*="dark:bg-"]) { background-color: var(--mj-merah-l) !important; }
+.dark .mj-form [class*="border-neutral-"]:not([class*="dark:border-"]) { border-color: var(--mj-bingkai); }
+.dark .mj-form :is([class*="border-amber-2"], [class*="border-rose-2"], [class*="border-jade-2"], [class*="border-emerald-2"]):not([class*="dark:border-"]) { border-color: transparent; }
 @media (min-width: 1024px) {
   .mj-form :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea):not(.sr-only) { font-size: 15px; }
 }

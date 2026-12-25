@@ -143,8 +143,8 @@ describe('giliran di Portal Asuransi', () => {
     const quote = (status: string) => ({ status, premium_amount: 90_000_000, valid_until: null, updated_at: lalu(3) });
     const kirim = (status: string, induk: string) => berkasTugas(tugas({ status: 'QUOTED', quoted_at: lalu(9), quote: quote(status) }, { status: induk }));
     expect(kirim('ACCEPTED', 'ACCEPTED')).toMatchObject({ tahap: 3, giliran: null, batal: false, status: 'Penawaran Anda diterima', nilai: 90_000_000, sejak: lalu(3) });
-    expect(kirim('REJECTED', 'REJECTED')).toMatchObject({ batal: true, status: 'Penawaran Anda tidak dipilih' });
-    expect(kirim('PENDING', 'ACCEPTED')).toMatchObject({ batal: true, giliran: null, status: 'Klien memilih penawaran lain' });
+    expect(kirim('REJECTED', 'REJECTED')).toMatchObject({ batal: true, status: 'Tidak dipilih' });
+    expect(kirim('PENDING', 'ACCEPTED')).toMatchObject({ batal: true, giliran: null, status: 'Tidak dipilih' });
     expect(kirim('PENDING', 'QUOTED')).toMatchObject({ batal: false, giliran: 'b2b', status: 'Menunggu klien', sejak: lalu(9) });
   });
 

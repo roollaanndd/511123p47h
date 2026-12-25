@@ -421,8 +421,8 @@ export function berkasTugas(a: InsurerB2BSubmissionAssignment): Berkas<InsurerB2
     const q = a.quote;
     const isi = { ...dasar, nilai: q.premium_amount === null ? null : angka(q.premium_amount) };
     if (q.status === 'ACCEPTED') return { ...isi, tahap: 3, giliran: null, perlu: null, status: 'Penawaran Anda diterima', sejak: q.updated_at ?? s.updated_at };
-    if (q.status === 'REJECTED') return { ...isi, tahap: 2, giliran: null, perlu: null, batal: true, status: 'Penawaran Anda tidak dipilih', sejak: q.updated_at ?? s.updated_at };
-    if (s.status === 'ACCEPTED') return { ...isi, tahap: 2, giliran: null, perlu: null, batal: true, status: 'Klien memilih penawaran lain', sejak: s.updated_at };
+    if (q.status === 'REJECTED') return { ...isi, tahap: 2, giliran: null, perlu: null, batal: true, status: 'Tidak dipilih', sejak: q.updated_at ?? s.updated_at };
+    if (s.status === 'ACCEPTED') return { ...isi, tahap: 2, giliran: null, perlu: null, batal: true, status: 'Tidak dipilih', sejak: s.updated_at };
     return { ...isi, tahap: 2, giliran: 'b2b', perlu: null, status: 'Menunggu klien', sejak: a.quoted_at ?? a.updated_at };
   }
   if (a.status === 'QUOTED') {
