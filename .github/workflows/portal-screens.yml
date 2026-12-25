@@ -8,30 +8,48 @@ concurrency:
   group: portal-screens
   cancel-in-progress: true
 jobs:
-  contoh:
+  shoot:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: sesudah-asuransi, bagian: asuransi, ref: ae5e973ec78692676f9fade9cc2442181afff801 }
+          - { version: sesudah-b2b, bagian: b2b, ref: ae5e973ec78692676f9fade9cc2442181afff801 }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with:
+          path: app
+          ref: ${{ matrix.ref }}
+          persist-credentials: false
       - uses: actions/setup-node@v4
-        with: { node-version: 20 }
-      - run: |
-          mkdir -p run && cd run && npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.56.1 && npx playwright install chromium
-      - name: Capture the sample page
-        working-directory: run
+        with: { node-version: 20, cache: npm, cache-dependency-path: app/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: app
+      - run: npx playwright install chromium
+        working-directory: app
+      - name: Capture with sample data
+        working-directory: app
         env:
-          OUT: ${{ github.workspace }}/out/contoh
+          VITE_SUPABASE_URL: https://placeholder.supabase.co
+          VITE_SUPABASE_ANON_KEY: placeholder-key
+          VERSION: ${{ matrix.version }}
+          BAGIAN: ${{ matrix.bagian }}
+          OUT: ${{ github.workspace }}/out/${{ matrix.version }}
         run: |
           mkdir -p "$OUT"
-          (python3 -m http.server 4173 --bind 127.0.0.1 --directory ../tool/contoh >/dev/null 2>&1 &)
-          sleep 1
-          timeout 400 node ../tool/shots/contoh.mjs 2>&1 | tee "$OUT/run.log" || true
+          (npm run dev -- --host 127.0.0.1 > "$OUT/server.log" 2>&1 &)
+          for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
+          timeout 1400 node ../tool/shots/sesudah.mjs 2>&1 | tee "$OUT/run.log" || true
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: shots-contoh, path: out, retention-days: 3 }
+        with: { name: "shots-${{ matrix.version }}", path: out, retention-days: 3 }
+  # Token tulis hanya dipakai di sini, terpisah dari pemasangan paket proyek.
   save:
-    needs: contoh
+    needs: shoot
     if: always()
     runs-on: ubuntu-latest
     permissions:
