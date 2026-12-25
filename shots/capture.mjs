@@ -91,7 +91,7 @@ const run = async (name, fn) => { try { await fn(); } catch (e) { console.log('G
 const tap = async (page, name) => { const l = page.getByRole('button', { name }).filter({ visible: true }).first(); await l.click({ timeout: 6000 }); await page.waitForTimeout(1200); };
 for (const [d, dev] of [['desktop', DESK], ['hp', PHONE]]) {
   await run(`asuransi-${d}`, async () => {
-    const { page, ctx, sent } = await open('/insurer', { device: dev });
+    const { page, ctx, sent } = await open('/insurerapp', { device: dev });
     await shot(page, `asuransi-${d}-beranda`, true);
     await tap(page, /Polis/); await shot(page, `asuransi-${d}-polis`);
     await run('detail', async () => { await page.getByText('SP-UJI-0001').first().click({ timeout: 5000 }); await page.waitForTimeout(1000); await shot(page, `asuransi-${d}-detail`); await page.keyboard.press('Escape'); await page.reload(); await page.waitForTimeout(4000); });
@@ -99,7 +99,7 @@ for (const [d, dev] of [['desktop', DESK], ['hp', PHONE]]) {
     console.log('  aksi', [...sent].join(','));
     await ctx.close();
   });
-  await run(`b2b-${d}`, async () => {
+  if (process.env.SEMUA) await run(`b2b-${d}`, async () => {
     for (const p of ['dashboard', 'batches', 'submissions', 'quotes']) {
       const { page, ctx, sent } = await open(p === 'dashboard' ? '/b2bapps' : `/b2bapps/${p}`, { b2b: true, device: dev });
       await shot(page, `b2b-${d}-${p}`, p === 'dashboard'); console.log('  url', page.url(), [...sent].join(','));
