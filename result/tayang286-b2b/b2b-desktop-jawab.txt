@@ -1,0 +1,127 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+
+PT Contoh Armada
+
+4 hal menunggu Anda
+Unduh laporan
+Harus dibayar
+Rp 21,3 jt
+Penawaran masuk
+1
+Unit terlindungi
+18
+Sedang berjalan
+6
+Semua
+Anda4
+Menunggu2
+Selesai
+Giliran Anda
+4
+Armada 24 unit
+2 hari
+SP-B2B-UJI-01
+Buat tagihan
+Kesehatan 180 karyawan
+2 hari
+Diajukan 16 Des 2026
+Putuskan penawaran
+Armada 6 unit
+1 hari
+SP-B2B-UJI-02
+Bayar tagihan
+Penawaran armada 14 unit
+2 jam
+Diajukan 22 Des 2026
+Kirim dokumen
+Menunggu pihak lain
+2
+Armada 11 unit
+Baru telat
+SP-B2B-UJI-03
+Asuransi Contoh menerbitkan polis
+Jaminan proyek: Gudang Cikarang
+1 hari
+Diajukan 24 Des 2026
+SurePath menugaskan asuransi
+Selesai
+1
+Armada 18 unit
+40 hari
+SP-B2B-UJI-04
+Polis terbit
+Penawaran armada 14 unit
+
+Diajukan 22 Des 2026
+
+Giliran Anda
+Diajukan
+Ditinjau
+Penawaran
+Diterima
+Polis
+Asuransi Contoh meminta dokumen
+Mohon kirim foto STNK dua unit yang belum terbaca.
+Pilih atau seret dokumen ke sini
+PDF, foto, Excel, CSV atau ZIP, paling besar 10 MB
+Ringkasan
+Penawaran0
+Dokumen1
+Riwayat
+Tanggal efektif
+6 Januari 2027
+Masa pertanggungan
+1 tahun
+Jumlah kendaraan
+14
+Jenis kendaraan
+Truk box dan pikap
+Nilai armada
+Rp 3.150.000.000
+Pertanggungan
+Komprehensif
+Lokasi operasional
+Jabodetabek
+Kontak
+Dina Contoh, 081200000000, dina@contoh.id
+Diajukan
+22 Desember 2026
+K
+Anda, giliran sekarang
+S
+SurePath
+A
+Asuransi

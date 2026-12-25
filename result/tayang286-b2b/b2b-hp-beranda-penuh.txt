@@ -1,0 +1,58 @@
+Cari
+2
+
+PT Contoh Armada
+
+4 hal menunggu Anda
+Harus dibayar
+Rp 21,3 jt
+Penawaran masuk
+1
+Unit terlindungi
+18
+Sedang berjalan
+6
+Semua
+Anda4
+Menunggu2
+Selesai
+Giliran Anda
+4
+Armada 24 unit
+2 hari
+SP-B2B-UJI-01
+Buat tagihan
+Kesehatan 180 karyawan
+2 hari
+Diajukan 16 Des 2026
+Putuskan penawaran
+Armada 6 unit
+1 hari
+SP-B2B-UJI-02
+Bayar tagihan
+Penawaran armada 14 unit
+2 jam
+Diajukan 22 Des 2026
+Kirim dokumen
+Menunggu pihak lain
+2
+Armada 11 unit
+Baru telat
+SP-B2B-UJI-03
+Asuransi Contoh menerbitkan polis
+Jaminan proyek: Gudang Cikarang
+1 hari
+Diajukan 24 Des 2026
+SurePath menugaskan asuransi
+Selesai
+1
+Armada 18 unit
+40 hari
+SP-B2B-UJI-04
+Polis terbit
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

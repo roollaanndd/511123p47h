@@ -1,0 +1,120 @@
+SurePath
+Portal Asuransi
+Beranda
+6
+
+Berkas
+
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+1
+
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+5
+A
+Asuransi Contoh
+Portal Asuransi
+
+Asuransi Contoh
+
+6 hal menunggu Anda
+Unduh laporan
+Lewat 24 jam
+5
+Perlu keputusan
+4
+Perlu diterbitkan
+2
+Premi polis terbit
+Rp 72,8 jt
+Semua
+Anda6
+Menunggu1
+Selesai
+Giliran Anda
+6
+Honda Brio RS CVT 2022
+Telat 1 hari
+Budi Contoh · B 2210 SPT
+Putuskan
+Penawaran armada 14 unit
+Telat 1 hari
+PT Contoh Armada
+Buat penawaran
+Toyota Avanza 1.3 E CVT 2023
+Baru telat
+Sari Contoh · B 1234 SPT
+Unggah e-polis
+Armada 11 unit
+Baru telat
+PT Contoh Armada
+Terbitkan polis induk
+Tabrakan
+Baru telat
+Joko Contoh · POL-CONTOH-0005
+Periksa klaim
+Toyota Avanza 1.3 E CVT 2023
+4 jam
+Klien Contoh · B 1234 SPT
+Putuskan
+Menunggu pihak lain
+1
+Toyota Avanza 1.3 E CVT 2023
+4 hari
+Andi Contoh · B 1234 SPT
+Menunggu mitra
+Selesai
+3
+Armada 18 unit
+1 hari
+PT Contoh Armada
+Polis terbit
+Toyota Avanza 1.3 E CVT 2023
+8 hari
+Joko Contoh · B 1234 SPT
+Polis terbit
+Toyota Avanza 1.3 E CVT 2023
+15 hari
+Rama Contoh · B 1234 SPT
+Dibatalkan
+Toyota Avanza 1.3 E CVT 2023
+
+Klien Contoh · B 1234 SPT · SP-UJI-0001 · Rp 6.380.160
+
+Giliran Anda
+Diajukan
+Keputusan
+E-polis
+Terbit
+Order disetujui
+
+Mitra dan SurePath sudah menerima kabarnya. Langkah berikutnya juga di Anda: unggah e-polis di berkas ini.
+
+Berikutnya: Honda Brio RS CVT 2022
+Tetap di berkas ini
+Data
+Dokumen
+Pemeriksaan
+Riwayat
+Mitra SP-AGT-0021
+
+Order dikirim.
+
+25 Des 2026, 17.55
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 22.43
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 22.43
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 22.43

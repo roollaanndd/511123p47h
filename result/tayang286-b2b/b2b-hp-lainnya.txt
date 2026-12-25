@@ -1,0 +1,85 @@
+Cari
+2
+Pusat Bantuan & FAQ B2B
+
+Panduan lengkap order armada, impor massal, pembayaran DOKU, dokumen polis, dan ekspor laporan.
+
+Lihat Polis Armada
+Semua
+Order & Armada
+Penawaran & Polis
+Pembayaran & Laporan
+Akun & Keamanan
+Order & Armada
+
+Kendaraan apa saja yang bisa dihitung dan dipesan di Order Satuan?
+
+Menu Kalkulator & Order Satuan mendukung Mobil (Roda 4), Sepeda Motor (Roda 2), dan Alat Berat. Tersedia jaminan Comprehensive (Mobil & Motor) serta TLO (termasuk Alat Berat), dengan tarif OJK yang dikelola server, opsi polis multi-tahun hingga 6 tahun (depresiasi 10%/tahun), pindai STNK OCR, dan survei foto AI.
+
+Order & Armada
+
+Bagaimana cara mengimpor armada secara massal (Bulk Import)?
+
+Penawaran & Polis
+
+Bagaimana cara mengajukan asuransi korporat selain kendaraan (Bonding / Kesehatan)?
+
+Penawaran & Polis
+
+Apa arti status Submitted, Invoiced, Paid, dan Issued pada Batch Armada?
+
+Pembayaran & Laporan
+
+Bagaimana proses pembayaran dan rekonsiliasi tagihan B2B?
+
+Pembayaran & Laporan
+
+Bagaimana cara mengunduh laporan polis korporat dalam Excel, CSV, atau PDF?
+
+Penawaran & Polis
+
+Mengapa tautan unduhan Polis Induk hanya berlaku 5 menit?
+
+Akun & Keamanan
+
+Bagaimana keamanan akun B2B dan fitur auto-lock 30 menit bekerja?
+
+Semua menu
+
+Ikhtisar
+
+Beranda
+Kalender Armada
+Analitik
+
+Aksi
+
+Kalkulator & Penawaran
+Order Unit
+Impor Massal
+Pengajuan Lain
+
+Operasional
+
+Order Unit & Batch
+Pengajuan
+Penawaran
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+
+Tips: tahan tab untuk pintasan.
+
+Cari menu
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

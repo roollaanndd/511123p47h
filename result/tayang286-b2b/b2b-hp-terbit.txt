@@ -1,0 +1,43 @@
+Cari
+2
+Armada 18 unit
+
+SP-B2B-UJI-04 · Rp 66.450.000
+
+Selesai
+Diajukan
+Tagihan
+Dibayar
+Polis terbit
+Polis terbit: POL-CONTOH-0018
+
+Asuransi Contoh melindungi 18 unit sejak 15 November 2026.
+
+Buka polis
+Unit18
+Ringkasan
+Riwayat
+B 9121 KXU
+Mitsubishi Colt Diesel 2021
+1 tahun
+B 9340 TCA
+Isuzu Traga 2022
+1 tahun
+B 9417 PQR
+Mitsubishi Colt Diesel 2023
+1 tahun
+B 9552 LMN
+Isuzu Traga 2021
+1 tahun
+B 9608 RST
+Mitsubishi Colt Diesel 2022
+1 tahun
+B 9733 UVW
+Isuzu Traga 2023
+1 tahun
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

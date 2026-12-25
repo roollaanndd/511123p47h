@@ -1,0 +1,51 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Riwayat Aktivitas
+
+Setiap tindakan pada akun Anda, berikut stempel waktunya.
+
+Muat ulang
+SEMUA
+0
+BATCH & POLIS
+0
+PEMBAYARAN
+0
+PENAWARAN
+0
+
+Belum ada aktivitas. Buat pengajuan atau batch untuk memulai.
+
+Detail staf internal, alamat IP, dan path penyimpanan disaring di server demi privasi.

@@ -1,0 +1,68 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Order Unit & Batch
+Pengajuan
+Penawaran
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Order Unit & Batch Massal
+
+4 dari 4 total
+
+Laporan
+Order Baru
+SEMUA
+4
+TUNGGU INVOICE
+1
+TUNGGU BAYAR
+1
+LUNAS
+1
+TERBIT
+1
+BATAL
+0
+BATCH	DIBUAT	UNIT	NILAI	STATUS
+
+SP-B2B-UJI-01
+	23 Des 2026	24	Rp 89.760.000	Menunggu invoice
+
+SP-B2B-UJI-02
+	19 Des 2026	6	Rp 21.340.000	Menunggu bayar
+
+SP-B2B-UJI-03
+	13 Des 2026	11	Rp 40.120.000	Lunas
+
+SP-B2B-UJI-04
+	03 Nov 2026	18	Rp 66.450.000	Polis terbit

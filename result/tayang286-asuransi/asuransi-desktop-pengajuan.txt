@@ -1,0 +1,144 @@
+SurePath
+Portal Asuransi
+Beranda
+6
+
+Berkas
+
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+1
+
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+5
+A
+Asuransi Contoh
+Portal Asuransi
+
+Asuransi Contoh
+
+6 hal menunggu Anda
+Unduh laporan
+Lewat 24 jam
+5
+Perlu keputusan
+4
+Perlu diterbitkan
+2
+Premi polis terbit
+Rp 72,8 jt
+Semua
+Anda6
+Menunggu1
+Selesai
+Giliran Anda
+6
+Honda Brio RS CVT 2022
+Telat 1 hari
+Budi Contoh · B 2210 SPT
+Putuskan
+Penawaran armada 14 unit
+Telat 1 hari
+PT Contoh Armada
+Buat penawaran
+Toyota Avanza 1.3 E CVT 2023
+Baru telat
+Sari Contoh · B 1234 SPT
+Unggah e-polis
+Armada 11 unit
+Baru telat
+PT Contoh Armada
+Terbitkan polis induk
+Tabrakan
+Baru telat
+Joko Contoh · POL-CONTOH-0005
+Periksa klaim
+Toyota Avanza 1.3 E CVT 2023
+4 jam
+Klien Contoh · B 1234 SPT
+Putuskan
+Menunggu pihak lain
+1
+Toyota Avanza 1.3 E CVT 2023
+4 hari
+Andi Contoh · B 1234 SPT
+Menunggu mitra
+Selesai
+3
+Armada 18 unit
+1 hari
+PT Contoh Armada
+Polis terbit
+Toyota Avanza 1.3 E CVT 2023
+8 hari
+Joko Contoh · B 1234 SPT
+Polis terbit
+Toyota Avanza 1.3 E CVT 2023
+15 hari
+Rama Contoh · B 1234 SPT
+Dibatalkan
+Penawaran armada 14 unit
+
+PT Contoh Armada · 22 Des 2026
+
+Giliran Anda
+Ditugaskan
+Penawaran
+Keputusan klien
+Buat penawaran untuk PT Contoh Armada
+
+Data risiko dan dokumennya ada di bawah. Harga dan syarat sepenuhnya dari Anda.
+
+Buat penawaran
+Minta dokumen
+Tolak
+Data
+Dokumen1
+Riwayat
+Data risiko
+Tanggal efektif
+6 Januari 2027
+Masa pertanggungan
+1 tahun
+Jumlah kendaraan
+14
+Jenis kendaraan
+Truk box dan pikap
+Nilai armada
+Rp 3.150.000.000
+Jenis pertanggungan
+Komprehensif
+Lokasi operasional
+Jabodetabek
+Perusahaan
+Nama
+PT Contoh Armada
+Kontak
+Dina Contoh
+Telepon
+081200000000
+Email
+dina@contoh.id
+K
+Klien korporat
+S
+SurePath
+A
+Anda, giliran sekarang
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 22.44
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 22.44
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 22.44

@@ -1,0 +1,67 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Order Unit & Batch
+Pengajuan
+Penawaran
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Pengajuan Saya
+
+3 dari 3 total
+
+Ajuan Baru
+SEMUA
+3
+MENUNGGU
+1
+SEDANG DITINJAU
+0
+SIAP TAWARAN
+1
+DITERIMA
+0
+DITOLAK
+0
+PERUSAHAAN	PRODUK	TGL AJUAN	STATUS
+
+PT Contoh Armada
+#00000000
+	Bonding	24 Des 2026	Menunggu peninjauan
+
+PT Contoh Armada
+#00000000
+	Fleet MV	22 Des 2026	Sedang ditinjau
+
+PT Contoh Armada
+#00000000
+	Group Health	16 Des 2026	Penawaran siap

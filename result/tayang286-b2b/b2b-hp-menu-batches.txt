@@ -1,0 +1,39 @@
+Cari
+2
+Order Unit & Batch Massal
+
+4 dari 4 total
+
+Laporan
+Order Baru
+SEMUA
+4
+TUNGGU INVOICE
+1
+TUNGGU BAYAR
+1
+LUNAS
+1
+TERBIT
+1
+BATAL
+0
+BATCH	NILAI	STATUS
+
+SP-B2B-UJI-01
+	Rp 89.760.000	Menunggu invoice
+
+SP-B2B-UJI-02
+	Rp 21.340.000	Menunggu bayar
+
+SP-B2B-UJI-03
+	Rp 40.120.000	Lunas
+
+SP-B2B-UJI-04
+	Rp 66.450.000	Polis terbit
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

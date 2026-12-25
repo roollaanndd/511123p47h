@@ -1,0 +1,26 @@
+Cari
+2
+Riwayat Aktivitas
+
+Setiap tindakan pada akun Anda, berikut stempel waktunya.
+
+Muat ulang
+SEMUA
+0
+BATCH & POLIS
+0
+PEMBAYARAN
+0
+PENAWARAN
+0
+
+Belum ada aktivitas. Buat pengajuan atau batch untuk memulai.
+
+Detail staf internal, alamat IP, dan path penyimpanan disaring di server demi privasi.
+
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya
