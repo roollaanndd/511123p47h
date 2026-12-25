@@ -230,11 +230,10 @@ describe('B2B Craft Design System — CSS & cross-app wiring contracts', () => {
     expect(ui).toContain('b2b-dvh-full');
     expect(ui).toContain('b2b-mask-x');
 
-    expect(readSource('components/b2b/B2BPayments.tsx')).toContain('<B2BListSkeleton');
-    expect(readSource('components/b2b/B2BAuditLog.tsx')).toContain('<B2BListSkeleton');
-    expect(readSource('components/b2b/B2BDocuments.tsx')).toContain('<B2BCardGridSkeleton');
-    expect(readSource('components/b2b/B2BFleetCalendar.tsx')).toContain('<B2BListSkeleton');
-    expect(readSource('components/b2b/B2BProfile.tsx')).toContain('<B2BPageSkeleton');
+    // Menu tanpa berkas memakai kerangka muat bersama (v2.88.0).
+    for (const halaman of ['B2BPayments', 'B2BAuditLog', 'B2BDocuments', 'B2BFleetCalendar', 'B2BAnalytics', 'B2BProfile']) {
+      expect(readSource(`components/b2b/${halaman}.tsx`)).toContain('<Kerangka');
+    }
     // Order, Pengajuan dan Penawaran memakai kerangka muat Meja (v2.87.0).
     expect(readSource('components/shared/meja/Meja.tsx')).toContain('className="mj-skel"');
   });

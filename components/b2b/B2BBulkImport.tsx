@@ -331,10 +331,10 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
           >
             <B2BGlass className="p-6 lg:p-8 space-y-5">
               <div>
-                <h2 className="font-black text-xl text-neutral-900">{t('Bulk Import — Fleet TLO', 'Impor Massal — TLO Armada')}</h2>
+                <h2 className="font-black text-xl text-neutral-900">{t('Import a TLO fleet', 'Impor armada TLO')}</h2>
                 <p className="text-sm text-neutral-500 mt-1">{t(
-                  'Upload or drop a spreadsheet of financed vehicles (one row per nasabah). The engine rates every unit against OJK floor rates and flags anything that needs a quick check.',
-                  'Unggah atau seret spreadsheet kendaraan yang dibiayai (satu baris per nasabah). Sistem menghitung premi TLO per unit sesuai tarif OJK dan menandai baris yang perlu diperiksa.',
+                  'Upload a spreadsheet of financed vehicles, one row per customer. The TLO premium of each unit is calculated from OJK rates, and rows that need a check are flagged.',
+                  'Unggah Excel kendaraan yang dibiayai, satu baris per nasabah. Premi TLO tiap unit dihitung dari tarif OJK, dan baris yang perlu diperiksa ditandai.',
                 )}</p>
               </div>
 
@@ -363,7 +363,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                     ? t('Reading spreadsheet…', 'Membaca spreadsheet…')
                     : dragOver
                       ? t('Drop file to start mapping', 'Lepaskan file untuk mulai pemetaan')
-                      : t('Drag & drop or click to choose a file', 'Seret & lepas, atau pilih file')}
+                      : t('Choose a file or drop it here', 'Pilih file atau seret ke sini')}
                 </span>
                 <span className="text-2xs text-neutral-500">.xlsx, .xls, .csv · {t('max 10 MB', 'maks. 10 MB')}</span>
                 <input
@@ -381,7 +381,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 </B2BButton>
                 <span className="text-2xs text-neutral-400">
                   {t('Official template headers auto-map 1:1 with zero manual setup.',
-                     'Header template resmi otomatis terpetakan 1:1 tanpa pengaturan manual.')}
+                     'Kolom di template resmi langsung cocok, tanpa pengaturan tambahan.')}
                 </span>
               </div>
 
@@ -431,8 +431,8 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 {rawRows.length > 0 && previewFields.length > 0 && (
                   <div className="rounded-2xl border border-neutral-200/70 overflow-x-auto b2b-scroll">
                     <table className="w-full text-xs">
-                      <caption className="text-left px-4 pt-3 pb-1 text-2xs font-black uppercase tracking-widest text-neutral-500">
-                        {t('Preview — first rows as read', 'Pratinjau — baris pertama sebagaimana terbaca')}
+                      <caption className="text-left px-4 pt-3 pb-1 text-2xs font-black text-neutral-500">
+                        {t('First rows as read', 'Baris pertama yang terbaca')}
                       </caption>
                       <thead>
                         <tr className="text-left text-neutral-500 border-b border-neutral-200/70">
@@ -476,7 +476,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                         value={mapping[field] ?? ''}
                         onChange={e => remapColumn(field, e.target.value === '' ? null : Number(e.target.value))}
                       >
-                        <option value="">{t('— not mapped —', '— tidak dipetakan —')}</option>
+                        <option value="">{t('Not matched', 'Tidak dicocokkan')}</option>
                         {sheet.headers.map((h, i) => <option key={i} value={i}>{h || `Kolom ${i + 1}`}</option>)}
                       </select>
                     </div>
@@ -530,7 +530,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                     <button
                       type="button"
                       onClick={() => setOnlyFlagged(v => !v)}
-                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-2xs font-bold uppercase tracking-wider border transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-2xs font-bold border transition-colors ${
                         onlyFlagged
                           ? 'bg-amber-500 text-white border-amber-500'
                           : 'bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-100'
@@ -549,15 +549,15 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
                 <div className="flex items-start gap-2 rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-800">
                   <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
                   {t(
-                    `${flaggedCount} of ${items.length} rows need a quick look (zone/vehicle type/premium reference) — use "Flagged" filter or scroll right to override if needed.`,
-                    `${flaggedCount} dari ${items.length} baris perlu diperiksa sekilas (zona/jenis kendaraan/referensi premi) — gunakan filter "Perlu Cek" atau gulir ke kanan untuk mengubah bila perlu.`,
+                    `${flaggedCount} of ${items.length} rows need a quick look (zone, vehicle type, or premium reference). Use "Flagged" filter or scroll right to override if needed.`,
+                    `${flaggedCount} dari ${items.length} baris perlu diperiksa sekilas (zona, jenis kendaraan, atau acuan premi). Gunakan filter "Perlu Cek" atau gulir ke kanan untuk mengubah bila perlu.`,
                   )}
                 </div>
               )}
 
               <div className="overflow-x-auto b2b-scroll rounded-2xl border border-neutral-200/70">
                 <table className="w-full text-xs whitespace-nowrap">
-                  <thead className="bg-neutral-50 text-neutral-500 uppercase text-2xs">
+                  <thead className="bg-neutral-50 text-neutral-500 text-xs">
                     <tr>
                       <th className="px-2.5 py-2.5 text-left">#</th>
                       <th className="px-2.5 py-2.5 text-left">{t('Name', 'Nama')}</th>
@@ -728,7 +728,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
               ) : (
                 <a
                   href={safeInvoiceHref} target="_blank" rel="noopener noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl text-xs font-black uppercase tracking-widest text-white transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.97]"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl text-xs font-black text-white transition-all hover:-translate-y-0.5 hover:shadow-lg active:scale-[0.97]"
                   style={{ background: 'linear-gradient(115deg, #2B8040 0%, #4e9a3a 100%)' }}
                 >
                   {t('Pay Now', 'Bayar Sekarang')} <ExternalLink size={14} />
@@ -742,7 +742,7 @@ const B2BBulkImport: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
               )}
 
               <B2BButton variant="ghost" icon={X} onClick={onDone} className="w-full">
-                {t('Done — view batches', 'Selesai — lihat daftar batch')}
+                {t('View my orders', 'Lihat order saya')}
               </B2BButton>
             </B2BGlass>
           </motion.div>

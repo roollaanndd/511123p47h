@@ -227,7 +227,7 @@ export const KartuPenawaran: React.FC<{ q: SpB2BQuote; perusahaan: string; bahas
       {(rinci.length > 0 || murah) && (
         <dl className="mj-tiga">
           {murah && <div><dt>{t('Dibanding yang lain', 'Compared')}</dt><dd>{t('Paling hemat', 'Lowest price')}</dd></div>}
-          {rinci.slice(0, 5).map(([k, v]) => <div key={k}><dt>{coverageLabel(k, bahasa)}</dt><dd>{coverageValue(k, v)}</dd></div>)}
+          {rinci.slice(0, 5).map(([k, v]) => <div key={k}><dt>{coverageLabel(k, bahasa)}</dt><dd>{coverageValue(k, v, bahasa)}</dd></div>)}
         </dl>
       )}
       {(q.terms || catatan) && <p>{[q.terms, catatan].filter(Boolean).join(' ')}</p>}

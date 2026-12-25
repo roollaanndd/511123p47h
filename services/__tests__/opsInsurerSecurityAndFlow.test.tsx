@@ -127,7 +127,9 @@ describe('Operator & Insurer client security and Admin theme alignment contracts
     expect(read('components/insurer/meja/IsiAsuransi.tsx')).toMatch(/safeExternalUrl/);
     expect(read('components/insurer/meja/PanelAsuransi.tsx')).toMatch(/safeExternalUrl/);
     expect(read('components/insurer/meja/PanelAsuransi.tsx')).toMatch(/validatePolicyPdfFile/);
-    expect(read('components/insurer/InsurerPayments.tsx')).toMatch(/sanitizeCsvCell/);
+    // Laporan pembayaran keluar lewat satu pintu yang menetralkan formula.
+    expect(read('components/insurer/InsurerPayments.tsx')).toMatch(/PolicyReportExportMenu/);
+    expect(read('services/policyReportExport.ts')).toMatch(/sanitizeCsvCell/);
   });
 
   it('Operator & Insurer portals align with Admin Dashboard theme tokens, AdminStyles, and smooth AnimatePresence', () => {
@@ -144,7 +146,6 @@ describe('Operator & Insurer client security and Admin theme alignment contracts
     expect(read('components/insurer/meja/samar.ts')).toMatch(/INSURER_HIDE_AMOUNTS_KEY/);
     expect(read('components/operator/OperatorProfile.tsx')).not.toMatch(/#0B1120/);
     expect(read('components/insurer/InsurerProfile.tsx')).not.toMatch(/#0B1120/);
-    expect(read('components/insurer/InsurerHero.tsx')).toMatch(/--ds-admin-hero/);
     expect(read('components/operator/OperatorDashboard.tsx')).toMatch(/--ds-admin-hero/);
   });
 });

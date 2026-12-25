@@ -65,10 +65,10 @@ describe('Insurer, B2B & Admin Ecosystem Polish, FAQ, Reports & Frosted Glossy U
     expect(profile).not.toContain('rgba(67,56,202');
 
     const payments = read('components/b2b/B2BPayments.tsx');
-    expect(payments).toContain('B2BKpiSkeleton');
+    expect(payments).toContain('<Kerangka angka');
 
     const fleet = read('components/b2b/B2BFleetCalendar.tsx');
-    expect(fleet).toContain('B2BKpiSkeleton');
+    expect(fleet).toContain('<Kerangka angka');
   });
 
   it('Admin Dashboard applies Frosted Glossy UI, collapsible sidebar hierarchy, skeleton coverage & bug fixes', () => {

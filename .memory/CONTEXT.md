@@ -1,10 +1,13 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.87.0 Meja kerja di semua menu berkas)
+**Updated:** 2026-12-25 (v2.88.0 semua menu portal memakai Meja kerja)
+
+## 25 Des 2026 — v2.88.0 Portal B2B dan Portal Asuransi: menu lainnya
+
+- Pembayaran, Dokumen, Riwayat Aktivitas, Kalender Armada, Analitik, Profil, dan Bantuan disusun dari `components/shared/meja/Halaman.tsx` dan `Tanya.tsx`; barisnya membuka berkas lewat `onBerkas`. Uji: `mejaHalaman.test.tsx`. Yang tersisa di gaya lama: formulir Order Unit, Impor Massal, Pengajuan Lain, dan Direktori Bengkel (dipakai bersama Agent App).
 
 ## 25 Des 2026 — v2.87.0 Portal B2B dan Portal Asuransi: menu berkas
 
 - Order, Pengajuan, Penawaran (B2B) dan Polis, Batch B2B, Penawaran B2B, Klaim (asuransi) memakai `Meja` dengan properti `menu` (`components/b2b/meja/MenuB2B.tsx`, `components/insurer/meja/MenuAsuransi.tsx`). Layar lamanya dihapus.
-- Belum disamakan: Pembayaran, Dokumen, Analitik, Kalender Armada, Riwayat Aktivitas, Profil, dan formulir order B2B; Pembayaran dan Profil asuransi.
 
 ## 25 Des 2026 — v2.86.0 Portal B2B dan Portal Asuransi: Meja kerja
 

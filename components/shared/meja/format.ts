@@ -40,3 +40,15 @@ export function kapan(iso: string | null | undefined, en = false, now = Date.now
 
 export const ukuranFile = (b: number | null | undefined): string =>
   !b ? '' : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toLocaleString('id-ID', { maximumFractionDigits: 1 })} MB`;
+
+/** Kelompok per bulan, terbaru dulu: "Desember 2026". Tanpa tanggal masuk terakhir. */
+export function perBulan<T>(list: T[], ambil: (x: T) => string | null | undefined, en = false): Array<{ bulan: string; isi: T[] }> {
+  const waktu = (x: T) => { const t = Date.parse(ambil(x) ?? ''); return Number.isNaN(t) ? 0 : t; };
+  const peta = new Map<string, T[]>();
+  for (const x of [...list].sort((a, b) => waktu(b) - waktu(a))) {
+    const t = waktu(x);
+    const bulan = t ? new Date(t).toLocaleDateString(LOKAL(en), { month: 'long', year: 'numeric' }) : en ? 'No date' : 'Tanpa tanggal';
+    peta.set(bulan, [...(peta.get(bulan) ?? []), x]);
+  }
+  return [...peta].map(([bulan, isi]) => ({ bulan, isi }));
+}

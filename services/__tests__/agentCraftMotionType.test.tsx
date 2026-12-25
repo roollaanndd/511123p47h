@@ -44,14 +44,15 @@ describe('SurePath §16 Standing UI, Motion, Typography & Dark Mode Guidelines',
   });
 
   it('uses the SurePath workspace treatment for B2B and licensed editorial heroes where designed', () => {
-    // Beranda Mitra, B2B dan Asuransi memakai bukit SurePath; menu lain di
-    // Portal Asuransi masih memakai foto editorial berlisensi.
+    // Beranda Mitra, B2B dan Asuransi memakai bukit SurePath; menu lainnya
+    // memakai kepala halaman tanpa foto.
     expect(read('components/agent/AgentHome.tsx')).toContain('<BukitHero');
     const b2bDashboard = read('components/b2b/B2BDashboard.tsx');
     expect(b2bDashboard).toContain('idJudul="b2b-dash-title"');
     expect(b2bDashboard).toContain('<Meja');
     expect(b2bDashboard).not.toContain('/art/heroes/b2b-hero.webp');
-    expect(read('components/insurer/InsurerHero.tsx')).toContain('/art/heroes/insurer-hero.webp');
+    expect(read('components/insurer/InsurerPayments.tsx')).toContain('<Halaman');
+    expect(read('components/insurer/InsurerPayments.tsx')).not.toContain('/art/heroes/');
     expect(read('public/art/LICENSE.md')).toContain('heroes/{agent,b2b,insurer}-hero.webp');
     expect(read('src/styles/b2b-craft.css')).toContain('--b2b-canvas: #FFFFFF;');
   });

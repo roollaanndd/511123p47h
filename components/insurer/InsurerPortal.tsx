@@ -283,9 +283,9 @@ const InsurerPortal: React.FC<Props> = ({ authToken, onLogout, lang }) => {
     }
     switch (alamat.hal) {
       case 'payments':
-        return <InsurerPayments authToken={authToken} lang={lang} refreshTick={refreshTick} />;
+        return <InsurerPayments authToken={authToken} refreshTick={refreshTick} batches={data.batches} berkas={berkas} onBerkas={bukaBerkas} />;
       case 'profile':
-        return <InsurerProfile authToken={authToken} lang={lang} onLogout={onLogout} insurerName={insurerName}
+        return <InsurerProfile authToken={authToken} onLogout={onLogout} insurerName={insurerName}
                  darkMode={darkMode} onToggleDark={() => setDarkMode(!darkMode)} />;
       default:
         return (

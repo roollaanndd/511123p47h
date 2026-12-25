@@ -1,279 +1,166 @@
-// InsurerPayments.tsx — Bayar tab. Payment list + reconciliation summary.
-
-import React, { useEffect, useState, useCallback } from 'react';
-import { CheckCircle2, Clock, Eye, EyeOff, Search, X } from 'lucide-react';
-import { Language } from '../../types';
-import { AgentEmpty } from '../agent/AgentArt';
-import { useToast } from '../ui';
-import { GlassSkeletonList } from '../shared/glass';
-import { useT } from '../../src/i18n';
-import { listInsurerPayments, type InsurerPayment } from '../../services/insurerService';
-import {
-  INSURER_HIDE_AMOUNTS_KEY,
-  maskAmount,
-  sanitizeCsvCell,
-} from '../../services/opsInsurerSecurity';
-import { AdminCountUp, AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
-import InsurerHero from './InsurerHero';
+// Pembayaran — premi dari nasabah dan mitra, plus armada B2B yang sudah
+// dibayar klien. Tiap baris membuka berkasnya. Laporan dinetralkan dari
+// formula oleh services/policyReportExport.ts (CWE-1236).
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Eye, EyeOff, RefreshCw } from 'lucide-react';
+import { listInsurerPayments, type InsurerBulkBatch, type InsurerPayment } from '../../services/insurerService';
+import { maskAmount } from '../../services/opsInsurerSecurity';
+import { idBerkas, type Berkas } from '../../services/berkas';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
+import {
+  AngkaRingkas, Baris, GagalSegar, Grup, Halaman, Kerangka, Kosong, KotakCari, SaringKeping, type BarisIsi,
+} from '../shared/meja/Halaman';
+import { perBulan, rupiah, rupiahRingkas, tanggal, tanggalJam } from '../shared/meja/format';
+import { useToast } from '../ui/Toast';
+import { useSamar } from './meja/samar';
 
 interface Props {
   authToken: string;
-  lang: Language;
   refreshTick: number;
+  batches: InsurerBulkBatch[];
+  berkas: Berkas[];
+  onBerkas: (id: string) => void;
 }
 
-const STATUS_TABS = [
-  { id: 'PAID',    label: 'Lunas' },
-  { id: 'PENDING', label: 'Pending' },
-  { id: 'ALL',     label: 'Semua' },
-] as const;
-
-const fmtIdr = (n: number | null) => n != null ? 'Rp ' + n.toLocaleString('id-ID') : '-';
-
-// The gateway returns payment_method as a raw enum (VIRTUAL_ACCOUNT, EWALLET).
-// Printed verbatim it is both shouty and long enough to wrap the meta line.
-const humanMethod = (m: string | null) =>
-  m ? m.toLowerCase().split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : '-';
-
-// dd/mm/yyyy HH.mm — the seconds in toLocaleString() cost a line and settle
-// nothing an insurer reconciles against.
-const shortStamp = (iso: string) => {
-  const d = new Date(iso);
-  const p2 = (n: number) => String(n).padStart(2, '0');
-  return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}.${p2(d.getMinutes())}`;
+type Saring = 'semua' | 'lunas' | 'tunggu' | 'batch' | 'lain';
+const STATUS: Record<string, { label: string; nada?: BarisIsi['nada'] }> = {
+  PAID: { label: 'Lunas', nada: 'ok' }, PENDING: { label: 'Menunggu dibayar', nada: 'emas' },
+  EXPIRED: { label: 'Kedaluwarsa', nada: 'merah' }, FAILED: { label: 'Gagal', nada: 'merah' }, REFUNDED: { label: 'Dikembalikan' },
 };
+const CARA: Record<string, string> = { VIRTUAL_ACCOUNT: 'Virtual account', EWALLET: 'Dompet digital', QR_CODE: 'QRIS', QRIS: 'QRIS', CREDIT_CARD: 'Kartu kredit', BANK_TRANSFER: 'Transfer bank', RETAIL_OUTLET: 'Gerai ritel' };
+const cara = (m: string | null, kanal: string | null) =>
+  [m ? CARA[m] ?? m.toLowerCase().split('_').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') : '', kanal ?? ''].filter(Boolean).join(' ');
 
-const InsurerPayments: React.FC<Props> = ({ authToken, lang, refreshTick }) => {
-  const t = useT(lang);
-  void t; // i18n helper — strings will be translated incrementally
+/** Satu bentuk untuk order satuan dan batch B2B, dipakai daftar dan laporan. */
+interface Bayaran { id: string; berkas: string; nomor: string; dari: string; untuk: string; nilai: number; golongan: Exclude<Saring, 'semua'>; status: string; cara: string; pada: string | null; dibuat: string }
+
+const dariOrder = (p: InsurerPayment): Bayaran => ({
+  id: p.id, berkas: idBerkas('order', p.order_id), nomor: p.order_number ?? '-', dari: p.client_name ?? '-', untuk: p.product_name ?? '-',
+  nilai: (p.status === 'PAID' ? p.paid_amount : null) ?? p.amount ?? 0,
+  golongan: p.status === 'PAID' ? 'lunas' : p.status === 'PENDING' ? 'tunggu' : 'lain',
+  status: p.status, cara: cara(p.payment_method, p.payment_channel), pada: p.paid_at, dibuat: p.created_at,
+});
+// Server mengirim batch ke asuransi hanya setelah dibayar; tanggal bayarnya tidak ikut dikirim.
+const dariBatch = (b: InsurerBulkBatch): Bayaran => ({
+  id: `batch-${b.id}`, berkas: idBerkas('batch', b.id), nomor: b.batch_number, dari: b.company_name, untuk: `Armada ${b.item_count} unit`,
+  nilai: b.total_amount ?? 0, golongan: 'batch', status: 'PAID', cara: '', pada: null, dibuat: b.created_at,
+});
+const jumlah = (list: Bayaran[]) => list.reduce((s, x) => s + x.nilai, 0);
+const JEDA = 300_000;
+
+const InsurerPayments: React.FC<Props> = ({ authToken, refreshTick, batches, berkas, onBerkas }) => {
   const toast = useToast();
-  const [allPayments, setAllPayments] = useState<InsurerPayment[]>([]);
-  const [activeStatus, setActiveStatus] = useState<string>('PAID');
-  const [query, setQuery] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [hideAmounts, setHideAmounts] = useState<boolean>(() => {
-    try { return sessionStorage.getItem(INSURER_HIDE_AMOUNTS_KEY) === '1'; } catch { return false; }
-  });
+  const [samar, gantiSamar] = useSamar();
+  const [orders, setOrders] = useState<Bayaran[] | null>(null);
+  const [memuat, setMemuat] = useState(true);
+  const [gagal, setGagal] = useState('');
+  const [saring, setSaring] = useState<Saring>('semua');
+  const [kata, setKata] = useState('');
 
-  const togglePrivacy = (e: React.MouseEvent<HTMLButtonElement>) => {
-    triggerAdminRipple(e);
-    setHideAmounts(prev => {
-      const next = !prev;
-      try { sessionStorage.setItem(INSURER_HIDE_AMOUNTS_KEY, next ? '1' : '0'); } catch { /* ignore */ }
-      return next;
-    });
-  };
-
-  const load = useCallback(async (silent = false) => {
-    if (!silent) setLoading(true);
-    setLoadError(null);
-    try {
-      const data = await listInsurerPayments(authToken);
-      setAllPayments(data);
-    } catch (e: any) {
-      console.error('InsurerPayments load:', e);
-      const message = e?.message ?? 'Gagal memuat pembayaran.';
-      setLoadError(message);
-      if (!silent) toast.error(`Gagal memuat pembayaran: ${message}`);
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  }, [authToken, toast]);
-
+  const muat = useCallback(async () => {
+    setMemuat(true);
+    try { setOrders((await listInsurerPayments(authToken)).map(dariOrder)); setGagal(''); }
+    catch (e) { console.error('InsurerPayments:', e); setGagal('Periksa koneksi internet Anda, lalu coba lagi.'); }
+    finally { setMemuat(false); }
+  }, [authToken]);
+  // Jeda sama dengan portalnya: gateway membatasi 60 permintaan per jam.
   useEffect(() => {
-    void load();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible') void load(true);
-    }, 60_000);
+    void muat();
+    const timer = window.setInterval(() => { if (document.visibilityState === 'visible') void muat(); }, JEDA);
     return () => window.clearInterval(timer);
-  }, [load, refreshTick]);
+  }, [muat, refreshTick]);
 
-  const filtered = allPayments.filter(p => {
-    if (activeStatus !== 'ALL' && p.status !== activeStatus) return false;
-    if (!query.trim()) return true;
-    const q = query.toLowerCase();
-    return (p.order_number ?? '').toLowerCase().includes(q)
-      || (p.client_name ?? '').toLowerCase().includes(q)
-      || (p.product_name ?? '').toLowerCase().includes(q);
-  });
+  const semua = useMemo(() => [...(orders ?? []), ...batches.map(dariBatch)], [orders, batches]);
+  const ada = useMemo(() => new Set(berkas.map((b) => b.id)), [berkas]);
+  const per = useMemo(() => {
+    const g = (x: Bayaran['golongan']) => semua.filter((b) => b.golongan === x);
+    return { lunas: g('lunas'), tunggu: g('tunggu'), batch: g('batch'), lain: g('lain') };
+  }, [semua]);
+  const terlihat = useMemo(() => {
+    const q = kata.trim().toLowerCase();
+    return semua.filter((b) => (saring === 'semua' || b.golongan === saring) && (!q || `${b.nomor} ${b.dari} ${b.untuk}`.toLowerCase().includes(q)));
+  }, [semua, saring, kata]);
+  const tunggu = terlihat.filter((b) => b.golongan === 'tunggu');
+  const armada = terlihat.filter((b) => b.golongan === 'batch');
+  const riwayat = perBulan(terlihat.filter((b) => b.golongan === 'lunas' || b.golongan === 'lain'), (b) => b.pada ?? b.dibuat);
+  const uang = (n: number) => maskAmount(rupiah(n), samar);
+  const ringkas = (n: number) => maskAmount(rupiahRingkas(n), samar);
+  const pilih = (s: Saring) => setSaring((v) => (v === s ? 'semua' : s));
 
-  const paidCount = allPayments.filter(p => p.status === 'PAID').length;
-  const pendingCount = allPayments.filter(p => p.status === 'PENDING').length;
-  const totalPaid = allPayments.filter(p => p.status === 'PAID').reduce((s, p) => s + (p.paid_amount ?? p.amount ?? 0), 0);
-  const totalPending = allPayments.filter(p => p.status === 'PENDING').reduce((s, p) => s + (p.amount ?? 0), 0);
-
-  const buildPaymentReportSpec = () => ({
-    filenameBase: 'SurePath-Laporan-Pembayaran-Insurer',
-    title: 'Laporan Pembayaran Premi Insurer',
-    subtitle: `Status filter: ${activeStatus}`,
-    sheetName: 'Pembayaran Premi',
+  const laporan = () => ({
+    filenameBase: 'SurePath-Laporan-Pembayaran-Insurer', title: 'Laporan Pembayaran Premi', subtitle: `${terlihat.length} pembayaran`, sheetName: 'Pembayaran Premi',
     summary: [
-      { label: 'Total Lunas', value: fmtIdr(totalPaid) },
-      { label: 'Total Pending', value: fmtIdr(totalPending) },
-      { label: 'Jumlah Lunas', value: String(paidCount) },
-      { label: 'Jumlah Pending', value: String(pendingCount) },
+      { label: 'Sudah dibayar', value: rupiah(jumlah(terlihat.filter((b) => b.status === 'PAID'))) },
+      { label: 'Menunggu dibayar', value: rupiah(jumlah(tunggu)) },
     ],
     columns: [
-      { header: 'No. Order', width: 18, value: (p: typeof allPayments[number]) => p.order_number ?? p.order_id.slice(0, 8) },
-      { header: 'Nasabah', width: 22, value: (p: typeof allPayments[number]) => p.client_name ?? '-' },
-      { header: 'Produk', width: 22, value: (p: typeof allPayments[number]) => p.product_name ?? '-' },
-      { header: 'Nominal (IDR)', width: 18, align: 'right' as const, value: (p: typeof allPayments[number]) => p.paid_amount ?? p.amount ?? 0 },
-      { header: 'Status', width: 14, value: (p: typeof allPayments[number]) => p.status },
-      { header: 'Metode', width: 18, value: (p: typeof allPayments[number]) => `${p.payment_method ?? '-'} ${p.payment_channel ?? ''}`.trim() },
-      { header: 'Tanggal Bayar', width: 20, value: (p: typeof allPayments[number]) => (p.paid_at ? new Date(p.paid_at).toLocaleString('id-ID') : '-') },
+      { header: 'Nomor', width: 20, value: (b: Bayaran) => b.nomor },
+      { header: 'Dari', width: 24, value: (b: Bayaran) => b.dari },
+      { header: 'Untuk', width: 24, value: (b: Bayaran) => b.untuk },
+      { header: 'Nominal (IDR)', width: 18, align: 'right' as const, value: (b: Bayaran) => b.nilai },
+      { header: 'Status', width: 16, value: (b: Bayaran) => STATUS[b.status]?.label ?? b.status },
+      { header: 'Cara bayar', width: 20, value: (b: Bayaran) => b.cara || '-' },
+      { header: 'Dibayar pada', width: 20, value: (b: Bayaran) => (b.pada ? tanggalJam(b.pada) : '-') },
     ],
-    rows: allPayments,
+    rows: terlihat,
   });
-  void sanitizeCsvCell;
 
-  if (loading) {
+  const baris = (b: Bayaran) => {
+    const s = STATUS[b.status];
     return (
-      <div className="px-5 pt-5">
-        <GlassSkeletonList rows={4} label="Memuat pembayaran…" />
-      </div>
+      <Baris
+        key={b.id} ikon={b.golongan === 'batch' ? 'box' : 'policy'} judul={b.dari} kanan={uang(b.nilai)} status={s?.label ?? b.status} nada={s?.nada}
+        ket={[b.untuk, b.nomor, b.cara, b.pada ? tanggal(b.pada) : b.golongan === 'tunggu' ? `ditagih ${tanggal(b.dibuat)}` : ''].filter(Boolean).join(' · ')}
+        onBuka={ada.has(b.berkas) ? () => onBerkas(b.berkas) : undefined}
+      />
     );
-  }
+  };
 
+  const siap = semua.length > 0;
   return (
-    <div className="px-5 pt-5 space-y-4 pb-4">
-      <InsurerHero
-        eyebrow="Rekonsiliasi & Premi"
-        title="Notifikasi Pembayaran"
-        description="Pantau pembayaran premi setiap polis yang Anda terbitkan."
-        actions={
-          <>
-            <button
-              type="button"
-              onClick={togglePrivacy}
-              aria-label={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
-              aria-pressed={hideAmounts}
-              className="adm-ripple adm-press flex h-9 w-9 items-center justify-center rounded-full border border-neutral-200 dark:border-white/20 bg-neutral-100/90 dark:bg-white/10 text-neutral-700 dark:text-white backdrop-blur-sm hover:border-emerald-400/60"
-            >
-              {hideAmounts ? <EyeOff size={15} /> : <Eye size={15} />}
-            </button>
+    <Halaman
+      judul="Pembayaran" idJudul="insurer-payments-title"
+      ket={siap ? (per.tunggu.length ? `${per.tunggu.length} pembayaran belum masuk` : 'Semua premi sudah dibayar') : undefined}
+      alat={(
+        <>
+          {siap && (
             <PolicyReportExportMenu
-              getSpec={buildPaymentReportSpec}
-              label="Laporan"
-              variant="compact"
-              disabled={allPayments.length === 0}
-              onExported={(fmt) => toast.success(`Laporan pembayaran ${fmt.toUpperCase()} berhasil diunduh`)}
-              onError={() => toast.error('Gagal mengekspor laporan pembayaran')}
+              getSpec={laporan} label="Laporan" variant="compact" disabled={!terlihat.length}
+              onExported={(f) => toast.success(`Laporan ${f.toUpperCase()} diunduh.`)} onError={() => toast.error('Laporan belum bisa dibuat. Coba lagi.')}
             />
+          )}
+          <button type="button" className="mj-bulat" onClick={gantiSamar} aria-pressed={samar} aria-label={samar ? 'Tampilkan nominal' : 'Sembunyikan nominal'}>{samar ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />}</button>
+          <button type="button" className="mj-bulat" onClick={() => void muat()} disabled={memuat} aria-label="Perbarui"><RefreshCw size={18} className={memuat ? 'mj-putar' : ''} aria-hidden /></button>
+        </>
+      )}
+    >
+      {memuat && orders === null ? <Kerangka angka label="Memuat pembayaran" />
+        : gagal && !siap ? (
+          <Grup><Kosong gagal ikon="wallet" judul="Pembayaran belum bisa dimuat" isi={gagal} tombol={{ label: 'Coba lagi', onPilih: () => void muat(), utama: true, sibuk: memuat }} /></Grup>
+        ) : !siap ? (
+          <Grup><Kosong ikon="wallet" judul="Belum ada pembayaran" isi="Premi yang dibayar nasabah, mitra, atau klien B2B tampil di sini." /></Grup>
+        ) : (
+          <>
+            {gagal && <GagalSegar isi={`Data mungkin belum terbaru. ${gagal}`} label="Coba lagi" onUlang={() => void muat()} />}
+            <AngkaRingkas label="Ringkasan pembayaran" angka={[
+              { id: 'lunas', label: 'Order sudah dibayar', nilai: ringkas(jumlah(per.lunas)), ket: `${per.lunas.length} order`, aktif: saring === 'lunas', onPilih: () => pilih('lunas') },
+              { id: 'batch', label: 'Armada B2B sudah dibayar', nilai: ringkas(jumlah(per.batch)), ket: `${per.batch.length} batch`, aktif: saring === 'batch', onPilih: () => pilih('batch') },
+              { id: 'tunggu', label: 'Menunggu dibayar', nilai: ringkas(jumlah(per.tunggu)), ket: `${per.tunggu.length} order`, nada: per.tunggu.length ? 'emas' : undefined, aktif: saring === 'tunggu', onPilih: () => pilih('tunggu') },
+            ]} />
+            <div className="mj-hal__saring">
+              <KotakCari nilai={kata} onUbah={setKata} petunjuk="Cari nama, nomor, atau produk" labelHapus="Hapus kata pencarian" />
+              <SaringKeping<Saring>
+                label="Saring pembayaran" nilai={saring} semua="semua" onPilih={setSaring}
+                pilihan={[{ id: 'semua', label: 'Semua' }, { id: 'lunas', label: 'Lunas', hitung: per.lunas.length }, { id: 'batch', label: 'Armada B2B', hitung: per.batch.length }, { id: 'tunggu', label: 'Menunggu dibayar', hitung: per.tunggu.length }, { id: 'lain', label: 'Gagal atau kedaluwarsa', hitung: per.lain.length }]}
+              />
+            </div>
+            {tunggu.length > 0 && <Grup judul="Menunggu dibayar" hitung={tunggu.length}>{tunggu.map(baris)}</Grup>}
+            {armada.length > 0 && <Grup judul="Armada B2B yang sudah dibayar" hitung={armada.length}>{armada.map(baris)}</Grup>}
+            {riwayat.map((g) => <Grup key={g.bulan} judul={g.bulan} hitung={g.isi.length}>{g.isi.map(baris)}</Grup>)}
+            {!terlihat.length && <Grup><Kosong ikon="document" judul="Tidak ada pembayaran di saringan ini" tombol={{ label: 'Tampilkan semua', onPilih: () => { setSaring('semua'); setKata(''); } }} /></Grup>}
           </>
-        }
-      />
-
-      {loadError && (
-        <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl border border-rose-200 dark:border-rose-500/30 bg-rose-50/80 dark:bg-rose-500/10 p-4">
-          <p className="text-xs font-semibold text-rose-900 dark:text-rose-200">Data mungkin belum terbaru: {loadError}</p>
-          <button type="button" onClick={() => void load()} className="shrink-0 text-xs font-bold text-rose-800 underline dark:text-rose-200">Coba lagi</button>
-        </div>
-      )}
-
-      {/* Summary cards */}
-      <div className="grid grid-cols-2 gap-3">
-        <div className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm">
-          <div className="flex items-center justify-between">
-            <div className="w-9 h-9 rounded-xl bg-ds-admin-lime-tint flex items-center justify-center">
-              <CheckCircle2 size={18} className="text-ds-admin-forest" />
-            </div>
-            <span className="text-2xs font-black uppercase tracking-wider text-ds-ink3 bg-ds-card2 px-2 py-0.5 rounded-full tabular-nums">
-              {paidCount}
-            </span>
-          </div>
-          <p className="text-2xs font-black text-ds-ink3 uppercase tracking-wider mt-2.5">Total Lunas</p>
-          <p className="text-base font-black text-ds-green mt-1 tabular-nums leading-none whitespace-nowrap">
-            {hideAmounts ? maskAmount(fmtIdr(totalPaid), true) : <AdminCountUp value={totalPaid} format={fmtIdr} />}
-          </p>
-        </div>
-        <div className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm">
-          <div className="flex items-center justify-between">
-            <div className="w-9 h-9 rounded-xl bg-amber-50 dark:bg-amber-950/30 flex items-center justify-center">
-              <Clock size={18} className="text-ds-amber" />
-            </div>
-            <span className="text-2xs font-black uppercase tracking-wider text-ds-ink3 bg-ds-card2 px-2 py-0.5 rounded-full tabular-nums">
-              {pendingCount}
-            </span>
-          </div>
-          <p className="text-2xs font-black text-ds-ink3 uppercase tracking-wider mt-2.5">Total Pending</p>
-          <p className="text-base font-black text-ds-amber mt-1 tabular-nums leading-none whitespace-nowrap">
-            {hideAmounts ? maskAmount(fmtIdr(totalPending), true) : <AdminCountUp value={totalPending} format={fmtIdr} />}
-          </p>
-        </div>
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ds-ink3 pointer-events-none" />
-        <input
-          value={query}
-          onChange={e => setQuery(e.target.value)}
-          placeholder="Cari order / nasabah / produk…"
-          aria-label="Cari pembayaran"
-          className="w-full pl-9 pr-9 py-2.5 rounded-2xl bg-ds-card border border-ds-border text-sm text-ds-ink placeholder-ds-ink3 outline-none focus:border-ds-admin-forest transition-colors"
-        />
-        {query && (
-          <button
-            type="button"
-            onClick={() => setQuery('')}
-            aria-label="Hapus pencarian"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-full text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-colors"
-          >
-            <X size={14} />
-          </button>
         )}
-      </div>
-
-      <AdminSegmentedTabs
-        options={STATUS_TABS.map(s => ({
-          id: s.id,
-          label: s.label,
-          count: s.id === 'ALL' ? allPayments.length : s.id === 'PAID' ? paidCount : pendingCount,
-        }))}
-        value={activeStatus}
-        onChange={setActiveStatus}
-        layoutId="ins-payments-status"
-        ariaLabel="Filter status pembayaran"
-        className="w-full"
-      />
-
-      {filtered.length === 0 ? (
-        <AgentEmpty
-          title="Tidak ada pembayaran"
-          desc="Notifikasi pembayaran akan muncul di sini saat nasabah membayar premi."
-        />
-      ) : (
-        <div className="space-y-3">
-          {filtered.map(p => (
-            <div key={p.id} className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-ds-green/40 hover:shadow-ds-md transition-all">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-mono text-ds-ink3">{p.order_number ?? p.order_id.slice(0, 8)}</p>
-                  <p className="text-sm font-bold text-ds-ink mt-0.5 truncate">{p.client_name ?? '-'}</p>
-                  <p className="text-xs text-ds-ink2 mt-0.5">{p.product_name ?? '-'}</p>
-                  <p className="text-sm font-black text-ds-green mt-1 tabular-nums">
-                    {maskAmount(fmtIdr(p.paid_amount ?? p.amount), hideAmounts)}
-                  </p>
-                  <div className="flex items-center gap-1.5 mt-2 text-2xs text-ds-ink3 min-w-0">
-                    <span className="truncate">{humanMethod(p.payment_method)}{p.payment_channel ? ` · ${p.payment_channel}` : ''}</span>
-                    {p.paid_at && <span className="shrink-0 tabular-nums">· {shortStamp(p.paid_at)}</span>}
-                  </div>
-                </div>
-                <span className={`text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full ${
-                  p.status === 'PAID' ? 'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400'
-                  : p.status === 'PENDING' ? 'bg-amber-50 text-ds-amber dark:bg-amber-950/30 dark:text-amber-400'
-                  : 'bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400'
-                }`}>
-                  {p.status}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
+    </Halaman>
   );
 };
 

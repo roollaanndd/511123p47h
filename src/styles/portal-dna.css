@@ -220,9 +220,3 @@
     -webkit-backdrop-filter: none;
   }
 }
-
-/* Pita kepala di dalam kartu (InsurerHero): kartu yang membulatkan sudut. */
-.sp-dna-hero.sp-dna-hero--band {
-  border-radius: 23px 23px 0 0;
-  box-shadow: none;
-}

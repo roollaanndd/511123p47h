@@ -300,12 +300,14 @@ export function berkasPengajuan(
   const { judul, unit, ikon } = judulPengajuan(s.product_type, s.submission_data, lang);
   const aktif = penawaran.filter((q) => penawaranBisaDiterima(q, now));
   const diterima = penawaran.find((q) => q.status === 'ACCEPTED');
+  // Beberapa pilihan: angkanya premi termurah, sama dengan "mulai" di menu Penawaran.
+  const termurah = [...aktif].sort((a, b) => (a.premium_amount ?? Infinity) - (b.premium_amount ?? Infinity))[0];
   const tgl = tanggal(s.created_at, lang);
   const dasar = {
     id: idBerkas('pengajuan', s.id), jenis: 'pengajuan' as const, nomor: tgl,
     judul, ket: sisi === 'pantau' ? `${s.company_name} · ${tgl}` : t(`Diajukan ${tgl}`, `Submitted ${tgl}`),
     ikon, unit, batal: false, baru: null,
-    nilai: angka((diterima ?? aktif[0] ?? penawaran[0])?.premium_amount),
+    nilai: angka((diterima ?? termurah ?? penawaran[0])?.premium_amount),
     tahapan: [t('Diajukan', 'Submitted'), t('Ditinjau', 'Under review'), t('Penawaran', 'Quote'), t('Diterima', 'Accepted'), t('Polis', 'Policy')],
     cari: low(judul, s.company_name, tgl, s.pic_name, ...penawaran.map((q) => q.insurer_name), 'pengajuan penawaran request quote',
       String(s.submission_data?.project_name ?? ''), String(s.submission_data?.locations ?? '')),

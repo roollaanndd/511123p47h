@@ -213,7 +213,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                   aria-selected={active}
                   whileTap={reduce ? undefined : { scale: 0.95 }}
                   onClick={() => setFilter(tab.id)}
-                  className={`relative flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-bold uppercase tracking-wider transition-colors ${
+                  className={`relative flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-2xs font-bold transition-colors ${
                     active
                       ? 'text-white'
                       : 'text-neutral-600 bg-white/70 hover:text-emerald-700 b2b-alpha-border'
@@ -384,7 +384,7 @@ export const B2BInsurerPicker: React.FC<B2BInsurerPickerProps> = ({
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {code && (
                           <span
-                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-2xs font-bold uppercase tracking-wider b2b-alpha-border bg-neutral-100/90 dark:bg-white/10 text-neutral-600 dark:text-neutral-300"
+                            className="inline-flex items-center px-1.5 py-0.5 rounded-md text-2xs font-bold b2b-alpha-border bg-neutral-100/90 dark:bg-white/10 text-neutral-600 dark:text-neutral-300"
                             style={{ fontFamily: '"JetBrains Mono","SF Mono",ui-monospace,monospace' }}
                           >
                             {code}
