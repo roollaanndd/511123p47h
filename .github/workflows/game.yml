@@ -100,9 +100,9 @@ jobs:
       matrix:
         include:
           - { nama: daftar, mesin: webkit, adegan: 'gbDaftar,gbCatur' }
-          - { nama: papan, mesin: webkit, adegan: 'gbJuragan,gbTautan' }
+          - { nama: papan, mesin: webkit, adegan: 'gbTautan,tjMain' }
           - { nama: ukuran, mesin: webkit, adegan: 'gbUkuran' }
-          - { nama: lambat, mesin: chromium, adegan: 'gbPoni,gbKabar,gbLambat,tjMain' }
+          - { nama: lambat, mesin: chromium, adegan: 'gbPoni,gbKabar,gbLambat,tjTerkirim' }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

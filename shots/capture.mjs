@@ -277,7 +277,7 @@ const AKSI4 = () => ({ get_tier_definitions: { data: TANGGA }, get_leaderboard: 
 async function masukGame(open, { simpanan, ...o }) {
   const seed = simpanan === undefined ? {} : { 'surepath:agent-game:tameng:uji-AGENT': JSON.stringify({ version: 1, best: 1240, calm: false, trip: TJ.simpanan[simpanan] }) };
   const r = await agent(open, '', { hour: 9, seed, ...o });
-  await r.page.locator('.agg-card').click(); await r.page.getByRole('button', { name: /^Tameng Jalan/ }).click(); await r.page.locator('.agg-note').waitFor({ timeout: 8000 }); await r.page.waitForTimeout(700);
+  await r.page.getByRole('button', { name: 'Game', exact: true }).first().click(); await r.page.getByRole('button', { name: /^Tameng Jalan/ }).click(); await r.page.locator('.agg-note').waitFor({ timeout: 8000 }); await r.page.waitForTimeout(700);
   return r;
 }
 async function jawabTj(page, benar) {
@@ -462,7 +462,7 @@ const scenes = {
     for (const [n, o] of [['terang', {}], ['gelap', { dark: true }], ['320', { device: KECIL }], ['tablet', { device: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1.5, hasTouch: true } }]]) {
       const { page, ctx } = await papan(open, '#game', [], o); await shot(page, `gb-daftar-${n}`, { tall: n !== 'tablet' }); await ukur(page, n); await ctx.close();
     }
-    const { page } = await papan(open, '#game', [simpan('catur', 'bot', 'caturTengah', { id: 'lokal001' }), simpan('catur', 'link', 'caturAwal', { sent: true }), simpan('juragan', 'link', 'juraganSatu', { me: 1, id: 'contoh02' })]);
+    const { page } = await papan(open, '#game', [simpan('catur', 'bot', 'caturTengah', { id: 'lokal001' }), simpan('catur', 'link', 'caturAwal', { sent: true }), simpan('catur', 'link', 'caturAwal', { me: 1, id: 'contoh02' })]);
     await shot(page, 'gb-daftar-isi', { tall: true });
     await page.getByRole('button', { name: /^Tempel tautan/ }).click(); await page.waitForTimeout(500);
     await page.getByLabel(/Tempel pesan/).fill('halo'); await page.getByRole('button', { name: 'Buka giliran' }).click(); await page.waitForTimeout(300); await shot(page, 'gb-daftar-tempel');
@@ -472,14 +472,14 @@ const scenes = {
   },
   async gbCatur(open) {
     const { page, ctx } = await agent(open, '', { hour: 9 });
-    await page.locator('.agg-card').scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await shot(page, 'gb-beranda-kartu');
-    await page.locator('.agg-card').click(); await page.locator('.agm-hub').waitFor(); await page.waitForTimeout(600);
+    const ikon = page.getByRole('button', { name: 'Game', exact: true }).first(); await shot(page, 'gb-beranda-atas'); await ikon.scrollIntoViewIfNeeded(); await page.evaluate(() => window.scrollBy(0, 160)); await page.waitForTimeout(400); await shot(page, 'gb-beranda-ikon');
+    await ikon.click(); await page.locator('.agm-hub').waitFor(); await page.waitForTimeout(600);
     await page.getByRole('button', { name: /^Catur/ }).click(); await page.waitForTimeout(900); await shot(page, 'gbc-1-lawan');
-    await page.getByRole('button', { name: /^Lawan komputer/ }).click(); await page.waitForTimeout(400); await shot(page, 'gbc-2-tingkat');
+    await page.getByRole('button', { name: 'Cara jalan tiap bidak' }).click(); await page.waitForTimeout(500); await shot(page, 'gbc-2-bidak'); await page.getByRole('button', { name: 'Mengerti' }).click(); await page.waitForTimeout(400);
     await page.getByRole('button', { name: /^Serius/ }).click(); await page.waitForTimeout(700); await shot(page, 'gbc-3-awal');
     await ketuk(page, 'e2'); await page.waitForTimeout(300); await shot(page, 'gbc-4-pilih');
     await ketuk(page, 'e4'); await page.waitForTimeout(350); await cepat(page, 'gbc-5-berpikir');
-    const t = Date.now(); await page.waitForFunction(() => /Giliran Anda/.test(document.querySelector('.agm-boardwrap').nextElementSibling.innerText), null, { timeout: 9000 }); console.log('  komputer membalas', Date.now() - t, 'ms');
+    const t = Date.now(); await page.waitForFunction(() => /Giliran Anda|Ketuk satu/.test(document.querySelector('.agm-boardwrap').nextElementSibling.innerText), null, { timeout: 9000 }); console.log('  komputer membalas', Date.now() - t, 'ms');
     await page.waitForTimeout(400); await shot(page, 'gbc-6-balas');
     // Seret bidak.
     const a = await petak(page, 'g1').boundingBox(), b = await petak(page, 'f3').boundingBox(); const m = r => [r.x + r.width / 2, r.y + r.height / 2];
@@ -490,7 +490,7 @@ const scenes = {
     await shot(c2.page, 'gbc-8-tengah'); await ketuk(c2.page, 'h5'); await c2.page.waitForTimeout(300); await shot(c2.page, 'gbc-9-makan'); await ketuk(c2.page, 'f7'); await c2.page.waitForTimeout(450); await cepat(c2.page, 'gbc-10-mat'); await c2.page.waitForTimeout(1200); await shot(c2.page, 'gbc-11-hasil'); await c2.ctx.close();
     const c3 = await papan(open, '#game-catur', [simpan('catur', 'two', 'caturPromosi')]);
     await ketuk(c3.page, 'b7'); await ketuk(c3.page, 'a8'); await c3.page.waitForTimeout(600); await shot(c3.page, 'gbc-12-promosi'); await c3.ctx.close();
-    const c4 = await papan(open, '#game-catur', [simpan('catur', 'bot', 'caturTengah')]); await shot(c4.page, 'gbc-13-ramai'); await c4.page.getByRole('button', { name: 'Akhiri' }).click(); await c4.page.waitForTimeout(500); await shot(c4.page, 'gbc-14-akhiri'); await c4.ctx.close();
+    const c4 = await papan(open, '#game-catur', [simpan('catur', 'bot', 'caturTengah')]); await shot(c4.page, 'gbc-13-ramai'); await c4.page.getByRole('button', { name: 'Petunjuk' }).click(); await c4.page.getByText('Coba langkah yang menyala').waitFor({ timeout: 9000 }); await shot(c4.page, 'gbc-15-petunjuk'); await c4.page.getByRole('button', { name: 'Akhiri' }).click(); await c4.page.waitForTimeout(500); await shot(c4.page, 'gbc-14-akhiri'); await c4.ctx.close();
   },
   async gbTautan(open) {
     const { page, ctx } = await papan(open, '#game-catur', [simpan('catur', 'link', 'caturAwal')]);
@@ -503,55 +503,36 @@ const scenes = {
     // HP rekan membuka tautannya langsung.
     const r = await papan(open, tautan('c', PAPAN_TEKS.caturAwal, '3')); await r.page.waitForTimeout(500); await shot(r.page, 'gbt-6-rekan'); console.log('  alamat', new URL(r.page.url()).hash); await ketuk(r.page, 'e7'); await ketuk(r.page, 'e5'); await r.page.waitForTimeout(500); await shot(r.page, 'gbt-7-balas'); await r.ctx.close();
     const x = await papan(open, tautan('c', PAPAN_TEKS.caturAwal).slice(0, -4)); await shot(x.page, 'gbt-8-rusak'); await x.ctx.close();
-    const j = await papan(open, tautan('j', PAPAN_TEKS.juraganSatu, '1')); await cepat(j.page, 'gbt-9-juragan'); await j.page.waitForTimeout(4500); await shot(j.page, 'gbt-10-juragan');
+    const w = await papan(open, '#game-catur', [simpan('catur', 'two', 'caturDua')]);
     // Tautan baru saat layarnya sudah terbuka.
-    await j.page.evaluate(h => { location.hash = h; }, tautan('c', PAPAN_TEKS.caturAwal)); await j.page.waitForTimeout(2200); await shot(j.page, 'gbt-11-pindah'); console.log('  alamat', new URL(j.page.url()).hash);
-  },
-  async gbJuragan(open) {
-    const { page, ctx } = await papan(open, '#game-juragan');
-    await shot(page, 'gbj-1-lawan'); await page.getByRole('button', { name: 'Cara main' }).click(); await page.waitForTimeout(500); await shot(page, 'gbj-2-cara');
-    await page.getByRole('button', { name: 'Mengerti' }).click(); await page.waitForTimeout(400); await page.getByRole('button', { name: /^Lawan komputer/ }).click(); await page.waitForTimeout(300); await page.getByRole('button', { name: /^Sedang/ }).click(); await page.waitForTimeout(700); await shot(page, 'gbj-3-awal');
-    await page.locator('.agm-cards > button').first().click(); await page.waitForTimeout(260); await cepat(page, 'gbj-4-jalan'); await page.waitForTimeout(1900); await shot(page, 'gbj-5-bangun');
-    if (await page.locator('.agm-builds > button').count()) { await page.locator('.agm-builds > button').first().click(); await page.waitForTimeout(280); await cepat(page, 'gbj-6-berdiri'); await page.waitForTimeout(700); if (await page.getByRole('button', { name: 'Selesai' }).count()) await page.getByRole('button', { name: 'Selesai' }).click(); }
-    await page.waitForTimeout(1200); await cepat(page, 'gbj-7-komputer'); await page.locator('.agm-cards').waitFor({ timeout: 15000 }); await shot(page, 'gbj-8-lagi'); await ukur(page, 'juragan'); await ctx.close();
-    const a = await papan(open, '#game-juragan', [simpan('juragan', 'two', 'juraganTengah')]); await shot(a.page, 'gbj-9-tengah');
-    await a.page.locator('.agm-forecast > button').first().click(); await a.page.waitForTimeout(500); await shot(a.page, 'gbj-10-ramalan'); await a.page.keyboard.press('Escape'); await a.page.waitForTimeout(500);
-    await a.page.getByRole('button', { name: 'Menu permainan' }).click(); await a.page.waitForTimeout(500); await shot(a.page, 'gbj-11-menu'); await a.page.keyboard.press('Escape'); await a.page.waitForTimeout(500);
-    await a.page.locator('.agm-cards > button').nth(1).click(); await a.page.waitForTimeout(3200); await shot(a.page, 'gbj-12-rawat');
-    for (const nama of ['Pasang tameng', 'Jadikan toko', 'Perbaiki']) { const t = a.page.getByRole('button', { name: new RegExp(`^${nama}`) }); if (await t.count()) { await t.click(); await a.page.waitForTimeout(300); if (await a.page.getByRole('button', { name: 'Batal' }).count()) { await shot(a.page, 'gbj-13-bidik'); break; } } }
-    await a.ctx.close();
-    const s = await papan(open, '#game-juragan', [simpan('juragan', 'bot', 'juraganBadai', { me: 0 })]);
-    await s.page.locator('.agm-storm').waitFor({ timeout: 15000 }); await s.page.waitForTimeout(560); await cepat(s.page, 'gbj-14-badai'); await s.page.waitForTimeout(600); await cepat(s.page, 'gbj-15-akibat'); await s.page.waitForTimeout(1100); await shot(s.page, 'gbj-16-sesudah'); await s.ctx.close();
-    const z = await papan(open, '#game-juragan', [simpan('juragan', 'bot', 'juraganAkhir')]); await z.page.locator('.agm-score').waitFor({ timeout: 20000 }); await z.page.waitForTimeout(500); await shot(z.page, 'gbj-17-hasil'); await z.ctx.close();
-    const w = await papan(open, '#game-juragan', [simpan('juragan', 'link', 'juraganSatu')]); await shot(w.page, 'gbj-18-kirim');
+    await w.page.evaluate(h => { location.hash = h; }, tautan('c', PAPAN_TEKS.caturAwal)); await w.page.waitForTimeout(2200); await shot(w.page, 'gbt-11-pindah'); console.log('  alamat', new URL(w.page.url()).hash);
   },
   async gbUkuran(open) {
     for (const [n, o] of [['320', { device: KECIL }], ['360', { device: ANDROID }], ['375', { device: { viewport: { width: 375, height: 667 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true } }], ['430', { device: LEBAR }], ['tablet', { device: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1.5, hasTouch: true } }], ['gelap', { dark: true }]]) {
       const { page, ctx } = await papan(open, '#game-catur', [simpan('catur', 'bot', 'caturTengah')], o); await shot(page, `gbu-${n}-catur`); await ukur(page, `${n} catur`);
       await ctx.close();
       const l = await papan(open, '#game-catur', [simpan('catur', 'link', 'caturAwal')], o); await shot(l.page, `gbu-${n}-tautan`); await ukur(l.page, `${n} tautan`); await l.ctx.close();
-      const j = await papan(open, '#game-juragan', [simpan('juragan', 'two', 'juraganTengah')], o); await shot(j.page, `gbu-${n}-juragan`); await ukur(j.page, `${n} juragan`);
-      await j.page.locator('.agm-cards > button').nth(1).click(); await j.page.waitForTimeout(3200); await shot(j.page, `gbu-${n}-bangun`); await ukur(j.page, `${n} bangun`); await j.ctx.close();
+      const p = await papan(open, '#game-catur', [], o); await shot(p.page, `gbu-${n}-lawan`); await p.ctx.close();
     }
   },
   async gbPoni(open) {
-    for (const [hash, list] of [['#game', []], ['#game-catur', [simpan('catur', 'link', 'caturAwal')]], ['#game-juragan', [simpan('juragan', 'two', 'juraganTengah')]]]) {
+    for (const [hash, list] of [['#game', []], ['#game-catur', [simpan('catur', 'link', 'caturAwal')]]]) {
       const { page, ctx } = await papan(open, hash, list); const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } });
       await page.waitForTimeout(500); await shot(page, `gbp${hash.replace('#', '-')}`); await ukur(page, `poni ${hash}`); await ctx.close();
     }
   },
   async gbKabar(open) {
     const kabar = [...TABLES.sp_notifications]; const actions = { get_my_notifications: { data: kabar } };
-    const { page } = await papan(open, '#game-juragan', [simpan('juragan', 'two', 'juraganTengah')], { actions });
+    const { page } = await papan(open, '#game-catur', [simpan('catur', 'bot', 'caturTengah')], { actions });
     kabar.unshift({ id: 'nt9', agent_id: 'uji-AGENT', type: 'ORDER_UPDATE', title: 'Order perlu foto tambahan', body: 'Order Budi Santoso menunggu foto depan mobil.', message: 'Order Budi Santoso menunggu foto depan mobil.', read: false, created_at: iso(0) });
     await page.locator('.agm-news').waitFor({ timeout: 45000 }); await page.waitForTimeout(700); await shot(page, 'gbk-1-kabar'); await ukur(page, 'kabar');
     await page.getByRole('button', { name: 'Nanti saja' }).click(); await page.waitForTimeout(300); console.log('  kabar setelah ditutup', await page.locator('.agm-news').count());
   },
   async gbLambat(open) {
-    for (const [hash, list] of [['#game-juragan', [simpan('juragan', 'two', 'juraganTengah')]], ['#game-catur', [simpan('catur', 'two', 'caturDua')]]]) {
+    for (const [hash, list] of [['#game-catur', [simpan('catur', 'two', 'caturDua')]]]) {
       const { page, ctx } = await papan(open, hash, list, { device: ANDROID }); const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
       const rekam = page.evaluate(() => new Promise(ok => { const t = []; const go = n => { t.push(n); if (t.length < 100) requestAnimationFrame(go); else ok(t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b)); }; requestAnimationFrame(go); }));
-      if (hash.endsWith('juragan')) await page.locator('.agm-cards > button').nth(2).click(); else { await ketuk(page, 'g1'); await ketuk(page, 'f3'); }
+      await ketuk(page, 'g1'); await ketuk(page, 'f3');
       const f = await rekam; console.log(`  bingkai 6x ${hash}: median ${f[50].toFixed(1)} p95 ${f[94].toFixed(1)} maks ${f[98].toFixed(1)}`); await ctx.close();
     }
   },
