@@ -24,6 +24,8 @@ import type { AgentGameId } from '../components/agent/game/registry';
 
 // Apps Mitra tampil terang kecuali mitra memilih gelap di Profil.
 if (location.search.includes('gelap')) document.documentElement.classList.add('dark');
+// Di bingkai pratinjau, tautan ke WhatsApp hanya bisa dibuka lewat <a>.
+window.open = ((url?: string | URL) => { const a = document.createElement('a'); a.href = String(url ?? ''); a.target = '_blank'; a.rel = 'noopener'; a.click(); return null; }) as typeof window.open;
 const GAMES = ['kuis', 'beda', 'kata', 'tumpuk', 'catur'];
 const fromHash = (): AgentGameId | null => { const id = location.hash.slice(1); return GAMES.includes(id) ? (id as AgentGameId) : null; };
 

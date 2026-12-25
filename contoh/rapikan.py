@@ -7,7 +7,7 @@ for f in list(d.rglob('*.js')) + list(d.rglob('*.css')) + [d / 'index.html']:
     s = f.read_text(); up = '../' if f.suffix == '.css' else ''
     used |= set(re.findall(r'/((?:art|fonts)/[\w\-/]+\.\w+)', s))
     f.write_text(re.sub(r'(["\'(`])/((?:art|fonts)/)', lambda m: m[1] + up + m[2], s))
-used |= {str(p.relative_to(app / 'public')) for p in (app / 'public/art/game').glob('*.webp')}
+used |= {str(p.relative_to(app / 'public')) for p in (app / 'public/art/game').glob('*.webp') if not re.match(r'bahaya-|kartu-|latar-jalan|mobil-|sampul-tameng|tameng', p.name)}
 used |= {f'fonts/{n}-latin-var.woff2' for n in ('inter', 'sora')}
 for u in sorted(used):
     src = app / 'public' / u

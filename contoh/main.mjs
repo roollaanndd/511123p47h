@@ -1,13 +1,15 @@
 // Memainkan halaman contoh di WebKit seukuran iPhone.
-import { webkit } from 'playwright';
-import { writeFileSync } from 'fs';
+import { webkit, chromium } from 'playwright';
+import { execSync } from 'child_process';
 const OUT = process.env.OUT, A = process.env.ADEGAN, URL_ = 'http://127.0.0.1:4173/';
 const IP = { width: 390, height: 844 };
-const b = await webkit.launch();
+const b = await (A === 'chromium' ? chromium : webkit).launch();
+const memori = () => { try { return execSync("ps -eo rss,comm | awk '/WebKit|chrome|headless/{s+=$1} END{print int(s/1024)}'").toString().trim() + 'MB'; } catch { return '?'; } };
+b.on('disconnected', () => console.log('  browser putus', memori()));
 const buka = async (hash = '', { vp = IP, gelap = false, tenang = false, simpan } = {}) => {
   const ctx = await b.newContext({ viewport: vp, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: tenang ? 'reduce' : 'no-preference' });
   if (simpan) await ctx.addInitScript(s => { if (!localStorage.getItem('x')) { localStorage.setItem('x', '1'); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, JSON.stringify(v)); } }, simpan);
-  const page = await ctx.newPage(); page.on('pageerror', e => console.log('  GALAT', e.message)); page.on('console', m => m.type() === 'error' && console.log('  konsol', m.text().slice(0, 200)));
+  const page = await ctx.newPage(); page.on('crash', () => console.log('  RUSAK', memori())); page.on('close', () => console.log('  tutup')); page.on('pageerror', e => console.log('  GALAT', e.message)); page.on('console', m => m.type() === 'error' && console.log('  konsol', m.text().slice(0, 200)));
   await page.goto(URL_ + (gelap ? '?gelap' : '') + hash); await page.waitForTimeout(900); return page;
 };
 const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
@@ -75,11 +77,13 @@ const adegan = {
     });
     await taruh(); await p.waitForTimeout(150); await shot(p, 'm2-pas'); await p.evaluate(() => { window.__meleset = .035; });
     for (let i = 0; i < 5; i += 1) await taruh(); await p.waitForTimeout(180); await shot(p, 'm3-enam'); await p.evaluate(() => { window.__meleset = 0; });
-    let t = 0; for (let i = 0; i < 36; i += 1) { t = await taruh(); if (i === 8 || i === 18 || i === 26 || i === 35) { await p.waitForTimeout(500); await shot(p, `m4-${t}`); } } console.log('  lantai', t);
+    let t = 0; for (let i = 0; i < 36; i += 1) { t = await taruh(); if (i % 6 === 0) console.log('  memori', t, memori()); if (i === 8 || i === 18 || i === 26 || i === 35) { await p.waitForTimeout(500); await shot(p, `m4-${A === 'chromium' ? 'c' : ''}${t}`); } } console.log('  lantai', t);
     const f = await p.evaluate(() => new Promise(ok => { const s = []; const go = n => { s.push(n); if (s.length < 90) requestAnimationFrame(go); else ok(s.slice(1).map((x, i) => x - s[i]).sort((a, b) => a - b)); }; requestAnimationFrame(go); })); console.log('  bingkai', f[44].toFixed(1), f[84].toFixed(1));
     await p.waitForTimeout(200); for (let i = 0; i < 12; i += 1) { await p.touchscreen.tap(200, 500); await p.waitForTimeout(90); if (await p.locator('.agr-result').count()) break; } await p.waitForTimeout(1600); await shot(p, 'm5-hasil');
     await p.getByRole('button', { name: 'Main lagi' }).click(); await p.waitForTimeout(700); await shot(p, 'm6-lagi');
   },
+  async diam() { const p = await buka('#tumpuk'); for (let i = 0; i < 14; i += 1) { await p.waitForTimeout(4000); console.log('  diam', i * 4, memori()); } },
+  async chromium() { await adegan.tumpuk(); },
   async ukuran() {
     for (const [n, vp] of [['320', { width: 320, height: 568 }], ['375', { width: 375, height: 667 }], ['360', { width: 360, height: 740 }], ['430', { width: 430, height: 932 }], ['safari', { width: 390, height: 664 }], ['tablet', { width: 820, height: 1180 }]])
       for (const g of ['', '#kuis', '#beda', '#kata', '#tumpuk']) { const p = await buka(g, { vp }); await shot(p, `u-${n}-${g.slice(1) || 'daftar'}`); await ukur(p, `${n} ${g || 'daftar'}`); await p.context().close(); }

@@ -83,7 +83,7 @@ index f469175..5474afd 100644
        <AgentPromoBanner lang={lang} onNavigate={onNavigate} owner={posterOwner} />
  
 diff --git a/components/agent/AgentPortal.tsx b/components/agent/AgentPortal.tsx
-index 106175a..886027d 100644
+index 106175a..c247f69 100644
 --- a/components/agent/AgentPortal.tsx
 +++ b/components/agent/AgentPortal.tsx
 @@ -56,7 +56,9 @@ import {
@@ -176,12 +176,16 @@ index 106175a..886027d 100644
        if (!screen || screen === current) return;
        screenFromPop.current = true;
        setScreenDir(SCREEN_ORDER.indexOf(screen) < SCREEN_ORDER.indexOf(current) ? 'back' : 'forward');
-@@ -788,13 +802,19 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
+@@ -788,13 +802,23 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
            />
          );
        case 'game':
 +      case 'game-tameng':
 +      case 'game-catur':
++      case 'game-kuis':
++      case 'game-beda':
++      case 'game-kata':
++      case 'game-tumpuk':
          return (
            <AgentGame
              agentId={agent?.id ?? ''}
@@ -197,7 +201,7 @@ index 106175a..886027d 100644
            />
          );
        case 'claims':
-@@ -1118,7 +1138,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
+@@ -1118,7 +1142,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
          </OverlayPortal>
        )}
  
@@ -307,13 +311,13 @@ index 1fa1cb8..accb360 100644
  };
 diff --git a/components/agent/game/CariBeda.tsx b/components/agent/game/CariBeda.tsx
 new file mode 100644
-index 0000000..e64defc
+index 0000000..bb0c499
 --- /dev/null
 +++ b/components/agent/game/CariBeda.tsx
 @@ -0,0 +1,165 @@
 +// Layar Cari Beda: dua gambar, lima perbedaan. Gambarnya disusun beda.ts dari
 +// benda kertas, jadi tidak pernah sama. Ketuk di gambar mana pun.
-+import React, { useCallback, useEffect, useRef, useState } from 'react';
++import React, { useCallback, useEffect, useState } from 'react';
 +import '../../../src/styles/agent-game-ringan.css';
 +import { useHaptic } from '../../ui/useHaptic';
 +import { useFocusBar } from '../ui/focusBar';
@@ -1459,7 +1463,7 @@ index 0000000..9ac22d1
 +export default TebakKata;
 diff --git a/components/agent/game/TumpukBalok.tsx b/components/agent/game/TumpukBalok.tsx
 new file mode 100644
-index 0000000..782d65a
+index 0000000..b32592d
 --- /dev/null
 +++ b/components/agent/game/TumpukBalok.tsx
 @@ -0,0 +1,216 @@
@@ -1533,7 +1537,7 @@ index 0000000..782d65a
 +      frame = requestAnimationFrame(draw);
 +      const dt = Math.min(0.05, (now - last) / 1000);
 +      last = now;
-+      const ratio = Math.min(3, window.devicePixelRatio || 1);
++      const ratio = Math.min(2, window.devicePixelRatio || 1);
 +      const w = el.clientWidth, h = el.clientHeight;
 +      if (el.width !== Math.round(w * ratio) || el.height !== Math.round(h * ratio)) { el.width = Math.round(w * ratio); el.height = Math.round(h * ratio); }
 +      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
