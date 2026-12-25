@@ -40,6 +40,12 @@ describe('alamat layar Apps Mitra', () => {
     expect(isForeignHash('')).toBe(false);
   });
 
+  it('tautan giliran game membuka layar gamenya, juga saat isinya rusak', () => {
+    expect(agentScreenFromHash('#main-c-k3j9x2ab-1a-zz')).toBe('game-catur');
+    expect(isForeignHash('#main-c-potong')).toBe(false);
+    expect(agentScreenFromHash('#main-x-k3j9x2ab')).toBeNull();
+  });
+
   it('layar tak dikenal tidak punya hash', () => {
     expect(agentHashForScreen('tidak-ada')).toBe('');
   });

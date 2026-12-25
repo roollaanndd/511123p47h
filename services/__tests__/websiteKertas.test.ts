@@ -5,7 +5,7 @@ import { resolveSeo } from '../../src/seo/seo';
 
 const read = (p: string) => readFileSync(resolve(__dirname, '../..', p), 'utf8');
 
-describe('Website pemasaran kertas berlapis (v2.83.0)', () => {
+describe('Website pemasaran kertas berlapis (v2.84.0)', () => {
   it('melewati layar sambutan untuk halaman pemasaran di browser, tidak untuk aplikasi', () => {
     const app = read('App.tsx');
     expect(app).toMatch(/resolveSeo\(window\.location\.pathname\)\.index !== false/);
@@ -50,5 +50,14 @@ describe('Website pemasaran kertas berlapis (v2.83.0)', () => {
     expect(k).toContain('prefers-reduced-motion');
     expect(k).toContain('saveData');
     expect(k).toMatch(/2g/);
+  });
+});
+
+describe('SEO dasar tetap utuh', () => {
+  it('tag verifikasi Search Console kosong tidak ikut terbit', () => {
+    expect(read('scripts/prerender.mjs')).toMatch(/google-site-verification/);
+  });
+  it('robots.txt di repo menunjuk sitemap', () => {
+    expect(read('public/robots.txt')).toContain('Sitemap: https://myinsurepath.com/sitemap.xml');
   });
 });

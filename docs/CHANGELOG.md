@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.83.0 - 2026-12-25
+## v2.84.0 - 2026-12-25
 
 ### Website pemasaran: kertas berlapis, video dalam bingkai, lebih ringan
 
@@ -12,9 +12,21 @@
 - **Pola yang terlalu umum dihapus**: label kapital berjarak dalam kapsul, judul dua warna, nomor besar samar dengan garis tepi berwarna, warna aksen berbeda per produk, dan popup WhatsApp yang menutupi isi. WhatsApp kini tombol bulat kecil yang muncul setelah menggulir.
 - **Header dan footer baru**: header putih yang jadi kaca saat menggulir, menu HP dengan Pasang aplikasi; footer terang dengan daftar lipat di HP dan catatan OJK.
 - **Lebih cepat**: layar sambutan 2,6 detik tidak lagi tampil untuk pengunjung website di browser (halaman yang diindeks mesin pencari); aplikasi yang dipasang dan halaman aplikasi tetap memakainya. HTML tiap halaman pemasaran kini memberi modulepreload untuk kode halamannya dan preload gambar bingkai (`scripts/prerender.mjs`), huruf disimpan sendiri (tidak lagi ke Google Fonts), video di-cache 30 hari (`vercel.json`). Diukur lokal di HP lambat tiruan (4G lambat, CPU 4x lebih lambat), rata-rata tiga kali: judul Beranda terlihat 6,4 detik jadi 3,9 detik, judul Asuransi Kendaraan 5,7 jadi 3,7 detik. Berat unduhan Beranda 2.336 KB jadi 1.021 KB, Mitra 1.495 KB jadi 675 KB, Kendaraan 1.174 KB jadi 894 KB. LCP Lighthouse belum turun karena elemen terbesar kini gambar bingkai yang tampil setelah bundle bersama selesai dijalankan; memecah bundle itu pekerjaan terpisah.
+- **SEO dasar**: tag verifikasi Search Console tidak lagi terbit dengan isi mentah saat variabelnya kosong; tanggal `lastmod` di sitemap diperbarui. Judul, deskripsi, canonical, dan robots tiap halaman tetap sama.
 - **PWA**: memasang dari website kini membuka aplikasi Nasabah (`start_url` `/custapp?source=pwa`), bukan halaman website.
 - **Hanya tampilan**: login, pendaftaran, pembayaran, data yang dibaca, dan data yang dikirim tidak berubah. Tidak ada paket baru.
 - **Uji**: `services/__tests__/websiteKertas.test.ts`.
+
+## v2.83.0 - 2026-12-25
+
+### Apps Mitra: Catur, dan satu ikon Game di Beranda
+
+- **Ikon "Game"** di deretan menu Beranda membuka daftar semua game (permintaan pemilik 25 Des 2026). Ikon ini menggantikan kartu "Sambil menunggu" di Beranda dan menempati tempat pintasan Klien, yang tetap ada di angka bulan ini dan di Menu cepat.
+- **Catur**: lawan komputer tiga tingkat, dihitung di HP dan jalan tanpa sinyal. Layarnya memberi tahu apa yang harus diketuk, ada tombol Petunjuk, Urungkan, dan penjelasan cara jalan tiap bidak. Mesinnya ditulis sendiri dan lolos uji perft baku.
+- **Dengan rekan**: berdua di satu HP, atau bergantian lewat WhatsApp. Giliran dikirim sebagai tautan oleh mitra sendiri. Isinya hanya langkah, tanpa nama, dan tidak sampai ke server. HP penerima memeriksa ulang seluruh permainan sebelum menerimanya.
+- Tautan giliran tetap terbuka setelah mitra masuk ke akunnya (`App.tsx`).
+- Tanpa hadiah, tanpa peringkat, tanpa tabel atau server baru.
+- **Uji**: `services/__tests__/agentGameBoard.test.tsx`, `agentGame.test.tsx`, `agentRoutes.test.ts`.
 
 ## v2.82.1 - 2026-12-25
 
@@ -32,7 +44,7 @@
 - **Tameng Jalan**: bahaya datang dari depan, mitra memilih bagian polis yang menjaminnya sebelum sampai. 39 kasus, 6 kota, bisa dimainkan tanpa waktu. Yang luput selalu dijelaskan sebabnya. Jawabannya sama dengan tabel jaminan Pathy, dan ujinya gagal bila berbeda.
 - **Pekerjaan lebih dulu**: kabar baru, Pathy, dan meninggalkan aplikasi menghentikan game. Posisinya tersimpan.
 - **Tanpa server**: yang disimpan hanya angka skor dan posisi, di HP itu saja. Tanpa hadiah dan tanpa peringkat. Semua gambar dibuat sendiri.
-- Catur dan Juragan Jalur menyusul lewat `components/agent/game/registry.ts`.
+- Game berikutnya ditambah lewat `components/agent/game/registry.ts`.
 - **Uji**: `services/__tests__/agentGame.test.tsx`, `agentNavRapiPenuh.test.tsx`, `navPatterns.test.tsx`.
 
 ## v2.81.1 - 2026-12-25

@@ -33,7 +33,11 @@ const { indexablePaths, resolveSeo, headTags } = await import(
   pathToFileURL(resolve(here, '../src/seo/seo.ts')).href
 );
 
-const shell = readFileSync(join(distDir, 'index.html'), 'utf8');
+// Tag verifikasi Search Console hanya terbit bila VITE_GSC_VERIFY diisi saat
+// build. Tanpa itu Vite membiarkan "%VITE_GSC_VERIFY%" mentah (atau isi kosong)
+// di HTML, yang tidak berguna bagi Google dan terlihat sebagai tag rusak.
+const GSC_EMPTY = /[ \t]*<meta name="google-site-verification" content="(?:%VITE_GSC_VERIFY%|\s*)"\s*\/?>\n?/g;
+const shell = readFileSync(join(distDir, 'index.html'), 'utf8').replace(GSC_EMPTY, '');
 
 /** Escape a value for an HTML double-quoted attribute. */
 function attr(value) {
@@ -228,5 +232,14 @@ for (const { path } of entries) {
 }
 
 writeFileSync(join(distDir, '_fallback.html'), fallbackHtml());
+
+// Shell aplikasi lain (noindex) juga dibersihkan dari tag verifikasi kosong.
+for (const app of ['admin.html', 'agent.html', 'customer.html', 'operator.html']) {
+  const file = join(distDir, app);
+  let html;
+  try { html = readFileSync(file, 'utf8'); } catch { continue; }
+  const cleaned = html.replace(GSC_EMPTY, '');
+  if (cleaned !== html) writeFileSync(file, cleaned);
+}
 
 console.log(`prerender: ${written} routes + _fallback.html → dist/`);

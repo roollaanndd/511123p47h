@@ -66,7 +66,7 @@ const TamengJalan: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenN
 
   const city = CITIES[trip.city];
   useHeroStage(city.sky);
-  useFocusBar({ title: 'Tameng Jalan', eyebrow: `${city.name}, kota ${trip.city + 1} dari ${CITIES.length}`, hero: true });
+  useFocusBar({ title: 'Tameng Jalan', eyebrow: `${city.name}, kota ${trip.city + 1} dari ${CITIES.length}`, hero: true, onBack: onExit });
   useEffect(() => { warmArt(); }, []);
 
   /* ── Gerak ────────────────────────────────────────────────────────────── */
@@ -379,7 +379,7 @@ const TamengJalan: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenN
               <p className="agg-source">Acuannya PSAKBI, sama dengan tabel jaminan Pathy. Keputusan klaim tetap di perusahaan asuransi.</p>
               <div className="agg-actions">
                 <AgButton onClick={restart}>Main lagi</AgButton>
-                <AgButton variant="quiet" onClick={onExit}>Kembali ke Beranda</AgButton>
+                <AgButton variant="quiet" onClick={onExit}>Pilih game lain</AgButton>
               </div>
             </>
           )}

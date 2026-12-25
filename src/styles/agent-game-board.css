@@ -1,0 +1,176 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * Daftar game dan Catur (v2.83.0).
+ *  1. Kepala bukit, kabar, dan pesan.
+ *  2. Catur: papan, bidak, pemain, alat.
+ *  3. Isi lembar bawah.
+ *  4. Daftar game.
+ *  5. Layar pendek dan pengurangan gerak.
+ * Rangka layarnya (.agg) ada di agent-game.css. Papan selalu memakai sisa
+ * tinggi layar, jadi tidak ada yang perlu digulir di HP mana pun.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/* ── 1. Kepala bukit ────────────────────────────────────────────────────── */
+.ag-app .agg.agm { --agm-card: #FFFFFF; --agm-safe: calc(4rem + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)); color: var(--spc-text); background: var(--agb-page); }
+html.dark .ag-app .agg.agm { --agm-card: #1C1E1D; }
+.ag-app .agm-head { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; justify-content: flex-end; max-height: calc(16rem + env(safe-area-inset-top, 0px)); padding-top: calc(4rem + env(safe-area-inset-top, 0px)); color: #FFFFFF; }
+.ag-app .agm-hills { position: absolute; z-index: -1; inset: 0 0 -3.5rem; overflow: hidden; border-radius: 0 0 50% 50% / 0 0 1.625rem 1.625rem; background: linear-gradient(180deg, #0F4A2B, #17693D); }
+.ag-app :is(.agm-hills, .agm-hubscene) > i { position: absolute; inset-inline: 0; background-repeat: repeat-x; }
+.ag-app .agm-hills > i:nth-of-type(1) { bottom: 4.25rem; height: 150px; background-image: url('/art/game/latar-1.webp'); background-position: -40px 0; background-size: 780px 150px; }
+.ag-app .agm-hills > i:nth-of-type(2) { bottom: 1.25rem; height: 150px; background-image: url('/art/game/latar-2.webp'); background-position: -250px 0; background-size: 780px 150px; }
+.ag-app .agm-hills > i:nth-of-type(3) { bottom: -1.375rem; height: 130px; background-image: url('/art/game/latar-3.webp'); background-position: -470px 0; background-size: 780px 130px; }
+/* Di belakang nama dan tombol, bukitnya digelapkan supaya teks putihnya terbaca. */
+.ag-app .agm-hills::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(8, 44, 24, 0.62), rgba(8, 44, 24, 0.5) 62%, rgba(8, 44, 24, 0.16)); }
+.ag-app .agm-orb { position: absolute; top: calc(4.5rem + env(safe-area-inset-top, 0px)); right: 2.25rem; width: 46px; height: 46px; border-radius: 999px; background: #F2C14E; box-shadow: 0 0 0 12px rgba(255, 255, 255, 0.08), 0 0 0 23px rgba(255, 255, 255, 0.05); }
+@media (max-height: 760px) { .ag-app .agm-hills > .agm-orb { display: none; } }
+
+.ag-app .agm-news { display: flex; align-items: center; gap: 0.625rem; padding: 0.75rem 0.5rem 0.75rem 0.875rem; border-radius: 20px; color: var(--spc-text); background: #FFF7E6; box-shadow: var(--agk-e2); animation: agm-drop 460ms var(--agk-out) both; }
+html.dark .ag-app .agm-news { background: #33290F; }
+.ag-app .agg > .agm-news { position: absolute; z-index: 8; top: calc(4.125rem + env(safe-area-inset-top, 0px)); left: 0.625rem; right: 0.625rem; max-width: 34rem; margin-inline: auto; }
+.ag-app .agm-news b { display: block; font-size: 0.9375rem; line-height: 1.3; }
+.ag-app .agm-news small { display: block; font-size: 0.84375rem; line-height: 1.35; color: var(--spc-text-2); }
+.ag-app .agm-news__close { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 999px; color: var(--spc-text-2); }
+
+.ag-app .agm-note { position: absolute; z-index: 9; top: calc(4.25rem + env(safe-area-inset-top, 0px)); left: 1rem; right: 1rem; display: flex; justify-content: center; pointer-events: none; }
+.ag-app .agm-note > span { max-width: 30rem; padding: 0.75rem 1rem; border-radius: 14px; font-size: 0.90625rem; font-weight: 600; line-height: 1.4; color: #FFFFFF; background: #10271A; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, 0.29); animation: agm-note 4.2s var(--agk-out) both; }
+
+/* ── 2. Catur ───────────────────────────────────────────────────────────── */
+.ag-app .agg.agm { --agm-board: min(100vw - 1.375rem, 35rem, 100svh - var(--agm-safe) - 12.125rem); }
+.ag-app .agg.agm[data-waiting] { --agm-board: min(100vw - 1.375rem, 35rem, 100svh - var(--agm-safe) - 18.875rem); }
+
+.ag-app .agm-person { position: relative; display: flex; align-items: center; gap: 0.6875rem; width: 100%; max-width: 35rem; min-height: 3.75rem; margin-inline: auto; padding: 0.375rem 0.875rem; }
+.ag-app .agm-person__face { display: grid; place-items: center; flex: none; width: 2.75rem; height: 2.75rem; border-radius: 14px; background: #FFFFFF; box-shadow: var(--agk-e1); transition: box-shadow 220ms; }
+html.dark .ag-app .agm > .agm-person .agm-person__face { background: #E9ECE6; }
+.ag-app .agm-person__face > img { width: 2.375rem; height: auto; }
+.ag-app .agm-person[data-turn] .agm-person__face { box-shadow: 0 0 0 2.5px var(--spc-accent), var(--agk-e1); }
+.ag-app .agm-head .agm-person[data-turn] .agm-person__face { box-shadow: 0 0 0 2.5px #C5E88F; }
+.ag-app .agm-person b { display: block; font-size: 1rem; font-weight: 650; line-height: 1.2; }
+.ag-app .agm-person small { display: block; font-size: 0.84375rem; line-height: 1.3; color: var(--spc-text-2); }
+.ag-app .agm-head .agm-person small { color: rgba(255, 255, 255, 0.9); }
+.ag-app .agm-person__taken { display: flex; flex-wrap: wrap; justify-content: flex-end; flex: 1; min-width: 0; padding-left: 6px; }
+.ag-app .agm-person__taken > img { width: 19px; height: 19px; margin-left: -6px; }
+.ag-app .agm-bubble { position: absolute; z-index: 6; left: 4.125rem; top: 100%; padding: 0.5rem 0.875rem; border-radius: 5px 16px 16px 16px; font-size: 0.90625rem; font-weight: 650; color: #FFFFFF; background: #187038; box-shadow: var(--agk-e2); animation: agm-pop 320ms var(--agk-spring) both; }
+
+.ag-app .agm-boardwrap { position: relative; z-index: 1; display: grid; place-items: center; flex: none; padding: 0.25rem 0 0.375rem; }
+.ag-app .agm-board {
+  position: relative;
+  width: var(--agm-board);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #8FB97C;
+  box-shadow: 0 0 0 5px var(--agm-card), 0 0 0 5.5px var(--agk-line), 0 26px 44px -20px rgba(0, 0, 0, 0.29);
+  touch-action: none;
+}
+/* Aturan tinggi tombol minimal 44px (portal-modernization) membuat petak meluber di layar sempit. */
+.ag-app .agm-square { position: absolute; width: 12.5%; height: 12.5%; min-height: 0 !important; cursor: default; }
+.ag-app .agm-board[data-mine] .agm-square { cursor: pointer; }
+.ag-app .agm-square[data-light] { background: #F1F3EA; }
+.ag-app .agm-square[data-last]::before { content: ""; position: absolute; inset: 0; background: rgba(242, 193, 78, 0.42); }
+.ag-app .agm-square[data-picked]::before { content: ""; position: absolute; inset: 0; background: rgba(24, 112, 56, 0.38); }
+.ag-app .agm-square[data-check]::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, rgba(206, 60, 40, 0.88) 18%, rgba(206, 60, 40, 0.4) 55%, transparent 74%); }
+.ag-app .agm-square[data-go="free"]::after { content: ""; position: absolute; inset: 34%; border-radius: 999px; background: rgba(16, 60, 33, 0.42); }
+.ag-app .agm-square[data-go="take"]::after { content: ""; position: absolute; inset: 5%; border-radius: 999px; box-shadow: inset 0 0 0 4.5px rgba(16, 60, 33, 0.42); }
+.ag-app .agm-square[data-hint]::before { content: ""; position: absolute; inset: 0; background: rgba(242, 193, 78, 0.85); }
+.ag-app .agm-square[data-hint] { animation: agm-hint 1.1s ease-in-out infinite; }
+.ag-app .agm-square:focus-visible { z-index: 2; outline: 3px solid #0E3B22; outline-offset: -3px; }
+
+.ag-app .agm-piece { position: absolute; z-index: 3; top: 0; left: 0; width: 12.5%; height: 12.5%; pointer-events: none; transition: transform 260ms var(--agk-out), opacity 200ms 90ms; will-change: transform; }
+.ag-app .agm-piece > img { width: 100%; height: 100%; transition: transform 200ms var(--agk-spring); }
+.ag-app .agm-piece[data-picked] { z-index: 4; }
+.ag-app .agm-piece[data-picked] > img { transform: scale(1.1) translateY(-3%); }
+.ag-app .agm-piece[data-lifted] { z-index: 6; transition: none; }
+.ag-app .agm-piece[data-lifted] > img { transform: scale(1.34) translateY(-10%); }
+.ag-app .agm-piece[data-gone] { z-index: 2; opacity: 0; }
+
+.ag-app .agm-send { width: calc(100% - 1.75rem); max-width: 34rem; margin: 0 auto 0.25rem; padding: 0.75rem 0.875rem; border-radius: 20px; background: var(--agm-card); box-shadow: var(--agk-e1); animation: agm-up 340ms var(--agk-out) both; }
+.ag-app .agm-send p b { display: block; font-size: 0.96875rem; font-weight: 650; line-height: 1.3; }
+.ag-app .agm-send p small { display: block; font-size: 0.84375rem; line-height: 1.4; color: var(--spc-text-2); }
+.ag-app .agm-send > div { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
+.ag-app .agm-send .ag-btn { flex: 1; min-height: 44px; padding-inline: 0.5rem; }
+
+.ag-app .agm-tools { display: flex; justify-content: space-around; width: 100%; max-width: 35rem; margin: auto auto 0; padding: 0.125rem 0.625rem calc(0.5rem + env(safe-area-inset-bottom, 0px)); }
+.ag-app .agm-tools > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 5rem; min-height: 3.25rem; border-radius: 14px; font-size: 0.8125rem; font-weight: 600; color: var(--spc-text-2); }
+.ag-app .agm-tools > button:disabled { opacity: 0.4; }
+.ag-app .agm-tools > button[data-on] { color: var(--agk-choice-ink); background: var(--agk-choice); }
+
+/* ── 3. Isi lembar bawah ────────────────────────────────────────────────── */
+.ag-app .agm-sheet__text { font-size: 0.9375rem; line-height: 1.5; color: var(--spc-text-2); }
+.ag-app .agm-sheet__actions { display: grid; gap: 0.5rem; margin-top: 1.125rem; }
+.ag-app .agm-sheet__text + .agm-choices { margin-top: 0.875rem; }
+.ag-app .agm-choices { display: grid; gap: 0.625rem; }
+.ag-app .agm-choices > button { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-height: 3.5rem; padding: 0.75rem 0.875rem; border-radius: 18px; text-align: left; color: var(--spc-text); background: var(--agk-fill); }
+.ag-app .agm-choices > button > svg { flex: none; color: var(--agk-choice-ink); }
+.ag-app .agm-choices b { display: block; font-size: 1rem; font-weight: 650; line-height: 1.3; }
+.ag-app .agm-choices small { display: block; font-size: 0.875rem; line-height: 1.4; color: var(--spc-text-2); }
+.ag-app .agm-levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.625rem; }
+.ag-app .agm-levels > button { display: flex; flex-direction: column; align-items: center; padding: 0.75rem 0.25rem 0.875rem; border-radius: 20px; color: #FFFFFF; background: linear-gradient(180deg, #1C7B40, #125C2E); box-shadow: var(--agk-e1); }
+.ag-app .agm-levels img { width: 4.25rem; height: auto; }
+.ag-app .agm-levels b { margin-top: 0.25rem; font-size: 1.0625rem; font-weight: 700; line-height: 1.25; }
+.ag-app .agm-levels small { font-size: 0.8125rem; line-height: 1.3; color: rgba(255, 255, 255, 0.92); }
+.ag-app .agm-sheet__label { margin: 1.125rem 0 0.5rem; font-size: 0.9375rem; font-weight: 650; color: var(--spc-text-2); }
+.ag-app .agm-moves { display: grid; gap: 0.25rem; margin-top: 0.75rem; }
+.ag-app .agm-moves > li { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; font-size: 0.90625rem; line-height: 1.4; color: var(--spc-text-2); }
+.ag-app .agm-moves img { flex: none; width: 3rem; height: auto; padding: 0.125rem; border-radius: 14px; background: #DCE8D2; }
+.ag-app .agm-moves b { display: block; font-size: 1rem; font-weight: 650; color: var(--spc-text); }
+.ag-app .agm-promote { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+.ag-app .agm-promote > button { padding: 0.375rem; border-radius: 16px; background: #DCE8D2; }
+.ag-app .agm-promote img { width: 100%; height: auto; }
+.ag-app .agm-paste > span { display: block; margin-bottom: 0.5rem; font-size: 0.9375rem; color: var(--spc-text-2); }
+.ag-app .agm-paste > textarea { display: block; width: 100%; padding: 0.75rem 0.875rem; border-radius: 16px; font-size: 1rem; line-height: 1.45; color: var(--spc-text); background: var(--agk-fill); resize: none; }
+.ag-app .agm-paste > textarea:focus-visible { outline: 2.5px solid var(--spc-accent); outline-offset: 1px; }
+.ag-app .agm-paste__wrong { margin-top: 0.5rem; font-size: 0.875rem; line-height: 1.4; color: #B3362A; }
+html.dark .ag-app .agm-paste__wrong { color: #F2A093; }
+
+/* ── 4. Daftar game ─────────────────────────────────────────────────────── */
+.ag-app .agm-hub__lead { max-width: 21em; font-size: 0.9375rem; line-height: 1.45; color: rgba(255, 255, 255, 0.9); }
+.ag-app .agm-hubscene { position: relative; z-index: 1; height: 11.5rem; margin-top: -1.25rem; overflow: hidden; }
+.ag-app .agm-hubscene > i:nth-of-type(1) { bottom: 2rem; height: 150px; background-image: url('/art/game/latar-1.webp'); background-position: -60px 0; background-size: 780px 150px; }
+.ag-app .agm-hubscene > i:nth-of-type(2) { bottom: -0.5rem; height: 150px; background-image: url('/art/game/latar-2.webp'); background-position: -300px 0; background-size: 780px 150px; }
+.ag-app .agm-hubscene > i:nth-of-type(3) { bottom: -2.25rem; height: 130px; background-image: url('/art/game/latar-3.webp'); background-position: -520px 0; background-size: 780px 130px; }
+.ag-app .agm-hubscene > .agm-orb { top: 1.5rem; right: 14%; }
+.ag-app .agm-hubscene > img { position: absolute; left: 50%; height: auto; }
+.ag-app .agm-hubscene > img:nth-of-type(1) { bottom: 34px; width: 118px; margin-left: -178px; }
+.ag-app .agm-hubscene > img:nth-of-type(2) { bottom: 38px; width: 74px; margin-left: -62px; }
+.ag-app .agm-hubscene > img:nth-of-type(3) { bottom: 28px; width: 122px; margin-left: -4px; }
+.ag-app .agm-hubscene > img:nth-of-type(4) { bottom: 38px; width: 82px; margin-left: 98px; }
+.ag-app .agm-hub__list { display: grid; gap: 0.875rem; max-width: 34rem; margin-inline: auto; padding: 0.625rem 1rem calc(2rem + env(safe-area-inset-bottom, 0px)); }
+.ag-app .agm-hub__list > h2 { margin: 0.625rem 0 -0.125rem; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.01em; }
+.ag-app .agm-hub .agm-news { width: calc(100% - 2rem); max-width: 32rem; margin: 0.25rem auto 0.5rem; }
+.ag-app .agm-cover { display: grid; grid-template-columns: 7.75rem minmax(0, 1fr); overflow: hidden; min-height: 7rem; border-radius: 22px; text-align: left; background: #FFFFFF; box-shadow: var(--agk-e1); }
+html.dark .ag-app .agm-cover { background: #1C1E1D; }
+.ag-app .agm-cover > img { width: 100%; height: 100%; object-fit: cover; background: #0F4A2B; }
+.ag-app .agm-cover > span { display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0.875rem 0.875rem 0.75rem; }
+.ag-app .agm-cover b { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.09375rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+.ag-app .agm-cover small { font-size: 0.875rem; line-height: 1.38; color: var(--spc-text-2); }
+.ag-app .agm-cover__meta { margin-top: 2px; }
+.ag-app .agm-cover em { width: fit-content; margin-top: 0.375rem; padding: 0.1875rem 0.625rem; border-radius: 999px; font-size: 0.84375rem; font-style: normal; font-weight: 650; color: var(--agk-choice-ink); background: var(--agk-choice); }
+.ag-app .agm-rows { overflow: hidden; border-radius: 22px; background: #FFFFFF; box-shadow: var(--agk-e1); }
+html.dark .ag-app .agm-rows { background: #1C1E1D; }
+.ag-app .agm-rows > button { display: flex; align-items: center; gap: 0.875rem; width: 100%; min-height: 4rem; padding: 0.75rem 1rem; text-align: left; }
+.ag-app .agm-rows > button + button { box-shadow: inset 0 1px 0 var(--agk-line); }
+.ag-app .agm-rows > button > img { flex: none; width: 2.5rem; height: auto; }
+.ag-app .agm-rows__icon { display: grid; place-items: center; flex: none; width: 2.5rem; height: 2.5rem; border-radius: 14px; color: var(--agk-choice-ink); background: var(--agk-choice); }
+.ag-app .agm-rows b { display: block; font-size: 1rem; font-weight: 650; line-height: 1.3; }
+.ag-app .agm-rows small { display: block; font-size: 0.875rem; line-height: 1.4; color: var(--spc-text-2); }
+.ag-app .agm-rows small[data-mine] { font-weight: 650; color: var(--agk-choice-ink); }
+.ag-app .agm-hub__foot { padding-inline: 0.25rem; font-size: 0.84375rem; line-height: 1.45; color: var(--spc-text-2); }
+
+@keyframes agm-drop { from { opacity: 0; transform: translateY(-130%); } to { opacity: 1; transform: none; } }
+@keyframes agm-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes agm-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
+@keyframes agm-note { 0% { opacity: 0; transform: translateY(-10px); } 7%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-6px); } }
+
+/* ── 5. Layar pendek dan pengurangan gerak ──────────────────────────────── */
+@media (max-height: 700px) {
+  .ag-app .agm-person { min-height: 3.25rem; padding-block: 0.25rem; }
+  .ag-app .agg.agm { --agm-board: min(100vw - 1.375rem, 35rem, 100svh - var(--agm-safe) - 11.125rem); }
+  .ag-app .agg.agm[data-waiting] { --agm-board: min(100vw - 1.375rem, 35rem, 100svh - var(--agm-safe) - 18.125rem); }
+}
+@media (max-height: 600px) { .ag-app .agm-send p small { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ag-app :is(.agm-news, .agm-send, .agm-bubble, .agm-square) { animation: none; }
+  .ag-app .agm-piece { transition: opacity 160ms; }
+  .ag-app .agm-note > span { animation: agm-still 4.2s steps(1) both; }
+}
+@keyframes agm-hint { 50% { filter: brightness(1.12) saturate(1.2); } }
+@keyframes agm-still { 0%, 94% { opacity: 1; } 100% { opacity: 0; } }

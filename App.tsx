@@ -86,7 +86,7 @@ type AppProps = {
 const App = ({ initialRoute }: AppProps = {}) => {
   // Layar sambutan 2,6 detik untuk aplikasi saja. Pengunjung website yang
   // datang dari pencarian atau tautan langsung melihat halamannya, karena
-  // sambutan itu menunda isi utama tampil (v2.83.0). Aplikasi yang dipasang
+  // sambutan itu menunda isi utama tampil (v2.84.0). Aplikasi yang dipasang
   // (mode standalone) tetap menampilkannya.
   const [isLoaded, setIsLoaded]       = useState(() => {
     if (sessionStorage.getItem('sp_splash_done_v2') === '1') return true;
@@ -250,6 +250,9 @@ const App = ({ initialRoute }: AppProps = {}) => {
         if (b2bEntryEligible && entryPath.startsWith('/b2bapps/')) return;
         // v2.40.0 — Pathy Coll: staf yang masuk dari /wacrm tetap di sana.
         if (WACRM_ROLES.includes(userWithVersion.role) && isWacrmPath(entryPath)) return;
+        // v2.83.0 — giliran game dari rekan (/agapps#main-…) tetap terbuka
+        // setelah mitra masuk; navigate() akan menghapus bagian hash-nya.
+        if (entryPath === '/agapps' && rolePath(userWithVersion) === entryPath && /^#main-c/.test(window.location.hash)) return;
         navigate(entryPath === '/b2bapps' && b2bEntryEligible
           ? '/b2bapps'
           : rolePath(userWithVersion));
