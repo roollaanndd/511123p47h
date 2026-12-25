@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { HeartPop, GrowToScreen, originFromElement, type GrowOrigin } from '../ui';
 import { Eye, EyeOff, ArrowRight, Wallet, Clock3 } from 'lucide-react';
 import AgentPromoBanner from './AgentPromoBanner';
+import WaitCard from './game/WaitCard';
 import { Language } from '../../types';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { formatIDRCompact } from '../../src/i18n';
@@ -366,6 +367,11 @@ const AgentHome: React.FC<Props> = ({
             </div>
           </div>
         </div>
+      </div>
+
+      {/* ── Game ringan: satu pintu, letaknya selalu di sini ──────────────── */}
+      <div className="ag-rise px-4" style={{ ['--i' as string]: 3 }}>
+        <WaitCard lang={lang} onOpen={() => onNavigate('game')} />
       </div>
 
       {/* ── Promosi: dari admin, dan poster dengan nama mitra ─────────────── */}

@@ -169,7 +169,7 @@ const SKY_TOP: Record<DayPart, string> = { pagi: '#0F4728', siang: '#0F4A2B', so
  * bukan dari nama layar, supaya formulir atau pesan gagal muat di layar yang
  * sama tetap memakai bar biasa. Bilah status HP ikut berganti warna.
  */
-function useHeroStage(part: DayPart) {
+export function useHeroStage(part: DayPart) {
   const { atTop } = useScrollChrome({ topThreshold: 10 });
   useLayoutEffect(() => {
     const app = document.querySelector<HTMLElement>('.ag-app[data-screen]');

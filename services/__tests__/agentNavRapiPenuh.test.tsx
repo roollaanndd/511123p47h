@@ -89,7 +89,7 @@ describe('AgentPortal wiring', () => {
   });
 
   it('hides the dock in the quote flow and the withdrawal form, and reserves room for sections only where they exist', () => {
-    expect(portal).toContain("new Set(['quotes', 'quick', 'wallet'])");
+    expect(portal).toContain("AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick', 'wallet', 'game'])");
     expect(portal).toContain('{!focusMode && (');
     // v2.75.0: Beranda tidak lagi menyisakan ruang kosong setinggi baris pilihan.
     expect(portal).toContain("const mainTop = topSegments ? '6.35rem' : '4rem';");

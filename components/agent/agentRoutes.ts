@@ -25,6 +25,7 @@ export const AGENT_SCREEN_SLUGS: Record<string, string> = {
   leaderboard: 'peringkat',
   endorsements: 'endorsemen',
   wallet: 'tarik-dana',
+  game: 'game',
 };
 
 const SCREEN_BY_SLUG: Record<string, string> = Object.fromEntries(

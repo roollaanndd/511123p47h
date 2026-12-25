@@ -95,6 +95,18 @@ Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada
 - **PIN 6 angka** tetap wajib setelah langkah 3.
 - **Pengenalan aplikasi** tidak terbuka sendiri: kartu "Kenali aplikasi" di Beranda sampai dibuka atau ditutup, dan selalu ada di Profil.
 
+### 0.0.8 "Sambil menunggu" (belum dirilis)
+
+Game ringan untuk waktu tunggu mitra (permintaan pemilik 24 Des 2026).
+
+- **Satu pintu, letaknya tetap.** Kartu "Sambil menunggu" (`components/agent/game/WaitCard.tsx`) ada di Beranda di bawah Produk dan Menu cepat, dan di layar Order terkirim di bawah semua tombolnya. Juga ada di Semua fitur. Tidak di nav bar, tidak pernah muncul sendiri, tanpa lencana atau notifikasi ajakan main.
+- **Pekerjaan lebih dulu.** Kabar yang masuk selagi main menghentikan gamenya dan tampil di panel bawah dengan tombol Buka. Meninggalkan aplikasi juga menghentikan, bukan membuat kalah.
+- **Alur fokus** (`#game`): tanpa dock, tutup di bar atas, setinggi layar tanpa digulir, tombol jawaban di jangkauan ibu jari. Selalu ada pilihan "Tanpa waktu".
+- **Jaminan di game = tabel Pathy.** Jawaban Tameng Jalan (`game/tameng.ts`) harus sama dengan `PERILS` di `pathy-agent/serviceTools.ts`; ujinya gagal bila berbeda. Setiap yang luput dijelaskan sebabnya.
+- **Tanpa hadiah.** Tidak ada koin, komisi, taruhan, atau peringkat antar mitra. Yang disimpan di HP hanya angka permainan, per akun, tanpa data klien.
+- **Menambah game**: satu entri di `game/registry.ts` dan satu layar di `game/AgentGame.tsx`. Kartunya tidak diubah.
+- Yang bergerak terus hanya transform, dan loop animasinya berhenti saat dijeda. Gambarnya di `public/art/game`, masing-masing di bawah 20 KB.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).
@@ -174,7 +186,7 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 2. Baris aksi: Jual polis, Tarik, Riwayat, Klaim (mitra aktif saja)
 3. Kartu "Jual polis pertama Anda" (mitra baru), atau langkah akun yang belum selesai
 4. "Hari ini, N hal" (`AgentToday`): perpanjangan, draf, komisi menunggu
-5. Pilihan Produk dan Menu cepat
+5. Pilihan Produk dan Menu cepat, lalu kartu "Sambil menunggu"
 6. Angka bulan ini, Kinerja Anda, promo, Komisi terbaru (mitra aktif saja)
 
 Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.

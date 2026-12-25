@@ -298,6 +298,12 @@ const DRAWINGS = {
     <path d="M25.5 19.5A10.5 10.5 0 0 1 10 25a13 13 0 0 0 15.5-5.5z" fill={P3} />,
     <><circle cx="22" cy="9" r="1.9" fill={EMAS} /><circle cx="26" cy="13.5" r="1.2" fill={PUTIH} /></>,
   ] },
+  game: { tone: UNGU, move: 'denyut', sheets: [
+    disc(),
+    <path d="M11 8.500h10a7.500 7.500 0 0 1 7.400 8.700l-.9 5.600a3.600 3.600 0 0 1-6.400 1.500L19 21.500h-6l-2.100 2.800a3.600 3.600 0 0 1-6.400-1.500l-.9-5.600A7.500 7.500 0 0 1 11 8.500z" fill={P2} />,
+    <path d="M16 8.500h5a7.500 7.500 0 0 1 7.400 8.700l-.9 5.600a3.600 3.600 0 0 1-6.400 1.500L19 21.500h-3z" fill={P3} />,
+    <>{line('M10.500 12.200v5M8 14.700h5', PUTIH, 2.200)}<circle cx="20.300" cy="16.400" r="1.500" fill={EMAS} /><circle cx="23.300" cy="13.200" r="1.500" fill={EMAS} /></>,
+  ] },
   phone: { tone: JADE, move: 'ayun', sheets: [
     disc(),
     <rect x="10" y="4.5" width="12.5" height="23" rx="3.2" fill={P2} />,
