@@ -92,7 +92,7 @@ describe('AgentPortal wiring', () => {
     expect(portal).toContain("AGENT_FOCUS_SCREENS = new Set(['quotes', 'quick', 'wallet', 'game'])");
     expect(portal).toContain('{!focusMode && (');
     // v2.75.0: Beranda tidak lagi menyisakan ruang kosong setinggi baris pilihan.
-    expect(portal).toContain("const mainTop = topSegments ? '6.35rem' : '4rem';");
+    expect(portal).toContain("const mainTop = topSegments ? '6.85rem' : '4rem';");
   });
 
   it('leaves the old feature rail out of the styles', () => {

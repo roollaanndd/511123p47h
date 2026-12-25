@@ -801,6 +801,10 @@ html.sp-app-locked body {
   padding-left: env(safe-area-inset-left);
   padding-right: env(safe-area-inset-right);
 }
+/* Layar Apps Mitra menggambar sampai ke balik poni dan menghitung jaraknya
+   sendiri di bar atas dan isi layar. Tanpa baris ini jarak poni terhitung dua
+   kali, dan ada celah kosong setinggi poni di bawah bar atas. */
+html.sp-app-locked:has(.ag-app) body { padding-top: 0; }
 /* Text selection is left ON: users copy policy and claim numbers out of the
    app, and taking that away buys nothing towards the no-zoom requirement. */
 

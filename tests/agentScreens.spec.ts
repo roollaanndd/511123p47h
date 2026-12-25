@@ -457,4 +457,32 @@ test.describe('Apps Mitra bersih · hp', () => {
     await expect(tour.getByRole('heading', { name: /Semua untuk berjualan/ })).toBeVisible({ timeout: 25_000 });
     await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toHaveCount(0);
   });
+
+  // v2.82.1: di HP berponi, body dan layarnya sama-sama menambah jarak poni,
+  // jadi ada celah kosong setinggi poni di bawah bar atas.
+  test('jarak poni dihitung sekali di Beranda dan Polis', async ({ page, context }) => {
+    test.setTimeout(60_000);
+    const NOTCH = 59;
+    const cdp = await context.newCDPSession(page);
+    const notch = (top: number) => cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top, topMax: top, bottom: 0, bottomMax: 0, left: 0, right: 0 } });
+    const layout = () => page.evaluate(() => {
+      const bar = document.querySelector('.ag-topbar')!.getBoundingClientRect();
+      const screen = document.querySelector('.ag-screen')!.getBoundingClientRect();
+      return { bar: Math.round(bar.height), gap: Math.round(screen.top + window.scrollY - bar.bottom) };
+    });
+    await installMocks(page);
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    const dock = page.getByRole('navigation', { name: 'Navigasi utama' });
+    await expect(dock).toBeVisible({ timeout: 25_000 });
+    for (const tab of ['Beranda', 'Polis']) {
+      await dock.getByText(tab, { exact: true }).click();
+      await page.waitForTimeout(900);
+      await notch(0);
+      const flat = await layout();
+      await notch(NOTCH);
+      await expect.poll(async () => (await layout()).bar, { message: `${tab}: bar atas turun setinggi poni` }).toBe(flat.bar + NOTCH);
+      expect((await layout()).gap, `${tab}: celah di bawah bar atas`).toBe(flat.gap);
+    }
+    await shot(page, 'poni-polis');
+  });
 });

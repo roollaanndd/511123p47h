@@ -912,7 +912,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
 
   // Tinggi bar: baris judul ±3.6rem, ditambah ±2.75rem bila ada pilihan bagian.
   // Latar kepala bukit memanjang sendiri ke belakang bar (.agb-hero::before).
-  const mainTop = topSegments ? '6.35rem' : '4rem';
+  const mainTop = topSegments ? '6.85rem' : '4rem';
 
   // Legal agreement gate blocks all app access until signed
   if (agreementOk === false) {
