@@ -1,21 +1,25 @@
-Soal 1 dari 12
+Pilih lawan
 
-Kuis Puncak
+Catur
 
-0
-Hewan
-Hewan darat apa yang paling tinggi?
-A
-Unta
-B
-Jerapah
-C
-Gajah
-D
-Kuda
+Lawan
+Bidak hijau
+Anda
+Bidak putih
+Urungkan
+Petunjuk
+Pilih lawan
+Lawan komputer
+Santai
+Buat pemula
+Sedang
+Cukup seru
+Serius
+Menantang
 
-Jawab benar untuk naik sampai ke bendera
+Atau dengan rekan
 
-Buang dua
-Ganti soal
-Boleh salah
+Berdua di satu HP
+Bergantian lewat WhatsApp
+Balas kapan sempat
+Cara jalan tiap bidak
