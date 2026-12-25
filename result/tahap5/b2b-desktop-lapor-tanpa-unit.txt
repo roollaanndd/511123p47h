@@ -1,0 +1,54 @@
+SurePath
+Portal B2B
+
+Ikhtisar
+
+Beranda
+4
+Kalender Armada
+Analitik
+
+Aksi
+
+Buat order
+
+Operasional
+
+Riwayat
+Klaim
+Pembayaran
+Dokumen
+Direktori Bengkel
+
+Akun
+
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+Keluar
+Cari pelat, berkas, atau menu
+Ctrl K
+Tanya Pathy
+2
+PC
+PT Contoh Armada
+Klien B2B
+Klaim
+
+Belum ada berkas
+
+Belum ada klaim
+
+Bila unit Anda mengalami kejadian, laporkan di sini. Anda bisa melihat sampai mana klaimnya diperiksa.
+
+Lapor klaim
+Lapor klaim
+Unit
+Kejadian
+Foto
+Periksa
+Belum ada unit yang polisnya terbit
+
+Klaim bisa dilaporkan setelah order dibayar dan polis induknya terbit.
+
+Lanjut

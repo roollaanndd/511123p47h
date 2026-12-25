@@ -1,0 +1,17 @@
+Cari
+2
+Klaim
+
+Belum ada berkas
+
+Belum ada klaim
+
+Bila unit Anda mengalami kejadian, laporkan di sini. Anda bisa melihat sampai mana klaimnya diperiksa.
+
+Lapor klaim
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

@@ -1,0 +1,14 @@
+Cari
+2
+Klaim
+Data Anda aman, hanya belum bisa ditampilkan
+
+Periksa koneksi internet Anda, lalu coba lagi.
+
+Coba lagi
+4
+Beranda
+Riwayat
+Buat
+Bayar
+Lainnya

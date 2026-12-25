@@ -1,0 +1,107 @@
+SurePath
+Portal Asuransi
+Beranda
+8
+
+Berkas
+
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+3
+
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+8
+A
+Asuransi Contoh
+Portal Asuransi
+Klaim
+
+4 berkas, 3 menunggu Anda
+
+Semua
+Perlu keputusan3
+Menunggu jawaban1
+Urut giliran
+Terbaru dulu
+Nilai terbesar
+Giliran Anda
+3
+Tabrakan
+Baru telat
+Joko Contoh · POL-CONTOH-0005
+Periksa klaim
+Banjir atau bencana, B 9340 TCA
+9 jam
+PT Contoh Armada · POL-CONTOH-0018
+Periksa klaim
+Tabrakan, B 9417 PQR
+Jawaban baru
+PT Contoh Armada · POL-CONTOH-0018
+Putuskan klaim
+Menunggu pihak lain
+1
+Tabrakan, B 9121 KXU
+7 jam
+PT Contoh Armada · POL-CONTOH-0018
+Menunggu klien
+Tabrakan
+
+Joko Contoh · POL-CONTOH-0005 · KLM-UJI-001 · Rp 6.500.000
+
+Giliran Anda
+Dilaporkan
+Diperiksa
+Disetujui
+Dibayar
+Klaim Rp 6.500.000
+
+Baca kronologi dan foto di bawah, lalu putuskan.
+
+Setujui klaim
+Minta dokumen
+Tandai sedang diperiksa
+Tolak
+Data
+Foto4
+Riwayat
+Kronologi
+
+Mobil ditabrak dari belakang saat berhenti.
+
+Kejadian
+Tanggal kejadian
+21 Desember 2026
+Lokasi
+Jakarta Selatan
+Perkiraan kerugian
+Rp 6.500.000
+Polis
+Tertanggung
+Joko Contoh
+Nomor polis
+POL-CONTOH-0005
+Nomor order
+SP-UJI-0005
+Produk
+Asuransi Mobil All Risk
+Nilai pertanggungan
+Rp 212.800.000
+Kode mitra
+SP-AGT-0021
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 26 Des 2026, 00.49
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 26 Des 2026, 00.49
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 26 Des 2026, 00.49

@@ -1,0 +1,114 @@
+SurePath
+Portal Asuransi
+Beranda
+8
+
+Berkas
+
+Polis
+3
+Batch B2B
+1
+Penawaran B2B
+1
+Klaim
+3
+
+Akun
+
+Pembayaran
+Profil
+Keluar
+Cari pelat, nomor order, nama, atau menu
+Ctrl K
+8
+A
+Asuransi Contoh
+Portal Asuransi
+Klaim
+
+4 berkas, 3 menunggu Anda
+
+Semua
+Perlu keputusan3
+Menunggu jawaban1
+Urut giliran
+Terbaru dulu
+Nilai terbesar
+Giliran Anda
+3
+Tabrakan
+Baru telat
+Joko Contoh · POL-CONTOH-0005
+Periksa klaim
+Banjir atau bencana, B 9340 TCA
+9 jam
+PT Contoh Armada · POL-CONTOH-0018
+Periksa klaim
+Tabrakan, B 9417 PQR
+Jawaban baru
+PT Contoh Armada · POL-CONTOH-0018
+Putuskan klaim
+Menunggu pihak lain
+1
+Tabrakan, B 9121 KXU
+7 jam
+PT Contoh Armada · POL-CONTOH-0018
+Menunggu klien
+Banjir atau bencana, B 9340 TCA
+
+PT Contoh Armada · POL-CONTOH-0018 · CLM-UJI-02 · Rp 21.000.000
+
+Giliran Anda
+Dilaporkan
+Diperiksa
+Disetujui
+Dibayar
+Dokumen apa yang kurang?
+
+Klien membaca kalimat yang sama.
+
+Mohon kirim foto kerusakan dari jarak dekat dan jauh.
+Mohon kirim salinan SIM dan STNK yang berlaku.
+Mohon kirim surat keterangan kepolisian.
+Mohon kirim estimasi biaya dari bengkel.
+Permintaan Anda
+Kirim permintaan
+Kembali
+Data
+Foto3
+Riwayat
+Kronologi
+
+Mobil terendam banjir di depan gudang.
+
+Kejadian
+Tanggal kejadian
+22 Desember 2026
+Lokasi
+Kelapa Gading, Jakarta Utara
+Perkiraan kerugian
+Rp 21.000.000
+Unit dan polis
+Perusahaan
+PT Contoh Armada
+Pelat
+B 9340 TCA
+Kendaraan
+Isuzu Traga 2022
+Tertanggung
+Sari Contoh
+Nomor polis
+POL-CONTOH-0018
+Nomor order
+SP-B2B-UJI-04
+Nilai pertanggungan
+Rp 285.000.000
+Berlaku
+15 November 2026 sampai 15 November 2027
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 26 Des 2026, 00.49
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 26 Des 2026, 00.49
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 26 Des 2026, 00.49
