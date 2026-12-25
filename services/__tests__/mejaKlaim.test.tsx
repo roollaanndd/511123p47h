@@ -128,5 +128,7 @@ describe('lapor klaim', () => {
     layanan.getB2BClaimUnits.mockResolvedValue({ units: [], lengkap: true });
     render(<LaporKlaim buka tujuan={{}} bahasa={Language.ID} onTutup={() => {}} onTerkirim={() => {}} />);
     expect(await screen.findByText('Belum ada unit yang polisnya terbit')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Mengerti' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Lanjut' })).toBeNull();
   });
 });

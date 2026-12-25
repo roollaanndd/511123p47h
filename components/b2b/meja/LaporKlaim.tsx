@@ -24,7 +24,7 @@ interface Props {
   onTerkirim: (k: B2BClaim) => void;
 }
 
-const IKON: Record<string, PaperIconName> = { TABRAKAN: 'car', PENCURIAN: 'claims', BENCANA: 'travel', KERUSAKAN_LAIN: 'settings' };
+const IKON: Record<string, PaperIconName> = { TABRAKAN: 'car', PENCURIAN: 'lock', BENCANA: 'claims', KERUSAKAN_LAIN: 'settings' };
 const KOSONG: IsianKlaim & { nilai: string } = { jenis: '', tanggal: '', jam: '', lokasi: '', cerita: '', perkiraan: null, nilai: '' };
 const TAMPIL = 40;
 const rapat = (v: string) => v.toLowerCase().replace(/[\s.-]+/g, '');
@@ -32,7 +32,7 @@ const namaUnit = (u: B2BClaimUnit, en: boolean) => u.pelat || u.kendaraan || (en
 
 /* ── 1. Unit ─────────────────────────────────────────────────────────────── */
 
-const PilihUnit: React.FC<{ tujuan: TujuanLapor; dipilih: B2BClaimUnit | null; en: boolean; aktif: boolean; onPilih: (u: B2BClaimUnit) => void }> = ({ tujuan, dipilih, en, aktif, onPilih }) => {
+const PilihUnit: React.FC<{ tujuan: TujuanLapor; dipilih: B2BClaimUnit | null; en: boolean; aktif: boolean; onPilih: (u: B2BClaimUnit) => void; onKosong: (kosong: boolean) => void }> = ({ tujuan, dipilih, en, aktif, onPilih, onKosong }) => {
   const t = (id: string, eng: string) => (en ? eng : id);
   const [hanyaOrder, setHanyaOrder] = useState(!!tujuan.batchId);
   const batch = hanyaOrder ? tujuan.batchId ?? null : null;
@@ -45,12 +45,12 @@ const PilihUnit: React.FC<{ tujuan: TujuanLapor; dipilih: B2BClaimUnit | null; e
   useEffect(() => {
     if (!aktif) return;
     let hidup = true;
-    setData(null); setGagal(false); setCariServer(null);
+    setData(null); setGagal(false); setCariServer(null); onKosong(false);
     getB2BClaimUnits({ batchId: batch })
-      .then((r) => { if (hidup) setData(r); })
+      .then((r) => { if (hidup) { setData(r); onKosong(!r.units.length); } })
       .catch(() => { if (hidup) setGagal(true); });
     return () => { hidup = false; };
-  }, [aktif, batch, versi]);
+  }, [aktif, batch, versi, onKosong]);
 
   // Armada yang lebih besar dari sekali ambil dicari di server.
   const perluServer = !!data && !data.lengkap && rapat(kata).length >= 2;
@@ -120,6 +120,7 @@ const LaporKlaim: React.FC<Props> = ({ buka, tujuan, bahasa, onTutup, onTerkirim
   const en = bahasa === Language.EN;
   const t = (id: string, eng: string) => (en ? eng : id);
   const [langkah, setLangkah] = useState(0);
+  const [tanpaUnit, setTanpaUnit] = useState(false);
   const [unit, setUnit] = useState<B2BClaimUnit | null>(null);
   const [isian, setIsian] = useState(KOSONG);
   const [galat, setGalat] = useState<GalatKlaim>({});
@@ -155,7 +156,10 @@ const LaporKlaim: React.FC<Props> = ({ buka, tujuan, bahasa, onTutup, onTerkirim
     return () => { hidup = false; };
   }, [buka, itemId, batchId, unit]);
 
-  useEffect(() => { atas.current?.closest('.mj-lembar__isi')?.scrollTo({ top: 0 }); }, [langkah]);
+  useEffect(() => {
+    const isi = atas.current?.closest('.mj-lembar__isi');
+    if (isi) isi.scrollTop = 0;
+  }, [langkah]);
 
   const ubah = <K extends keyof typeof KOSONG>(k: K, v: (typeof KOSONG)[K]) => {
     setIsian((p) => ({ ...p, [k]: v }));
@@ -211,14 +215,16 @@ const LaporKlaim: React.FC<Props> = ({ buka, tujuan, bahasa, onTutup, onTerkirim
       kaki={(
         <div className="mj-langkah">
           {langkah > 0 && <Tombol onClick={() => { setGagal(''); setLangkah((l) => l - 1); }} disabled={sibuk}><ArrowLeft size={18} aria-hidden />{t('Kembali', 'Back')}</Tombol>}
-          {langkah < 3
+          {langkah === 0 && tanpaUnit
+            ? <Tombol jenis="utama" onClick={onTutup}>{t('Mengerti', 'Got it')}</Tombol>
+            : langkah < 3
             ? <Tombol jenis="utama" onClick={maju} disabled={!bolehMaju}>{langkah === 2 && !foto.foto.length && !wajib ? t('Lewati foto', 'Skip photos') : t('Lanjut', 'Continue')}</Tombol>
             : <Tombol jenis="utama" onClick={() => void kirim()} sibuk={sibuk}>{t('Kirim klaim', 'Send claim')}</Tombol>}
         </div>
       )}
     >
       <div ref={atas} className="mj-langkah__isi">
-        {langkah === 0 && <PilihUnit key={kunciTujuan} tujuan={tujuan} dipilih={unit} en={en} aktif={buka} onPilih={setUnit} />}
+        {langkah === 0 && <PilihUnit key={kunciTujuan} tujuan={tujuan} dipilih={unit} en={en} aktif={buka} onPilih={setUnit} onKosong={setTanpaUnit} />}
 
         {langkah === 1 && (
           <div className="mj-form" style={{ gridTemplateColumns: '1fr' }}>
@@ -232,7 +238,7 @@ const LaporKlaim: React.FC<Props> = ({ buka, tujuan, bahasa, onTutup, onTerkirim
                   </button>
                 ))}
               </div>
-              {pesan('jenis') && <Galat>{pesan('jenis')}</Galat>}
+              {pesan('jenis') && <em className="mj-salah" role="alert">{pesan('jenis')}</em>}
             </fieldset>
             <div className="mj-dua-isian">
               <label className="mj-isian">{t('Tanggal kejadian', 'Date')}
@@ -242,18 +248,18 @@ const LaporKlaim: React.FC<Props> = ({ buka, tujuan, bahasa, onTutup, onTerkirim
                 <input id="klaim-jam" type="time" value={isian.jam} onChange={(e) => ubah('jam', e.target.value)} />
               </label>
             </div>
-            {pesan('tanggal') && <Galat>{pesan('tanggal')}</Galat>}
+            {pesan('tanggal') && <em className="mj-salah" role="alert">{pesan('tanggal')}</em>}
             <label className="mj-isian">{t('Lokasi kejadian', 'Where it happened')}
               <input id="klaim-lokasi" type="text" maxLength={BATAS_KLAIM_B2B.lokasiMaks} value={isian.lokasi} onChange={(e) => ubah('lokasi', e.target.value)} placeholder={t('Contoh: Jl. Gatot Subroto, Jakarta Selatan', 'Example: Jl. Gatot Subroto, South Jakarta')} aria-invalid={!!pesan('lokasi')} />
-              {pesan('lokasi') && <Galat>{pesan('lokasi')}</Galat>}
+              {pesan('lokasi') && <em className="mj-salah" role="alert">{pesan('lokasi')}</em>}
             </label>
             <label className="mj-isian"><span className="mj-isian__k">{t('Ceritakan kejadiannya', 'Describe what happened')}<i>{isian.cerita.trim().length}/{BATAS_KLAIM_B2B.ceritaMaks}</i></span>
               <textarea id="klaim-cerita" rows={5} maxLength={BATAS_KLAIM_B2B.ceritaMaks} value={isian.cerita} onChange={(e) => ubah('cerita', e.target.value)} placeholder={t('Siapa yang mengemudi, bagaimana kejadiannya, dan bagian mana yang rusak', 'Who was driving, how it happened, and which parts were damaged')} aria-invalid={!!pesan('cerita')} />
-              {pesan('cerita') && <Galat>{pesan('cerita')}</Galat>}
+              {pesan('cerita') && <em className="mj-salah" role="alert">{pesan('cerita')}</em>}
             </label>
             <label className="mj-isian">{t('Perkiraan kerugian, Rp (boleh kosong)', 'Estimated loss, Rp (optional)')}
               <input id="klaim-perkiraan" inputMode="numeric" autoComplete="off" value={isian.nilai} onChange={(e) => ubah('nilai', formatRupiahInput(e.target.value))} placeholder="5.000.000" />
-              {pesan('perkiraan') && <Galat>{pesan('perkiraan')}</Galat>}
+              {pesan('perkiraan') && <em className="mj-salah" role="alert">{pesan('perkiraan')}</em>}
             </label>
           </div>
         )}

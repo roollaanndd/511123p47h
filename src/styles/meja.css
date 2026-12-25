@@ -829,8 +829,14 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .dark .mj-jenis button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--mj-daun); }
 .mj-jenis button:active { transform: scale(.97); transition-duration: .09s; }
 .mj-dua-isian { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.mj-panduan { display: grid; gap: 5px; padding: 0 0 0 20px; color: var(--mj-ink2); }
-.mj-panduan li::marker { color: var(--mj-daun); }
+.mj-panduan { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; color: var(--mj-ink2); }
+.mj-panduan li { position: relative; padding-left: 20px; }
+.mj-panduan li::before { content: ''; position: absolute; left: 4px; top: .5em; width: 7px; height: 7px; border-radius: 50%; background: var(--mj-daun); }
+/* Galat di bawah satu kolom: cukup tulisan, karena kotaknya bergaris merah. */
+.mj-salah { font: 500 14px/1.4 Inter, sans-serif; color: var(--mj-merah); }
+.mj-lapis :is(input, textarea)[aria-invalid="true"] { border-color: var(--mj-merah); }
+/* Kolom cari di lembar memakai gaya isian lembar; ikonnya tetap punya tempat. */
+.mj-lapis .mj-cari-k input { padding-left: 40px; }
 .mj-panduan b { font-weight: 600; color: var(--mj-ink); }
 .mj-cerita { padding: 12px 15px; border-radius: 15px; background: var(--mj-rata); color: var(--mj-ink); white-space: pre-line; overflow-wrap: anywhere; }
 .mj-muat-foto { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; padding: 0; list-style: none; }

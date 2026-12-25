@@ -372,7 +372,7 @@ export function berkasKlaimB2B(c: B2BClaimView, sisi: SisiMeja, lang: LangBerkas
   const diperiksa = c.di_asuransi ? t('Asuransi memeriksa', 'Insurer reviewing') : t('SurePath memeriksa', 'SurePath reviewing');
   switch (c.status) {
     case 'APPROVED':
-      return { ...dasar, tahap: 2, giliran: 'sp', perlu: null, status: t('Disetujui, menunggu dibayar', 'Approved, awaiting payment'), sejak: diubah };
+      return { ...dasar, tahap: 2, giliran: 'sp', perlu: null, status: t('Menunggu dibayar', 'Awaiting payment'), sejak: diubah };
     case 'PAID':
       return { ...dasar, tahap: 4, giliran: null, perlu: null, status: t('Sudah dibayar', 'Paid'), sejak: diubah };
     case 'REJECTED':
