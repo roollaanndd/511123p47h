@@ -191,7 +191,7 @@ for (const [d, dev] of [['desktop', DESK], ['hp', PHONE]]) {
       await isiKejadian(page); await potret(page, `b2b-${d}-lapor-2${x}`);
       await pencet(page, /^Lanjut$/); await page.locator('.mj-lembar .mj-jatuh input[type=file]').setInputFiles(FOTO); await page.waitForTimeout(2500); await potret(page, `b2b-${d}-lapor-3${x}`);
       await pencet(page, /^Lanjut$/); await potret(page, `b2b-${d}-lapor-4${x}`);
-      if (!gelap) { await pencet(page, /^Kirim klaim$/); await page.waitForTimeout(2500); await potret(page, `b2b-${d}-lapor-terkirim`); }
+      if (!gelap) { DATA.b2b_list_claims = { claims: [DATA.b2b_submit_claim.claim, ...KLAIMB] }; await pencet(page, /^Kirim klaim$/); await page.waitForTimeout(2500); await potret(page, `b2b-${d}-lapor-terkirim`); DATA.b2b_list_claims = { claims: KLAIMB }; }
     });
     if (!gelap) {
       await run('tanya', async () => { await kunjungi(page, `/b2bapps/claims?berkas=klaim-${U('f', 3)}`); await potret(page, `b2b-${d}-tanya`, true); await bukaTab(page, /^Foto/); await page.waitForTimeout(700); await potret(page, `b2b-${d}-foto`); });

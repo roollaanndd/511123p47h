@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: admin-lama, skrip: admin, lama: '0', ref: 930cbd14643e8716a96a75bac573ac533d165b4c }
+          - { version: tahap5, skrip: tahap5, lama: '0', ref: bf324169cc1f3e204010355e8f3e567dfdc00655 }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
