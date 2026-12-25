@@ -10,6 +10,7 @@
  *   3. Kepala bukit                 7. Lembar: cari dan kabar
  *   4. Daftar                       8. Menu lama memakai kertas yang sama
  *                                   9. Halaman tanpa berkas
+ *                                  10. Formulir order
  *
  * Hanya berlaku di dalam `.mj` dan `.mj-lapis`. Portal lain tidak tersentuh.
  */
@@ -701,6 +702,7 @@ fieldset.mj-isian legend { padding: 0 0 6px; }
 .mj-diri { display: flex; align-items: center; gap: 14px; }
 .mj-diri > i { display: grid; place-items: center; flex: none; width: 52px; height: 52px; border-radius: 17px; background: var(--mj-pilih); color: var(--mj-hijau-teks); font: 700 18px/1 var(--mj-judul); font-style: normal; }
 .mj-diri > div { flex: 1; min-width: 0; }
+@media (max-width: 520px) { .mj-diri[data-tombol] { flex-wrap: wrap; } .mj-diri[data-tombol] > div { flex-basis: calc(100% - 80px); } .mj-diri[data-tombol] > .mj-b { width: 100%; } }
 .mj-diri :is(h2, h3) { font: 700 17px/1.3 var(--mj-judul); overflow-wrap: anywhere; }
 .mj-diri p, .mj-lbr > p:not(.mj-batang__baca) { font-size: 14px; line-height: 1.5; color: var(--mj-ink3); overflow-wrap: anywhere; }
 .mj-logo { display: grid; place-items: center; flex: none; width: 60px; height: 60px; padding: 7px; border-radius: 17px; background: #FFFFFF; box-shadow: var(--mj-e1); }
@@ -752,3 +754,52 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .mj .b2b-mnav__item-label { font-size: 12px; font-weight: 500; overflow-wrap: normal; }
 .mj .b2b-mnav__tile, .mj .b2b-mnav__item[aria-current="page"] .b2b-mnav__tile { width: 46px; height: 40px; background: none; }
 .mj .b2b-mnav__item[aria-current="page"] { background: var(--mj-pilih); }
+
+/* ── 10. Formulir order ─────────────────────────────────────────────────── */
+/* Kalkulator, Order Unit, Impor Massal, Pengajuan Lain, dan Direktori Bengkel
+ * (v2.89.0). Isi dan langkahnya tetap; huruf, kertas, kolom isian, dan tombolnya
+ * mengikuti Meja kerja. Hanya di dalam Portal B2B. */
+:where(.mj-form) * { min-width: 0; }
+.mj-form { color: var(--mj-ink); font: 400 15px/1.5 Inter, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+.mj-form :is(.text-2xs, .text-\[10px\], .text-\[11px\], .text-\[12px\]) { font-size: 13px; line-height: 1.45; }
+.mj-form :is(.text-xs, .text-\[13px\]) { font-size: 14px; line-height: 1.5; }
+.mj-form .text-sm { font-size: 15px; line-height: 1.5; }
+.mj-form :is(.font-black, .font-extrabold, .font-bold) { font-weight: 600; }
+.mj-form :is(h1, h2, h3) { font-family: var(--mj-judul); font-weight: 700; letter-spacing: -.01em; color: var(--mj-ink); }
+.mj-form h1 { font-size: clamp(24px, 2.4vw, 28px); line-height: 1.2; }
+.mj-form h2 { font-size: 19px; line-height: 1.3; }
+.mj-form :is(.text-neutral-400, .text-neutral-500, .text-ds-ink3) { color: var(--mj-ink3); }
+.mj-form :is(.text-neutral-600, .text-ds-ink2) { color: var(--mj-ink2); }
+.mj-form :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea):not(.sr-only) {
+  min-height: 46px; border: 1px solid var(--mj-bingkai); border-radius: 12px;
+  background-color: var(--mj-kartu); color: var(--mj-ink); font-size: 16px; font-weight: 500; box-shadow: none;
+}
+.mj-form :is(input, select, textarea)::placeholder { color: var(--mj-ink3); opacity: 1; font-weight: 400; }
+.mj-form :is(input, select, textarea, button, a, [role="radio"], [role="tab"]):focus-visible { outline: 2.5px solid var(--mj-hijau-teks); outline-offset: 2px; }
+.mj-form input:is([type="checkbox"], [type="radio"]):not(.sr-only) { width: 20px; height: 20px; accent-color: var(--mj-hijau); }
+.mj-form :is([role="radio"], [role="tab"], [aria-pressed]) { min-height: 42px; }
+.mj-form :is(.b2b-concentric-card, .rounded-2xl.border.bg-white) { border-color: transparent; box-shadow: var(--mj-e1); }
+.mj-form .border-indigo-500 { border-color: var(--mj-hijau); }
+.mj-form .bg-indigo-50 { background-color: var(--mj-pilih); }
+.mj-form .text-indigo-700 { color: var(--mj-hijau-teks); }
+@media (max-width: 639px) {
+  .mj-form .grid-cols-3 > button { padding-inline: 4px; white-space: nowrap; }
+  .mj-form select:not(.sr-only) { padding-inline: 11px 4px; }
+}
+/* Formulir lama ditulis untuk mode terang saja; di sini warnanya dipetakan ke token. */
+.dark .mj-form { --sp-brand-mint: var(--mj-kertas); }
+.dark .mj-form :is(.text-neutral-900, .text-neutral-800, .text-neutral-700) { color: var(--mj-ink); }
+.dark .mj-form :is(.text-emerald-900, .text-emerald-900\/80, .text-emerald-800, .text-emerald-700, .text-emerald-600, .text-jade-900) { color: var(--mj-hijau-teks); }
+.dark .mj-form :is(.text-amber-800, .text-amber-700, .text-amber-600) { color: var(--mj-emas); }
+.dark .mj-form :is(.text-rose-700, .text-rose-600, .text-rose-500) { color: var(--mj-merah); }
+.dark .mj-form :is(.bg-white, .bg-white\/80, .bg-white\/70, .bg-white\/50, .bg-white\/40) { background-color: var(--mj-rata) !important; }
+.dark .mj-form :is(.bg-neutral-50, .bg-neutral-50\/80, .bg-neutral-50\/60, .bg-neutral-100):not([class*="dark:bg-"]) { background-color: var(--mj-isi) !important; }
+.dark .mj-form :is(.bg-slate-50, .bg-slate-50\/50, .bg-slate-50\/70, .bg-slate-50\/80, .bg-slate-100):not([class*="dark:bg-"]) { background-color: var(--mj-isi) !important; }
+.dark .mj-form :is(.bg-emerald-50, .bg-emerald-50\/50, .bg-emerald-50\/60, .bg-emerald-50\/70, .bg-emerald-100, .bg-jade-50):not([class*="dark:bg-"]) { background-color: var(--mj-pilih) !important; }
+.dark .mj-form :is(.bg-amber-50, .bg-amber-50\/40):not([class*="dark:bg-"]) { background-color: var(--mj-emas-l) !important; }
+.dark .mj-form .bg-rose-50:not([class*="dark:bg-"]) { background-color: var(--mj-merah-l) !important; }
+.dark .mj-form [class*="border-neutral-"]:not([class*="dark:border-"]) { border-color: var(--mj-bingkai); }
+.dark .mj-form :is([class*="border-amber-2"], [class*="border-rose-2"], [class*="border-jade-2"], [class*="border-emerald-2"]):not([class*="dark:border-"]) { border-color: transparent; }
+@media (min-width: 1024px) {
+  .mj-form :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), select, textarea):not(.sr-only) { font-size: 15px; }
+}

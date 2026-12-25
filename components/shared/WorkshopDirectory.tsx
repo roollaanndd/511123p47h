@@ -298,16 +298,14 @@ const WorkshopDirectory: React.FC<Props> = ({ variant = 'admin' }) => {
                   </td>
                 </tr>
               ))}
-              {!loading && visibleRows.length === 0 && (
-                <tr>
-                  <td colSpan={6} className={`px-4 py-10 text-center ${mutedClass}`}>
-                    Tidak ada bengkel yang cocok dengan filter ini.
-                  </td>
-                </tr>
-              )}
             </tbody>
           </table>
         </div>
+        {!loading && visibleRows.length === 0 && (
+          <p role="status" className={`px-4 py-10 text-center text-sm ${mutedClass}`}>
+            Tidak ada bengkel yang cocok dengan filter ini.
+          </p>
+        )}
 
         {total > PAGE_SIZE && (
           <div className={`flex items-center justify-between border-t px-4 py-3 text-xs ${cardClass}`}>

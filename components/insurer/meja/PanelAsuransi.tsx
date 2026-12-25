@@ -363,6 +363,10 @@ export const PanelAsuransi: React.FC<{ b: Berkas; token: string }> = ({ b, token
   if (lebihAwal && awal) return <Isi b={b} token={token} perlu={awal} />;
 
   if (b.batal) {
+    if (b.jenis === 'pengajuan' && (b.sumber as InsurerB2BSubmissionAssignment).status === 'QUOTED') {
+      const s = (b.sumber as InsurerB2BSubmissionAssignment).submission;
+      return <Kertas judul="Penawaran Anda tidak dipilih"><p>{s.status === 'ACCEPTED' ? `${s.company_name} memilih penawaran lain.` : `${s.company_name} tidak melanjutkan penawaran ini.`}</p></Kertas>;
+    }
     const alasan = b.jenis === 'order' ? (b.sumber as InsurerOrder).insurer_decision_notes : b.jenis === 'klaim' ? (b.sumber as InsurerClaim).adjuster_notes : b.jenis === 'pengajuan' ? (b.sumber as InsurerB2BSubmissionAssignment).decision_notes : null;
     return <Kertas judul={b.status}>{alasan ? <blockquote>{alasan}</blockquote> : <p>Tidak ada yang perlu Anda kerjakan di berkas ini.</p>}</Kertas>;
   }
@@ -382,6 +386,8 @@ export const PanelAsuransi: React.FC<{ b: Berkas; token: string }> = ({ b, token
       return <Kertas judul={`Polis terbit: ${o.policy_number ?? 'nomor belum diisi'}`}><p>{o.issued_at ? `Terbit ${tanggal(o.issued_at)}. ` : ''}Salinannya ada di tab Dokumen.</p></Kertas>;
     }
     if (b.jenis === 'klaim') return <Kertas judul="Klaim sudah dibayar"><p>{uang((b.sumber as InsurerClaim).amount_approved)} sudah dibayarkan ke nasabah.</p></Kertas>;
+    const q = (b.sumber as InsurerB2BSubmissionAssignment).quote;
+    if (q?.status === 'ACCEPTED') return <Kertas judul="Penawaran Anda diterima"><p>{b.ket} menerima penawaran {uang(q.premium_amount)}. Kabar lanjutannya datang dari SurePath.</p></Kertas>;
     return <Kertas judul={b.status}><p>Klien sudah memutuskan. Kabar lanjutannya datang dari SurePath.</p></Kertas>;
   }
 

@@ -25,6 +25,7 @@ import { FotoPenuh } from '../../shared/meja/Lembar';
 import { PaperIcon } from '../../shared/meja/ikon';
 import { kapan, rupiah, tanggal, tanggalJam, ukuranFile } from '../../shared/meja/format';
 import { useToast } from '../../ui/Toast';
+import { UnitAsuransi } from './UnitAsuransi';
 
 const Memuat: React.FC<{ label: string }> = ({ label }) => (
   <div className="mj-skel" role="status" aria-label={label}>{[0, 1, 2].map((i) => <i key={i} style={{ height: 52, borderRadius: 12 }} />)}</div>
@@ -274,7 +275,8 @@ function riwayatTugas(a: InsurerB2BSubmissionAssignment): KejadianBerkas[] {
     { pada: a.created_at, siapa: 'SurePath', apa: 'Menugaskan pengajuan ini ke Anda.' },
     ...(s.documents ?? []).map((d) => ({ pada: d.uploaded_at, siapa: s.company_name, apa: `Mengirim ${d.file_name}.` })),
     { pada: a.status === 'REQUEST_INFO' || a.status === 'DECLINED' ? a.updated_at : null, siapa: 'Anda', apa: `${a.status === 'DECLINED' ? 'Menolak pengajuan.' : 'Meminta dokumen.'} ${a.decision_notes ?? ''}`.trim() },
-    { pada: a.quoted_at, siapa: 'Anda', apa: 'Mengirim penawaran.' },
+    { pada: a.quoted_at, siapa: 'Anda', apa: a.quote?.premium_amount ? `Mengirim penawaran ${rupiah(a.quote.premium_amount)}.` : 'Mengirim penawaran.' },
+    { pada: a.quote && a.quote.status !== 'PENDING' ? a.quote.updated_at : null, siapa: s.company_name, apa: a.quote?.status === 'ACCEPTED' ? 'Menerima penawaran Anda.' : 'Tidak memilih penawaran Anda.' },
   ];
   return semua.filter((x) => x.pada).sort((x, y) => Date.parse(y.pada!) - Date.parse(x.pada!)).map((x, i) => ({ id: String(i), siapa: x.siapa, apa: x.apa, kapan: tanggalJam(x.pada) }));
 }
@@ -341,7 +343,6 @@ const DataBatch: React.FC<{ b: Berkas<InsurerBulkBatch> }> = ({ b }) => {
         x.period_summary?.start_min ? ['Mulai berlaku', tanggal(x.period_summary.start_min)] : null, x.period_summary?.end_max ? ['Berakhir paling akhir', tanggal(x.period_summary.end_max)] : null,
         lama ? ['Masa pertanggungan', lama] : null, x.master_policy_number ? ['Nomor polis induk', x.master_policy_number] : null, ['Diajukan', tanggal(x.created_at)],
       ]} />
-      <p className="mj-sepi">Daftar unitnya belum tampil di portal ini. Minta ke tim SurePath bila Anda membutuhkannya.</p>
       <PihakTerlibat berkas={b} pihak={['b2b', 'sp', 'ins']} />
     </>
   );
@@ -379,7 +380,13 @@ export function tabAsuransi(b: Berkas, ctx: { token: string; asuransi: string })
       { id: 'riwayat', label: 'Riwayat', isi: <Riwayat kejadian={riwayatTugas(a)} kosong="Belum ada kejadian." /> },
     ];
   }
-  if (b.jenis === 'batch') return [{ id: 'data', label: 'Data', isi: <DataBatch b={b as Berkas<InsurerBulkBatch>} /> }];
+  if (b.jenis === 'batch') {
+    const x = b as Berkas<InsurerBulkBatch>;
+    return [
+      { id: 'data', label: 'Data', isi: <DataBatch b={x} /> },
+      { id: 'unit', label: 'Unit', hitung: b.unit ?? 0, isi: <UnitAsuransi key={b.id} b={x.sumber} token={ctx.token} memuat={<Memuat label="Memuat unit" />} /> },
+    ];
+  }
   const c = (b as Berkas<InsurerClaim>).sumber;
   return [
     { id: 'data', label: 'Data', isi: <DataKlaim b={b as Berkas<InsurerClaim>} /> },

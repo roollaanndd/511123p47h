@@ -139,6 +139,15 @@ describe('giliran di Portal Asuransi', () => {
     expect(berkasTugas(tugas({ status: 'QUOTED' }, { status: 'ACCEPTED' }))).toMatchObject({ giliran: null, status: 'Klien sudah memilih' });
   });
 
+  it('hasil penawaran asuransi sendiri dibaca dari server bila ada', () => {
+    const quote = (status: string) => ({ status, premium_amount: 90_000_000, valid_until: null, updated_at: lalu(3) });
+    const kirim = (status: string, induk: string) => berkasTugas(tugas({ status: 'QUOTED', quoted_at: lalu(9), quote: quote(status) }, { status: induk }));
+    expect(kirim('ACCEPTED', 'ACCEPTED')).toMatchObject({ tahap: 3, giliran: null, batal: false, status: 'Penawaran Anda diterima', nilai: 90_000_000, sejak: lalu(3) });
+    expect(kirim('REJECTED', 'REJECTED')).toMatchObject({ batal: true, status: 'Tidak dipilih' });
+    expect(kirim('PENDING', 'ACCEPTED')).toMatchObject({ batal: true, giliran: null, status: 'Tidak dipilih' });
+    expect(kirim('PENDING', 'QUOTED')).toMatchObject({ batal: false, giliran: 'b2b', status: 'Menunggu klien', sejak: lalu(9) });
+  });
+
   it('batch lunas menunggu polis induk; klaim mengikuti statusnya', () => {
     expect(berkasBatchAsuransi(batch({ status: 'PAID' }))).toMatchObject({ giliran: 'ins', perlu: 'polis-induk' });
     expect(berkasBatchAsuransi(batch({ status: 'ISSUED' })).giliran).toBeNull();

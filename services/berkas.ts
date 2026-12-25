@@ -416,6 +416,15 @@ export function berkasTugas(a: InsurerB2BSubmissionAssignment): Berkas<InsurerB2
   if (a.status === 'DECLINED') {
     return { ...dasar, tahap: 0, giliran: null, perlu: null, batal: true, status: 'Anda menolak', sejak: a.updated_at };
   }
+  if (a.status === 'QUOTED' && a.quote) {
+    // v2.89.0: server mengirim hasil penawaran asuransi ini sendiri.
+    const q = a.quote;
+    const isi = { ...dasar, nilai: q.premium_amount === null ? null : angka(q.premium_amount) };
+    if (q.status === 'ACCEPTED') return { ...isi, tahap: 3, giliran: null, perlu: null, status: 'Penawaran Anda diterima', sejak: q.updated_at ?? s.updated_at };
+    if (q.status === 'REJECTED') return { ...isi, tahap: 2, giliran: null, perlu: null, batal: true, status: 'Tidak dipilih', sejak: q.updated_at ?? s.updated_at };
+    if (s.status === 'ACCEPTED') return { ...isi, tahap: 2, giliran: null, perlu: null, batal: true, status: 'Tidak dipilih', sejak: s.updated_at };
+    return { ...isi, tahap: 2, giliran: 'b2b', perlu: null, status: 'Menunggu klien', sejak: a.quoted_at ?? a.updated_at };
+  }
   if (a.status === 'QUOTED') {
     // Asuransi tidak diberi tahu penawaran siapa yang dipilih bila lebih dari
     // satu asuransi menawar, jadi kalimatnya tidak mengaku "penawaran Anda diterima".

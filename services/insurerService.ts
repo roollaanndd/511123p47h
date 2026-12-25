@@ -265,6 +265,8 @@ export interface InsurerB2BSubmissionAssignment {
   created_at: string;
   updated_at: string;
   quoted_at: string | null;
+  /** v2.89.0: hasil penawaran asuransi ini sendiri. Tidak ada pada server lama. */
+  quote?: { status: string; premium_amount: number | null; valid_until: string | null; updated_at: string | null } | null;
   submission: InsurerB2BSubmission & {
     documents?: Array<{
       id: string;
@@ -336,6 +338,44 @@ export interface InsurerBulkBatch {
 
 export async function listInsurerBulkBatches(token: string): Promise<InsurerBulkBatch[]> {
   const { data, error } = await callGatewayToken<InsurerBulkBatch[]>('insurer_list_bulk_batches', { token });
+  if (error) throw new Error(error);
+  return Array.isArray(data) ? data : [];
+}
+
+/** Satu unit armada B2B yang boleh dilihat asuransi (lihat _shared/insurerBatchView.ts). */
+export interface InsurerBatchUnit {
+  id: string;
+  row_no: number;
+  nasabah_name: string;
+  vehicle_class: 'MOTORCYCLE' | 'CAR' | 'HEAVY_EQUIPMENT';
+  vehicle_condition: 'BARU' | 'BEKAS' | null;
+  make: string | null;
+  model: string | null;
+  model_year: number | null;
+  plate_no: string | null;
+  chassis_no: string | null;
+  engine_no: string | null;
+  region_text: string | null;
+  zone: number;
+  coverage_type: string;
+  coverage_start_date: string | null;
+  coverage_end_date: string | null;
+  tenor_months: number;
+  depreciation_rate: number | null;
+  sum_insured: number;
+  addons: Record<string, boolean | number>;
+  total_premium: number;
+  status: string;
+  policy_number: string | null;
+}
+
+/**
+ * Unit satu batch milik asuransi ini. `null` berarti server belum mengenal
+ * aksinya (versi sebelum v2.89.0), jadi layar tidak menyebutnya gangguan.
+ */
+export async function listInsurerBatchUnits(token: string, batchId: string): Promise<InsurerBatchUnit[] | null> {
+  const { data, error } = await callGatewayToken<InsurerBatchUnit[]>('insurer_list_batch_units', { token, batch_id: batchId });
+  if (error && /unknown action|missing bearer token/i.test(error)) return null;
   if (error) throw new Error(error);
   return Array.isArray(data) ? data : [];
 }
