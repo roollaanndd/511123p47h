@@ -1,0 +1,165 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.54
+3
+
+Mitra & Pengguna
+
+Manajemen Mitra
+
+Kelola jaringan mitra SurePath.
+
+Manajemen Mitra
+Perjanjian Mitra
+Syarat & Ketentuan
+Impor massal
+Tambah mitra
+
+11
+
+Total mitra
+
+9
+
+Aktif
+
+2
+
+Menunggu
+
+Semua (11)
+Menunggu (2)
+Aktif (9)
+Dinonaktifkan (0)
+Mitra
+	Status
+	Tier
+	Perjanjian
+	Tarif cadangan
+
+
+T
+
+Tari Contoh
+
+SP-AGT-0021 · 081200000010
+
+	Aktif		Belum tercatat	10%
+
+Y
+
+Yoga Contoh
+
+SP-AGT-0022 · 081200000010
+
+	Aktif		Belum tercatat	10%
+
+W
+
+Wulan Contoh
+
+SP-AGT-0023 · 081200000010
+
+	Aktif		Belum tercatat	10%
+
+B
+
+Bagas Contoh
+
+SP-AGT-0024 · 081200000010
+
+	Menunggu persetujuan		Belum tercatat	10%
+
+I
+
+Intan Contoh
+
+SP-AGT-0025 · 081200000010
+
+	Aktif		Belum tercatat	10%
+
+F
+
+Fajar Contoh
+
+SP-AGT-0026 · 081200000010
+
+	Aktif		Belum tercatat	10%
+
+T
+
+Tari Contoh
+
+SP-AGT-0027 · 081200000010
+
+	Aktif		Belum tercatat	10%
+
+Y
+
+Yoga Contoh
+
+SP-AGT-0028 · 081200000010
+
+	Menunggu persetujuan		Belum tercatat	10%
+
+W
+
+Wulan Contoh
+
+SP-AGT-0029 · 081200000010
+
+	Aktif		Belum tercatat	10%
+
+R
+
+Raka Contoh
+
+Belum ada kode · 081200000009
+
+	Aktif		Belum tercatat	10%
+
+D
+
+Dina Contoh
+
+Belum ada kode · 081200000000
+
+	Aktif		Belum tercatat	10%

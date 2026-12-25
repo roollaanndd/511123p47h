@@ -1,0 +1,175 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+Cari menu atau aksi
+3
+
+Keuangan
+
+Pembayaran & Penarikan
+
+Pencairan komisi mitra — approval berlapis.
+
+Pembayaran Premi
+Penarikan Mitra
+2
+Penarikan Dana Mitra
+
+Persetujuan berjenjang L1 / L2 / L3
+
+Antrian Pending
+
+2
+
+Rp 34.700.000
+
+Total Dicairkan
+
+Rp 2.095.000
+
+1 transaksi
+
+Total Permintaan
+
+5
+
+Semua waktu
+
+Semua (5)
+Menunggu (2)
+Siap Cair (1)
+Terjadwal (0)
+Perlu Cek (0)
+Gagal (0)
+Cair (1)
+Ditolak (1)
+
+Yoga Contoh
+
+yoga@contoh.id
+
+BCA · 1234567890 · Yoga Contoh
+
+Menunggu L1
+
+Diminta
+
+Rp 3.200.000
+
+Biaya Xendit
+
+-Rp 5.000
+
+Diterima Mitra
+
+Rp 3.195.000
+
+Dibuat: 25/12/2026
+Setujui
+Tolak
+
+Wulan Contoh
+
+wulan@contoh.id
+
+BCA · 1234567890 · Wulan Contoh
+
+Menunggu L2
+
+Diminta
+
+Rp 31.500.000
+
+Biaya Xendit
+
+-Rp 5.000
+
+Diterima Mitra
+
+Rp 31.495.000
+
+Pencairan dijadwalkan: 26/12/2026, 05.41.20 (24 jam delay karena > Rp 25 juta)
+
+Di atas Rp 25 juta — memerlukan 3 level persetujuan
+
+L1: 25/12/2026 · Dibuat: 24/12/2026
+Setujui
+Tolak
+
+Bagas Contoh
+
+bagas@contoh.id
+
+BCA · 1234567890 · Bagas Contoh
+
+Disetujui
+
+Diminta
+
+Rp 5.400.000
+
+Biaya Xendit
+
+-Rp 5.000
+
+Diterima Mitra
+
+Rp 5.395.000
+
+L1: 25/12/2026 · L2: 25/12/2026 · Dibuat: 24/12/2026
+Cairkan via Xendit
+Tolak
+
+Intan Contoh
+
+intan@contoh.id
+
+BCA · 1234567890 · Intan Contoh
+
+Cair
+
+Diminta
+
+Rp 2.100.000
+
+Biaya Xendit
+
+-Rp 5.000
+
+Diterima Mitra
+
+Rp 2.095.000
+
+Dibuat: 22/12/2026
+
+Fajar Contoh
+
+fajar@contoh.id
+
+BCA · 1234567890 · Fajar Contoh
+
+Ditolak
+
+Diminta
+
+Rp 3.200.000
+
+Biaya Xendit
+
+-Rp 5.000
+
+Diterima Mitra
+
+Rp 3.195.000
+
+Alasan ditolak: Nama rekening berbeda dengan KTP
+
+Dibuat: 19/12/2026
+Ringkasan
+Antrean
+Klaim
+Mitra
+Menu

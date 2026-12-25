@@ -1,0 +1,153 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.54
+3
+
+Mitra & Pengguna
+
+Klien B2B
+
+Pengajuan dan penawaran korporasi.
+
+Overview
+B2B Submissions
+Bulk Batches
+3
+Life Applications
+Pengguna Korporat
+Aktivitas
+Buka →
+
+1
+
+Perlu Review
+
+Submissions SUBMITTED/REVIEWING
+
+Buka →
+
+1
+
+Open Quotes
+
+Menunggu keputusan klien
+
+Buka →
+
+2
+
+Await Payment
+
+Bulk batches SUBMITTED/INVOICED
+
+Buka →
+
+1
+
+Await Issuance
+
+PAID, polis induk belum terbit
+
+Buka →
+
+0
+
+Life Pending
+
+SUBMITTED/UNDERWRITING
+
+Rp 346.020.000
+
+Premi (YTD)
+
+7 batch issued
+
+Klien Korporat
+
+1
+
+Dengan aktivitas
+
+Unit Armada
+
+129
+
+Semua batch
+
+Submission Diterima
+
+0
+
+Status ACCEPTED
+
+Asuransi Aktif
+
+3
+
+Dapat ditugaskan
+
+4 item butuh tindakan
+
+Review submission
+
+1
+
+Buka tab B2B →
+
+Tunggu pembayaran
+
+2
+
+Buka tab Bulk Batches →
+
+Terbitkan polis induk
+
+1
+
+Buka tab Bulk Batches →
+
+Navigasi cepat
+
+Pengguna
+Submissions
+Bulk Batches
+Life Apps
+Aktivitas

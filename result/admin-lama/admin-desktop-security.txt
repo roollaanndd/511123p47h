@@ -1,0 +1,78 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.55
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.55
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.55
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Konten Web
+Komunikasi
+Pathy & AI
+Jejak & Keamanan
+Pengaturan
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.55
+3
+
+Platform
+
+Jejak & Keamanan
+
+Audit keamanan dan sesi pengguna.
+
+Jejak Aktivitas
+Keamanan
+
+0
+
+Login Gagal (24 jam)
+
+14
+
+Sesi Aktif (5 mnt)
+
+Aktivitas Sesi Per Jam (24j)
+
+Berdasarkan data sp_user_sessions nyata
+
+00:00
+12:00
+23:00
+Blokir Login
+Real Data
+
+Tidak ada blokir aktif
+
+Login terakhir: 25/12/2026, 23.41.20

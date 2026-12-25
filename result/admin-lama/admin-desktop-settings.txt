@@ -1,0 +1,320 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.55
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.55
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.55
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Konten Web
+Komunikasi
+Pathy & AI
+Jejak & Keamanan
+Pengaturan
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.55
+3
+
+Platform
+
+Pengaturan
+
+Pengaturan platform.
+
+Konfigurasi Sistem
+
+Logo Perusahaan
+
+Update Logo Platform (Maks 2MB)
+
+Pilih File
+
+Backup Data
+
+Manual dan terenkripsi. Terakhir: belum pernah
+
+Kata sandi enkripsi (minimal 12 karakter)
+Ulangi kata sandi
+Buat backup
+
+Backup lama yang dibuat otomatis sebelum v2.71.0 mungkin berisi data tanpa enkripsi dan masih ada di tabel backups.
+
+Belum ada backup.
+
+Katalog ini hanya tersimpan di browser ini dan tidak dipakai agen. Katalog yang berlaku di semua portal ada di Katalog & Harga → Produk.
+
+Tambah Produk Baru
+Standard Insurance
+Additional Services
+Rp
+% Rate
+SIMPAN PRODUK
+Manajemen Modul Platform
+
+Asuransi Mobil
+
+Modul Aktif
+
+Shut Down
+
+Asuransi Perjalanan
+
+Modul Aktif
+
+Shut Down
+
+Kecelakaan Diri
+
+Modul Aktif
+
+Shut Down
+
+Proteksi Barang
+
+Modul Aktif
+
+Shut Down
+
+Kesehatan Keluarga
+
+Modul Aktif
+
+Shut Down
+Konfigurasi Akses Role
+Konfigurasi Akses Menu Per Role
+
+Centang menu yang boleh diakses oleh setiap role
+
+Reset Default
+Simpan
+MENU	ADMIN	FINANCE	FINANCE MANAGER	FINANCE DIRECTOR
+Dashboard	
+	
+	
+	
+
+Konsol Operasi	
+	
+	
+	
+
+Analitik	
+	
+	
+	
+
+Prospek Kontak	
+	
+	
+	
+
+Pengguna & Akses	
+	
+	
+	
+
+Hapus Akun	
+	
+	
+	
+
+Pembayaran Premi	
+	
+	
+	
+
+Penarikan Mitra	
+	
+	
+	
+
+Pesanan Polis	
+	
+	
+	
+
+Review Polis	
+	
+	
+	
+
+Antrean Klaim	
+	
+	
+	
+
+Endorsement	
+	
+	
+	
+
+Dokumen	
+	
+	
+	
+
+Manajemen Mitra	
+	
+	
+	
+
+Perjanjian Mitra	
+	
+	
+	
+
+Syarat & Ketentuan	
+	
+	
+	
+
+Buku Komisi	
+	
+	
+	
+
+Kredit Manual	
+	
+	
+	
+
+Approval Kredit Manual	
+	
+	
+	
+
+Pengajuan B2B	
+	
+	
+	
+
+Direktori Bengkel	
+	
+	
+	
+
+Produk	
+	
+	
+	
+
+Tier & Promo	
+	
+	
+	
+
+Perusahaan Asuransi	
+	
+	
+	
+
+Rate OJK	
+	
+	
+	
+
+Rate Fleet B2B	
+	
+	
+	
+
+Paket B2B	
+	
+	
+	
+
+Laporan Keuangan	
+	
+	
+	
+
+Database Kendaraan	
+	
+	
+	
+
+Editor Website	
+	
+	
+	
+
+Icon Manager	
+	
+	
+	
+
+Asisten AI Admin	
+	
+	
+	
+
+Asisten AI Keuangan	
+	
+	
+	
+
+Rekaman Pathy	
+	
+	
+	
+
+Tanya Pathy	
+	
+	
+	
+
+WA CRM & Otomasi	
+	
+	
+	
+
+Email CRM	
+	
+	
+	
+
+Jejak Aktivitas	
+	
+	
+	
+
+Keamanan	
+	
+	
+	
+
+Pengaturan	
+	
+	
+	

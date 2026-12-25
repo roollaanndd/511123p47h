@@ -1,0 +1,76 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+Cari menu atau aksi
+3
+
+Klaim
+
+Klaim
+
+Antrean klaim yang perlu ditinjau.
+
+All (4)
+Submitted (1)
+Under Review (1)
+Approved (1)
+Dibayarkan (1)
+Rejected (0)
+
+Joko Contoh
+
+Diajukan
+
+CLM-UJI-01 · CAR · 2026-12-21
+
+Jakarta Selatan
+
+Est: Rp 6.500.000
+
+Review
+Approve
+Reject
+
+PT Contoh Armada
+
+Ditinjau
+
+CLM-UJI-02 · CAR · 2026-12-23
+
+Kelapa Gading, Jakarta Utara
+
+Est: Rp 21.000.000
+
+Approve
+Reject
+
+Sari Contoh
+
+Disetujui
+
+CLM-UJI-03 · CAR · 2026-12-05
+
+Bekasi
+
+Est: Rp 198.000.000
+
+Tandai Dibayar
+
+Andi Contoh
+
+Dibayarkan
+
+CLM-UJI-04 · CAR · 2026-11-15
+
+Depok
+
+Est: Rp 2.500.000
+
+Ringkasan
+Antrean
+Klaim
+Mitra
+Menu

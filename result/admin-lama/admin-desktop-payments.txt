@@ -1,0 +1,96 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.53
+3
+
+Keuangan
+
+Pembayaran & Penarikan
+
+Pembayaran premi via Xendit.
+
+Pembayaran Premi
+Penarikan Mitra
+2
+Pembayaran Xendit
+
+Semua transaksi invoice dari gateway Xendit
+
+Total Terbayar
+
+Rp 25.510.480
+
+4 transaksi PAID
+
+Invoice Pending
+
+Rp 6.380.160
+
+1 invoice aktif
+
+Kadaluarsa
+
+1
+
+invoice expired
+
+Semua (7)
+PAID (4)
+PENDING (1)
+EXPIRED (1)
+Tanggal
+	Order #
+	Klien
+	Produk
+	Jumlah
+	Status
+	Metode
+	Bayar Tgl
+	INVOICE
+25 Des 26	SP-UJI-0001	Klien Contoh	Asuransi Mobil All Risk	Rp 6.380.160	PENDING	VIRTUAL_ACCOUNT	25 Des 26	
+Buka
+
+23 Des 26	SP-UJI-0002	Budi Contoh	Asuransi Mobil All Risk	Rp 6.380.160	PAID	VIRTUAL_ACCOUNT	24 Des 26	—
+23 Des 26	SP-UJI-0003	Sari Contoh	Asuransi Mobil All Risk	Rp 6.380.160	PAID	VIRTUAL_ACCOUNT	23 Des 26	—
+22 Des 26	SP-UJI-0004	Andi Contoh	Asuransi Mobil All Risk	Rp 6.380.160	EXPIRED	VIRTUAL_ACCOUNT	22 Des 26	—
+16 Des 26	SP-UJI-0005	Joko Contoh	Asuransi Mobil All Risk	Rp 6.380.160	PAID	VIRTUAL_ACCOUNT	21 Des 26	—
+11 Des 26	SP-UJI-0006	Rama Contoh	Asuransi Mobil All Risk	Rp 6.380.160	FAILED	VIRTUAL_ACCOUNT	20 Des 26	—
+14 Nov 26	SP-UJI-0007	Lestari Contoh	Asuransi Mobil All Risk	Rp 6.370.000	PAID	VIRTUAL_ACCOUNT	19 Des 26	—

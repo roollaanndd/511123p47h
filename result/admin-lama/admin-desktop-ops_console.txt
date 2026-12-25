@@ -1,0 +1,100 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.53
+3
+
+Hari Ini
+
+Ringkasan
+
+Konsol operasional harian lintas tim.
+
+Dashboard
+Konsol Operasi
+Prospek Kontak
+Analitik
+Konsol Operasi
+
+Apa yang perlu dikerjakan hari ini, dan pusat kendali siaran lintas-platform SurePath.
+
+Antrean Operasi
+Siaran & Kendali Platform
+Muat ulang
+Corong
+
+Order dibuat → invoice terbit → dibayar → polis terbit.
+
+8
+Order dibuat
+−2
+6
+Invoice terbit
+−2
+4
+Dibayar
+4
+Polis terbit
+Antrean bertindak
+4 pekerjaan
+
+Diurutkan berdasarkan umur — yang paling lama terlantar di atas.
+
+UMUR	TINDAKAN	ORDER	NASABAH	PREMI	DIBUAT
+4 hari	Perlu ditinjau
+Buka Antrean Polis
+	SP-UJI-0004	Andi Contoh
+Asuransi Mobil All Risk
+	Rp 6.380.160	22 Des 2026
+3 hari	Polis belum terbit
+Terbitkan polis
+	SP-UJI-0003	Sari Contoh
+Asuransi Mobil All Risk
+	Rp 6.380.160	23 Des 2026
+2 hari	Perlu ditinjau
+Buka Antrean Polis
+	SP-UJI-0002	Budi Contoh
+Asuransi Mobil All Risk
+	Rp 6.380.160	23 Des 2026
+0 hari	Perlu ditinjau
+Buka Antrean Polis
+	SP-UJI-0001	Klien Contoh
+Asuransi Mobil All Risk
+	Rp 6.380.160	25 Des 2026

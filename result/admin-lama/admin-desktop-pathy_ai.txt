@@ -1,0 +1,67 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Konten Web
+Komunikasi
+Pathy & AI
+Jejak & Keamanan
+Pengaturan
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.54
+3
+
+Platform
+
+Pathy & AI
+
+Konfigurasi dan uji asisten Pathy AI.
+
+Asisten AI Admin
+Asisten AI Keuangan
+Tanya Pathy
+Rekaman Pathy
+Pathy AI · Asisten Operasional
+
+Tanya kondisi platform ("ringkasan hari ini"), cari order/klaim/pengguna lintas akun, bedah file Excel, atau minta inspeksi foto — Pathy menjawab dari data nyata via tool, read-only. Untuk mengubah data, Pathy akan mengarahkan ke menu CMS yang sesuai.
+
+Ringkasan platform hari ini
+Klaim yang masih berjalan
+Cari order
+Prospek belum dihubungi
+Buka Pathy

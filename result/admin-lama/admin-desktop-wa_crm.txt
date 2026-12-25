@@ -1,0 +1,143 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Konten Web
+Komunikasi
+Pathy & AI
+Jejak & Keamanan
+Pengaturan
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.54
+3
+
+Platform
+
+Komunikasi
+
+Otomasi notifikasi WA ke Agen & Nasabah, sinkronisasi kontak, dan Shared Inbox wacrm.
+
+WA CRM & Otomasi
+Email CRM
+WA CRM & Otomasi Notifikasi
+Terhubung · SurePath WA CRM
+
+Kendali terpusat notifikasi otomatis SurePath (Pembayaran DOKU, Polis Terbit, Verifikasi Agen, Pencairan Komisi) melalui wacrm + broadcast tertarget ke seluruh Agen & Nasabah.
+
+roollaanndd/wacrm
+Uji Koneksi
+Otomasi Event
+Sinkron & Broadcast Agen/Nasabah
+Shared Inbox
+Log Pengiriman
+Aturan Otomasi Notifikasi WA
+
+Setiap event yang aktif otomatis mengirim WhatsApp via send-whatsapp (prioritas wacrm, fallback Fonnte).
+
+Otomasi Global: AKTIF
+Simpan Aturan
+Pembayaran Premi Diterima
+Agen & Nasabah
+PAYMENT_CONFIRMED
+
+Otomatis saat webhook DOKU mengonfirmasi pelunasan premi
+
+Aktif
+Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
+Bahasa Template
+Polis Disetujui & Terbit
+Agen & Nasabah
+POLICY_ISSUED
+
+Otomatis saat Admin/Asuransi mengubah order ke APPROVED atau ISSUED
+
+Aktif
+Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
+Bahasa Template
+Pengajuan Ditolak / Revisi
+Agen
+ORDER_REJECTED
+
+Otomatis saat pengajuan polis ditolak beserta catatan underwriting
+
+Aktif
+Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
+Bahasa Template
+Akun Agen Diverifikasi
+Agen
+AGENT_VERIFIED
+
+Otomatis saat Admin/Operator menyetujui pendaftaran Mitra/Agen baru
+
+Aktif
+Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
+Bahasa Template
+Pencairan Komisi Disetujui
+Agen
+WITHDRAWAL_APPROVED
+
+Otomatis saat penarikan dana agen mencapai final APPROVED oleh Finance
+
+Aktif
+Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
+Bahasa Template
+Pengingat Perpanjangan Polis
+Nasabah
+RENEWAL_REMINDER
+
+Digunakan untuk reminder H-30 / H-7 jatuh tempo polis aktif
+
+Aktif
+Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
+Bahasa Template
+Follow-Up Review Asuransi
+PIC Asuransi
+INSURER_FOLLOWUP
+
+Follow-up otomatis untuk pengajuan yang belum direspon asuransi >24 jam
+
+Aktif
+Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
+Bahasa Template
+Uji Kirim Notifikasi WA
+
+Kirim pesan percobaan lewat jalur server send-whatsapp untuk memastikan koneksi wacrm / Fonnte berjalan normal.
+
+Nomor WhatsApp Tujuan
+Pesan Uji
+Kirim Tes WA Sekarang

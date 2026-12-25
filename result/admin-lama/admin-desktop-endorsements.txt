@@ -1,0 +1,79 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.53
+3
+
+Hari Ini
+
+Antrean Kerja
+
+Permintaan perubahan polis dari mitra.
+
+Review Polis
+3
+Pesanan Polis
+1
+Dokumen
+Endorsement
+Endorsemen Polis
+
+Persetujuan perubahan polis dari agen
+
+Refresh
+Menunggu (1)
+Riwayat (0)
+Perubahan Plat
+PENDING
+
+Mitra: Wulan Contoh SP-AGT-0023
+
+Order: SP-UJI-0005 — Joko Contoh
+
+25 Des 2026, 05.41
+
+Pelat berubah setelah balik nama
+
+Lama: B 1234 SPT
+Baru: B 4321 SPT
+Biaya endorsemen
+Rp 25.000
+Setujui
+Tolak

@@ -1,0 +1,69 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.54
+3
+
+Keuangan
+
+Komisi
+
+Catat komisi & koin untuk polis offline — butuh approval MASTER_ADMIN.
+
+Buku Komisi
+Kredit Manual
+Approval Kredit Manual
+Kredit Manual Komisi & Koin
+
+Polis ditutup di luar aplikasi — butuh approval MASTER_ADMIN
+
+Ajukan Kredit Manual
+0
+Menunggu
+0
+Dipotong
+0
+Terkredit
+0
+Ditolak
+
+Belum ada permintaan
+
+Ajuan kredit manual yang Anda buat akan muncul di sini beserta statusnya.

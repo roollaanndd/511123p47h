@@ -1,0 +1,575 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Konten Web
+Komunikasi
+Pathy & AI
+Jejak & Keamanan
+Pengaturan
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.54
+3
+
+Platform
+
+Konten Web
+
+Kelola ikon ilustratif seluruh portal.
+
+Editor Website
+Icon Manager
+SurePath Visual Lab
+Icon Manager.
+
+Satu bahasa visual untuk seluruh SurePath — seluruh menu Agent App, Customer App, dan Dashboard Admin tersinkronisasi otomatis. Unggah ikon kustom di sini untuk memperbarui semua aplikasi seketika.
+
+Total ikon
+
+55
+
+Ikon Kristal
+
+55
+
+Ikon kustom
+
+0
+
+55 ikon ditampilkan
+✦ Semua ikon
+Navigasi
+Relasi
+Operasional
+Keuangan
+Produk & Konten
+AI & Sistem
+Produk Asuransi
+Aplikasi Mitra
+Koleksi ikon
+
+Setiap ikon memakai gambar Kristal SurePath. Unggah gambar sendiri untuk menimpa.
+
+Semua
+PNG Sketch Library
+
+Aset PNG bergaya hand-drawn SurePath. Pilih “Terapkan” untuk menyimpan ilustrasi ke ikon portal terkait.
+
+12 PNG assets
+
+Dashboard
+
+dashboard
+
+Terapkan PNG
+
+Pengguna
+
+users
+
+Terapkan PNG
+
+Agen
+
+agents
+
+Terapkan PNG
+
+Polis
+
+policy
+
+Terapkan PNG
+
+Klaim
+
+claims
+
+Terapkan PNG
+
+Produk
+
+product
+
+Terapkan PNG
+
+Mitra
+
+b2b
+
+Terapkan PNG
+
+Pengaturan
+
+settings
+
+Terapkan PNG
+
+Pencarian
+
+ops_console
+
+Terapkan PNG
+
+Notifikasi
+
+notifications
+
+Terapkan PNG
+
+Kendaraan
+
+car_protection
+
+Terapkan PNG
+
+Perjalanan
+
+travel_safe
+
+Terapkan PNG
+Navigasi
+KRISTAL
+Beranda
+
+home
+
+Sinkron Agent App
+Upload ikon
+Navigasi
+KRISTAL
+Dashboard
+
+dashboard
+
+Upload ikon
+Navigasi
+KRISTAL
+Polis
+
+policy
+
+Sinkron Agent App
+Upload ikon
+Navigasi
+KRISTAL
+Buat penawaran
+
+quotes
+
+Sinkron Agent App
+Upload ikon
+Navigasi
+KRISTAL
+Profil
+
+profile
+
+Sinkron Agent App
+Upload ikon
+Navigasi
+KRISTAL
+Notifikasi
+
+notifications
+
+Sinkron Agent App
+Upload ikon
+Relasi
+KRISTAL
+Klien
+
+clients
+
+Sinkron Agent App
+Upload ikon
+Relasi
+KRISTAL
+Pengguna
+
+users
+
+Upload ikon
+Relasi
+KRISTAL
+Mitra / Agen
+
+agents
+
+Upload ikon
+Relasi
+KRISTAL
+Perusahaan asuransi
+
+insurers
+
+Upload ikon
+Relasi
+KRISTAL
+B2B / Corporate
+
+b2b
+
+Upload ikon
+Relasi
+KRISTAL
+Kelola akun
+
+user_mgmt
+
+Upload ikon
+Operasional
+KRISTAL
+Klaim
+
+claims
+
+Sinkron Agent App
+Upload ikon
+Operasional
+KRISTAL
+Antrean klaim
+
+claims_admin
+
+Upload ikon
+Operasional
+KRISTAL
+Persetujuan
+
+approvals
+
+Upload ikon
+Operasional
+KRISTAL
+Pembayaran
+
+payments
+
+Upload ikon
+Operasional
+KRISTAL
+Tarik dana
+
+withdraw
+
+Sinkron Agent App
+Upload ikon
+Operasional
+KRISTAL
+Penarikan admin
+
+withdrawals
+
+Upload ikon
+Operasional
+KRISTAL
+Transaksi
+
+transactions
+
+Upload ikon
+Operasional
+KRISTAL
+Jejak aktivitas
+
+activity_log
+
+Upload ikon
+Keuangan
+KRISTAL
+Komisi
+
+commission
+
+Sinkron Agent App
+Upload ikon
+Keuangan
+KRISTAL
+Buku besar komisi
+
+commission_ledger
+
+Upload ikon
+Keuangan
+KRISTAL
+Keuangan
+
+financial
+
+Upload ikon
+Keuangan
+KRISTAL
+Analitik
+
+analytics
+
+Upload ikon
+Keuangan
+KRISTAL
+Laporan
+
+reports
+
+Upload ikon
+Keuangan
+KRISTAL
+Data polis
+
+inventory
+
+Upload ikon
+Produk & Konten
+KRISTAL
+Dokumen
+
+documents
+
+Sinkron Agent App
+Upload ikon
+Produk & Konten
+KRISTAL
+Produk
+
+product_config
+
+Upload ikon
+Produk & Konten
+KRISTAL
+Pesanan polis
+
+policy_orders
+
+Sinkron Agent App
+Upload ikon
+Produk & Konten
+KRISTAL
+Endorsement
+
+endorsements
+
+Sinkron Agent App
+Upload ikon
+Produk & Konten
+KRISTAL
+Database kendaraan
+
+vehicle_pricelist
+
+Upload ikon
+Produk & Konten
+KRISTAL
+Rate OJK
+
+ojk_rates
+
+Sinkron Agent App
+Upload ikon
+Produk & Konten
+KRISTAL
+Editor website
+
+website_editor
+
+Upload ikon
+Produk & Konten
+KRISTAL
+Tier dan promo
+
+tier_promo
+
+Upload ikon
+AI & Sistem
+KRISTAL
+Pathy AI
+
+pathy
+
+Sinkron Agent App
+Upload ikon
+AI & Sistem
+KRISTAL
+AI Admin
+
+ai_admin
+
+Upload ikon
+AI & Sistem
+KRISTAL
+AI Finance
+
+ai_finance
+
+Upload ikon
+AI & Sistem
+KRISTAL
+Percakapan Pathy
+
+pathy_logs
+
+Upload ikon
+AI & Sistem
+KRISTAL
+WA CRM & Otomasi
+
+wa_crm
+
+Upload ikon
+AI & Sistem
+KRISTAL
+Email CRM
+
+email_crm
+
+Upload ikon
+AI & Sistem
+KRISTAL
+Konsol operasi
+
+ops_console
+
+Upload ikon
+AI & Sistem
+KRISTAL
+Keamanan
+
+security
+
+Upload ikon
+AI & Sistem
+KRISTAL
+Pengaturan
+
+settings
+
+Upload ikon
+AI & Sistem
+KRISTAL
+Sistem
+
+system
+
+Upload ikon
+Produk Asuransi
+KRISTAL
+Katalog produk
+
+product
+
+Upload ikon
+Produk Asuransi
+KRISTAL
+Perlindungan kendaraan
+
+car_protection
+
+Sinkron Agent App
+Upload ikon
+Produk Asuransi
+KRISTAL
+Perlindungan motor
+
+moto_protection
+
+Sinkron Agent App
+Upload ikon
+Produk Asuransi
+KRISTAL
+Perlindungan perjalanan
+
+travel_safe
+
+Sinkron Agent App
+Upload ikon
+Produk Asuransi
+KRISTAL
+Perlindungan diri
+
+personal_safety
+
+Sinkron Agent App
+Upload ikon
+Produk Asuransi
+KRISTAL
+Perlindungan barang
+
+item_shield
+
+Sinkron Agent App
+Upload ikon
+Produk Asuransi
+KRISTAL
+Kesehatan keluarga
+
+family_health
+
+Upload ikon
+Aplikasi Mitra
+KRISTAL
+Dompet mitra
+
+wallet
+
+Sinkron Agent App
+Upload ikon
+Aplikasi Mitra
+KRISTAL
+Perpanjangan polis
+
+renewals
+
+Sinkron Agent App
+Upload ikon
+Aplikasi Mitra
+KRISTAL
+Jaringan mitra
+
+network
+
+Sinkron Agent App
+Upload ikon
+Aplikasi Mitra
+KRISTAL
+Peringkat / Leaderboard
+
+leaderboard
+
+Sinkron Agent App
+Upload ikon
+
+Perubahan tersimpan dan digunakan di portal. Ikon kustom menjadi prioritas sampai dikembalikan ke ikon Kristal SurePath.

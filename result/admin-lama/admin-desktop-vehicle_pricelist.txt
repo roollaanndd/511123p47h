@@ -1,0 +1,72 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+Produk & Tier
+1
+Asuransi & Rate
+Harga Kendaraan
+Platform
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.54
+3
+
+Katalog & Harga
+
+Harga Kendaraan
+
+Database harga kendaraan.
+
+Manajemen
+
+Database Kendaraan
+Refresh
+Sinkronisasi dari Database Bawaan
+Upload Pricelist
+Tambah Override
+Selesai: 180 ditambahkan, 0 sudah ada.
+
+Total
+
+0
+
+Aktif
+
+0
+
+Belum ada data override. Pilih "Tambah Override" atau "Sinkronisasi dari Database Bawaan".
+
+Override ini digunakan untuk menyesuaikan nilai pertanggungan kendaraan di luar database OJK standar. Data pasar aktif akan diprioritaskan saat agen memilih kendaraan dalam wizard.

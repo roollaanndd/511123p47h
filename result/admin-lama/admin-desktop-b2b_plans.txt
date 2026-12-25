@@ -1,0 +1,64 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+Produk & Tier
+1
+Asuransi & Rate
+Harga Kendaraan
+Platform
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.54
+3
+
+Katalog & Harga
+
+Asuransi & Rate
+
+Paket asuransi B2B yang bisa dipilih klien saat memesan (loading atau diskon paket).
+
+Perusahaan Asuransi
+Rate OJK
+Rate Fleet B2B
+Paket B2B
+Paket Asuransi B2B
+
+Paket yang bisa dipilih klien B2B saat memesan. Loading rate diterapkan di atas premi setelah diskon.
+
+Tambah paket
+0 paket total
+0 aktif
+Belum ada paket. Klik Tambah paket untuk membuat paket pertama.

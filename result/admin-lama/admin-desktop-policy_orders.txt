@@ -1,0 +1,191 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.53
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+1
+Platform
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.53
+3
+
+Hari Ini
+
+Antrean Kerja
+
+Semua pesanan polis lintas produk.
+
+Review Polis
+3
+Pesanan Polis
+1
+Dokumen
+Endorsement
+3
+Notifikasi Admin (3 baru)
+
+3
+
+Perlu Keputusan
+
+0
+
+Foto Ditolak / Belum Dinilai
+
+2
+
+Submitted
+
+1
+
+Under Review
+
+1
+
+Approved
+
+4
+
+Issued
+
+0
+
+Rejected
+
+1
+
+Cancelled
+
+Semua (9)
+Perlu Keputusan (3)
+Foto Ditolak / Belum Dinilai (0)
+Submitted (2)
+Under Review (1)
+Approved (1)
+Issued (4)
+Rejected (0)
+Cancelled (1)
+Ekspor Order
+
+9 order dimuat bertahap; filter, ringkasan, dan ekspor berlaku untuk order yang sudah dimuat.
+
+Klien Contoh
+
+SP-UJI-0001 · Asuransi Mobil All Risk
+
+Diajukan
+Rp 6.380.160/tahun
+Tagihan (H-30)
+Menunggu review 4 jam
+Zona 2 · COMPREHENSIVE
+
+Budi Contoh
+
+SP-UJI-0002 · Asuransi Mobil All Risk
+
+Diajukan
+Rp 6.380.160/tahun
+Tagihan (H-28)
+Menunggu review 2 hari
+Zona 2 · COMPREHENSIVE
+
+Sari Contoh
+
+SP-UJI-0003 · Asuransi Mobil All Risk
+
+Disetujui
+Rp 6.380.160/tahun
+Tagihan (H-27)
+Menunggu terbit 3 hari
+Zona 2 · COMPREHENSIVE
+
+Andi Contoh
+
+SP-UJI-0004 · Asuransi Mobil All Risk
+
+Ditinjau
+Rp 6.380.160/tahun
+Tagihan (H-26)
+Menunggu review 4 hari
+Zona 2 · COMPREHENSIVE
+
+Joko Contoh
+
+SP-UJI-0005 · Asuransi Mobil All Risk
+
+Polis Aktif
+Rp 6.380.160/tahun
+✓ Lunas
+16/12/2026
+Zona 2 · COMPREHENSIVE
+
+Rama Contoh
+
+SP-UJI-0006 · Asuransi Mobil All Risk
+
+Dibatalkan
+Rp 6.380.160/tahun
+11/12/2026
+Zona 2 · COMPREHENSIVE
+
+Lestari Contoh
+
+SP-UJI-0007 · Asuransi Mobil All Risk
+
+Polis Aktif
+Rp 6.370.000/tahun
+✓ Lunas
+14/11/2026
+Zona 2 · COMPREHENSIVE
+
+Galih Contoh
+
+SP-UJI-0008 · Asuransi Mobil All Risk
+
+Polis Aktif
+Rp 6.680.000/tahun
+✓ Lunas
+25/10/2026
+Zona 2 · COMPREHENSIVE
+
+Nadia Contoh
+
+SP-UJI-0009 · Asuransi Mobil All Risk
+
+Polis Aktif
+Rp 6.990.000/tahun
+✓ Lunas
+5/10/2026
+Zona 2 · COMPREHENSIVE

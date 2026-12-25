@@ -1,0 +1,73 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 00.54
+
+SurePath
+
+Admin
+
+Hari Ini
+Ringkasan
+Antrean Kerja
+4
+Klaim
+Klaim
+2
+Keuangan
+Pembayaran & Penarikan
+2
+Komisi
+Laporan Keuangan
+Mitra & Pengguna
+Manajemen Mitra
+Klien B2B
+Bengkel Rekanan
+Pengguna & Akses
+Katalog & Harga
+Produk & Tier
+1
+Asuransi & Rate
+Harga Kendaraan
+Platform
+Buka Insurer App
+R
+
+Raka Contoh
+
+Master Admin
+
+Cari menu atau aksi
+Ctrl K
+Tersinkron 00.54
+3
+
+Katalog & Harga
+
+Produk & Tier
+
+Pengaturan tier mitra dan kode promo.
+
+Produk
+Tier & Promo
+1
+Konfigurasi Tier & Promo
+
+Atur tier mitra, persetujuan tier, dan kode promo nasabah
+
+Tier Mitra
+Persetujuan Tier
+Kode Promo
+
+Cara Kerja Tier
+
+• Override = % dari komisi downline (bukan dari premi). Koin = tarif koin agen di tier ini, % dari premi (1 koin = Rp1.000). Ini satu-satunya sumber koin SurePath.
+
+• Threshold (jumlah polis / total premi) dipakai untuk evaluasi otomatis tier agen.
+
+• Tier dengan "Butuh Persetujuan" tidak langsung aktif — masuk antrean di tab Persetujuan Tier.
+
+Tier Baru
+Evaluasi Semua Agen
