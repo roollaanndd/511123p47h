@@ -665,7 +665,7 @@ const rupiah = (n: number) => `Rp ${Math.round(n).toLocaleString('id-ID')}`;
  */
 export function buildQuickQuoteShareText(
   data: QuickQuoteData,
-  opts: { customerName?: string; agentName?: string; agentCode?: string },
+  opts: { customerName?: string; agentName?: string; agentCode?: string; agentPhone?: string },
 ): string {
   const v = data.vehicle;
   const valid = Date.parse(data.valid_until);
@@ -690,6 +690,7 @@ export function buildQuickQuoteShareText(
     `Ini hitungan awal. Harga akhir mengikuti survei foto kendaraan dan persetujuan asuransi.`,
     ``,
     opts.agentName ? `${opts.agentName}${opts.agentCode ? ` (${opts.agentCode})` : ''} · Mitra SurePath` : 'Mitra SurePath',
+    opts.agentPhone ? `WhatsApp ${opts.agentPhone}` : '',
     `myinsurepath.com`,
   ];
   return out.filter((l, i, arr) => !(l === '' && arr[i - 1] === '')).join('\n').trim();

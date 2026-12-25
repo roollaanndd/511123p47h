@@ -425,6 +425,124 @@ test.describe('Apps Mitra bersih · hp', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
+  // v2.93.0 "Masuk dulu": daftar singkat, lalu data diminta saat dipakai.
+  test('daftar mitra: email, kode, dan akun yang belum diverifikasi', async ({ page }) => {
+    test.setTimeout(90_000);
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await installSignedOut(page);
+    await page.addInitScript(() => localStorage.setItem('SP_AGENT_WELCOME_SEEN', '1'));
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    await expect(page.getByLabel('Alamat email')).toBeVisible({ timeout: 25_000 });
+
+    // Kata sandi salah: jalan lain langsung terlihat.
+    let refusal = { code: 'invalid_credentials', msg: 'Invalid login credentials' };
+    await page.route('**/auth/v1/token**', route => route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify(refusal) }));
+    await page.getByLabel('Alamat email').fill('rina@contoh.id');
+    await page.getByLabel('Kata sandi', { exact: true }).fill('salahsandi1');
+    await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Dulu daftar lewat Google?' })).toBeVisible({ timeout: 10_000 });
+    await shot(page, 'masuk-ditolak');
+
+    // Kata sandi benar tetapi emailnya belum diverifikasi: langsung ke kodenya.
+    refusal = { code: 'email_not_confirmed', msg: 'Email not confirmed' };
+    await page.getByRole('button', { name: 'Masuk', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Tinggal verifikasi email' })).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(500);
+    await shot(page, 'masuk-belum-verifikasi');
+
+    await page.evaluate(() => localStorage.removeItem('sp_partner_signup'));
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Daftar jadi mitra' }).click({ timeout: 25_000 });
+    await expect(page.getByRole('heading', { name: 'Daftar dengan email' })).toBeVisible();
+    await expect(page.locator('form input:not([type="checkbox"])')).toHaveCount(2);
+    await page.waitForTimeout(500);
+    await shot(page, 'daftar-email');
+    await page.getByLabel('Email', { exact: true }).fill('rina.baru@contoh.id');
+    await page.getByLabel('Kata sandi', { exact: true }).fill('jualan2026');
+    await page.getByRole('checkbox').check();
+    await page.getByRole('button', { name: 'Kirim kode' }).click();
+    await expect(page.getByRole('heading', { name: 'Cek email Anda dulu' })).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(500);
+    await shot(page, 'daftar-kode');
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('mitra baru: Beranda, kirim penawaran, lalu sebelum order', async ({ page }) => {
+    test.setTimeout(120_000);
+    const errors: string[] = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await installMocks(page, {
+      get_my_agreement: null,
+      get_my_profile: { ...AGENT, verified: false, pin_configured: false, tc_accepted: false, phone: null, trust_tier: 1, trust_can_order: false },
+      save_quote: { id: 'q-baru', created_at: new Date().toISOString() },
+      update_my_profile: { ok: true },
+    });
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    const start = page.getByRole('button', { name: 'Mulai hitung' });
+    await expect(start).toBeVisible({ timeout: 25_000 });
+    await page.waitForTimeout(1_200);
+    await page.screenshot({ path: `${SHOT_DIR}/hp-baru-beranda.png`, fullPage: true });
+
+    await start.click();
+    await page.getByRole('button', { name: /Tanpa STNK/ }).click();
+    await page.getByLabel('Merek', { exact: true }).selectOption('Toyota');
+    await page.getByLabel('Tipe', { exact: true }).selectOption({ index: 1 });
+    await page.getByLabel('Tahun', { exact: true }).fill(String(new Date().getFullYear() - 3));
+    await page.getByLabel('Nomor polisi', { exact: true }).fill('B 1234 KJT');
+    await page.getByLabel('Harga pertanggungan', { exact: true }).fill('250000000');
+    await page.getByRole('button', { name: 'Pilih jaminan' }).click();
+    await page.getByRole('button', { name: 'Lihat asuransi' }).click();
+    await page.getByRole('button', { name: /OONA Insurance, total/ }).click({ timeout: 15_000 });
+    await page.getByRole('button', { name: 'Simpan hitungan' }).click();
+    const send = page.getByRole('link', { name: 'Kirim ke WhatsApp' });
+    await expect(send).toBeVisible({ timeout: 15_000 });
+
+    // Penawaran pertama: nama dan nomor mitra ditanya sekali.
+    await send.click();
+    const contact = page.getByRole('dialog', { name: 'Nasabah menghubungi Anda ke mana?' });
+    await expect(contact).toBeVisible();
+    await page.waitForTimeout(600);
+    await expectBrightScrim(page);
+    await shot(page, 'baru-kontak');
+    await contact.getByRole('button', { name: 'Tutup' }).click();
+    await expect(contact).toHaveCount(0);
+
+    // Pembelian: satu lembar berisi perjanjian, KTP, dan nomor yang belum ada.
+    await page.getByRole('button', { name: 'Lanjutkan ke pembelian' }).click();
+    const order = page.getByRole('dialog', { name: 'Satu langkah sebelum order' });
+    await expect(order).toBeVisible({ timeout: 15_000 });
+    await page.waitForTimeout(600);
+    await shot(page, 'baru-sebelum-order');
+    await order.locator('.pa-lay__sheet').evaluate(el => { el.scrollTop = el.scrollHeight; });
+    await page.waitForTimeout(300);
+    await shot(page, 'baru-sebelum-order-bawah');
+    await order.getByRole('button', { name: 'Nanti saja' }).last().click();
+    await expect(order).toHaveCount(0);
+    await expect(send).toBeVisible();
+
+    // Lembarnya muat di HP kecil dan di layar gelap.
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.evaluate(() => document.documentElement.classList.add('dark'));
+    await send.click();
+    await expect(contact.getByRole('button', { name: 'Simpan dan kirim' })).toBeInViewport({ ratio: 1 });
+    await page.waitForTimeout(600);
+    await shot(page, 'baru-kontak-320-gelap');
+    expect(errors, errors.join('\n')).toEqual([]);
+  });
+
+  test('PIN diminta saat Dompet pertama dibuka', async ({ page }) => {
+    test.setTimeout(60_000);
+    await installMocks(page, { get_my_profile: { ...AGENT, pin_configured: false, trust_tier: 2, phone: '081234567890' } });
+    await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    const dock = page.getByRole('navigation', { name: 'Navigasi utama' });
+    await expect(dock).toBeVisible({ timeout: 25_000 });
+    await dock.getByText('Dompet', { exact: true }).click();
+    await expect(page.getByText('Buat PIN Agen')).toBeVisible({ timeout: 10_000 });
+    await page.waitForTimeout(600);
+    await shot(page, 'pin-dari-dompet');
+  });
+
   test('tur dari kartu Beranda memakai gambar kertas yang sama', async ({ page }) => {
     test.setTimeout(60_000);
     await installMocks(page);

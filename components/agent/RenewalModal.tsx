@@ -11,6 +11,7 @@ import {
 } from '../../services/supabaseService';
 import { assessRenewal } from '../../services/renewalUnderwriting';
 import { formatIDR } from '../car-wizard/WizardUI';
+import { usePartnerReady } from './ready/partnerReady';
 
 export interface RenewalModalProps {
   order: SpPolicyOrder;
@@ -39,6 +40,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
   const [saving, setSaving] = useState(false);
   const [done,   setDone]   = useState(false);
   const [err,    setErr]    = useState('');
+  const { beforeOrder } = usePartnerReady();
 
   const currentEnd = order.end_date ? new Date(order.end_date) : new Date();
   const newStart   = new Date(currentEnd);
@@ -212,7 +214,7 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
             </div>
           ) : (
             <button
-              onClick={handleCreate}
+              onClick={() => beforeOrder(() => void handleCreate())}
               disabled={saving || blocked}
               className="w-full py-3.5 bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-400 dark:text-slate-950 rounded-xl font-bold text-sm tracking-tight disabled:opacity-60 active:scale-[0.98] motion-reduce:active:scale-100 transition"
             >

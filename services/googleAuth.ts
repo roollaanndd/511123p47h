@@ -236,6 +236,8 @@ export interface GoogleButtonRenderOptions {
 export interface GoogleButtonHandlers {
   onCredential: (result: Awaited<ReturnType<typeof supabase.auth.signInWithIdToken>>) => void | Promise<void>;
   onError?: (error: Error) => void;
+  /** Akun Google baru saja dipilih, sebelum sesinya dibuat (v2.93.0). */
+  onChosen?: () => void;
 }
 
 /**
@@ -282,6 +284,7 @@ export function initializeGoogleButton(
         nonce: hashedNonce,
         use_fedcm_for_prompt: false, // not using prompt() — this disables FedCM teasers
         callback: async (response) => {
+          handlers.onChosen?.();
           try {
             const result = await supabase.auth.signInWithIdToken({
               provider: 'google',

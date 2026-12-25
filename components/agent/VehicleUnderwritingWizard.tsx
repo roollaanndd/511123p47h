@@ -56,6 +56,7 @@ import AgStepHeader from './ui/AgStepHeader';
 import StnkScanHero from './ui/StnkScanHero';
 import StnkReadCard from './ui/StnkReadCard';
 import { useFocusBar } from './ui/focusBar';
+import { usePartnerReady } from './ready/partnerReady';
 import AgIcon, { type AgIconName } from './ui/AgIcon';
 import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../services/purchaseEligibility';
 import { applyInsurerFees } from '../../services/insurerFees';
@@ -322,6 +323,13 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // Step 4: Nasabah, Diskon & Ringkasan (CRM quick-fill + diskon agen + rekap pra-submit + pengiriman)
   // Step 5: Bayar (order dibuat + 1-tap buat & kirim link WA / bayar sekarang)
   const [step, setStep] = useState(1);
+  // Mitra baru melengkapi akunnya di antara harga dan foto: penawarannya sudah
+  // terlihat, dan nasabah belum difoto untuk order yang akan ditolak.
+  const { beforeOrder } = usePartnerReady();
+  const moveTo = (next: number) => {
+    if (step < 3 && next >= 3) beforeOrder(() => setStep(next));
+    else setStep(next);
+  };
 
   // ── Step 1: Vehicle Type ──
   const [vehicleType, setVehicleType] = useState<VehicleType>(initialVehicleType ?? 'CAR');
@@ -3002,7 +3010,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
   const handleStepSelect = (idx: number) => {
     if (step === 5) return;
-    setStep(idx + 1);
+    moveTo(idx + 1);
   };
 
   const renderCurrentStep = () => {
@@ -3061,7 +3069,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         currentStep={shellStepIndex}
         onBack={handleBack}
         onStepSelect={step < 5 ? handleStepSelect : undefined}
-        onNext={step >= 1 && step <= 4 ? () => setStep((s) => s + 1) : undefined}
+        onNext={step >= 1 && step <= 4 ? () => moveTo(step + 1) : undefined}
         nextLabel={currentMeta.nextLabel}
         nextDisabled={currentMeta.canNext === false}
         hideFooter={step === 5 || scanFirst}

@@ -1,18 +1,17 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// Daftar langkah mitra baru sampai akun aktif (v2.38.0).
+// Kartu "Lengkapi akun" untuk mitra baru (v2.38.0).
 //
-// Sebelumnya mitra yang menunggu verifikasi hanya melihat satu kalimat
-// "akun sedang menunggu verifikasi" tanpa tahu apa yang masih kurang. Operator
-// meninjau lebih cepat kalau NIK dan nomor HP sudah lengkap, jadi mitra perlu
-// melihat langkahnya satu per satu. Sejak v2.44.0 langkah 'ktp' berarti NIK
-// (data), bukan foto.
+// v2.93.0: mitra baru langsung masuk Beranda, jadi datanya diminta saat dipakai:
+// nomor WhatsApp saat penawaran pertama dikirim, perjanjian dan NIK sebelum
+// order pertama. Kartunya menunjukkan apa saja yang masih akan ditanya, dan
+// boleh dilengkapi lebih awal. Tiga hal saja; tidak ada yang menahan aplikasi.
 //
 // Fungsi di sini murni (tanpa React, tanpa jaringan) supaya mudah dites.
 // Datanya dari `get_my_profile`, yang sudah mengembalikan profil mitra sendiri.
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type OnboardingStepId = 'email' | 'agreement' | 'phone' | 'ktp' | 'photo' | 'review';
-export type OnboardingStepState = 'done' | 'todo' | 'waiting' | 'rejected';
+export type OnboardingStepId = 'email' | 'phone' | 'identity';
+export type OnboardingStepState = 'done' | 'todo' | 'rejected';
 
 /** Bagian profil yang dipakai daftar langkah. Semua opsional. */
 export interface OnboardingProfile {
@@ -29,19 +28,16 @@ export interface OnboardingProfile {
 export interface OnboardingStep {
   id: OnboardingStepId;
   state: OnboardingStepState;
-  /** Langkah yang tidak menghalangi verifikasi. */
-  optional?: boolean;
   /** Alasan penolakan dari operator, hanya untuk langkah KTP. */
   note?: string;
+  /** Tempat mengerjakannya: lembar yang sama dengan saat dipakai, atau Profil. */
+  opens?: 'agreement' | 'phone' | 'profile';
 }
 
 export interface OnboardingChecklist {
   steps: OnboardingStep[];
-  /** Langkah wajib yang sudah selesai (tanpa langkah tinjauan operator). */
-  requiredDone: number;
-  /** Jumlah langkah wajib yang dikerjakan mitra sendiri. */
-  requiredTotal: number;
-  /** Langkah berikutnya yang bisa dikerjakan mitra, atau null kalau tinggal menunggu. */
+  done: number;
+  /** Langkah berikutnya yang bisa dikerjakan mitra, atau null kalau tinggal menunggu operator. */
   next: OnboardingStepId | null;
 }
 
@@ -55,11 +51,11 @@ export function buildOnboardingChecklist(
   const identity = String(p.identity_status ?? '').toUpperCase();
   const verified = p.verified === true;
 
-  const agreementDone = opts.agreementOk === true || p.tc_accepted === true;
+  // Jawaban server tentang perjanjian versi aktif menang atas catatan S&K lama.
+  const agreementDone = opts.agreementOk ?? p.tc_accepted === true;
   const ktpRejected = identity === 'REJECTED' && !verified;
-  // v2.44.0: verifikasi awal cukup data. NIK 16 digit (diisi saat menyetujui
-  // perjanjian) sudah menyelesaikan langkah ini; foto KTP, selfie dan buku
-  // tabungan baru diminta sebelum pencairan komisi pertama.
+  // v2.44.0: cukup NIK 16 digit, diisi bersama perjanjian. Foto KTP, selfie dan
+  // buku tabungan baru diminta sebelum pencairan komisi pertama.
   const nikOk = /^[0-9]{16}$/.test(String(p.ktp ?? '').trim());
   const ktpDone = !ktpRejected && (nikOk || filled(p.ktp_document_url) || identity === 'APPROVED' || verified);
 
@@ -67,24 +63,21 @@ export function buildOnboardingChecklist(
     // Mitra yang sudah masuk aplikasi pasti sudah mengonfirmasi email:
     // akun yang belum konfirmasi tidak bisa login.
     { id: 'email', state: 'done' },
-    { id: 'agreement', state: agreementDone ? 'done' : 'todo' },
-    { id: 'phone', state: filled(p.phone) ? 'done' : 'todo' },
+    { id: 'phone', state: filled(p.phone) ? 'done' : 'todo', opens: 'phone' },
     {
-      id: 'ktp',
-      state: ktpRejected ? 'rejected' : ktpDone ? 'done' : 'todo',
+      id: 'identity',
+      state: ktpRejected ? 'rejected' : agreementDone && ktpDone ? 'done' : 'todo',
       note: ktpRejected && filled(p.identity_reject_reason) ? String(p.identity_reject_reason).trim() : undefined,
+      // Perjanjian sudah ada tetapi KTP-nya kosong atau ditolak: diisi di Profil.
+      opens: ktpRejected || agreementDone ? 'profile' : 'agreement',
     },
-    { id: 'photo', state: filled(p.profile_photo_url) ? 'done' : 'todo', optional: true },
-    { id: 'review', state: verified ? 'done' : 'waiting' },
   ];
 
-  const ownRequired = steps.filter(s => !s.optional && s.id !== 'review');
-  const requiredDone = ownRequired.filter(s => s.state === 'done').length;
-  const next = ownRequired.find(s => s.state !== 'done')?.id
-    ?? steps.find(s => s.optional && s.state !== 'done')?.id
-    ?? null;
-
-  return { steps, requiredDone, requiredTotal: ownRequired.length, next };
+  return {
+    steps,
+    done: steps.filter(s => s.state === 'done').length,
+    next: steps.find(s => s.state !== 'done')?.id ?? null,
+  };
 }
 
 // ── Layar "akun aktif" ──────────────────────────────────────────────────────

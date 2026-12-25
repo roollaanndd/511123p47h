@@ -1,8 +1,9 @@
-import React, { lazy, Suspense, useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Car, Plane, ShieldAlert, Package, Heart } from 'lucide-react';
 import { Language, UserRole } from './types';
 import { db, seedDatabase } from './db';
-import { supabase, getAgentByEmail, getUserTcStatus, recordTcAcceptance, recordUserHeartbeat, recordPageView, getActiveOjkRateSet, getActiveB2BFleetRateConfig, fetchMyProfileForLogin, ensureProfile } from './services/supabaseService';
+import { supabase, getAgentByEmail, recordTcAcceptance, recordUserHeartbeat, recordPageView, getActiveOjkRateSet, getActiveB2BFleetRateConfig } from './services/supabaseService';
+import { displayNameFor, isGoogleOnly, loadSignInProfile, type SelfServeRole } from './services/signInProfile';
 import { SESSION_EXPIRED_EVENT, isSessionRejection } from './services/db';
 import { isTcCachedLocally, cacheTcAcceptedId } from './services/tnc';
 import { applyOjkRateSet } from './services/ojkRates';
@@ -12,11 +13,12 @@ import {
   reportAppDownloadedOnce,
 } from './services/agentPin';
 import { clearAllQuoteDrafts } from './services/quoteDraft';
-import { heldSignup, releaseSignup, rememberPartner } from './components/agent/auth/partnerDevice';
+import { heldSignup, readPartner, releaseSignup, rememberPartner } from './components/agent/auth/partnerDevice';
 import { setActiveBulkRateConfig } from './services/b2bFleetRating';
 import { initVehicleOverrides } from './services/vehicleOverrides';
 import { isStandalone } from './services/pwaInstall';
 import { runPageTransition, usesViewTransition } from './services/pageTransition';
+import { syncAppViewport } from './services/appViewport';
 import { trackPageView } from './services/analytics';
 import TermsModal from './components/TermsModal';
 import AgentPinGate from './components/agent/AgentPinGate';
@@ -31,9 +33,6 @@ import { resolveSeo, applyDocumentHead } from './src/seo/seo';
 import { AppRoutes } from './src/app/routes/index';
 import { effectiveAppsFor, INSURER_APP_PATH, isInsurerAccount, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
 import { verifySecurityIntegrity } from './services/security';
-
-// Langkah 3 pendaftaran mitra membawa teks perjanjian lengkap, jadi dimuat hanya saat perlu.
-const AgentSignupAgreement = lazy(() => import('./components/agent/AgentSignupAgreement'));
 
 const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR];
 
@@ -114,15 +113,21 @@ const App = ({ initialRoute }: AppProps = {}) => {
   // Halaman yang sedang tampil, untuk transisi tombol kembali (popstate).
   const currentPathRef = useRef(currentPath);
   useEffect(() => { currentPathRef.current = currentPath; }, [currentPath]);
+  // Situs boleh di-zoom, layar aplikasi tidak; pindahnya tanpa muat ulang.
+  useEffect(() => { syncAppViewport(); }, [currentPath]);
   const [pendingRoleUser, setPendingRoleUser] = useState<{ id: string; name: string; email: string; intendedRole?: 'CUSTOMER' | 'AGENT' } | null>(null);
   const [showTc, setShowTc] = useState(false);
-  // v2.81.0: email yang baru selesai mendaftar di HP ini. Langsung ke langkah 3
-  // (perjanjian), tanpa layar sambutan "selamat datang kembali" di antaranya.
+  // v2.81.0: email yang baru selesai mendaftar di HP ini. Langsung ke Beranda,
+  // tanpa layar sambutan "selamat datang kembali" di antaranya.
   const freshSignup = useRef<string | null>(null);
-  // Pernah keluar sejak halaman ini dimuat: pemeriksaan S&K di awal tidak berjalan lagi.
-  const signedOutHere = useRef(false);
+  // v2.93.0: App dan AuthGate sama-sama melaporkan "sudah masuk". Yang kedua
+  // untuk akun yang sama diabaikan, supaya sambutannya tidak terulang.
+  const signedInAs = useRef<string | null>(null);
+  // Layar tenang selama keluar, bukan Beranda yang sempat berkedip.
+  const [signingOut, setSigningOut] = useState(false);
+  const leaving = useRef(false);
   const [loginError, setLoginError] = useState<string | null>(null);
-  const [pinGate, setPinGate] = useState<{ mode: 'setup' | 'unlock'; userId: string } | null>(null);
+  const [pinGate, setPinGate] = useState<{ userId: string } | null>(null);
   const [pinChecking, setPinChecking] = useState(false);
   const agentUserId = currentUser?.role === UserRole.AGENT
     ? String(currentUser.id ?? currentUser.supabaseId ?? '')
@@ -200,7 +205,10 @@ const App = ({ initialRoute }: AppProps = {}) => {
     });
   }, []);
 
-  const handleAuthSuccess = useCallback(async (user: any) => {
+  const handleAuthSuccess = useCallback(async ({ isNew = false, ...user }: any) => {
+    const accountId = String(user.id ?? user.supabaseId ?? '');
+    if (accountId && signedInAs.current === accountId) return;
+    signedInAs.current = accountId || null;
     let enrichedUser = user;
     if (user.role === UserRole.AGENT && !user.supabaseId) {
       const spUser = await getAgentByEmail(user.email).catch(() => null);
@@ -209,13 +217,6 @@ const App = ({ initialRoute }: AppProps = {}) => {
     if (enrichedUser.role === UserRole.AGENT) {
       const freshAgentId = String(enrichedUser.id ?? enrichedUser.supabaseId ?? '');
       if (freshAgentId) markAgentPinUnlocked(freshAgentId);
-      // Masuk lagi tanpa memuat ulang (misalnya setelah keluar dari langkah 3):
-      // S&K yang belum disetujui tetap ditanyakan.
-      if (signedOutHere.current && freshAgentId && !isTcCachedLocally(freshAgentId)) {
-        getUserTcStatus(freshAgentId)
-          .then(ok => { if (ok) cacheTcAcceptedId(freshAgentId); else if (!isTcCachedLocally(freshAgentId)) setShowTc(true); })
-          .catch(() => {});
-      }
     }
     const email = String(enrichedUser.email ?? '').toLowerCase();
     if (enrichedUser.role === UserRole.AGENT && email && heldSignup() === email) {
@@ -223,6 +224,8 @@ const App = ({ initialRoute }: AppProps = {}) => {
       releaseSignup();
       rememberPartner(enrichedUser);
     }
+    // Pendaftar Google tidak punya kode yang ditunggu; `isNew` datang dari gateway.
+    if (isNew && email) freshSignup.current = email;
     const fresh = Boolean(email) && freshSignup.current === email;
     if (!fresh) setEntryUser({ name: enrichedUser.name?.split(' ')[0] || 'Pengguna' });
 
@@ -285,20 +288,17 @@ const App = ({ initialRoute }: AppProps = {}) => {
           setAppMode(true);
           setOauthLoading(false);
           const restoredId = user?.supabaseId ?? user?.id;
-          // Only AGENT role users need to accept T&C, and only once per app version.
-          if (restoredId && user.role === UserRole.AGENT && !isTcCachedLocally(restoredId)) {
-            getUserTcStatus(restoredId)
-              .then((tcAccepted) => { if (tcAccepted) { cacheTcAcceptedId(restoredId); } else { setShowTc(true); } })
-              .catch(() => {});
-          } else if (restoredId && user.role !== UserRole.AGENT) {
-            cacheTcAcceptedId(restoredId);
-          }
+          // v2.93.0: S&K dan perjanjian mitra ditanyakan sebelum order pertama
+          // (components/agent/ready), tidak lagi menutup aplikasi di sini.
+          if (restoredId && user.role !== UserRole.AGENT) cacheTcAcceptedId(restoredId);
+          signedInAs.current = String(restoredId ?? '') || null;
           import('./services/supabaseService').then(({ callGateway }) => {
             callGateway('get_my_profile')
               .then(({ data, error, status }: any) => {
                 if (error && isSessionRejection({ error, status })) {
                   localStorage.removeItem(SESSION_KEY);
                   sessionStorage.removeItem(SESSION_KEY);
+                  signedInAs.current = null;
                   setCurrentUser(null);
                   setAppMode(false);
                   setPinGate(null);
@@ -306,10 +306,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
                   return;
                 }
                 if (!error && data) {
-                  if ((data as any).tc_accepted === true && restoredId) {
-                    cacheTcAcceptedId(restoredId);
-                    setShowTc(false);
-                  }
+                  if ((data as any).tc_accepted === true && restoredId) cacheTcAcceptedId(restoredId);
                   const refreshedUser = {
                     ...user,
                     allowed_apps: (data as any).allowed_apps ?? null,
@@ -347,57 +344,32 @@ const App = ({ initialRoute }: AppProps = {}) => {
         if (new URLSearchParams(window.location.search).has('code') || window.location.hash.includes('access_token=')) {
           window.history.replaceState({}, '', window.location.pathname);
         }
-        const result = await fetchMyProfileForLogin();
+        const entryPath = initialRoute ?? window.location.pathname;
+        const entryRole: SelfServeRole | null = entryPath === '/agapps' ? 'AGENT' : entryPath === '/custapp' ? 'CUSTOMER' : null;
+        const result = await loadSignInProfile(u, entryRole);
         setOauthLoading(false);
-        if ('profile' in result && result.profile) {
-          const profile = result.profile;
-          const tcAccepted = profile.role === UserRole.AGENT
-            ? ((profile as any).tc_accepted === true
-                || isTcCachedLocally(profile.id)
-                || await getUserTcStatus(profile.id).catch(() => true))
-            : true;
-          if (tcAccepted) { cacheTcAcceptedId(profile.id); setShowTc(false); }
-          else { setShowTc(true); }
+        if (result.kind === 'ready') {
+          const { profile, created } = result;
+          const partner = profile.role === UserRole.AGENT;
+          // Mitra menyetujui S&K bersama perjanjiannya sebelum order pertama.
+          if (created && !partner && !isTcCachedLocally(profile.id)) setShowTc(true);
+          else if (!partner) cacheTcAcceptedId(profile.id);
+          // AuthGate tahu cara masuk yang dipakai barusan, jadi catatannya tidak ditimpa.
+          if (partner && readPartner()?.email !== String(profile.email ?? '').toLowerCase()) {
+            rememberPartner({ name: profile.name, email: profile.email, via: isGoogleOnly(u) ? 'google' : 'email' });
+          }
           handleAuthSuccess({
             id: profile.id, name: profile.name, email: profile.email,
             role: profile.role as UserRole, supabaseId: profile.id,
             nodeId: profile.agent_code ?? `SP-${u.id.slice(0, 8).toUpperCase()}`,
             trustScore: profile.trust_score ?? 85,
             allowed_apps: (profile as any).allowed_apps ?? null,
+            isNew: created,
           });
-        } else if (result.noProfile) {
-          const metaRole = String(u.user_metadata?.role ?? '').toUpperCase();
-          const entryPath = initialRoute ?? window.location.pathname;
-          const entryRole: 'AGENT' | 'CUSTOMER' | null = entryPath === '/agapps' ? 'AGENT' : entryPath === '/custapp' ? 'CUSTOMER' : null;
-          const metadataRole: 'AGENT' | 'CUSTOMER' | null = metaRole === 'AGENT' || metaRole === 'CUSTOMER' ? metaRole : null;
-          const intended: 'AGENT' | 'CUSTOMER' | null = metadataRole ?? entryRole;
-          const displayName =
-            u.user_metadata?.full_name ?? u.user_metadata?.name ?? u.email!.split('@')[0];
-
-          if (intended) {
-            const refCode = localStorage.getItem('SUREPATH_REF') || null;
-            const created = await ensureProfile({
-              name: displayName,
-              role: intended,
-              referral_code: refCode,
-            }).catch(() => null);
-            if (created) {
-              if (refCode) localStorage.removeItem('SUREPATH_REF');
-              if (!isTcCachedLocally(created.id)) setShowTc(true);
-              handleAuthSuccess({
-                id: created.id, name: created.name, email: created.email,
-                role: created.role as UserRole, supabaseId: created.id,
-                nodeId: created.agent_code ?? `SP-${u.id.slice(0, 8).toUpperCase()}`,
-                trustScore: created.trust_score ?? 85,
-                allowed_apps: (created as any).allowed_apps ?? null,
-              });
-              return;
-            }
-          }
-
-          setPendingRoleUser({ id: u.id, name: displayName, email: u.email!, intendedRole: entryRole ?? undefined });
+        } else if (result.kind === 'choose-role') {
+          setPendingRoleUser({ id: u.id, name: displayNameFor(u), email: u.email!, intendedRole: entryRole ?? undefined });
         } else {
-          console.error('Profile lookup failed transiently:', (result as { lastError?: string }).lastError);
+          console.error('Profile lookup failed transiently:', result.reason);
           setLoginError(
             'Tidak bisa memuat profil kamu. Cek koneksi lalu coba masuk lagi.'
           );
@@ -431,9 +403,11 @@ const App = ({ initialRoute }: AppProps = {}) => {
   useEffect(() => {
     if (!currentUser) return;
     const clearExpiredSession = () => {
+      if (leaving.current) return; // keluar atas kemauan sendiri bukan sesi yang berakhir
       if (heartbeatRef.current) { clearInterval(heartbeatRef.current); heartbeatRef.current = null; }
       localStorage.removeItem(SESSION_KEY);
       sessionStorage.removeItem(SESSION_KEY);
+      signedInAs.current = null;
       setPinGate(null);
       setCurrentUser(null);
       setAppMode(false);
@@ -519,17 +493,17 @@ const App = ({ initialRoute }: AppProps = {}) => {
     loadPinStatus()
       .then(status => {
         if (cancelled || !status) return;
-        if (!status.configured) setPinGate({ mode: 'setup', userId: agentUserId });
-        else if (!isAgentPinUnlocked(agentUserId)) setPinGate({ mode: 'unlock', userId: agentUserId });
+        // v2.93.0: PIN dibuat saat Dompet pertama kali dibuka (AgentPortal),
+        // jadi akun tanpa PIN langsung ke Beranda. Yang sudah punya PIN
+        // tetap diminta membukanya seperti biasa.
+        if (status.configured && !isAgentPinUnlocked(agentUserId)) setPinGate({ userId: agentUserId });
         else setPinGate(null);
       })
       .catch(() => {
         if (cancelled) return;
-        // Hanya masuk ke 'unlock' jika kita PASTI tahu PIN sudah dibuat.
-        // Bila belum diketahui (null) atau false, arahkan ke 'setup' — server
-        // set_pin tetap menolak 409 bila akun sebenarnya sudah punya PIN.
-        const mode = cachedPinConfigured(agentUserId) === true ? 'unlock' : 'setup';
-        setPinGate({ mode, userId: agentUserId });
+        // Hanya mengunci bila kita PASTI tahu PIN sudah dibuat dan belum dibuka.
+        // Bila belum diketahui, Dompet yang menanyakannya lagi ke server.
+        if (cachedPinConfigured(agentUserId) === true && !isAgentPinUnlocked(agentUserId)) setPinGate({ userId: agentUserId });
       })
       .finally(() => { if (!cancelled) setPinChecking(false); });
     return () => { cancelled = true; };
@@ -539,16 +513,10 @@ const App = ({ initialRoute }: AppProps = {}) => {
     if (!agentUserId || pinChecking) return;
     const lockIfIdle = () => {
       if (!isAgentPinIdle(agentUserId)) return false;
-      const configured = cachedPinConfigured(agentUserId);
-      // Jangan pernah memaksa layar 'unlock' untuk akun yang belum punya PIN.
-      if (configured !== true) {
-        if (configured === false) {
-          setPinGate(prev => prev ?? { mode: 'setup', userId: agentUserId });
-        }
-        return false;
-      }
+      // Jangan pernah memaksa layar kunci untuk akun yang belum punya PIN.
+      if (cachedPinConfigured(agentUserId) !== true) return false;
       markAgentPinLocked(agentUserId);
-      setPinGate(prev => prev ?? { mode: 'unlock', userId: agentUserId });
+      setPinGate(prev => prev ?? { userId: agentUserId });
       return true;
     };
     const onActivity = () => {
@@ -582,23 +550,30 @@ const App = ({ initialRoute }: AppProps = {}) => {
   }, [currentPath]);
 
   const handleLogout = useCallback(async () => {
+    // v2.93.0: layarnya ditutup dulu, baru sesinya. Urutan lama membuka kunci
+    // PIN dan S&K lebih dulu, jadi Beranda sempat terlihat sebelum keluar.
+    leaving.current = true;
+    setSigningOut(true);
     if (heartbeatRef.current) { clearInterval(heartbeatRef.current); heartbeatRef.current = null; }
     if (agentUserId) clearAgentPinSession(agentUserId);
     clearAllQuoteDrafts();
+    freshSignup.current = null;
+    // Jaringan yang menggantung tidak boleh menahan mitra di layar ini.
+    await Promise.race([supabase.auth.signOut().catch(() => {}), new Promise(done => setTimeout(done, 5000))]);
+    signedInAs.current = null;
     setPinGate(null);
     setShowTc(false);
-    freshSignup.current = null;
-    signedOutHere.current = true;
-    await supabase.auth.signOut().catch(() => {});
     setCurrentUser(null);
     localStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_KEY);
     setAppMode(false);
     navigate('/');
+    leaving.current = false;
+    setSigningOut(false);
   }, [navigate, agentUserId]);
 
   if (!isLoaded) return <SplashScreen onFinish={() => { sessionStorage.setItem('sp_splash_done_v2', '1'); setIsLoaded(true); }} lang={lang} setLang={handleSetLang} darkMode={darkMode} />;
-  if (oauthLoading && !currentUser) return <PortalLoader />;
+  if (signingOut || (oauthLoading && !currentUser)) return <PortalLoader />;
   if (showTc && currentUser && !entryUser && !pendingRoleUser) {
     const acceptTerms = async () => {
       const userId = currentUser.id ?? currentUser.supabaseId;
@@ -606,15 +581,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
       cacheTcAcceptedId(userId);
       return ref;
     };
-    if (currentUser.role !== UserRole.AGENT) return <TermsModal lang={lang} onAccept={acceptTerms} onDone={() => setShowTc(false)} />;
-    return (
-      <Suspense fallback={<PortalLoader />}>
-        <AgentSignupAgreement
-          agent={currentUser} lang={lang} fallback={<PortalLoader />}
-          onAcceptTerms={acceptTerms} onDone={() => setShowTc(false)} onLogout={() => { void handleLogout(); }}
-        />
-      </Suspense>
-    );
+    return <TermsModal lang={lang} onAccept={acceptTerms} onDone={() => setShowTc(false)} />;
   }
   if (pinChecking && agentUserId) return <PortalLoader />;
   if (pendingRoleUser) return (
@@ -630,8 +597,8 @@ const App = ({ initialRoute }: AppProps = {}) => {
   if (pinGate && agentUserId) {
     return (
       <AgentPinGate
-        key={`${pinGate.userId}:${pinGate.mode}`}
-        mode={pinGate.mode}
+        key={pinGate.userId}
+        mode="unlock"
         userId={pinGate.userId}
         email={currentUser.email}
         name={currentUser.name}
@@ -663,28 +630,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
       isPasswordRecovery={isPasswordRecovery}
       loginError={loginError}
       onDismissLoginError={() => setLoginError(null)}
-      onNeedsRoleSelection={user => {
-        const intendedRole = currentPath === '/agapps' ? 'AGENT' : currentPath === '/custapp' ? 'CUSTOMER' : undefined;
-        if (!intendedRole) {
-          setPendingRoleUser(user);
-          return;
-        }
-        void ensureProfile({ name: user.name, role: intendedRole })
-          .then(profile => {
-            if (!profile) { setPendingRoleUser({ ...user, intendedRole }); return; }
-            handleAuthSuccess({
-              id: profile.id,
-              name: profile.name,
-              email: profile.email,
-              role: profile.role as UserRole,
-              supabaseId: profile.id,
-              nodeId: profile.agent_code ?? `SP-${profile.id.slice(0, 8).toUpperCase()}`,
-              trustScore: profile.trust_score ?? 85,
-              allowed_apps: profile.allowed_apps ?? null,
-            });
-          })
-          .catch(() => setPendingRoleUser({ ...user, intendedRole }));
-      }}
+      onNeedsRoleSelection={setPendingRoleUser}
       onAuthSuccess={handleAuthSuccess}
       onLogout={handleLogout}
       resolvePortalPath={rolePath}

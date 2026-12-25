@@ -183,21 +183,22 @@ describe('Hari ini', () => {
 });
 
 describe('Langkah akun mitra baru', () => {
-  it('shows one task and one button, and keeps the full list a tap away', () => {
+  it('says what is still asked and when, and lets the partner do it early', () => {
     const onOpenStep = vi.fn();
-    render(<AgentOnboardingChecklistCard lang={Language.ID} checklist={buildOnboardingChecklist({ phone: '0812', tc_accepted: true })} onOpenStep={onOpenStep} />);
-    expect(screen.getByRole('heading', { name: 'Isi nomor KTP Anda' })).toBeTruthy();
-    expect(screen.queryByText('Foto profil')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Isi NIK sekarang' }));
-    expect(onOpenStep).toHaveBeenCalledWith('ktp');
-    fireEvent.click(screen.getByRole('button', { name: 'Lihat semua langkah' }));
-    expect(screen.getByText('Foto profil')).toBeTruthy();
+    render(<AgentOnboardingChecklistCard lang={Language.ID} checklist={buildOnboardingChecklist({}, { agreementOk: false })} onOpenStep={onOpenStep} />);
+    expect(screen.getByRole('heading', { name: 'Lengkapi akun' })).toBeTruthy();
+    expect(screen.getByText('1 dari 3')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Nomor WhatsApp.*saat kirim penawaran/ }));
+    fireEvent.click(screen.getByRole('button', { name: /KTP dan perjanjian.*sebelum order pertama/ }));
+    expect(onOpenStep.mock.calls.map(c => c[0].opens)).toEqual(['phone', 'agreement']);
+    // Yang sudah selesai bukan tombol.
+    expect(screen.queryByRole('button', { name: /Email terverifikasi/ })).toBeNull();
   });
 
   it('does not ask again for what is already complete', () => {
-    render(<AgentOnboardingChecklistCard lang={Language.ID} checklist={buildOnboardingChecklist({ phone: '0812', tc_accepted: true, ktp: '3171011003900000', profile_photo_url: 'x' })} onOpenStep={vi.fn()} />);
-    expect(screen.getByText('Bagian Anda sudah selesai')).toBeTruthy();
-    expect(screen.queryByText(/begitu perjanjian, NIK/)).toBeNull();
+    render(<AgentOnboardingChecklistCard lang={Language.ID} checklist={buildOnboardingChecklist({ phone: '0812', ktp: '3171011003900000' }, { agreementOk: true })} onOpenStep={vi.fn()} />);
+    expect(screen.getByRole('heading', { name: 'Operator sedang meninjau akun Anda' })).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 
   it('tells why an ID was sent back', () => {
