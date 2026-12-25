@@ -1,0 +1,74 @@
+shot v281-nav-390-beranda
+shot poni-terang-beranda
+  ukur beranda {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[2514,852]}
+shot v281-nav-390-polis
+shot poni-terang-polis
+  ukur Polis {"poni":"59px","body":"0px","barBawah":180,"isiAtas":169,"scroll":[1231,852]}
+shot v281-nav-390-dompet
+shot poni-terang-dompet
+  ukur Dompet {"poni":"59px","body":"0px","barBawah":180,"isiAtas":169,"scroll":[1757,852]}
+shot v281-nav-390-profil
+shot poni-terang-profil
+  ukur Profil {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[3593,852]}
+shot v281-nav-390-turun
+shot poni-malam-beranda
+  ukur beranda {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[2514,852]}
+shot v281-nav-390-naik
+shot poni-malam-polis
+  ukur Polis {"poni":"59px","body":"0px","barBawah":180,"isiAtas":169,"scroll":[1231,852]}
+shot v281-nav-390-semua
+shot poni-malam-dompet
+  ukur Dompet {"poni":"59px","body":"0px","barBawah":180,"isiAtas":169,"scroll":[1757,852]}
+shot v281-nav-320-beranda
+shot poni-malam-profil
+  ukur Profil {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[3593,852]}
+shot v281-nav-320-polis
+shot v281-nav-320-dompet
+shot poni-beranda-turun
+shot v281-nav-320-profil
+shot poni-akun
+shot v281-nav-320-turun
+shot poni-kabar
+shot v281-nav-320-naik
+shot v281-nav-320-semua
+shot v281-nav-malam-beranda
+shot v281-nav-malam-polis
+shot v281-nav-malam-dompet
+shot v281-nav-malam-profil
+shot v281-nav-malam-turun
+shot v281-nav-malam-naik
+shot v281-nav-malam-semua
+shot v281-nav-430-beranda
+shot v281-nav-430-polis
+shot v281-nav-430-dompet
+  pathy locator.click: Timeout 30000ms exceeded.
+shot v281-nav-430-profil
+shot poni-pathy
+shot v281-nav-430-turun
+shot v281-nav-430-naik
+shot poni-klaim
+  ukur klaim {"poni":"59px","body":"0px","barBawah":180,"isiAtas":169,"scroll":[1024,852]}
+shot v281-nav-430-semua
+OK v281Nav 74s
+shot poni-klien
+  ukur klien {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[1184,852]}
+shot poni-penawaran
+  ukur penawaran {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[2514,852]}
+shot poni-peringkat
+  ukur peringkat {"poni":"59px","body":"0px","barBawah":180,"isiAtas":169,"scroll":[1784,852]}
+shot poni-komisi
+  ukur komisi {"poni":"59px","body":"0px","barBawah":180,"isiAtas":169,"scroll":[1757,852]}
+shot poni-tarik
+  ukur tarik {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[2514,852]}
+shot poni-promosi
+  ukur promosi {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[2514,852]}
+shot poni-jaringan
+  ukur jaringan {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[1767,852]}
+shot poni-pengaturan
+  ukur pengaturan {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[2514,852]}
+shot poni-pelatihan
+  ukur pelatihan {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[2514,852]}
+shot poni-buat
+shot poni-beli
+  ukur beli {"poni":"59px","body":"0px","barBawah":122,"isiAtas":123,"scroll":[1057,852]}
+OK v282Poni 124s
