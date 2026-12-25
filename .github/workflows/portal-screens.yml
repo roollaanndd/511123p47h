@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: tahap2-asuransi, bagian: asuransi, ref: 9c99cfc14bf3a874ce3a32344533bef1991bef4e }
-          - { version: tahap2-b2b, bagian: b2b, ref: 9c99cfc14bf3a874ce3a32344533bef1991bef4e }
+          - { version: tahap3-baru, lama: '0', ref: 91771b74fbe0e111b27cd0c2afa122c6a34aa5d9 }
+          - { version: tahap3-lama, lama: '1', ref: b3451f50d2d5ffdf71d8f4225311f08f00d01a6f }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
@@ -37,13 +37,13 @@ jobs:
           VITE_SUPABASE_URL: https://placeholder.supabase.co
           VITE_SUPABASE_ANON_KEY: placeholder-key
           VERSION: ${{ matrix.version }}
-          BAGIAN: ${{ matrix.bagian }}
+          LAMA: ${{ matrix.lama }}
           OUT: ${{ github.workspace }}/out/${{ matrix.version }}
         run: |
           mkdir -p "$OUT"
           (npm run dev -- --host 127.0.0.1 > "$OUT/server.log" 2>&1 &)
           for i in $(seq 1 60); do curl -fsS -o /dev/null http://127.0.0.1:3000/ && break; sleep 1; done
-          timeout 1400 node ../tool/shots/sesudah.mjs 2>&1 | tee "$OUT/run.log" || true
+          timeout 1400 node ../tool/shots/tahap3.mjs 2>&1 | tee "$OUT/run.log" || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "shots-${{ matrix.version }}", path: out, retention-days: 3 }
