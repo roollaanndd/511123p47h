@@ -15,9 +15,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: ma-1, skrip: meja-admin, lama: '0', ref: 3171673606932d1c03174b0f51e2b22a585887cc, bagian: 'meja,menu' }
-          - { version: ma-2, skrip: meja-admin, lama: '0', ref: 3171673606932d1c03174b0f51e2b22a585887cc, bagian: 'hp,keadaan' }
-          - { version: ma-3, skrip: meja-admin, lama: '0', ref: 3171673606932d1c03174b0f51e2b22a585887cc, bagian: 'lama1,lama2' }
+          - { version: ma-1, skrip: meja-admin, lama: '0', ref: 2e69dee8328bca38315dc67ac7ddfcfffb5e3904, bagian: 'meja,menu' }
+          - { version: ma-2, skrip: meja-admin, lama: '0', ref: 2e69dee8328bca38315dc67ac7ddfcfffb5e3904, bagian: 'hp,keadaan' }
+          - { version: ma-3, skrip: meja-admin, lama: '0', ref: 2e69dee8328bca38315dc67ac7ddfcfffb5e3904, bagian: 'lama1,lama2' }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
