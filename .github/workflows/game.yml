@@ -87,7 +87,7 @@ jobs:
           env -u GITHUB_ACTIONS npx vitest run > "$OUT/semua.txt" 2>&1; echo "semua uji $?" >> "$OUT/hasil.txt"; sed 's/\x1b\[[0-9;]*m//g' "$OUT/semua.txt" | cut -c1-200 | grep -aE '^ *(FAIL|Test Files|Tests)' | sort -u > "$OUT/ringkas.txt"; rm "$OUT/semua.txt"; touch "$OUT/semua.txt"
           npm run build > "$OUT/build.txt" 2>&1; echo "build $?" >> "$OUT/hasil.txt"
           for f in semua game; do tail -c 60000 "$OUT/$f.txt" > "$OUT/$f.t" && mv "$OUT/$f.t" "$OUT/$f.txt"; done
-          cat "$OUT/hasil.txt"
+          cat "$OUT/hasil.txt" "$OUT/ringkas.txt"; head -30 "$OUT/tsc.txt"; grep -B7 " error " "$OUT/lint.txt" | head -40; grep -aE "Error:|expected|received|❯ services|→" "$OUT/semua.txt" | head -60
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: cek, path: out, retention-days: 1 }

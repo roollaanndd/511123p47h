@@ -1,5 +1,5 @@
 diff --git a/.memory/CONTEXT.md b/.memory/CONTEXT.md
-index a18f2a9..b39bbc5 100755
+index a18f2a9..718ebbb 100755
 --- a/.memory/CONTEXT.md
 +++ b/.memory/CONTEXT.md
 @@ -1,5 +1,15 @@
@@ -12,7 +12,7 @@ index a18f2a9..b39bbc5 100755
 +- Pemilik (25 Des 12:36 WIB): game yang ada susah dimengerti, hanya Catur yang cukup bagus. Juragan Jalur DIBATALKAN. Tameng Jalan tetap tayang sampai ada penggantinya. Empat game baru (kuis, cari beda, tebak kata, tumpuk balok) dibuat sebagai contoh dulu dan baru digabung setelah ia setuju.
 +- "Kelompokkan games jadi 1 menu icon di home": ikon Game di deretan menu Beranda, menggantikan kartu "Sambil menunggu" dan pintasan Klien di deret itu.
 +- `GAME_SCREENS` di `AgentPortal.tsx` dibaca dari `registry.ts`; tiap game punya alamat sendiri.
-+- Tautan giliran (`game/link.ts`, `#main-…`): seluruh permainan di bagian hash, tanpa nama dan tanpa server. Mengubah urutan langkah di `catur.ts` membuat tautan dan simpanan lama tidak terbaca.
++- Tautan giliran (`game/link.ts`, `#main-…`): seluruh permainan di bagian hash, tanpa nama dan tanpa server. Mengubah urutan langkah di `caturAturan.ts` membuat tautan dan simpanan lama tidak terbaca.
 +- `App.tsx` tidak memanggil `navigate()` setelah masuk bila hash-nya tautan giliran.
 +- Kunci HP baru: `surepath:agent-game:catur:<agentId>`.
 +- Cari lawan di aplikasi masih BELUM disetujui pemilik (butuh server dan tabel baru).
@@ -478,12 +478,12 @@ index 0000000..e64defc
 +export default CariBeda;
 diff --git a/components/agent/game/Catur.tsx b/components/agent/game/Catur.tsx
 new file mode 100644
-index 0000000..d9a3979
+index 0000000..a77918e
 --- /dev/null
 +++ b/components/agent/game/Catur.tsx
 @@ -0,0 +1,518 @@
 +// Layar Catur: lawan komputer (berpikir di worker), berdua di satu HP, atau
-+// bergantian lewat tautan. Aturannya di catur.ts, tautannya di link.ts.
++// bergantian lewat tautan. Aturannya di caturAturan.ts, tautannya di link.ts.
 +//
 +// Bidak bisa diketuk (asal lalu tujuan) atau diseret. Tiap petak tetap tombol
 +// dengan namanya sendiri, jadi papan bisa dimainkan dengan keyboard dan pembaca
@@ -496,7 +496,7 @@ index 0000000..d9a3979
 +import {
 +  BISHOP, flags, from, GREEN, inCheck, KING, kindOf, KNIGHT, legalMoves, newGame, PAWN, play, promotion, QUEEN, replay, rewind, ROOK, sideOf,
 +  think, to, WHITE, type ChessEnd, type ChessGame, type ChessLevel, type Position, type Side,
-+} from './catur';
++} from './caturAturan';
 +import type { GameScreenProps } from './AgentGame';
 +import { newMatchId, openWhatsApp, REACTIONS, receiveTurn, turnMessage, type Match, type MatchMode, type Seat } from './link';
 +import { dropMatch, loadMatches, saveMatch } from './progress';
@@ -1002,7 +1002,7 @@ index 0000000..d9a3979
 +export default Catur;
 diff --git a/components/agent/game/GameHub.tsx b/components/agent/game/GameHub.tsx
 new file mode 100644
-index 0000000..4ba6092
+index 0000000..22a3f0f
 --- /dev/null
 +++ b/components/agent/game/GameHub.tsx
 @@ -0,0 +1,129 @@
@@ -1080,7 +1080,7 @@ index 0000000..4ba6092
 +      <BukitHero
 +        part="siang" label="Game" edge={1}
 +        scene={(
-+          <div className="agm-hubscene" aria-hidden="true">
++          <div className="agm-hubscene agm-hubscene--ringan" aria-hidden="true">
 +            <span className="agm-orb" /><i /><i /><i />
 +            <Art name="beda-balon-a" width={127} height={220} /><Art name="beda-tenda" width={188} height={146} /><Art name="beda-pendaki" width={101} height={183} /><Art name="catur-putih-n" width={180} height={180} />
 +          </div>
@@ -1137,7 +1137,7 @@ index 0000000..4ba6092
 +export default GameHub;
 diff --git a/components/agent/game/KuisPuncak.tsx b/components/agent/game/KuisPuncak.tsx
 new file mode 100644
-index 0000000..bac6253
+index 0000000..cd0e51a
 --- /dev/null
 +++ b/components/agent/game/KuisPuncak.tsx
 @@ -0,0 +1,150 @@
@@ -1279,7 +1279,7 @@ index 0000000..bac6253
 +      <AgBottomSheet open={done} onClose={again} title={stage === 'top' ? 'Anda sampai di puncak!' : 'Pendakian selesai'}>
 +        <div className="agr-result">
 +          <strong>{id(climb.score)}</strong>
-+          <p>{newBest ? 'Skor terbaik baru.' : `Skor terbaik Anda ${id(best)}.`} {climb.right} jawaban benar, paling tinggi langkah ke-{climb.highest}.</p>
++          <p>{newBest ? 'Skor terbaik baru!' : best > 0 ? `Skor terbaik Anda ${id(best)}.` : 'Soalnya berganti tiap kali main.'} {climb.right > 0 && `${climb.right} jawaban benar, sampai langkah ke-${climb.highest}.`}</p>
 +        </div>
 +        <div className="agm-sheet__actions">
 +          <AgButton onClick={again}>Main lagi</AgButton>
@@ -1459,7 +1459,7 @@ index 0000000..9ac22d1
 +export default TebakKata;
 diff --git a/components/agent/game/TumpukBalok.tsx b/components/agent/game/TumpukBalok.tsx
 new file mode 100644
-index 0000000..d8f99de
+index 0000000..782d65a
 --- /dev/null
 +++ b/components/agent/game/TumpukBalok.tsx
 @@ -0,0 +1,216 @@
@@ -1482,8 +1482,8 @@ index 0000000..d8f99de
 +/** Warna langit atas dan bawah, tiap 6 lantai yang sudah lewat dari layar. */
 +const SKY: ReadonlyArray<[top: string, low: string]> = [['#BFE3D8', '#EAF4DA'], ['#A8D8CF', '#FBE9CF'], ['#E9A46B', '#FBE2B8'], ['#5B5A8C', '#E9A46B'], ['#142A3F', '#3D4E7A'], ['#0B1A2B', '#22355A']];
 +const FLOATERS: ReadonlyArray<{ art: string; at: number; x: number; w: number; speed: number }> = [
-+  { art: 'awan-a', at: 7, x: 0.18, w: 0.24, speed: 0.012 }, { art: 'burung-a', at: 10, x: 0.76, w: 0.11, speed: -0.03 }, { art: 'awan-b', at: 14, x: 0.8, w: 0.28, speed: -0.01 }, { art: 'balon-a', at: 19, x: 0.16, w: 0.2, speed: 0.006 },
-+  { art: 'pesawat-a', at: 25, x: 0.7, w: 0.3, speed: 0.045 }, { art: 'awan-a', at: 30, x: 0.24, w: 0.3, speed: 0.012 }, { art: 'balon-b', at: 36, x: 0.8, w: 0.2, speed: -0.006 }, { art: 'pesawat-b', at: 44, x: 0.3, w: 0.26, speed: 0.05 },
++  { art: 'awan-a', at: 7, x: 0.18, w: 0.24, speed: 0.012 }, { art: 'burung-a', at: 10, x: 0.76, w: 0.11, speed: -0.03 }, { art: 'awan-b', at: 14, x: 0.8, w: 0.28, speed: -0.01 }, { art: 'balon-a', at: 19, x: 0.13, w: 0.19, speed: 0 },
++  { art: 'pesawat-a', at: 25, x: 0.7, w: 0.3, speed: 0.045 }, { art: 'awan-a', at: 30, x: 0.24, w: 0.3, speed: 0.012 }, { art: 'balon-b', at: 36, x: 0.87, w: 0.19, speed: 0 }, { art: 'pesawat-b', at: 44, x: 0.3, w: 0.26, speed: 0.05 },
 +];
 +/** Mulai lantai ini langitnya gelap, jadi angkanya putih. */
 +const NIGHT = 23;
@@ -1513,7 +1513,7 @@ index 0000000..d8f99de
 +  const paused = Boolean(news) || sheet;
 +
 +  useHeroStage('siang');
-+  useFocusBar({ title: 'Tumpuk Balok', eyebrow: `Terbaik ${best} lantai`, hero: true, onBack: onExit });
++  useFocusBar({ title: 'Tumpuk Balok', eyebrow: best > 0 ? `Terbaik ${best} lantai` : 'Satu ketukan, setinggi mungkin', hero: true, onBack: onExit });
 +
 +  useEffect(() => {
 +    const el = canvas.current;
@@ -1567,10 +1567,10 @@ index 0000000..d8f99de
 +        const img = ready(`beda-${f.art}`);
 +        if (!img) continue;
 +        const fw = f.w * lane, fh = (fw * img.naturalHeight) / img.naturalWidth;
-+        const y = ground - (f.at - cam * 0.8) * tall;
++        const y = ground - (f.at - cam * 0.8) * tall + (f.speed ? 0 : Math.sin(now / 900) * 4);
 +        if (y < -fh || y > h + fh) continue;
 +        const span = 1.6;
-+        const x = (((f.x + (now / 1000) * f.speed + 0.3) % span) + span) % span - 0.3;
++        const x = f.speed ? (((f.x + (now / 1000) * f.speed + 0.3) % span) + span) % span - 0.3 : f.x;
 +        ctx.drawImage(img, left + x * lane - fw / 2, y - fh, fw, fh);
 +      }
 +      /* Bukit di kaki menara */
@@ -1804,11 +1804,25 @@ index 0000000..ac8961b
 +  const far = (s: Spot) => ((x - s.x) / s.rx) ** 2 + ((y - s.y) / s.ry) ** 2;
 +  return near.length === 0 ? null : near.reduce((a, b) => (far(a) <= far(b) ? a : b));
 +}
-diff --git a/components/agent/game/catur.ts b/components/agent/game/catur.ts
+diff --git a/components/agent/game/catur.worker.ts b/components/agent/game/catur.worker.ts
+new file mode 100644
+index 0000000..e633588
+--- /dev/null
++++ b/components/agent/game/catur.worker.ts
+@@ -0,0 +1,8 @@
++// Komputer berpikir di worker supaya papan tetap halus.
++import { replay, think, type ChessLevel } from './caturAturan';
++
++self.onmessage = (event: MessageEvent<{ id: number; text: string; level: ChessLevel }>) => {
++  const { id, text, level } = event.data;
++  const game = replay(text);
++  self.postMessage({ id, move: game ? think(game, level) : null });
++};
+diff --git a/components/agent/game/caturAturan.ts b/components/agent/game/caturAturan.ts
 new file mode 100644
 index 0000000..408acb9
 --- /dev/null
-+++ b/components/agent/game/catur.ts
++++ b/components/agent/game/caturAturan.ts
 @@ -0,0 +1,453 @@
 +// Aturan catur dan lawan komputer, ditulis sendiri untuk SurePath: tanpa pustaka,
 +// tanpa jaringan. Dipakai di layar, di worker, dan untuk memeriksa langkah yang
@@ -2263,20 +2277,6 @@ index 0000000..408acb9
 +  if (!noise) return ranked[0][1];
 +  return ranked.map(([v, m]) => [v + random() * noise, m]).sort((x, y) => y[0] - x[0])[0][1];
 +}
-diff --git a/components/agent/game/catur.worker.ts b/components/agent/game/catur.worker.ts
-new file mode 100644
-index 0000000..679bd72
---- /dev/null
-+++ b/components/agent/game/catur.worker.ts
-@@ -0,0 +1,8 @@
-+// Komputer berpikir di worker supaya papan tetap halus.
-+import { replay, think, type ChessLevel } from './catur';
-+
-+self.onmessage = (event: MessageEvent<{ id: number; text: string; level: ChessLevel }>) => {
-+  const { id, text, level } = event.data;
-+  const game = replay(text);
-+  self.postMessage({ id, move: game ? think(game, level) : null });
-+};
 diff --git a/components/agent/game/kata.ts b/components/agent/game/kata.ts
 new file mode 100644
 index 0000000..36b5453
@@ -2443,7 +2443,7 @@ index 0000000..e2c3ee5
 +}
 diff --git a/components/agent/game/link.ts b/components/agent/game/link.ts
 new file mode 100644
-index 0000000..a6edf8b
+index 0000000..cc1f8d5
 --- /dev/null
 +++ b/components/agent/game/link.ts
 @@ -0,0 +1,158 @@
@@ -2459,7 +2459,7 @@ index 0000000..a6edf8b
 +//                                        ││ └ nomor  └ langkah └ pemeriksa
 +//                                        │└ reaksi (1 sampai 5) atau r (menyerah)
 +//                                        └ c catur
-+import { replay as replayChess } from './catur';
++import { replay as replayChess } from './caturAturan';
 +
 +/** Game yang bisa dimainkan bergantian lewat tautan. */
 +export type LinkGameId = 'catur';
@@ -15072,21 +15072,21 @@ index 4ed50e2..6ec3906 100644
      expect(portal.slice(portal.indexOf('const TABS'), portal.indexOf('];', portal.indexOf('const TABS')))).not.toMatch(/game/);
 diff --git a/services/__tests__/agentGameBoard.test.tsx b/services/__tests__/agentGameBoard.test.tsx
 new file mode 100644
-index 0000000..7512df6
+index 0000000..16f9312
 --- /dev/null
 +++ b/services/__tests__/agentGameBoard.test.tsx
-@@ -0,0 +1,327 @@
+@@ -0,0 +1,332 @@
 +// @vitest-environment jsdom
 +// Catur di Agent App: aturan, tautan giliran, simpanan di HP, daftar game, dan
 +// layarnya.
-+import { existsSync, readFileSync, statSync } from 'node:fs';
++import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 +import { join } from 'node:path';
 +import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 +import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 +import '@testing-library/jest-dom/vitest';
 +import {
 +  endOf, from, GREEN, KNIGHT, legalMoves, newGame, parseFen, perft, play, promotion, QUEEN, replay, rewind, think, to, WHITE, type ChessGame,
-+} from '../../components/agent/game/catur';
++} from '../../components/agent/game/caturAturan';
 +import {
 +  newMatchId, openWhatsApp, readPastedTurn, readTurnHash, receiveTurn, turnHash, turnMessage, turnUrl, type Match, type TurnLink,
 +} from '../../components/agent/game/link';
@@ -15373,6 +15373,11 @@ index 0000000..7512df6
 +      expect(existsSync(file), name).toBe(true);
 +      expect(statSync(file).size, name).toBeLessThan(26 * 1024);
 +    }
++  });
++
++  it('nama berkas game tidak bentrok di Mac, yang tidak membedakan huruf besar', () => {
++    const names = readdirSync(join(root, 'components/agent/game')).map(f => f.replace(/\.tsx?$/, '').toLowerCase());
++    expect(new Set(names).size).toBe(names.length);
 +  });
 +
 +  it('tiap game punya alamat dan layar sendiri', () => {
@@ -15912,10 +15917,10 @@ index 0000000..79925bb
 +@keyframes agm-still { 0%, 94% { opacity: 1; } 100% { opacity: 0; } }
 diff --git a/src/styles/agent-game-ringan.css b/src/styles/agent-game-ringan.css
 new file mode 100644
-index 0000000..cf8d74b
+index 0000000..92501d3
 --- /dev/null
 +++ b/src/styles/agent-game-ringan.css
-@@ -0,0 +1,184 @@
+@@ -0,0 +1,190 @@
 +/* ─────────────────────────────────────────────────────────────────────────
 + * Game ringan untuk satu orang: Kuis Puncak, Cari Beda, Tebak Kata, dan
 + * Tumpuk Balok.
@@ -15938,6 +15943,7 @@ index 0000000..cf8d74b
 +.ag-app .agr-kuis__scene > .agm-hills { inset: 0; border-radius: 0; }
 +.ag-app .agr-kuis__scene > .agm-hills > i:nth-of-type(1) { bottom: 5.5rem; }
 +.ag-app .agr-kuis__scene > .agm-hills > i:nth-of-type(2) { bottom: 1.5rem; }
++.ag-app .agr-kuis__scene .agm-orb { right: auto; left: 34%; top: calc(var(--agr-top) + 0.25rem); }
 +.ag-app .agr-kuis__scene > .agm-hills::after { background: linear-gradient(180deg, rgba(8, 44, 24, 0.5), transparent 55%); }
 +.ag-app .agr-kuis__stats { position: absolute; z-index: 3; top: var(--agr-top); left: 1rem; right: 1rem; display: flex; align-items: center; justify-content: space-between; }
 +.ag-app .agr-kuis__stats > span { display: flex; gap: 2px; }
@@ -16045,13 +16051,18 @@ index 0000000..cf8d74b
 +.ag-app .agr-tumpuk__how { position: absolute; z-index: 1; left: 50%; bottom: calc(1.5rem + var(--agr-low)); width: max-content; max-width: calc(100% - 2rem); padding: 0.75rem 1.25rem; border-radius: 999px; font-size: 1rem; line-height: 1.3; color: #FFFFFF; background: #10271A; transform: translateX(-50%); pointer-events: none; animation: agr-breathe 1.6s ease-in-out infinite; }
 +.ag-app .agr-tumpuk__how > b { color: #C5E88F; }
 +
-+/* Daftar game: dua kolom, game pertama selebar layar. */
++/* Daftar game: kepala dengan pendaki, lalu dua kolom, game pertama selebar layar. */
++.ag-app .agm-hubscene--ringan > .agm-orb { top: 2.25rem; right: 22%; }
++.ag-app .agm-hubscene--ringan > img:nth-of-type(1) { bottom: 74px; width: 48px; margin-left: -150px; }
++.ag-app .agm-hubscene--ringan > img:nth-of-type(2) { bottom: 34px; width: 92px; margin-left: -98px; }
++.ag-app .agm-hubscene--ringan > img:nth-of-type(3) { bottom: 34px; width: 58px; margin-left: -4px; }
++.ag-app .agm-hubscene--ringan > img:nth-of-type(4) { bottom: 26px; width: 112px; margin-left: 58px; }
 +.ag-app .agm-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
 +.ag-app .agm-tile { display: flex; flex-direction: column; overflow: hidden; border-radius: 22px; text-align: left; background: #FFFFFF; box-shadow: var(--agk-e1); }
 +html.dark .ag-app .agm-tile { background: #1C1E1D; }
 +.ag-app .agm-tile:first-child { grid-column: 1 / -1; }
 +.ag-app .agm-tile > img { display: block; width: 100%; height: auto; aspect-ratio: 900 / 554; object-fit: cover; background: #0F4A2B; }
-+.ag-app .agm-tile:first-child > img { aspect-ratio: 2.15; object-position: 50% 62%; }
++.ag-app .agm-tile:first-child > img { aspect-ratio: 1.9; object-position: 50% 10%; }
 +.ag-app .agm-tile > span { display: flex; flex: 1; flex-direction: column; padding: 0.75rem 0.875rem 0.8125rem; }
 +.ag-app .agm-tile b { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.0625rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
 +.ag-app .agm-tile:first-child b { font-size: 1.25rem; }
