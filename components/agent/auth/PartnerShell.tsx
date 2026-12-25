@@ -4,7 +4,7 @@
 //
 // Hanya tampilan. Aturan masuk, daftar, dan kode tetap di AuthGate,
 // AgentOnboarding, dan EmailCodeEntry.
-import React, { forwardRef, useId, useLayoutEffect, useState } from 'react';
+import React, { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import '../../../src/styles/agent-auth.css';
 import { useDayPart } from '../ui/BukitHero';
 import AgIcon from '../ui/AgIcon';
@@ -19,6 +19,19 @@ function useSkyStatusBar() {
     metas.forEach(m => { m.content = SKY_TOP; });
     return () => { metas.forEach((m, i) => { m.content = before[i]; }); };
   }, []);
+}
+
+/**
+ * Layar baru mulai dari atas, juga bila yang sebelumnya tergulir, dan pembaca
+ * layar pindah ke judulnya bila tombol yang tadi ditekan sudah tidak ada.
+ */
+function useFreshStart(screen: string) {
+  const title = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => { window.scrollTo?.(0, 0); }, [screen]);
+  useEffect(() => {
+    if (!document.activeElement || document.activeElement === document.body) title.current?.focus({ preventScroll: true });
+  }, [screen]);
+  return title;
 }
 
 export const PartnerShell: React.FC<{
@@ -37,6 +50,7 @@ export const PartnerShell: React.FC<{
 }> = ({ screen, title, lead, step, stepLabel, onBack, backLabel = 'Kembali', compact, children }) => {
   const night = useDayPart() === 'malam';
   useSkyStatusBar();
+  const titleRef = useFreshStart(screen);
   return (
     <main className="pa" data-screen={screen} data-compact={compact || undefined}>
       <div className="pa__sky" aria-hidden="true">
@@ -63,7 +77,7 @@ export const PartnerShell: React.FC<{
               {[1, 2, 3].map(n => <i key={n} data-state={n < step ? 'done' : n === step ? 'now' : 'todo'} />)}
             </div>
           )}
-          <h1 className="pa__title">{title}</h1>
+          <h1 ref={titleRef} tabIndex={-1} className="pa__title">{title}</h1>
           {lead && <p className="pa__lead">{lead}</p>}
           {children}
         </div>

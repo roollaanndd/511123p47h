@@ -101,7 +101,6 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang, initial, google }) => 
     if (regErr) { setError(regErr); return; }
     holdSignup(address);
     setStep(2);
-    window.scrollTo?.({ top: 0 });
   };
 
   if (step === 2) {

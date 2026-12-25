@@ -293,7 +293,7 @@ test.describe('Apps Mitra — UI/UX', () => {
     await expect(isi).toContainText('PASAL 11');
     await isi.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await page.getByRole('button', { name: 'Selesai membaca' }).click();
-    await page.getByLabel('Nomor KTP').fill('3174010101900001');
+    await page.getByRole('textbox', { name: 'Nomor KTP' }).fill('3174010101900001');
     await kotak.nth(0).check();
     // Satu centang saja belum cukup.
     await expect(setuju).toBeDisabled();
