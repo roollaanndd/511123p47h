@@ -84,7 +84,16 @@ type AppProps = {
 };
 
 const App = ({ initialRoute }: AppProps = {}) => {
-  const [isLoaded, setIsLoaded]       = useState(() => sessionStorage.getItem('sp_splash_done_v2') === '1');
+  // Layar sambutan 2,6 detik untuk aplikasi saja. Pengunjung website yang
+  // datang dari pencarian atau tautan langsung melihat halamannya, karena
+  // sambutan itu menunda isi utama tampil (v2.83.0). Aplikasi yang dipasang
+  // (mode standalone) tetap menampilkannya.
+  const [isLoaded, setIsLoaded]       = useState(() => {
+    if (sessionStorage.getItem('sp_splash_done_v2') === '1') return true;
+    if (typeof window === 'undefined') return false;
+    const standalone = window.matchMedia?.('(display-mode: standalone)').matches || (window.navigator as any).standalone;
+    return !standalone && resolveSeo(window.location.pathname).index !== false;
+  });
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [darkMode, setDarkMode]       = useDarkMode();
   const [appMode, setAppMode]         = useState(() =>

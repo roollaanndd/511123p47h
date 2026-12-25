@@ -111,9 +111,66 @@ const FRAME_PRELOAD =
   'imagesrcset="/art/situs/bingkai-700.webp 700w, /art/situs/bingkai-1000.webp 1000w, /art/situs/bingkai-1400.webp 1400w" ' +
   'imagesizes="(min-width: 1024px) 560px, 66vw">';
 
+// Halaman pemasaran dimuat malas (React.lazy), jadi tanpa petunjuk browser
+// baru tahu potongan kode halaman itu setelah bundle utama selesai dijalankan:
+// satu putaran jaringan lagi sebelum isi tampil. Di sini potongan halaman dan
+// impor statisnya diberi modulepreload, supaya diunduh bersamaan dengan bundle.
+// Nama berkas dibaca dari hasil build, jadi selalu cocok dengan hash terbaru.
+const assetsDir = join(distDir, 'assets');
+const PAGE_FOR_ROUTE = [
+  [/^\/$/, 'HomePage'],
+  [/^\/products$/, 'ProductsPage'],
+  [/^\/product\/[^/]+$/, 'ProductInfoPage'],
+  [/^\/ai$/, 'AITechPage'],
+  [/^\/how-it-works$/, 'HowItWorksPage'],
+  [/^\/about$/, 'AboutPage'],
+  [/^\/contact$/, 'ContactPage'],
+  [/^\/kalkulator$/, 'PremiumCalculatorPage'],
+  [/^\/blog(\/.*)?$/, 'BlogPage'],
+  [/^\/(agents|partnership|careers|privacy|terms|cookies|security|refund|claims-guide)$/, 'StaticInfoPage'],
+];
+const readChunk = (file) => readFileSync(join(assetsDir, file), 'utf8');
+const staticImports = (code) =>
+  [...code.matchAll(/(?:^|[;}\s])import\s*(?:[^'"]*?from\s*)?["']\.\/([^"']+\.js)["']/g)].map((m) => m[1]);
+const entryFile = (shell.match(/<script type="module"[^>]*src="\/assets\/([^"]+\.js)"/) || [])[1];
+const alreadyPreloaded = new Set(
+  [...shell.matchAll(/rel="modulepreload"[^>]*href="\/assets\/([^"]+)"/g)].map((m) => m[1]).concat(entryFile || []),
+);
+// Nama potongan halaman → berkas, dari import() di potongan yang dimuat bundle utama.
+const lazyPages = new Map();
+if (entryFile) {
+  const seen = new Set();
+  const walk = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    const code = readChunk(file);
+    for (const m of code.matchAll(/import\(["']\.\/(([A-Za-z]+)-[^"']+\.js)["']\)/g)) {
+      if (!lazyPages.has(m[2])) lazyPages.set(m[2], m[1]);
+    }
+    staticImports(code).forEach(walk);
+  };
+  walk(entryFile);
+}
+function pagePreloads(path) {
+  const hit = PAGE_FOR_ROUTE.find(([re]) => re.test(path));
+  const page = hit && lazyPages.get(hit[1]);
+  if (!page) return [];
+  const out = [];
+  const seen = new Set();
+  const walk = (file) => {
+    if (seen.has(file)) return;
+    seen.add(file);
+    if (!alreadyPreloaded.has(file)) out.push(file);
+    staticImports(readChunk(file)).forEach(walk);
+  };
+  walk(page);
+  return out.map((f) => `<link rel="modulepreload" crossorigin href="/assets/${f}">`);
+}
+
 function pageHtml(descriptor, path) {
   const tags = headTags(descriptor).map(renderTag);
   if (FRAME_ROUTE.test(path)) tags.push(FRAME_PRELOAD);
+  tags.push(...pagePreloads(path));
   return spliceHead(tags.join('\n    '));
 }
 

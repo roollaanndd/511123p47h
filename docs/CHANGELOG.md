@@ -11,9 +11,11 @@
 - **Semua halaman** memakai hero dan kartu yang sama: Produk, detail produk (kini di dalam tata letak situs, bukan halaman gelap tersendiri), Mitra, Cara kerja, Teknologi AI, Kemitraan, Karier, Blog, Tentang, Kontak, Kalkulator, dan halaman legal.
 - **Pola yang terlalu umum dihapus**: label kapital berjarak dalam kapsul, judul dua warna, nomor besar samar dengan garis tepi berwarna, warna aksen berbeda per produk, dan popup WhatsApp yang menutupi isi. WhatsApp kini tombol bulat kecil yang muncul setelah menggulir.
 - **Header dan footer baru**: header putih yang jadi kaca saat menggulir, menu HP dengan Pasang aplikasi; footer terang dengan daftar lipat di HP dan catatan OJK.
-- **Lebih cepat**: huruf disimpan sendiri (tidak lagi ke Google Fonts), gambar bingkai di-preload di rute yang memakainya (`scripts/prerender.mjs`), video di-cache 30 hari di `vercel.json`. Diukur lokal dengan Lighthouse mode HP: berat Beranda 2.336 KB jadi 1.019 KB, Mitra 1.495 KB jadi 597 KB, Asuransi Kendaraan 1.174 KB jadi 886 KB; kontras warna kini lulus.
+- **Lebih cepat**: layar sambutan 2,6 detik tidak lagi tampil untuk pengunjung website di browser (halaman yang diindeks mesin pencari); aplikasi yang dipasang dan halaman aplikasi tetap memakainya. HTML tiap halaman pemasaran kini memberi modulepreload untuk kode halamannya dan preload gambar bingkai (`scripts/prerender.mjs`), huruf disimpan sendiri (tidak lagi ke Google Fonts), video di-cache 30 hari (`vercel.json`). Diukur lokal di HP lambat tiruan (4G lambat, CPU 4x lebih lambat), rata-rata tiga kali: judul Beranda terlihat 6,4 detik jadi 3,9 detik, judul Asuransi Kendaraan 5,7 jadi 3,7 detik. Berat unduhan Beranda 2.336 KB jadi 1.021 KB, Mitra 1.495 KB jadi 675 KB, Kendaraan 1.174 KB jadi 894 KB. LCP Lighthouse belum turun karena elemen terbesar kini gambar bingkai yang tampil setelah bundle bersama selesai dijalankan; memecah bundle itu pekerjaan terpisah.
 - **PWA**: memasang dari website kini membuka aplikasi Nasabah (`start_url` `/custapp?source=pwa`), bukan halaman website.
 - **Hanya tampilan**: login, pendaftaran, pembayaran, data yang dibaca, dan data yang dikirim tidak berubah. Tidak ada paket baru.
+- **Uji**: `services/__tests__/websiteKertas.test.ts`.
+
 ## v2.82.1 - 2026-12-25
 
 ### Apps Mitra: jarak atas di iPhone berponi
