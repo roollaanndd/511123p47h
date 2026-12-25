@@ -19,6 +19,10 @@ const LINES = {
   smile: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.5 14.3c1.8 2.3 5.2 2.3 7 0M9 9.6h.01M15 9.6h.01',
   star: 'm12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8L3.6 9.7l5.8-.8L12 3.6Z',
   hint: 'M9.5 18h5M10.5 21h3M12 3a6.2 6.2 0 0 0-3.7 11.2c.5.4.7.9.7 1.5V16h6v-.3c0-.6.2-1.1.7-1.5A6.2 6.2 0 0 0 12 3Z',
+  heart: 'M12 20.2 4.7 12.9a4.6 4.6 0 0 1 6.5-6.5l.8.8.8-.8a4.6 4.6 0 0 1 6.5 6.5L12 20.2Z',
+  half: 'M5 6.5h14M5 12h6M5 17.5h14M15 9.8l4.5 4.4M19.5 9.8 15 14.2',
+  clock: 'M12 21a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17ZM12 8v4.7l3 1.8M9.5 2.5h5',
+  erase: 'M9 5.5h9.5A2.5 2.5 0 0 1 21 8v8a2.5 2.5 0 0 1-2.5 2.5H9L3 12l6-6.5ZM11.5 9.5l5 5M16.5 9.5l-5 5',
   paste: 'M9 5H7.5A2.5 2.5 0 0 0 5 7.5v11A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5v-11A2.5 2.5 0 0 0 16.5 5H15M9 6.5h6V3.8H9v2.7ZM9 12h6M9 16h4',
   close: 'M6 6l12 12M18 6 6 18',
 } as const;
@@ -30,7 +34,7 @@ export const Line: React.FC<{ name: LineName; size?: number }> = ({ name, size =
 );
 
 /** Gambar game: hiasan saja, artinya selalu ada di teks. */
-export const Art: React.FC<{ name: string; width: number; height: number; className?: string }> = ({ name, ...rest }) => (
+export const Art: React.FC<{ name: string; width: number; height: number; className?: string; style?: React.CSSProperties }> = ({ name, ...rest }) => (
   <img src={`/art/game/${name}.webp`} alt="" decoding="async" draggable={false} {...rest} />
 );
 
