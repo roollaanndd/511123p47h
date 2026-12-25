@@ -1,5 +1,5 @@
 uji game 0
 tsc 0
-lint 1
-semua uji 1
+lint 0
+semua uji 0
 build 0

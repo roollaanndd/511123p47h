@@ -1,15 +1,24 @@
 
 [1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/runner/work/511123p47h/511123p47h/app[39m
 
- [32m✓[39m services/__tests__/agentGame.test.tsx [2m([22m[2m15 tests[22m[2m)[22m[33m 3552[2mms[22m[39m
-     [33m[2m✓[22m[39m menyusun lima kasus yang jawabannya selalu ada di layar [33m 388[2mms[22m[39m
-     [33m[2m✓[22m[39m dimulai dari penjelasan, lalu memberi poin dan menjelaskan yang luput [33m 825[2mms[22m[39m
-     [33m[2m✓[22m[39m menghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis [33m 1245[2mms[22m[39m
-     [33m[2m✓[22m[39m berhenti saat ada kabar pekerjaan dan bisa dilanjutkan di tempat yang sama [33m 327[2mms[22m[39m
-     [33m[2m✓[22m[39m menutup dengan hasil dan hal yang perlu diingat setelah tiga kali luput [33m 447[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mmenjawab sama dengan tabel jaminan Pathy[32m 6[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mtiap kasus punya gambar, dan gambarnya ringan[32m 4[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmenyusun lima kasus yang jawabannya selalu ada di layar[32m 273[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmemberi poin untuk yang tepat dan mengambil satu tameng untuk yang luput[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mberhenti setelah tiga kali luput, dan sampai Denpasar bila semuanya tepat[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmelanjutkan perjalanan yang sama, terpisah per akun, hanya berisi angka[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmengabaikan simpanan yang rusak atau diubah[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mdimulai dari penjelasan, lalu memberi poin dan menjelaskan yang luput[33m 577[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis[33m 1265[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat ada kabar pekerjaan dan bisa dilanjutkan di tempat yang sama[32m 243[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenawarkan lanjut setelah layarnya ditutup[32m 254[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenutup dengan hasil dan hal yang perlu diingat setelah tiga kali luput[32m 240[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[32m 9[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mada di Beranda dan Order terkirim, tidak di nav bar bawah[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya menghormati pengurangan gerak dan tidak mengunduh dari luar[32m 1[2mms[22m[39m
 
 [2m Test Files [22m [1m[32m1 passed[39m[22m[90m (1)[39m
 [2m      Tests [22m [1m[32m15 passed[39m[22m[90m (15)[39m
-[2m   Start at [22m 04:17:25
-[2m   Duration [22m 8.79s[2m (transform 2.11s, setup 108ms, import 3.26s, tests 3.55s, environment 1.53s)[22m
+[2m   Start at [22m 04:25:56
+[2m   Duration [22m 7.81s[2m (transform 1.99s, setup 79ms, import 3.08s, tests 2.89s, environment 1.35s)[22m
 
