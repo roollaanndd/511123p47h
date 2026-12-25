@@ -15,8 +15,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: v281a
-            ref: cb5a60283629127631fb2384d8e8b8b9a63b98a0
+          - version: v281b
+            ref: 378938df340e686c2c265db01535e27685a57d36
             only: v281Masuk,v281Masuk2,v281Daftar,v281Setuju,v281Nav,v281Baru,v281Alamat
           - version: v281lama
             ref: 6511b55d32f8ffb1906ac266f8b1a8c3eb4f2dcb

@@ -1,8 +1,0 @@
-Atur Ulang Password
-
-Masukkan email kamu, kami kirim link reset.
-
-Tautan reset ini sudah kedaluwarsa atau sudah dipakai. Masukkan email kamu untuk minta tautan baru.
-
-Kirim Link Reset
-Kembali

@@ -446,7 +446,7 @@ const scenes = {
       await page.getByRole('heading', { name: 'Perjanjian mitra' }).waitFor({ timeout: 45000 }); await page.waitForTimeout(900); await shot(page, `v281-setuju-${n}-1`, { tall: true });
       await page.getByRole('button', { name: /Baca perjanjian lengkap/ }).click(); await page.waitForTimeout(700); await shot(page, `v281-setuju-${n}-2`);
       await page.locator('.pa-doc__scroll').evaluate(e => { e.scrollTop = e.scrollHeight; }); await page.waitForTimeout(500); await shot(page, `v281-setuju-${n}-3`);
-      await page.getByRole('button', { name: 'Selesai membaca' }).click(); await page.waitForTimeout(500); await page.getByLabel('Nomor KTP').fill('3171011003900000'); for (const b of await page.getByRole('checkbox').all()) await b.check(); await page.evaluate(() => document.activeElement?.blur()); await shot(page, `v281-setuju-${n}-4`, { tall: true });
+      await page.getByRole('button', { name: 'Selesai membaca' }).click(); await page.waitForTimeout(500); await page.getByRole('textbox', { name: 'Nomor KTP' }).fill('3171011003900000'); for (const b of await page.getByRole('checkbox').all()) await b.check(); await page.evaluate(() => document.activeElement?.blur()); await shot(page, `v281-setuju-${n}-4`, { tall: true });
       await page.getByRole('button', { name: 'SAYA SETUJU' }).click(); await page.getByText('SP-MITRA-2026-00021').waitFor(); await page.waitForTimeout(700); await shot(page, `v281-setuju-${n}-5`);
       if (n === '390') { await page.getByRole('button', { name: 'Lanjut' }).click(); await page.waitForTimeout(3500); await shot(page, 'v281-setelah-setuju'); console.log('  aksi:', [...sent].join(' ')); }
       await ctx.close();
@@ -473,8 +473,8 @@ const scenes = {
     const terkunci = await agent(open, '', { ...baru, actions: { ...baru.actions, get_my_account_trust: { data: { canOrder: false, reasons: ['KYC'], tier: 1 } } }, profile: { verified: false, trust_tier: 1, can_order: false } }); await shot(terkunci.page, 'v281-terkunci', { tall: true }); await terkunci.ctx.close();
   },
   async v281Alamat(open) {
-    const docs = ['ktp', 'selfie_ktp', 'buku_tabungan'].map((type, i) => ({ type, present: i < 2, status: i < 2 ? 'SUBMITTED' : null }));
-    const { page } = await agent(open, '', { hour: 9, tables: UANG, profile: { address: '' }, actions: { ...AKSI4(), get_my_kyc_status: { data: { complete: false, docs } }, agent_kyc_status: { data: { complete: false, docs } }, get_agent_kyc_status: { data: { complete: false, docs } } } });
+    const docs = ['ktp', 'selfie_ktp', 'buku_tabungan'].map((type, i) => ({ type, present: i < 2, label: type, uploaded_at: null, reject_reason: null, status: i < 2 ? 'SUBMITTED' : null }));
+    const { page } = await agent(open, '', { hour: 9, tables: UANG, profile: { address: '' }, actions: { ...AKSI4(), get_my_kyc_status: { data: { complete: false, docs, missing: ['buku_tabungan'], first_transaction_done: true, needed_now: true } }, agent_kyc_status: { data: { complete: false, docs, missing: ['buku_tabungan'], first_transaction_done: true, needed_now: true } }, get_agent_kyc_status: { data: { complete: false, docs, missing: ['buku_tabungan'], first_transaction_done: true, needed_now: true } } } });
     await ke(page, 'Dompet'); await page.getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }).click().catch(() => {}); await page.waitForTimeout(1200); await buttons(page); await shot(page, 'v281-tarik', { tall: true });
     await jsClick(page.getByRole('button', { name: /^Tarik/ }).last()); await page.waitForTimeout(900);
     await page.getByPlaceholder('0').first().fill('500000'); await page.getByLabel('Bank', { exact: true }).selectOption({ index: 1 }).catch(() => {}); await page.getByLabel('Nomor rekening').fill('0000000000').catch(() => {}); await page.getByLabel('Nama pemilik rekening').fill('Rina Prasetyawati').catch(() => {});
@@ -485,7 +485,7 @@ const scenes = {
   // Layar yang sama di versi sebelumnya, untuk gambar sebelum dan sesudah.
   async v281Sebelum(open) {
     const a = await open('/agapps', { hour: 9 }); await a.page.locator('input[type="password"]').first().waitFor({ timeout: 45000 }); await a.page.waitForTimeout(1500); await shot(a.page, 'lama-masuk'); await buttons(a.page);
-    await a.page.getByRole('button', { name: /Daftar/ }).last().click(); await a.page.waitForTimeout(1200); await shot(a.page, 'lama-daftar', { tall: true }); await a.ctx.close();
+    await a.page.getByText('Daftar', { exact: true }).last().click(); await a.page.waitForTimeout(1200); await shot(a.page, 'lama-daftar', { tall: true }); await buttons(a.page); console.log((await a.page.locator('input,textarea,select').evaluateAll(e => e.map(x => x.placeholder || x.type))).join(' | ')); await a.ctx.close();
     const { page, ctx } = await agent(open, '', { hour: 9, tables: UANG, actions: AKSI4() }); await shot(page, 'lama-beranda'); await ke(page, 'Dompet'); await shot(page, 'lama-dompet'); await ctx.close();
   },
   // Halaman contoh yang bisa diketuk, disajikan dari tool/contoh.
