@@ -1,2 +1,0 @@
-GAGAL tjMain: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) |     - waiting for "https://myinsurepath.com/agapps" navigation to finish... |     - navigated to "https://myinsurepath.com/agapps" | 
-GAGAL tjBeranda: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
