@@ -7,13 +7,11 @@
  * Riwayat singkat: v2.44.0 membuat Apps Mitra selalu terang dan pucat.
  * v2.46.0 mengembalikan warna merek dan mode gelap. Kepala Beranda, Dompet,
  * dan Profil sejak v2.75.0 ada di agent-bukit.css.
- * Dock bawah bergaya iPhone: pil kaca beku yang turun saat layar digulir ke
- * bawah dan kembali saat digulir ke atas.
+ * Nav bar bawah sejak v2.81.0 ada di agent-nav.css.
  *
  * Isi:
  *  1. Token mode terang: primary daun mengkilap, teks hutan.
  *  3. Bar atas di atas latar Beranda (mode terang).
- *  4. Dock bawah gaya iPhone (dua mode).
  *  5. Kartu kepala layar, profil, Hitung cepat, ubin (mode terang).
  *  6. Mode gelap: latar hutan malam, lembar gelap, kaca dan kilau.
  * Aturan mode terang memakai awalan html:not(.dark); mode gelap html.dark.
@@ -67,91 +65,10 @@ html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-avatar { color: v
 html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-avatar::after { border-color: #0E3B22; }
 html:not(.dark) .ag-app .ag-topbar[data-hero-stage="true"] .ag-badge { border-color: #0E3B22; }
 
-/* ── 4. Dock bawah gaya iPhone ──────────────────────────────────────────── */
-/* Pil kaca beku mengambang (bukan bar penuh). Gulir turun: dock turun dan
- * memudar. Gulir naik atau tiba di dasar: kembali dengan halus. Selama layar
- * sudah digulir, pita kabur tipis di belakang dock membuat konten di
- * sekitarnya tampak sedikit blur. Tab terpilih: pil daun mengkilap yang
- * meluncur (spring) dan ikon yang sedikit melompat. Komponen: AgDock. */
-.ag-app .ag-dock-wrap.nav-push-layer {
-  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1),
-              translate 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
-}
-.ag-app .ag-dock-wrap[data-nav-hidden="true"] {
-  translate: 0 calc(100% + env(safe-area-inset-bottom, 0px) + 32px);
-  opacity: 0;
-  pointer-events: none;
-}
-.ag-app .ag-dock-wrap::before { transition: opacity 0.3s ease; }
-.ag-app .ag-dock-wrap[data-scrolled="true"]::before {
-  height: calc(env(safe-area-inset-bottom, 0px) + 7rem);
-  -webkit-backdrop-filter: blur(10px) saturate(150%);
-  backdrop-filter: blur(10px) saturate(150%);
-  -webkit-mask-image: linear-gradient(to top, #000 0%, #000 45%, transparent 100%);
-  mask-image: linear-gradient(to top, #000 0%, #000 45%, transparent 100%);
-}
-.ag-app .ag-dock-wrap .ag-dock,
-.ag-app .ag-dock-more {
-  -webkit-backdrop-filter: blur(24px) saturate(190%);
-  backdrop-filter: blur(24px) saturate(190%);
-}
-.ag-app .ag-dock__pill { transition: background 0.3s ease; }
-.ag-app .ag-dock__item { transition: color 0.25s ease; }
-.ag-app .ag-dock__item[aria-current] .ag-dock__label { font-weight: 700; }
-
-@media (prefers-reduced-motion: reduce) {
-  .ag-app .ag-dock-wrap.nav-push-layer { transition: opacity 0.12s linear; }
-  .ag-app .ag-dock-wrap[data-nav-hidden="true"] { translate: none; }
-}
-
-/* Mode terang: kaca putih beku, pil daun, teks hutan. */
-html:not(.dark) .ag-app .ag-dock-wrap::before {
-  background: linear-gradient(to top, rgba(247, 248, 246, 0.85) 0%, rgba(247, 248, 246, 0.45) 45%, transparent 100%);
-}
-html:not(.dark) .ag-app .ag-dock-wrap[data-scrolled="true"]::before {
-  background: linear-gradient(to top, rgba(247, 248, 246, 0.55) 0%, rgba(247, 248, 246, 0.2) 60%, transparent 100%);
-}
-html:not(.dark) .ag-app .ag-dock-wrap .ag-dock,
-html:not(.dark) .ag-app .ag-dock-more {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.6) 0%, rgba(255, 255, 255, 0) 55%),
-    var(--agl-frost);
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 rgba(14, 59, 34, 0.04),
-    0 18px 40px -18px rgba(14, 59, 34, 0.32),
-    0 2px 8px rgba(14, 59, 34, 0.06);
-}
-html:not(.dark) .ag-app .ag-dock__item { color: var(--agl-ink-2); }
-html:not(.dark) .ag-app .ag-dock__item[aria-current] { color: #FFFFFF; }
-/* Pil hijau hanya di belakang ikon; label duduk di kaca putih, jadi tidak boleh putih. */
-html:not(.dark) .ag-app .ag-dock__item[aria-current] .ag-dock__label { color: var(--spc-primary, #187038); }
-html:not(.dark) .ag-app .ag-dock__pill {
-  background: var(--agl-forest-btn);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 6px 14px -8px rgba(14, 80, 40, 0.65);
-}
-html:not(.dark) .ag-app .ag-dock__item--create[aria-current="page"] { color: var(--agl-ink); }
-html:not(.dark) .ag-app .ag-dock__item--create[aria-current="page"] .ag-dock__create {
-  box-shadow: 0 0 0 3px #fff, 0 0 0 5px rgba(24, 112, 56, 0.35);
-}
-html:not(.dark) .ag-app .ag-dock__create:not(.ag-dock__create--shield) {
-  color: #FFFFFF;
-  background: var(--agl-forest-btn);
-}
-html:not(.dark) .ag-app .sp-jual-mark #sp-jual-grad stop:first-child { stop-color: #23864A; }
-html:not(.dark) .ag-app .sp-jual-mark #sp-jual-grad stop:last-child { stop-color: #0E3B22; }
-html:not(.dark) .ag-app .sp-jual-mark path:last-child { stroke: #B7E07A; }
-html:not(.dark) .ag-app .ag-dock__create.ag-dock__create--shield { filter: drop-shadow(0 8px 14px rgba(14, 80, 40, 0.40)); }
 html:not(.dark) .ag-app .ag-dock-scrim {
   background: rgba(241, 248, 234, 0.55);
   -webkit-backdrop-filter: blur(6px) saturate(140%);
   backdrop-filter: blur(6px) saturate(140%);
-}
-@media (prefers-reduced-transparency: reduce) {
-  html:not(.dark) .ag-app .ag-dock-wrap .ag-dock,
-  html:not(.dark) .ag-app .ag-dock-more { background: #fff; -webkit-backdrop-filter: none; backdrop-filter: none; }
-  .ag-app .ag-dock-wrap[data-scrolled="true"]::before { -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* ── 5. Kartu kepala, profil, Hitung cepat, ubin ────────────────────────── */
@@ -248,29 +165,6 @@ html.dark .ag-app .ag-btn--primary {
   background: linear-gradient(170deg, #A6D763 0%, #8DC63F 55%, #74AE32 100%);
   color: #0E3B22;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 10px 22px -12px rgba(141, 198, 63, 0.55);
-}
-
-/* Dock kaca gelap. */
-html.dark .ag-app .ag-dock-wrap[data-scrolled="true"]::before {
-  background: linear-gradient(to top, rgba(14, 16, 15, 0.6) 0%, rgba(14, 16, 15, 0.25) 60%, transparent 100%);
-}
-html.dark .ag-app .ag-dock-wrap .ag-dock,
-html.dark .ag-app .ag-dock-more {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0) 55%),
-    rgba(22, 28, 25, 0.72);
-  border: 1px solid rgba(255, 255, 255, 0.10);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 40px -16px rgba(0, 0, 0, 0.75);
-}
-html.dark .ag-app .ag-dock__item { color: rgba(255, 255, 255, 0.66); }
-html.dark .ag-app .ag-dock__item[aria-current] { color: #0E3B22; }
-html.dark .ag-app .ag-dock__pill {
-  background: linear-gradient(175deg, #C2E68C 0%, #9BD04E 55%, #8DC63F 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 0 16px -4px rgba(141, 198, 63, 0.6);
-}
-@media (prefers-reduced-transparency: reduce) {
-  html.dark .ag-app .ag-dock-wrap .ag-dock,
-  html.dark .ag-app .ag-dock-more { background: #1A201D; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
 
 /* ── 7. Kartu brankas DNA (v2.50.0) ────────────────────────────────────────
@@ -424,11 +318,6 @@ html.dark .ag-app .ag-btn--primary {
   background: linear-gradient(170deg, #2E9C5A 0%, #23864A 50%, #187038 100%);
   color: #fff;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 22px -12px rgba(35, 134, 74, 0.7);
-}
-html.dark .ag-app .ag-dock__item[aria-current] { color: #fff; }
-html.dark .ag-app .ag-dock__pill {
-  background: linear-gradient(175deg, #2E9C5A 0%, #23864A 55%, #187038 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 16px -4px rgba(141, 198, 63, 0.45);
 }
 
 /* ── 8. Dompet: Tarik dana (v2.56.0) ───────────────────────────────────────

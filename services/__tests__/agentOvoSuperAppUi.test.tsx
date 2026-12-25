@@ -136,7 +136,7 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
           tabs={[
             { id: 'home', label: 'Beranda', icon: 'home' },
             { id: 'policy', label: 'Polis', icon: 'policy' },
-            { id: 'quotes', label: 'Buat', icon: 'plus', create: true },
+            { id: 'quotes', label: 'Jual', icon: 'plus', create: true },
             { id: 'commission', label: 'Dompet', icon: 'wallet' },
             { id: 'profile', label: 'Profil', icon: 'profile' },
           ]}
@@ -148,7 +148,10 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
 
     const topbar = container.querySelector('.ag-topbar');
     expect(topbar?.getAttribute('data-hero-stage')).toBe('true');
-    expect(container.querySelector('.ag-dock__dot')).toBeTruthy();
+    // v2.81.0: penanda tab aktif adalah puncak bukit, bukan titik. Bentuknya
+    // baru dihitung setelah bar punya ukuran (lihat agentSinarKaca.test.tsx).
+    expect(container.querySelector('.ag-dock__hill--front')).toBeTruthy();
+    expect(container.querySelector('.ag-dock [data-dock-active="true"]')?.textContent).toBe('Beranda');
 
     const polisTab = screen.getByRole('button', { name: 'Polis' });
     fireEvent.click(polisTab);

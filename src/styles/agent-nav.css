@@ -1,0 +1,171 @@
+/* Nav bar bawah Agent App "Punggung bukit" (v2.81.0, dipilih pemilik).
+ * Komponen: AgDock di components/agent/ui/shell.tsx, bukitnya di DockHills.tsx.
+ *
+ * Bar penuh dari tepi ke tepi, duduk di dasar layar. Dua lembar kertas di
+ * belakangnya: puncaknya meluncur ke menu yang aktif, ikonnya naik ke puncak
+ * itu, dan matahari di tengah adalah tombol Jual. Nama kelima menu selalu
+ * tampil. Gulir ke bawah: bar turun. Gulir ke atas: bar kembali.
+ */
+.ag-app .ag-dock-wrap {
+  --dock-front: #FFFFFF;
+  --dock-back: #BFDF92;
+  --dock-shade: rgba(10, 40, 20, 0.10);
+  --dock-ink: #55605A;
+  --dock-ink-on: #0F4A2A;
+  /* Bagian atas yang tembus pandang, tempat puncak bukit dan matahari. */
+  --dock-crest: 33px;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+html.dark .ag-app .ag-dock-wrap {
+  --dock-front: #1B211E;
+  --dock-back: #24412D;
+  --dock-shade: rgba(0, 0, 0, 0.28);
+  --dock-ink: #A9B5AE;
+  --dock-ink-on: #C9EC9C;
+}
+/* Lembar "Semua fitur" harus di atas popup notifikasi (z-60). */
+.ag-app .ag-dock-wrap[data-expanded="true"] { z-index: 75; }
+.ag-dock-wrap.nav-push-layer {
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1), filter 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+              translate 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.26s ease;
+}
+.ag-app .ag-dock-wrap[data-nav-hidden="true"] { translate: 0 calc(100% + 12px); opacity: 0; }
+.ag-app .ag-dock-wrap[data-nav-hidden="true"] :is(button, .ag-dock) { pointer-events: none; }
+
+.ag-app .ag-dock {
+  position: relative;
+  /* rem di dalamnya: teks yang diperbesar ikut meninggikan bar. */
+  height: calc(72px + 1.125rem + max(8px, env(safe-area-inset-bottom, 0px) - 4px));
+  touch-action: pan-x;
+}
+.ag-app .ag-dock__hills { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ag-dock__hill--back { fill: var(--dock-back); }
+.ag-dock__hill--shade { fill: var(--dock-shade); }
+.ag-dock__hill--front { fill: var(--dock-front); }
+
+.ag-app .ag-dock__items {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr 78px 1fr 1fr;
+  max-width: 520px;
+  height: 100%;
+  margin-inline: auto;
+}
+.ag-app .ag-dock__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  margin-top: 18px;
+  padding-top: 20px;
+  overflow: visible;
+  color: var(--dock-ink);
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.ag-app .ag-dock__item[aria-current] { color: var(--dock-ink-on); }
+.ag-dock__label {
+  max-width: 100%;
+  margin-top: 4px;
+  font-size: 0.78125rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.005em;
+  white-space: nowrap;
+}
+.ag-app .ag-dock__item[aria-current] .ag-dock__label { font-weight: 700; }
+
+/* Ikon kertas: berwarna penuh di puncak, pudar di lereng. */
+.ag-dock__icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  filter: saturate(0.12) brightness(1.02);
+  opacity: 0.74;
+  transition: transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.28s ease, opacity 0.28s ease;
+}
+html.dark .ag-app .ag-dock__icon { filter: saturate(0.12) brightness(1.5); }
+.ag-app .ag-dock__item[aria-current] .ag-dock__icon { transform: translateY(-16px) scale(1.22); filter: none; opacity: 1; }
+
+/* Matahari: tombol Jual. */
+.ag-app .ag-dock__item--create { z-index: 1; margin-top: 0; padding-top: 6px; color: var(--dock-ink-on); }
+.ag-dock__sun {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #FFD97F, #F0B53C 58%, #D8962A);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.7), 0 0 0 5px var(--dock-front), 0 11px 19px -6px rgba(120, 74, 0, 0.55);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+html.dark .ag-app .ag-dock__sun { box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.6), 0 0 0 5px var(--dock-front), 0 11px 19px -6px rgb(6 10 8 / 0.7); }
+.ag-app .ag-dock__item--create .ag-dock__label { margin-top: 7px; font-weight: 700; }
+.ag-app .ag-dock__item--create:active .ag-dock__sun { transform: scale(0.9); }
+
+.ag-dock__lock {
+  position: absolute;
+  top: 14px;
+  left: calc(50% + 8px);
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: #FFFFFF;
+  background: #B45309;
+  box-shadow: 0 0 0 2px var(--dock-front);
+}
+.ag-app .ag-dock__item--create .ag-dock__lock { top: 4px; left: calc(50% + 14px); }
+
+.ag-app .ag-dock__item:focus-visible { outline: none; }
+.ag-app .ag-dock__item:focus-visible .ag-dock__label { border-radius: 6px; outline: 2px solid var(--dock-ink-on); outline-offset: 2px; }
+
+/* Riak sentuhan: lingkaran kecil di balik ikon, bukan kotak penuh. */
+.ag-app .ag-dock__item.ag-ripple::after { left: 50%; top: 34px; }
+.ag-app .ag-dock__item--create.ag-ripple::after { content: none; }
+.ag-app .ag-dock__item.is-rippling::after { animation-name: ag-dock-ripple; animation-duration: 380ms; }
+@keyframes ag-dock-ripple {
+  from { transform: translate(-50%, -50%) scale(0.6); opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(2.6); opacity: 0; }
+}
+
+/* Pintu "Semua fitur" untuk yang tidak menggeser. */
+.ag-app .ag-dock-more {
+  align-self: flex-end;
+  display: grid;
+  place-items: center;
+  /* Menempel di tepi kanan, jadi isi layar yang tertutup sesedikit mungkin. */
+  width: 44px;
+  height: 44px;
+  margin: 0 0 4px;
+  border-radius: 22px 0 0 22px;
+  color: var(--dock-ink-on);
+  background: var(--dock-front);
+  box-shadow: 0 0 0 1px var(--dock-shade), 0 8px 18px -8px rgba(10, 40, 20, 0.45);
+  pointer-events: auto;
+}
+.ag-app .ag-dock-more[data-open] { visibility: hidden; height: 0; margin-block: 0; }
+.ag-app .ag-dock-more:focus-visible { outline: 2px solid var(--dock-ink-on); outline-offset: 2px; }
+.ag-app .ag-dock-sheet { align-self: center; width: min(calc(100% - 24px), 444px); pointer-events: auto; }
+.ag-app .ag-dock-scrim { pointer-events: auto; }
+
+@media (max-width: 350px) {
+  .ag-app .ag-dock__items { grid-template-columns: 1fr 1fr 70px 1fr 1fr; }
+  .ag-dock__label { font-size: 0.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-dock-wrap.nav-push-layer { transition: opacity 0.12s linear; }
+  .ag-app .ag-dock-wrap[data-nav-hidden="true"] { translate: none; }
+  .ag-dock__icon, .ag-dock__sun { transition: none; }
+  .ag-app .ag-dock__item--create:active .ag-dock__sun { transform: none; }
+}

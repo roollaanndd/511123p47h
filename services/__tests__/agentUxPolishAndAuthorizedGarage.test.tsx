@@ -61,16 +61,13 @@ describe('Agent App UX Polish, Mascot Dock, Wallet & Authorized Garage', () => {
     expect(insurerList).not.toContain('bg-brand-700 text-white');
   });
 
-  it('uses the SurePath shield as the dock center create button, without 45deg rotation', () => {
-    // Tahap 2 DNA: tombol Jual di tengah dock memakai perisai logo (SpJualMark),
-    // menggantikan maskot Pathy. Pathy tetap ada di kartu asisten Beranda.
+  it('puts a golden sun with a camera in the middle of the nav bar for selling', () => {
+    // v2.81.0: pemilik memilih nav bar "Punggung bukit"; perisai diganti matahari.
     const shell = read('components/agent/ui/shell.tsx');
-    expect(shell).toContain("import { SpJualMark } from './SpGlyph'");
-    expect(shell).toContain('<SpJualMark');
+    expect(shell).toContain('<DockSun />');
     expect(shell).not.toContain('<Mascot');
-
-    const glassCss = read('src/styles/agent-glass.css');
-    expect(glassCss).not.toContain('rotate(45deg)');
+    expect(read('components/agent/AgentPortal.tsx')).toMatch(/id: 'quotes',\s+label: 'Jual',.*create: true/);
+    expect(read('src/styles/agent-nav.css')).toMatch(/\.ag-dock__sun \{[^}]*radial-gradient/);
   });
 
   it('gives Agent top stage backdrops rounded bottom corners and illustrative artwork on Home & Wallet', () => {

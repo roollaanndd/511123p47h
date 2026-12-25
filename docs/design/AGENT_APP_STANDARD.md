@@ -83,6 +83,18 @@ Permintaan pemilik 25 Desember 2026: ikon yang kreatif dan interaktif, bagian pr
 - **Perjanjian** (`AgentAgreementGate.tsx`): baca, lalu setujui. Teks tampil kata per kata dari `agreementContent.ts`; hanya tata letaknya yang boleh diubah di sini. Tombolnya tetap bertulis SAYA SETUJU karena disebut di Pasal 11.2, dan kotaknya tidak pernah tercentang dari awal.
 - **Yang disimpan di HP** hanya pilihan kalkulator dan id klien (`services/quoteDraft.ts`), 7 hari, dan dihapus saat keluar akun. Jangan menyimpan nama, nomor HP, KTP, atau foto dokumen.
 
+### 0.0.7 "Masuk tanpa hambatan" (v2.81.0)
+
+Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada 25 Desember 2026.
+
+- **Bar bawah** (`AgDock`, `ui/DockHills.tsx`, `agent-nav.css`): punggung bukit kertas selebar layar. Bukitnya naik di bawah menu yang aktif dan bergeser dengan pegas (pakai `springStep`, langkah tetap 1/60 detik). Semua nama menu selalu terlihat. **Jual** adalah matahari, satu-satunya tombol bulat, dan membuka kamera STNK. Jangan menambah menu keenam; sisanya di lembar Semua fitur.
+- **Layar masuk dan daftar** (`components/agent/auth/`, `agent-auth.css`, kelas `.pa`): langit hijau dengan matahari atau bulan menurut jam, lalu satu lembar putih. `PartnerViews` hanya tampilan; aturan masuk, kode, dan atur ulang tetap di `AuthGate` dan sama untuk semua aplikasi.
+- **Akun yang diingat** (`partnerDevice.ts`): hanya nama depan dan email, tampil tersamar. Tidak pernah kata sandi, KTP, atau nomor HP. Terhapus lewat Ganti akun atau saat akun dihapus.
+- **Daftar 3 langkah**: Akun (nama, WhatsApp, email, sandi satu kali), Kode, Perjanjian. Tiap data ditanya satu kali. KTP hanya di perjanjian. Alamat hanya saat pencairan pertama (`AgentKycSheet`). Pesan salah muncul setelah kolomnya ditinggalkan, bukan selagi mengetik.
+- **Langkah 3** (`AgentSignupAgreement.tsx`): ringkasan empat butir yang menyebut pasalnya, teks lengkap satu layar, dan **dua kotak centang terpisah** (perjanjian, S&K). Keduanya terkunci sampai teksnya dibaca ke akhir dan tidak pernah tercentang dari awal. Ringkasan harus ikut berubah bila pasal 2, 3, 4, atau 9 direvisi. Pencatatannya satu dengan gerbang di dalam aplikasi (`useAgreementConsent.ts`).
+- **PIN 6 angka** tetap wajib setelah langkah 3.
+- **Pengenalan aplikasi** tidak terbuka sendiri: kartu "Kenali aplikasi" di Beranda sampai dibuka atau ditutup, dan selalu ada di Profil.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).
@@ -119,7 +131,7 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 ### 0.3 Aturan kunjungan pertama
 
 - Sebelum masuk, formulir login tidak boleh tertutup: tidak ada lembar "Pasang aplikasi" yang menutupi layar dan tidak ada notifikasi "Pembaruan tersedia" (`auth.tsx`, `AppUpdateNotification.tsx`). Sejak v2.70.0 (permintaan owner 24 Des 2026) boleh ada satu kartu pasang kecil di bawah layar (`AgentInstallBanner`): logo SurePath, satu tombol Pasang, bisa ditutup, tunda 7 hari per versi. Tombolnya menjalankan pemasangan asli atau membuka panduan bergambar.
-- Setelah masuk, paling banyak satu gangguan per kunjungan, dan baru setelah perjanjian dan tur selesai (`AgentInstallNudge`).
+- Setelah masuk, paling banyak satu gangguan per kunjungan. Kunjungan pertama setelah mendaftar tidak punya gangguan sama sekali: ajakan pasang (`AgentInstallNudge`) mulai sehari kemudian.
 - Angka di Beranda hanya dari data nyata. Tidak ada angka perkiraan seperti "Estimasi GWP" (dihapus v2.33.0).
 
 ### 0.4 Tahap revamp
@@ -144,7 +156,7 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 | R1 | Di Beranda, saldo dan rel "Jual sekarang" terlihat penuh di 390×844 tanpa gulir | Screenshot Playwright |
 | R2 | Kartu produk yang punya riwayat komisi menampilkan "Rata-rata Anda X%". Tanpa riwayat: **tidak ada lencana**. Tarif tidak boleh dikarang | Tinjau `ownRateByProduct` di `AgentHome.tsx` |
 | R3 | Blok "Perlu ditindak hari ini" hanya tampil bila ada isi nyata; tiap baris membuka layar tujuan | Uji manual dengan draf/komisi PENDING |
-| R4 | Tidak ada konten terbaca di celah bawah dock (scrim `.ag-dock-wrap::before`) | Screenshot setelah gulir |
+| R4 | Bar bawah menutup penuh sampai tepi bawah layar; tidak ada isi yang terbaca di bawahnya | Screenshot setelah gulir |
 | R5 | Asisten Pathy tidak menutupi nominal, tombol, atau lencana: peluncur melayang disembunyikan di Beranda (kartu Pathy sudah ada) dan menyingkir saat menggulir turun di layar lain | Gulir layar daftar |
 | R6 | Angka uang memakai angka tabular (`ag-num`), bukan monospace | `grep "font-mono" components/agent` hanya boleh untuk kode/nomor dokumen |
 | R7 | Satu sumber data untuk angka yang sama; tidak ada "0 polis" di sebelah daftar yang berisi | Bandingkan stat dan daftar |
@@ -152,8 +164,8 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 | R9 | Teks antarmuka Bahasa Indonesia; label tidak terpotong ("Perpanja…") | Tinjau di 360 px |
 | R10 | Gerak menghormati `prefers-reduced-motion` dan `prefers-reduced-transparency` | Sudah ditangani di `agent-glass.css` |
 | R11 | Rasa aplikasi: tidak bisa pinch/double-tap zoom di `/agapps` dalam konteks apa pun (termasuk setelah navigasi SPA dari `/`), dan kolom isian minimal 16 px | `claimPortalViewportLock` di `AgentPortal`; uji `pathyService.test.ts` ("locks a portal mounted inside the website document") |
-| R12 | Dock selalu menunjukkan posisi: tab aktif punya pil tint di belakang ikon + label tebal; layar dari menu atas menyalakan tab induknya (`DOCK_PARENT`) | Screenshot Klien/Klaim: Beranda menyala |
-| R14 | Dock menyingkir saat gulir turun dan kembali sebagai pil ringkas saat gulir naik (penuh di puncak); tidak menyingkir saat lembar menu atau pintasan terbuka (`useAutoHideNav`, v2.30.0) | `services/__tests__/navAutoHide.test.tsx` |
+| R12 | Dock selalu menunjukkan posisi: bukit naik di bawah tab aktif + label tebal; layar dari menu atas menyalakan tab induknya (`DOCK_PARENT`) | Screenshot Klien/Klaim: Beranda menyala |
+| R14 | Dock menyingkir saat gulir turun dan kembali utuh saat gulir naik; tidak menyingkir saat lembar menu atau pintasan terbuka (`useAutoHideNav`, v2.30.0) | `services/__tests__/navAutoHide.test.tsx` |
 | R13 | Radius (§0.2): tombol 12 px, kartu 16 px, lembar dan kartu saldo 24 px, chip penuh. Tidak ada kotak bersudut tajam. Kartu lama 20 px dipindah bertahap di tahap 2–4 | Screenshot 12 layar |
 
 ## 3. Urutan Beranda (baku)

@@ -195,7 +195,7 @@ for (const vp of [
       await expect(dock).toBeVisible();
       // Alur buat penawaran: tanpa dock, keluar lewat tombol tutup.
       screen = 'quotes';
-      await dock.getByText('Buat', { exact: true }).click();
+      await dock.getByText('Jual', { exact: true }).click();
       await expect(page.locator('[data-screen="quotes"]').first()).toBeVisible();
       await expect(dock).toHaveCount(0);
       await page.waitForTimeout(600);
@@ -425,11 +425,12 @@ test.describe('Apps Mitra bersih · hp', () => {
     expect(errors, errors.join('\n')).toEqual([]);
   });
 
-  test('tur setelah masuk memakai gambar kertas yang sama', async ({ page }) => {
+  test('tur dari kartu Beranda memakai gambar kertas yang sama', async ({ page }) => {
     test.setTimeout(60_000);
     await installMocks(page);
     await page.addInitScript(() => localStorage.removeItem('SP_ONBOARDED_AGENT'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Kenali aplikasi/ }).click({ timeout: 25_000 });
     const tour = page.locator('.agw');
     await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toBeVisible({ timeout: 25_000 });
     for (let n = 1; n <= 4; n += 1) {
@@ -443,7 +444,7 @@ test.describe('Apps Mitra bersih · hp', () => {
     }
   });
 
-  test('tur setelah masuk singkat bagi yang sudah melihat sambutan', async ({ page }) => {
+  test('tur lebih singkat bagi yang sudah melihat sambutan', async ({ page }) => {
     test.setTimeout(60_000);
     await installMocks(page);
     await page.addInitScript(() => {
@@ -451,8 +452,9 @@ test.describe('Apps Mitra bersih · hp', () => {
       localStorage.setItem('SP_AGENT_WELCOME_SEEN', '1');
     });
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: /Kenali aplikasi/ }).click({ timeout: 25_000 });
     const tour = page.locator('.agw');
-    await expect(tour).toBeVisible({ timeout: 25_000 });
+    await expect(tour.getByRole('heading', { name: /Semua untuk berjualan/ })).toBeVisible({ timeout: 25_000 });
     await expect(tour.getByRole('heading', { name: /Selamat datang/ })).toHaveCount(0);
   });
 });

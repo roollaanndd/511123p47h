@@ -3,6 +3,7 @@ import { X, ShieldAlert, CheckCircle2 } from 'lucide-react';
 import { Language } from '../../types';
 import { Button } from '../ui/Button';
 import { OverlayPortal } from '../ui/OverlayPortal';
+import { forgetPartner } from '../agent/auth/partnerDevice';
 import {
   DELETION_CONFIRM_WORD, requestAccountDeletion, type DeletionSource,
 } from '../../services/accountDeletion';
@@ -42,6 +43,7 @@ export default function DeleteAccountSheet({ role, lang = Language.ID, source = 
     const res = await requestAccountDeletion(confirm.trim(), reason.trim(), source);
     setLoading(false);
     if ('error' in res) { setError(res.error); return; }
+    forgetPartner();
     setDone(true);
   };
 

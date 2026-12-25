@@ -37,6 +37,8 @@ interface Props {
   notices?: React.ReactNode;
   darkMode: boolean;
   onDarkMode: (dark: boolean) => void;
+  /** Membuka pengenalan aplikasi (AgentWelcomeTour). */
+  onOpenIntro?: () => void;
 }
 
 const inputCls =
@@ -72,7 +74,7 @@ const ProfileRow: React.FC<{
     : <div className="ag-row">{body}</div>;
 };
 
-const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, agentTier, notices, darkMode, onDarkMode }) => {
+const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, agentTier, notices, darkMode, onDarkMode, onOpenIntro }) => {
   const dayPart = useDayPart();
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
@@ -717,6 +719,15 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             subtitle={t('Ask the Pathy assistant', 'Tanya asisten Pathy')}
             onClick={() => window.dispatchEvent(new Event(PATHY_OPEN_EVENT))}
           />
+          {onOpenIntro && (
+            <ProfileRow
+              icon="spark"
+              tone="forest"
+              title={t('Get to know the app', 'Kenali aplikasi')}
+              subtitle={t('What you can do here, in a minute', 'Yang bisa Anda lakukan, satu menit')}
+              onClick={onOpenIntro}
+            />
+          )}
         </AgGlass>
       </AgSection>
 

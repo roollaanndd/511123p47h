@@ -109,6 +109,21 @@ export async function uploadAgentKycPhoto(
   return { ok: true, state: res.data };
 }
 
+/**
+ * Alamat tidak lagi ditanya saat mendaftar (v2.81.0); diminta bersama foto pada
+ * pencairan pertama. `null` = tidak bisa dibaca, jadi jangan ditanya.
+ */
+export async function getMyAddress(): Promise<string | null> {
+  const res = await callGateway('get_my_profile');
+  if (res.error || !res.data) return null;
+  return String((res.data as { address?: string | null }).address ?? '').trim();
+}
+
+export async function saveMyAddress(address: string): Promise<boolean> {
+  const res = await callGateway('update_my_profile', { address: address.trim() });
+  return !res.error;
+}
+
 export async function getStaffAgentKyc(agentId: string): Promise<StaffAgentKyc | null> {
   const res = await callGateway('staff_get_agent_kyc', { agent_id: agentId });
   if (res.error || !res.data) return null;

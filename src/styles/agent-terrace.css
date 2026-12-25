@@ -250,7 +250,6 @@ html:not(.dark) .ag-app {
 /* ── 9. Keadaan kosong berilustrasi ──────────────────────────────────────── */
 .ag-empty-art { width: 8.5rem; height: auto; margin-bottom: 4px; }
 
-
 /* ── Profil: pita hutan yang sama dengan Beranda ─────────────────────────── */
 
 /* ── Ilustrasi produk di Buat Penawaran / Beli Polis ─────────────────────── */
@@ -263,37 +262,6 @@ html:not(.dark) .ag-app {
   background: var(--tone-tint, var(--spc-surface-2));
 }
 .ag-qb-art img { width: 3rem; height: 3rem; }
-
-/* ── v2.17.1 Dock: indikator tab aktif ala aplikasi native ───────────────────
- * Dulu tab aktif = kapsul hijau penuh yang menelan ikon dan label; dari jauh
- * terbaca seperti tombol, bukan "saya sedang di sini" (keluhan pemilik).
- * Sekarang pola Material 3 / iOS: pil tint di belakang IKON saja, ikon + label
- * berwarna hutan dan tebal. Pil memakai layoutId motion, jadi meluncur
- * antartab. Layar menu atas menyalakan tab induknya (DOCK_PARENT). */
-.ag-dock__item[aria-current] { color: var(--spc-primary); }
-.ag-dock__item[aria-current] .ag-dock__label { font-weight: 800; }
-/* v2.73.0: pil 26px dan jarak 5px, supaya tepi pil tidak menindih label. */
-.ag-dock__item:not(.ag-dock__item--create) { gap: 5px; }
-.ag-dock__pill {
-  inset: 4px auto auto 50%;
-  width: 3.5rem;
-  height: 1.625rem;
-  margin-left: -1.75rem;
-  background: rgba(24, 112, 56, 0.2);
-  box-shadow: inset 0 0 0 1px rgba(24, 112, 56, 0.26);
-}
-.dark .ag-dock__pill {
-  background: rgba(141, 198, 63, 0.18);
-  box-shadow: inset 0 0 0 1px rgba(141, 198, 63, 0.2);
-}
-.ag-dock__dot { display: none; }
-.ag-dock-wrap[data-compact="true"] .ag-dock__pill { top: 6px; height: 1.875rem; }
-/* Tombol "Buat" saat aktif: cincin hutan di sekitar tombol bundar. */
-.ag-dock__item--create[aria-current="page"] { color: var(--spc-primary); }
-.ag-dock__item--create[aria-current="page"] .ag-dock__label { font-weight: 800; }
-.ag-dock__item--create[aria-current="page"] .ag-dock__create {
-  box-shadow: 0 0 0 3px var(--spc-glass-strong), 0 0 0 5px rgba(24, 112, 56, 0.35);
-}
 
 /* ── v2.17.1 Rasa aplikasi: tanpa zoom, tanpa sorotan ketuk, radius rapi ──── */
 .ag-app {
