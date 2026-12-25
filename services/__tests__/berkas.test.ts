@@ -116,6 +116,12 @@ describe('giliran di Portal Asuransi', () => {
     expect(berkasOrder(order({ status: 'ISSUED' }))).toMatchObject({ giliran: null, tahap: 4 });
   });
 
+  it('judul klaim ditulis sebagai kalimat, bukan kode huruf besar', () => {
+    expect(berkasKlaim(klaim({ claim_type: 'TABRAKAN' })).judul).toBe('Tabrakan');
+    expect(berkasKlaim(klaim({ claim_type: 'RUSAK_SEBAGIAN' })).judul).toBe('Rusak sebagian');
+    expect(berkasKlaim(klaim()).judul).toBe('Kaca depan');
+  });
+
   it('order batal dan ditolak tidak dihitung menunggu', () => {
     for (const status of ['CANCELLED', 'REJECTED']) {
       expect(kelompokBerkas(berkasOrder(order({ status })), 'ins')).toBe('selesai');
