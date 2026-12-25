@@ -1,0 +1,1 @@
+components/agent/game/CariBeda.tsx(3,41): error TS6133: 'useRef' is declared but its value is never read.

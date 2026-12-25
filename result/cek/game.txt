@@ -1,50 +1,1011 @@
+REENS = new Set(['clients', 'network']);[39m
+[31m+[39m
+[31m+ function segmentGroupOf(screen: string): 'policy' | 'commission' | null {[39m
+[31m+   if (AGENT_SEGMENT_GROUPS.policy.includes(screen)) return 'policy';[39m
+[31m+   if (AGENT_SEGMENT_GROUPS.commission.includes(screen)) return 'commission';[39m
+[31m+   return null;[39m
+[31m+ }[39m
+[31m+[39m
+[31m+ const PolicyAndQuotes: React.FC<{[39m
+[31m+   agentId: string; agent: any; clients: SpClient[]; lang: Language; onNavigate: (tab: string) => void;[39m
+[31m+   /** Akun belum diverifikasi — jalur pembuatan penawaran disembunyikan di sini juga. */[39m
+[31m+   pendingVerification?: boolean;[39m
+[31m+   /** Order yang dibuka langsung dari notifikasi (mis. e-polis terbit). */[39m
+[31m+   focusOrderId?: string | null;[39m
+[31m+ }> = ({ agentId, agent, clients, lang, pendingVerification = false, focusOrderId = null }) => {[39m
+[31m+   const [showQuoteBuilder, setShowQuoteBuilder] = React.useState(false);[39m
+[31m+   if (showQuoteBuilder) {[39m
+[31m+     return ([39m
+[31m+       <AgentQuoteBuilder[39m
+[31m+         agentId={agentId}[39m
+[31m+         clients={clients}[39m
+[31m+         lang={lang}[39m
+[31m+         onBack={() => setShowQuoteBuilder(false)}[39m
+[31m+         agent={agent}[39m
+[31m+         quoteOnly[39m
+[31m+       />[39m
+[31m+     );[39m
+[31m+   }[39m
+[31m+   return ([39m
+[31m+     <div className="px-4 pb-8 pt-4">[39m
+[31m+       <AgentOrderStatus[39m
+[31m+         agentId={agentId}[39m
+[31m+         lang={lang}[39m
+[31m+         focusOrderId={focusOrderId}[39m
+[31m+         onCreate={pendingVerification ? undefined : () => setShowQuoteBuilder(true)}[39m
+[31m+       />[39m
+[31m+     </div>[39m
+[31m+   );[39m
+[31m+ };[39m
+[31m+[39m
+[31m+ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {[39m
+[31m+   const t = (en: string, id: string) => lang === Language.EN ? en : id;[39m
+[31m+[39m
+[31m+   // v2.30.2 — layar dibaca dari alamat (/agapps#klien, dst.), jadi muat ulang[39m
+[31m+   // tetap di layar yang sama. Lihat agentRoutes.ts.[39m
+[31m+   const [activeTab, setActiveTab] = useState([39m
+[31m+     () => agentScreenFromHash(typeof window === 'undefined' ? '' : window.location.hash) ?? 'home',[39m
+[31m+   );[39m
+[31m+   // Giliran game dari rekan lewat tautan (`#main-…`). Alamatnya langsung[39m
+[31m+   // diganti alamat layar game; isinya menunggu di sini sampai layarnya mengambil.[39m
+[31m+   const [gameOpening, setGameOpening] = useState<GameOpening | null>([39m
+[31m+     () => readTurnHash(typeof window === 'undefined' ? '' : window.location.hash),[39m
+[31m+   );[39m
+[31m+   // v2.81.0: pengenalan tidak terbuka sendiri. Selama belum pernah dibuka atau[39m
+[31m+   // ditutup, kartunya ada di Beranda; setelah itu tetap bisa dibuka dari Profil.[39m
+[31m+   const [showOnboarding, setShowOnboarding] = useState(false);[39m
+[31m+   const [introPending, setIntroPending] = useState(() => {[39m
+[31m+     const pending = needsOnboarding('AGENT');[39m
+[31m+     // Kunjungan pertama setelah mendaftar tidak langsung disambut lembar pasang[39m
+[31m+     // aplikasi; ajakannya mulai besok, dan kartu pasang tetap ada di Beranda.[39m
+[31m+     if (pending && !readAskRecord()) recordAsk();[39m
+[31m+     return pending;[39m
+[31m+   });[39m
+[31m+   const closeIntro = () => {[39m
+[31m+     try { localStorage.setItem(onboardingKey('AGENT'), '1'); } catch { /* mode privat */ }[39m
+[31m+     setIntroPending(false);[39m
+[31m+   };[39m
+[31m+   // Legal agreement gate — null = checking, false = must accept, true = signed[39m
+[31m+   const [agreementOk, setAgreementOk] = useState<boolean | null>(null);[39m
+[31m+   // Akun belum diverifikasi operator → mode terbatas (lihat AgentVerificationPending).[39m
+[31m+   // Fail-OPEN dengan sengaja: server tetap penjaga setiap aksi berisiko, jadi[39m
+[31m+   // menebak "belum terverifikasi" saat jaringan gagal hanya akan mengunci mitra[39m
+[31m+   // sah dari fitur yang sebenarnya boleh mereka pakai.[39m
+[31m+   const [pendingVerification, setPendingVerification] = useState(false);[39m
+[31m+   // v2.60.0 — Mitra dengan data KYC lengkap boleh order sebelum disetujui.[39m
+[31m+   // Fail-open seperti pendingVerification: server tetap penjaganya.[39m
+[31m+   const [canOrder, setCanOrder] = useState(true);[39m
+[31m+   // v2.38.0 — profil untuk daftar langkah mitra baru dan layar "akun aktif".[39m
+[31m+   const [trustProfile, setTrustProfile] = useState<AccountTrustProfile | null>(null);[39m
+[31m+   const [showActivated, setShowActivated] = useState(false);[39m
+[31m+   const [tabKey, setTabKey] = useState(0);[39m
+[31m+   const [screenDir, setScreenDir] = useState<'forward' | 'back'>('forward');[39m
+[31m+   // v2.46.0 — mode gelap kembali (pemilik: "mode gelap tidak masalah, asal tampak[39m
+[31m+   // premium"). Tampilan dua mode: src/styles/agent-light.css.[39m
+[31m+   const [darkMode, setDarkMode] = useDarkMode();[39m
+[31m+   const [showNotifications, setShowNotifications] = useState(false);[39m
+[31m+   const [unreadCount, setUnreadCount] = useState(0);[39m
+[31m+   const [notificationPopup, setNotificationPopup] = useState<SpNotification | null>(null);[39m
+[31m+   const seenNotificationIds = useRef<Set<string>>(new Set());[39m
+[31m+   // #7 Laci akun push-over (dibuka dari avatar).[39m
+[31m+   const [accountOpen, setAccountOpen] = useState(false);[39m
+[31m+   // #10 Tumpukan "kembali" untuk geser-kembali di mana saja.[39m
+[31m+   const { popBack } = useNavHistory(activeTab);[39m
+[31m+   const mainRef = useRef<HTMLElement>(null);[39m
+[31m+   const swipeBackRef = useRef<HTMLDivElement>(null);[39m
+[31m+   const swipeNextRef = useRef<HTMLDivElement>(null);[39m
+[31m+[39m
+[31m+   const [agentTier, setAgentTier] = useState<string | null>(() => (agent as any)?.tier ?? null);[39m
+[31m+   const { tiers } = useTierDefinitions();[39m
+[31m+   const myTierDef = getTierByCode(tiers, agentTier);[39m
+[31m+   const dayPart = useDayPart();[39m
+[31m+   const myTierLayers = tierLayers(myTierDef);[39m
+[31m+   useEffect(() => { warmHeroArt(myTierLayers, dayPart); }, [myTierLayers, dayPart]);[39m
+[31m+   // Angka Dompet terakhir hanya hidup selama portal terbuka (keluar akun = hilang).[39m
+[31m+   useEffect(() => forgetDompet, []);[39m
+[31m+   const [stats, setStats] = useState<AgentStats>({[39m
+[31m+     totalCommissionMonth: 0,[39m
+[31m+     totalCommissionAllTime: 0,[39m
+[31m+     clientsCount: 0,[39m
+[31m+     policiesCount: 0,[39m
+[31m+     pendingCommission: 0,[39m
+[31m+   });[39m
+[31m+   const [commissions, setCommissions] = useState<SpCommission[]>([]);[39m
+[31m+   // Saldo dompet komisi untuk kartu ringkasan di beranda. null = belum terbaca;[39m
+[31m+   // kartunya menampilkan "—" dan mengatakannya, tidak pernah menebak angka nol.[39m
+[31m+   const [walletBalance, setWalletBalance] = useState<number | null>(null);[39m
+[31m+   const [clients, setClients] = useState<SpClient[]>([]);[39m
+[31m+   const [loading, setLoading] = useState(true);[39m
+[31m+   const [dataLoadError, setDataLoadError] = useState(false);[39m
+[31m+[39m
+[31m+   // Check whether this agent has signed the current agreement version.[39m
+[31m+   //[39m
+[31m+   // 2026-11-23 — gerbang ini dulu menyamakan "pengecekan gagal" dengan "belum[39m
+[31m+   // menandatangani" (fail-closed sejak v1.42.0), sehingga mitra yang sudah[39m
+[31m+   // setuju tetap ditanya setiap kali gateway/ jaringan bermasalah. Sekarang[39m
+[31m+   // tiga keadaan dibedakan:[39m
+[31m+   //   • required=false            → perjanjian tidak berlaku (admin/operator[39m
+[31m+   //                                 membuka app mitra dalam mode pantau)[39m
+[31m+   //   • required=true + rekaman   → sudah setuju, jangan tanya lagi[39m
+[31m+   //   • required=true, tanpa rekaman → memang belum setuju untuk versi aktif[39m
+[31m+   //   • error                     → tidak tahu; jangan tahan aplikasi dengan[39m
+[31m+   //                                 tuduhan "belum tanda tangan"[39m
+[31m+   useEffect(() => {[39m
+[31m+     let cancelled = false;[39m
+[31m+     getMyAgreementStatus()[39m
+[31m+       .then(status => {[39m
+[31m+         if (cancelled) return;[39m
+[31m+         if (!status.required) {[39m
+[31m+           setAgreementOk(true);[39m
+[31m+           setShowOnboarding(false);[39m
+[31m+           return;[39m
+[31m+         }[39m
+[31m+         if (status.error) {[39m
+[31m+           console.warn('getMyAgreementStatus: pengecekan gagal, gerbang dilewati', status.error);[39m
+[31m+           setAgreementOk(true);[39m
+[31m+           return;[39m
+[31m+         }[39m
+[31m+         setAgreementOk(!!status.agreement);[39m
+[31m+         // Agen existing yang sudah menandatangani perjanjian >24 jam lalu tidak[39m
+[31m+         // perlu melihat layar onboarding lagi meski buka di perangkat/browser baru.[39m
+[31m+         const acceptedMs = status.agreement?.accepted_at ? Date.parse(status.agreement.accepted_at) : NaN;[39m
+[31m+         if (Number.isFinite(acceptedMs) && Date.now() - acceptedMs > 24 * 60 * 60 * 1000) {[39m
+[31m+           try { localStorage.setItem(onboardingKey('AGENT'), '1'); } catch { /* ignore */ }[39m
+[31m+           setShowOnboarding(false);[39m
+[31m+         }[39m
+[31m+       })[39m
+[31m+       .catch(() => { if (!cancelled) setAgreementOk(true); });[39m
+[31m+     return () => { cancelled = true; };[39m
+[31m+   }, []);[39m
+[31m+[39m
+[31m+   // Tier kepercayaan datang dari server (`get_my_profile` → `trust_tier`), jadi[39m
+[31m+   // aturan tier — termasuk masa tenggang akun lama — hidup di satu tempat saja.[39m
+[31m+   // Selama menunggu verifikasi, dibaca ulang saat pindah layar supaya daftar[39m
+[31m+   // langkah ikut berubah setelah mitra mengunggah KTP di Profil.[39m
+[31m+   useEffect(() => {[39m
+[31m+     let cancelled = false;[39m
+[31m+     getMyAccountTrust()[39m
+[31m+       .then(trust => {[39m
+[31m+         if (cancelled || !trust) return;[39m
+[31m+         setPendingVerification(trust.tier < 2);[39m
+[31m+         setCanOrder(trust.canOrder);[39m
+[31m+         setTrustProfile(trust.profile ?? null);[39m
+[31m+         const store = agentStore();[39m
+[31m+         if (trust.tier < 2) notePendingSeen(store, agent?.id);[39m
+[31m+         else if (shouldShowActivation(store, agent?.id, trust.tier)) setShowActivated(true);[39m
+[31m+       })[39m
+[31m+       .catch(() => {}); // fail-open, lihat catatan pada state di atas[39m
+[31m+     return () => { cancelled = true; };[39m
+[31m+     // eslint-disable-next-line react-hooks/exhaustive-deps[39m
+[31m+   }, [agent?.id, pendingVerification ? activeTab : null]);[39m
+[31m+[39m
+[31m+   const closeActivated = () => {[39m
+[31m+     markActivationSeen(agentStore(), agent?.id);[39m
+[31m+     setShowActivated(false);[39m
+[31m+   };[39m
+[31m+[39m
+[31m+   const loadData = async () => {[39m
+[31m+     if (!agent?.id) return;[39m
+[31m+     setLoading(true);[39m
+[31m+     setDataLoadError(false);[39m
+[31m+     try {[39m
+[31m+       // Keep each dashboard panel independent: a notification outage should not[39m
+[31m+       // hide otherwise healthy commission, client, or policy data.[39m
+[31m+       const results = await Promise.allSettled([[39m
+[31m+         getAgentStats(agent.id, true),[39m
+[31m+         getAgentCommissions(agent.id, true),[39m
+[31m+         getAgentClients(agent.id, true),[39m
+[31m+         getNotifications(agent.id, true),[39m
+[31m+         getMyWallet(true),[39m
+[31m+       ]);[39m
+[31m+       const [statsResult, commissionsResult, clientsResult, notificationsResult, walletResult] = results;[39m
+[31m+       const hasError = results.some(result => result.status === 'rejected');[39m
+[31m+[39m
+[31m+       if (statsResult.status === 'fulfilled') setStats(statsResult.value);[39m
+[31m+       else console.error('Error loading agent stats:', statsResult.reason);[39m
+[31m+[39m
+[31m+       if (commissionsResult.status === 'fulfilled') setCommissions(commissionsResult.value);[39m
+[31m+       else console.error('Error loading agent commissions:', commissionsResult.reason);[39m
+[31m+[39m
+[31m+       if (clientsResult.status === 'fulfilled') setClients(clientsResult.value);[39m
+[31m+       else console.error('Error loading agent clients:', clientsResult.reason);[39m
+[31m+[39m
+[31m+       if (notificationsResult.status === 'fulfilled') {[39m
+[31m+         setUnreadCount(notificationsResult.value.filter(n => !n.read).length);[39m
+[31m+       } else {[39m
+[31m+         console.error('Error loading agent notifications:', notificationsResult.reason);[39m
+[31m+       }[39m
+[31m+[39m
+[31m+       if (walletResult.status === 'fulfilled') setWalletBalance(walletResult.value?.balance ?? 0);[39m
+[31m+       else console.error('Error loading agent wallet:', walletResult.reason);[39m
+[31m+[39m
+[31m+       // Tier is optional metadata; a failure here should not break the dashboard.[39m
+[31m+       try {[39m
+[31m+         const { data: tierData, error: tierError } = await supabase[39m
+[31m+           .from('sp_users')[39m
+[31m+           .select('tier')[39m
+[31m+           .eq('id', agent.id)[39m
+[31m+           .single();[39m
+[31m+         if (tierError) {[39m
+[31m+           console.error('Error loading optional agent tier metadata:', tierError);[39m
+[31m+         } else if (tierData?.tier) {[39m
+[31m+           setAgentTier(tierData.tier);[39m
+[31m+         }[39m
+[31m+       } catch (tierError) {[39m
+[31m+         console.error('Error loading optional agent tier metadata:', tierError);[39m
+[31m+       }[39m
+[31m+       setDataLoadError(hasError);[39m
+[31m+     } catch (err) {[39m
+[31m+       console.error('Error loading agent data:', err);[39m
+[31m+       setDataLoadError(true);[39m
+[31m+     } finally {[39m
+[31m+       setLoading(false);[39m
+[31m+     }[39m
+[31m+   };[39m
+[31m+[39m
+[31m+   // Apps Mitra harus terasa seperti aplikasi: tanpa pinch/double-tap zoom,[39m
+[31m+   // juga saat portal dibuka lewat navigasi SPA dari dokumen situs (index.html).[39m
+[31m+   useEffect(() => claimPortalViewportLock(), []);[39m
+[31m+[39m
+[31m+   // Getar ringan di setiap menu, tab dan pilihan yang ditekan (v2.41.0).[39m
+[31m+   // Bisa dimatikan di Profil › Getar saat menekan; diam di iPhone.[39m
+[31m+   useTapHaptics();[39m
+[31m+[39m
+[31m+   useEffect(() => { loadData(); }, [agent?.id]);[39m
+[31m+[39m
+[31m+   // ── Tier freshness (fixes "admin changed my tier but the app still shows[39m
+[31m+   // the old one") ──────────────────────────────────────────────────────────[39m
+[31m+   // loadData() only runs on mount, and mobile PWA agents keep the JS session[39m
+[31m+   // alive for days — a tier assigned meanwhile was invisible until a full[39m
+[31m+   // reload. This lightweight refresher re-reads sp_users.tier when the app[39m
+[31m+   // regains focus and every 5 minutes while visible. It intentionally does[39m
+[31m+   // NOT touch the heavy dashboard loaders.[39m
+[31m+   useEffect(() => {[39m
+[31m+     if (!agent?.id) return;[39m
+[31m+     let cancelled = false;[39m
+[31m+     const refreshTier = async () => {[39m
+[31m+       try {[39m
+[31m+         const { data, error } = await supabase[39m
+[31m+           .from('sp_users')[39m
+[31m+           .select('tier')[39m
+[31m+           .eq('id', agent.id)[39m
+[31m+           .single();[39m
+[31m+         if (!cancelled && !error && data) {[39m
+[31m+           const next = (data as any).tier ?? null;[39m
+[31m+           setAgentTier(prev => (prev === next ? prev : next));[39m
+[31m+         }[39m
+[31m+       } catch { /* tier is optional — never surface this */ }[39m
+[31m+     };[39m
+[31m+     const onVisible = () => { if (document.visibilityState === 'visible') refreshTier(); };[39m
+[31m+     document.addEventListener('visibilitychange', onVisible);[39m
+[31m+     window.addEventListener('focus', onVisible);[39m
+[31m+     const intervalId = window.setInterval(() => {[39m
+[31m+       if (document.visibilityState === 'visible') refreshTier();[39m
+[31m+     }, 5 * 60 * 1000);[39m
+[31m+     return () => {[39m
+[31m+       cancelled = true;[39m
+[31m+       document.removeEventListener('visibilitychange', onVisible);[39m
+[31m+       window.removeEventListener('focus', onVisible);[39m
+[31m+       window.clearInterval(intervalId);[39m
+[31m+     };[39m
+[31m+   }, [agent?.id]);[39m
+[31m+[39m
+[31m+   // Account-scoped notification polling. Existing unread items update the badge[39m
+[31m+   // on login; only newly-arrived items trigger a popup while this account is active.[39m
+[31m+   useEffect(() => {[39m
+[31m+     if (!agent?.id) return;[39m
+[31m+     let cancelled = false;[39m
+[31m+     let initialized = false;[39m
+[31m+[39m
+[31m+     const refreshNotifications = async () => {[39m
+[31m+       try {[39m
+[31m+         const items = await getNotifications(agent.id, true);[39m
+[31m+         if (cancelled) return;[39m
+[31m+         const currentIds = new Set(items.map(item => item.id));[39m
+[31m+         if (!initialized) {[39m
+[31m+           seenNotificationIds.current = currentIds;[39m
+[31m+           const firstUnread = items.find(item => !item.read);[39m
+[31m+           if (firstUnread) setNotificationPopup(firstUnread);[39m
+[31m+           initialized = true;[39m
+[31m+         } else {[39m
+[31m+           const fresh = items.find(item => !seenNotificationIds.current.has(item.id));[39m
+[31m+           if (fresh) setNotificationPopup(fresh);[39m
+[31m+           seenNotificationIds.current = currentIds;[39m
+[31m+         }[39m
+[31m+         setUnreadCount(items.filter(item => !item.read).length);[39m
+[31m+       } catch (error) {[39m
+[31m+         // Notifications are non-critical; never interrupt the agent workflow.[39m
+[31m+         console.error('Unable to refresh agent notifications:', error);[39m
+[31m+       }[39m
+[31m+     };[39m
+[31m+[39m
+[31m+     seenNotificationIds.current = new Set();[39m
+[31m+     void refreshNotifications();[39m
+[31m+     // Background tabs don't poll; returning to the tab catches up at once.[39m
+[31m+     const interval = window.setInterval(() => {[39m
+[31m+       if (document.visibilityState === 'visible') void refreshNotifications();[39m
+[31m+     }, 30000);[39m
+[31m+     const onVisible = () => { if (document.visibilityState === 'visible') void refreshNotifications(); };[39m
+[31m+     document.addEventListener('visibilitychange', onVisible);[39m
+[31m+     return () => {[39m
+[31m+       cancelled = true;[39m
+[31m+       window.clearInterval(interval);[39m
+[31m+       document.removeEventListener('visibilitychange', onVisible);[39m
+[31m+       seenNotificationIds.current = new Set();[39m
+[31m+     };[39m
+[31m+   }, [agent?.id]);[39m
+[31m+[39m
+[31m+   const [focusOrderId, setFocusOrderId] = useState<string | null>(null);[39m
+[31m+   // Judul dan tombol mundur milik alur yang sedang terbuka (jual polis, penawaran).[39m
+[31m+   const [focusBar, setFocusBar] = useState<AgFocusBarState | null>(null);[39m
+[31m+   const [quoteDeepLink, setQuoteDeepLink] = useState<{[39m
+[31m+     intent?: 'calculator' | 'quote' | 'buy' | null;[39m
+[31m+     product?: 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR' | null;[39m
+[31m+     clientId?: string | null;[39m
+[31m+   }>({});[39m
+[31m+[39m
+[31m+   const handleTabChange = (rawTarget: string) => {[39m
+[31m+     let tab = rawTarget;[39m
+[31m+     if (!rawTarget.startsWith('policy:order:')) setFocusOrderId(null);[39m
+[31m+     if (rawTarget === 'quotes:calc' || rawTarget === 'quotes:calculator') {[39m
+[31m+       tab = 'quotes';[39m
+[31m+       setQuoteDeepLink({ intent: 'calculator', product: null, clientId: null });[39m
+[31m+     } else if (rawTarget === 'quotes:quote') {[39m
+[31m+       tab = 'quotes';[39m
+[31m+       setQuoteDeepLink({ intent: 'quote', product: null, clientId: null });[39m
+[31m+     } else if (rawTarget === 'quotes:buy') {[39m
+[31m+       tab = 'quotes';[39m
+[31m+       setQuoteDeepLink({ intent: 'buy', product: null, clientId: null });[39m
+[31m+     } else if (rawTarget.startsWith('quotes:buy:')) {[39m
+[31m+       const prod = rawTarget.slice('quotes:buy:'.length) as 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';[39m
+[31m+       tab = 'quotes';[39m
+[31m+       setQuoteDeepLink({ intent: 'buy', product: prod, clientId: null });[39m
+[31m+     } else if (rawTarget.startsWith('quotes:client:')) {[39m
+[31m+       const cid = rawTarget.slice('quotes:client:'.length);[39m
+[31m+       tab = 'quotes';[39m
+[31m+       setQuoteDeepLink({ intent: 'quote', clientId: cid || null, product: null });[39m
+[31m+     } else if (rawTarget.startsWith('policy:order:')) {[39m
+[31m+       // Notifikasi order (mis. e-polis terbit) membuka order itu langsung.[39m
+[31m+       tab = 'policy';[39m
+[31m+       setFocusOrderId(rawTarget.slice('policy:order:'.length) || null);[39m
+[31m+       setQuoteDeepLink({});[39m
+[31m+     } else if (rawTarget.startsWith('quotes:')) {[39m
+[31m+       const prod = rawTarget.slice('quotes:'.length) as 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';[39m
+[31m+       tab = 'quotes';[39m
+[31m+       setQuoteDeepLink({ intent: 'quote', product: prod, clientId: null });[39m
+[31m+     } else {[39m
+[31m+       setQuoteDeepLink({});[39m
+[31m+     }[39m
+[31m+     // FIX audit 13 Des 2026: notifikasi renewal menautkan 'policies' (tidak ada[39m
+[31m+     // case-nya → layar kosong). Petakan alias, dan tujuan tak dikenal → Beranda.[39m
+[31m+     if (tab === 'policies') tab = 'policy';[39m
+[31m+     if (!SCREEN_ORDER.includes(tab)) tab = 'home';[39m
+[31m+     // Di layar game kabar baru tampil di panelnya; yang lama cukup di lonceng.[39m
+[31m+     if (GAME_SCREENS.includes(tab)) setNotificationPopup(null);[39m
+[31m+     setScreenDir(SCREEN_ORDER.indexOf(tab) < SCREEN_ORDER.indexOf(activeTab) ? 'back' : 'forward');[39m
+[31m+     setTabKey(k => k + 1);[39m
+[31m+     setActiveTab(tab);[39m
+[31m+     scrollPortalToTop();[39m
+[31m+   };[39m
+[31m+[39m
+[31m+   // v2.30.2 — Setiap layar punya alamat (DESIGN_SYSTEM §15). Pindah layar[39m
+[31m+   // menulis entri riwayat, jadi tombol kembali browser dan tombol kembali[39m
+[31m+   // Android berpindah ke layar sebelumnya, bukan menutup aplikasi. Pembukaan[39m
+[31m+   // pertama hanya merapikan alamat. Hash milik login Supabase tidak disentuh.[39m
+[31m+   const screenUrlMounted = useRef(false);[39m
+[31m+   const screenFromPop = useRef(false);[39m
+[31m+   const activeTabRef = useRef(activeTab);[39m
+[31m+   useEffect(() => {[39m
+[31m+     activeTabRef.current = activeTab;[39m
+[31m+     const firstRun = !screenUrlMounted.current;[39m
+[31m+     screenUrlMounted.current = true;[39m
+[31m+     if (screenFromPop.current) { screenFromPop.current = false; return; }[39m
+[31m+     const { hash, pathname, search } = window.location;[39m
+[31m+     if (isForeignHash(hash)) return;[39m
+[31m+     const target = agentHashForScreen(activeTab);[39m
+[31m+     if (hash === target || (target === '' && hash === '#')) return;[39m
+[31m+     const url = pathname + search + target;[39m
+[31m+     if (firstRun) window.history.replaceState(window.history.state, '', url);[39m
+[31m+     else window.history.pushState({ spAgentScreen: activeTab }, '', url);[39m
+[31m+   }, [activeTab]);[39m
+[31m+   useEffect(() => {[39m
+[31m+     const onPopState = () => {[39m
+[31m+       const screen = agentScreenFromHash(window.location.hash);[39m
+[31m+       const current = activeTabRef.current;[39m
+[31m+       const turn = readTurnHash(window.location.hash);[39m
+[31m+       if (turn && screen) {[39m
+[31m+         setGameOpening(turn);[39m
+[31m+         window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search + agentHashForScreen(screen));[39m
+[31m+       }[39m
+[31m+       if (!screen || screen === current) return;[39m
+[31m+       screenFromPop.current = true;[39m
+[31m+       setScreenDir(SCREEN_ORDER.indexOf(screen) < SCREEN_ORDER.indexOf(current) ? 'back' : 'forward');[39m
+[31m+       setQuoteDeepLink({});[39m
+[31m+       setTabKey(k => k + 1);[39m
+[31m+       setActiveTab(screen);[39m
+[31m+       scrollPortalToTop();[39m
+[31m+     };[39m
+[31m+     window.addEventListener('popstate', onPopState);[39m
+[31m+     return () => window.removeEventListener('popstate', onPopState);[39m
+[31m+   }, []);[39m
+[31m+[39m
+[31m+   // Daftar tujuan untuk lembar "Semua fitur" di dock (v2.47.0: rel menu atas[39m
+[31m+   // yang dulu memakai daftar ini sudah dihapus). Item pertama sengaja bernama[39m
+[31m+   // "Ringkasan", bukan "Beranda" — nama itu milik dock.[39m
+[31m+   const menu: AgMenuItem[] = [[39m
+[31m+     { id: 'home',         label: t('Overview', 'Ringkasan'),     icon: 'spark',        managedId: 'home' },[39m
+[31m+     { id: 'quick',        label: t('Quick quote', 'Hitung cepat'), icon: 'calculator' },[39m
+[31m+     { id: 'clients',      label: t('Clients', 'Klien'),          icon: 'clients',      managedId: 'clients' },[39m
+[31m+     { id: 'claims',       label: t('Claims', 'Klaim'),           icon: 'claims',       managedId: 'claims' },[39m
+[31m+     { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),  icon: 'renewals',     managedId: 'renewals' },[39m
+[31m+     { id: 'network',      label: t('Network', 'Jaringan'),       icon: 'network',      managedId: 'network' },[39m
+[31m+     { id: 'leaderboard',  label: t('Ranking', 'Peringkat'),      icon: 'rank',         managedId: 'leaderboard' },[39m
+[31m+     { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), icon: 'endorsements', managedId: 'endorsements' },[39m
+[31m+     { id: 'wallet',       label: t('Withdraw', 'Tarik Dana'),    icon: 'withdraw',     managedId: 'withdraw' },[39m
+[31m+     { id: 'game',         label: t('Games', 'Game'), icon: 'game' },[39m
+[31m+     { id: 'pathy',        label: 'Pathy',                        icon: 'pathy',        managedId: 'pathy', onPress: () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT)) },[39m
+[31m+   ];[39m
+[31m+[39m
+[31m+   const screenTitle: Record<string, string> = {[39m
+[31m+     policy: t('Policies & quotes', 'Polis & Penawaran'),[39m
+[31m+     clients: t('Clients', 'Klien'),[39m
+[31m+     quotes: t('New quote', 'Buat Penawaran'),[39m
+[31m+     quick: t('Quick quote', 'Hitung cepat'),[39m
+[31m+     claims: t('Claims', 'Klaim'),[39m
+[31m+     commission: t('Wallet', 'Dompet'),[39m
+[31m+     wallet: t('Withdraw', 'Tarik dana'),[39m
+[31m+     leaderboard: t('Ranking', 'Peringkat'),[39m
+[31m+     renewals: t('Renewals', 'Perpanjangan'),[39m
+[31m+     network: t('Network', 'Jaringan'),[39m
+[31m+     endorsements: t('Endorsements', 'Endorsemen'),[39m
+[31m+     profile: t('Profile', 'Profil'),[39m
+[31m+     game: t('Game', 'Game'),[39m
+[31m+   };[39m
+[31m+   const greeting = {[39m
+[31m+     pagi: t('Good morning', 'Selamat pagi'),[39m
+[31m+     siang: t('Good afternoon', 'Selamat siang'),[39m
+[31m+     sore: t('Good evening', 'Selamat sore'),[39m
+[31m+     malam: t('Good night', 'Selamat malam'),[39m
+[31m+   }[dayPart];[39m
+[31m+   const firstName = (agent?.name ?? 'Mitra').split(' ')[0];[39m
+[31m+   const openNotifications = () => { setNotificationPopup(null); setShowNotifications(true); };[39m
+[31m+   const openPathy = () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT));[39m
+[31m+[39m
+[31m+   // #3 + #6 Isi lembar menu yang tumbuh dari dock: semua tujuan, dicari dari[39m
+[31m+   // kolom di dasarnya. Nama untuk tujuan dock dibuat berbeda dari label dock[39m
+[31m+   // ("Polis & Penawaran", bukan "Polis") — dan tidak ada "Beranda" — supaya[39m
+[31m+   // teks dock tetap unik di layar.[39m
+[31m+   const dockMenu: AgMenuItem[] = [[39m
+[31m+     menu[0],[39m
+[31m+     { id: 'policy',     label: t('Policies & quotes', 'Polis & Penawaran'), icon: 'policy',     managedId: 'policy' },[39m
+[31m+     { id: 'quotes',     label: t('New quote', 'Buat Penawaran'),            icon: 'quote',      managedId: 'quotes' },[39m
+[31m+     { id: 'commission', label: t('Commission & wallet', 'Komisi & dompet'), icon: 'commission', managedId: 'commission' },[39m
+[31m+     ...menu.slice(1, -1),[39m
+[31m+     { id: 'profile',    label: t('Profile & account', 'Profil & Akun'),     icon: 'profile',    managedId: 'profile' },[39m
+[31m+     menu[menu.length - 1],[39m
+[31m+   ];[39m
+[31m+[39m
+[31m+   // #8 Tahan ikon dock untuk pintasan.[39m
+[31m+   const sc = (id: string, label: string, icon: React.ComponentProps<typeof AgIcon>['name'], run: () => void): ShortcutItem => ({[39m
+[31m+     id, label, icon: <AgIcon name={icon} size={17} strokeWidth={1.9} />, onSelect: run,[39m
+[31m+   });[39m
+[31m+   const dockShortcuts: Partial<Record<string, ShortcutItem[]>> = {[39m
+[31m+     home: [[39m
+[31m+       sc('sc-pathy', t('Ask Pathy', 'Tanya Pathy'), 'pathy', openPathy),[39m
+[31m+       sc('sc-notif', t('Notifications', 'Notifikasi'), 'bell', openNotifications),[39m
+[31m+       sc('sc-clients', t('Clients', 'Klien'), 'clients', () => handleTabChange('clients')),[39m
+[31m+     ],[39m
+[31m+     policy: [[39m
+[31m+       sc('sc-claims', t('Claims', 'Klaim'), 'claims', () => handleTabChange('claims')),[39m
+[31m+       sc('sc-renewals', t('Renewals', 'Perpanjangan'), 'renewals', () => handleTabChange('renewals')),[39m
+[31m+       sc('sc-endorse', t('Endorsements', 'Endorsemen'), 'endorsements', () => handleTabChange('endorsements')),[39m
+[31m+     ],[39m
+[31m+     quotes: [[39m
+[31m+       sc('sc-quick', t('Quick quote', 'Hitung cepat'), 'calculator', () => handleTabChange('quick')),[39m
+[31m+       sc('sc-car', t('Car quote', 'Penawaran mobil'), 'car', () => handleTabChange('quotes:CAR')),[39m
+[31m+       sc('sc-motor', t('Motorcycle quote', 'Penawaran motor'), 'motor', () => handleTabChange('quotes:MOTORCYCLE')),[39m
+[31m+       sc('sc-travel', t('Travel quote', 'Penawaran perjalanan'), 'travel', () => handleTabChange('quotes:TRAVEL')),[39m
+[31m+       sc('sc-pa', t('Personal accident quote', 'Penawaran kecelakaan diri'), 'health', () => handleTabChange('quotes:PA')),[39m
+[31m+     ],[39m
+[31m+     commission: [[39m
+[31m+       sc('sc-commission', t('Wallet', 'Dompet'), 'wallet', () => handleTabChange('commission')),[39m
+[31m+       sc('sc-withdraw', t('Withdraw', 'Tarik dana'), 'withdraw', () => handleTabChange('wallet')),[39m
+[31m+       sc('sc-rank', t('Ranking', 'Peringkat'), 'rank', () => handleTabChange('leaderboard')),[39m
+[31m+     ],[39m
+[31m+     profile: [[39m
+[31m+       sc('sc-account', t('Account menu', 'Menu akun'), 'settings', () => setAccountOpen(true)),[39m
+[31m+       sc('sc-network', t('Network', 'Jaringan'), 'network', () => handleTabChange('network')),[39m
+[31m+       sc('sc-clients-2', t('Clients', 'Klien'), 'clients', () => handleTabChange('clients')),[39m
+[31m+     ],[39m
+[31m+   };[39m
+[31m+   const dockLabels: AgDockLabels = {[39m
+[31m+     shortcutsTitle: (label) => t(`${label} shortcuts`, `Pintasan ${label}`),[39m
+[31m+     allFeatures: t('All features', 'Semua fitur'),[39m
+[31m+     close: t('Close', 'Tutup'),[39m
+[31m+     search: t('Search features', 'Cari fitur'),[39m
+[31m+     searchPlaceholder: t('Search features…', 'Cari fitur…'),[39m
+[31m+     empty: t('No feature matches that search.', 'Tidak ada fitur yang cocok.'),[39m
+[31m+     hint: t('Tip: hold a menu icon for shortcuts.', 'Tips: tahan ikon menu di bawah untuk pintasan.'),[39m
+[31m+   };[39m
+[31m+[39m
+[31m+   // #4 Geser antar tab dock tingkat atas · #10 geser ke kanan di layar turunan[39m
+[31m+   // = kembali. Di tab paling kiri, geser ke kanan membuka laci akun (#7).[39m
+[31m+   const onSwipeTab = (SWIPE_TABS as readonly string[]).includes(activeTab);[39m
+[31m+   const nextTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'left') : null;[39m
+[31m+   const prevTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'right') : null;[39m
+[31m+   usePaperIconPlay();[39m
+[31m+   useSwipeNavigation(mainRef, {[39m
+[31m+     // Screens with inline forms (new quote, bank account / withdrawal amount,[39m
+[31m+     // profile edit) never swipe away — matches B2B's SWIPE_EXCLUDE.[39m
+[31m+     enabled: !SWIPE_EXCLUDE.has(activeTab) && !showNotifications && !accountOpen && !showOnboarding && agreementOk !== false,[39m
+[31m+     onSwipeLeft: nextTab ? () => handleTabChange(nextTab) : null,[39m
+[31m+     onSwipeRight: onSwipeTab[39m
+[31m+       ? (prevTab ? () => handleTabChange(prevTab) : () => setAccountOpen(true))[39m
+[31m+       : () => handleTabChange(popBack() ?? 'home'),[39m
+[31m+     indicators: { left: swipeBackRef, right: swipeNextRef },[39m
+[31m+   });[39m
+[31m+[39m
+[31m+   const renderTab = () => {[39m
+[31m+     const lockedLabel = lockedScreens(pendingVerification, canOrder)[activeTab];[39m
+[31m+     if (lockedLabel) {[39m
+[31m+       return ([39m
+[31m+         <AgentLockedFeature[39m
+[31m+           lang={lang}[39m
+[31m+           feature={lockedLabel}[39m
+[31m+           reason={activeTab === 'quotes' ? 'kyc_data' : 'operator'}[39m
+[31m+           onOpenProfile={() => handleTabChange('profile')}[39m
+[31m+         />[39m
+[31m+       );[39m
+[31m+     }[39m
+[31m+     switch (activeTab) {[39m
+[31m+       case 'home':[39m
+[31m+         return ([39m
+[31m+           <AgentHome[39m
+[31m+             agent={agent}[39m
+[31m+             agentId={agent?.id ?? ''}[39m
+[31m+             stats={stats}[39m
+[31m+             recentCommissions={commissions.slice(0, 5)}[39m
+[31m+             onNavigate={handleTabChange}[39m
+[31m+             lang={lang}[39m
+[31m+             agentTier={agentTier}[39m
+[31m+             walletBalance={walletBalance}[39m
+[31m+             notices={notices}[39m
+[31m+             loadFailed={dataLoadError}[39m
+[31m+             orderLocked={pendingVerification && !canOrder}[39m
+[31m+           />[39m
+[31m+         );[39m
+[31m+       case 'policy':[39m
+[31m+         return ([39m
+[31m+           <PolicyAndQuotes[39m
+[31m+             agentId={agent?.id ?? ''}[39m
+[31m+             agent={agent}[39m
+[31m+             clients={clients}[39m
+[31m+             lang={lang}[39m
+[31m+             onNavigate={handleTabChange}[39m
+[31m+             pendingVerification={pendingVerification && !canOrder}[39m
+[31m+             focusOrderId={focusOrderId}[39m
+[31m+           />[39m
+[31m+         );[39m
+[31m+       case 'clients':[39m
+[31m+         return ([39m
+[31m+           <AgentCRM[39m
+[31m+             agentId={agent?.id ?? ''}[39m
+[31m+             lang={lang}[39m
+[31m+             onQuoteForClient={(client) => handleTabChange(`quotes:client:${client.id}`)}[39m
+[31m+           />[39m
+[31m+         );[39m
+[31m+       case 'quotes':[39m
+[31m+         return ([39m
+[31m+           <AgentQuoteBuilder[39m
+[31m+             agentId={agent?.id ?? ''}[39m
+[31m+             clients={clients}[39m
+[31m+             lang={lang}[39m
+[31m+             onBack={() => handleTabChange('home')}[39m
+[31m+             agent={agent}[39m
+[31m+             quoteOnly[39m
+[31m+             initialIntent={quoteDeepLink.intent ?? null}[39m
+[31m+             initialProduct={quoteDeepLink.product ?? null}[39m
+[31m+             initialClientId={quoteDeepLink.clientId ?? null}[39m
+[31m+             onPlay={() => handleTabChange('game')}[39m
+[31m+           />[39m
+[31m+         );[39m
+[31m+       case 'quick':[39m
+[31m+         return ([39m
+[31m+           <AgentQuickQuote[39m
+[31m+             agentId={agent?.id ?? ''}[39m
+[31m+             agent={agent}[39m
+[31m+             clients={clients}[39m
+[31m+             lang={lang}[39m
+[31m+             pendingVerification={pendingVerification && !canOrder}[39m
+[31m+             onBack={() => handleTabChange('home')}[39m
+[31m+             onOrderCreated={() => handleTabChange('policy')}[39m
+[31m+           />[39m
+[31m+         );[39m
+[31m+       case 'game':[39m
+[31m+       case 'game-tameng':[39m
+[31m+       case 'game-catur':[39m
+[31m+         return ([39m
+[31m+           <AgentGame[39m
+[31m+             agentId={agent?.id ?? ''}[39m
+[31m+             game={AGENT_GAMES.find(g => `game-${g.id}` === activeTab)?.id ?? null}[39m
+[31m+             onOpenGame={(g, opening) => { setGameOpening(opening ?? null); handleTabChange(`game-${g}`); }}[39m
+[31m+             onExit={() => handleTabChange('game')}[39m
+[31m+             news={notificationPopup}[39m
+[31m+             onOpenNews={openNotifications}[39m
+[31m+             onDismissNews={() => setNotificationPopup(null)}[39m
+[31m+             opening={gameOpening}[39m
+[31m+             onOpened={() => setGameOpening(null)}[39m
+[31m+           />[39m
+[31m+         );[39m
+[31m+       case 'claims':[39m
+[31m+         return <AgentClaims agentId={agent?.id ?? ''} lang={lang} />;[39m
+[31m+       case 'commission':[39m
+[31m+         return <AgentWalletView agentId={agent?.id ?? ''} lang={lang} onNavigate={handleTabChange} notices={notices} />;[39m
+[31m+       case 'wallet':[39m
+[31m+         return <AgentWithdraw agentId={agent?.id ?? ''} onNavigate={handleTabChange} onBack={goBack} />;[39m
+[31m+       case 'leaderboard':[39m
+[31m+         return ([39m
+[31m+           <AgentLeaderboard[39m
+[31m+             agentId={agent?.id ?? ''}[39m
+[31m+             agentName={agent?.name ?? ''}[39m
+[31m+             lang={lang}[39m
+[31m+             agentTier={agentTier}[39m
+[31m+             notices={notices}[39m
+[31m+           />[39m
+[31m+         );[39m
+[31m+       case 'renewals':[39m
+[31m+         return ([39m
+[31m+           <RenewalManager[39m
+[31m+             agentId={agent?.id ?? ''}[39m
+[31m+             lang={lang}[39m
+[31m+             agent={agent}[39m
+[31m+           />[39m
+[31m+         );[39m
+[31m+       case 'network':[39m
+[31m+         return ([39m
+[31m+           <AgentNetwork[39m
+[31m+             agentId={agent?.id ?? ''}[39m
+[31m+             lang={lang}[39m
+[31m+             agent={agent}[39m
+[31m+           />[39m
+[31m+         );[39m
+[31m+       case 'endorsements':[39m
+[31m+         return <AgentEndorsements agentId={agent?.id ?? ''} lang={lang} />;[39m
+[31m+       case 'profile':[39m
+[31m+         return ([39m
+[31m+           <AgentProfile[39m
+[31m+             agent={agent}[39m
+[31m+             agentId={agent?.id ?? ''}[39m
+[31m+             lang={lang}[39m
+[31m+             onLogout={onLogout}[39m
+[31m+             onNavigate={handleTabChange}[39m
+[31m+             agentTier={agentTier}[39m
+[31m+             notices={notices}[39m
+[31m+             darkMode={darkMode}[39m
+[31m+             onDarkMode={setDarkMode}[39m
+[31m+             onOpenIntro={() => setShowOnboarding(true)}[39m
+[31m+           />[39m
+[31m+         );[39m
+[31m+       default:[39m
+[31m+         return null;[39m
+[31m+     }[39m
+[31m+   };[39m
+[31m+[39m
+[31m+   const reduceMotion = useReducedMotion();[39m
+[31m+[39m
+[31m+   // v2.47.0 "Rapi penuh" — apa yang tampil di kiri atas dan di bawah judul.[39m
+[31m+   const screenLocked = !!lockedScreens(pendingVerification, canOrder)[activeTab];[39m
+[31m+   const focusMode = AGENT_FOCUS_SCREENS.has(activeTab) && !screenLocked;[39m
+[31m+   // Game bisa dibuka dari Order terkirim; menutupnya tidak kembali ke formulir order kosong.[39m
+[31m+   const goBack = () => handleTabChange(activeTab === 'game' ? 'home' : popBack() ?? DOCK_PARENT[activeTab] ?? 'home');[39m
+[31m+   // Alur fokus menitipkan judul dan tombol mundurnya ke bar atas (ui/focusBar).[39m
+[31m+   const flowBar = focusMode ? focusBar : null;[39m
+[31m+   const topLeading = AGENT_FOCUS_SCREENS.has(activeTab)[39m
+[31m+     ? flowBar?.onBack[39m
+[31m+       ? { kind: 'back' as const, label: t('Previous step', 'Langkah sebelumnya'), onPress: flowBar.onBack }[39m
+[31m+       : { kind: 'close' as const, label: t('Close', 'Tutup'), onPress: goBack }[39m
+[31m+     : AGENT_BACK_SCREENS.has(activeTab)[39m
+[31m+       ? { kind: 'back' as const, label: t('Back', 'Kembali'), onPress: goBack }[39m
+[31m+       : undefined;[39m
+[31m+   const segmentLabel: Record<string, string> = {[39m
+[31m+     policy: t('Policies', 'Polis'),[39m
+[31m+     claims: t('Claims', 'Klaim'),[39m
+[31m+     renewals: t('Renewals', 'Perpanjangan'),[39m
+[31m+     endorsements: t('Endorsements', 'Endorsemen'),[39m
+[31m+     commission: t('Wallet', 'Dompet'),[39m
+[31m+     leaderboard: t('Ranking', 'Peringkat'),[39m
+[31m+   };[39m
+[31m+   const segGroup = segmentGroupOf(activeTab);[39m
+[31m+   const topSegments = segGroup ? {[39m
+[31m+     label: segGroup === 'policy' ? t('Policy sections', 'Bagian Polis') : t('Wallet sections', 'Bagian Dompet'),[39m
+[31m+     items: AGENT_SEGMENT_GROUPS[segGroup].map(id => ({ id, label: segmentLabel[id] })),[39m
+[31m+     activeId: activeTab,[39m
+[31m+     onSelect: handleTabChange,[39m
+[31m+   } : undefined;[39m
+[31m+   // Kabar untuk mitra: pengumuman, gagal muat, dan langkah mitra baru.[39m
+[31m+   const notices = ([39m
+[31m+     <div className="ag-notices">[39m
+[31m+     <PlatformBroadcastBanner target="agent" wrapperClassName="px-4 pt-2" />[39m
+[31m+     {/* Layar lain membaca datanya sendiri dan punya pesan galat sendiri. */}[39m
+[31m+     {dataLoadError && PORTAL_DATA_SCREENS.has(activeTab) && ([39m
+[31m+       <div role="alert" aria-live="polite" className="ag-glass ag-glass--strong mx-4 mb-4 mt-3 p-4">[39m
+[31m+         <p className="text-sm font-semibold" style={{ color: 'var(--ag-ink)' }}>{t('Some data could not be loaded', 'Sebagian data belum bisa dimuat')}</p>[39m
+[31m+         <p className="ag-caption mt-1">{t('What you see still works. Check your connection, then try again.', 'Yang tampil tetap bisa dipakai. Periksa koneksi, lalu coba lagi.')}</p>[39m
+[31m+         <button type="button" onClick={() => void loadData()} disabled={loading} className="ag-btn ag-btn--primary ag-btn--sm ag-press mt-3">[39m
+[31m+           {t('Try again', 'Coba lagi')}[39m
+[31m+         </button>[39m
+[31m+       </div>[39m
+[31m+     )}[39m
+[31m+     {pendingVerification && ([39m
+[31m+       <div className="pt-3">[39m
+[31m+         <AgentOnboardingChecklistCard[39m
+[31m+           lang={lang}[39m
+[31m+           checklist={buildOnboardingChecklist(trustProfile, { agreementOk })}[39m
+[31m+           onOpenStep={activeTab === 'profile' ? undefined : () => handleTabChange('profile')}[39m
+[31m+           canOrder={canOrder}[39m
+[31m+         />[39m
+[31m+       </div>[39m
+[31m+     )}[39m
+[31m+     {introPending && activeTab === 'home' && <AgentIntroCard lang={lang} onOpen={() => setShowOnboarding(true)} onDismiss={closeIntro} />}[39m
+[31m+     </div>[39m
+[31m+   );[39m
+[31m+[39m
+[31m+   // Tinggi bar: baris judul ±3.6rem, ditambah ±2.75rem bila ada pilihan bagian.[39m
+[31m+   // Latar kepala bukit memanjang sendiri ke belakang bar (.agb-hero::before).[39m
+[31m+   const mainTop = topSegments ? '6.85rem' : '4rem';[39m
+[31m+[39m
+[31m+   // Legal agreement gate blocks all app access until signed[39m
+[31m+   if (agreementOk === false) {[39m
+[31m+     return <AgentAgreementGate agent={agent} lang={lang} onAccepted={() => setAgreementOk(true)} onLogout={onLogout} />;[39m
+[31m+   }[39m
+[31m+[39m
+[31m+   const slideOffset = screenDir === 'back' ? -24 : 24;[39m
+[31m+[39m
+[31m+   return ([39m
+[31m+     <OverlayScope className="sp-modern-app sp-agent-premium ag-app font-sans text-ds-ink dark:text-ds-dk-ink">[39m
+[31m+     <div[39m
+[31m+       data-screen={activeTab}[39m
+[31m+       className="sp-modern-app sp-agent-premium ag-app min-h-screen text-ds-ink dark:text-ds-dk-ink transition-colors duration-300 font-sans"[39m
+[31m+     >[39m
+[31m+       {/* Pita kepala per layar: langit hijau di belakang kepala bukit, putih di layar lain */}[39m
+[31m+       <div aria-hidden className="ag-stage-backdrop" data-screen={activeTab} data-part={dayPart} />[39m
+[31m+       {/* Cahaya ambient lembut di belakang kartu kaca */}[39m
+[31m+       <div aria-hidden className="ag-aurora"><i /><i /><i /></div>[39m
+[31m+       {showOnboarding && agreementOk && ([39m
+[31m+         <AgentWelcomeTour[39m
+[31m+           lang={lang === Language.EN ? 'EN' : 'ID'}[39m
+[31m+           agentName={agent?.name}[39m
+[31m+           pendingVerification={pendingVerification}[39m
+[31m+           canOrder={canOrder}[39m
+[31m+           onComplete={(target) => {[39m
+[31m+             setShowOnboarding(false);[39m
+[31m+             closeIntro();[39m
+[31m+             // Tur sudah punya langkah pasang: hitung sebagai ajakan pertama,[39m
+[31m+             // supaya lembar AgentInstallNudge tidak langsung bertanya lagi.[39m
+[31m+             recordAsk();[39m
+[31m+             if (target) handleTabChange(target);[39m
+[31m+           }}[39m
+[31m+         />[39m
+[31m+       )}[39m
+[31m+       {/* v2.38.0 — sekali, saat mitra yang tadinya menunggu sudah diverifikasi. */}[39m
+[31m+       <AgentActivated[39m
+[31m+         lang={lang}[39m
+[31m+         open={showActivated && agreementOk === true && !showOnboarding}[39m
+[31m+         agentCode={trustProfile?.agent_code ?? agent?.agent_code}[39m
+[31m+         referralCode={trustProfile?.referral_code}[39m
+[31m+         onClose={closeActivated}[39m
+[31m+         onStartQuote={() => handleTabChange('quotes')}[39m
+[31m+       />[39m
+[31m+       {/* Ajakan pasang aplikasi: baru setelah perjanjian dan onboarding selesai. */}[39m
+[31m+       {agreementOk && !showOnboarding && !showActivated && <AgentInstallNudge userId={agent?.id} lang={lang} />}[39m
+[31m+[39m
+[31m+       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}[39m
+[31m+       <AgTopBar[39m
+[31m+         eyebrow={flowBar?.steps ? (flowBar.eyebrow ?? '') : flowBar?.eyebrow ?? (activeTab === 'home' ? `${greeting},` : `${t('SurePath Partner', 'SurePath Mitra')} · ${agent?.agent_code ?? 'SP-AGT'}`)}[39m
+[31m+         title={flowBar?.title ?? (activeTab === 'home' ? firstName : (screenTitle[activeTab] ?? firstName))}[39m
+[31m+         initial={(agent?.name?.[0] ?? 'M').toUpperCase()}[39m
+[31m+         // Lencana tier hanya di Beranda: di layar lain ruangnya dipakai judul layar.[39m
+[31m+         badge={activeTab === 'home' && myTierDef && !myTierDef.is_default ? ([39m
+[31m+           <span className="ag-chip shrink-0" style={{ color: myTierDef.color, background: `${myTierDef.color}26` }}>[39m
+[31m+             <span aria-hidden="true">{myTierDef.emoji}</span> {myTierDef.name}[39m
+[31m+           </span>[39m
+[31m+         ) : undefined}[39m
+[31m+         unreadCount={unreadCount}[39m
+[31m+         // Di alur fokus lonceng tidak ditampilkan: yang berguna di sana hanya bantuan.[39m
+[31m+         onBellClick={focusMode ? undefined : openNotifications}[39m
+[31m+         onPathy={openPathy}[39m
+[31m+         onAvatarClick={() => setAccountOpen(true)}[39m
+[31m+         heroStage={HERO_SCREENS.has(activeTab) || flowBar?.hero === true}[39m
+[31m+         avatarExpanded={accountOpen}[39m
+[31m+         labels={{[39m
+[31m+           notifications: t('Notifications', 'Notifikasi'),[39m
+[31m+           pathy: t('Ask Pathy', 'Tanya Pathy'),[39m
+[31m+           profile: t('Account menu', 'Menu akun'),[39m
+[31m+         }}[39m
+[31m+         // v2.47.0: tanpa rel menu atas. Layar dalam dapat tombol kembali/tutup,[39m
+[31m+         // layar sekelompok dengan Polis atau Dompet dapat pilihan bagian.[39m
+[31m+         leading={topLeading}[39m
+[31m+         segments={topSegments}[39m
+[31m+         steps={flowBar?.steps}[39m
+[31m+         en={lang === Language.EN}[39m
+[31m+       />[39m
+[31m+[39m
+[31m+       {/* Main Content */}[39m
+[31m+       <main[39m
+[31m+         ref={mainRef}[39m
+[31m+         className={`relative z-10 min-h-screen nav-push-layer ${focusMode ? 'pb-12' : 'pb-36'}`}[39m
+[31m+         data-focus={focusMode || undefined}[39m
+[31m+         style={{ paddingTop: `calc(${mainTop} + env(safe-area-inset-top, 0px))` }}[39m
+[31m+       >[39m
+[31m+         {loading && activeTab === 'home' ? ([39m
+[31m+           <AgHomeSkeleton label={t('Loading your dashboard…', 'Memuat dashboard…')} />[39m
+[31m+         ) : ([39m
+[31m+           <>[39m
+[31m+             {/* Layar berkepala bukit menaruh kabar ini di bawah kepalanya. Layar[39m
+[31m+                 yang masih terkunci tidak punya kepala, jadi kabarnya tetap di sini. */}[39m
+[31m+             {(!HERO_SCREENS.has(activeTab) || screenLocked) && notices}[39m
+[31m+             <AnimatePresence mode="wait" initial={false}>[39m
+[31m+               <motion.div[39m
+[31m+                 key={`${activeTab}-${tabKey}`}[39m
+[31m+                 data-sp-anim[39m
+[31m+                 data-dir={screenDir}[39m
+[31m+                 className="ag-screen"[39m
+[31m+                 initial={reduceMotion ? { opacity: 1 } : { opacity: 0, x: slideOffset }}[39m
+[31m+                 animate={{ opacity: 1, x: 0 }}[39m
+[31m+                 exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: -slideOffset * 0.5, transition: { duration: 0.12, ease: 'easeOut' } }}[39m
+[31m+                 transition={reduceMotion ? { duration: 0.01 } : { type: 'spring', stiffness: 380, damping: 32, mass: 0.8 }}[39m
+[31m+               >[39m
+[31m+                 <AgFocusBarProvider onChange={setFocusBar}>{renderTab()}</AgFocusBarProvider>[39m
+[31m+               </motion.div>[39m
+[31m+             </AnimatePresence>[39m
+[31m+           </>[39m
+[31m+         )}[39m
+[31m+       </main>[39m
+[31m+[39m
+[31m+       {/* Alur fokus (buat penawaran, hitung cepat): dock disembunyikan supaya[39m
+[31m+           formulir punya layar penuh; keluar lewat tombol tutup di kiri atas. */}[39m
+[31m+       {!focusMode && ([39m
+[31m+       <AgDock[39m
+[31m+         tabs={TABS}[39m
+[31m+         activeId={activeTab}[39m
+[31m+         indicatorId={DOCK_PARENT[activeTab]}[39m
+[31m+         onSelect={handleTabChange}[39m
+[31m+         lockedIds={pendingVerification ? Object.keys(lockedScreens(pendingVerification, canOrder)) : undefined}[39m
+[31m+         lockedHint={t('awaiting verification', 'menunggu verifikasi')}[39m
+[31m+         shortcuts={dockShortcuts}[39m
+[31m+         menu={dockMenu}[39m
+[31m+         labels={dockLabels}[39m
+[31m+       />[39m
+[31m+       )}[39m
+[31m+[39m
+[31m+       {/* #10 / #4 Gelembung tepi layar yang mengikuti jari saat menggeser. */}[39m
+[31m+       <SwipeEdgeIndicator ref={swipeBackRef} side="left" />[39m
+[31m+       <SwipeEdgeIndicator ref={swipeNextRef} side="right" />[39m
+[31m+[39m
+[31m+       {/* #7 Laci akun push-over — mendorong seluruh app ke kanan. */}[39m
+[31m+       <PushDrawer[39m
+[31m+         open={accountOpen}[39m
+[31m+         onClose={() => setAccountOpen(false)}[39m
+[31m+         label={t('Account menu', 'Menu akun')}[39m
+[31m+         closeLabel={t('Close account menu', 'Tutup menu akun')}[39m
+[31m+         className="ag-account-drawer"[39m
+[31m+       >[39m
+[31m+         <div className="flex items-start gap-3 px-5 pt-6 pb-5">[39m
+[31m+           <span className="ag-avatar shrink-0" aria-hidden="true" style={{ width: 52, height: 52, fontSize: '1.25rem' }}>[39m
+[31m+             {(agent?.name?.[0] ?? 'M').toUpperCase()}[39m
+[31m+           </span>[39m
+[31m+           <div className="min-w-0 flex-1">[39m
+[31m+             <p className="truncate text-base font-bold tracking-[-0.02em]">{agent?.name ?? t('Partner', 'Mitra')}</p>[39m
+[31m+             <p className="ag-caption mt-0.5 truncate">{agent?.agent_code ?? 'SP-AGT'}</p>[39m
+[31m+             {myTierDef && !myTierDef.is_default && ([39m
+[31m+               <span className="ag-chip mt-2 inline-flex" style={{ color: myTierDef.color, background: `${myTierDef.color}26` }}>[39m
+[31m+                 <span aria-hidden="true">{myTierDef.emoji}</span> {myTierDef.name}[39m
+[31m+               </span>[39m
+[31m+             )}[39m
+[31m+           </div>[39m
+[31m+           <button[39m
+[31m+             type="button"[39m
+[31m+             onClick={() => setAccountOpen(false)}[39m
+[31m+             aria-label={t('Close', 'Tutup')}[39m
+[31m+             className="ag-iconbtn ag-press shrink-0"[39m
+[31m+           >[39m
+[31m+             <AgIcon name="close" size={17} />[39m
+[31m+           </button>[39m
+[31m+         </div>[39m
+[31m+         <div className="flex-1 space-y-1 px-3">[39m
+[31m+           {([[39m
+[31m+             ['profile', t('My profile', 'Profil saya'), 'profile', () => handleTabChange('profile')],[39m
+[31m+             ['commission', t('Commission & wallet', 'Komisi & dompet'), 'wallet', () => handleTabChange('commission')],[39m
+[31m+             ['wallet', t('Withdraw', 'Tarik dana'), 'withdraw', () => handleTabChange('wallet')],[39m
+[31m+             ['notifications', unreadCount > 0 ? t(`Notifications (${unreadCount})`, `Notifikasi (${unreadCount})`) : t('Notifications', 'Notifikasi'), 'bell', openNotifications],[39m
+[31m+             ['pathy', t('Ask Pathy', 'Tanya Pathy'), 'pathy', openPathy],[39m
+[31m+           ] as const).map(([id, label, icon, run]) => ([39m
+[31m+             <button[39m
+[31m+               key={id}[39m
+[31m+               type="button"[39m
+[31m+               className="ag-account-drawer__row"[39m
+[31m+               onClick={() => { setAccountOpen(false); run(); }}[39m
+[31m+             >[39m
+[31m+               <AgTile icon={icon} size={36} />[39m
+[31m+               <span className="min-w-0 flex-1 truncate">{label}</span>[39m
+[31m+               <AgIcon name="chevron" size={16} className="opacity-40" />[39m
+[31m+             </button>[39m
+[31m+           ))}[39m
+[31m+         </div>[39m
+[31m+         <div className="mt-4 border-t px-3 pt-3 pb-5" style={{ borderColor: 'var(--ag-hairline)' }}>[39m
+[31m+           <button type="button" className="ag-account-drawer__row" onClick={() => { setAccountOpen(false); onLogout(); }}>[39m
+[31m+             <span className="ag-tile h-9 w-9 shrink-0" aria-hidden="true"><AgIcon name="logout" size={18} /></span>[39m
+[31m+             <span className="min-w-0 flex-1 truncate">{t('Log out', 'Keluar')}</span>[39m
+[31m+           </button>[39m
+[31m+           <p className="ag-caption mt-3 px-3">{t('Swipe left to close.', 'Geser ke kiri untuk menutup.')}</p>[39m
+[31m+         </div>[39m
+[31m+       </PushDrawer>[39m
+[31m+[39m
+[31m+       {/* Notification drawer */}[39m
+[31m+       {showNotifications && ([39m
+[31m+         <OverlayPortal>[39m
+[31m+         <AgentNotifications[39m
+[31m+           agentId={agent?.id ?? ''}[39m
+[31m+           lang={lang}[39m
+[31m+           onClose={() => {[39m
+[31m+             setShowNotifications(false);[39m
+[31m+             void getNotifications(agent?.id ?? '', true)[39m
+[31m+               .then(items => setUnreadCount(items.filter(item => !item.read).length))[39m
+[31m+               .catch(() => {});[39m
+[31m+           }}[39m
+[31m+           onNavigate={handleTabChange}[39m
+[31m+         />[39m
+[31m+         </OverlayPortal>[39m
+[31m+       )}[39m
+[31m+[39m
+[31m+       {notificationPopup && !GAME_SCREENS.includes(activeTab) && !showNotifications && !showOnboarding && ([39m
+[31m+         <div className="fixed right-4 z-[60] w-[min(22rem,calc(100vw-2rem))] animate-in fade-in slide-in-from-bottom-2"[39m
+[31m+           style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${focusMode ? '1.25rem' : '6.75rem'})` }}[39m
+[31m+           role="status" aria-live="polite">[39m
+[31m+           <div className="ag-glass ag-glass--strong p-4" style={{ boxShadow: 'var(--ag-shadow-lift)' }}>[39m
+[31m+             <div className="flex items-start gap-3">[39m
+[31m+               <AgTile icon="bell" size={40} managedId="notifications" />[39m
+[31m+               <button type="button" className="min-w-0 flex-1 text-left"[39m
+[31m+                 onClick={() => { setNotificationPopup(null); setShowNotifications(true); }}>[39m
+[31m+                 <span className="block text-xs font-semibold" style={{ color: 'var(--ag-orange-ink)' }}>{t('New notification', 'Notifikasi baru')}</span>[39m
+[31m+                 <span className="mt-1 block text-sm font-bold text-ds-ink">{notificationPopup.title}</span>[39m
+[31m+                 <span className="mt-0.5 block text-xs leading-relaxed text-ds-ink2">{notificationPopup.body}</span>[39m
+[31m+                 <span className="mt-2 block text-xs font-bold text-ds-green">{t('View notifications', 'Lihat notifikasi')}</span>[39m
+[31m+               </button>[39m
+[31m+               <button type="button" aria-label={t('Dismiss notification popup', 'Tutup popup notifikasi')}[39m
+[31m+                 onClick={() => setNotificationPopup(null)}[39m
+[31m+                 className="min-h-8 min-w-8 rounded-full text-ds-ink3 hover:bg-ds-card2 flex items-center justify-center">[39m
+[31m+                 <span aria-hidden="true">×</span>[39m
+[31m+               </button>[39m
+[31m+             </div>[39m
+[31m+           </div>[39m
+[31m+         </div>[39m
+[31m+       )}[39m
+[31m+[39m
+[31m+       {/* v2.76.0: tidak ada tombol melayang. Pathy dibuka dari bar atas, jadi[39m
+[31m+           tidak menutupi "Unduh CSV", foto KTP, atau kartu di tepi kanan. */}[39m
+[31m+       <PathyChat lang={lang} hideLauncher currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />[39m
+[31m+     </div>[39m
+[31m+     </OverlayScope>[39m
+[31m+   );[39m
+[31m+ };[39m
+[31m+[39m
+[31m+ export default AgentPortal;[39m
+[31m+[39m
 
-[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/runner/work/511123p47h/511123p47h/app[39m
+[36m [2m❯[22m services/__tests__/agentGameBoard.test.tsx:[2m310:22[22m[39m
+    [90m308|[39m     [35mfor[39m ([35mconst[39m g [35mof[39m [33mAGENT_GAMES[39m) {
+    [90m309|[39m       [34mexpect[39m(routes)[33m.[39m[34mtoContain[39m([32m`'game-[39m[36m${[39mg[33m.[39mid[36m}[39m[32m': 'game-[39m[36m${[39mg[33m.[39mid[36m}[39m[32m'`[39m)[33m;[39m
+    [90m310|[39m       [34mexpect[39m(portal)[33m.[39m[34mtoContain[39m([32m`case 'game-[39m[36m${[39mg[33m.[39mid[36m}[39m[32m':`[39m)[33m;[39m
+    [90m   |[39m                      [31m^[39m
+    [90m311|[39m     }
+    [90m312|[39m     expect(portal).toContain("const GAME_SCREENS = ['game', ...AGENT_G…
 
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mmenjawab sama dengan tabel jaminan Pathy[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: jaminan[2m > [22mtiap kasus punya gambar, dan gambarnya ringan[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mjumlah langkahnya sama dengan angka baku[32m 139[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mmengenali skakmat, pat, dan bidak yang tidak cukup[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mpermainan acak bisa disimpan sebagai teks dan diputar ulang persis[33m 542[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mkomputer mengambil skakmat yang tersedia[32m 23[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mbolak-balik utuh, tanpa nama, dan ketahuan bila terpotong atau diubah[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22misinya ada di belakang tanda pagar, jadi tidak terkirim ke server[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mWhatsApp dibuka dengan teksnya saja, penerimanya dipilih mitra[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mpermainan baru: yang membuka tautan jadi pemain kedua[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mhanya menerima satu langkah baru, saat memang giliran rekan[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mterpisah per akun, satu permainan lokal dan paling banyak lima dengan rekan[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mmengabaikan simpanan yang rusak[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmenyusun lima kasus yang jawabannya selalu ada di layar[32m 263[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mmemberi poin untuk yang tepat dan mengambil satu tameng untuk yang luput[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mTameng Jalan: aturan[2m > [22mberhenti setelah tiga kali luput, dan sampai Denpasar bila semuanya tepat[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmelanjutkan perjalanan yang sama, terpisah per akun, hanya berisi angka[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mSimpanan di HP[2m > [22mmengabaikan simpanan yang rusak atau diubah[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: membuka yang baru, dan melanjutkan yang tersimpan[33m 533[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mdimulai dari penjelasan, lalu memberi poin dan menjelaskan yang luput[33m 748[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: menempel pesan dari WhatsApp[33m 392[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenghitung waktu habis sebagai luput, dan "Tanpa waktu" tidak pernah habis[33m 1191[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat ada kabar pekerjaan dan bisa dilanjutkan di tempat yang sama[32m 220[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mberhenti saat Pathy dibuka[32m 81[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenawarkan lanjut setelah layarnya ditutup[32m 292[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mLayar Tameng Jalan[2m > [22mmenutup dengan hasil dan hal yang perlu diingat setelah tiga kali luput[32m 279[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[32m 18[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu ikon Game di menu Beranda dan kartu di Order terkirim, tidak di nav bar bawah[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya menghormati pengurangan gerak dan tidak mengunduh dari luar[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: komputer membalas, dan langkah bisa diurungkan[33m 1298[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa[33m 1385[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: giliran datang lewat tautan, dibalas, dan diterima HP rekan[32m 250[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: tautan yang tidak cocok tidak mengubah papan[32m 70[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya[32m 134[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: cara jalan tiap bidak bisa dibaca sebelum mulai[33m 357[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di atas papan dan bisa dibuka[32m 278[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msemua gambarnya ada dan ringan[32m 16[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtiap game punya alamat dan layar sendiri[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msetelah masuk, tautan giliran tidak hilang dari alamat[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtidak menyebut nama siapa pun dan tidak memanggil server[32m 10[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mputih jalan lebih dulu[32m 0[2mms[22m[39m
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯[22m[39m
 
-[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
-[2m      Tests [22m [1m[32m41 passed[39m[22m[90m (41)[39m
-[2m   Start at [22m 06:00:31
-[2m   Duration [22m 11.24s[2m (transform 4.16s, setup 254ms, import 6.82s, tests 8.59s, environment 3.76s)[22m
+
+[2m Test Files [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m2 passed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[31m1 failed[39m[22m[2m | [22m[1m[32m66 passed[39m[22m[90m (67)[39m
+[2m   Start at [22m 06:16:35
+[2m   Duration [22m 8.55s[2m (transform 4.68s, setup 117ms, import 8.58s, tests 8.44s, environment 4.18s)[22m
 
