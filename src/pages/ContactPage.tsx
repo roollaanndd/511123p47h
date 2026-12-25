@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, Mail, MessageSquare, Clock, Loader2 } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
+import { PageHero } from './site/kertas';
 import { SUREPATH_WHATSAPP } from '../../constants';
 import { submitContactLead } from '../../services/supabaseService';
 import { trackEvent } from '../analytics';
@@ -65,20 +66,15 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
   const inputStyle = { background: cardBg, borderColor: cardBorder, color: textMain } as React.CSSProperties;
 
   return (
-    <SiteLayout {...props} active="contact" bgVideo="/bg2.mp4">
+    <SiteLayout {...props} active="contact">
 
-      {/* ─── Header ─── */}
-      <section className="pt-36 pb-14 px-5 text-center" style={{ background: th.videoBg2 }}>
-        <Reveal>
-          <SectionLabel darkMode={props.darkMode}>{t('Hubungi Kami', 'Contact Us')}</SectionLabel>
-          <h1 className="font-bold leading-tight tracking-tight mb-4" style={{ fontSize: 'clamp(2rem,5vw,3.25rem)', color: textMain }}>
-            {config?.headline || <>{t('Kami siap ', 'We\'re ready to ')}<span style={{ color: accent }}>{t('membantu kamu', 'help you')}</span></>}
-          </h1>
-          <p className="text-base max-w-xl mx-auto leading-relaxed" style={{ color: textMuted }}>
-            {config?.subtitle || t('Pertanyaan soal produk, klaim, atau hanya ingin tahu lebih lanjut — tim kami siap menjawab kapan saja.', 'Questions about products, claims, or just want to know more — our team is ready to answer anytime.')}
-          </p>
-        </Reveal>
-      </section>
+      <PageHero
+        eyebrow={t('Hubungi kami', 'Contact us')}
+        title={config?.headline || t('Kami siap membantu kamu.', "We're ready to help you.")}
+        lead={config?.subtitle || t('Pertanyaan soal produk, klaim, atau hanya ingin tahu lebih lanjut? Tim kami siap menjawab.', 'Questions about products, claims, or just curious? Our team is ready to answer.')}
+        video="bg3"
+        videoLabel={t('Ruang kantor SurePath', 'The SurePath office')}
+      />
 
       {/* ─── Main content ─── */}
       <section className="pb-24 px-5" style={{ background: th.videoBg2, borderTop: `1px solid ${cardBorder}` }}>

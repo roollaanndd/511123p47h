@@ -29,7 +29,9 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
 
     // Mobile CTA uses AA emerald instead of text-white on th.textMain (#f8fafc in dark mode)
     expect(layout).not.toContain('style={{ background: th.textMain }}>{t(\'Masuk\'');
-    expect(layout).toContain("background: '#187038', color: '#ffffff'");
+    // v2.75: tombol utama memakai kelas kertas (hijau hutan #187038, teks putih).
+    expect(layout).toContain('sk-btn sk-btn--primary');
+    expect(read('src/styles/site-kertas.css')).toMatch(/\.sk-btn--primary \{ background: var\(--sk-forest\); color: #fff;/);
     // Redundant fixed watermark no longer covers FloatingWhatsApp FAB
     expect(layout).not.toContain('bottom: 12, right: 12, zIndex: 49');
 
@@ -41,9 +43,11 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     // Public E-Quotation protected from global .dark .bg-white override
     expect(equote).toContain('sp-equote-light');
 
-    // Video pages apply scrim over looping background video
-    expect(contact).toContain('background: th.videoBg2');
-    expect(staticInfo).toContain('background: th.videoBg2');
+    // v2.75: tidak ada lagi video layar penuh di balik teks; video tampil di
+    // bingkai kertas di hero, jadi teks selalu di atas latar putih polos.
+    expect(layout).not.toContain('<AmbientBgVideo');
+    expect(contact).not.toContain('bgVideo=');
+    expect(staticInfo).not.toContain('bgVideo=');
 
     // Calculator coverage grid stacks cleanly on mobile
     expect(calc).toContain('grid grid-cols-1 sm:grid-cols-2 gap-3');

@@ -1,7 +1,7 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.84.0 empat game ringan)
+**Updated:** 2026-12-25 (v2.85.0 empat game ringan)
 
-## 25 Des 2026 — v2.84.0 Apps Mitra: empat game ringan, Tameng Jalan dilepas
+## 25 Des 2026 — v2.85.0 Apps Mitra: empat game ringan, Tameng Jalan dilepas
 
 - Pemilik mencoba contohnya lalu menjawab "Tayangkan semua" (25 Des 13:34 WIB): Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok. Catur tetap.
 - Tameng Jalan dihapus dari kode. `#game-tameng` tetap dikenal dan membuka daftar (`agentRoutes.ts`). Aturan "jawaban game = `PERILS`" ikut gugur.

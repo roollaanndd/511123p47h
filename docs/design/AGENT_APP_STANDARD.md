@@ -95,13 +95,13 @@ Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada
 - **PIN 6 angka** tetap wajib setelah langkah 3.
 - **Pengenalan aplikasi** tidak terbuka sendiri: kartu "Kenali aplikasi" di Beranda sampai dibuka atau ditutup, dan selalu ada di Profil.
 
-### 0.0.8 Game (v2.83.0, v2.84.0)
+### 0.0.8 Game (v2.83.0, v2.85.0)
 
 Game ringan untuk waktu tunggu mitra (permintaan pemilik 24 Des 2026).
 
 - **Satu ikon di menu Beranda** (permintaan pemilik 25 Des 2026). Ikon "Game" ada di deretan menu di bawah produk, dan membuka daftar semua game (`#game`, `game/GameHub.tsx`). Deretnya tetap empat ikon. Kartu `WaitCard` hanya di layar Order terkirim. Tidak di nav bar, tidak pernah muncul sendiri, tanpa lencana atau notifikasi ajakan main.
 - **Langsung dipahami.** Pemilik menolak game yang susah dimengerti (25 Des 2026). Tiap game harus jelas dalam beberapa detik dari layar pertama tanpa membaca aturan, dan bisa dimainkan sendiri. Game baru dicoba pemilik sebagai contoh dulu, baru digabung setelah ia setuju.
-- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur. Tameng Jalan dilepas di v2.84.0; `#game-tameng` membuka daftar.
+- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur. Tameng Jalan dilepas di v2.85.0; `#game-tameng` membuka daftar.
 - Tiap game punya alamat sendiri (`#game-kuis`, `#game-catur`, …), dan tutupnya kembali ke daftar.
 - **Pekerjaan lebih dulu.** Kabar yang masuk selalu tampil di atas dengan tombol Buka, dan menghentikan waktu di Cari Beda serta gerak balok di Tumpuk Balok. Membuka Pathy juga menghentikan waktu di Cari Beda. Meninggalkan aplikasi tidak pernah membuat kalah.
 - **Alur fokus**: tanpa dock, tutup di bar atas, setinggi layar tanpa digulir, tombol jawaban di jangkauan ibu jari. Papan memakai sisa tinggi layar (`--agm-board`), bukan ukuran tetap. Game berwaktu selalu punya pilihan "Tanpa waktu".
