@@ -1,4 +1,4 @@
-// Rel menu, alamat berkas, dan notifikasi Admin (v2.91.0).
+// Rel menu, alamat berkas, dan notifikasi Admin (v2.92.0).
 import { describe, expect, it } from 'vitest';
 import { UserRole } from '../../types';
 import { ADMIN_MENU_ITEMS } from '../../components/admin/navigation';

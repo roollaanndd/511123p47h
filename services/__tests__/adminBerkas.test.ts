@@ -1,4 +1,4 @@
-// Memuat dan memutus berkas Admin (v2.91.0): urutan uang dan kabar, dan kalimat
+// Memuat dan memutus berkas Admin (v2.92.0): urutan uang dan kabar, dan kalimat
 // yang sampai ke layar saat server menolak.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 

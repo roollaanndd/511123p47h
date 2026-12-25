@@ -1,4 +1,4 @@
-// Panel aksi di berkas Admin SurePath (v2.91.0). Setiap keputusan melewati satu
+// Panel aksi di berkas Admin SurePath (v2.92.0). Setiap keputusan melewati satu
 // langkah kepastian, karena server langsung memberi tahu mitra, nasabah, atau
 // klien. Uang keluar selalu menyebut nominal dan tujuannya sebelum disetujui.
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
@@ -452,7 +452,7 @@ const PilihAsuransi: React.FC<{ nilai: string; onPilih: (i: SpInsurer) => void; 
   if (gagal) return <><Galat>Daftar asuransi belum bisa dimuat.</Galat><div className="mj-aksi"><Tombol kecil onClick={() => setVersi((v) => v + 1)}>Coba lagi</Tombol></div></>;
   if (!isi) return <div className="mj-skel" role="status" aria-label="Memuat asuransi">{[0, 1, 2].map((i) => <i key={i} style={{ height: 54, borderRadius: 14 }} />)}</div>;
   const ada = isi.filter((i) => !tanpa?.has(i.id));
-  if (!ada.length) return <p>Tidak ada asuransi lain yang aktif. Tambahkan lewat menu Asuransi.</p>;
+  if (!ada.length) return <p>Tidak ada asuransi lain yang aktif. Tambahkan lewat menu Perusahaan asuransi.</p>;
   return (
     <div className="mj-pilihan" role="radiogroup" aria-label="Asuransi">
       {ada.map((i) => {
@@ -535,7 +535,7 @@ const KejarAsuransi: React.FC<{ b: Berkas }> = ({ b }) => {
   return (
     <Kertas lapis judul={`${nama} belum menjawab lebih dari 24 jam`}>
       <p>{batch ? `${perusahaan} sudah membayar dan menunggu polisnya.` : `${perusahaan} menunggu penawaran.`} {kontak?.pic ? `Penanggung jawabnya ${kontak.pic}.` : ''}</p>
-      {kontak && !wa && !kontak.email && <p>Kontaknya belum diisi. Tambahkan lewat menu Asuransi.</p>}
+      {kontak && !wa && !kontak.email && <p>Kontaknya belum diisi. Tambahkan lewat menu Perusahaan asuransi.</p>}
       <div className="mj-aksi">
         {wa && <a className="mj-b" data-jenis="utama" href={wa} target="_blank" rel="noopener noreferrer">Kirim WhatsApp</a>}
         {kontak?.email && <a className="mj-b" href={`mailto:${encodeURIComponent(kontak.email)}?subject=${encodeURIComponent(`Tindak lanjut ${b.nomor}`)}`}>Kirim email</a>}

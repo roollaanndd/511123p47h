@@ -1,4 +1,4 @@
-// AdminPortal.tsx — tuan rumah /admin (v2.91.0: rangka Meja kerja).
+// AdminPortal.tsx — tuan rumah /admin (v2.92.0: rangka Meja kerja).
 //
 // Rangkanya sama dengan Portal B2B dan Portal Asuransi: rel menu, bar atas,
 // pencarian Ctrl K, notifikasi, dan menu bawah di HP. Semua pekerjaan yang

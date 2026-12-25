@@ -1,5 +1,5 @@
 // Isian yang sama di panel Portal Asuransi dan Admin: alasan siap pakai plus
-// catatan bebas, dan pemilih PDF polis (dipisah dari PanelAsuransi, v2.91.0).
+// catatan bebas, dan pemilih PDF polis (dipisah dari PanelAsuransi, v2.92.0).
 import React, { useState } from 'react';
 import { FileCheck2 } from 'lucide-react';
 import { appendTemplate } from '../../../services/insurerOrderQueue';

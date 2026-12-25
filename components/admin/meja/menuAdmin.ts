@@ -1,4 +1,4 @@
-// Menu Admin untuk rangka Meja kerja (v2.91.0): rel kiri, menu bawah di HP, dan
+// Menu Admin untuk rangka Meja kerja (v2.92.0): rel kiri, menu bawah di HP, dan
 // pencarian. Izin dan alamat tetap dari navigation.ts dan adminRoutes.ts; file
 // ini hanya menata ulang tampilannya dengan nama yang dipakai sehari-hari.
 import { LayoutGrid } from 'lucide-react';

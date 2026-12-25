@@ -1,5 +1,5 @@
 // Daftar dokumen di dalam berkas: gambar terbuka penuh di tempat, file lain di
-// tab baru. Dipakai Portal Asuransi dan Admin (dipisah dari IsiAsuransi, v2.91.0).
+// tab baru. Dipakai Portal Asuransi dan Admin (dipisah dari IsiAsuransi, v2.92.0).
 import React, { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { FotoPenuh } from './Lembar';

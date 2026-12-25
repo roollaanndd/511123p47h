@@ -1,5 +1,5 @@
 // InsurerAppShortcut.tsx — Master Admin membuka Portal Asuransi (v2.18.4, sejak
-// v2.91.0 berupa lembar yang dibuka dari rel menu atau pencarian).
+// v2.92.0 berupa lembar yang dibuka dari rel menu atau pencarian).
 //
 // /insurerapp tidak memakai sesi Supabase: aksesnya token bearer per
 // perusahaan asuransi (sp_insurer_auth_tokens). Jadi Master Admin tidak bisa

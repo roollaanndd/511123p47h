@@ -1,5 +1,12 @@
 # SurePath Session Context
-**Updated:** 2026-12-26 (v2.90.0 menu Klaim di Portal B2B)
+**Updated:** 2026-12-26 (v2.92.0 dashboard Admin memakai Meja kerja)
+
+## 26 Des 2026 — v2.92.0 Dashboard Admin: Meja kerja
+
+- Pemilik (25 Des): "Jika sdh selesai, lanjutkan ke admin dashboard". Tahap 1: rangka, Beranda, dan lima menu berkas (order, klaim, penarikan, perubahan polis, B2B). Menu lain masih isi lama di dalam rangka baru.
+- `AdminPortal.tsx` hanya rangka, izin, alamat, dan notifikasi. Aturan giliran di `services/berkasAdmin.ts`, keputusan di `services/adminBerkas.ts`; keduanya diuji. Uang hanya dikirim bila server menjawab `APPROVED` dan masa tunggunya lewat.
+- `PolicyOrdersAdmin`, `ClaimsAdminView`, `WithdrawalsAdminView`, dan `EndorsementsAdminView` tidak dipasang lagi. Filenya dibiarkan karena PR lain masih mengubahnya; hapus setelah PR itu selesai.
+- Pemuatan berkala 10 menit, dan segera saat ada notifikasi baru: server menghitung pembacaan daftar nasabah per jam (`_shared/bulkReadWatch.ts`).
 
 ## 26 Des 2026 — v2.90.0 Menu Klaim di Portal B2B
 

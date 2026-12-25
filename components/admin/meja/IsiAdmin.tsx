@@ -1,5 +1,5 @@
 // Isi tab berkas Admin: data, dokumen, foto, pemeriksaan, pembayaran, riwayat
-// (v2.91.0). Yang berat (dokumen, pembayaran, unit) baru dimuat saat tabnya
+// (v2.92.0). Yang berat (dokumen, pembayaran, unit) baru dimuat saat tabnya
 // dibuka. Tautan dokumen privat dibuat per buka dan berlaku lima menit.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Copy, Download } from 'lucide-react';

@@ -448,7 +448,7 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 ### 17.6 Transisi
 - Ganti halaman: opacity + geser 10–12px + skala 0.995 → 1, 260ms `cubic-bezier(.2,.8,.2,1)`. Ganti langkah wizard: geser 18px sesuai arah + skala, 260ms. Hover kartu `.icy-lift`: naik 2px. Semua kembali ke opacity saja dengan `prefers-reduced-motion`.
 
-## 18. Meja kerja — Portal B2B dan Portal Asuransi (v2.86.0)
+## 18. Meja kerja — Portal B2B, Portal Asuransi, dan Admin (v2.86.0)
 
 **Keputusan owner (25 Des 2026):** "A. Meja kerja", sejalan dengan gaya kertas berlapis Agent App. Menggantikan latar es dan sidebar kaca di §17 untuk rangka dan Beranda.
 
@@ -479,3 +479,9 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 ### 18.4 Keadaan
 - Memuat: kerangka berbentuk daftar dan berkas (`.mj-skel`). Kosong: ikon kertas, satu kalimat, satu tombol. Gagal: data terakhir tetap tampil bila ada. Berkas milik akun lain: "Berkas ini tidak bisa dibuka" dengan jalan kembali.
 - Lembar dan pencarian memakai latar terang yang hanya diburamkan. Gerak mati dengan `prefers-reduced-motion`.
+
+### 18.5 Admin (v2.92.0)
+- Rangkanya `PortalFrame` yang sama, dengan `alamatMenu` (menu berupa tautan), `lipat` (grup yang bisa dilipat), dan tanpa tombol tema karena Admin selalu terang. Nama, penjelasan, ikon, dan urutan menu hanya di `components/admin/meja/menuAdmin.ts`; izin dan alamat tetap di `navigation.ts` dan `adminRoutes.ts`.
+- Giliran SurePath ditentukan `services/berkasAdmin.ts` (murni), pemuatan dan keputusan di `services/adminBerkas.ts`, panel di `PanelAdmin.tsx`, isi tab di `IsiAdmin.tsx`. Layar tidak menghitung antrean sendiri.
+- Nomor rekening, KTP, dan kontak hanya tampil di dalam berkas yang dibuka, tidak di daftar, pencarian, atau alamat. Tombol "Sembunyikan nominal" menyamarkan semua angka uang di Meja.
+- Menu yang belum memakai Meja mendapat kepala dari `AdminPortal.tsx` (nama, satu kalimat, menu serumpun di HP) dan isi lamanya di bawahnya.

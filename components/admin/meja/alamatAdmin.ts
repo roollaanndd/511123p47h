@@ -1,4 +1,4 @@
-// Alamat di dalam satu menu Admin (v2.91.0). Menunya sendiri tetap di path
+// Alamat di dalam satu menu Admin (v2.92.0). Menunya sendiri tetap di path
 // (adminRoutes.ts); yang di sini hanya berkas yang terbuka dan tampilannya.
 //
 //   /admin?berkas=order-<uuid>         → Beranda dengan satu berkas terbuka

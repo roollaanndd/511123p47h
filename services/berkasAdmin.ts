@@ -1,5 +1,5 @@
 // berkasAdmin.ts — semua pekerjaan Admin SurePath dalam bentuk "berkas"
-// (v2.91.0, arah "Meja kerja" yang sama dengan Portal B2B dan Portal Asuransi).
+// (v2.92.0, arah "Meja kerja" yang sama dengan Portal B2B dan Portal Asuransi).
 //
 // Dulu order, klaim, penarikan, perubahan polis, tier, mitra baru, order B2B dan
 // pengajuan korporat tersebar di delapan menu dengan hitungan sendiri-sendiri.

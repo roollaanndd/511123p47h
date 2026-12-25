@@ -1,4 +1,4 @@
-// adminBerkas.ts — memuat dan memutus berkas Admin SurePath (v2.91.0).
+// adminBerkas.ts — memuat dan memutus berkas Admin SurePath (v2.92.0).
 //
 // Aturan gilirannya ada di berkasAdmin.ts (murni, tanpa jaringan). File ini
 // hanya bicara dengan server: memuat tiap sumber sesuai izin menu, dan
@@ -177,7 +177,7 @@ export async function terbitkanOrder(o: SpPolicyOrder, file: File, opsi: { nomor
       commission_amount: komisi, discount_rate: Number(o.discount_rate ?? 0), coin_reward: koin,
       order_id: o.id, order_number: o.order_number, status: 'PENDING',
     });
-    if (!catat) periksa.push('Komisi mitra belum tercatat. Tambahkan lewat menu Buku Komisi.');
+    if (!catat) periksa.push('Komisi mitra belum tercatat. Catat lewat menu Tambah komisi manual.');
   }
   if (koin > 0) await awardCoins(o.agent_id, koin, o.id, `Koin dari order ${o.order_number} – ${o.client_name}`);
   await addNotification({
