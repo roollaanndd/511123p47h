@@ -114,7 +114,7 @@ describe('Workstream D — Insurer Portal High-Res Downloads, SPPA Summary, and 
     expect(isi).toContain('Unduh SPPA');
     expect(isi).toContain('FotoPenuh');
     expect(isi).toContain('SurveyScoreBreakdown');
-    expect(read('components/insurer/meja/PanelAsuransi.tsx')).toContain("b.perlu === 'polis'");
+    expect(read('components/insurer/meja/PanelAsuransi.tsx')).toContain("if (perlu === 'polis')");
   });
 });
 

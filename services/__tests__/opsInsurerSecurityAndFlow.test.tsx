@@ -141,7 +141,7 @@ describe('Operator & Insurer client security and Admin theme alignment contracts
 
     // No legacy #0B1120 or #0F172A navy banners remaining in Operator/Insurer dashboards & profiles
     expect(read('components/insurer/InsurerDashboard.tsx')).not.toMatch(/#0F172A/);
-    expect(read('components/insurer/InsurerDashboard.tsx')).toMatch(/INSURER_HIDE_AMOUNTS_KEY/);
+    expect(read('components/insurer/meja/samar.ts')).toMatch(/INSURER_HIDE_AMOUNTS_KEY/);
     expect(read('components/operator/OperatorProfile.tsx')).not.toMatch(/#0B1120/);
     expect(read('components/insurer/InsurerProfile.tsx')).not.toMatch(/#0B1120/);
     expect(read('components/insurer/InsurerHero.tsx')).toMatch(/--ds-admin-hero/);
