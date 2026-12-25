@@ -318,10 +318,10 @@ index 0000000..07d1e93
 +);
 diff --git a/components/agent/game/TamengJalan.tsx b/components/agent/game/TamengJalan.tsx
 new file mode 100644
-index 0000000..c5af982
+index 0000000..b162333
 --- /dev/null
 +++ b/components/agent/game/TamengJalan.tsx
-@@ -0,0 +1,397 @@
+@@ -0,0 +1,403 @@
 +// Layar Tameng Jalan: mobil klien melaju di jalan kertas, bahaya mendekat dari
 +// kanan, dan mitra memilih bagian polis yang menjaminnya sebelum bahaya sampai.
 +//
@@ -332,6 +332,7 @@ index 0000000..c5af982
 +import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 +import { useReducedMotion } from 'motion/react';
 +import '../../../src/styles/agent-game.css';
++import { PATHY_OPEN_EVENT } from '../../shared/PathyChat';
 +import { useHaptic } from '../../ui/useHaptic';
 +import { AgButton, AgSegmentedTabs } from '../ui/kit';
 +import { useFocusBar } from '../ui/focusBar';
@@ -517,11 +518,16 @@ index 0000000..c5af982
 +    return () => window.clearTimeout(timer);
 +  }, [phase, goOn]);
 +
-+  // Aplikasi ditinggal: berhenti, bukan kalah.
++  // Aplikasi ditinggal atau Pathy dibuka: berhenti, bukan kalah.
 +  useEffect(() => {
 +    const onHide = () => { if (document.hidden) pause('paused'); };
++    const onPathy = () => pause('paused');
 +    document.addEventListener('visibilitychange', onHide);
-+    return () => document.removeEventListener('visibilitychange', onHide);
++    window.addEventListener(PATHY_OPEN_EVENT, onPathy);
++    return () => {
++      document.removeEventListener('visibilitychange', onHide);
++      window.removeEventListener(PATHY_OPEN_EVENT, onPathy);
++    };
 +  }, [pause]);
 +
 +  // Kabar pekerjaan: tunggu kasus yang sedang diselesaikan, lalu berhenti.
@@ -6181,10 +6187,10 @@ index 0000000..f558611
 +        if w!='pre': globals()['do_'+w]()
 diff --git a/services/__tests__/agentGame.test.tsx b/services/__tests__/agentGame.test.tsx
 new file mode 100644
-index 0000000..b076db5
+index 0000000..4ed50e2
 --- /dev/null
 +++ b/services/__tests__/agentGame.test.tsx
-@@ -0,0 +1,249 @@
+@@ -0,0 +1,259 @@
 +// @vitest-environment jsdom
 +// Game "Sambil menunggu" di Agent App: aturan Tameng Jalan, simpanan di HP,
 +// layar permainannya, dan letak pintunya.
@@ -6201,6 +6207,7 @@ index 0000000..b076db5
 +import { loadTameng, saveTameng } from '../../components/agent/game/progress';
 +import { AGENT_GAMES, gamesArt, gamesLine, type AgentGameInfo } from '../../components/agent/game/registry';
 +import WaitCard from '../../components/agent/game/WaitCard';
++import { PATHY_OPEN_EVENT } from '../../components/shared/PathyChat';
 +import AgentGame, { type GameNews } from '../../components/agent/game/AgentGame';
 +
 +const root = join(__dirname, '..', '..');
@@ -6373,6 +6380,15 @@ index 0000000..b076db5
 +    expect(base.onDismissNews).toHaveBeenCalledTimes(1);
 +    rerender(<AgentGame {...base} news={null} />);
 +    expect(shown().id).toBe(before.id);
++  });
++
++  it('berhenti saat Pathy dibuka', () => {
++    render(<AgentGame {...base} news={null} />);
++    fireEvent.click(screen.getByRole('button', { name: 'Mulai dari Jakarta' }));
++    act(() => { window.dispatchEvent(new Event(PATHY_OPEN_EVENT)); });
++    wait(60_000);
++    expect(screen.getByRole('heading', { name: 'Dijeda' })).toBeInTheDocument();
++    expect(screen.getByLabelText('Sisa 3 tameng cadangan')).toBeInTheDocument();
 +  });
 +
 +  it('menawarkan lanjut setelah layarnya ditutup', () => {
