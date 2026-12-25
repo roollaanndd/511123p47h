@@ -1,226 +1,252 @@
-SurePath
-POLIS DARI ASURANSI MITRA BERIZIN OJK
-Asuransi yang jelas,
-perlindungan yang tenang.
+SUREPATH
+INSURER
+Asuransi Contoh
+A
+Ada 3 pengajuan polis & 2 antrean B2B menunggu tindakan Anda.
+TINJAU SEKARANG
 
-Bandingkan penawaran dari perusahaan asuransi berizin OJK, hitung premi tanpa daftar, dan beli dengan pendampingan agen. Semua biaya ditampilkan di muka.
+Selamat siang · Insurer Command Center
 
-Hitung Premi
-Lihat Produk
+Asuransi Contoh
 
-Untuk Nasabah
+Ada 3 pengajuan menunggu review underwriting Anda.
 
-Beli dan kelola polis
+Laporan
+50%
 
-Untuk Agen
+Total Premi Portfolio
 
-Jual dan pantau komisi
+Rp 38.280.960
 
-Untuk Perusahaan
+3 dari 6 pengajuan telah diputuskan
 
-Kelola armada
+Tinjau 3 Polis
+6 total order
+1 polis terbit
+3 menunggu
+2 B2B aktif
+SINKRON 6 DETIK LALU
+3
+Review Polis
+1
+Batch B2B
+1
+Korporat B2B
+Klaim Aktif
+Pembayaran
+Antrean keputusan
 
-TARIF RESMI OJK
-Hitung premi mobilmu
+3 menunggu, 2 sudah lewat 24 jam.
 
-Geser & pilih — hasilnya langsung muncul. Gratis, tanpa daftar.
+Buka semua
 
-HARGA KENDARAAN
-Rp 250 juta
-Rp 250.000.000
-Rp 50jt
-Rp 2 M
-WILAYAH
-Wilayah 1
-Wilayah 2
-Wilayah 3
+Rama Contoh
 
-Jakarta, Banten, Jawa Barat
+SP-UJI-0006 · Asuransi Mobil All Risk
 
-JENIS PERLINDUNGAN
-All Risk
-TLO
+Rp 6.380.160
 
-ESTIMASI PREMI TAHUNAN
+Lewat 24 jam · 15 hari
 
-Rp 5.475.000
-2.19%
-≈ Rp 456.250/bln
-Perlindungan: All Risk (Komprehensif)
-Konsultasi Gratis
-Hitung lengkap & kirim ke agen
+Budi Contoh
 
-Tarif resmi OJK SEOJK No.06/SEOJK.05/2017. Premi final ditentukan perusahaan asuransi.
+SP-UJI-0002 · Asuransi Mobil All Risk
 
-KENAPA SUREPATH?
-Asuransi yang berpihak pada kebutuhan Anda
-01
+Rp 6.380.160
 
-01
+Lewat 24 jam · 2 hari
 
-Analisis Kebutuhan Cerdas
+Klien Contoh
 
-Sebelum menawarkan produk, kami memahami kebutuhan dan kondisi Anda lebih dulu, bukan sekadar produk dengan komisi tertinggi.
+SP-UJI-0001 · Asuransi Mobil All Risk
 
-02
+Rp 6.380.160
 
-02
+Menunggu 4 jam
 
-Didampingi Mitra Agen
+PORTAL INSURER
 
-Mitra agen membantu Anda memilih perlindungan dan mengisi data, sementara keputusan tetap di tangan Anda.
+Tinjau, setujui, terbitkan e-polis
 
-03
+Setiap keputusan Anda langsung terlihat oleh nasabah dan tim SurePath.
 
-03
+ALUR KERJA PENGAJUAN
 
-Bandingkan di Satu Tempat
+Tahap 1
 
-Bandingkan penawaran asuransi kendaraan dari beberapa perusahaan asuransi berizin OJK dalam satu platform. Produk lain segera hadir.
+2
 
-04
+Menunggu keputusan
 
-04
+Tahap 2
 
-Digital-First, Human Touch
+1
 
-Proses berjalan digital, dan tim kami tetap siap membantu setiap kali Anda membutuhkan.
+Menunggu info nasabah
 
-PRODUK KAMI
-Perlindungan untuk setiap aspek hidup Anda
-Lihat Semua
-Asuransi Kendaraan
+Tahap 3
 
-Komprehensif & TLO
+1
 
-Perlindungan menyeluruh dari tabrakan hingga pencurian
+Perlu unggah e-polis
 
-Pelajari
-Asuransi Perjalanan
-Segera Hadir
+Tahap 4
 
-Dalam & Luar Negeri
+1
 
-Terlindungi di setiap perjalanan, ke mana pun tujuanmu
+Polis terbit
 
-Pelajari
-Kecelakaan Diri
-Segera Hadir
+PERLU KEPUTUSAN ANDA
 
-Personal Accident
+Tinjau semua
 
-Santunan tepat untuk kejadian tak terduga dalam hidup
+Budi Contoh
 
-Pelajari
-Proteksi Barang
-Segera Hadir
+SP-UJI-0002 · Asuransi Mobil All Risk
 
-Gadget & Elektronik
+SP-AGT-0021
 
-Lindungi perangkat kerasmu dari kerusakan & kehilangan
+Rp 6.380.160
 
-Pelajari
-Kesehatan
-Segera Hadir
+2 hari
 
-Individu & Keluarga
+Klien Contoh
 
-Bantu biaya rawat inap dan rawat jalan keluargamu
+SP-UJI-0001 · Asuransi Mobil All Risk
 
-Pelajari
-Proteksi Iklim
-Segera Hadir
+SP-AGT-0021
 
-Climate Shield
+Rp 6.380.160
 
-Perlindungan dari banjir dan cuaca ekstrem — segera hadir
+4 jam
 
-Pelajari
-TEKNOLOGI AI
-AI yang bekerja di balik layar
+PERLU UNGGAH E-POLIS
 
-Kami memakai AI untuk menghapus pekerjaan yang membosankan dan mudah salah — mengetik ulang dokumen, menunggu survei, menebak biaya perbaikan. Keputusan atas polis dan klaim tetap di tangan manusia.
+Unggah e-polis
 
-Pelajari Teknologinya
-Isi data dari satu foto
+Sari Contoh
 
-Foto STNK dibaca jadi data kendaraan, lalu dicocokkan ke daftar wilayah dan kendaraan kami. Semua kolom tetap bisa Anda koreksi.
+SP-UJI-0003 · Asuransi Mobil All Risk
 
-Foto klaim diperiksa
+SP-AGT-0021
 
-Metadata foto, sidik gambar, dan tanda manipulasi diperiksa — foto yang pernah dipakai di klaim lain akan tertandai.
+Rp 6.380.160
 
-Estimasi biaya lebih awal
+1 hari
 
-Perkiraan biaya perbaikan disusun dari tabel harga suku cadang yang kami kelola. Sifatnya indikatif untuk membantu Anda bersiap.
+Setelah e-polis diunggah, dokumen langsung tersedia untuk nasabah, agen, dan tim SurePath, dan mereka otomatis menerima pemberitahuan.
 
-Manusia yang memutuskan
+Ringkasan Pengajuan
 
-AI tidak pernah membuat keputusan finansial final. Penerbitan polis dan persetujuan klaim selalu melewati manusia.
+Pending
 
-MULAI HARI INI
-Siap memulai perlindungan Anda?
+3
 
-Mulai dari hitung premi, lalu lanjutkan sendiri atau bersama agen. Anda yang memutuskan.
+butuh keputusan
 
-Mulai Sekarang
-Lihat Semua Produk
-SurePath
+Approved
 
-Platform teknologi untuk membeli asuransi dengan transparan dan sesuai kebutuhan Anda.
+2
 
-Your Path to Protection
+siap terbit polis
 
-halo@myinsurepath.com
+Perlu info
 
-Ikuti SurePath di Google
+1
 
-Pilih SurePath sebagai sumber pilihan agar artikel kami lebih mudah ditemukan di Google.
+menunggu revisi
 
-Tambahkan SurePath di GoogleTambahkan sebagai sumber pilihan →
-IG
-IN
-TW
+Declined
 
-Produk
+0
 
-Asuransi Kendaraan
-Asuransi Perjalanan
-Kecelakaan Diri
-Proteksi Barang
-Kesehatan
-Proteksi Iklim
+tidak disetujui
 
-Perusahaan
+Pipeline Korporat & Batch B2B
 
-Tentang Kami
-Cara Kerja
-Teknologi AI
-Hubungi Kami
-Karir
-Blog
-Program Mitra
-Portal Mitra B2B
+Batch B2B Siap Terbit
 
-Legal
+1 batch PAID menunggu unggahan polis induk
 
-Kebijakan Privasi
-Syarat & Ketentuan
-Keamanan Data
-Kebijakan Cookie
-Pembatalan & Refund
-Kemitraan
+1
 
-SurePath adalah platform teknologi yang memasarkan produk asuransi dari perusahaan asuransi berizin dan diawasi oleh Otoritas Jasa Keuangan (OJK). Seluruh produk asuransi diterbitkan oleh perusahaan asuransi mitra sesuai ketentuan yang berlaku. SurePath bukan perusahaan asuransi.
+Penawaran Korporat B2B
 
-© 2026 PT Ruang Proteksi Indonesia. Seluruh hak dilindungi.
+1 pengajuan risiko B2B menunggu quote
 
-Privasi
-Ketentuan
-Cookie
-Pengaturan Cookie
-B2B
+1
 
-Punya pertanyaan?
+Pengajuan Terbaru
 
-Chat tim SurePath di WhatsApp — respons cepat.
+Lihat semua
+
+Klien Contoh
+
+SP-UJI-0001 · Asuransi Mobil All Risk
+
+SP-AGT-0021
+
+Rp 6.380.160
+
+SUBMITTED
+
+Budi Contoh
+
+SP-UJI-0002 · Asuransi Mobil All Risk
+
+SP-AGT-0021
+
+Rp 6.380.160
+
+SUBMITTED
+
+Sari Contoh
+
+SP-UJI-0003 · Asuransi Mobil All Risk
+
+SP-AGT-0021
+
+Rp 6.380.160· Disetujui
+
+APPROVED
+
+Andi Contoh
+
+SP-UJI-0004 · Asuransi Mobil All Risk
+
+SP-AGT-0021
+
+Rp 6.380.160· Minta info
+
+REVIEW
+
+Joko Contoh
+
+SP-UJI-0005 · Asuransi Mobil All Risk
+
+SP-AGT-0021
+
+Rp 6.380.160· Disetujui
+
+ISSUED
+
+Rama Contoh
+
+SP-UJI-0006 · Asuransi Mobil All Risk
+
+SP-AGT-0021
+
+Rp 6.380.160
+
+CANCELLED
+BERANDA
+POLIS
+KLAIM
+BAYAR
+PROFIL
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 13.02
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 13.02
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 13.02

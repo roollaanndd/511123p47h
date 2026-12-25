@@ -1,0 +1,89 @@
+SUREPATH
+INSURER v2.82.1
+Asuransi Contoh
+A
+
+SurePath
+
+Portal Insurer
+
+AC
+Mitra asuransi
+Asuransi Contoh
+Beranda
+Polis
+Klaim
+Bayar
+Profil
+
+Underwriting & Penerbitan
+
+Pengajuan Polis
+
+Review, putuskan, dan terbitkan polis dari penempatan SurePath.
+
+Laporan
+POLIS INDIVIDUAL
+BATCH B2B
+CORPORATE B2B
+BARU
+2
+DITINJAU
+1
+DISETUJUI
+1
+TERBIT
+1
+DITOLAK
+0
+SEMUA
+6
+Semua
+Mitra
+Langsung
+Urutkan
+Terbaru
+Terlama dulu
+Premi terbesar
+
+SP-UJI-0001
+
+Klien Contoh
+
+Asuransi Mobil All Risk
+
+COMPREHENSIVE · Rp 6.380.160
+
+28 Des 2026 – 28 Des 2027
+1 tahun
+DIAJUKAN
+SP-AGT-0021
+
+Menunggu 4 jam
+
+Detail
+Review
+
+SP-UJI-0002
+
+Budi Contoh
+
+Asuransi Mobil All Risk
+
+COMPREHENSIVE · Rp 6.380.160
+
+28 Des 2026 – 28 Des 2027
+1 tahun
+DIAJUKAN
+SP-AGT-0021
+
+Menunggu 2 hari · lewat 24 jam
+
+Detail
+Review
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 13.02
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 13.02
+Asuransi Contoh · sesi 89b299
+Rahasia SurePath · 25 Des 2026, 13.02
