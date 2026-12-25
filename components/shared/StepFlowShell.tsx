@@ -330,7 +330,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
 
       {/* Sticky bottom action bar — always keeps total & CTA visible without scrolling */}
       {!hideFooter && (onNext || secondaryActions || livePremiumValue) && (
-        <div className={`fixed bottom-0 inset-x-0 z-30 pb-[max(0px,env(safe-area-inset-bottom))] ${glass
+        <div data-bar-langkah="" className={`fixed bottom-0 inset-x-0 z-30 pb-[max(0px,env(safe-area-inset-bottom))] ${glass
           ? 'icy-glass-strong !border-x-0 !border-b-0'
           : 'border-t border-neutral-200/80 dark:border-white/10 bg-white/95 dark:bg-ds-card2 backdrop-blur-md'}`}>
           <div className={`mx-auto ${maxWidthClass} px-4 py-2.5 flex items-center gap-2.5`}>

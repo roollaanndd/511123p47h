@@ -168,7 +168,9 @@ vi.mock('../supabaseService', () => ({
   listContactLeads: vi.fn().mockResolvedValue([]),
 }));
 
-vi.mock('../insurerService', () => ({
+vi.mock('../insurerService', async (asli) => ({
+  ...(await asli<typeof import('../insurerService')>()),
+  listInsurerOrderDocuments: vi.fn().mockResolvedValue({ documents: [], policySignedUrl: null }),
   getInsurerDashboard: vi.fn().mockResolvedValue({
     insurer: { id: 'ins-1', name: 'Asuransi Nusantara', code: 'NUS' },
     kpi: { total: 10, pending: 3, approved: 4, request_info: 1, declined: 1, issued: 5 },
@@ -189,6 +191,9 @@ vi.mock('../insurerService', () => ({
 
 import OperatorDashboard from '../../components/operator/OperatorDashboard';
 import InsurerDashboard from '../../components/insurer/InsurerDashboard';
+import { ToastProvider } from '../../components/ui/Toast';
+import { susunBerkasAsuransi } from '../berkas';
+import type { InsurerOrder } from '../insurerService';
 
 describe('OperatorDashboard & InsurerDashboard interactive flows', () => {
   beforeEach(() => {
@@ -215,24 +220,29 @@ describe('OperatorDashboard & InsurerDashboard interactive flows', () => {
     expect(onNavigate).not.toHaveBeenCalledWith('home');
   });
 
-  it('InsurerDashboard toggles privacy mode and deep-links KPI cards to filtered orders', async () => {
-    const onNavigate = vi.fn();
-
+  it('Beranda asuransi menyembunyikan nominal dan angkanya menyaring berkas', async () => {
+    const order = {
+      id: '00000000-0000-4000-8000-000000000101', order_number: 'SP-2026-101', client_name: 'PT Maju Bersama', product_name: 'Mobil All Risk',
+      status: 'SUBMITTED', total_premium: 7_500_000, insurer_decision: null, created_at: new Date().toISOString(),
+    } as unknown as InsurerOrder;
     render(
-      <InsurerDashboard
-        authToken="tok-test"
-        lang={Language.ID}
-        onNavigate={onNavigate}
-        refreshTick={0}
-      />,
+      <ToastProvider>
+        <InsurerDashboard
+          authToken="tok-test" nama="Asuransi Nusantara" orders={[order]} batches={[]}
+          berkas={susunBerkasAsuransi({ orders: [order], tugas: [], batches: [], klaim: [] })}
+          buka={null} onBuka={vi.fn()} memuat={false} menyegarkan={false} gagal={null} diperbarui={null} onUlang={vi.fn()}
+        />
+      </ToastProvider>,
     );
 
-    const privacyBtn = await screen.findByRole('button', { name: /sembunyikan nominal/i });
-    fireEvent.click(privacyBtn);
-    expect(screen.getAllByText('Rp ••••••••').length).toBeGreaterThan(0);
+    fireEvent.click(await screen.findByRole('button', { name: /sembunyikan nominal/i }));
+    expect(screen.getAllByText(/Rp •+/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/7,5 juta|7\.500\.000/)).toBeNull();
 
-    const pendingKpi = screen.getByRole('button', { name: /pending/i });
-    fireEvent.click(pendingKpi);
-    expect(onNavigate).toHaveBeenCalledWith('orders:SUBMITTED');
+    // Menekan angka memilih saringannya; menekannya lagi melepasnya.
+    const angka = screen.getByRole('button', { name: /^Perlu keputusan/ });
+    expect(angka.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(angka);
+    expect(angka.getAttribute('aria-pressed')).toBe('true');
   });
 });

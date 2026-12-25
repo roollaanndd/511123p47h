@@ -1,5 +1,11 @@
 # SurePath Session Context
-**Updated:** 2026-12-25 (v2.85.0 empat game ringan)
+**Updated:** 2026-12-25 (v2.86.0 Meja kerja Portal B2B dan Portal Asuransi)
+
+## 25 Des 2026 — v2.86.0 Portal B2B dan Portal Asuransi: Meja kerja
+
+- Pemilik memilih "A. Meja kerja" (25 Des 13:20 WIB). Tahap 1: rangka, Beranda, alamat berkas, pencarian, notifikasi. Menu lama menyusul ke gaya yang sama.
+- Aturan giliran dan batas terlambat (24 jam) hanya di `services/berkas.ts`; jangan menghitung "menunggu" di layar.
+- Komponen bersama: `components/shared/meja/`, gaya `src/styles/meja.css`, aturan `docs/DESIGN_SYSTEM.md` §18.
 
 ## 25 Des 2026 — v2.85.0 Apps Mitra: empat game ringan, Tameng Jalan dilepas
 

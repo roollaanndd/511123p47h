@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { B2B_SECTIONS, b2bPathForSection, b2bSectionFromPath, isB2BPath } from '../../components/b2b/b2bRoutes';
+import { B2B_SECTIONS, b2bBerkasFromPath, b2bBerkasPath, b2bPathForSection, b2bSectionFromPath, isB2BPath } from '../../components/b2b/b2bRoutes';
 
 // v2.23.0 — Portal B2B ikut punya alamat halaman per menu (pola Admin CMS).
 describe('alamat halaman Portal B2B', () => {
@@ -21,6 +21,17 @@ describe('alamat halaman Portal B2B', () => {
     expect(b2bSectionFromPath('/admin/quotes')).toBeNull();
     expect(isB2BPath('/b2bapps/quotes')).toBe(true);
     expect(isB2BPath('/b2bappsx')).toBe(false);
+  });
+
+  it('satu berkas punya alamatnya sendiri di Beranda; id yang aneh ditolak', () => {
+    const id = 'batch-00000000-0000-4000-8000-0000000000b1';
+    expect(b2bBerkasPath(id)).toBe(`/b2bapps/berkas/${id}`);
+    expect(b2bBerkasFromPath(`/b2bapps/berkas/${id}/`)).toBe(id);
+    expect(b2bSectionFromPath(`/b2bapps/berkas/${id}`)).toBe('dashboard');
+    for (const aneh of ['../admin', 'batch-1?x=<b>', 'token-00000000-0000-4000-8000-0000000000b1', '']) {
+      expect(b2bBerkasPath(aneh)).toBe('/b2bapps');
+      expect(b2bBerkasFromPath(`/b2bapps/berkas/${aneh}`)).toBeNull();
+    }
   });
 
   it('daftar section sama dengan tipe Section di B2BPortal (anti-drift)', async () => {

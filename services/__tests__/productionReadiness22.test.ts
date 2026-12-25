@@ -196,8 +196,8 @@ describe('SurePath 22-Point Production Readiness & Security Checks', () => {
   it('#13: core portals include skeleton loading states', () => {
     const adminDash = read('components/admin/AdminDashboard.tsx');
     expect(adminDash).toMatch(/animate-pulse|Skeleton/i);
-    const b2bPortal = read('components/b2b/B2BDashboard.tsx');
-    expect(b2bPortal).toMatch(/animate-pulse|Skeleton/i);
+    const meja = read('components/shared/meja/Meja.tsx');
+    expect(meja).toContain('className="mj-skel" role="status" aria-busy="true"');
   });
 
   // #14 Serve images in a modern format, not huge PNGs

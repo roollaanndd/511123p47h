@@ -280,7 +280,13 @@ export async function uploadB2BDocument(
     file_size:     uploaded.size_bytes,
     mime_type:     uploaded.mime,
   });
-  if (dbErr) console.warn('sp_b2b_documents insert:', dbErr);
+  if (dbErr) {
+    // Tanpa baris ini asuransi dan admin tidak bisa melihat berkasnya, jadi
+    // unggahan tidak boleh dilaporkan berhasil (v2.86.0).
+    console.error('sp_b2b_documents insert:', dbErr);
+    lastB2BUploadError = 'Dokumen terunggah tetapi belum tercatat di pengajuan. Coba unggah sekali lagi.';
+    return null;
+  }
 
   return uploaded.path;
 }

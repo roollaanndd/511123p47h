@@ -40,6 +40,8 @@ interface Props {
   lang: Language;
   refreshTick: number;
   initialFilter?: string;
+  /** Menu portal ikut berpindah saat tab Polis, Batch, atau Penawaran dipilih. */
+  onViewModeChange?: (mode: 'individual' | 'bulk' | 'corporate') => void;
 }
 
 
@@ -81,9 +83,9 @@ const STATUS_TABS = [
 ] as const;
 
 const VIEW_MODES = [
-  { id: 'individual', label: 'Polis Individual' },
+  { id: 'individual', label: 'Polis' },
   { id: 'bulk',       label: 'Batch B2B' },
-  { id: 'corporate',  label: 'Corporate B2B' },
+  { id: 'corporate',  label: 'Penawaran B2B' },
 ] as const;
 
 const fmtIdr = (n: number | null) => n != null ? 'Rp ' + n.toLocaleString('id-ID') : '-';
@@ -112,7 +114,7 @@ const SHEET_TEXT_MUTED = 'text-neutral-500 dark:text-neutral-400';
 const SHEET_BORDER = 'border-neutral-200 dark:border-neutral-800';
 const SHEET_INSET = 'bg-neutral-50 dark:bg-ds-card2';
 
-const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialFilter }) => {
+const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialFilter, onViewModeChange }) => {
   const t = useT(lang);
   void t; // i18n helper — strings will be translated incrementally
   const toast = useToast();
@@ -162,6 +164,8 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
     } else if (STATUS_TABS.some(s => s.id === initialFilter)) {
       setViewMode('individual');
       setActiveStatus(initialFilter);
+    } else if (initialFilter === 'individual') {
+      setViewMode('individual');
     }
   }, [initialFilter]);
 
@@ -405,7 +409,7 @@ const InsurerOrders: React.FC<Props> = ({ authToken, lang, refreshTick, initialF
       <AdminSegmentedTabs
         options={VIEW_MODES}
         value={viewMode}
-        onChange={setViewMode}
+        onChange={(mode) => { setViewMode(mode); onViewModeChange?.(mode); }}
         layoutId="ins-orders-mode"
         ariaLabel="Mode pengajuan polis"
         className="w-full"

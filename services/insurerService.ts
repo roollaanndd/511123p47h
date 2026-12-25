@@ -281,7 +281,7 @@ export interface InsurerB2BSubmissionAssignment {
 export async function listInsurerB2BSubmissions(token: string): Promise<InsurerB2BSubmissionAssignment[]> {
   const { data, error } = await callGatewayToken<InsurerB2BSubmissionAssignment[]>('insurer_list_b2b_submissions', { token });
   if (error) throw new Error(error);
-  return data ?? [];
+  return Array.isArray(data) ? data : [];
 }
 
 export async function submitInsurerB2BDecision(
@@ -321,6 +321,7 @@ export interface InsurerBulkBatch {
   master_policy_number: string | null;
   master_policy_signed_url: string | null;
   created_at: string;
+  updated_at?: string;
   /** v2.55.0 — ringkasan periode unit di batch (dihitung server). */
   period_summary?: {
     start_min: string | null;
@@ -336,7 +337,7 @@ export interface InsurerBulkBatch {
 export async function listInsurerBulkBatches(token: string): Promise<InsurerBulkBatch[]> {
   const { data, error } = await callGatewayToken<InsurerBulkBatch[]>('insurer_list_bulk_batches', { token });
   if (error) throw new Error(error);
-  return data ?? [];
+  return Array.isArray(data) ? data : [];
 }
 
 /**

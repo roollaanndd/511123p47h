@@ -1,5 +1,21 @@
 # SurePath - Changelog
 
+## v2.86.0 - 2026-12-25
+
+### Portal B2B dan Portal Asuransi: Meja kerja
+
+- **Beranda baru di kedua portal** (pilihan pemilik 25 Des 2026: "A. Meja kerja"). Daftar pekerjaan di kiri, berkas yang terbuka di kanan. Berkas dikelompokkan menjadi Giliran Anda, Menunggu pihak lain, dan Selesai. Empat angka di kepala bisa dipilih untuk menyaring daftar.
+- **Pekerjaan selesai di tempat**: klien B2B membuat dan membayar tagihan, menerima penawaran, dan menjawab permintaan dokumen di berkasnya; asuransi memutuskan order, membuat penawaran, mengunggah polis, dan memutuskan klaim di berkasnya. Setiap keputusan yang tidak bisa ditarik melewati satu langkah kepastian, lalu ada kabar hasilnya dan tugas berikutnya.
+- **Satu aturan giliran dan satu batas terlambat (24 jam)** di `services/berkas.ts`, dipakai Beranda, hitungan menu, notifikasi, dan pencarian. Sebelumnya Portal Asuransi punya dua batas (24 dan 72 jam) dan menghitung order yang sudah dibatalkan.
+- **Setiap berkas punya alamat**: `/b2bapps/berkas/<id>` dan `/insurerapp?berkas=<id>`; menu Portal Asuransi memakai `?hal=<menu>`. Token masuk tetap dibuang dari alamat, sekarang tanpa menghilangkan tujuannya. Server tetap memeriksa kepemilikan berkas.
+- **Pencarian seluruh portal** (Ctrl K atau "/"): berkas, unit kendaraan (B2B), menu, dan aksi. Notifikasi membuka berkasnya langsung dan punya tanda sudah dibaca.
+- **Rangka yang sama**: menu samping di laptop, tab bawah di HP, ikon kertas berlapis, latar putih dan abu netral. Keadaan memuat, kosong, gagal, dan berkas yang tidak bisa dibuka punya layar dan tombolnya sendiri.
+- **Kalimat diperbaiki**: layar Penawaran B2B di Portal Asuransi kini berbahasa Indonesia, dan pesan setelah keputusan menyebut pihak yang benar-benar menerima kabar.
+- **Unggah dokumen B2B** melaporkan gagal bila catatannya tidak tersimpan; sebelumnya tampil berhasil.
+- Hanya tampilan: harga, komisi, tagihan, aturan akseptasi, server, dan basis data tidak berubah.
+- **Dihapus**: `B2BShell`, `B2BCommandPalette`, `InsurerWorkflowBoard`, `InsurerDecisionQueue`, `InsurerNotifications` (digantikan `components/shared/meja/`).
+- **Uji**: `services/__tests__/berkas.test.ts`, `mejaKerja.test.tsx`, `b2bRoutes.test.ts`.
+
 ## v2.85.0 - 2026-12-25
 
 ### Apps Mitra: empat game ringan, Tameng Jalan dilepas
