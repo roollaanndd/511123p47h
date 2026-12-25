@@ -1,0 +1,58 @@
+SurePath
+KORPORAT
+IKHTISAR
+Dashboard
+Kalender Armada
+Analitik
+AKSI
+Buat order
+OPERASIONAL
+Riwayat
+4
+Order Unit & BatchPengajuanPenawaran
+Pembayaran
+Dokumen
+Direktori Bengkel
+AKUN
+Riwayat Aktivitas
+Bantuan & FAQ
+Profil & Keamanan
+PC
+PT Contoh Armada
+Klien B2B
+Portal B2B
+Operasional
+Pengajuan
+⌘K
+Pathy
+2
+Pengajuan Saya
+
+3 dari 3 total
+
+Ajuan Baru
+SEMUA
+3
+MENUNGGU
+1
+SEDANG DITINJAU
+1
+SIAP TAWARAN
+1
+DITERIMA
+0
+DITOLAK
+0
+PERUSAHAAN	PRODUK	TGL AJUAN	STATUS
+
+PT Contoh Armada
+#s-3
+	Fleet MV	24 Des 2026	Menunggu peninjauan
+
+PT Contoh Armada
+#s-1
+	Group Health	22 Des 2026	Sedang ditinjau
+
+PT Contoh Armada
+#s-2
+	PROPERTY	16 Des 2026	Penawaran siap

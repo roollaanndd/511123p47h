@@ -1,0 +1,106 @@
+Dashboard
+2
+
+RUANG KERJA KORPORAT
+
+Ringkasan perusahaan
+
+PT Contoh Armada · Kelola perlindungan armada, penawaran insurer, dan dokumen polis.
+
+Tersinkron dengan SurePath
+· Diperbarui 12.59
+Perbarui
+Order unit
+Upload massal
+Unduh laporan
+Lainnya
+Progres pengajuan
+
+Pembaruan mengikuti proses operasional SurePath dan respons insurer.
+
+1
+Diajukan
+Menunggu tinjauan operasional
+1
+Di insurer
+Ditugaskan oleh admin SurePath
+1
+Penawaran ditinjau
+Premi dan syarat dari insurer
+0
+Dipilih
+Disetujui perusahaan Anda
+
+1 penawaran menunggu keputusan
+
+Bandingkan & putuskan
+
+1 batch siap dibuatkan tagihan
+
+Buat tagihan untuk lanjut
+
+Menunggu peninjauan
+2
+menunggu respon penanggung
+Penawaran Aktif
+1
+menunggu keputusan Anda
+Polis Terbit
+1
+periode berjalan
+Unit Armada
+59
+di 4 batch
+Batch Armada
+
+1 aktif · Rp 106.570.000 lunas
+
+Lihat semua
+BATCH	STATUS
+
+SP-B2B-UJI-01
+	Diajukan
+
+SP-B2B-UJI-02
+	Menunggu pembayaran
+
+SP-B2B-UJI-03
+	Lunas
+
+SP-B2B-UJI-04
+	Terbit
+Pengajuan Terbaru
+
+3 total
+
+Lihat semua
+PERUSAHAAN	STATUS
+
+PT Contoh Armada
+Fleet MV
+	Menunggu
+
+PT Contoh Armada
+Group Health
+	Sedang ditinjau
+
+PT Contoh Armada
+PROPERTY
+	Ada penawaran
+Penawaran Aktif
+1
+Asuransi Contoh
+23 Des 26
+Rp 38.500.000
+Tinjau semua penawaran
+Pathy AI
+Asisten Armada
+
+Minta Pathy menganalisis Excel armada, hitung premi per baris, atau susun pengajuan.
+
+Dashboard
+4
+Riwayat
+Buat
+Bayar
+Lainnya

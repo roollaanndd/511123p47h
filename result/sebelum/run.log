@@ -1,0 +1,26 @@
+shot asuransi-desktop-beranda
+GAGAL asuransi-desktop locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /Polis/ }).visible().first()
+
+shot b2b-desktop-dashboard
+  url http://127.0.0.1:3000/b2bapps get_active_b2b_fleet_rate_config,get_my_profile,b2b_bulk_list_batches,get_my_notifications
+shot b2b-desktop-batches
+  url http://127.0.0.1:3000/b2bapps/batches get_active_b2b_fleet_rate_config,get_my_profile,b2b_bulk_list_batches,get_my_notifications
+shot b2b-desktop-submissions
+  url http://127.0.0.1:3000/b2bapps/submissions get_active_b2b_fleet_rate_config,get_my_profile,b2b_bulk_list_batches,get_my_notifications
+shot b2b-desktop-quotes
+  url http://127.0.0.1:3000/b2bapps/quotes get_active_b2b_fleet_rate_config,get_my_profile,b2b_bulk_list_batches,get_my_notifications
+shot asuransi-hp-beranda
+GAGAL asuransi-hp locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /Polis/ }).visible().first()
+
+shot b2b-hp-dashboard
+  url http://127.0.0.1:3000/b2bapps get_active_b2b_fleet_rate_config,get_my_profile,b2b_bulk_list_batches,get_my_notifications
+shot b2b-hp-batches
+  url http://127.0.0.1:3000/b2bapps/batches get_active_b2b_fleet_rate_config,get_my_profile,b2b_bulk_list_batches,get_my_notifications
+shot b2b-hp-submissions
+  url http://127.0.0.1:3000/b2bapps/submissions get_active_b2b_fleet_rate_config,get_my_profile,b2b_bulk_list_batches,get_my_notifications
+shot b2b-hp-quotes
+  url http://127.0.0.1:3000/b2bapps/quotes get_active_b2b_fleet_rate_config,get_my_profile,b2b_bulk_list_batches,get_my_notifications
