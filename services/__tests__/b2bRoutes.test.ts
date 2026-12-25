@@ -28,7 +28,7 @@ describe('alamat halaman Portal B2B', () => {
     expect(b2bBerkasPath(id)).toBe(`/b2bapps/berkas/${id}`);
     expect(b2bBerkasFromPath(`/b2bapps/berkas/${id}/`)).toBe(id);
     expect(b2bSectionFromPath(`/b2bapps/berkas/${id}`)).toBe('dashboard');
-    for (const aneh of ['batch-1', '../admin', 'token-00000000-0000-4000-8000-0000000000b1', '']) {
+    for (const aneh of ['../admin', 'batch-1?x=<b>', 'token-00000000-0000-4000-8000-0000000000b1', '']) {
       expect(b2bBerkasPath(aneh)).toBe('/b2bapps');
       expect(b2bBerkasFromPath(`/b2bapps/berkas/${aneh}`)).toBeNull();
     }

@@ -48,7 +48,7 @@ describe('SurePath §16 Standing UI, Motion, Typography & Dark Mode Guidelines',
     // Portal Asuransi masih memakai foto editorial berlisensi.
     expect(read('components/agent/AgentHome.tsx')).toContain('<BukitHero');
     const b2bDashboard = read('components/b2b/B2BDashboard.tsx');
-    expect(b2bDashboard).toContain('id="b2b-dash-title"');
+    expect(b2bDashboard).toContain('idJudul="b2b-dash-title"');
     expect(b2bDashboard).toContain('<Meja');
     expect(b2bDashboard).not.toContain('/art/heroes/b2b-hero.webp');
     expect(read('components/insurer/InsurerHero.tsx')).toContain('/art/heroes/insurer-hero.webp');
