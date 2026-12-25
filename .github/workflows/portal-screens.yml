@@ -15,8 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: tahap3-baru, lama: '0', ref: 91771b74fbe0e111b27cd0c2afa122c6a34aa5d9 }
-          - { version: tahap3-lama, lama: '1', ref: b3451f50d2d5ffdf71d8f4225311f08f00d01a6f }
+          - { version: tahap3-baru, lama: '0', ref: 7d4462e0c80fb88ce4b0ff3019a1813078a373d4 }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
