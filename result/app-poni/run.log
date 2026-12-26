@@ -9,4 +9,7 @@ shot gzp-tegel
   ukur poni tegel {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
 shot gzp-ular
   ukur poni ular {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
-GAGAL gzPoni: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for locator('.agr') to be visible | 
+shot gzp-congklak
+  ukur poni congklak {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+  ukur poni catur {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+OK gzPoni 35s

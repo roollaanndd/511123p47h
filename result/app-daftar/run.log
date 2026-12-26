@@ -2,7 +2,7 @@ shot gzk-kabar
 shot gz-1-daftar
   buka Kuis Puncak #game-kuis Kuis Puncak
   tutup Kuis Puncak #game 1
-  tegel diam 3 3
+  tegel diam 5 5
   dijeda sesudahnya 0
 OK gzKabar 12s
   buka Cari Beda #game-beda Cari Beda
