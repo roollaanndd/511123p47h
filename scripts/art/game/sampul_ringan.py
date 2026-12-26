@@ -53,5 +53,6 @@ def tumpuk():
     for i,(x,w) in enumerate(((0,2.3),(.02,2.3),(.10,2.14),(.10,2.14),(.02,1.98),(.02,1.98))): balok(x,y+i*.46,w,col[i%6],.01*i)
     balok(.92,y+6*.46+.16,1.98,col[0],.10)
     shot('sampul-tumpuk',1170,720,5.85,0,-.15)
-for w in sys.argv[1:]:
-    if w!='pre': globals()[w]()
+if __name__=='__main__':
+    for w in sys.argv[1:]:
+        if w!='pre': globals()[w]()

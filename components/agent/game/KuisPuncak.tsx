@@ -10,7 +10,9 @@ import type { GameScreenProps } from './AgentGame';
 import {
   answerQuestion, applyHelp, CAMPS, CHANCES, nextQuestion, questionOf, remember, stageOf, startClimb, TOP, type Climb, type Help, type Verdict,
 } from './kuis';
-import { loadQuiz, saveQuiz } from './progress';
+import { RewardPanel } from './Lencana';
+import type { Reward } from './naik';
+import { earn, loadQuiz, saveQuiz } from './progress';
 import { Art, Line, NewsBar, type LineName } from './shared';
 
 const HELP_BUTTONS: ReadonlyArray<{ id: Help; icon: LineName; label: string; note: string }> = [
@@ -35,6 +37,7 @@ const KuisPuncak: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNe
   /** Jawaban yang baru ditekan, selama hasilnya ditampilkan. */
   const [shown, setShown] = useState<{ option: number; verdict: Verdict; from: Climb } | null>(null);
   const [done, setDone] = useState(false);
+  const [reward, setReward] = useState<Reward | null>(null);
   const question = questionOf(shown?.from ?? climb);
   const view = shown?.from ?? climb;
   const stage = stageOf(climb);
@@ -65,6 +68,7 @@ const KuisPuncak: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNe
       setShown(null);
       if (stageOf(climb) === 'ask') { const next = nextQuestion(climb, saved.current.seen); setClimb(next); keepSeen(next); return; }
       if (climb.score > saved.current.best) { saved.current = { ...saved.current, best: climb.score }; saveQuiz(agentId, saved.current); setBest(climb.score); }
+      setReward(earn(agentId, { game: 'kuis', right: climb.right, top: stageOf(climb) === 'top', chances: climb.chances }));
       setDone(true);
     }, shown.verdict === 'right' ? 1000 : 2200);
     return () => window.clearTimeout(timer);
@@ -138,6 +142,7 @@ const KuisPuncak: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNe
           <strong>{id(climb.score)}</strong>
           <p>{newBest ? 'Skor terbaik baru!' : best > 0 ? `Skor terbaik Anda ${id(best)}.` : 'Soalnya berganti tiap kali main.'} {climb.right > 0 && `${climb.right} jawaban benar, sampai langkah ke-${climb.highest}.`}</p>
         </div>
+        {reward && <RewardPanel reward={reward} />}
         <div className="agm-sheet__actions">
           <AgButton onClick={again}>Main lagi</AgButton>
           <AgButton variant="quiet" onClick={onExit}>Pilih game lain</AgButton>

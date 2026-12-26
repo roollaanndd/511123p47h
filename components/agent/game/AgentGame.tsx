@@ -2,7 +2,7 @@
 // #game-catur, …). Alur fokus: tanpa dock, tombol tutup di bar atas.
 //
 // Kabar pekerjaan yang masuk selagi main (order, klaim, komisi) selalu lebih
-// dulu: kabarnya tampil di atas, dan waktu di Cari Beda berhenti.
+// dulu: kabarnya tampil di atas, dan semua waktu yang berjalan berhenti.
 import React from 'react';
 import type { AgentGameId } from './registry';
 import type { IncomingLink } from './link';
@@ -12,6 +12,9 @@ import KuisPuncak from './KuisPuncak';
 import CariBeda from './CariBeda';
 import TebakKata from './TebakKata';
 import TumpukBalok from './TumpukBalok';
+import TegelJadul from './TegelJadul';
+import UlarKebun from './UlarKebun';
+import Congklak from './Congklak';
 
 /** Yang harus dibuka layar game: giliran dari tautan, atau pilihan lawan untuk permainan baru. */
 export type GameOpening = IncomingLink | 'baru';
@@ -34,7 +37,7 @@ export interface GameScreenProps {
   onOpened: () => void;
 }
 
-const SCREENS: Record<AgentGameId, React.FC<GameScreenProps>> = { kuis: KuisPuncak, beda: CariBeda, kata: TebakKata, tumpuk: TumpukBalok, catur: Catur };
+const SCREENS: Record<AgentGameId, React.FC<GameScreenProps>> = { kuis: KuisPuncak, beda: CariBeda, kata: TebakKata, tumpuk: TumpukBalok, catur: Catur, tegel: TegelJadul, ular: UlarKebun, congklak: Congklak };
 
 const AgentGame: React.FC<GameScreenProps & {
   /** Kosong = daftar game. */
