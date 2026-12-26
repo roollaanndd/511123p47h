@@ -1,3 +1,21 @@
+diff --git a/.memory/CONTEXT.md b/.memory/CONTEXT.md
+index a5f1b20..f0d396e 100755
+--- a/.memory/CONTEXT.md
++++ b/.memory/CONTEXT.md
+@@ -1,5 +1,12 @@
+ # SurePath Session Context
+-**Updated:** 2026-12-26 (v2.96.0 Angka bisnis dan menu Admin lainnya)
++**Updated:** 2026-12-26 (v2.98.0 Beranda Apps Mitra yang melaju)
++
++## 26 Des 2026 — v2.98.0 Beranda Apps Mitra
++
++- Kepala Beranda (`AgHeroScene`): lapisan `public/art/melaju/*` satu petak 4,5 kali tingginya, diulang dan digeser CSS. Bila kecepatan jalan diubah, ubah juga putaran roda (`agb-putar`); ada ujinya.
++- Poster: topik, foto, dan kalimat hanya di `services/promoPoster.ts`. Foto baru wajib tanpa merek, pelat, atau wajah, dan dicatat di `public/art/LICENSE.md`. Tanpa harga, diskon, atau janji klaim. Pemilik tidak mau gambar promosi dari aset buatan sendiri.
++- Nav bar: angka naiknya ikon di `DockHills.tsx` harus sama dengan `[aria-current]` di `agent-nav.css`.
++- Kontes mitra belum dibuat: hadiah dan aturannya belum ada.
+ 
+ ## 26 Des 2026 — v2.96.0 Admin: Angka bisnis dan menu lainnya
+ 
 diff --git a/android/app/build.gradle b/android/app/build.gradle
 index ef15970..ed39453 100644
 --- a/android/app/build.gradle
@@ -14,7 +32,7 @@ index ef15970..ed39453 100644
          aaptOptions {
              ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
 diff --git a/components/agent/AgentHome.tsx b/components/agent/AgentHome.tsx
-index 5891caa..73df925 100644
+index 5891caa..2f960cc 100644
 --- a/components/agent/AgentHome.tsx
 +++ b/components/agent/AgentHome.tsx
 @@ -11,13 +11,12 @@ import PathyOrb from '../shared/PathyOrb';
@@ -33,7 +51,7 @@ index 5891caa..73df925 100644
  import { SpGlyph } from './ui/SpGlyph';
  import { useProductAvailability } from '../shared/ProductComingSoon';
  import { loadQuoteDraft } from '../../services/quoteDraft';
-@@ -250,21 +249,33 @@ const AgentHome: React.FC<Props> = ({
+@@ -250,21 +249,34 @@ const AgentHome: React.FC<Props> = ({
  
        {/* ── Mitra baru: satu ajakan di atas kabar ─────────────────────────── */}
        {isNew && (
@@ -50,6 +68,7 @@ index 5891caa..73df925 100644
 +              <div className="agb-start__stnk">
 +                <b>STNK</b>
 +                <i /><i /><i /><i /><i />
++                <span className="agb-start__car"><AgIcon name="car" paper size={46} managedId={false} /></span>
 +                <span className="agb-start__frame"><i /><i /><i /><i /></span>
 +                <span className="agb-start__laser" />
 +              </div>
@@ -79,13 +98,14 @@ index 5891caa..73df925 100644
              </div>
            </div>
          </section>
-@@ -504,6 +515,14 @@ const AgentHome: React.FC<Props> = ({
+@@ -504,6 +516,15 @@ const AgentHome: React.FC<Props> = ({
        </>
        )}
        </div>
 +
 +      {/* ── Ujung halaman: bukit kertas yang menyatu dengan nav bar ───────── */}
 +      <footer className="agb-end">
++        <span className="agb-end__hill"><AgPaperEdge shape={1} /></span>
 +        <AgPaperEdge shape={2} />
 +        <p className="agb-end__brand"><img src="/logo-sm.png" alt="" aria-hidden="true" width={18} height={21} loading="lazy" decoding="async" />SurePath Mitra</p>
 +        <p>{t('Policies are issued by partner insurers licensed and supervised by OJK.', 'Polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK.')}</p>
@@ -95,7 +115,7 @@ index 5891caa..73df925 100644
    );
  };
 diff --git a/components/agent/AgentPromoBanner.tsx b/components/agent/AgentPromoBanner.tsx
-index ecde8e5..e9a5a75 100644
+index ecde8e5..5201f7c 100644
 --- a/components/agent/AgentPromoBanner.tsx
 +++ b/components/agent/AgentPromoBanner.tsx
 @@ -1,21 +1,22 @@
@@ -117,7 +137,7 @@ index ecde8e5..e9a5a75 100644
  import { fetchWebsiteSection, type SpWebsiteConfig } from '../../services/supabaseService';
  import { safeAgentUrl } from '../../services/agentSecurity';
 -import { POSTERS, type PosterOwner, type PosterSpec } from '../../services/promoPoster';
-+import { drawVersion, photoFocus, posterPhoto, POSTERS, shuffled, type PosterOwner } from '../../services/promoPoster';
++import { cardFocus, drawVersion, posterPhoto, POSTERS, shuffled, type PosterOwner } from '../../services/promoPoster';
  import { Language } from '../../types';
  import { AgIcon, AgSection, triggerAgRipple } from './ui/kit';
 -import PosterSheet from './promosi/PosterSheet';
@@ -175,7 +195,7 @@ index ecde8e5..e9a5a75 100644
 +              <button type="button" onClick={(e) => { triggerAgRipple(e); setPoster({ spec, version }); }} aria-haspopup="dialog" className="agb-promo__card ag-press ag-ripple" data-poster={spec.id}>
 +                <img
 +                  src={posterPhoto(version.photo, !lead)} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false}
-+                  className="agb-promo__photo" style={{ objectPosition: `50% ${photoFocus(version.photo) * 100}%` }}
++                  className="agb-promo__photo" style={{ objectPosition: `50% ${cardFocus(version.photo)}%` }}
 +                />
 +                <span className="agb-promo__text">
 +                  {lead && !en && <span className="agb-promo__tag">{spec.title}</span>}
@@ -635,6 +655,50 @@ index b3ccd9f..77e7dda 100644
    );
  };
  
+diff --git a/docs/CHANGELOG.md b/docs/CHANGELOG.md
+index 4cc7085..7408b78 100644
+--- a/docs/CHANGELOG.md
++++ b/docs/CHANGELOG.md
+@@ -1,5 +1,20 @@
+ # SurePath - Changelog
+ 
++## v2.98.0 - 2026-12-26
++
++### Apps Mitra: Beranda yang hidup, Promosi berfoto asli, dan nav bar yang meluncur
++
++Permintaan pemilik 26 Des 2026.
++
++- **Kepala Beranda melaju**: mobil kertas berjalan di jalannya. Rodanya berputar, garis jalan, pohon, rumah, dan bukit lewat dengan kecepatan berbeda, dan lampunya menyala di malam hari. Yang bergerak hanya transform. Berhenti sendiri saat kepala layar tidak terlihat, dan diam bila HP meminta gerak dikurangi. Dipakai juga di Order terkirim dan kerangka muat.
++- **Jual polis pertama Anda**: kartunya hijau mengilap seperti kartu Foto STNK, dengan foto jalan asli, STNK yang sedang dibaca, dan tiga langkah sampai polisnya dikirim ke klien. STNK di gambar hanya garis, tanpa data siapa pun.
++- **Promosi**: enam topik dengan foto asli: Musim hujan (perluasan banjir), Asuransi mobil, Siap mudik, Asuransi motor, Mobil baru (polis OONA sampai 3 tahun), dan Perpanjangan. Urutan, foto, dan kalimatnya diacak tiap kali Beranda dibuka.
++- **Poster**: tiga susunan (foto penuh, foto di atas bukit kertas, foto berbingkai) dikali beberapa foto dan kalimat. Tombol "Ganti gaya" selalu memberi foto dan susunan yang berbeda dari yang tadi. Tetap digambar di HP mitra, tanpa unggahan.
++- **Ujung Beranda**: bukit kertas dengan nama perusahaan, hak cipta, dan keterangan penerbit polis, menyatu dengan nav bar. Ruang kosong 10,5rem di bawah isi terakhir dilepas.
++- **Nav bar**: bukitnya meluncur dalam satu gerakan dan ikon yang dilewatinya ikut terangkat. Geraknya dikerjakan pengolah gambar HP, jadi tidak tersendat saat layar barunya disusun. Menekan menu lain di tengah jalan melanjutkan dari titik yang sama.
++- **Aset**: 13 foto berlisensi bebas (Unsplash), sumbernya dicatat satu per satu di `public/art/LICENSE.md`. Pelat nomor, lambang mobil, dan papan iklan diburamkan. Lapisan jalan dibuat dengan `scripts/art/kertas/melaju.py`.
++- **Uji**: `promoPoster`, `agentBukit`, `agentSinarKaca`, `agentTampilan280`. Harga, komisi, alur order, dan database tidak berubah.
++
+ ## v2.96.0 - 2026-12-26
+ 
+ ### Admin: Angka bisnis yang bisa ditelusuri, dan semua menu lain satu gaya dengan Meja kerja
+diff --git a/docs/design/AGENT_APP_STANDARD.md b/docs/design/AGENT_APP_STANDARD.md
+index dc7926a..04dcda8 100644
+--- a/docs/design/AGENT_APP_STANDARD.md
++++ b/docs/design/AGENT_APP_STANDARD.md
+@@ -132,6 +132,14 @@ Pemilik memilih "Masuk dulu" pada 26 Desember 2026: mitra baru sampai di Beranda
+ - **S&K dan perjanjian** tidak dicatat saat mendaftar. Keduanya dicatat bersama, S&K lalu perjanjian, setelah teksnya dibaca sampai akhir.
+ - **Kartu "Lengkapi akun"** hanya di Beranda, Profil, dan layar yang masih terkunci. Tidak punya tombol hijau: ajakan utama Beranda tetap menghitung premi.
+ 
++### 0.0.10 "Beranda yang hidup" (v2.98.0)
++
++- **Kepala Beranda** (`AgHeroScene`): mobilnya diam, dunianya yang lewat. Empat lapisan `public/art/melaju/*` diulang dan digeser dengan transform saja. Selalu berhenti saat tidak terlihat dan saat gerak dikurangi. Tidak ada gerak tanpa henti lain di Beranda.
++- **Gambar promosi** selalu foto asli berlisensi bebas, tanpa merek, pelat, atau wajah yang bisa dikenali, dan tidak dari aset gambar sendiri. Tulisan di atas foto selalu punya lembar gelap di belakangnya.
++- **Poster** diambil acak dari daftar di `services/promoPoster.ts` dan bisa diganti mitra. Isinya hanya yang benar dijual aplikasi, tanpa harga, diskon, atau janji klaim.
++- **Ujung halaman** (`.agb-end`): lembar putih dengan nama perusahaan dan penerbit polis, bersambung ke nav bar. Isi terakhir tidak boleh menyisakan ruang kosong.
++- **Nav bar**: puncak bukit, ikon, dan warna tulisan berpindah dalam satu gerakan sekitar setengah detik.
++
+ ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
+ 
+ Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).
 diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
 index 4fcd9c4..11b9fd6 100644
 --- a/ios/App/App.xcodeproj/project.pbxproj
@@ -32407,7 +32471,7 @@ index ddf8b0c..ef0a949 100644
    });
    it('shows nothing when there is no promotion and nothing to sell yet', async () => {
 diff --git a/services/__tests__/promoPoster.test.ts b/services/__tests__/promoPoster.test.ts
-index e9aca9d..29d4ea0 100644
+index e9aca9d..0e2ae63 100644
 --- a/services/__tests__/promoPoster.test.ts
 +++ b/services/__tests__/promoPoster.test.ts
 @@ -1,26 +1,27 @@
@@ -32419,7 +32483,7 @@ index e9aca9d..29d4ea0 100644
 +import { existsSync, readFileSync, statSync } from 'node:fs';
  import path from 'node:path';
 -import { POSTER_NOTE, POSTERS, posterCaption, wrapLines } from '../promoPoster';
-+import { drawVersion, photoFocus, POSTER_NOTE, posterPhoto, POSTERS, posterCaption, shuffled, wrapLines } from '../promoPoster';
++import { cardFocus, drawVersion, photoFocus, POSTER_NOTE, posterPhoto, POSTERS, posterCaption, shuffled, veilFor, wrapLines } from '../promoPoster';
  
  const read = (p: string) => readFileSync(path.resolve(__dirname, '../..', p), 'utf8');
  
@@ -32445,7 +32509,7 @@ index e9aca9d..29d4ea0 100644
    });
  
    it('wrap long headlines without losing a word', () => {
-@@ -30,6 +31,61 @@ describe('promo posters', () => {
+@@ -30,6 +31,71 @@ describe('promo posters', () => {
    });
  });
  
@@ -32500,6 +32564,16 @@ index e9aca9d..29d4ea0 100644
 +      }
 +      expect(licence, photo).toContain(photo);
 +      expect(photoFocus(photo)).toBeGreaterThan(0);
++      expect(cardFocus(photo)).toBeGreaterThanOrEqual(0);
++      expect(cardFocus(photo)).toBeLessThanOrEqual(100);
++    }
++  });
++
++  it('covers a bright photo more than a dark one, and keeps white text readable on both', () => {
++    for (const { deep } of POSTERS) {
++      expect(veilFor(deep, [12, 14, 40])).toBeCloseTo(0.4, 5);
++      expect(veilFor(deep, [255, 255, 255])).toBeGreaterThan(0.6);
++      expect(veilFor(deep, [255, 255, 255])).toBeLessThanOrEqual(0.94);
 +    }
 +  });
 +});
@@ -32508,10 +32582,10 @@ index e9aca9d..29d4ea0 100644
    it('never claims the licence for SurePath or its company', () => {
      expect(read('components/car-wizard/StepPreSummary.tsx')).not.toMatch(/PT Ruang Proteksi Indonesia terdaftar/);
 diff --git a/services/promoPoster.ts b/services/promoPoster.ts
-index e5a635f..1780fed 100644
+index e5a635f..244eb8d 100644
 --- a/services/promoPoster.ts
 +++ b/services/promoPoster.ts
-@@ -1,31 +1,120 @@
+@@ -1,31 +1,122 @@
 -// Poster promosi mitra (v2.80.0): gambar 4:5 yang digambar di HP mitra sendiri.
 +// Poster promosi mitra (v2.80.0, banyak versi sejak v2.98.0): gambar 4:5 yang
 +// digambar di HP mitra sendiri.
@@ -32614,6 +32688,8 @@ index e5a635f..1780fed 100644
 +  'perpanjangan-spion': 0.8, 'perpanjangan-bukit': 0.45, 'baru-putih': 0.62, 'baru-biru': 0.5,
 +};
 +export const photoFocus = (photo: string): number => FOCUS[photo] ?? 0.5;
++/** Letak foto di kartu lebar (object-position, persen): pusatnya naik ke atas tulisan. */
++export const cardFocus = (photo: string): number => Math.round(Math.min(1, Math.max(0, (photoFocus(photo) - 0.19) / 0.38)) * 100);
 +export const posterPhoto = (photo: string, small = false): string => `/art/promo/${photo}${small ? '-kecil' : ''}.webp`;
 +
 +const LAYOUTS: readonly PosterLayout[] = ['penuh', 'bukit', 'bingkai'];
@@ -32641,7 +32717,7 @@ index e5a635f..1780fed 100644
  export const POSTER_NOTE = 'Polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK. Syarat dan ketentuan polis berlaku.';
  
  export interface PosterOwner {
-@@ -35,9 +124,9 @@ export interface PosterOwner {
+@@ -35,9 +126,9 @@ export interface PosterOwner {
    phone?: string;
  }
  
@@ -32654,7 +32730,7 @@ index e5a635f..1780fed 100644
    `Hubungi saya, ${owner.name}, Mitra SurePath${owner.code ? ` ${owner.code}` : ''}.`,
  ].join(' ');
  
-@@ -63,10 +152,31 @@ const loadImage = (src: string): Promise<HTMLImageElement> => new Promise((resol
+@@ -63,10 +154,55 @@ const loadImage = (src: string): Promise<HTMLImageElement> => new Promise((resol
    img.src = src;
  });
  
@@ -32677,6 +32753,30 @@ index e5a635f..1780fed 100644
 +  ctx.fillRect(0, y, W, h);
 +}
 +
++const channel = (v: number) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
++const luminance = ([r, g, b]: number[]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
++
++/** Lembar warna tua setipis mungkin yang membuat tulisan putih tetap terbaca (kontras 5) di atas `pixel`. */
++export function veilFor(deep: string, pixel: number[]): number {
++  const dark = [1, 3, 5].map(i => parseInt(deep.slice(i, i + 2), 16));
++  for (let a = 0.4; a < 0.94; a += 0.02) {
++    if (1.05 / (luminance(pixel.map((v, i) => dark[i] * a + v * (1 - a))) + 0.05) >= 5) return a;
++  }
++  return 0.94;
++}
++
++/** Titik terang di balik tulisan: 9 dari 10 titik foto di sana lebih gelap darinya. */
++function brightSpot(canvas: HTMLCanvasElement, y: number, h: number): number[] {
++  const probe = document.createElement('canvas');
++  [probe.width, probe.height] = [24, 12];
++  const ctx = probe.getContext('2d');
++  if (!ctx) return [255, 255, 255];
++  ctx.drawImage(canvas, 0, y, W, h, 0, 0, 24, 12);
++  const { data } = ctx.getImageData(0, 0, 24, 12);
++  const dots = Array.from({ length: 24 * 12 }, (_, i) => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]);
++  return dots.sort((a, b) => luminance(a) - luminance(b))[Math.floor(dots.length * 0.9)];
++}
++
  /** Satu lembar kertas berpunggung bukit, dengan bayangan di tepinya. */
 -function hill(ctx: CanvasRenderingContext2D, color: string, points: number[], shadow = true): void {
 +function hill(ctx: CanvasRenderingContext2D, color: string, points: number[]): void {
@@ -32688,7 +32788,7 @@ index e5a635f..1780fed 100644
    ctx.fillStyle = color;
    ctx.beginPath();
    const [y0, c1x, c1y, c2x, c2y, mx, my, c3x, c3y, c4x, c4y, y1] = points;
-@@ -80,91 +190,128 @@ function hill(ctx: CanvasRenderingContext2D, color: string, points: number[], sh
+@@ -80,91 +216,129 @@ function hill(ctx: CanvasRenderingContext2D, color: string, points: number[], sh
    ctx.restore();
  }
  
@@ -32845,8 +32945,9 @@ index e5a635f..1780fed 100644
 +
 +  if (version.layout === 'penuh') {
 +    cover(ctx, photo, 0, 0, W, H, 0.5);
-+    fade(ctx, deep, 0, 860, [[0, 0.9], [0.5, 0.82], [0.68, 0.7], [1, 0]]);
-+    fade(ctx, deep, 900, 450, [[0, 0], [1, 0.7]]);
++    const veil = veilFor(deep, brightSpot(canvas, 60, 540));
++    fade(ctx, deep, 0, 900, [[0, veil], [0.66, veil], [1, 0]]);
++    fade(ctx, deep, 950, 400, [[0, 0], [1, 0.6]]);
 +    brand(ctx, logo, '#FFFFFF');
 +    words(ctx, version.copy, 262, 80, '#FFFFFF', soft);
 +    card(ctx, '#FFFFFF', 32, 1084, W - 64, 234, 44);
@@ -32885,7 +32986,7 @@ index e5a635f..1780fed 100644
  
  export const posterBlob = (canvas: HTMLCanvasElement): Promise<Blob> => new Promise((resolve, reject) => {
 diff --git a/src/styles/agent-bukit.css b/src/styles/agent-bukit.css
-index b328d96..4b407bc 100644
+index b328d96..2f63efb 100644
 --- a/src/styles/agent-bukit.css
 +++ b/src/styles/agent-bukit.css
 @@ -291,14 +291,73 @@ html:not(.dark) .ag-app :is(.text-slate-400, .text-gray-400, .text-zinc-400, .te
@@ -32984,7 +33085,7 @@ index b328d96..4b407bc 100644
  html.dark .ag-app .agb-hero .agb-layer[data-layer="1"] { --agb-fill: #17502F; }
  html.dark .ag-app .agb-hero .agb-layer[data-layer="2"] { --agb-fill: #226636; }
  html.dark .ag-app .agb-hero .agb-layer[data-layer="3"] { --agb-fill: #9BBD6A; }
-@@ -663,8 +722,96 @@ html.dark .ag-app .agb-hero .agb-ridge__layer:nth-child(2) { --agb-fill: #4C7C30
+@@ -663,8 +722,106 @@ html.dark .ag-app .agb-hero .agb-ridge__layer:nth-child(2) { --agb-fill: #4C7C30
  
  /* ── 8. Beranda dua wajah (v2.76.0) ─────────────────────────────────────── */
  /* Langkah pertama: gambar kertas dari layar pengenalan di atas satu tombol. */
@@ -33003,8 +33104,7 @@ index b328d96..4b407bc 100644
 +  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 2px 4px rgba(6, 40, 20, 0.12), 0 22px 40px -18px rgba(8, 58, 28, 0.55);
 +}
 +.ag-app .agb-start__view { position: relative; height: 12rem; overflow: hidden; }
-+.ag-app .agb-start__view > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; }
-+.ag-app .agb-start__view::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10, 46, 27, 0.10) 30%, rgba(11, 49, 29, 0.55) 74%, #0C3420 100%); }
++.ag-app .agb-start__view > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 60% 50%; -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent); mask-image: linear-gradient(180deg, #000 52%, transparent); }
 +.ag-app .agb-start__stnk {
 +  position: absolute;
 +  z-index: 1;
@@ -33026,6 +33126,7 @@ index b328d96..4b407bc 100644
 +.ag-app .agb-start__stnk > i:nth-of-type(3) { width: 74%; }
 +.ag-app .agb-start__stnk > i:nth-of-type(4) { width: 48%; }
 +.ag-app .agb-start__stnk > i:nth-of-type(5) { width: 58%; }
++.ag-app .agb-start__car { position: absolute; right: 0.625rem; bottom: 0.375rem; }
 +.ag-app .agb-start__frame { position: absolute; inset: -0.5rem; }
 +.ag-app .agb-start__frame > i { position: absolute; width: 1.125rem; height: 1.125rem; border: 0 solid #C5E88F; }
 +.ag-app .agb-start__frame > i:nth-child(1) { top: 0; left: 0; border-width: 3px 0 0 3px; border-top-left-radius: 9px; }
@@ -33057,7 +33158,7 @@ index b328d96..4b407bc 100644
 +.ag-app .agb-start__steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; margin-top: 1rem; }
 +.ag-app .agb-start__steps > li { position: relative; display: flex; flex-direction: column; gap: 0.5rem; font-size: 0.8125rem; font-weight: 600; line-height: 1.3; color: rgba(255, 255, 255, 0.92); }
 +.ag-app .agb-start__steps > li > span { position: relative; z-index: 1; display: grid; place-items: center; width: 1.625rem; height: 1.625rem; border-radius: 999px; font-size: 0.8125rem; font-weight: 700; color: #0B3A20; background: #C5E88F; }
-+.ag-app .agb-start__steps > li + li::before { content: ""; position: absolute; top: 0.75rem; right: calc(100% + 0.5rem - 1.75rem); width: calc(100% - 1.25rem); height: 2px; background: rgba(197, 232, 143, 0.4); transform: translateX(1.25rem); }
++.ag-app .agb-start__steps > li + li::before { content: ""; position: absolute; top: 0.75rem; right: calc(100% + 0.375rem); width: calc(100% + 0.5rem - 1.625rem - 0.75rem); height: 2px; border-radius: 2px; background: rgba(197, 232, 143, 0.42); }
 +.ag-app .agb-start__cta { width: 100%; margin-top: 1.25rem; min-height: 3.25rem; }
 +.ag-app .agb-start :focus-visible { outline: 2px solid #C5E88F; outline-offset: 3px; }
 +
@@ -33065,25 +33166,35 @@ index b328d96..4b407bc 100644
 +   jadi tidak ada ruang kosong di antara isi terakhir dan menunya. */
 +.ag-app[data-screen="home"] > main { padding-bottom: 0; }
 +.ag-app .agb-end {
-+  --agb-fill: #E4F0CF;
++  --agb-fill: #FFFFFF;
 +  position: relative;
-+  margin-top: 1.25rem;
-+  padding: 0.25rem 1.5rem calc(3.875rem + 1.125rem + max(8px, env(safe-area-inset-bottom, 0px) - 4px));
++  margin-top: 2.25rem;
++  /* Setinggi nav bar beserta mataharinya, jadi baris terakhir tidak tertutup. */
++  padding: 0.25rem 1.5rem calc(78px + 1.125rem + max(8px, env(safe-area-inset-bottom, 0px) - 4px));
 +  text-align: center;
 +  font-size: 0.8125rem;
 +  line-height: 1.5;
-+  color: #3D4F44;
++  color: #46554D;
 +  background: var(--agb-fill);
 +}
-+html.dark .ag-app .agb-end { --agb-fill: #1A2A20; color: #B4C3B9; }
-+.ag-app .agb-end > .agb-edge { position: absolute; left: 0; bottom: calc(100% - 1px); height: 2rem; }
++html.dark .ag-app .agb-end { --agb-fill: #1B211E; color: #B4C3B9; }
++.ag-app .agb-end .agb-edge { position: absolute; left: 0; bottom: calc(100% - 1px); height: 2rem; }
++/* Satu lembar daun muda mengintip di belakangnya, sama dengan bukit nav bar. */
++.ag-app .agb-end__hill { --agb-fill: #CBE4A4; position: absolute; inset: -0.75rem 0 auto; height: 1rem; }
++html.dark .ag-app .agb-end__hill { --agb-fill: #24412D; }
 +.ag-app .agb-end > p { max-width: 20rem; margin: 0.25rem auto 0; text-wrap: balance; }
 +.ag-app .agb-end > .agb-end__brand { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin-top: 0; font-family: 'Sora', 'Inter', sans-serif; font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.01em; color: #0F4A2A; }
 +html.dark .ag-app .agb-end > .agb-end__brand { color: #C9EC9C; }
++@media (max-width: 350px) { .ag-app .agb-end { font-size: 0.75rem; } }
++/* Di tablet isinya satu kolom di tengah: tanpa lembar, supaya tepinya tidak terpotong. */
++@media (min-width: 768px) {
++  .ag-app .agb-end { margin-top: 0; background: none; }
++  .ag-app .agb-end .agb-edge { display: none; }
++}
  .ag-app .agb-first__title { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.02em; color: var(--spc-text); text-wrap: balance; }
  .ag-app .agb-intro { display: flex; align-items: center; overflow: hidden; }
  .ag-app .agb-intro__open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.875rem; padding: 0.75rem 0 0.75rem 0.75rem; text-align: left; }
-@@ -1137,6 +1284,11 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
+@@ -1137,6 +1294,11 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
    .ag-app .agb-tier { padding-inline: 1rem; }
  }
  @media (prefers-reduced-motion: reduce) {
@@ -33095,7 +33206,7 @@ index b328d96..4b407bc 100644
    .ag-app .agb-scene__orb,
    .ag-app .agb-strata__coin,
    .ag-app .ag-skel::after { animation: none; }
-@@ -1152,12 +1304,13 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
+@@ -1152,12 +1314,13 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
    .ag-app .agb-need__bar > i { transition: none; }
  }
  
@@ -33107,12 +33218,12 @@ index b328d96..4b407bc 100644
    gap: 0.75rem;
 -  padding: 0.25rem 1rem 1rem;
 -  margin-bottom: -1rem;
-+  padding: 0.25rem 1rem 1.25rem;
-+  margin-bottom: -1.25rem;
++  padding: 0.25rem 1rem 2rem;
++  margin-bottom: -2rem;
    overflow-x: auto;
    overscroll-behavior-x: contain;
    scroll-snap-type: x proximity;
-@@ -1166,55 +1319,43 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
+@@ -1166,55 +1329,44 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
    overflow-anchor: none;
  }
  .ag-app .agb-promo::-webkit-scrollbar { display: none; }
@@ -33153,12 +33264,13 @@ index b328d96..4b407bc 100644
 -.ag-app .agb-promo__icon { position: absolute; z-index: 1; right: 0.625rem; bottom: 2.875rem; }
 -.ag-app .agb-promo__item--wide .agb-promo__icon { right: 1rem; bottom: 1.75rem; }
 -.ag-app .agb-promo__text { position: relative; z-index: 2; display: flex; flex: 1; flex-direction: column; min-width: 0; }
-+  box-shadow: var(--agk-e2, var(--agk-e1));
++  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 14px 24px -14px rgba(5, 26, 14, 0.5);
 +}
 +.ag-app .agb-promo__photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--agk-out); }
 +.ag-app .agb-promo__card:active .agb-promo__photo { transform: scale(1.05); }
 +/* Foto selalu tertutup kertas gelap di kakinya, jadi tulisannya terbaca di foto apa pun. */
-+.ag-app .agb-promo__card::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(5, 26, 14, 0) 24%, rgba(5, 26, 14, 0.66) 56%, rgba(5, 26, 14, 0.92)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); pointer-events: none; }
++.ag-app .agb-promo__card::before { content: ""; position: absolute; z-index: 1; inset: 0; border-radius: inherit; background: linear-gradient(180deg, rgba(5, 26, 14, 0) 34%, rgba(5, 26, 14, 0.74) 68%, rgba(5, 26, 14, 0.93)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); pointer-events: none; }
++.ag-app .agb-promo__item--wide > .agb-promo__card::before { background: linear-gradient(180deg, rgba(5, 26, 14, 0) 18%, rgba(5, 26, 14, 0.66) 54%, rgba(5, 26, 14, 0.93)); }
 +.ag-app .agb-promo__icon { position: absolute; z-index: 1; right: 1rem; top: 1rem; }
 +.ag-app .agb-promo__text { position: relative; z-index: 2; display: flex; flex: 1; flex-direction: column; align-items: flex-start; justify-content: flex-end; min-width: 0; }
  .ag-app .agb-promo__title { font-size: 1.0625rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.015em; color: #FFFFFF; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }

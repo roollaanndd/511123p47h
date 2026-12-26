@@ -19,9 +19,6 @@ jobs:
             ref: 053b2d6108e21d4a2262ce113739f7e0d4f7bd4b
             patch: hidup.patch
             only: v298Beranda,v298Baru,v298Gerak,v298Nav,v298Poster
-          - version: hidup-lama
-            ref: 053b2d6108e21d4a2262ce113739f7e0d4f7bd4b
-            only: v298Beranda,v298Baru,v298Gerak
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
