@@ -12,6 +12,7 @@
 // (status changes, uploads, commission math, …) exactly as before.
 import React, { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import LapisAdmin from './LapisAdmin';
 
 export interface DetailDrawerProps {
   open: boolean;
@@ -93,6 +94,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
   if (!visible) return null;
 
   return (
+    <LapisAdmin>
     <div
       className={`fixed inset-0 adm-dvh-full z-50 flex justify-end transition-opacity duration-200 ${closing ? 'opacity-0' : 'opacity-100'}`}
       role="presentation"
@@ -139,6 +141,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
         )}
       </div>
     </div>
+    </LapisAdmin>
   );
 };
 

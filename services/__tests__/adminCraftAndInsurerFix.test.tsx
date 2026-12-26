@@ -143,7 +143,7 @@ describe('Admin Insurer Edit Bug Fix (data-gateway + InsurerAdmin)', () => {
     await screen.findByText('Asuransi Lama');
 
     // Open Edit modal
-    fireEvent.click(screen.getByRole('button', { name: /^Edit$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Ubah$/i }));
     const nameInput = await screen.findByDisplayValue('Asuransi Lama');
     fireEvent.change(nameInput, { target: { value: 'Asuransi Baru' } });
 
@@ -189,7 +189,7 @@ describe('Admin Insurer Edit Bug Fix (data-gateway + InsurerAdmin)', () => {
     render(<InsurerAdmin />);
     await screen.findByText('Asuransi Lama');
 
-    fireEvent.click(screen.getByRole('button', { name: /^Edit$/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Ubah$/i }));
     const nameInput = await screen.findByDisplayValue('Asuransi Lama');
     fireEvent.change(nameInput, { target: { value: 'Asuransi Terupdate' } });
     fireEvent.click(screen.getByRole('button', { name: /Simpan/i }));

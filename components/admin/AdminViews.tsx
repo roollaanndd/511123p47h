@@ -19,7 +19,7 @@ import AddUserWizard, { type WizardCredential } from './AddUserWizard';
 import LinkInsurerModal from './LinkInsurerModal';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
 import { filterAgents, countAgentStatuses, agentStatus, AGENT_STATUS_LABEL, type AgentStatusFilter, type DirectoryAgent } from './agentDirectory';
-import { namaPeran } from '../../lib/namaAdmin';
+import { namaAplikasi, namaPeran } from '../../lib/namaAdmin';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { UserRole } from '../../types';
 import { AdminModal } from './shared/AdminModal';
@@ -34,6 +34,7 @@ const Card: React.FC<{ children?: React.ReactNode, className?: string, onClick?:
 // ── User/Agent detail modal ──────────────────────────────────────────────────
 import { getAdminUser } from '../../services/supabaseService';
 import { SecureDocLink, SecureDocImage } from '../shared/SecureDoc';
+import LapisAdmin from './shared/LapisAdmin';
 
 const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ userId, onClose }) => {
   const [user, setUser] = useState<any>(null);
@@ -407,9 +408,10 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
   const errorCount   = rows.filter(r => r.status === 'error').length;
 
   return (
+    <LapisAdmin>
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-5">
       <div className="mj-tirai" onClick={importing ? undefined : onClose} />
-      <div className="relative z-10 w-full max-w-2xl bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_24px_80px_rgba(28, 28, 28,0.22)] max-h-[92dvh] overflow-y-auto overscroll-contain no-scrollbar">
+      <div role="dialog" aria-modal="true" aria-label="Impor mitra" data-gulir="" className="relative z-10 w-full max-w-2xl p-5 sm:p-7 no-scrollbar mj-dialog mj-form mj-menu">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <h3 className="font-bold tracking-tight text-base sm:text-lg flex items-center gap-3">
@@ -531,6 +533,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
         )}
       </div>
     </div>
+    </LapisAdmin>
   );
 };
 
@@ -971,14 +974,14 @@ export const AgentManagementView = () => {
         )}
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-3 md:grid-cols-5 gap-2.5 md:gap-3">
         {[
           { label: 'Total mitra', value: agents.length, color: 'text-ds-ink' },
           { label: 'Aktif', value: statusCounts.active, color: 'text-emerald-700 dark:text-emerald-400' },
           { label: 'Menunggu', value: statusCounts.pending, color: 'text-amber-800 dark:text-amber-400' },
           ...tierCounts,
         ].map(({ label, value, color }) => (
-          <Card key={label} className="py-5 text-center">
+          <Card key={label} className="px-2 py-3 md:py-5 text-center">
             <p className={`text-2xl font-black ${color}`}>{value}</p>
             <p className="text-xs font-bold text-ds-ink3 mt-1">{label}</p>
           </Card>
@@ -1410,14 +1413,14 @@ export const UserManagementView = () => {
                           {['CUSTOMER', 'AGENT', 'OPERATOR', 'ADMIN'].map(app => {
                             const checked = userAllowedApps.includes(app);
                             return (
-                              <label key={app} className="flex items-center gap-1 text-2xs font-bold uppercase cursor-pointer bg-ds-card2 px-1.5 py-0.5 rounded">
+                              <label key={app} className="flex items-center gap-2 text-2xs font-bold cursor-pointer bg-ds-card2 px-2.5 py-0.5 rounded-xl">
                                 <input
                                   type="checkbox"
                                   defaultChecked={checked}
                                   onChange={e => handleAppToggle(u, app, e.target.checked)}
-                                  className="w-2.5 h-2.5 accent-emerald-500"
+                                  className="accent-emerald-500"
                                 />
-                                {app}
+                                {namaAplikasi(app)}
                               </label>
                             );
                           })}
@@ -1437,7 +1440,7 @@ export const UserManagementView = () => {
                           ) : (
                             userAllowedApps.map(app => (
                               <span key={app} className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-                                {app}
+                                {namaAplikasi(app)}
                               </span>
                             ))
                           )}
@@ -1658,22 +1661,14 @@ const DialogShell: React.FC<{
     ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
     : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
   return (
+    <LapisAdmin>
     <div className="fixed inset-0 z-[220] flex items-center justify-center p-3 sm:p-5">
-      {/* Glassmorphism backdrop — light blur, subtle tint — tidak gelap pekat */}
-      <div
-        aria-hidden
-        onClick={() => !busy && onClose()}
-        className="absolute inset-0 animate-fade-in"
-        style={{
-          background: 'linear-gradient(135deg, rgba(28, 28, 28,0.28) 0%, rgba(78,154,58,0.12) 100%)',
-          backdropFilter: 'blur(14px) saturate(140%)',
-          WebkitBackdropFilter: 'blur(14px) saturate(140%)',
-        }}
-      />
+      <div aria-hidden onClick={() => !busy && onClose()} className="mj-tirai animate-fade-in" />
       <div
         role="dialog"
         aria-modal="true"
-        className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col bg-white/95 dark:bg-ds-card/95 backdrop-blur-xl text-slate-900 dark:text-white rounded-2xl sm:rounded-3xl shadow-[0_28px_80px_-20px_rgba(28, 28, 28,0.45)] border border-white/40 dark:border-white/10 overflow-hidden animate-fade-up"
+        aria-label={typeof title === 'string' ? title : undefined}
+        className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col animate-fade-up mj-dialog mj-form mj-menu"
       >
         <header className="flex items-start justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 border-b border-slate-100 dark:border-ds-border">
           <div className="flex items-start gap-3 min-w-0">
@@ -1697,12 +1692,13 @@ const DialogShell: React.FC<{
           {children}
         </div>
         {footer && (
-          <footer className="flex-shrink-0 px-5 py-4 sm:px-6 sm:py-5 border-t border-slate-100 dark:border-ds-border bg-slate-50/60 dark:bg-ds-card2/40">
+          <footer className="flex-shrink-0 px-5 py-4 sm:px-6 sm:py-5 border-t border-slate-100 dark:border-ds-border ">
             {footer}
           </footer>
         )}
       </div>
     </div>
+    </LapisAdmin>
   );
 };
 

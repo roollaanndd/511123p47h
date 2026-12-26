@@ -8,6 +8,7 @@ import {
 import { formatIDR } from '../car-wizard/WizardUI';
 import ModuleIcon from '../shared/ModuleIcon';
 import { useToast } from '../ui';
+import LapisAdmin from './shared/LapisAdmin';
 
 const RISK_COLOR: Record<string, string> = {
   LOW:    'text-ds-green',
@@ -164,12 +165,7 @@ const AIAdminView: React.FC = () => {
           {/* Auto-mode toggle */}
           <div className="flex items-center gap-3 rounded-2xl bg-ds-card border border-ds-border shadow-sm px-4 py-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-ds-ink3">Sorot saran</span>
-            <button
-              onClick={() => setAutoMode(!autoMode)}
-              className={`relative w-10 h-5 rounded-full transition-colors ${autoMode ? 'bg-emerald-500' : 'bg-ds-border'}`}
-            >
-              <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform ${autoMode ? 'translate-x-5' : 'translate-x-0.5'}`} />
-            </button>
+            <button type="button" role="switch" aria-checked={autoMode} aria-label="Sorot saran" onClick={() => setAutoMode(!autoMode)} className="mj-saklar" />
             {autoMode && (
               <div className="flex items-center gap-1">
                 <span className="text-xs text-ds-ink3">Min.</span>
@@ -206,7 +202,7 @@ const AIAdminView: React.FC = () => {
           { label: 'Sudah dianalisis', value: analyzedCount, color: 'text-blue-700 dark:text-blue-400' },
           { label: 'Siap diputuskan', value: orders.filter(o => o._aiReview && (o._aiReview.confidence ?? 0) >= 80).length, color: 'text-ds-green' },
         ].map(s => (
-          <div key={s.label} className="rounded-2xl bg-ds-card border border-ds-border shadow-sm p-4 text-center">
+          <div key={s.label} className="rounded-2xl bg-ds-card border border-ds-border shadow-sm px-2 py-4 sm:p-4 text-center">
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
             <p className="text-xs font-semibold uppercase tracking-wide text-ds-ink3 mt-0.5">{s.label}</p>
           </div>
@@ -297,8 +293,9 @@ const AIAdminView: React.FC = () => {
 
       {/* Detail modal */}
       {selected && (
+        <LapisAdmin>
         <div className="fixed inset-0 z-50 flex items-start justify-center mj-latar overflow-y-auto py-8 px-4">
-          <div className="rounded-2xl bg-ds-card shadow-xl w-full max-w-xl">
+          <div role="dialog" aria-modal="true" aria-label="Saran Pathy" data-gulir="" className="w-full max-w-xl mj-dialog mj-form mj-menu">
             <div className="flex items-center justify-between p-6 border-b border-ds-border">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-ds-ink3 mb-1">Saran Pathy</p>
@@ -408,6 +405,7 @@ const AIAdminView: React.FC = () => {
             </div>
           </div>
         </div>
+        </LapisAdmin>
       )}
 
       {/* Highlight banner: confirmation stays with the admin */}

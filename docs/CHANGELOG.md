@@ -11,8 +11,10 @@
 - **Klien korporat**: tab Overview dilepas (isinya sudah ada di Beranda), statusnya memakai kata sehari-hari, dan Jejak order menjadi daftar per bulan dengan rinciannya di lembar.
 - **Bahasa**: sekitar 1.200 teks di 30 layar Admin memakai bahasa Indonesia sehari-hari. Peran, status, cara bayar, jenis produk, dan nama aksi di Jejak aktivitas diterjemahkan di satu tempat (`lib/namaAdmin.ts`).
 - **Gaya**: kartu angka, tabel, saringan, keadaan kosong, pesan gagal, dialog, dan panel samping yang dipakai menu lama memakai kertas Meja kerja yang sama. Halaman di belakang dialog hanya diburamkan, tidak digelapkan. Huruf paling kecil 13px.
+- **Dialog** semua menu Admin dirender di atas halaman (`shared/LapisAdmin.tsx`): bilah atas dan daftar menu tidak lagi menutupi judul atau tombolnya. Tanda air pelacak ikut tampil di atas dialog.
+- **Harga kendaraan** hanya menulis harga bila admin memilih "Ambil harga bawaan" dan menyetujuinya. Dulu daftar yang kosong atau gagal dimuat langsung diisi harga bawaan saat halamannya dibuka. Simpan, ubah, dan hapus yang gagal kini disebut gagal.
 - **Dilepas**: `AnalyticsDashboard`, serta layar Klaim, Penarikan, Pembayaran, Keamanan, dan Pengaturan versi lama di `AdminViews.tsx`.
-- **Uji**: `angkaAdmin.test.ts`, `keamananAdmin.test.ts`, `namaAdmin.test.ts`, `mejaAdminMenu.test.tsx`. Harga, komisi, tagihan, akseptasi, izin server, dan database tidak berubah.
+- **Uji**: `angkaAdmin.test.ts`, `keamananAdmin.test.ts`, `namaAdmin.test.ts`, `mejaAdminMenu.test.tsx`, `lapisDanHargaAdmin.test.tsx`. Tarif, harga yang tersimpan, komisi, tagihan, akseptasi, izin server, dan database tidak berubah.
 
 ## v2.94.0 - 2026-12-26
 

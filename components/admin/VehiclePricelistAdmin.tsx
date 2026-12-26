@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Pencil, Trash2, RefreshCw, Save, X, ToggleLeft, ToggleRight, Database, Upload } from 'lucide-react';
 import { supabase } from '../../services/supabaseService';
 import { useConfirmDialog, useToast } from '../ui';
@@ -7,6 +7,8 @@ import PricelistUploadModal from './PricelistUploadModal';
 import { FilterBar } from './shared/FilterBar';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
 import ModuleIcon from '../shared/ModuleIcon';
+import LapisAdmin from './shared/LapisAdmin';
+import { AdminErrorBanner } from './adminUI';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -116,8 +118,9 @@ function vehicleColumns(actions: {
 const Modal: React.FC<{ title: string; onClose: () => void; children: React.ReactNode }> = ({
   title, onClose, children,
 }) => (
+  <LapisAdmin>
   <div className="fixed inset-0 z-50 flex items-center justify-center p-4 mj-latar">
-    <div className="bg-ds-card border border-ds-border rounded-[2rem] w-full max-w-lg max-h-[90vh] overflow-y-auto">
+    <div role="dialog" aria-modal="true" aria-label={title} data-gulir="" className="w-full max-w-lg mj-dialog mj-form mj-menu">
       <div className="flex items-center justify-between px-7 pt-7 pb-4 border-b border-ds-border">
         <h2 className="text-ds-ink font-black text-sm uppercase tracking-widest">{title}</h2>
         <button onClick={onClose} className="text-ds-ink3 hover:text-ds-ink transition-colors">
@@ -127,6 +130,7 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
       <div className="px-7 py-6">{children}</div>
     </div>
   </div>
+  </LapisAdmin>
 );
 
 // ─── Form ─────────────────────────────────────────────────────────────────────
@@ -249,24 +253,22 @@ const VehiclePricelistAdmin: React.FC = () => {
   const [syncMsg, setSyncMsg] = useState('');
   const [showUpload, setShowUpload] = useState(false);
   const [activeVersion, setActiveVersion] = useState('');
-  const hasSeededRef = useRef(false);
+  const [gagal, setGagal] = useState(false);
 
   const fetchOverrides = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
+    // Hanya membaca. Dulu daftar yang kosong, atau yang gagal dimuat, langsung
+    // diisi harga bawaan begitu halaman ini dibuka; sekarang harga hanya
+    // ditulis bila admin memilihnya (v2.96.0).
+    const { data, error } = await supabase
       .from('sp_vehicle_overrides')
       .select('*')
       .order('brand')
       .order('model');
-    const rows = (data ?? []) as SpVehicleOverride[];
-    setOverrides(rows);
+    setGagal(!!error);
+    if (!error) setOverrides((data ?? []) as SpVehicleOverride[]);
     setLoading(false);
-    // Auto-seed if empty — only once per mount
-    if (rows.length === 0 && !hasSeededRef.current) {
-      hasSeededRef.current = true;
-      await syncFromConstants(rows);
-    }
-  }, []);  
+  }, []);
 
   useEffect(() => { fetchOverrides(); }, [fetchOverrides]);
 
@@ -301,7 +303,10 @@ const VehiclePricelistAdmin: React.FC = () => {
       const { error } = await supabase.from('sp_vehicle_overrides').insert(chunk);
       if (!error) inserted += chunk.length;
     }
-    setSyncMsg(`Selesai: ${inserted} ditambahkan, ${skipped} sudah ada.`);
+    if (inserted < rows.length) {
+      setSyncMsg('');
+      toast.error(inserted ? `Baru ${inserted} dari ${rows.length} harga yang tersimpan. Pilih "Ambil harga bawaan" lagi.` : 'Harga bawaan belum tersimpan. Coba lagi.');
+    } else setSyncMsg(`Selesai: ${inserted} ditambahkan, ${skipped} sudah ada.`);
     // Directly refresh overrides without triggering another loading flash
     const { data: refreshed } = await supabase
       .from('sp_vehicle_overrides')
@@ -313,19 +318,32 @@ const VehiclePricelistAdmin: React.FC = () => {
   };
 
   const handleSyncClick = async () => {
-    const { data } = await supabase.from('sp_vehicle_overrides').select('brand,model,ref_year');
+    const { data, error } = await supabase.from('sp_vehicle_overrides').select('brand,model,ref_year');
+    if (error) { toast.error('Harga yang sudah ada belum bisa diperiksa. Coba lagi.'); return; }
+    const ada = new Set((data ?? []).map((o) => `${o.brand}|${o.model}|${o.ref_year}`));
+    const baru = CAR_DATABASE.flatMap((c) => Object.keys(c.yearPrices).map((th) => `${c.brand}|${c.modelName}|${Number(th)}`)).filter((k) => !ada.has(k)).length;
+    if (!baru) { setSyncMsg('Semua harga bawaan sudah ada di daftar.'); return; }
+    const ok = await confirm({
+      title: `Tambahkan ${baru} harga bawaan?`,
+      description: 'Harganya langsung dipakai saat mitra memilih kendaraan. Harga yang sudah ada tidak berubah.',
+      confirmLabel: 'Tambahkan',
+      cancelLabel: 'Batal',
+    });
+    if (!ok) return;
     await syncFromConstants((data ?? []) as SpVehicleOverride[]);
   };
 
   const handleAdd = async (form: FormData) => {
-    await supabase.from('sp_vehicle_overrides').upsert({ ...form, updated_at: new Date().toISOString() }, { onConflict: 'brand,model,ref_year' });
+    const { error } = await supabase.from('sp_vehicle_overrides').upsert({ ...form, updated_at: new Date().toISOString() }, { onConflict: 'brand,model,ref_year' });
+    if (error) { toast.error('Harga belum tersimpan. Coba lagi.'); return; }
     setShowAdd(false);
     fetchOverrides();
   };
 
   const handleEdit = async (form: FormData) => {
     if (!editTarget) return;
-    await supabase.from('sp_vehicle_overrides').update({ ...form, updated_at: new Date().toISOString() }).eq('id', editTarget.id);
+    const { error } = await supabase.from('sp_vehicle_overrides').update({ ...form, updated_at: new Date().toISOString() }).eq('id', editTarget.id);
+    if (error) { toast.error('Perubahan belum tersimpan. Coba lagi.'); return; }
     setEditTarget(null);
     fetchOverrides();
   };
@@ -338,13 +356,15 @@ const VehiclePricelistAdmin: React.FC = () => {
       cancelLabel: 'Batal',
     });
     if (!ok) return;
-    await supabase.from('sp_vehicle_overrides').delete().eq('id', id);
+    const { error } = await supabase.from('sp_vehicle_overrides').delete().eq('id', id);
+    if (error) { toast.error('Harga belum terhapus. Coba lagi.'); return; }
     toast.success('Harga dihapus');
     fetchOverrides();
   };
 
   const handleToggle = async (ov: SpVehicleOverride) => {
-    await supabase.from('sp_vehicle_overrides').update({ is_active: !ov.is_active, updated_at: new Date().toISOString() }).eq('id', ov.id);
+    const { error } = await supabase.from('sp_vehicle_overrides').update({ is_active: !ov.is_active, updated_at: new Date().toISOString() }).eq('id', ov.id);
+    if (error) { toast.error('Statusnya belum berubah. Coba lagi.'); return; }
     fetchOverrides();
   };
 
@@ -432,6 +452,8 @@ const VehiclePricelistAdmin: React.FC = () => {
       {/* Table */}
       {loading ? (
         <div className="text-center py-16 text-ds-ink3 text-sm font-bold">Memuat…</div>
+      ) : gagal ? (
+        <AdminErrorBanner message="Daftar harga belum bisa dimuat." onRetry={fetchOverrides} />
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 text-ds-ink3 text-sm font-bold flex flex-col items-center gap-4">
           <ModuleIcon id="vehicle_pricelist" size={56} />

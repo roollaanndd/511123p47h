@@ -12,6 +12,9 @@ const CARA: Record<string, string> = {
 /** Kode yang belum dikenal tetap terbaca: "SOME_CODE" menjadi "Some code". */
 const rapi = (kode: string) => { const s = kode.toLowerCase().replace(/_/g, ' ').trim(); return s.charAt(0).toUpperCase() + s.slice(1); };
 
+const APLIKASI: Record<string, string> = { AGENT: 'Agent App', CUSTOMER: 'Aplikasi Nasabah', OPERATOR: 'Portal Operator', ADMIN: 'Dashboard Admin', B2B_CLIENT: 'Dashboard B2B', INSURANCE_ADMIN: 'Portal Asuransi' };
+/** Aplikasi yang boleh dibuka satu akun; peran internal semuanya masuk lewat Dashboard Admin. */
+export const namaAplikasi = (kode: string | null | undefined): string => (kode ? APLIKASI[kode] ?? (PERAN[kode] ? APLIKASI.ADMIN : rapi(kode)) : '-');
 export const namaPeran = (kode: string | null | undefined): string => (kode ? PERAN[kode] ?? rapi(kode) : '-');
 /** "virtual account BCA", atau kosong bila caranya belum tercatat. */
 export const namaCaraBayar = (cara?: string | null, kanal?: string | null): string => {

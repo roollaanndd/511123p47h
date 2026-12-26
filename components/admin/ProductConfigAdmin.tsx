@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, RefreshCw, X, Save, Car, Bike, ShieldCheck, ShieldHalf, Coins, Percent, ToggleLeft, ToggleRight } from 'lucide-react';
 import { callGateway } from '../../services/supabaseService';
+import LapisAdmin from './shared/LapisAdmin';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -439,9 +440,10 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
   const { commission } = calcPreview(form);
 
   return (
+    <LapisAdmin>
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto py-8 px-4">
       <div className="mj-tirai" onClick={onClose} aria-hidden="true" />
-      <div className="relative bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl w-full max-w-lg shadow-[0_24px_80px_rgba(28, 28, 28,0.22)]">
+      <div role="dialog" aria-modal="true" aria-label="Tambah produk" data-gulir="" className="relative w-full max-w-lg mj-dialog mj-form mj-menu">
         {/* Header */}
         <div className="flex items-center justify-between px-7 py-5 border-b border-ds-border">
           <div>
@@ -599,6 +601,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
         </div>
       </div>
     </div>
+    </LapisAdmin>
   );
 };
 

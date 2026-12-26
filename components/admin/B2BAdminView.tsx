@@ -50,6 +50,7 @@ import { Baris, GagalSegar, Grup, Kerangka, Kosong, KotakCari, SaringKeping } fr
 import { Data } from '../shared/meja/Meja';
 import Lembar from '../shared/meja/Lembar';
 import { perBulan, tanggalJam } from '../shared/meja/format';
+import LapisAdmin from './shared/LapisAdmin';
 
 interface InsurerOption { id: string; name: string; }
 
@@ -1008,10 +1009,11 @@ const B2BEditUserModal: React.FC<{
   const labelCls = 'block text-2xs font-black uppercase tracking-wide text-ds-ink3 mb-1';
 
   return (
+    <LapisAdmin>
     <div className="fixed inset-0 z-50 flex items-center justify-center mj-latar p-3" role="dialog" aria-modal="true" aria-label="Ubah pengguna korporat">
       <form
         onSubmit={e => { e.preventDefault(); void onSave(form); }}
-        className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-ds-border bg-white dark:bg-ds-card2 p-5 shadow-2xl space-y-3"
+        data-gulir="" className="w-full max-w-lg p-5 space-y-3 mj-dialog mj-form mj-menu"
       >
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -1050,6 +1052,7 @@ const B2BEditUserModal: React.FC<{
         </div>
       </form>
     </div>
+    </LapisAdmin>
   );
 };
 
@@ -1244,9 +1247,9 @@ const UsersSection: React.FC<{ onToast: (msg: string) => void }> = ({ onToast })
         }}
       />
 
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-ds-border bg-white dark:bg-ds-card2 p-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-ds-border bg-white dark:bg-ds-card2 p-4">
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center">
+          <div className="flex-none w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center">
             <Building2 size={18} className="text-emerald-600 dark:text-emerald-400" />
           </div>
           <div>
@@ -1256,7 +1259,7 @@ const UsersSection: React.FC<{ onToast: (msg: string) => void }> = ({ onToast })
         </div>
         <button
           onClick={() => setShowWizard(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-600 active:scale-95 transition-all shadow-sm hover:shadow-md"
+          className="inline-flex flex-none items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-600 active:scale-95 transition-all shadow-sm hover:shadow-md"
         >
           <Plus size={14} /> Tambah pengguna
         </button>

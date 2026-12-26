@@ -8,6 +8,7 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
+import LapisAdmin from '../shared/LapisAdmin';
 import {
   X, Check, Upload, FileText, Image as ImageIcon, Loader2, Eye, EyeOff,
   Copy, RefreshCw, AlertCircle,
@@ -18,7 +19,7 @@ import {
 ────────────────────────────────────────────────────────────────────────── */
 export const WizardStyles: React.FC = () => (
   <style>{`
-    @keyframes wiz-backdrop-in { from { opacity: 0; backdrop-filter: blur(0px) } to { opacity: 1; backdrop-filter: blur(16px) } }
+    @keyframes wiz-backdrop-in { from { opacity: 0 } to { opacity: 1 } }
     @keyframes wiz-panel-in { from { opacity: 0; transform: translateY(16px) scale(.97) } to { opacity: 1; transform: translateY(0) scale(1) } }
     @keyframes wiz-panel-out { from { opacity: 1; transform: translateY(0) scale(1) } to { opacity: 0; transform: translateY(8px) scale(.98) } }
     @keyframes wiz-step-in { from { opacity: 0; transform: translateX(16px) } to { opacity: 1; transform: translateX(0) } }
@@ -87,25 +88,14 @@ export const SmoothModal: React.FC<{
   }[size];
 
   return (
+    <LapisAdmin>
     <div className="fixed inset-0 z-[220] flex items-center justify-center p-3 sm:p-5">
-      {/* v2.9.7 — glassmorphism backdrop. Latar lama (rgba(28, 28, 28,0.42)) tampil
-          sebagai "layar hitam" tanpa karakter; gradasi slate→emerald yang teduh,
-          blur 16px + saturate 140%, memberi kesan panel melayang di atas isi
-          halaman yang masih terbaca — konsisten dengan aksen SurePath. */}
-      <div
-        aria-hidden
-        onClick={() => !busy && onClose()}
-        className="wiz-backdrop absolute inset-0"
-        style={{
-          background: 'linear-gradient(135deg, rgba(28, 28, 28,0.32) 0%, rgba(78,154,58,0.14) 60%, rgba(79,70,229,0.12) 100%)',
-          backdropFilter: 'blur(16px) saturate(140%)',
-          WebkitBackdropFilter: 'blur(16px) saturate(140%)',
-        }}
-      />
+      <div aria-hidden onClick={() => !busy && onClose()} className="wiz-backdrop mj-tirai" />
       <div
         role="dialog"
         aria-modal="true"
-        className={`wiz-panel-in relative z-10 w-full ${sizeClass} max-h-[92dvh] flex flex-col bg-white/95 dark:bg-ds-card/95 backdrop-blur-xl text-slate-900 dark:text-white rounded-2xl sm:rounded-3xl shadow-[0_28px_80px_-20px_rgba(28, 28, 28,0.45)] border border-white/40 dark:border-white/10 overflow-hidden`}
+        aria-label={typeof title === 'string' ? title : undefined}
+        className={`wiz-panel-in relative z-10 w-full ${sizeClass} max-h-[92dvh] flex flex-col mj-dialog mj-form mj-menu`}
       >
         <header className="flex items-start justify-between gap-3 px-5 py-4 sm:px-7 sm:py-5 border-b border-slate-100 dark:border-ds-border">
           <div className="flex items-start gap-3 min-w-0">
@@ -129,12 +119,13 @@ export const SmoothModal: React.FC<{
           {children}
         </div>
         {footer && (
-          <footer className="flex-shrink-0 px-5 py-4 sm:px-7 sm:py-5 border-t border-slate-100 dark:border-ds-border bg-slate-50/50 dark:bg-ds-card2/40">
+          <footer className="flex-shrink-0 px-5 py-4 sm:px-7 sm:py-5 border-t border-slate-100 dark:border-ds-border">
             {footer}
           </footer>
         )}
       </div>
     </div>
+    </LapisAdmin>
   );
 };
 
@@ -349,7 +340,7 @@ export const PasswordField: React.FC<{
   autoComplete?: string;
   showStrength?: boolean;
   showGenerate?: boolean;
-}> = ({ label = 'Kata Sandi', value, onChange, placeholder = 'Minimal 10 karakter', disabled, autoComplete = 'new-password', showStrength = true, showGenerate = true }) => {
+}> = ({ label = 'Kata sandi', value, onChange, placeholder = 'Minimal 10 karakter', disabled, autoComplete = 'new-password', showStrength = true, showGenerate = true }) => {
   const [show, setShow] = useState(false);
   const [copied, setCopied] = useState(false);
   const strength = passwordStrength(value);
@@ -466,7 +457,7 @@ export const RoleCard: React.FC<{
     </div>
     <p className="text-sm font-black text-slate-900 dark:text-white leading-tight">{label}</p>
     <p className="mt-1 text-xs text-slate-600 dark:text-ds-ink3 leading-snug">{description}</p>
-    <p className="mt-2 inline-block text-2xs font-mono font-bold text-slate-500 dark:text-ds-ink3 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-ds-card">
+    <p className="mt-2 inline-block text-2xs text-slate-500 dark:text-ds-ink3 px-1.5 py-0.5 rounded bg-slate-100 dark:bg-ds-card">
       {portal}
     </p>
   </button>

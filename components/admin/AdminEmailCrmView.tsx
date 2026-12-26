@@ -332,10 +332,8 @@ const TemplatesTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({
               <button
                 type="button" role="switch" aria-checked={tpl.enabled} aria-label="Nyalakan email ini" disabled={busy}
                 onClick={() => void toggle()}
-                className={`relative h-6 w-11 flex-shrink-0 rounded-full transition ${tpl.enabled ? 'bg-ds-green' : 'bg-ds-border'}`}
-              >
-                <span className={`absolute top-0.5 h-5 w-5 rounded-full bg-white transition-all ${tpl.enabled ? 'left-[22px]' : 'left-0.5'}`} />
-              </button>
+                className="mj-saklar"
+              />
             )}
           </div>
         </div>

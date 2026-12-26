@@ -252,7 +252,7 @@ const ActivityLogView: React.FC = () => {
             <div>
               <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3 mb-1">Per pengguna</p>
               <p className="text-sm font-black text-ds-ink">{focus.actor_email ?? focus.actor_id}</p>
-              <p className="text-2xs text-ds-ink3 mt-0.5">{focus.actor_role ?? '—'} · {focus.total} aksi</p>
+              <p className="text-2xs text-ds-ink3 mt-0.5">{namaPeran(focus.actor_role)} · {focus.total} aksi</p>
             </div>
             <button
               onClick={() => { setFocus(null); setRows([]); }}

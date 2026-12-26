@@ -153,9 +153,15 @@ const WebsiteEditorAdmin: React.FC = () => {
   const savedAt = form.updated_at ? new Date(form.updated_at).toLocaleString('id-ID') : null;
 
   return (
-    <div className="flex gap-6 h-full min-h-[70vh]">
+    <div className="flex flex-col lg:flex-row gap-6 h-full min-h-[70vh]">
       {/* ── Left: section list ─────────────────────────────────────────── */}
-      <aside className="w-56 flex-shrink-0 space-y-1.5">
+      <label className="lg:hidden block text-sm font-bold">
+        <span className="mb-1.5 block">Bagian</span>
+        <select value={activeKey} onChange={e => setActiveKey(e.target.value as typeof activeKey)} className="w-full px-3 rounded-xl">
+          {SECTIONS.map(s => <option key={s.key} value={s.key}>{s.label}</option>)}
+        </select>
+      </label>
+      <aside className="hidden lg:block w-56 flex-shrink-0 space-y-1.5">
         <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-4 flex items-center gap-2">
           <Layers size={12} /> Bagian
         </p>

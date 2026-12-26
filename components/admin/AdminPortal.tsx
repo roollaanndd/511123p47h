@@ -26,6 +26,7 @@ import { IconStyleProvider } from '../shared/iconStyle';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import { applyDarkMode, readDarkMode } from '../shared/theme';
 import ScreenWatermark, { maskIdentity } from '../shared/dna/ScreenWatermark';
+import { OverlayPortal } from '../ui/OverlayPortal';
 import PortalFrame, { type LabelRangka } from '../shared/meja/PortalFrame';
 import LembarCari, { usePintasanCari, type AksiCari } from '../shared/meja/LembarCari';
 import LembarKabar, { type Kabar } from '../shared/meja/LembarKabar';
@@ -464,7 +465,8 @@ const AdminPortal = ({
     <IconStyleProvider value="line">
     <div className="sp-modern-app sp-admin-root adm4 min-h-[100dvh] font-sans text-ds-ink">
       {/* Watermark tipis (v2.48.0): logo + identitas admin tersamar agar tangkapan layar bisa dilacak */}
-      <ScreenWatermark identity={adminWatermarkIdentity(currentUser)} />
+      {/* Di atas lembar dan dialog juga, karena data nasabah justru terbuka di sana. */}
+      <OverlayPortal layer="watermark"><ScreenWatermark identity={adminWatermarkIdentity(currentUser)} /></OverlayPortal>
       <div aria-hidden className="sp-admin-watermark pointer-events-none select-none fixed inset-0 z-[5] flex items-center justify-center overflow-hidden">
         <div className="flex flex-col items-center opacity-[0.014]">
           <SurePathLogo className="w-44 h-auto grayscale" />

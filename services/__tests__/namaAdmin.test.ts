@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { namaAksi, namaCaraBayar, namaPeran, namaStatusB2B, namaStatusDokumen } from '../../lib/namaAdmin';
+import { namaAksi, namaAplikasi, namaCaraBayar, namaPeran, namaStatusB2B, namaStatusDokumen } from '../../lib/namaAdmin';
 import { UserRole } from '../../types';
 
 describe('nama untuk kode database di Admin', () => {
@@ -8,6 +8,11 @@ describe('nama untuk kode database di Admin', () => {
     expect(namaPeran('FINANCE')).toBe('Staf keuangan');
     expect(namaPeran('PERAN_BARU')).toBe('Peran baru');
     expect(namaPeran(null)).toBe('-');
+  });
+  it('aplikasi yang boleh dibuka disebut dengan namanya', () => {
+    expect(namaAplikasi('AGENT')).toBe('Agent App');
+    expect(namaAplikasi('FINANCE_MANAGER')).toBe('Dashboard Admin');
+    expect(namaAplikasi(null)).toBe('-');
   });
   it('cara bayar beserta kanalnya', () => {
     expect(namaCaraBayar('VIRTUAL_ACCOUNT', 'BCA')).toBe('virtual account BCA');

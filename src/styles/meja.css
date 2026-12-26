@@ -677,6 +677,7 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
 /* Kertas isi: judul, keterangan, lalu isinya (grafik, formulir). */
 .mj-lbr { display: grid; gap: 14px; padding: 18px 16px; border-radius: 20px; background: var(--mj-kartu); box-shadow: var(--mj-e1); }
 .mj-lbr > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.mj-lbr > header > .mj-b { flex: none; }
 .mj-lbr h2 { font: 700 17px/1.3 var(--mj-judul); letter-spacing: -.01em; }
 .mj-lbr header p { font-size: 14px; color: var(--mj-ink3); }
 .mj-kolom { display: grid; gap: 16px; align-items: start; }
@@ -943,6 +944,7 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .mj-status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 12px; font: 600 13px/1.3 Inter, -apple-system, sans-serif; white-space: nowrap; }
 .mj-status[data-kecil] { padding: 3px 8px; }
 .mj-kosong__ikon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 22px; background: var(--mj-kartu); color: var(--mj-hijau-teks); box-shadow: 5px 5px 0 -1px var(--mj-lembar-1), var(--mj-e1); }
+@media (max-width: 699px) { .mj-kpi { padding: 12px 13px 13px; border-radius: 18px; } .mj-kpi > b { font-size: 17px; } .mj-kpi > span { font-size: 13px; } }
 .mj-saring { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .mj-saring .mj-cari-k { flex: 1 1 260px; max-width: 420px; margin: 0; }
 .mj .mj-saring .mj-cari-k input { background: var(--mj-kartu); border-color: transparent; box-shadow: var(--mj-e1); }
@@ -983,6 +985,8 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 /* Dialog menu lama: lembar putih, halaman di belakangnya hanya diburamkan. */
 .mj-dialog.mj-form.mj-menu { display: flex; border: 0; border-radius: 26px; background: var(--mj-kartu); color: var(--mj-ink); box-shadow: var(--mj-e2); overflow: hidden; }
 .mj-dialog.mj-menu[data-sisi] { border-radius: 0; }
+/* Dialog satu kolom: seluruh isinya yang digulir, bukan hanya bagian tengahnya. */
+.mj-dialog.mj-form.mj-menu[data-gulir] { display: block; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }
 @media (min-width: 520px) { .mj-dialog.mj-menu[data-sisi] { border-radius: 26px 0 0 26px; } }
 .mj-tirai[data-tegas] { background: rgba(255, 255, 255, .78); }
 .mj-latar { background: var(--mj-tirai); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
@@ -1010,6 +1014,9 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
   border-color: transparent !important; border-radius: 15px !important; background-color: var(--mj-rata) !important; box-shadow: none !important;
 }
 .adm4 .mj-dialog.mj-menu.mj-menu :is(.rounded-2xl, .rounded-xl, .rounded-3xl):is(.bg-ds-card, .bg-ds-card2, .bg-slate-50, [class*="bg-ds-card2/"]):not(input, select, textarea, button, a, label) { border-color: transparent !important; border-radius: 15px !important; background-color: var(--mj-rata) !important; box-shadow: none !important; }
+/* HP: kata tidak dipotong di tengah, dan deretan yang digulir tidak saling menindih. */
+@media (max-width: 640px) { :root .adm4 .mj-menu.mj-menu { overflow-wrap: break-word; } }
+:root .adm4 .mj-menu.mj-menu .overflow-x-auto > :is(button, a) { flex: none; }
 /* Tombol: satu tinggi, satu lengkung, turun sedikit saat ditekan. */
 :root .adm4 .mj-menu.mj-menu :is(button, a, label)[class*="rounded"][class*="px-"]:not(.mj-b, [role="switch"], [class*="rounded-full"]) { border-radius: 13px; min-height: 40px; }
 :root .adm4 .mj-menu.mj-menu :is(button, a, label)[class*="px-"] { transition: transform .32s var(--mj-pegas), background .2s, box-shadow .2s, color .2s, opacity .2s; }
@@ -1019,8 +1026,25 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 :root .adm4 .mj-menu.mj-menu :is(button, a)[class*="px-"]:is(.bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600) { border-color: transparent; background: #BE2F2F !important; color: #FFFFFF; box-shadow: none; }
 /* Kotak peringatan tetap berwarna, tanpa garis tepi. */
 :root .adm4 .mj-menu.mj-menu :is(div, p, section):is(.rounded-xl, .rounded-2xl)[class*="border"]:is([class*="bg-amber-"], [class*="bg-rose-"], [class*="bg-red-"], [class*="bg-emerald-"], [class*="bg-blue-"], [class*="bg-ds-amber-lt"], [class*="bg-ds-red-lt"], [class*="bg-ds-green-tint"]) { border-color: transparent; border-radius: 16px; }
+/* Kotak angka sempit: angkanya tidak boleh terpotong oleh tombol naik-turun. */
+:root .adm4 .mj-menu.mj-menu input[type="number"]:is(.w-12, .w-14, .w-16) { width: 72px; min-height: 40px; padding: 0 9px; text-align: right; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+:root .adm4 .mj-menu.mj-menu input[type="number"]:is(.w-12, .w-14, .w-16)::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* Penggeser: jalurnya terlihat, dan gagangnya cukup besar untuk jari. */
+:root .adm4 .mj-menu.mj-menu input[type="range"] { -webkit-appearance: none; appearance: none; height: 26px; border-radius: 0; background: linear-gradient(var(--mj-jalur), var(--mj-jalur)) center / 100% 6px no-repeat; cursor: pointer; }
+:root .adm4 .mj-menu.mj-menu input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border: 0; border-radius: 50%; background: radial-gradient(circle, var(--mj-hijau) 0 5px, #FFFFFF 5.6px); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 2px 7px rgba(0, 0, 0, .22); }
+:root .adm4 .mj-menu.mj-menu input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: radial-gradient(circle, var(--mj-hijau) 0 5px, #FFFFFF 5.6px); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 2px 7px rgba(0, 0, 0, .22); }
+/* Kartu tier dan tombol ikon di barisnya. */
+.mj-tier { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; font-size: 18px; line-height: 1; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .1), 3px 3px 0 -1px var(--mj-lembar-1); }
+.mj-bulat--kecil { width: 38px; height: 38px; }
+.mj-bulat--kecil:disabled { opacity: .3; }
+.mj-bulat[data-nada="merah"] { color: var(--mj-merah); }
+/* Saklar. */
+.mj-saklar { position: relative; flex: none; width: 50px; height: 30px; min-height: 30px; padding: 0; border: 0; border-radius: 15px; background: var(--mj-jalur); cursor: pointer; transition: background .25s; }
+.mj-saklar::before { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0, 0, 0, .24); transition: transform .32s var(--mj-pegas); }
+.mj-saklar[aria-checked="true"] { background: var(--mj-hijau); }
+.mj-saklar[aria-checked="true"]::before { transform: translateX(20px); }
 /* Tabel. */
 :root .adm4 .mj-menu.mj-menu table thead { background: none; }
-:root .adm4 .mj-menu.mj-menu th { font: 600 13px/1.35 Inter, -apple-system, sans-serif; color: var(--mj-ink3); }
+:root .adm4 .mj-menu.mj-menu :is(thead tr, th) { font: 600 13px/1.35 Inter, -apple-system, sans-serif; letter-spacing: 0; text-transform: none; color: var(--mj-ink3); }
 :root .adm4 .mj-menu.mj-menu td { font-size: 14px; line-height: 1.45; }
 @media (hover: hover) { :root .adm4 .mj-menu.mj-menu tbody tr:hover { background-color: var(--mj-rata); } }

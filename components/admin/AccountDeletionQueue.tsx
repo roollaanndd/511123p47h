@@ -104,7 +104,7 @@ export const AccountDeletionQueue: React.FC = () => {
             const overdue = r.status === 'PENDING' && due.getTime() < Date.now();
             return (
               <div key={r.id} className="rounded-2xl border border-ds-border bg-ds-card p-5">
-                <div className="flex items-start justify-between gap-4 flex-wrap">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-semibold text-ds-ink">{r.user?.name ?? '—'}</span>

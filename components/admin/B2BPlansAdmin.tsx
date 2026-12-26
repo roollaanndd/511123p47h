@@ -10,6 +10,7 @@ import {
   type SpB2BPlan,
 } from '../../services/supabaseService';
 import { CLAY_ICON_OPTIONS } from '../../services/clayTheme';
+import LapisAdmin from './shared/LapisAdmin';
 
 const fmtPct = (n: number) => `${(n * 100).toFixed(1).replace(/\.0$/, '')}%`;
 
@@ -189,8 +190,9 @@ const B2BPlansAdmin: React.FC = () => {
       )}
 
       {edit && (
+        <LapisAdmin>
         <div className="fixed inset-0 z-50 mj-latar flex items-center justify-center p-4" onClick={() => setEdit(null)}>
-          <div className="bg-white dark:bg-ds-card2 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-ds-border" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label={edit.id ? 'Ubah paket' : 'Paket baru'} data-gulir="" className="max-w-lg w-full p-6 space-y-4 mj-dialog mj-form mj-menu" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-base font-black text-ds-ink dark:text-white">{edit.id ? 'Ubah paket' : 'Paket baru'}</h2>
@@ -347,6 +349,7 @@ const B2BPlansAdmin: React.FC = () => {
             </div>
           </div>
         </div>
+        </LapisAdmin>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { X, Upload, CheckCircle, AlertCircle } from 'lucide-react';
 import { supabase } from '../../services/supabaseService';
+import LapisAdmin from './shared/LapisAdmin';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -175,8 +176,9 @@ const PricelistUploadModal: React.FC<PricelistUploadModalProps> = ({ onClose, on
   };
 
   return (
+    <LapisAdmin>
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 mj-latar">
-      <div className="bg-ds-card border border-ds-border rounded-[2rem] w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+      <div role="dialog" aria-modal="true" aria-label="Unggah daftar harga" data-gulir="" className="w-full max-w-2xl mj-dialog mj-form mj-menu">
         <div className="flex items-center justify-between px-7 pt-7 pb-4 border-b border-ds-border">
           <h2 className="text-ds-ink font-black text-sm uppercase tracking-widest">Unggah daftar harga</h2>
           <button onClick={onClose} className="text-ds-ink3 hover:text-ds-ink transition-colors">
@@ -291,6 +293,7 @@ const PricelistUploadModal: React.FC<PricelistUploadModalProps> = ({ onClose, on
         </div>
       </div>
     </div>
+    </LapisAdmin>
   );
 };
 

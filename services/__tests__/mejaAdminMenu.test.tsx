@@ -146,11 +146,11 @@ describe('Pengaturan', () => {
     tampil(<PengaturanAdmin peran="MASTER_ADMIN" />);
     await screen.findByText('Belum ada salinan');
     expect((screen.getByLabelText(/Beranda/) as HTMLInputElement).disabled).toBe(true);
-    fireEvent.click(screen.getByLabelText('Klaim'));
+    fireEvent.click(screen.getByLabelText('Dokumen'));
     fireEvent.click(screen.getByRole('button', { name: 'Simpan pilihan' }));
     const simpan = JSON.parse(localStorage.getItem(SP_ROLE_PERMISSIONS_KEY)!);
     expect(Object.keys(simpan)).toEqual(['ADMIN']);
-    expect(simpan.ADMIN).not.toContain('claims_admin');
+    expect(simpan.ADMIN).not.toContain('documents');
     fireEvent.click(screen.getByRole('button', { name: 'Kembalikan Admin ke bawaan' }));
     fireEvent.click(screen.getByRole('button', { name: 'Simpan pilihan' }));
     expect(localStorage.getItem(SP_ROLE_PERMISSIONS_KEY)).toBeNull();

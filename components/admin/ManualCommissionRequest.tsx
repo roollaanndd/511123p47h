@@ -99,8 +99,8 @@ export const ManualCommissionRequestView: React.FC = () => {
           hint="Permintaan yang Anda ajukan akan muncul di sini beserta statusnya."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-ds-border">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl bg-ds-card border border-slate-200 dark:border-ds-border">
+          <table className="w-full min-w-[640px] text-sm">
             <thead className="bg-slate-50 dark:bg-ds-card2 text-left">
               <tr>
                 <th className="px-4 py-3 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3">Tanggal</th>

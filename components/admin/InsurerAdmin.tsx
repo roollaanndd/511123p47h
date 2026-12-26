@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Pencil, Trash2, ChevronDown, ChevronUp, ToggleLeft, ToggleRight, X, Save, Package, RefreshCw, Upload, Loader2, Copy, Check, Ban, Sparkles } from 'lucide-react';
 import { supabase, uploadInsurerLogo, callGateway } from '../../services/supabaseService';
 import { useConfirmDialog, useToast } from '../ui';
+import LapisAdmin from './shared/LapisAdmin';
 import {
   CAR_COMP_MIN, CAR_COMP_MAX, CAR_TLO_MIN, CAR_TLO_MAX,
   NON_VEHICLE_RATES,
@@ -164,8 +165,9 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
   onClose,
   children,
 }) => (
+  <LapisAdmin>
   <div className="fixed inset-0 z-50 adm-dvh-full flex items-center justify-center p-4 mj-latar">
-    <div className="bg-ds-card adm-concentric-shell adm-alpha-border-strong w-full max-w-lg adm-dvh-max flex flex-col overflow-hidden shadow-2xl">
+    <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-lg adm-dvh-max flex flex-col mj-dialog mj-form mj-menu">
       <div className="flex items-center justify-between px-7 pt-6 pb-4 border-b adm-alpha-divider flex-shrink-0">
         <h2 className="text-ds-ink font-black text-sm uppercase tracking-widest">{title}</h2>
         <button type="button" onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-xl text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-colors">
@@ -175,6 +177,7 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
       <div className="px-7 py-6 overflow-y-auto adm-mask-y no-scrollbar">{children}</div>
     </div>
   </div>
+  </LapisAdmin>
 );
 
 // ─── Add/Edit Insurer Modal ───────────────────────────────────────────────────
@@ -1491,8 +1494,9 @@ const InsurerTokenManagement: React.FC<{ insurers: SpInsurer[] }> = ({ insurers 
 
       {/* Generated link modal */}
       {generatedLink && (
+        <LapisAdmin>
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 mj-latar" onClick={() => setGeneratedLink(null)}>
-          <div className="bg-ds-card border border-ds-border rounded-2xl p-6 max-w-md w-full space-y-4" onClick={e => e.stopPropagation()}>
+          <div role="dialog" aria-modal="true" aria-label="Akses sudah dibuat" data-gulir="" className="p-6 max-w-md w-full space-y-4 mj-dialog mj-form mj-menu" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-ds-ink">Akses sudah dibuat</h3>
               <button onClick={() => setGeneratedLink(null)} className="text-ds-ink3 hover:text-ds-ink"><X size={16} /></button>
@@ -1511,6 +1515,7 @@ const InsurerTokenManagement: React.FC<{ insurers: SpInsurer[] }> = ({ insurers 
             <p className="text-2xs text-ds-ink3 text-center">Berlaku 7 hari, dan diperpanjang sendiri setiap kali portalnya dibuka.</p>
           </div>
         </div>
+        </LapisAdmin>
       )}
 
       {/* Active tokens list */}

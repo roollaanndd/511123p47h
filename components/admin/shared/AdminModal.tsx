@@ -17,6 +17,7 @@
 //   - Esc untuk close (document listener, dibersihkan saat unmount)
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import LapisAdmin from './LapisAdmin';
 import { motion, useReducedMotion } from 'motion/react';
 
 export type AdminModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -87,6 +88,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   }, [onClose, dismissible]);
 
   return (
+    <LapisAdmin>
     <div
       className="fixed inset-0 adm-dvh-full flex items-center justify-center p-3 sm:p-5"
       style={{ zIndex }}
@@ -149,6 +151,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         )}
       </motion.div>
     </div>
+    </LapisAdmin>
   );
 };
 

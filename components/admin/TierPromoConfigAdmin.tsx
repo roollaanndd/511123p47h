@@ -216,12 +216,11 @@ const TierConfigTab: React.FC = () => {
         return (
           <div
             key={tier.code}
-            className="rounded-[1.5rem] p-5 space-y-4 border"
-            style={{ borderColor: tier.color + '33', background: tier.color + '08' }}
+            className="mj-lbr"
           >
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                {tier.emoji && <span className="text-xl flex-shrink-0">{tier.emoji}</span>}
+                <span aria-hidden className="mj-tier" style={{ background: tier.color }}>{tier.emoji}</span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <p className="font-black text-sm text-ds-ink truncate">{tier.name}</p>
@@ -229,13 +228,13 @@ const TierConfigTab: React.FC = () => {
                     {tier.requires_approval && <span className="text-2xs font-black uppercase tracking-widest text-amber-800 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">Butuh persetujuan</span>}
                     {!tier.is_active && <span className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-300 bg-rose-500/10 px-1.5 py-0.5 rounded">Nonaktif</span>}
                   </div>
-                  <p className="text-2xs text-ds-ink3 font-mono">{tier.code} · {tier.min_policies_count ? `≥${tier.min_policies_count} polis` : ''} {tier.min_premium_amount ? `· ≥Rp${(tier.min_premium_amount / 1_000_000).toFixed(0)}jt` : ''}</p>
+                  <p className="text-2xs text-ds-ink3 font-mono">{[tier.code, tier.min_policies_count ? `mulai ${tier.min_policies_count} polis` : '', tier.min_premium_amount ? `premi mulai Rp ${(tier.min_premium_amount / 1_000_000).toFixed(0)} jt` : ''].filter(Boolean).join(' · ')}</p>
                 </div>
               </div>
               {canManage && (
                 <div className="flex items-center gap-1 flex-shrink-0">
-                  <button onClick={() => handleReorder(idx, -1)} disabled={idx === 0} className="w-6 h-6 rounded-lg bg-ds-card2 text-ds-ink3 disabled:opacity-20 flex items-center justify-center"><ChevronUp size={12} /></button>
-                  <button onClick={() => handleReorder(idx, 1)} disabled={idx === tiers.length - 1} className="w-6 h-6 rounded-lg bg-ds-card2 text-ds-ink3 disabled:opacity-20 flex items-center justify-center"><ChevronDown size={12} /></button>
+                  <button onClick={() => handleReorder(idx, -1)} disabled={idx === 0} className="mj-bulat mj-bulat--kecil" data-polos aria-label={`Naikkan ${tier.name}`}><ChevronUp size={16} /></button>
+                  <button onClick={() => handleReorder(idx, 1)} disabled={idx === tiers.length - 1} className="mj-bulat mj-bulat--kecil" data-polos aria-label={`Turunkan ${tier.name}`}><ChevronDown size={16} /></button>
                   <button
                     onClick={() => isEditing ? cancelEdit() : startEdit(tier)}
                     className="px-2.5 py-1.5 rounded-xl text-2xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink2 hover:bg-ds-card2 transition-all"
@@ -243,8 +242,8 @@ const TierConfigTab: React.FC = () => {
                     {isEditing ? 'Tutup' : 'Ubah'}
                   </button>
                   {!tier.is_default && (
-                    <button onClick={() => handleDelete(tier.code)} className="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500 hover:text-white flex items-center justify-center transition-all">
-                      <Trash2 size={12} />
+                    <button onClick={() => handleDelete(tier.code)} className="mj-bulat mj-bulat--kecil" data-polos data-nada="merah" aria-label={`Hapus ${tier.name}`}>
+                      <Trash2 size={16} />
                     </button>
                   )}
                 </div>
@@ -257,9 +256,9 @@ const TierConfigTab: React.FC = () => {
                 { label: 'Bonus jaringan 1', value: tier.l1_override_rate },
                 { label: 'Bonus jaringan 2', value: tier.l2_override_rate },
               ].map(({ label, value }) => (
-                <div key={label} className="rounded-xl p-2.5 text-center" style={{ background: tier.color + '14', border: `1px solid ${tier.color}22` }}>
-                  <p className="font-black text-sm" style={{ color: tier.color }}>{pct(value)}</p>
-                  <p className="text-2xs font-bold opacity-50 mt-0.5 uppercase tracking-widest text-ds-ink2">{label}</p>
+                <div key={label} className="rounded-xl bg-ds-card2 p-3">
+                  <p className="text-2xs text-ds-ink3">{label}</p>
+                  <p className="mt-0.5 text-base font-black text-ds-ink">{pct(value)}</p>
                 </div>
               ))}
             </div>
