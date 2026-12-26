@@ -168,6 +168,27 @@ DATA.admin_list_notifications = [
   { id: U('6', 4), type: 'B2B_BULK_SUBMITTED', title: 'Order armada baru', body: 'PT Contoh Armada, 24 unit', read: true, created_at: iso(2), metadata: { batch_id: BATCHES[0].id } },
   { id: U('6', 5), type: 'PAYMENT_CONFIRMED', title: 'Pembayaran diterima', body: 'SP-UJI-0002, Rp 6.380.160', read: true, created_at: iso(2.1), order_id: ORDERS[1].id },
 ];
+
+/* ── Semua menu Admin (v2.96.0) ── */
+ORDERS.forEach((o, i) => { if (o.status === 'ISSUED') o.insurer_name = ['Asuransi Contoh', 'Asuransi Teladan'][i % 2]; });
+const PRODUK = [['MRKB4-COMP', 'Mobil All Risk', 'CAR', 'COMPREHENSIVE', 0.2], ['MRKB4-TLO', 'Mobil TLO', 'CAR', 'TLO', 0.15], ['MRKB2-TLO', 'Motor TLO', 'MOTORCYCLE', 'TLO', 0.1]].map(([product_code, product_name, vehicle_type, coverage_type, r], i) => ({ id: U('8', i + 1), product_code, product_name, vehicle_type, coverage_type, base_commission_rate: r, max_discount_rate: r / 2, coin_rate: 0.1, is_active: i !== 2, notes: null, created_at: iso(90), updated_at: iso(9) }));
+const TIERS = [['SILVER', 'Silver', '#94A3B8', 0, 0], ['GOLD', 'Gold', '#D4A017', 10, 50000000], ['PLATINUM', 'Platinum', '#5B7083', 30, 150000000]].map(([code, name, color, n, v], i) => ({ id: U('8', i + 4), code, name, rank: i + 1, color, emoji: null, min_policies_count: n, min_premium_amount: v, coin_bonus_rate: 0.05 * i, l1_override_rate: 0.02, l2_override_rate: 0.01, benefits: { support: 'Bantuan lewat WhatsApp' }, requires_approval: i === 2, approval_roles: ['ADMIN'], is_default: i === 0, is_active: true, created_at: iso(200), updated_at: iso(20) }));
+const catat = (i, hari, action, status, detail) => ({ id: i, created_at: iso(hari), actor_id: ADMIN.id, actor_email: 'raka@contoh.id', actor_role: 'ADMIN', action, target_id: null, status, http_status: status === 'OK' ? 200 : 403, duration_ms: 120, param_keys: [], detail, ip: null, user_agent: 'Mozilla/5.0 (Macintosh)' });
+Object.assign(DATA, {
+  admin_list_product_configs: PRODUK, admin_list_tiers: TIERS, get_tier_definitions: TIERS,
+  admin_security_stats: { failedLogins24h: 2, activeSessionsCount: 14, lastLoginAt: iso(0.02), blockedEntries: [], sessionsByHour: [0.01, 0.02, 0.03, 0.05, 0.09, 0.11, 0.2, 0.24, 0.3, 0.44, 0.45, 0.62, 0.7, 0.9].map(d => ({ last_seen: iso(d) })) },
+  admin_marketing_overview: [{ id: U('1', 2), name: 'Nita Contoh', jumlah_agen: 14, agen_produktif: 9 }, { id: U('1', 3), name: 'Doni Contoh', jumlah_agen: 11, agen_produktif: 4 }],
+  admin_b2b_activity_log: DATA.b2b_my_activity_log.map((x, i) => ({ ...x, actor_email: i % 2 ? 'raka@contoh.id' : 'dina@contoh.id', detail: i ? null : { batch_number: 'SP-B2B-UJI-02', total_amount: 21340000 } })),
+  admin_b2b_batch_aging: { as_of: iso(0), window_days: 180, row_count: 4, truncated: false, buckets: [{ key: '0-7', label: '0-7 hari', batches: 2, amount: 111100000 }, { key: '8-30', label: '8-30 hari', batches: 1, amount: 40120000 }], by_status: {} },
+  admin_b2b_list_life: [], admin_activity_summary: [['raka@contoh.id', 'ADMIN', 214, 0, 'admin_update_order'], ['nita@contoh.id', 'MARKETING', 63, 2, 'admin_list_agents'], ['tari@contoh.id', 'AGENT', 48, 0, 'create_order']].map(([actor_email, actor_role, total, denied, top_action], i) => ({ actor_id: U('1', i + 1), actor_email, actor_role, total, denied, last_seen: iso(0.02 + i * 0.3), top_action })),
+  admin_activity_log: [catat(1, 0.02, 'admin_update_order', 'OK', 'SP-UJI-0001 disetujui'), catat(2, 0.1, 'admin_list_orders', 'OK', null), catat(3, 0.4, 'admin_backup_export', 'DENIED', null)],
+  admin_financial_detail: { orders: ORDERS.filter(o => o.status === 'ISSUED').map(o => ({ ...o, commission_amount: Math.round(o.total_premium * 0.15), coin_reward: 120, discount_amount: 150000, net_premium: o.total_premium - 150000 })), commissions: [{ commission_amount: 957000, status: 'PAID' }, { commission_amount: 640000, status: 'PENDING' }], payments: [{ paid_amount: 6380160, status: 'PAID' }], coins: [{ coins: 420, type: 'EARNED' }], agent_count: 46 },
+  admin_list_deletion_requests: [{ id: U('8', 8), role: 'CUSTOMER', source: 'APP', reason: 'Tidak dipakai lagi', status: 'PENDING', requested_at: iso(2), processed_at: null, admin_note: null, user: { name: 'Klien Contoh', email: 'klien@contoh.id', phone: '081200000000' }, wallet_balance: 0, open_withdrawals: 0 }],
+  admin_list_manual_commission_requests: [{ id: U('8', 9), agent_id: AGEN[0].id, commission_amount: 250000, coin_amount: 0, policy_ref: 'SP-UJI-0005', reason: 'Komisi belum tercatat saat polis terbit', requested_by: U('1', 4), requested_at: iso(1), status: 'PENDING', decided_by: null, decided_at: null, decision_note: null, applied_wallet_tx_id: null, applied_at: null, created_at: iso(1), agent: { id: AGEN[0].id, name: AGEN[0].name, email: AGEN[0].email, agent_code: AGEN[0].agent_code }, requester: { id: U('1', 4), name: 'Finance Contoh', email: 'finance@contoh.id' } }],
+  admin_list_tnc_documents: [{ id: U('8', 7), doc_version: '2026-01', title: 'Syarat dan ketentuan contoh', content: '1. Contoh isi syarat dan ketentuan.', is_active: true, published_at: iso(60), published_by: null, created_at: iso(61), updated_at: iso(60) }],
+  admin_list_b2b_plans: [{ id: U('8', 6), code: 'HEMAT', name: 'Paket contoh', description: 'Perlindungan dasar untuk armada', loading_rate: 0.05, benefits: ['Derek 24 jam'], pros: ['Premi ringan'], cons: ['Tanpa mobil pengganti'], is_active: true, sort_order: 1, created_at: iso(60), updated_at: iso(60) }],
+});
+TABLES.backups = [{ id: 3, label: 'manual_3', backup_type: 'manual', row_counts: { sp_users: 128, sp_policy_orders: 64, sp_claims: 4 }, tables_list: ['sp_users', 'sp_policy_orders', 'sp_claims'], backup_size_bytes: 482300, checksum: 'a1b2c3d4e5', created_at: iso(3) }, { id: 2, label: 'manual_2', backup_type: 'manual', row_counts: { sp_users: 121, sp_policy_orders: 58 }, tables_list: ['sp_users', 'sp_policy_orders'], backup_size_bytes: 451900, checksum: 'f6a7b8c9d0', created_at: iso(33) }];
 const BAGIAN = (process.env.BAGIAN || 'meja,menu,lama1,lama2,hp,keadaan').split(',');
 const ke = async (page, alamat, nama, full = false) => run(nama, async () => { await page.goto(`${BASE}${alamat}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3300); await potret(page, nama, full); });
 const LAMA_A = ['contact_leads', 'documents', 'payments', 'commission_ledger', 'manual_credit', 'credit_approvals', 'financial', 'agents', 'agent_agreements', 'tnc_admin', 'user_mgmt', 'account_deletions', 'workshops', 'settings', 'security', 'activity_log'];
@@ -202,6 +223,38 @@ const TUGAS = {
     await run('akun', async () => { await tap(page, 'Akun Anda'); await potret(page, 'h-akun'); });
     await ctx.close();
   },
+  hp2: async () => { const { page, ctx } = await open('/admin', { admin: true, device: PHONE }); for (const m of [...LAMA_A, ...LAMA_B].filter(x => !['agents', 'payments', 'settings', 'analytics', 'user_mgmt', 'financial'].includes(x))) await ke(page, `/admin/${m}`, `h2-${m}`); await ctx.close(); },
+  dialog: async () => {
+    const { page, ctx } = await open('/admin', { admin: true });
+    const buka = async (nama, alamat, langkah) => run(nama, async () => { await page.goto(`${BASE}${alamat}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3300); await langkah(); await potret(page, `g-${nama}`); });
+    await buka('angka-90', '/admin/analytics', () => tap(page, '90 hari'));
+    await buka('angka-tahun', '/admin/analytics', () => tap(page, '1 tahun'));
+    await buka('tambah-mitra', '/admin/agents', () => tap(page, /Tambah mitra/));
+    await buka('tambah-pengguna', '/admin/user_mgmt', () => tap(page, /Tambah pengguna/));
+    await buka('mitra-teratas', '/admin/user_mgmt', () => tap(page, 'Mitra teratas'));
+    await buka('tambah-produk', '/admin/product_config', () => tap(page, /Tambah produk/));
+    await buka('ubah-tier', '/admin/tier_promo', () => tap(page, /^Ubah$/));
+    await buka('tambah-asuransi', '/admin/insurers', () => tap(page, /Tambah perusahaan/));
+    await buka('tambah-harga', '/admin/vehicle_pricelist', () => tap(page, /Tambah harga/));
+    await buka('tambah-paket', '/admin/b2b_plans', () => tap(page, /Tambah paket/));
+    await buka('salinan', '/admin/settings', () => tap(page, /Buat salinan/));
+    await buka('b2b-pengguna', '/admin/b2b?lihat=kelola', () => tap(page, /Tambah pengguna/));
+    await buka('b2b-order', '/admin/b2b?lihat=kelola', () => tap(page, /^Order armada/));
+    await buka('b2b-ajuan', '/admin/b2b?lihat=kelola', () => tap(page, /^Pengajuan/));
+    await buka('b2b-jejak', '/admin/b2b?lihat=kelola', () => tap(page, /^Jejak order/));
+    await buka('email-template', '/admin/email_crm', async () => {});
+    await buka('jejak-orang', '/admin/activity_log', async () => { await page.getByText('raka@contoh.id').first().click({ timeout: 6000 }); await page.waitForTimeout(1200); });
+    await ctx.close();
+    const hp = await open('/admin', { admin: true, device: PHONE });
+    const bukaHp = async (nama, alamat, langkah) => run(nama, async () => { await hp.page.goto(`${BASE}${alamat}`, { waitUntil: 'domcontentloaded' }); await hp.page.waitForTimeout(3300); await langkah(); await potret(hp.page, `gh-${nama}`); });
+    await bukaHp('kelola', '/admin/b2b?lihat=kelola', async () => {});
+    await bukaHp('jejak', '/admin/b2b?lihat=kelola', () => tap(hp.page, /^Jejak order/));
+    await bukaHp('tambah-pengguna', '/admin/user_mgmt', () => tap(hp.page, /Tambah pengguna/));
+    await bukaHp('tambah-mitra', '/admin/agents', () => tap(hp.page, /Tambah mitra/));
+    await bukaHp('salinan', '/admin/settings', () => tap(hp.page, /Buat salinan/));
+    await bukaHp('angka-penuh', '/admin/analytics', async () => { await shot(hp.page, 'gh-angka-full', true); });
+    await hp.ctx.close();
+  },
   keadaan: async () => {
     const satu = async (nama, opsi, alamat = '/admin') => run(nama, async () => { const { page, ctx } = await open(alamat, { admin: true, ...opsi }); await potret(page, nama); await ctx.close(); });
     const KOSONG = { admin_list_orders: [], admin_list_claims: [], admin_list_withdrawals: [], admin_list_tier_requests: [], admin_list_pending_agents: [], admin_b2b_bulk_list_batches: [], admin_list_notifications: [], TABEL: { sp_endorsements: [], sp_b2b_submissions: [] } };
@@ -210,6 +263,13 @@ const TUGAS = {
     await satu('k-kosong', { data: KOSONG });
     await satu('k-kosong-klaim', { data: KOSONG }, '/admin/klaim');
     await satu('k-memuat', { tunda: 1 });
+    await satu('k-angka-gagal', { gagal: ['admin_list_orders', 'admin_stats', 'admin_b2b_bulk_list_batches'] }, '/admin/analytics');
+    await satu('k-angka-kosong', { data: KOSONG }, '/admin/analytics');
+    await satu('k-bayar-gagal', { gagal: ['admin_list_payments'] }, '/admin/payments');
+    await satu('k-bayar-kosong', { data: { admin_list_payments: [] } }, '/admin/payments');
+    await satu('k-aman-gagal', { gagal: ['admin_security_stats'] }, '/admin/security');
+    await satu('k-atur-kosong', { data: { TABEL: { backups: [] } } }, '/admin/settings');
+    await satu('k-atur-admin', { peran: 'ADMIN' }, '/admin/settings');
     await satu('k-finance', { peran: 'FINANCE_MANAGER' });
     await satu('k-finance-l1', { peran: 'FINANCE' });
     await satu('k-admin-hp', { peran: 'ADMIN', device: PHONE });
