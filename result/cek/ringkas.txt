@@ -1,2 +1,15 @@
-      Tests  2798 passed | 1 skipped (2799)
- Test Files  222 passed | 1 skipped (223)
+      Tests  13 failed | 3011 passed | 1 skipped (3025)
+ FAIL  services/__tests__/agentGame.test.tsx > Pintu ke game > Tameng Jalan sudah diganti: tidak di daftar, dan alamat lamanya membuka daftar game
+ FAIL  services/__tests__/agentGame.test.tsx > Pintu ke game > satu kartu yang bisa menampung game berikutnya tanpa diubah
+ FAIL  services/__tests__/agentGameBoard.test.tsx > Berkas dan pintu > semua gambarnya ada dan ringan
+ FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Catur: cara jalan tiap bidak bisa dibaca sebelum mulai
+ FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Catur: komputer membalas, dan langkah bisa diurungkan
+ FAIL  services/__tests__/agentGameRingan.test.tsx > Cari Beda > tiap gambar punya tepat lima perbedaan yang bisa diketuk
+ FAIL  services/__tests__/agentGameRingan.test.tsx > Layar > Cari Beda: waktunya berhenti saat Pathy dibuka, dan jalan lagi begitu layarnya disentuh
+ FAIL  services/__tests__/agentGameRingan.test.tsx > Layar > Cari Beda: waktunya habis, yang terlewat diperlihatkan, lalu bisa diulang
+ FAIL  services/__tests__/agentGameRingan.test.tsx > Layar > Tebak Kata: kata hari ini ketemu dan tersimpan
+ FAIL  services/__tests__/agentGameRingan.test.tsx > Layar > Tebak Kata: satu huruf bantuan, sekali
+ FAIL  services/__tests__/agentGameRingan.test.tsx > Simpanan di HP > terpisah per mitra dan tahan isi yang rusak
+ FAIL  services/__tests__/agentGameRingan.test.tsx > Tebak Kata > daftar katanya bersih, dan tiap kata muncul sekali sebelum berulang
+ FAIL  services/__tests__/agentGameRingan.test.tsx > Tebak Kata > menolak dengan alasan yang jelas
+ Test Files  3 failed | 236 passed | 1 skipped (240)

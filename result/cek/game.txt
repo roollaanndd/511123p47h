@@ -1,67 +1,1723 @@
+ [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
 
-[1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/runner/work/511123p47h/511123p47h/app[39m
+  Name "a7, pion hijau":
+  [36m<button[39m
+    [33maria-label[39m=[32m"a7, pion hijau"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 0%; top: 12.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
 
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[32m 264[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu ikon Game di menu Beranda dan kartu di Order terkirim, tidak di nav bar bawah[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mTameng Jalan sudah diganti: tidak di daftar, dan alamat lamanya membuka daftar game[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya tidak mengunduh dari luar[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22msoalnya lengkap, tidak dobel, dan pendek[32m 23[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mdua belas jawaban benar sampai ke puncak, makin tinggi makin sulit[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mjawaban salah turun ke tenda, dan yang ketiga menutup permainan[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mtiap bantuan hanya sekali[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22msoal yang baru muncul tidak keluar lagi sampai setingkat itu habis[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mjumlah langkahnya sama dengan angka baku[32m 87[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mmengenali skakmat, pat, dan bidak yang tidak cukup[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mtiap gambar punya tepat lima perbedaan yang bisa diketuk[33m 405[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mronde awal hanya memakai perbedaan yang besar[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mdaftar katanya bersih, dan tiap kata muncul sekali sebelum berulang[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mhari berganti pada tengah malam WIB[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mmenilai huruf yang sama dua kali dengan benar[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mmenolak dengan alasan yang jelas[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mpesan untuk rekan tidak membocorkan katanya[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22myang pas utuh, yang meleset terpotong, yang luput mengakhiri[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22mtiga kali pas beruntun melebarkan balok lagi[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22mbaloknya selalu melewati menara[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mSimpanan di HP[2m > [22mterpisah per mitra dan tahan isi yang rusak[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mpermainan acak bisa disimpan sebagai teks dan diputar ulang persis[33m 459[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mkomputer mengambil skakmat yang tersedia[32m 14[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mbolak-balik utuh, tanpa nama, dan ketahuan bila terpotong atau diubah[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22misinya ada di belakang tanda pagar, jadi tidak terkirim ke server[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mWhatsApp dibuka dengan teksnya saja, penerimanya dipilih mitra[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mpermainan baru: yang membuka tautan jadi pemain kedua[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mhanya menerima satu langkah baru, saat memang giliran rekan[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mterpisah per akun, satu permainan lokal dan paling banyak lima dengan rekan[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mmengabaikan simpanan yang rusak[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mKuis Puncak: soal langsung tampil, jawaban benar naik satu langkah[33m 365[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: membuka yang baru, dan melanjutkan yang tersimpan[33m 398[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mKuis Puncak: tiga jawaban salah menutup permainan dan menyimpan skor terbaik[33m 328[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: waktunya habis, yang terlewat diperlihatkan, lalu bisa diulang[32m 92[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: waktunya berhenti saat Pathy dibuka, dan jalan lagi begitu layarnya disentuh[32m 82[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: tanpa waktu, dan pilihannya diingat[32m 49[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: kata hari ini ketemu dan tersimpan[33m 385[2mms[22m[39m
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
-Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: satu huruf bantuan, sekali[32m 104[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTumpuk Balok: tetap terbuka tanpa kanvas dan memberi tahu caranya[32m 32[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di semua game[32m 90[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mgambarnya ada dan ringan[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: menempel pesan dari WhatsApp[32m 236[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: komputer membalas, dan langkah bisa diurungkan[33m 931[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa[33m 892[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: giliran datang lewat tautan, dibalas, dan diterima HP rekan[32m 232[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: tautan yang tidak cocok tidak mengubah papan[32m 55[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya[32m 133[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: cara jalan tiap bidak bisa dibaca sebelum mulai[32m 260[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di atas papan dan bisa dibuka[33m 393[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msemua gambarnya ada dan ringan[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mnama berkas game tidak bentrok di Mac, yang tidak membedakan huruf besar[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtiap game punya alamat dan layar sendiri[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msetelah masuk, tautan giliran tidak hilang dari alamat[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtidak menyebut nama siapa pun dan tidak memanggil server[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mputih jalan lebih dulu[32m 0[2mms[22m[39m
+  Name "b7, pion hijau":
+  [36m<button[39m
+    [33maria-label[39m=[32m"b7, pion hijau"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 12.5%; top: 12.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
 
-[2m Test Files [22m [1m[32m3 passed[39m[22m[90m (3)[39m
-[2m      Tests [22m [1m[32m56 passed[39m[22m[90m (56)[39m
-[2m   Start at [22m 11:07:13
-[2m   Duration [22m 9.50s[2m (transform 4.66s, setup 187ms, import 7.49s, tests 6.38s, environment 4.73s)[22m
+  Name "c7, pion hijau":
+  [36m<button[39m
+    [33maria-label[39m=[32m"c7, pion hijau"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 25%; top: 12.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "d7, pion hijau":
+  [36m<button[39m
+    [33maria-label[39m=[32m"d7, pion hijau"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 37.5%; top: 12.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "e7, pion hijau":
+  [36m<button[39m
+    [33maria-label[39m=[32m"e7, pion hijau"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 50%; top: 12.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "f7, pion hijau":
+  [36m<button[39m
+    [33maria-label[39m=[32m"f7, pion hijau"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 62.5%; top: 12.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "g7, pion hijau":
+  [36m<button[39m
+    [33maria-label[39m=[32m"g7, pion hijau"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 75%; top: 12.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "h7, pion hijau":
+  [36m<button[39m
+    [33maria-label[39m=[32m"h7, pion hijau"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 87.5%; top: 12.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "a6":
+  [36m<button[39m
+    [33maria-label[39m=[32m"a6"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 0%; top: 25%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "b6":
+  [36m<button[39m
+    [33maria-label[39m=[32m"b6"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 12.5%; top: 25%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "c6":
+  [36m<button[39m
+    [33maria-label[39m=[32m"c6"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 25%; top: 25%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "d6":
+  [36m<button[39m
+    [33maria-label[39m=[32m"d6"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 37.5%; top: 25%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "e6":
+  [36m<button[39m
+    [33maria-label[39m=[32m"e6"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 50%; top: 25%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "f6":
+  [36m<button[39m
+    [33maria-label[39m=[32m"f6"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 62.5%; top: 25%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "g6":
+  [36m<button[39m
+    [33maria-label[39m=[32m"g6"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 75%; top: 25%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "h6":
+  [36m<button[39m
+    [33maria-label[39m=[32m"h6"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 87.5%; top: 25%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "a5":
+  [36m<button[39m
+    [33maria-label[39m=[32m"a5"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 0%; top: 37.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "b5":
+  [36m<button[39m
+    [33maria-label[39m=[32m"b5"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 12.5%; top: 37.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "c5":
+  [36m<button[39m
+    [33maria-label[39m=[32m"c5"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 25%; top: 37.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "d5":
+  [36m<button[39m
+    [33maria-label[39m=[32m"d5"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 37.5%; top: 37.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "e5":
+  [36m<button[39m
+    [33maria-label[39m=[32m"e5"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 50%; top: 37.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "f5":
+  [36m<button[39m
+    [33maria-label[39m=[32m"f5"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 62.5%; top: 37.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "g5":
+  [36m<button[39m
+    [33maria-label[39m=[32m"g5"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 75%; top: 37.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "h5":
+  [36m<button[39m
+    [33maria-label[39m=[32m"h5"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 87.5%; top: 37.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "a4":
+  [36m<button[39m
+    [33maria-label[39m=[32m"a4"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 0%; top: 50%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "b4":
+  [36m<button[39m
+    [33maria-label[39m=[32m"b4"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 12.5%; top: 50%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "c4":
+  [36m<button[39m
+    [33maria-label[39m=[32m"c4"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 25%; top: 50%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "d4":
+  [36m<button[39m
+    [33maria-label[39m=[32m"d4"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 37.5%; top: 50%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "e4":
+  [36m<button[39m
+    [33maria-label[39m=[32m"e4"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 50%; top: 50%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "f4":
+  [36m<button[39m
+    [33maria-label[39m=[32m"f4"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 62.5%; top: 50%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "g4":
+  [36m<button[39m
+    [33maria-label[39m=[32m"g4"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 75%; top: 50%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "h4":
+  [36m<button[39m
+    [33maria-label[39m=[32m"h4"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 87.5%; top: 50%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "a3":
+  [36m<button[39m
+    [33maria-label[39m=[32m"a3"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 0%; top: 62.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "b3":
+  [36m<button[39m
+    [33maria-label[39m=[32m"b3"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 12.5%; top: 62.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "c3":
+  [36m<button[39m
+    [33maria-label[39m=[32m"c3"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 25%; top: 62.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "d3":
+  [36m<button[39m
+    [33maria-label[39m=[32m"d3"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 37.5%; top: 62.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "e3":
+  [36m<button[39m
+    [33maria-label[39m=[32m"e3"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 50%; top: 62.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "f3":
+  [36m<button[39m
+    [33maria-label[39m=[32m"f3"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 62.5%; top: 62.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "g3":
+  [36m<button[39m
+    [33maria-label[39m=[32m"g3"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 75%; top: 62.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "h3":
+  [36m<button[39m
+    [33maria-label[39m=[32m"h3"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 87.5%; top: 62.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "a2, pion putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"a2, pion putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 0%; top: 75%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "b2, pion putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"b2, pion putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 12.5%; top: 75%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "c2, pion putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"c2, pion putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 25%; top: 75%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "d2, pion putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"d2, pion putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 37.5%; top: 75%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "e2, pion putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"e2, pion putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 50%; top: 75%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "f2, pion putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"f2, pion putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 62.5%; top: 75%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "g2, pion putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"g2, pion putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 75%; top: 75%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "h2, pion putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"h2, pion putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 87.5%; top: 75%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "a1, benteng putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"a1, benteng putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 0%; top: 87.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "b1, kuda putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"b1, kuda putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 12.5%; top: 87.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "c1, gajah putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"c1, gajah putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 25%; top: 87.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "d1, menteri putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"d1, menteri putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 37.5%; top: 87.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "e1, raja putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"e1, raja putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 50%; top: 87.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "f1, gajah putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"f1, gajah putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 62.5%; top: 87.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "g1, kuda putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"g1, kuda putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mstyle[39m=[32m"left: 75%; top: 87.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "h1, benteng putih":
+  [36m<button[39m
+    [33maria-label[39m=[32m"h1, benteng putih"[39m
+    [33mclass[39m=[32m"agm-square"[39m
+    [33mdata-light[39m=[32m"true"[39m
+    [33mstyle[39m=[32m"left: 87.5%; top: 87.5%;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Urungkan":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Petunjuk":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mdisabled[39m=[32m""[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Pilih lawan":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------dialog:
+
+  Name "Lawan komputer":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Lawan komputer"[39m
+    [33maria-modal[39m=[32m"true"[39m
+    [33mclass[39m=[32m"ag-sheet relative w-full max-w-lg rounded-t-[28px] overflow-hidden flex flex-col max-h-[88dvh]"[39m
+    [33mrole[39m=[32m"dialog"[39m
+    [33mstyle[39m=[32m"transform-origin: bottom center; opacity: 0; transform: translateY(36px) scale(0.96);"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Lawan komputer":
+  [36m<h3[39m
+    [33mclass[39m=[32m"text-[20px] font-bold leading-[1.2] truncate"[39m
+    [33mstyle[39m=[32m"color: var(--ag-ink);"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Tutup":
+  [36m<button[39m
+    [33maria-label[39m=[32m"Tutup"[39m
+    [33mclass[39m=[32m"ag-iconbtn ag-press !w-9 !h-9 shrink-0"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Kura-kuraSantai":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "KancilSedang":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Burung HantuSerius":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "30 detik":
+  [36m<button[39m
+    [33maria-pressed[39m=[32m"false"[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "1 menit":
+  [36m<button[39m
+    [33maria-pressed[39m=[32m"true"[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Tanpa waktu":
+  [36m<button[39m
+    [33maria-pressed[39m=[32m"false"[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Berdua di satu HP":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Bergantian lewat WhatsAppBalas kapan sempat":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Cara jalan tiap bidak":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-btn ag-press ag-ripple ag-btn--quiet mt-2 w-full is-rippling"[39m
+    [33mstyle[39m=[32m"--ag-ripple-x: 0px; --ag-ripple-y: 0px;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"agm-sheet__label"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"agm-sheet__label"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "Waktu tiap langkah":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Waktu tiap langkah"[39m
+    [33mclass[39m=[32m"agt-times"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  --------------------------------------------------dialog:
+
+  Name "Cara jalan bidak":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Cara jalan bidak"[39m
+    [33maria-modal[39m=[32m"true"[39m
+    [33mclass[39m=[32m"ag-sheet relative w-full max-w-lg rounded-t-[28px] overflow-hidden flex flex-col max-h-[88dvh]"[39m
+    [33mrole[39m=[32m"dialog"[39m
+    [33mstyle[39m=[32m"transform-origin: bottom center; opacity: 0; transform: translateY(36px) scale(0.96);"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  heading:
+
+  Name "Cara jalan bidak":
+  [36m<h3[39m
+    [33mclass[39m=[32m"text-[20px] font-bold leading-[1.2] truncate"[39m
+    [33mstyle[39m=[32m"color: var(--ag-ink);"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Tutup":
+  [36m<button[39m
+    [33maria-label[39m=[32m"Tutup"[39m
+    [33mclass[39m=[32m"ag-iconbtn ag-press !w-9 !h-9 shrink-0"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Mengerti":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-btn ag-press ag-ripple ag-btn--primary is-rippling"[39m
+    [33mstyle[39m=[32m"--ag-ripple-color: rgba(255, 255, 255, 0.28); --ag-ripple-x: 0px; --ag-ripple-y: 0px;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p[39m
+    [33mclass[39m=[32m"agm-sheet__text"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  list:
+
+  Name "":
+  [36m<ul[39m
+    [33mclass[39m=[32m"agm-moves"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  listitem:
+
+  Name "":
+  [36m<li />[39m
+
+  Name "":
+  [36m<li />[39m
+
+  Name "":
+  [36m<li />[39m
+
+  Name "":
+  [36m<li />[39m
+
+  Name "":
+  [36m<li />[39m
+
+  Name "":
+  [36m<li />[39m
+
+  --------------------------------------------------
+  presentation:
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"180"[39m
+    [33msrc[39m=[32m"/art/game/catur-putih-p.webp"[39m
+    [33mwidth[39m=[32m"180"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"180"[39m
+    [33msrc[39m=[32m"/art/game/catur-putih-n.webp"[39m
+    [33mwidth[39m=[32m"180"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"180"[39m
+    [33msrc[39m=[32m"/art/game/catur-putih-b.webp"[39m
+    [33mwidth[39m=[32m"180"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"180"[39m
+    [33msrc[39m=[32m"/art/game/catur-putih-r.webp"[39m
+    [33mwidth[39m=[32m"180"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"180"[39m
+    [33msrc[39m=[32m"/art/game/catur-putih-q.webp"[39m
+    [33mwidth[39m=[32m"180"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"180"[39m
+    [33msrc[39m=[32m"/art/game/catur-putih-k.webp"[39m
+    [33mwidth[39m=[32m"180"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"Catur"[39m
+      [33mclass[39m=[32m"agg agm agm-catur"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"agm-head"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33maria-hidden[39m=[32m"true"[39m
+          [33mclass[39m=[32m"agm-hills"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"agm-orb"[39m
+          [36m/>[39m
+          [36m<i />[39m
+          [36m<i />[39m
+          [36m<i />[39m
+        [36m</div>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agm-person"[39m
+        [36m>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"agm-person__face"[39m
+          [36m>[39m
+            [36m<img[39m
+              [33malt[39m=[32m""[39m
+              [33mdecoding[39m=[32m"async"[39m
+              [33mdraggable[39m=[32m"false"[39m
+              [33mheight[39m=[32m"180"[39m
+              [33msrc[39m=[32m"/art/game/catur-hijau-n.webp"[39m
+              [33mwidth[39m=[32m"180"[39m
+            [36m/>[39m
+          [36m</span>[39m
+          [36m<span[39m
+            [33mclass[39m=[32m"min-w-0"[39m
+          [36m>[39m
+            [36m<b>[39m
+              [0mLawan[0m
+            [36m</b>[39m
+            [36m<small>[39m
+              [0mBidak hijau[0m
+            [36m</small>[39m
+          [36m</span>[39m
+          [36m<span[39m
+            [33maria-hidden[39m=[32m"true"[39m
+            [33mclass[39m=[32m"agm-person__taken"[39m
+          [36m/>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"agm-note"[39m
+        [33mrole[39m=[32m"status"[39m
+      [36m/>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"agm-boardwrap"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33maria-label[39m=[32m"Papan catur"[39m
+          [33mclass[39m=[32m"agm-board"[39m
+          [33mrole[39m=[32m"group"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"a8, benteng hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mdata-light[39m=[32m"true"[39m
+            [33mstyle[39m=[32m"left: 0%; top: 0%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"b8, kuda hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mstyle[39m=[32m"left: 12.5%; top: 0%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"c8, gajah hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mdata-light[39m=[32m"true"[39m
+            [33mstyle[39m=[32m"left: 25%; top: 0%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"d8, menteri hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mstyle[39m=[32m"left: 37.5%; top: 0%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"e8, raja hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mdata-light[39m=[32m"true"[39m
+            [33mstyle[39m=[32m"left: 50%; top: 0%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"f8, gajah hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mstyle[39m=[32m"left: 62.5%; top: 0%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"g8, kuda hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mdata-light[39m=[32m"true"[39m
+            [33mstyle[39m=[32m"left: 75%; top: 0%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"h8, benteng hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mstyle[39m=[32m"left: 87.5%; top: 0%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"a7, pion hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mstyle[39m=[32m"left: 0%; top: 12.5%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"b7, pion hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mdata-light[39m=[32m"true"[39m
+            [33mstyle[39m=[32m"left: 12.5%; top: 12.5%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"c7, pion hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mstyle[39m=[32m"left: 25%; top: 12.5%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"d7, pion hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mdata-light[39m=[32m"true"[39m
+            [33mstyle[39m=[32m"left: 37.5%; top: 12.5%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"e7, pion hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mstyle[39m=[32m"left: 50%; top: 12.5%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"f7, pion hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mdata-light[39m=[32m"true"[39m
+            [33mstyle[39m=[32m"left: 62.5%; top: 12.5%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"g7, pion hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mstyle[39m=[32m"left: 75%; top: 12.5%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"h7, pion hijau"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mdata-light[39m=[32m"true"[39m
+            [33mstyle[39m=[32m"left: 87.5%; top: 12.5%;"[39m
+            [33mtype[39m=[32m"button"[39m
+          [36m/>[39m
+          [36m<button[39m
+            [33maria-label[39m=[32m"a6"[39m
+            [33mclass[39m=[32m"agm-square"[39m
+            [33mdata-light[39m=[32m"true"[3...
+[90m [2m❯[22m Object.getElementError node_modules/@testing-library/dom/dist/config.js:[2m37:19[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m76:38[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m52:17[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m95:19[22m[39m
+[36m [2m❯[22m services/__tests__/agentGameBoard.test.tsx:[2m270:19[22m[39m
+    [90m268|[39m     [34mexpect[39m(screen[33m.[39m[34mgetAllByRole[39m([32m'listitem'[39m))[33m.[39m[34mtoHaveLength[39m([34m6[39m)[33m;[39m
+    [90m269|[39m     [34mpress[39m([32m'Mengerti'[39m)[33m;[39m
+    [90m270|[39m     expect(screen.getByRole('button', { name: /^Sedang/ })).toBeInTheD…
+    [90m   |[39m                   [31m^[39m
+    [90m271|[39m   })[33m;[39m
+    [90m272|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/13]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msemua gambarnya ada dan ringan
+[31m[1mAssertionError[22m: sampul-congklak: expected 39400 to be less than 26624[39m
+[36m [2m❯[22m services/__tests__/agentGameBoard.test.tsx:[2m296:41[22m[39m
+    [90m294|[39m       [35mconst[39m file [33m=[39m [34mjoin[39m(root[33m,[39m [32m'public/art/game'[39m[33m,[39m [32m`[39m[36m${[39mname[36m}[39m[32m.webp`[39m)[33m;[39m
+    [90m295|[39m       [34mexpect[39m([34mexistsSync[39m(file)[33m,[39m name)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
+    [90m296|[39m       [34mexpect[39m([34mstatSync[39m(file)[33m.[39msize[33m,[39m name)[33m.[39m[34mtoBeLessThan[39m([34m26[39m [33m*[39m [34m1024[39m)[33m;[39m
+    [90m   |[39m                                         [31m^[39m
+    [90m297|[39m     }
+    [90m298|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/13]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mtiap gambar punya tepat lima perbedaan yang bisa diketuk
+[31m[1mTypeError[22m: Cannot read properties of undefined (reading 'map')[39m
+[36m [2m❯[22m drawPicture components/agent/game/beda.ts:[2m134:39[22m[39m
+    [90m132|[39m   [35mconst[39m used [33m=[39m [35mnew[39m [33mMap[39m[33m<[39m[33mThing[39m[33m,[39m number[33m>[39m()[33m;[39m
+    [90m133|[39m   [90m// Ronde awal lebih lengang: sebagian tempat dikosongkan.[39m
+    [90m134|[39m   const empty = new Set(shuffle(slots.map((_, i) => i), random).slice(…
+    [90m   |[39m                                       [31m^[39m
+    [90m135|[39m   [35mconst[39m names [33m=[39m [35mnew[39m [33mMap[39m[33m<[39mnumber[33m,[39m [33mThing[39m[33m>[39m()[33m;[39m
+    [90m136|[39m   [35mconst[39m items[33m:[39m [33mItem[39m[] [33m=[39m [][33m;[39m
+[90m [2m❯[22m services/__tests__/agentGameRingan.test.tsx:[2m92:19[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/13]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mdaftar katanya bersih, dan tiap kata muncul sekali sebelum berulang
+[31m[1mAssertionError[22m: expected 'SAPI' to match /^[A-Z]{5}$/[39m
+
+[32m- Expected:[39m
+/^[A-Z]{5}$/
+
+[31m+ Received:[39m
+"SAPI"
+
+[36m [2m❯[22m services/__tests__/agentGameRingan.test.tsx:[2m114:38[22m[39m
+    [90m112|[39m   it('daftar katanya bersih, dan tiap kata muncul sekali sebelum berul…
+    [90m113|[39m     [34mexpect[39m([35mnew[39m [33mSet[39m([33mWORDS[39m)[33m.[39msize)[33m.[39m[34mtoBe[39m([33mWORDS[39m[33m.[39mlength)[33m;[39m
+    [90m114|[39m     [35mfor[39m ([35mconst[39m w [35mof[39m [33mWORDS[39m) [34mexpect[39m(w)[33m.[39m[34mtoMatch[39m([36m/^[A-Z]{5}$/[39m)[33m;[39m
+    [90m   |[39m                                      [31m^[39m
+    [90m115|[39m     expect(new Set(WORDS.map((_, i) => wordOfDay(i + 1))).size).toBe(W…
+    [90m116|[39m     [34mexpect[39m([34mpracticeWord[39m([34m3[39m[33m,[39m [34mseeded[39m([34m8[39m)))[33m.[39mnot[33m.[39m[34mtoBe[39m([34mwordOfDay[39m([34m3[39m))[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/13]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mmenolak dengan alasan yang jelas
+[31m[1mAssertionError[22m: expected 'Lengkapi 5 hurufnya' to be 'Lengkapi lima hurufnya' // Object.is equality[39m
+
+Expected: [32m"Lengkapi [7mlima[27m hurufnya"[39m
+Received: [31m"Lengkapi [7m5[27m hurufnya"[39m
+
+[36m [2m❯[22m services/__tests__/agentGameRingan.test.tsx:[2m127:41[22m[39m
+    [90m125|[39m   })[33m;[39m
+    [90m126|[39m   [34mit[39m([32m'menolak dengan alasan yang jelas'[39m[33m,[39m () [33m=>[39m {
+    [90m127|[39m     [34mexpect[39m([34mrefusal[39m([32m'KAB'[39m[33m,[39m [32m'KABAR'[39m[33m,[39m []))[33m.[39m[34mtoBe[39m([32m'Lengkapi lima hurufnya'[39m)[33m;[39m
+    [90m   |[39m                                         [31m^[39m
+    [90m128|[39m     expect(refusal('KBRTS', 'KABAR', [])).toBe('Kata butuh huruf hidup…
+    [90m129|[39m     expect(refusal('KERAS', 'KABAR', ['KERAS'])).toBe('Kata itu sudah …
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/13]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGameRingan.test.tsx[2m > [22mSimpanan di HP[2m > [22mterpisah per mitra dan tahan isi yang rusak
+[31m[1mAssertionError[22m: expected { day: +0, guesses: [], …(6) } to deeply equal { day: +0, guesses: [], …(3) }[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[2m  {[22m
+[2m    "day": 0,[22m
+[2m    "guesses": [],[22m
+[32m-   "hinted": false,[39m
+[31m+   "hints": [],[39m
+[2m    "lastWin": 0,[22m
+[31m+   "level": 1,[39m
+[31m+   "run": null,[39m
+[31m+   "seen": [],[39m
+[2m    "streak": 0,[22m
+[2m  }[22m
+
+[36m [2m❯[22m services/__tests__/agentGameRingan.test.tsx:[2m175:29[22m[39m
+    [90m173|[39m     [34mexpect[39m([34mloadQuiz[39m([33mAGENT[39m))[33m.[39m[34mtoEqual[39m({ best[33m:[39m [34m0[39m[33m,[39m seen[33m:[39m [] })[33m;[39m
+    [90m174|[39m     [34mexpect[39m([34mloadSpot[39m([33mAGENT[39m))[33m.[39m[34mtoEqual[39m({ best[33m:[39m [34m0[39m[33m,[39m calm[33m:[39m [35mfalse[39m })[33m;[39m
+    [90m175|[39m     expect(loadWord(AGENT)).toEqual({ day: 0, guesses: [], hinted: fal…
+    [90m   |[39m                             [31m^[39m
+    [90m176|[39m     [34mexpect[39m([34mloadTower[39m([33mAGENT[39m))[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
+    [90m177|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/13]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: waktunya habis, yang terlewat diperlihatkan, lalu bisa diulang
+[31m[1mAssertionError[22m: expected 10 to be NaN // Object.is equality[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- NaN[39m
+[31m+ 10[39m
+
+[36m [2m❯[22m services/__tests__/agentGameRingan.test.tsx:[2m217:72[22m[39m
+    [90m215|[39m     expect(screen.getByText('Temukan 5 perbedaan')).toBeInTheDocument(…
+    [90m216|[39m     [34mact[39m(() [33m=>[39m { vi[33m.[39m[34madvanceTimersByTime[39m([34m101_000[39m)[33m;[39m })[33m;[39m
+    [90m217|[39m     expect(container.querySelectorAll('[data-state="missed"]').length)…
+    [90m   |[39m                                                                        [31m^[39m
+    [90m218|[39m     [34mact[39m(() [33m=>[39m { vi[33m.[39m[34madvanceTimersByTime[39m([34m3000[39m)[33m;[39m })[33m;[39m
+    [90m219|[39m     [34mpress[39m([32m'Main lagi'[39m)[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/13]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: waktunya berhenti saat Pathy dibuka, dan jalan lagi begitu layarnya disentuh
+[31m[1mAssertionError[22m: expected <span …(3)></span>
+…(9) to have a length of NaN but got 10[39m
+
+[32m- Expected[39m
+[31m+ Received[39m
+
+[32m- NaN[39m
+[31m+ 10[39m
+
+[36m [2m❯[22m services/__tests__/agentGameRingan.test.tsx:[2m231:65[22m[39m
+    [90m229|[39m     fireEvent.pointerDown(screen.getByRole('region', { name: 'Cari Bed…
+    [90m230|[39m     [34mact[39m(() [33m=>[39m { vi[33m.[39m[34madvanceTimersByTime[39m([34m101_000[39m)[33m;[39m })[33m;[39m
+    [90m231|[39m     expect(container.querySelectorAll('[data-state="missed"]')).toHave…
+    [90m   |[39m                                                                 [31m^[39m
+    [90m232|[39m   })[33m;[39m
+    [90m233|[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/13]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: kata hari ini ketemu dan tersimpan
+[31m[1mTestingLibraryElementError[22m[39m: Unable to find an accessible element with the role "button" and name "Latihan kata lain"
+
+Here are the accessible roles:
+
+  region:
+
+  Name "Tebak Kata":
+  [36m<section[39m
+    [33maria-label[39m=[32m"Tebak Kata"[39m
+    [33mclass[39m=[32m"agg agm agr agr-kata"[39m
+    [33mstyle[39m=[32m"--n: 5;"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  button:
+
+  Name "Tantangan":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-press"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Tantang rekan lewat WhatsApp":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-btn ag-press ag-ripple ag-btn--primary is-rippling"[39m
+    [33mstyle[39m=[32m"--ag-ripple-color: rgba(255, 255, 255, 0.28); --ag-ripple-x: 0px; --ag-ripple-y: 0px;"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  Name "Main Tantangan":
+  [36m<button[39m
+    [33mclass[39m=[32m"ag-btn ag-press ag-ripple ag-btn--spark"[39m
+    [33mtype[39m=[32m"button"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  group:
+
+  Name "Tebakan":
+  [36m<div[39m
+    [33maria-label[39m=[32m"Tebakan"[39m
+    [33mclass[39m=[32m"agr-kata__grid"[39m
+    [33mrole[39m=[32m"group"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  img:
+
+  Name "G, tepat":
+  [36m<span[39m
+    [33maria-label[39m=[32m"G, tepat"[39m
+    [33mdata-full[39m=[32m"true"[39m
+    [33mdata-mark[39m=[32m"pas"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 0;"[39m
+  [36m/>[39m
+
+  Name "A, tepat":
+  [36m<span[39m
+    [33maria-label[39m=[32m"A, tepat"[39m
+    [33mdata-full[39m=[32m"true"[39m
+    [33mdata-mark[39m=[32m"pas"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 1;"[39m
+  [36m/>[39m
+
+  Name "J, tepat":
+  [36m<span[39m
+    [33maria-label[39m=[32m"J, tepat"[39m
+    [33mdata-full[39m=[32m"true"[39m
+    [33mdata-mark[39m=[32m"pas"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 2;"[39m
+  [36m/>[39m
+
+  Name "A, tepat":
+  [36m<span[39m
+    [33maria-label[39m=[32m"A, tepat"[39m
+    [33mdata-full[39m=[32m"true"[39m
+    [33mdata-mark[39m=[32m"pas"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 3;"[39m
+  [36m/>[39m
+
+  Name "H, tepat":
+  [36m<span[39m
+    [33maria-label[39m=[32m"H, tepat"[39m
+    [33mdata-full[39m=[32m"true"[39m
+    [33mdata-mark[39m=[32m"pas"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 4;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 0;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 1;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 2;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 3;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 4;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 0;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 1;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 2;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 3;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 4;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 0;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 1;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 2;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 3;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 4;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 0;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 1;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 2;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 3;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 4;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 0;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 1;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 2;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 3;"[39m
+  [36m/>[39m
+
+  Name "kosong":
+  [36m<span[39m
+    [33maria-label[39m=[32m"kosong"[39m
+    [33mrole[39m=[32m"img"[39m
+    [33mstyle[39m=[32m"--i: 4;"[39m
+  [36m/>[39m
+
+  Name "8 dari 10 bintang":
+  [36m<span[39m
+    [33maria-label[39m=[32m"8 dari 10 bintang"[39m
+    [33mclass[39m=[32m"agn-bar"[39m
+    [33mrole[39m=[32m"img"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+  paragraph:
+
+  Name "":
+  [36m<p />[39m
+
+  --------------------------------------------------
+  presentation:
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"240"[39m
+    [33msrc[39m=[32m"/art/game/lencana-sekali.webp"[39m
+    [33mwidth[39m=[32m"240"[39m
+  [36m/>[39m
+
+  Name "":
+  [36m<img[39m
+    [33malt[39m=[32m""[39m
+    [33mdecoding[39m=[32m"async"[39m
+    [33mdraggable[39m=[32m"false"[39m
+    [33mheight[39m=[32m"120"[39m
+    [33msrc[39m=[32m"/art/game/bintang.webp"[39m
+    [33mwidth[39m=[32m"120"[39m
+  [36m/>[39m
+
+  --------------------------------------------------
+
+Ignored nodes: comments, script, style
+[36m<body>[39m
+  [36m<div>[39m
+    [36m<section[39m
+      [33maria-label[39m=[32m"Tebak Kata"[39m
+      [33mclass[39m=[32m"agg agm agr agr-kata"[39m
+      [33mstyle[39m=[32m"--n: 5;"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33maria-hidden[39m=[32m"true"[39m
+        [33mclass[39m=[32m"agm-hills"[39m
+      [36m>[39m
+        [36m<i />[39m
+        [36m<i />[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"agr-kata__clue"[39m
+      [36m>[39m
+        [36m<span>[39m
+          [36m<small>[39m
+            [0mTema[0m
+          [36m</small>[39m
+          [36m<b>[39m
+            [0mHewan[0m
+            [0m, [0m
+            [0m5[0m
+            [0m huruf[0m
+          [36m</b>[39m
+        [36m</span>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"ag-press"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mTantangan[0m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"agr-kata__legend"[39m
+      [36m>[39m
+        [36m<b>[39m
+          [0mKetemu![0m
+        [36m</b>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33maria-label[39m=[32m"Tebakan"[39m
+        [33mclass[39m=[32m"agr-kata__grid"[39m
+        [33mrole[39m=[32m"group"[39m
+      [36m>[39m
+        [36m<div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"G, tepat"[39m
+            [33mdata-full[39m=[32m"true"[39m
+            [33mdata-mark[39m=[32m"pas"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 0;"[39m
+          [36m>[39m
+            [0mG[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"A, tepat"[39m
+            [33mdata-full[39m=[32m"true"[39m
+            [33mdata-mark[39m=[32m"pas"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 1;"[39m
+          [36m>[39m
+            [0mA[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"J, tepat"[39m
+            [33mdata-full[39m=[32m"true"[39m
+            [33mdata-mark[39m=[32m"pas"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 2;"[39m
+          [36m>[39m
+            [0mJ[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"A, tepat"[39m
+            [33mdata-full[39m=[32m"true"[39m
+            [33mdata-mark[39m=[32m"pas"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 3;"[39m
+          [36m>[39m
+            [0mA[0m
+          [36m</span>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"H, tepat"[39m
+            [33mdata-full[39m=[32m"true"[39m
+            [33mdata-mark[39m=[32m"pas"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 4;"[39m
+          [36m>[39m
+            [0mH[0m
+          [36m</span>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 0;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 1;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 2;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 3;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 4;"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 0;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 1;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 2;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 3;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 4;"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 0;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 1;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 2;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 3;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 4;"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 0;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 1;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 2;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 3;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 4;"[39m
+          [36m/>[39m
+        [36m</div>[39m
+        [36m<div>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 0;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 1;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 2;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 3;"[39m
+          [36m/>[39m
+          [36m<span[39m
+            [33maria-label[39m=[32m"kosong"[39m
+            [33mrole[39m=[32m"img"[39m
+            [33mstyle[39m=[32m"--i: 4;"[39m
+          [36m/>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"agr-kata__done"[39m
+      [36m>[39m
+        [36m<p>[39m
+          [0mTebakan ke-1 dari 6.[0m
+          [0m Kata baru datang besok.[0m
+        [36m</p>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"agn-reward"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"agn-reward__badge"[39m
+            [33mstyle[39m=[32m"--i: 0;"[39m
+          [36m>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"agn-medal"[39m
+            [36m>[39m
+              [36m<img[39m
+                [33malt[39m=[32m""[39m
+                [33mdecoding[39m=[32m"async"[39m
+                [33mdraggable[39m=[32m"false"[39m
+                [33mheight[39m=[32m"240"[39m
+                [33msrc[39m=[32m"/art/game/lencana-sekali.webp"[39m
+                [33mwidth[39m=[32m"240"[39m
+              [36m/>[39m
+            [36m</span>[39m
+            [36m<span>[39m
+              [36m<small>[39m
+                [0mLencana baru[0m
+              [36m</small>[39m
+              [36m<b>[39m
+                [0mTebakan Jitu[0m
+              [36m</b>[39m
+            [36m</span>[39m
+          [36m</div>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"agn-reward__stars"[39m
+          [36m>[39m
+            [36m<img[39m
+              [33malt[39m=[32m""[39m
+              [33mdecoding[39m=[32m"async"[39m
+              [33mdraggable[39m=[32m"false"[39m
+              [33mheight[39m=[32m"120"[39m
+              [33msrc[39m=[32m"/art/game/bintang.webp"[39m
+              [33mwidth[39m=[32m"120"[39m
+            [36m/>[39m
+            [36m<span>[39m
+              [36m<b>[39m
+                [0m+5 bintang[0m
+              [36m</b>[39m
+              [36m<span[39m
+                [33maria-label[39m=[32m"8 dari 10 bintang"[39m
+                [33mclass[39m=[32m"agn-bar"[39m
+                [33mrole[39m=[32m"img"[39m
+              [36m>[39m
+                [36m<i[39m
+                  [33mstyle[39m=[32m"transform: scaleX(0.3);"[39m
+                [36m/>[39m
+              [36m</span>[39m
+              [36m<small>[39m
+                [0mKaki Bukit[0m
+                [0m, [0m
+                [0m2[0m
+                [0m bintang lagi ke level [0m
+                [0m2[0m
+              [36m</small>[39m
+            [36m</span>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"ag-btn ag-press ag-ripple ag-btn--primary is-rippling"[39m
+          [33mstyle[39m=[32m"--ag-ripple-color: rgba(255, 255, 255, 0.28); --ag-ripple-x: 0px; --ag-ripple-y: 0px;"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mTantang rekan lewat WhatsApp[0m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"ag-btn ag-press ag-ripple ag-btn--spark"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [0mMain Tantangan[0m
+        [36m</button>[39m
+      [36m</div>[39m
+    [36m</section>[39m
+  [36m</div>[39m
+[36m</body>[39m
+[90m [2m❯[22m Object.getElementError node_modules/@testing-library/dom/dist/config.js:[2m37:19[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m76:38[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m52:17[22m[39m
+[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m95:19[22m[39m
+[36m [2m❯[22m press services/__tests__/agentGameRingan.test.tsx:[2m183:67[22m[39m
+    [90m181|[39m   const calls = { onExit: vi.fn(), onOpenNews: vi.fn(), onDismissNews:…
+    [90m182|[39m   const show = (game: AgentGameId | null, news: GameNews | null = null…
+    [90m183|[39m   const press = (name: string | RegExp) => fireEvent.click(screen.getB…
+    [90m   |[39m                                                                   [31m^[39m
+    [90m184|[39m
+    [90m185|[39m   it('Kuis Puncak: soal langsung tampil, jawaban benar naik satu langk…
+[90m [2m❯[22m services/__tests__/agentGameRingan.test.tsx:[2m253:5[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/13]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: satu huruf bantuan, sekali
+[31m[1mError[22m: [2mexpect([22m[31mreceived[31m[2m).toHaveTextContent()[22m
+
+[31mreceived[31m value must be a Node.
+Received has type:  Null
+Received has value: [31mnull[31m[39m
+[36m [2m❯[22m services/__tests__/agentGameRingan.test.tsx:[2m262:53[22m[39m
+    [90m260|[39m     [35mconst[39m { container } [33m=[39m [34mshow[39m([32m'kata'[39m)[33m;[39m
+    [90m261|[39m     [34mpress[39m([32m'Beri satu huruf'[39m)[33m;[39m
+    [90m262|[39m     expect(container.querySelector('[data-ghost]')).toHaveTextContent(…
+    [90m   |[39m                                                     [31m^[39m
+    [90m263|[39m     expect(screen.getByRole('button', { name: 'Petunjuk sudah dipakai'…
+    [90m264|[39m   })[33m;[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[13/13]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m3 failed[39m[22m[90m (3)[39m
+[2m      Tests [22m [1m[31m13 failed[39m[22m[2m | [22m[1m[32m43 passed[39m[22m[90m (56)[39m
+[2m   Start at [22m 07:56:23
+[2m   Duration [22m 13.58s[2m (transform 5.88s, setup 192ms, import 10.11s, tests 8.56s, environment 6.44s)[22m
 
