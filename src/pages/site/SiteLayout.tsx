@@ -251,7 +251,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
               </span>
             </div>
             <p className="sk-body" style={{ margin: 0 }}>
-              {t('Beli asuransi nggak ribet. Platform teknologi yang membantu Anda membandingkan dan membeli asuransi dari perusahaan asuransi mitra berizin OJK.', 'Buying insurance, minus the hassle. A technology platform that helps you compare and buy insurance from OJK-licensed partner insurers.')}
+              {t('Beli asuransi nggak ribet. Platform teknologi yang bantu kamu membandingkan dan membeli asuransi dari perusahaan asuransi mitra berizin OJK.', 'Buying insurance, minus the hassle. A technology platform that helps you compare and buy insurance from OJK-licensed partner insurers.')}
             </p>
             <a href="mailto:halo@myinsurepath.com" className="inline-flex items-center gap-2 text-[15px] font-medium w-fit" style={{ color: '#C6E69A' }}>
               <Mail size={16} /> halo@myinsurepath.com

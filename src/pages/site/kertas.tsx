@@ -142,6 +142,7 @@ export const PaperVideo: React.FC<{
   const poster = `/video/${name}-poster.webp`;
   return (
     <div ref={box} className={`sk-frame ${className}`.trim()} role={label ? 'img' : undefined} aria-label={label}>
+      <div className="sk-frame__win">
       <div className="sk-frame__video" style={{ backgroundImage: `url(${poster})` }}>
         <img src={poster} alt="" aria-hidden width={720} height={720}
           fetchPriority={priority ? 'high' : 'auto'} loading={priority ? 'eager' : 'lazy'} decoding="async" />
@@ -150,8 +151,9 @@ export const PaperVideo: React.FC<{
             poster={poster} style={{ position: 'absolute', inset: 0 }} />
         )}
       </div>
-      <img className="sk-frame__art" src="/art/situs/bingkai-alpha-700.webp"
-        srcSet="/art/situs/bingkai-alpha-700.webp 700w, /art/situs/bingkai-alpha-1000.webp 1000w, /art/situs/bingkai-alpha-1400.webp 1400w"
+      </div>
+      <img className="sk-frame__art" src="/art/situs/bingkai-kertas-700.webp"
+        srcSet="/art/situs/bingkai-kertas-700.webp 700w, /art/situs/bingkai-kertas-1000.webp 1000w, /art/situs/bingkai-kertas-1400.webp 1400w"
         sizes="(min-width: 1024px) 560px, 66vw" width={1400} height={1400} alt="" aria-hidden
         fetchPriority={priority ? 'high' : 'auto'} loading={priority ? 'eager' : 'lazy'} decoding="async" draggable={false} />
       {children}
@@ -211,21 +213,21 @@ export const PaperHills: React.FC<{ tone?: HillTone; top?: boolean; className?: 
 };
 
 const LEAF_D = 'M0 18 C1 7 9 0 22 0 C21 11 13 18 0 18 Z';
-type LeafSpot = { x: string; y: string; s: number; r: number; c: string };
+type LeafSpot = { x: string; y: string; s: number; r: number; c: string; wide?: boolean };
 const LEAF_SETS: Record<'hero' | 'band' | 'dark', LeafSpot[]> = {
   hero: [
-    { x: '6%', y: '18%', s: 26, r: -20, c: '#8DC63F' },
-    { x: '44%', y: '9%', s: 18, r: 30, c: '#C6E69A' },
+    { x: '6%', y: '18%', s: 26, r: -20, c: '#8DC63F', wide: true },
+    { x: '44%', y: '9%', s: 18, r: 30, c: '#C6E69A', wide: true },
     { x: '92%', y: '58%', s: 22, r: 140, c: '#7DB843' },
-    { x: '52%', y: '74%', s: 16, r: 200, c: '#F6C343' },
+    { x: '52%', y: '74%', s: 16, r: 200, c: '#F6C343', wide: true },
   ],
   band: [
-    { x: '3%', y: '14%', s: 22, r: -30, c: '#A8D56A' },
+    { x: '3%', y: '14%', s: 22, r: -30, c: '#A8D56A', wide: true },
     { x: '95%', y: '22%', s: 18, r: 120, c: '#F6C343' },
     { x: '90%', y: '82%', s: 24, r: 210, c: '#7DB843' },
   ],
   dark: [
-    { x: '4%', y: '20%', s: 22, r: -25, c: '#7DB843' },
+    { x: '4%', y: '20%', s: 22, r: -25, c: '#7DB843', wide: true },
     { x: '94%', y: '16%', s: 18, r: 130, c: '#F6C343' },
     { x: '88%', y: '84%', s: 26, r: 200, c: '#C6E69A' },
   ],
@@ -234,7 +236,7 @@ const LEAF_SETS: Record<'hero' | 'band' | 'dark', LeafSpot[]> = {
 export const PaperLeaves: React.FC<{ set?: keyof typeof LEAF_SETS }> = ({ set = 'band' }) => (
   <div className="sk-leaves" aria-hidden>
     {LEAF_SETS[set].map((l, i) => (
-      <svg key={i} width={l.s} height={l.s * 0.82} viewBox="0 0 22 18" style={{ left: l.x, top: l.y, ['--r' as string]: `${l.r}deg` } as React.CSSProperties}>
+      <svg key={i} className={l.wide ? 'sk-leaf--wide' : undefined} width={l.s} height={l.s * 0.82} viewBox="0 0 22 18" style={{ left: l.x, top: l.y, ['--r' as string]: `${l.r}deg` } as React.CSSProperties}>
         <path d={LEAF_D} fill={l.c} />
         <path d="M1 17 C7 11 13 7 20 1.5" stroke="rgba(255,255,255,.55)" strokeWidth="1" fill="none" />
       </svg>

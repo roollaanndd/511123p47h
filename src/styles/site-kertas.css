@@ -74,11 +74,17 @@
 .sk-leaves svg { position: absolute; filter: drop-shadow(0 4px 6px rgba(15, 71, 36, .18)); animation: sk-float 9s ease-in-out infinite; }
 .sk-leaves svg:nth-child(2n) { animation-duration: 11s; animation-delay: -3s; }
 .sk-leaves svg:nth-child(3n) { animation-duration: 13s; animation-delay: -6s; }
+@media (max-width: 1023px) { .sk-leaves .sk-leaf--wide { display: none; } }
 @keyframes sk-float { 0%, 100% { transform: translateY(0) rotate(var(--r, 0deg)); } 50% { transform: translateY(-10px) rotate(calc(var(--r, 0deg) + 6deg)); } }
 
 /* Kartu dengan warna lembut di bagian atas, untuk membedakan pilihan */
 .sk-card--tint { position: relative; overflow: hidden; }
-.sk-card--tint::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 92px; background: var(--tint, var(--sk-mint)); z-index: 0; }
+.sk-card--tint::before {
+  content: ""; position: absolute; inset: 0; background: var(--tint, var(--sk-mint)); z-index: 0;
+  /* Warna memudar pelan ke bawah, tanpa garis tegas yang memotong judul */
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .75) 38%, transparent 82%);
+  mask-image: linear-gradient(180deg, #000 0%, rgba(0, 0, 0, .75) 38%, transparent 82%);
+}
 .sk-card--tint > * { position: relative; z-index: 1; }
 .sk-eyebrow { display: block; font-size: 14px; font-weight: 600; color: var(--sk-forest); margin-bottom: 10px; }
 .sk-h1 { font-size: clamp(2.4rem, 7.2vw, 4.25rem); line-height: 1.02; font-weight: 700; color: var(--sk-ink); margin: 0; }
@@ -135,8 +141,16 @@ a.sk-card:active, button.sk-card:active { transform: scale(.98); transition-dura
  * Gambar bingkai (WebP transparan) menutupi video. Lubangnya diputar -2,5°,
  * jadi videonya ikut diputar agar pas di balik lubang. */
 .sk-frame { position: relative; width: 100%; aspect-ratio: 1 / 1; isolation: isolate; }
+/* Video dipotong tepat di lubang bingkai, supaya tidak keluar dari kertasnya
+ * di atas latar berwarna. Kotak video dipasang pas di lubang (sedikit lebih
+ * besar dan masuk ke balik kertas) agar sebanyak mungkin isi video terlihat. */
+.sk-frame__win {
+  position: absolute; inset: 0;
+  -webkit-mask: url(/art/situs/bingkai-lubang.png) center / 100% 100% no-repeat;
+  mask: url(/art/situs/bingkai-lubang.png) center / 100% 100% no-repeat;
+}
 .sk-frame__video {
-  position: absolute; left: 10.2%; top: 8.1%; width: 79.6%; height: 75%;
+  position: absolute; left: 17.5%; top: 15.6%; width: 66.75%; height: 61.8%;
   transform: rotate(-2.5deg); overflow: hidden; border-radius: 6%;
   background: #DDEBC9 center / cover no-repeat;
 }

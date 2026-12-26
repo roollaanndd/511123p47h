@@ -111,8 +111,8 @@ function spliceHead(block) {
 // legal tidak ikut mengunduh gambar yang tidak dipakai.
 const FRAME_ROUTE = /^\/(products|product\/[^/]+|how-it-works|ai|about|contact|partnership|careers)?$/;
 const FRAME_PRELOAD =
-  '<link rel="preload" as="image" fetchpriority="high" href="/art/situs/bingkai-alpha-700.webp" ' +
-  'imagesrcset="/art/situs/bingkai-alpha-700.webp 700w, /art/situs/bingkai-alpha-1000.webp 1000w, /art/situs/bingkai-alpha-1400.webp 1400w" ' +
+  '<link rel="preload" as="image" fetchpriority="high" href="/art/situs/bingkai-kertas-700.webp" ' +
+  'imagesrcset="/art/situs/bingkai-kertas-700.webp 700w, /art/situs/bingkai-kertas-1000.webp 1000w, /art/situs/bingkai-kertas-1400.webp 1400w" ' +
   'imagesizes="(min-width: 1024px) 560px, 66vw">';
 
 // Halaman pemasaran dimuat malas (React.lazy), jadi tanpa petunjuk browser
