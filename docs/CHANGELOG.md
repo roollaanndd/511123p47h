@@ -1,5 +1,20 @@
 # SurePath - Changelog
 
+## v2.98.0 - 2026-12-26
+
+### Apps Mitra: Beranda yang hidup, Promosi berfoto asli, dan nav bar yang meluncur
+
+Permintaan pemilik 26 Des 2026.
+
+- **Kepala Beranda melaju**: mobil kertas berjalan di jalannya. Rodanya berputar, garis jalan, pohon, rumah, dan bukit lewat dengan kecepatan berbeda, dan lampunya menyala di malam hari. Yang bergerak hanya transform. Berhenti sendiri saat kepala layar tidak terlihat, dan diam bila HP meminta gerak dikurangi. Dipakai juga di Order terkirim dan kerangka muat.
+- **Jual polis pertama Anda**: kartunya hijau mengilap seperti kartu Foto STNK, dengan foto jalan asli, STNK yang sedang dibaca, dan tiga langkah sampai polisnya dikirim ke klien. STNK di gambar hanya garis, tanpa data siapa pun.
+- **Promosi**: enam topik dengan foto asli: Musim hujan (perluasan banjir), Asuransi mobil, Siap mudik, Asuransi motor, Mobil baru (polis OONA sampai 3 tahun), dan Perpanjangan. Urutan, foto, dan kalimatnya diacak tiap kali Beranda dibuka.
+- **Poster**: tiga susunan (foto penuh, foto di atas bukit kertas, foto berbingkai) dikali beberapa foto dan kalimat. Tombol "Ganti gaya" selalu memberi foto dan susunan yang berbeda dari yang tadi, dan mendahulukan yang belum pernah tampil. Lembar gelap di balik tulisan menyesuaikan terangnya foto, jadi tulisannya tetap terbaca. Tetap digambar di HP mitra, tanpa unggahan.
+- **Ujung Beranda**: bukit kertas dengan nama perusahaan, hak cipta, dan keterangan penerbit polis, menyatu dengan nav bar. Ruang kosong 10,5rem di bawah isi terakhir dilepas.
+- **Nav bar**: bukitnya meluncur dalam satu gerakan dan ikon yang dilewatinya ikut terangkat. Geraknya dikerjakan pengolah gambar HP, jadi tidak tersendat saat layar barunya disusun. Menekan menu lain di tengah jalan melanjutkan dari titik yang sama.
+- **Aset**: 13 foto berlisensi bebas (Unsplash), sumbernya dicatat satu per satu di `public/art/LICENSE.md`. Pelat nomor, lambang mobil, dan papan iklan diburamkan. Lapisan jalan dibuat dengan `scripts/art/kertas/melaju.py`.
+- **Uji**: `promoPoster`, `agentBukit`, `agentSinarKaca`, `agentTampilan280`. Harga, komisi, alur order, dan database tidak berubah.
+
 ## v2.96.0 - 2026-12-26
 
 ### Admin: Angka bisnis yang bisa ditelusuri, dan semua menu lain satu gaya dengan Meja kerja

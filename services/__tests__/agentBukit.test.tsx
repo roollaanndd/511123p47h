@@ -115,6 +115,36 @@ describe('Kepala bukit', () => {
     expect(later.container.querySelector('.agb-scene')?.hasAttribute('data-still')).toBe(false);
   });
 
+  it('drives: the world passes the car, and stops when nobody can see it', () => {
+    let seen: ((e: { isIntersecting: boolean }[]) => void) | undefined;
+    vi.stubGlobal('IntersectionObserver', class { constructor(cb: typeof seen) { seen = cb; } observe() {} disconnect() {} });
+    const { container } = render(<AgHeroScene part="malam" />);
+    const scene = container.querySelector<HTMLElement>('.agb-scene')!;
+    expect([...scene.querySelectorAll('.agb-lane')].map(l => l.getAttribute('data-lane'))).toEqual(['jauh', 'tengah', 'dekat', 'jalan']);
+    expect(scene.querySelectorAll('.agb-car__wheel')).toHaveLength(2);
+    expect(scene.getAttribute('aria-hidden')).toBe('true');
+    expect(scene.style.getPropertyValue('--agb-t')).toMatch(/^-\d+\.\d{2}s$/);
+    seen!([{ isIntersecting: false }]);
+    expect(scene.hasAttribute('data-paused')).toBe(true);
+    seen!([{ isIntersecting: true }]);
+    expect(scene.hasAttribute('data-paused')).toBe(false);
+    vi.unstubAllGlobals();
+    expect(css).toMatch(/data-paused\][^{]*\.agb-lane[^{]*\{ animation-play-state: paused; \}/);
+    const calm = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+    expect(calm).toMatch(/\.agb-lane,\s*\.ag-app \.agb-car,\s*\.ag-app \.agb-car > \*,/);
+  });
+
+  it('rolls the wheels at road speed, and gives nearer layers more speed', () => {
+    const seconds = (lane: string) => Number(css.match(new RegExp(`data-lane="${lane}"\\][^}]*animation-duration: (\\d+)s`))![1]);
+    const [jauh, tengah, dekat, jalan] = ['jauh', 'tengah', 'dekat', 'jalan'].map(seconds);
+    expect(jauh).toBeGreaterThan(tengah);
+    expect(tengah).toBeGreaterThan(dekat);
+    expect(dekat).toBeGreaterThan(jalan);
+    const spin = Number(css.match(/agb-putar (\d+)ms/)![1]) / 1000;
+    const around = 2 * Math.PI * 0.155 * 46; // jari-jari ban di melaju.py
+    expect(around / spin).toBeCloseTo(756 / jalan, 0);
+  });
+
   it('adds one shield layer per tier, never more than three', () => {
     expect(tierLayers(null)).toBe(1);
     expect(tierLayers({ rank: 1, is_default: true })).toBe(1);
@@ -141,10 +171,23 @@ describe('Kepala bukit', () => {
     ]);
     for (const f of readdirSync(dir)) expect(statSync(join(dir, f)).size, f).toBeLessThan(20_000);
     expect(read('public/art/LICENSE.md')).toContain('bukit/');
+    const road = join(ROOT, 'public/art/melaju');
+    expect(readdirSync(road).sort()).toEqual(['dekat.webp', 'jalan.webp', 'jauh.webp', 'mobil.webp', 'roda.webp', 'tengah.webp']);
+    for (const f of readdirSync(road)) expect(statSync(join(road, f)).size, f).toBeLessThan(45_000);
+    expect(read('public/art/LICENSE.md')).toContain('melaju/');
   });
 });
 
 describe('Beranda', () => {
+  it('ends with the owner and the issuer of the policies, right above the nav bar', () => {
+    const { container } = renderHome();
+    const end = container.querySelector('.agb-end')!;
+    expect(end.textContent).toContain(`© ${new Date().getFullYear()} PT Ruang Proteksi Indonesia`);
+    expect(end.textContent).toContain('Polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK.');
+    expect(container.querySelector('.ag-home')?.lastElementChild).toBe(end);
+    expect(css).toMatch(/\.ag-app\[data-screen="home"\] > main \{ padding-bottom: 0; \}/);
+  });
+
   it('leads with the balance and has one solid primary action', () => {
     const { container, onNavigate } = renderHome();
     expect(screen.getByRole('region', { name: 'Saldo komisi' }).textContent).toContain('2.752.300');

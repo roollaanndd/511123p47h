@@ -1,0 +1,8 @@
+Unsplash License (ringkasan)
+Teks resminya: https://unsplash.com/license (dibaca 26 Desember 2026)
+
+- Foto boleh diunduh, disalin, diubah, disebarkan, dan dipakai gratis, termasuk
+  untuk keperluan komersial.
+- Tidak perlu izin dan tidak wajib menyebut fotografer. Sumber dan nama
+  fotografernya tetap dicatat di public/art/LICENSE.md.
+- Tidak boleh mengumpulkan foto Unsplash untuk membuat layanan serupa.

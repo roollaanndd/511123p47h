@@ -132,6 +132,14 @@ Pemilik memilih "Masuk dulu" pada 26 Desember 2026: mitra baru sampai di Beranda
 - **S&K dan perjanjian** tidak dicatat saat mendaftar. Keduanya dicatat bersama, S&K lalu perjanjian, setelah teksnya dibaca sampai akhir.
 - **Kartu "Lengkapi akun"** hanya di Beranda, Profil, dan layar yang masih terkunci. Tidak punya tombol hijau: ajakan utama Beranda tetap menghitung premi.
 
+### 0.0.10 "Beranda yang hidup" (v2.98.0)
+
+- **Kepala Beranda** (`AgHeroScene`): mobilnya diam, dunianya yang lewat. Empat lapisan `public/art/melaju/*` diulang dan digeser dengan transform saja. Selalu berhenti saat tidak terlihat dan saat gerak dikurangi. Tidak ada gerak tanpa henti lain di Beranda.
+- **Gambar promosi** selalu foto asli berlisensi bebas, tanpa merek, pelat, atau wajah yang bisa dikenali, dan tidak dari aset gambar sendiri. Tulisan di atas foto selalu punya lembar gelap di belakangnya.
+- **Poster** diambil acak dari daftar di `services/promoPoster.ts` dan bisa diganti mitra. Isinya hanya yang benar dijual aplikasi, tanpa harga, diskon, atau janji klaim.
+- **Ujung halaman** (`.agb-end`): lembar putih dengan nama perusahaan dan penerbit polis, bersambung ke nav bar. Isi terakhir tidak boleh menyisakan ruang kosong.
+- **Nav bar**: puncak bukit, ikon, dan warna tulisan berpindah dalam satu gerakan sekitar setengah detik.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).
