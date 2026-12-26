@@ -333,6 +333,59 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
   console.log('  aksi:', [...sent].join(' '));
 }
 const scenes = {
+  // v2.98.0: Beranda yang melaju, kartu jual pertama, Promosi berfoto, ujung halaman, nav bar.
+  async v298Beranda(open) {
+    const KOSONG = { sp_website_config: [] };
+    const layar = [['390', { hour: 9 }], ['320', { device: KECIL, hour: 13 }], ['430', { device: LEBAR, hour: 16 }], ['malam', { hour: 21 }], ['gelap', { dark: true, hour: 21 }], ['tablet', { hour: 9, device: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true } }]];
+    for (const [n, opts] of layar) {
+      const { page, ctx } = await agent(open, '', { tables: KOSONG, ...opts });
+      await page.waitForTimeout(1500);
+      await shot(page, `v298-beranda-${n}`, { tall: n === '390' || n === '320' });
+      await page.getByRole('heading', { name: 'Promosi' }).evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(page, `v298-promo-${n}`);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await page.waitForTimeout(700); await shot(page, `v298-ujung-${n}`);
+      console.log('  lebar', n, await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
+      await ctx.close();
+    }
+  },
+  async v298Baru(open) {
+    for (const [n, opts] of [['390', { hour: 9 }], ['320', { device: KECIL, hour: 9 }], ['gelap', { dark: true, hour: 21 }]]) {
+      const { page, ctx } = await agent(open, '', { ...opts, tables: { ...NOL, sp_website_config: [] } });
+      await page.waitForTimeout(2600);
+      await shot(page, `v298-baru-${n}`, { tall: n === '390' });
+      const k = page.locator('.agb-start, .agb-first').first(); await k.evaluate(e => e.scrollIntoView({ block: 'center' })); await shot(page, `v298-kartu-${n}`);
+      await ctx.close();
+    }
+  },
+  async v298Gerak(open) {
+    const { page } = await agent(open, '', { hour: 9, tables: { sp_website_config: [] } });
+    for (let i = 0; i < 5; i += 1) { await page.screenshot({ path: `${OUT}/v298-gerak-${i}.png`, clip: { x: 0, y: 0, width: 390, height: 420 } }); await page.waitForTimeout(260); }
+    console.log('  animasi', JSON.stringify(await page.evaluate(() => document.getAnimations().filter(a => /agb-/.test(a.animationName ?? '')).map(a => [a.animationName, a.playState, a.effect.getTiming().duration]))));
+    console.log('  petak', JSON.stringify(await page.evaluate(() => { const l = document.querySelector('.agb-lane[data-lane="jalan"]'); if (!l) return null; const g = document.querySelector('.agb-land').getBoundingClientRect(); const s = getComputedStyle(l); return [g.width, g.height, l.offsetWidth, s.backgroundSize, s.transform]; })));
+    // Seberapa halus geraknya di mesin uji: selang antar gambar selama 2 detik.
+    console.log('  gambar', JSON.stringify(await page.evaluate(() => new Promise(done => { const t = []; const f = n => { t.push(n); if (n - t[0] < 2000) requestAnimationFrame(f); else { const d = t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b); done([t.length, d[Math.floor(d.length / 2)], d[Math.floor(d.length * 0.95)], d.at(-1)]); } }; requestAnimationFrame(f); }))));
+    await page.evaluate(() => window.scrollTo(0, 900)); await page.waitForTimeout(500);
+    console.log('  berhenti', await page.evaluate(() => document.querySelector('.agb-scene')?.hasAttribute('data-paused')));
+  },
+  async v298Nav(open) {
+    const { page } = await agent(open, '', { hour: 9, tables: { sp_website_config: [] } });
+    await page.evaluate(() => { const real = Element.prototype.animate; window.__gerak = []; Element.prototype.animate = function (...a) { const x = real.apply(this, a); if (this.closest('.ag-dock')) { x.pause(); window.__gerak.push(x); } return x; }; });
+    await dockOf(page).getByRole('button', { name: 'Profil' }).click(); await page.waitForTimeout(1600);
+    const total = await page.evaluate(() => window.__gerak.length ? window.__gerak[0].effect.getTiming().duration : 0); console.log('  lama', total, await page.evaluate(() => window.__gerak.length));
+    const b = await page.locator('.ag-dock').boundingBox();
+    for (const [i, at] of [0, 0.12, 0.24, 0.4, 0.6, 0.99].entries()) { await page.evaluate(t => window.__gerak.forEach(a => { a.currentTime = t; }), at * total); await page.screenshot({ path: `${OUT}/v298-nav-${i}.png`, clip: { x: 0, y: b.y - 6, width: 390, height: b.height + 6 } }); }
+    await page.evaluate(() => window.__gerak.forEach(a => a.finish())); await page.waitForTimeout(400); await shot(page, 'v298-nav-akhir');
+  },
+  async v298Poster(open) {
+    const { page } = await agent(open, '', { hour: 9, tables: { sp_website_config: [] } });
+    const kartu = await page.locator('.agb-promo .agb-promo__card').count(); console.log('  kartu', kartu);
+    const simpan = async nama => { await page.waitForTimeout(500); await page.locator('.agb-poster[data-ready="true"]').waitFor({ timeout: 12000 }); writeFileSync(`${OUT}/v298-poster-${nama}.jpg`, Buffer.from((await page.locator('.agb-poster').evaluate(c => c.toDataURL('image/jpeg', 0.82))).split(',')[1], 'base64')); };
+    for (let i = 0; i < kartu; i += 1) {
+      const k = page.locator('.agb-promo .agb-promo__card').nth(i); const id = await k.getAttribute('data-poster');
+      await jsClick(k); await page.getByRole('dialog').waitFor(); await simpan(`${id}-0`); await shot(page, `v298-lembar-${id}`);
+      for (let j = 1; j < 5; j += 1) { await page.getByRole('button', { name: 'Ganti gaya' }).click(); await simpan(`${id}-${j}`); }
+      await page.keyboard.press('Escape'); await page.waitForTimeout(700);
+    }
+  },
   async v280Admin(open) {
     const { page } = await open('/admin', { role: 'MASTER_ADMIN', device: { viewport: { width: 1280, height: 900 } } }); await page.waitForTimeout(6000);
     for (const re of [/^Platform$/, /Konten Web|Editor Website/, /Editor Website/]) { const x = page.getByRole('button', { name: re }).first(); if (await x.count()) { await jsClick(x); await page.waitForTimeout(1500); } }
