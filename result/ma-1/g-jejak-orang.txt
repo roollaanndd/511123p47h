@@ -67,17 +67,17 @@ Waktu
 	Durasi
 	Detail
 	IP
-26 Des, 08.56.49	Mengubah order	
+26 Des, 09.02.35	Mengubah order	
 —
 	Berhasil	120 ms	
 SP-UJI-0001 disetujui
 	—
-26 Des, 07.01.37	Melihat order	
+26 Des, 07.07.23	Melihat order	
 —
 	Berhasil	120 ms	
 —
 	—
-25 Des, 23.49.37	Membuat salinan data	
+25 Des, 23.55.23	Membuat salinan data	
 —
 	Ditolak	120 ms	
 —
@@ -86,8 +86,8 @@ SP-UJI-0001 disetujui
 Kolom Detail hanya memuat nomor order, email, status, dan jumlah. NIK, foto, dan kata sandi tidak pernah disimpan di sini.
 
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.27
+Rahasia SurePath · 26 Des 2026, 09.33
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.27
+Rahasia SurePath · 26 Des 2026, 09.33
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.27
+Rahasia SurePath · 26 Des 2026, 09.33

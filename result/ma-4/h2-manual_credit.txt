@@ -21,7 +21,7 @@ Masuk saldo
 0
 Ditolak
 Tanggal	Mitra	Referensi	Komisi	Koin	Status
-25 Des 2026, 09.25	
+25 Des 2026, 09.31	
 Tari Contoh
 SP-AGT-0021
 	SP-UJI-0005	Rp 250.000	0	
@@ -33,8 +33,8 @@ Klaim
 Mitra
 Lainnya
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.26
+Rahasia SurePath · 26 Des 2026, 09.31
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.26
+Rahasia SurePath · 26 Des 2026, 09.31
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.26
+Rahasia SurePath · 26 Des 2026, 09.31
