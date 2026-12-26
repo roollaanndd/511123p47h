@@ -1,9 +1,3 @@
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -62,3 +56,31 @@ Ringkasan
 Template
 Pengumuman
 Riwayat
+Kuota kirim hari ini
+
+Paket kirim email saat ini dibatasi 100 email per hari dan 3.000 per bulan. Email yang masuk ke alamat SurePath ikut dihitung.
+
+12 / 100
+Batas aman SurePath: 90
+3/3
+Template aktif
+318
+Terkirim 30 hari
+3
+Gagal 30 hari
+Jeda pengiriman
+
+Menghentikan semua email otomatis dan pengumuman. Kode keamanan, seperti reset PIN dan kode masuk asuransi, tetap terkirim.
+
+Jeda semua email
+Batas kirim harian
+
+Email otomatis ditahan bila batas ini tercapai. Sisakan ruang di bawah 100 untuk kode keamanan.
+
+Simpan
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26

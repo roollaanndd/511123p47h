@@ -1,9 +1,3 @@
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
 Cari
 3
 R
@@ -32,59 +26,59 @@ Silver
 
 Tier awal
 
-SILVER ·
+SILVER
 
 Ubah
+
+Koin (% premi)
 
 0.0%
 
-Koin (% premi)
+Bonus jaringan 1
 
 2.0%
 
-Bonus jaringan 1
+Bonus jaringan 2
 
 1.0%
-
-Bonus jaringan 2
 
 Gold
 
-GOLD · ≥10 polis · ≥Rp50jt
+GOLD · mulai 10 polis · premi mulai Rp 50 jt
 
 Ubah
 
-5.0%
-
 Koin (% premi)
 
-2.0%
+5.0%
 
 Bonus jaringan 1
 
-1.0%
+2.0%
 
 Bonus jaringan 2
+
+1.0%
 
 Platinum
 
 Butuh persetujuan
 
-PLATINUM · ≥30 polis · ≥Rp150jt
+PLATINUM · mulai 30 polis · premi mulai Rp 150 jt
 
 Ubah
 
-10.0%
-
 Koin (% premi)
 
-2.0%
+10.0%
 
 Bonus jaringan 1
 
-1.0%
+2.0%
 
 Bonus jaringan 2
+
+1.0%
 
 9+
 Beranda
@@ -92,3 +86,9 @@ Order
 Klaim
 Mitra
 Lainnya
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26

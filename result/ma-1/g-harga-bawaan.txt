@@ -1,0 +1,75 @@
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+Produk
+Tier dan promo
+1
+Perusahaan asuransi
+Tarif dan paket
+Harga kendaraan
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Harga kendaraan
+
+Harga acuan mobil dan motor.
+
+Muat ulang
+Ambil harga bawaan
+Unggah daftar harga
+Tambah harga
+
+Total
+
+0
+
+Aktif
+
+0
+
+Belum ada harga khusus. Pilih "Tambah harga" atau "Ambil harga bawaan".
+
+Harga di sini dipakai lebih dulu daripada harga bawaan saat mitra memilih kendaraan.
+
+Tambahkan 180 harga bawaan?
+
+Harganya langsung dipakai saat mitra memilih kendaraan. Harga yang sudah ada tidak berubah.
+
+Batal
+Tambahkan
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27

@@ -8,8 +8,8 @@ shot d-lama-ojk_rates
 shot d-lama-commission_ledger
 shot d-lama-b2b_fleet_rates
 shot d-lama-manual_credit
-shot d-lama-b2b_plans
 shot d-lama-credit_approvals
+shot d-lama-b2b_plans
 shot d-lama-financial
 shot d-lama-vehicle_pricelist
 shot d-lama-agents

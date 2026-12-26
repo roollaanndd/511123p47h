@@ -1,0 +1,149 @@
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+Produk
+Tier dan promo
+1
+Perusahaan asuransi
+Tarif dan paket
+Harga kendaraan
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Perusahaan asuransi
+
+Asuransi rekanan, kontak, dan produknya.
+
+Muat ulang
+Tambah perusahaan
+Perusahaan
+Pendapatan SurePath
+Akses portal
+Tautan tinjauan
+
+Total
+
+3
+
+Aktif
+
+2
+
+Nonaktif
+
+1
+
+Asuransi Contoh
+CTH
+Belum ada logo
+Aktif
+Ubah
+Hapus
+Lihat produk
+Asuransi Teladan
+TLD
+Belum ada logo
+Aktif
+Ubah
+Hapus
+Lihat produk
+Asuransi Ilustrasi
+ILS
+Belum ada logo
+Nonaktif
+Ubah
+Hapus
+Lihat produk
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+Ubah perusahaan asuransi
+
+Logo resmi, wajib untuk PDF penawaran
+
+Belum ada logo
+Unggah logo
+
+Pilih logo resmi
+
+Zurich
+Tugu Insurance
+Sompo
+Sinar Mas
+Intra Asia
+Asuransi Astra
+
+Nama perusahaan
+
+Kode perusahaan
+
+Deskripsi
+
+Tampilan saat klien B2B memilih asuransi
+
+Warna aksen
+Ikon
+Gedung
+Perisai
+Perisai centang
+Lembaga
+Payung
+Bintang
+Penghargaan
+Cahaya
+Cepat
+Titik
+Urutan
+Tandai unggulan
+Kelebihannya (satu per baris)
+
+Paling banyak 5. Klien B2B melihatnya di detail asuransi ini.
+
+Nama admin
+
+Email admin
+
+Nama penanggung jawab
+
+Email penanggung jawab
+
+Telepon penanggung jawab
+
+Status
+
+Aktif
+Simpan
+Batal

@@ -1,0 +1,183 @@
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Pengguna dan akses
+Permintaan hapus akun
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Pengguna dan akses
+
+Akun, peran, dan akses ke tiap aplikasi.
+
+Semua akun
+Mitra teratas
+
+11 pengguna terdaftar
+
+Muat ulang
+Tambah pengguna
+Semua
+Mitra
+Klien B2B
+Master Admin
+Nama	Peran	Aplikasi	Status	Terdaftar	Perjanjian	Aksi
+
+T
+Tari Contoh
+tari@contoh.id
+	
+Mitra
+	
+Agent App
+	Aktif	6 Des 2026	–	
+Nonaktifkan
+
+
+Y
+Yoga Contoh
+yoga@contoh.id
+	
+Mitra
+	
+Agent App
+	Aktif	27 Nov 2026	–	
+Nonaktifkan
+
+
+W
+Wulan Contoh
+wulan@contoh.id
+	
+Mitra
+	
+Agent App
+	Aktif	18 Nov 2026	–	
+Nonaktifkan
+
+
+B
+Bagas Contoh
+bagas@contoh.id
+	
+Mitra
+	
+Agent App
+	Aktif	9 Nov 2026	–	
+Nonaktifkan
+
+
+I
+Intan Contoh
+intan@contoh.id
+	
+Mitra
+	
+Agent App
+	Aktif	31 Okt 2026	–	
+Nonaktifkan
+
+
+F
+Fajar Contoh
+fajar@contoh.id
+	
+Mitra
+	
+Agent App
+	Aktif	22 Okt 2026	–	
+Nonaktifkan
+
+
+T
+Tari Contoh
+tari@contoh.id
+	
+Mitra
+	
+Agent App
+	Aktif	13 Okt 2026	–	
+Nonaktifkan
+
+
+Y
+Yoga Contoh
+yoga@contoh.id
+	
+Mitra
+	
+Agent App
+	Aktif	4 Okt 2026	–	
+Nonaktifkan
+
+
+W
+Wulan Contoh
+wulan@contoh.id
+	
+Mitra
+	
+Agent App
+	Aktif	25 Sep 2026	–	
+Nonaktifkan
+
+
+R
+Raka Contoh
+raka@contoh.id
+	
+Master Admin
+	
+Dashboard Admin
+	Aktif	2 Jan 2026	–	
+Nonaktifkan
+
+
+D
+Dina Contoh
+dina@contoh.id
+	
+Klien B2B
+	
+Dashboard B2B
+	Aktif	2 Mar 2026	–	
+Nonaktifkan
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+Detail Pengguna
+Data tidak ditemukan.

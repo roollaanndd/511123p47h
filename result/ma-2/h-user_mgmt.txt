@@ -1,9 +1,3 @@
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
 Cari
 3
 R
@@ -24,7 +18,7 @@ Semua
 Mitra
 Klien B2B
 Master Admin
-NAMA	PERAN	APLIKASI	STATUS	TERDAFTAR	PERJANJIAN	AKSI
+Nama	Peran	Aplikasi	Status	Terdaftar	Perjanjian	Aksi
 
 T
 Tari Contoh
@@ -32,7 +26,7 @@ tari@contoh.id
 	
 Mitra
 	
-AGENT
+Agent App
 	Aktif	6 Des 2026	–	
 Nonaktifkan
 
@@ -43,7 +37,7 @@ yoga@contoh.id
 	
 Mitra
 	
-AGENT
+Agent App
 	Aktif	27 Nov 2026	–	
 Nonaktifkan
 
@@ -54,7 +48,7 @@ wulan@contoh.id
 	
 Mitra
 	
-AGENT
+Agent App
 	Aktif	18 Nov 2026	–	
 Nonaktifkan
 
@@ -65,7 +59,7 @@ bagas@contoh.id
 	
 Mitra
 	
-AGENT
+Agent App
 	Aktif	9 Nov 2026	–	
 Nonaktifkan
 
@@ -76,7 +70,7 @@ intan@contoh.id
 	
 Mitra
 	
-AGENT
+Agent App
 	Aktif	31 Okt 2026	–	
 Nonaktifkan
 
@@ -87,7 +81,7 @@ fajar@contoh.id
 	
 Mitra
 	
-AGENT
+Agent App
 	Aktif	22 Okt 2026	–	
 Nonaktifkan
 
@@ -98,7 +92,7 @@ tari@contoh.id
 	
 Mitra
 	
-AGENT
+Agent App
 	Aktif	13 Okt 2026	–	
 Nonaktifkan
 
@@ -109,7 +103,7 @@ yoga@contoh.id
 	
 Mitra
 	
-AGENT
+Agent App
 	Aktif	4 Okt 2026	–	
 Nonaktifkan
 
@@ -120,7 +114,7 @@ wulan@contoh.id
 	
 Mitra
 	
-AGENT
+Agent App
 	Aktif	25 Sep 2026	–	
 Nonaktifkan
 
@@ -131,7 +125,7 @@ raka@contoh.id
 	
 Master Admin
 	
-MASTER_ADMIN
+Dashboard Admin
 	Aktif	2 Jan 2026	–	
 Nonaktifkan
 
@@ -142,7 +136,7 @@ dina@contoh.id
 	
 Klien B2B
 	
-B2B_CLIENT
+Dashboard B2B
 	Aktif	2 Mar 2026	–	
 Nonaktifkan
 9+
@@ -151,3 +145,9 @@ Order
 Klaim
 Mitra
 Lainnya
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26

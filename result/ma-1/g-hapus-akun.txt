@@ -1,0 +1,71 @@
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Pengguna dan akses
+Permintaan hapus akun
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Permintaan hapus akun
+
+Diproses paling lama 30 hari.
+
+Menunggu
+Selesai
+Ditolak
+Klien Contoh
+Nasabah
+Aplikasi
+klien@contoh.id · 081200000000
+Diminta 24 Des 2026 · tenggat 23 Jan 2027
+
+Alasan pengguna: Tidak dipakai lagi
+
+Tolak
+Setujui hapus
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+Hapus akun ini?
+
+Nama, kontak, NIK, alamat, foto dan dokumen dihapus, lalu akunnya dihapus. Ini tidak bisa dibatalkan.
+
+Klien Contoh (Nasabah) · klien@contoh.id
+
+Catatan (opsional)
+Batal
+Ya, hapus akun

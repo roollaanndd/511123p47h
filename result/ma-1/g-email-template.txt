@@ -1,9 +1,3 @@
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.16
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.16
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.16
 SurePath
 Admin
 Beranda
@@ -62,3 +56,57 @@ Ringkasan
 Template
 Pengumuman
 Riwayat
+Polis terbit
+Nasabah · Transaksi
+Selamat datang mitra
+Mitra · Transaksi
+Diubah
+Kode masuk
+Semua · Transaksi
+Polis terbit
+
+Dikirim saat polis terbit
+
+Dikirim: Dikirim saat polis terbit
+
+Subjek
+25/120
+Pratinjau di kotak masuk
+26/140
+Label kecil di atas judul
+5/40
+Judul
+23/80
+Kalimat pembuka
+11/200
+Paragraf 1
+24/600
+Hapus
++ Tambah paragraf
+Kotak sorotan (opsional)
+0/200
+Teks tombol (kosongkan untuk tanpa tombol)
+10/40
+Catatan kecil di bawah (opsional)
+0/200
+Isian otomatis yang bisa dipakai
+{{nama}}
+Tulis **tebal** untuk menebalkan. Kode, tabel data, dan tautan tombol diatur sistem.
+Simpan
+Kembalikan bawaan
+Pratinjau
+Subjek: Polis Klien Contoh sudah terbit
+
+Memakai data contoh, dan mengikuti yang sedang Anda ketik.
+
+Kirim email uji
+
+Mengirim draf ini ke alamat di bawah (kosong = email Anda). Subjek diberi awalan [Uji] dan dihitung ke kuota harian.
+
+Kirim
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27

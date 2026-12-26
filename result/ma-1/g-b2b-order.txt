@@ -1,0 +1,228 @@
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Kembali ke pekerjaan
+Kelola klien korporat
+
+Pengguna, pengajuan asuransi jiwa, dan jejak order klien B2B.
+
+Pengguna
+Order armada3
+Pengajuan
+Asuransi jiwa
+Jejak order
+Semua
+Baru masuk1
+Menunggu dibayar1
+Sudah dibayar1
+Polis terbit7
+
+Umur order, 180 hari terakhir
+
+Nilai order menurut umur dan statusnya.
+
+Batalkan yang lewat 7 hari
+
+0-7 hari
+
+2 order
+
+Rp 111.100.000
+
+8-30 hari
+
+1 order
+
+Rp 40.120.000
+
+Per 26 Des 2026 · 180 hari · 4 order dibaca
+
+SP-B2B-UJI-01
+Baru masuk
+
+PT Contoh Armada
+
+24 unit · Rp 89.760.000
+
+24 Des 2026
+
+📄 armada-contoh.xlsx
+berkas asli tidak ada
+Belum ditugaskan ke asuransi
+Asuransi Contoh
+Asuransi Teladan
+Asuransi Ilustrasi
+Lihat daftar unit
+Batalkan order
+SP-B2B-UJI-02
+Menunggu dibayar
+
+PT Contoh Armada
+
+6 unit · Rp 21.340.000
+
+20 Des 2026
+
+📄 armada-contoh.xlsx
+berkas asli tidak ada
+Belum ditugaskan ke asuransi
+Asuransi Contoh
+Asuransi Teladan
+Asuransi Ilustrasi
+Lihat daftar unit
+Batalkan order
+SP-B2B-UJI-03
+Sudah dibayar
+
+PT Contoh Armada
+
+11 unit · Rp 40.120.000
+
+14 Des 2026
+
+📄 armada-contoh.xlsx
+berkas asli tidak ada
+Belum ditugaskan ke asuransi
+Asuransi Contoh
+Asuransi Teladan
+Asuransi Ilustrasi
+Lihat daftar unit
+Terbitkan polis
+SP-B2B-UJI-04
+Polis terbit
+
+PT Contoh Armada
+
+18 unit · Rp 66.450.000
+
+04 Nov 2026
+
+📄 armada-contoh.xlsx
+berkas asli tidak ada
+Lihat daftar unit
+Polis: POL-CONTOH-0018 · Asuransi Contoh
+Perbarui polis
+SP-B2B-UJI-10
+Polis terbit
+
+PT Contoh Armada
+
+9 unit · Rp 31.200.000
+
+08 Okt 2026
+
+📄 armada-contoh.xlsx
+berkas asli tidak ada
+Lihat daftar unit
+Polis: POL-CONTOH-010 · Asuransi Contoh
+Perbarui polis
+SP-B2B-UJI-11
+Polis terbit
+
+PT Contoh Armada
+
+14 unit · Rp 48.750.000
+
+10 Sep 2026
+
+📄 armada-contoh.xlsx
+berkas asli tidak ada
+Lihat daftar unit
+Polis: POL-CONTOH-011 · Asuransi Teladan
+Perbarui polis
+SP-B2B-UJI-12
+Polis terbit
+
+PT Contoh Armada
+
+6 unit · Rp 19.800.000
+
+08 Agu 2026
+
+📄 armada-contoh.xlsx
+berkas asli tidak ada
+Lihat daftar unit
+Polis: POL-CONTOH-012 · Asuransi Contoh
+Perbarui polis
+SP-B2B-UJI-13
+Polis terbit
+
+PT Contoh Armada
+
+21 unit · Rp 72.300.000
+
+10 Jun 2026
+
+📄 armada-contoh.xlsx
+berkas asli tidak ada
+Lihat daftar unit
+Polis: POL-CONTOH-013 · Asuransi Contoh
+Perbarui polis
+SP-B2B-UJI-14
+Polis terbit
+
+PT Contoh Armada
+
+8 unit · Rp 26.400.000
+
+09 Mei 2026
+
+📄 armada-contoh.xlsx
+berkas asli tidak ada
+Lihat daftar unit
+Polis: POL-CONTOH-014 · Asuransi Teladan
+Perbarui polis
+SP-B2B-UJI-15
+Polis terbit
+
+PT Contoh Armada
+
+12 unit · Rp 41.000.000
+
+07 Mar 2026
+
+📄 armada-contoh.xlsx
+berkas asli tidak ada
+Lihat daftar unit
+Polis: POL-CONTOH-015 · Asuransi Contoh
+Perbarui polis
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27

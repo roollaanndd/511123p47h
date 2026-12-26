@@ -1,9 +1,3 @@
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -51,80 +45,6 @@ Order armada3
 Pengajuan
 Asuransi jiwa
 Jejak order
-Tambah pengguna
-Klien B2B (Korporat)
-
-Pilih peran, isi data, unggah dokumen, lalu atur cara masuknya.
-
-1
-Peran
-2
-Identitas
-3
-Dokumen
-4
-Akses
-5
-Periksa
-
-Pilih peran pengguna. Dokumen yang diminta berbeda untuk tiap peran.
-
-Mitra (Agent)
-
-Menjual polis, dapat komisi ke rekening. Perlu KTP + rekening.
-
-/agapps
-
-Klien B2B (Korporat)
-
-Multifinance, logistik, dsb. Ajukan polis flotila.
-
-/b2bapps
-
-Operator
-
-Proses polis harian. Tidak akses keuangan.
-
-/operatorapp
-
-Insurance Admin
-
-Mewakili penanggung. Kelola polis insurer-nya.
-
-/insurerapp
-
-Finance L1
-
-Approve penarikan ≤ batas. Review pembayaran.
-
-/admin
-
-Finance L2
-
-Approve penarikan 10jt-25jt. Eskalasi dari L1.
-
-/admin
-
-Finance L3
-
-Approve penarikan ≥25jt. Final authority keuangan.
-
-/admin
-
-Admin
-
-Akses CMS tanpa setting sensitif. Buat master/role lain.
-
-/admin
-
-Master Admin
-
-Akses penuh platform. Hanya Master Admin yang bisa membuat.
-
-/admin
-
-Batal
-Lanjut
 
 Pengguna
 
@@ -143,3 +63,83 @@ Ubah
 Nonaktifkan
 Hapus
 Buat sandi baru
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+Tambah pengguna
+Klien B2B
+
+Pilih peran, isi data, unggah dokumen, lalu atur cara masuknya.
+
+1
+Peran
+2
+Identitas
+3
+Dokumen
+4
+Akses
+5
+Periksa
+
+Pilih peran pengguna. Dokumen yang diminta berbeda untuk tiap peran.
+
+Mitra
+
+Menjual polis dan menerima komisi. Perlu KTP dan nomor rekening.
+
+Agent App
+
+Klien B2B
+
+Perusahaan yang mengasuransikan armada atau karyawannya.
+
+Dashboard B2B
+
+Operator
+
+Memproses polis harian, tanpa akses ke keuangan.
+
+Portal Operator
+
+Admin asuransi
+
+Mewakili satu perusahaan asuransi dan mengurus polisnya.
+
+Portal Asuransi
+
+Staf keuangan
+
+Persetujuan pertama untuk penarikan, dan memeriksa pembayaran.
+
+Dashboard Admin
+
+Manajer keuangan
+
+Persetujuan kedua untuk penarikan mulai Rp 10 juta.
+
+Dashboard Admin
+
+Direktur keuangan
+
+Persetujuan terakhir untuk penarikan mulai Rp 25 juta.
+
+Dashboard Admin
+
+Admin
+
+Mengurus pekerjaan harian, tanpa pengaturan yang sensitif.
+
+Dashboard Admin
+
+Master Admin
+
+Bisa membuka dan mengubah semuanya.
+
+Dashboard Admin
+
+Batal
+Lanjut

@@ -1,9 +1,3 @@
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -75,7 +69,7 @@ Yang perlu dikerjakan
 
 Yang paling lama menunggu ada di atas.
 
-MENUNGGU	TINDAKAN	ORDER	NASABAH	PREMI	DIBUAT
+Menunggu	Tindakan	Order	Nasabah	Premi	Dibuat
 4 hari	Perlu ditinjau
 Buka menu Order polis
 	SP-UJI-0004	Andi Contoh
@@ -96,3 +90,9 @@ Buka menu Order polis
 	SP-UJI-0001	Klien Contoh
 Asuransi Mobil All Risk
 	Rp 6.380.160	26 Des 2026
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26

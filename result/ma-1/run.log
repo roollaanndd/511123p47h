@@ -40,27 +40,24 @@ shot d-berkas-pilih
   aksi get_active_b2b_fleet_rate_config,get_my_profile,admin_list_orders,admin_list_claims,admin_list_withdrawals,admin_list_tier_requests,admin_list_pending_agents,admin_b2b_bulk_list_batches,admin_list_notifications,admin_b2b_list_submission_insurers,list_active_insurers
 shot g-salinan
 shot g-b2b-pengguna
-GAGAL b2b-order locator.click: Timeout 6000ms exceeded.
-Call log:
-  - waiting for getByRole('button', { name: /^Order armada/ }).visible().first()
-
-GAGAL b2b-ajuan locator.click: Timeout 6000ms exceeded.
-Call log:
-  - waiting for getByRole('button', { name: /^Pengajuan/ }).visible().first()
-
-GAGAL b2b-jejak locator.click: Timeout 6000ms exceeded.
-Call log:
-  - waiting for getByRole('button', { name: /^Jejak order/ }).visible().first()
-
+shot g-b2b-order
+shot g-b2b-ajuan
+shot g-b2b-jejak
+  pageerror: SecurityError: Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' flag.
+  pageerror: SecurityError: Failed to read the 'localStorage' property from 'Window': The document is sandboxed and lacks the 'allow-same-origin' flag.
 shot g-email-template
+shot g-ubah-asuransi
+shot g-hapus-akun
+shot g-harga-bawaan
+shot g-rincian-pengguna
+shot g-aplikasi
 shot g-jejak-orang
 shot gh-kelola
-GAGAL jejak locator.click: Timeout 6000ms exceeded.
-Call log:
-  - waiting for getByRole('button', { name: /^Jejak order/ }).visible().first()
-
+shot gh-jejak
 shot gh-tambah-pengguna
 shot gh-tambah-mitra
+shot gh-ubah-asuransi
+shot gh-tier
 shot gh-salinan
 shot gh-angka-full
 shot gh-angka-penuh

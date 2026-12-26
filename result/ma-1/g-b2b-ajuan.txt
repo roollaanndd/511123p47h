@@ -1,0 +1,164 @@
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Kembali ke pekerjaan
+Kelola klien korporat
+
+Pengguna, pengajuan asuransi jiwa, dan jejak order klien B2B.
+
+Pengguna
+Order armada3
+Pengajuan
+Asuransi jiwa
+Jejak order
+Semua
+Baru masuk1
+Ada penawaran1
+Armada kendaraan
+Under review
+
+PT Contoh Armada
+
+Dina Contoh · 081200000000
+
+23 Des 2026
+
+Ubah status
+Baru masuk
+Sedang ditinjau
+Ada penawaran
+Diterima klien
+Ditolak
+Catatan admin
+
+Asuransi yang menangani
+
+1 asuransi
+
+Asuransi Contoh
+
+Izin produknya belum dipastikan
+
+Diteruskan
+Pilih asuransi
+Asuransi Contoh
+Asuransi Teladan
+Asuransi Ilustrasi
+Teruskan
+Saya sudah memastikan asuransi ini berizin untuk produk dan risiko ini.
+Catat penawaran
+Kesehatan kumpulan
+Ada penawaran
+
+PT Contoh Armada
+
+Dina Contoh · 081200000000
+
+17 Des 2026
+
+Ubah status
+Baru masuk
+Sedang ditinjau
+Ada penawaran
+Diterima klien
+Ditolak
+Catatan admin
+
+Asuransi yang menangani
+
+2 asuransi
+
+Asuransi Contoh
+
+Izin produknya belum dipastikan
+
+Rp 38.500.000
+
+Berlaku sampai 04 Jan 2027 · Menunggu
+
+Risiko sendiri Rp 1.000.000
+
+Ada penawaran
+
+Asuransi Teladan
+
+Jumlah peserta di bawah batas kami
+
+Ditolak
+Pilih asuransi
+Asuransi Contoh
+Asuransi Teladan
+Asuransi Ilustrasi
+Teruskan
+Saya sudah memastikan asuransi ini berizin untuk produk dan risiko ini.
+Catat penawaran
+Surety bond
+Baru masuk
+
+PT Contoh Armada
+
+Dina Contoh · 081200000000
+
+25 Des 2026
+
+Ubah status
+Baru masuk
+Sedang ditinjau
+Ada penawaran
+Diterima klien
+Ditolak
+Catatan admin
+
+Asuransi yang menangani
+
+0 asuransi
+
+Pengajuan ini belum diteruskan ke asuransi.
+
+Pilih asuransi
+Asuransi Contoh
+Asuransi Teladan
+Asuransi Ilustrasi
+Teruskan
+Saya sudah memastikan asuransi ini berizin untuk produk dan risiko ini.
+Catat penawaran
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.27

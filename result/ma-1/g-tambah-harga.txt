@@ -1,9 +1,3 @@
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
-ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -50,6 +44,29 @@ Harga kendaraan
 
 Harga acuan mobil dan motor.
 
+Muat ulang
+Ambil harga bawaan
+Unggah daftar harga
+Tambah harga
+
+Total
+
+0
+
+Aktif
+
+0
+
+Belum ada harga khusus. Pilih "Tambah harga" atau "Ambil harga bawaan".
+
+Harga di sini dipakai lebih dulu daripada harga bawaan saat mitra memilih kendaraan.
+
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.26
 Tambah harga kendaraan
 
 Merek
@@ -73,20 +90,3 @@ Status
 Aktif
 Simpan
 Batal
-Muat ulang
-Ambil harga bawaan
-Unggah daftar harga
-Tambah harga
-Selesai: 180 ditambahkan, 0 sudah ada.
-
-Total
-
-0
-
-Aktif
-
-0
-
-Belum ada harga khusus. Pilih "Tambah harga" atau "Ambil harga bawaan".
-
-Harga di sini dipakai lebih dulu daripada harga bawaan saat mitra memilih kendaraan.
