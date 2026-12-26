@@ -4,12 +4,12 @@
 // backdrop-nya bervariasi dari `bg-slate-900/35` (lembut) sampai `bg-black/80`
 // ("lembaran hitam" — keluhan owner). Modal ini menetapkan standar:
 //
-//   Backdrop: `bg-slate-900/40 dark:bg-slate-950/55 backdrop-blur-[3px]`
+//   Backdrop: halaman di belakang hanya diburamkan dan tetap terang (v2.96.0)
 //   Container: `max-w-{sm|md|lg|xl|2xl}`, `max-h-[92dvh]`, scroll contained
 //   Sticky footer: optional, menempel di bawah saat konten scroll
 //
-// Modal yang butuh backdrop lebih gelap (CredentialModal — menampilkan
-// kata sandi, perlu perhatian) boleh pakai `tone="prominent"`.
+// Modal yang perlu perhatian penuh (CredentialModal, kata sandi sekali tampil)
+// memakai `tone="prominent"`: halaman di belakangnya lebih tertutup.
 //
 // Interaksi aksesibilitas:
 //   - Klik backdrop → onClose kecuali dismissible={false}
@@ -17,6 +17,7 @@
 //   - Esc untuk close (document listener, dibersihkan saat unmount)
 import React, { useEffect, useRef } from 'react';
 import { X } from 'lucide-react';
+import LapisAdmin from './LapisAdmin';
 import { motion, useReducedMotion } from 'motion/react';
 
 export type AdminModalSize = 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -28,16 +29,6 @@ const SIZE_CLS: Record<AdminModalSize, string> = {
   lg:  'max-w-lg',
   xl:  'max-w-xl',
   '2xl': 'max-w-2xl',
-};
-
-const BACKDROP_CLS: Record<AdminModalTone, string> = {
-  // Standar: lembut, terlihat tapi tidak menutup konteks. Mode gelap pakai
-  // slate-950 (bukan hitam murni) supaya tidak kontras keras ke border card.
-  default:   'bg-slate-900/40 dark:bg-slate-950/55 backdrop-blur-[3px]',
-  // Prominent: dipakai saat modal menampilkan info sekali-tampil (kata sandi
-  // sementara) — backdrop lebih gelap untuk menarik perhatian, tapi tetap
-  // di bawah `bg-black/80` yang lama.
-  prominent: 'bg-slate-900/65 dark:bg-slate-950/75 backdrop-blur-sm',
 };
 
 export interface AdminModalProps {
@@ -97,6 +88,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
   }, [onClose, dismissible]);
 
   return (
+    <LapisAdmin>
     <div
       className="fixed inset-0 adm-dvh-full flex items-center justify-center p-3 sm:p-5"
       style={{ zIndex }}
@@ -105,7 +97,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         initial={reduce ? { opacity: 1 } : { opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ duration: 0.16 }}
-        className={`absolute inset-0 ${BACKDROP_CLS[tone]}`}
+        className="mj-tirai" data-tegas={tone === 'prominent' || undefined}
         onClick={dismissible ? onClose : undefined}
         aria-hidden="true"
       />
@@ -116,7 +108,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         initial={reduce ? { opacity: 1 } : { opacity: 0, y: 12, scale: 0.97 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={reduce ? { duration: 0 } : { type: 'spring', stiffness: 440, damping: 32 }}
-        className={`relative z-10 w-full ${SIZE_CLS[size]} max-h-[92dvh] flex flex-col bg-white dark:bg-ds-card text-slate-900 dark:text-white adm-alpha-border-strong adm-concentric-shell shadow-[0_24px_80px_rgba(28, 28, 28,0.22)] overflow-hidden`}
+        className={`relative z-10 w-full ${SIZE_CLS[size]} max-h-[92dvh] flex flex-col mj-dialog mj-form mj-menu`}
       >
         {/* Header: non-scroll, dengan close button */}
         <div className="flex items-start justify-between gap-3 px-5 sm:px-7 pt-5 sm:pt-6 pb-3">
@@ -159,6 +151,7 @@ export const AdminModal: React.FC<AdminModalProps> = ({
         )}
       </motion.div>
     </div>
+    </LapisAdmin>
   );
 };
 

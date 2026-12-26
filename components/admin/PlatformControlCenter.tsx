@@ -49,12 +49,12 @@ const TARGET_META: Array<{
   desc: string;
   icon: typeof Globe;
 }> = [
-  { id: 'customer', label: 'Customer App', desc: 'Portal nasabah ritel', icon: Users },
-  { id: 'agent',    label: 'Agent App',    desc: 'Aplikasi mitra / agen', icon: Sparkles },
-  { id: 'b2b',      label: 'B2B Portal',   desc: 'Dashboard korporat',   icon: Building2 },
-  { id: 'operator', label: 'Operator App', desc: 'Staf internal operasi', icon: Headphones },
-  { id: 'insurer',  label: 'Insurer App',  desc: 'Portal perusahaan asuransi', icon: ShieldCheck },
-  { id: 'website',  label: 'Website',      desc: 'Halaman marketing publik', icon: Globe },
+  { id: 'customer', label: 'Aplikasi Nasabah', desc: 'Untuk nasabah', icon: Users },
+  { id: 'agent',    label: 'Apps Mitra',    desc: 'Untuk mitra', icon: Sparkles },
+  { id: 'b2b',      label: 'Portal B2B',   desc: 'Untuk klien korporat',   icon: Building2 },
+  { id: 'operator', label: 'Aplikasi Operator', desc: 'Untuk staf operasi', icon: Headphones },
+  { id: 'insurer',  label: 'Portal Asuransi',  desc: 'Untuk perusahaan asuransi', icon: ShieldCheck },
+  { id: 'website',  label: 'Website',      desc: 'Halaman untuk umum', icon: Globe },
 ];
 
 const TONE_OPTIONS: Array<{
@@ -127,8 +127,8 @@ export const PlatformControlCenter: React.FC = () => {
       setForm(res.data);
       toast.success(
         res.data.enabled
-          ? `Siaran aktif untuk ${res.data.targets.length} platform`
-          : 'Pengaturan kendali platform disimpan',
+          ? `Siaran tampil di ${res.data.targets.length} aplikasi`
+          : 'Pengaturan kendali aplikasi disimpan',
       );
     } finally {
       setSaving(false);
@@ -146,7 +146,7 @@ export const PlatformControlCenter: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="space-y-4" role="status" aria-busy="true" aria-label="Memuat kendali platform…">
+      <div className="space-y-4" role="status" aria-busy="true" aria-label="Memuat pengaturan…">
         <div className="adm-concentric-card adm-alpha-border bg-ds-card p-6 space-y-4">
           <AdminSkeleton width="42%" height={18} />
           <AdminSkeleton width="68%" height={11} />
@@ -186,18 +186,18 @@ export const PlatformControlCenter: React.FC = () => {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-black text-ds-ink tracking-tight">
-                Pusat Siaran &amp; Kendali Platform
+                Siaran dan kendali
               </h2>
               <span className={`px-2 py-0.5 rounded-full text-2xs font-black uppercase tracking-wider adm-alpha-border ${
                 form.enabled
                   ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
                   : 'bg-ds-card2 text-ds-ink3'
               }`}>
-                {form.enabled ? `Siaran Aktif · ${form.targets.length} Portal` : 'Siaran Nonaktif'}
+                {form.enabled ? `Siaran tampil di ${form.targets.length} aplikasi` : 'Siaran mati'}
               </span>
             </div>
             <p className="text-xs text-ds-ink3 mt-1 leading-relaxed">
-              Kirim pengumuman operasional, pemberitahuan SLA/pemeliharaan, dan kendalikan sakelar fitur Pathy AI secara langsung ke seluruh aplikasi SurePath.
+              Tampilkan pengumuman di aplikasi yang Anda pilih, dan nyalakan atau matikan Pathy di semuanya.
             </p>
           </div>
         </div>
@@ -212,7 +212,7 @@ export const PlatformControlCenter: React.FC = () => {
               className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-rose-500/10 text-rose-700 dark:text-rose-300 border border-rose-500/25 hover:bg-rose-500 hover:text-white text-2xs font-black uppercase tracking-widest transition-all"
             >
               <Power size={13} strokeWidth={ADMIN_ICON_STROKE} />
-              Matikan Semua Siaran
+              Matikan siaran
             </button>
           )}
           <button
@@ -225,7 +225,7 @@ export const PlatformControlCenter: React.FC = () => {
             <AdminIconSwap swapKey={saving ? 'saving' : 'save'}>
               {saving ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} strokeWidth={ADMIN_ICON_STROKE} />}
             </AdminIconSwap>
-            {saving ? 'Menyimpan…' : 'Publikasikan'}
+            {saving ? 'Menyimpan…' : 'Tayangkan'}
           </button>
         </div>
       </div>
@@ -236,7 +236,7 @@ export const PlatformControlCenter: React.FC = () => {
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Megaphone size={16} strokeWidth={ADMIN_ICON_STROKE} className="text-emerald-600 dark:text-emerald-400" />
-              <h3 className="text-sm font-black text-ds-ink">Siaran Pengumuman Lintas Portal</h3>
+              <h3 className="text-sm font-black text-ds-ink">Pengumuman</h3>
             </div>
             <label className="inline-flex items-center gap-2 cursor-pointer select-none">
               <input
@@ -246,7 +246,7 @@ export const PlatformControlCenter: React.FC = () => {
                 className="w-4 h-4 accent-emerald-600"
               />
               <span className="text-xs font-bold text-ds-ink">
-                {form.enabled ? 'Aktifkan Siaran' : 'Draf / Nonaktif'}
+                {form.enabled ? 'Tampilkan' : 'Disimpan saja'}
               </span>
             </label>
           </div>
@@ -255,14 +255,14 @@ export const PlatformControlCenter: React.FC = () => {
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-2xs font-black uppercase tracking-widest text-ds-ink3">
-                Target Platform ({form.targets.length}/{ALL_PLATFORM_TARGETS.length})
+                Tampil di ({form.targets.length}/{ALL_PLATFORM_TARGETS.length})
               </span>
               <button
                 type="button"
                 onClick={selectAllTargets}
                 className="text-2xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
               >
-                {form.targets.length === ALL_PLATFORM_TARGETS.length ? 'Kosongkan semua' : 'Pilih semua platform'}
+                {form.targets.length === ALL_PLATFORM_TARGETS.length ? 'Kosongkan semua' : 'Pilih semua'}
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
@@ -302,7 +302,7 @@ export const PlatformControlCenter: React.FC = () => {
           {/* Tone selector */}
           <div className="space-y-2">
             <span className="text-2xs font-black uppercase tracking-widest text-ds-ink3 block">
-              Tingkat &amp; Gaya Banner
+              Jenis pengumuman
             </span>
             <div className="adm-mask-x flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
               {TONE_OPTIONS.map((opt) => {
@@ -331,26 +331,26 @@ export const PlatformControlCenter: React.FC = () => {
           <div className="space-y-3">
             <div>
               <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">
-                Judul Siaran
+                Judul
               </label>
               <input
                 type="text"
                 value={form.title}
                 onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
-                placeholder="Contoh: Pembaruan Tarif OJK & Pemeliharaan Terjadwal 23:00 WIB"
+                placeholder="Contoh: Pemeliharaan malam ini pukul 23.00 WIB"
                 maxLength={140}
                 className={inputCls}
               />
             </div>
             <div>
               <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">
-                Pesan Detail
+                Isi pesan
               </label>
               <textarea
                 rows={2}
                 value={form.message}
                 onChange={(e) => setForm((f) => ({ ...f, message: e.target.value }))}
-                placeholder="Tuliskan informasi ringkas yang perlu diketahui pengguna di seluruh portal…"
+                placeholder="Tulis singkat apa yang perlu diketahui pengguna"
                 maxLength={420}
                 className={`${inputCls} resize-none`}
               />
@@ -358,20 +358,20 @@ export const PlatformControlCenter: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">
-                  Label Tombol CTA (Opsional)
+                  Tulisan tombol (opsional)
                 </label>
                 <input
                   type="text"
                   value={form.ctaLabel}
                   onChange={(e) => setForm((f) => ({ ...f, ctaLabel: e.target.value }))}
-                  placeholder="Lihat Detail"
+                  placeholder="Lihat detail"
                   maxLength={48}
                   className={inputCls}
                 />
               </div>
               <div>
                 <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">
-                  Tautan CTA (HTTPS / /path)
+                  Tautan tombol
                 </label>
                 <input
                   type="text"
@@ -383,7 +383,7 @@ export const PlatformControlCenter: React.FC = () => {
               </div>
               <div>
                 <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">
-                  Berakhir Otomatis (Opsional)
+                  Berakhir pada (opsional)
                 </label>
                 <input
                   type="datetime-local"
@@ -403,16 +403,16 @@ export const PlatformControlCenter: React.FC = () => {
           {/* Live Preview */}
           <div className="pt-3 border-t adm-alpha-divider space-y-2">
             <span className="text-2xs font-black uppercase tracking-widest text-ds-ink3 block">
-              Pratinjau Langsung di Portal
+              Pratinjau
             </span>
             <div className={`rounded-2xl border px-3.5 py-2.5 flex items-start gap-2.5 ${activeToneMeta.previewCls}`}>
               <PreviewIcon size={15} strokeWidth={ADMIN_ICON_STROKE} className="mt-0.5 flex-shrink-0" />
               <div className="min-w-0 flex-1">
                 <p className="text-xs font-black">
-                  {form.title || 'Judul pengumuman akan tampil di sini'}
+                  {form.title || 'Judul pengumuman tampil di sini'}
                 </p>
                 <p className="text-xs opacity-85 mt-0.5">
-                  {form.message || 'Pesan detail lintas-platform tampil rapi di bagian atas setiap portal yang dipilih.'}
+                  {form.message || 'Isi pesan tampil di bagian atas setiap aplikasi yang dipilih.'}
                 </p>
               </div>
               {form.ctaLabel && (
@@ -428,10 +428,10 @@ export const PlatformControlCenter: React.FC = () => {
         <div className="xl:col-span-5 adm-craft-card bg-ds-card p-5 sm:p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Wrench size={16} strokeWidth={ADMIN_ICON_STROKE} className="text-emerald-600 dark:text-emerald-400" />
-            <h3 className="text-sm font-black text-ds-ink">Sakelar Layanan Global</h3>
+            <h3 className="text-sm font-black text-ds-ink">Layanan di semua aplikasi</h3>
           </div>
           <p className="text-xs text-ds-ink3 leading-relaxed">
-            Perubahan di sini tersinkron ke seluruh portal (Customer, Agent, B2B, Operator, Insurer) tanpa perlu deploy ulang.
+            Perubahan di sini langsung berlaku di semua aplikasi.
           </p>
 
           {/* Switch 1: Pathy AI Assistant Global Availability */}
@@ -441,15 +441,15 @@ export const PlatformControlCenter: React.FC = () => {
                 <Bot size={15} strokeWidth={ADMIN_ICON_STROKE} />
               </span>
               <div className="min-w-0">
-                <p className="text-xs font-black text-ds-ink">Asisten AI Pathy (Global)</p>
+                <p className="text-xs font-black text-ds-ink">Pathy di semua aplikasi</p>
                 <p className="text-2xs text-ds-ink3 mt-0.5 leading-snug">
-                  Matikan sementara tombol chat Pathy di seluruh portal saat pengisian saldo AI atau pemeliharaan model.
+                  Matikan sementara tombol Pathy, misalnya saat ada pemeliharaan.
                 </p>
               </div>
             </div>
             <input
               type="checkbox"
-              aria-label="Aktifkan Asisten AI Pathy Global"
+              aria-label="Nyalakan Pathy di semua aplikasi"
               checked={form.controls.pathyEnabled}
               onChange={(e) =>
                 setForm((f) => ({
@@ -469,15 +469,15 @@ export const PlatformControlCenter: React.FC = () => {
                   <AlertTriangle size={15} strokeWidth={ADMIN_ICON_STROKE} />
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-black text-ds-ink">Notifikasi Pemeliharaan Checkout</p>
+                  <p className="text-xs font-black text-ds-ink">Kabar pemeliharaan pembayaran</p>
                   <p className="text-2xs text-ds-ink3 mt-0.5 leading-snug">
-                    Menampilkan pemberitahuan cutoff/pemeliharaan otomatis di Customer, Agent, &amp; B2B Portal.
+                    Tampil di halaman bayar Aplikasi Nasabah, Apps Mitra, dan Portal B2B.
                   </p>
                 </div>
               </div>
               <input
                 type="checkbox"
-                aria-label="Aktifkan Notifikasi Pemeliharaan Checkout"
+                aria-label="Tampilkan kabar pemeliharaan pembayaran"
                 checked={form.controls.checkoutMaintenance}
                 onChange={(e) =>
                   setForm((f) => ({
@@ -498,7 +498,7 @@ export const PlatformControlCenter: React.FC = () => {
                     controls: { ...f.controls, checkoutMaintenanceNote: e.target.value },
                   }))
                 }
-                placeholder="Pesan pemeliharaan checkout (mis. Cutoff penerbitan polis 17:00 WIB)…"
+                placeholder="Contoh: polis yang dibayar setelah 17.00 WIB terbit besok"
                 maxLength={260}
                 className={inputCls}
               />
@@ -508,7 +508,7 @@ export const PlatformControlCenter: React.FC = () => {
           {/* Escalation Hotline */}
           <div className="adm-concentric-inner adm-alpha-border bg-ds-card2/60 p-4 space-y-2">
             <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 block">
-              Hotline Eskalasi / WhatsApp Darurat
+              Nomor WhatsApp darurat
             </label>
             <input
               type="text"
@@ -524,13 +524,13 @@ export const PlatformControlCenter: React.FC = () => {
               className={inputCls}
             />
             <p className="text-2xs text-ds-ink3">
-              Ditampilkan otomatis pada banner pemeliharaan di semua portal bila diisi.
+              Bila diisi, nomor ini tampil di kabar pemeliharaan.
             </p>
           </div>
 
           {form.updatedAt && (
             <p className="text-2xs text-ds-ink3 pt-1">
-              Terakhir disinkronkan: {new Date(form.updatedAt).toLocaleString('id-ID')}
+              Terakhir disimpan: {new Date(form.updatedAt).toLocaleString('id-ID')}
             </p>
           )}
         </div>

@@ -18,8 +18,8 @@ export const MENU: Record<string, RincianMenu> = {
   endorsements: { label: 'Perubahan polis', ket: 'Permintaan ganti alamat, pelat, atau nilai pertanggungan.', ikon: 'endorsements', kata: 'endorsement endorsemen' },
   documents: { label: 'Dokumen', ket: 'Dokumen nasabah dan polis yang tersimpan.', ikon: 'document' },
   contact_leads: { label: 'Prospek kontak', ket: 'Pesan yang masuk dari formulir kontak website.', ikon: 'chat', kata: 'leads calon pelanggan' },
-  analytics: { label: 'Analitik', ket: 'Kunjungan, pendaftaran, dan pertumbuhan.', ikon: 'target', kata: 'statistik grafik' },
-  ops_console: { label: 'Konsol operasi', ket: 'Pekerjaan harian semua tim.', ikon: 'calendar' },
+  analytics: { label: 'Angka bisnis', ket: 'Premi, perjalanan order, tagihan, dan perpanjangan.', ikon: 'target', kata: 'analitik statistik grafik laporan' },
+  ops_console: { label: 'Konsol operasi', ket: 'Perjalanan order, siaran, dan kendali aplikasi.', ikon: 'calendar' },
   payments: { label: 'Pembayaran premi', ket: 'Pembayaran premi yang masuk lewat Xendit.', ikon: 'wallet', kata: 'invoice tagihan' },
   withdrawals: { label: 'Penarikan mitra', ket: 'Penarikan saldo mitra, dari persetujuan sampai cair.', ikon: 'withdraw', kata: 'tarik saldo cair komisi' },
   commission_ledger: { label: 'Buku komisi', ket: 'Komisi mitra per polis.', ikon: 'commission' },
@@ -49,8 +49,8 @@ export const MENU: Record<string, RincianMenu> = {
   pathy_ai: { label: 'Tanya Pathy', ket: 'Coba dan atur asisten Pathy.', ikon: 'help', kata: 'ai' },
   pathy_logs: { label: 'Percakapan Pathy', ket: 'Rekaman percakapan pengguna dengan Pathy.', ikon: 'history' },
   activity_log: { label: 'Jejak aktivitas', ket: 'Siapa melakukan apa, untuk keperluan audit.', ikon: 'history', kata: 'log' },
-  security: { label: 'Keamanan', ket: 'Pemeriksaan keamanan dan sesi pengguna.', ikon: 'lock' },
-  settings: { label: 'Pengaturan', ket: 'Pengaturan aplikasi dan izin tiap peran.', ikon: 'settings' },
+  security: { label: 'Keamanan', ket: 'Siapa yang sedang aktif, dan kapan orang terakhir aktif.', ikon: 'lock' },
+  settings: { label: 'Pengaturan', ket: 'Salinan data dan menu tiap peran.', ikon: 'settings', kata: 'backup izin akses role' },
 };
 
 type Susunan = Array<string | { id: string; label: string; ikon: PaperIconName; anak: string[] }>;

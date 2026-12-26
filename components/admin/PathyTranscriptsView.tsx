@@ -22,9 +22,9 @@ import {
 import ModuleIcon from '../shared/ModuleIcon';
 
 const RANGES = [
-  { id: '24h', label: '24 Jam', hours: 24 },
-  { id: '7d', label: '7 Hari', hours: 24 * 7 },
-  { id: '30d', label: '30 Hari', hours: 24 * 30 },
+  { id: '24h', label: '24 jam', hours: 24 },
+  { id: '7d', label: '7 hari', hours: 24 * 7 },
+  { id: '30d', label: '30 hari', hours: 24 * 30 },
 ];
 
 const fmtTime = (iso: string) =>
@@ -204,9 +204,7 @@ const PathyTranscriptsView: React.FC = () => {
               <ModuleIcon id="pathy_logs" size={52} className="mb-3" />
               <p className="text-ds-ink2 font-medium">Belum ada percakapan</p>
               <p className="text-ds-sm text-ds-ink3 mt-1 max-w-md">
-                Rekaman mulai terkumpul sejak rilis ini — percakapan sebelumnya tidak
-                pernah disimpan, jadi tidak bisa ditampilkan surut. Coba rentang waktu
-                yang lebih lebar kalau Anda menduga ada yang terlewat.
+                Coba rentang waktu yang lebih panjang. Percakapan sebelum fitur ini ada tidak tersimpan.
               </p>
             </div>
           ) : (

@@ -61,11 +61,11 @@ function exportRevenueCsv(rows: PolicyRevenueRow[], from: string, to: string) {
     ['Biaya Lain', r => r.revenue?.other_fees ?? ''],
     ['Diskon Nasabah', r => r.revenue?.discount_amount ?? ''],
     ['Total Dibayar Nasabah', r => r.revenue?.total_payable ?? ''],
-    ['Tarif Komisi OJK', r => (r.revenue ? r.revenue.ojk_commission_rate : '')],
+    ['Tarif komisi OJK', r => (r.revenue ? r.revenue.ojk_commission_rate : '')],
     ['Komisi OJK', r => r.revenue?.ojk_commission_amount ?? ''],
     ['Tarif Pendapatan Tambahan', r => (r.revenue ? r.revenue.additional_income_rate : '')],
     ['Pendapatan Tambahan', r => r.revenue?.additional_income_amount ?? ''],
-    ['Komisi Agen', r => r.revenue?.agent_commission_amount ?? ''],
+    ['Komisi Mitra', r => r.revenue?.agent_commission_amount ?? ''],
     ['Koin Dasar', r => r.revenue?.coin_reward ?? ''],
     ['Dicatat Pada', r => r.revenue?.captured_at ?? ''],
     ['Sumber Catatan', r => r.revenue?.source ?? ''],
@@ -188,12 +188,12 @@ const InsurerRevenueSection: React.FC<InsurerRevenueSectionProps> = ({ mode = 'f
         <div className="px-6 py-5 border-b border-ds-border">
           <h3 className="text-sm font-black text-ds-ink">Tarif pendapatan per asuransi</h3>
           <p className="text-xs text-ds-ink3 mt-1 max-w-2xl">
-            Persentase dari premi dasar + perluasan (termasuk loading), sebelum diskon nasabah dan tanpa biaya polis atau materai.
+            Persentase dari premi dasar dan perluasan, sebelum diskon nasabah, tanpa biaya polis dan meterai.
             Perubahan berlaku untuk order mulai tanggal yang diisi; angka order lama tidak berubah.
           </p>
           {!canEdit && (
             <p className="text-xs text-ds-ink3 mt-2 max-w-2xl">
-              Tarif diatur di menu <span className="font-bold text-ds-ink">Asuransi › Pendapatan SurePath</span>. Di sini hanya ditampilkan.
+              Tarif diatur di menu <span className="font-bold text-ds-ink">Perusahaan asuransi, bagian Pendapatan SurePath</span>. Di sini hanya ditampilkan.
             </p>
           )}
         </div>
@@ -260,7 +260,7 @@ const InsurerRevenueSection: React.FC<InsurerRevenueSectionProps> = ({ mode = 'f
             </label>
             <label>
               <span className={labelCls}>Catatan (opsional)</span>
-              <input className={inputCls} maxLength={500} value={edit.notes} onChange={e => setEdit({ ...edit, notes: e.target.value })} placeholder="mis. nomor addendum PKS" />
+              <input className={inputCls} maxLength={500} value={edit.notes} onChange={e => setEdit({ ...edit, notes: e.target.value })} placeholder="Misalnya nomor addendum PKS" />
             </label>
             <div className="sm:col-span-2 lg:col-span-4 flex gap-2 justify-end">
               <button type="button" onClick={() => setEdit(null)} className="px-4 py-2 rounded-xl border border-ds-border text-xs font-bold text-ds-ink3">Batal</button>
@@ -277,7 +277,7 @@ const InsurerRevenueSection: React.FC<InsurerRevenueSectionProps> = ({ mode = 'f
         <div className="px-6 py-5 border-b border-ds-border flex flex-col lg:flex-row lg:items-end justify-between gap-4">
           <div>
             <h3 className="text-sm font-black text-ds-ink">Laporan pendapatan per polis</h3>
-            <p className="text-xs text-ds-ink3 mt-1">Angka dikunci saat order dibuat. Tanggal menurut WIB.</p>
+            <p className="text-xs text-ds-ink3 mt-1">Angkanya dikunci saat order dibuat. Tanggal memakai WIB.</p>
           </div>
           <div className="flex flex-wrap items-end gap-3">
             <label>
@@ -301,7 +301,7 @@ const InsurerRevenueSection: React.FC<InsurerRevenueSectionProps> = ({ mode = 'f
               disabled={rows.length === 0}
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-ds-border text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 disabled:opacity-40 disabled:cursor-not-allowed"
             >
-              <Download className="w-3.5 h-3.5" /> Ekspor CSV
+              <Download className="w-3.5 h-3.5" /> Unduh CSV
             </button>
           </div>
         </div>
@@ -311,7 +311,7 @@ const InsurerRevenueSection: React.FC<InsurerRevenueSectionProps> = ({ mode = 'f
             { label: 'Premi dasar + perluasan', value: formatIDR(summary.premium) },
             { label: 'Komisi OJK', value: formatIDR(summary.ojk) },
             { label: 'Pendapatan tambahan', value: formatIDR(summary.additional) },
-            { label: 'Komisi agen', value: formatIDR(summary.agent) },
+            { label: 'Komisi mitra', value: formatIDR(summary.agent) },
           ].map(k => (
             <div key={k.label} className="rounded-2xl border border-ds-border bg-ds-card p-4">
               <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k.label}</p>
@@ -353,8 +353,8 @@ const InsurerRevenueSection: React.FC<InsurerRevenueSectionProps> = ({ mode = 'f
                   <th className="px-6 py-3 text-left">Status</th>
                   <th className="px-6 py-3 text-right">Premi dasar</th>
                   <th className="px-6 py-3 text-right">Komisi OJK</th>
-                  <th className="px-6 py-3 text-right">Pend. tambahan</th>
-                  <th className="px-6 py-3 text-right">Komisi agen</th>
+                  <th className="px-6 py-3 text-right">Tambahan</th>
+                  <th className="px-6 py-3 text-right">Komisi mitra</th>
                 </tr>
               </thead>
               <tbody>
@@ -380,7 +380,7 @@ const InsurerRevenueSection: React.FC<InsurerRevenueSectionProps> = ({ mode = 'f
                 ))}
               </tbody>
             </table>
-            {rows.length > 200 && <p className="px-6 py-3 text-2xs text-ds-ink3">Menampilkan 200 dari {rows.length} order. Ekspor CSV memuat semuanya.</p>}
+            {rows.length > 200 && <p className="px-6 py-3 text-2xs text-ds-ink3">Menampilkan 200 dari {rows.length} order. Unduh CSV untuk semuanya.</p>}
           </div>
         )}
       </section>}

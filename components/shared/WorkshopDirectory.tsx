@@ -27,7 +27,7 @@ const SORT_OPTIONS: ReadonlyArray<{ value: WorkshopSortBy; label: string }> = [
   { value: 'name', label: 'Nama bengkel' },
   { value: 'city', label: 'Kota' },
   { value: 'province', label: 'Provinsi' },
-  { value: 'brand', label: 'Brand' },
+  { value: 'brand', label: 'Merek' },
   { value: 'category', label: 'Kategori' },
   { value: 'insurer', label: 'Asuransi' },
 ];
@@ -157,7 +157,7 @@ const WorkshopDirectory: React.FC<Props> = ({ variant = 'admin' }) => {
       )}
 
       <div className={`rounded-2xl border p-4 ${cardClass}`}>
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter asuransi">
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="Saring asuransi">
           {(['ALL', ...WORKSHOP_INSURERS.map(i => i.code)] as WorkshopInsurerFilter[]).map(code => {
             const label = code === 'ALL'
               ? 'Semua asuransi'
@@ -183,7 +183,7 @@ const WorkshopDirectory: React.FC<Props> = ({ variant = 'admin' }) => {
           })}
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Filter kategori">
+        <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label="Saring kategori">
           {CATEGORY_TABS.map(tab => {
             const count = categoryCounts?.[tab.value];
             return (
@@ -207,7 +207,7 @@ const WorkshopDirectory: React.FC<Props> = ({ variant = 'admin' }) => {
 
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <label className="min-w-[220px] flex-1">
-            <span className={`block text-[11px] font-bold mb-1 ${mutedClass}`}>Cari bengkel / kota / brand</span>
+            <span className={`block text-[11px] font-bold mb-1 ${mutedClass}`}>Cari bengkel, kota, atau merek</span>
             <span className="relative block">
               <Search size={14} className={`absolute left-3 top-1/2 -translate-y-1/2 ${mutedClass}`} />
               <input
@@ -255,11 +255,11 @@ const WorkshopDirectory: React.FC<Props> = ({ variant = 'admin' }) => {
           <table className="w-full min-w-[820px] text-left text-xs">
             <thead className={isAdmin ? 'bg-ds-card2' : 'bg-slate-50'}>
               <tr className={mutedClass}>
-                <th scope="col" className="px-4 py-2 font-bold">Nama Bengkel</th>
+                <th scope="col" className="px-4 py-2 font-bold">Nama bengkel</th>
                 <th scope="col" className="px-4 py-2 font-bold">Asuransi</th>
                 <th scope="col" className="px-4 py-2 font-bold">Kategori</th>
                 <th scope="col" className="px-4 py-2 font-bold">Lokasi</th>
-                <th scope="col" className="px-4 py-2 font-bold">Brand</th>
+                <th scope="col" className="px-4 py-2 font-bold">Merek</th>
                 <th scope="col" className="px-4 py-2 font-bold">Kontak</th>
               </tr>
             </thead>
@@ -304,7 +304,7 @@ const WorkshopDirectory: React.FC<Props> = ({ variant = 'admin' }) => {
         </div>
         {!loading && visibleRows.length === 0 && (
           <p role="status" className={`px-4 py-10 text-center text-sm ${mutedClass}`}>
-            Tidak ada bengkel yang cocok dengan filter ini.
+            Tidak ada bengkel yang cocok dengan saringan ini.
           </p>
         )}
 

@@ -16,6 +16,8 @@ const JEDA = 10 * 60_000;
 
 export interface DataBerkasAdmin {
   berkas: BerkasAdmin[];
+  /** Baris aslinya, untuk Angka bisnis. Sumber yang belum termuat tidak ada isinya. */
+  data: SumberAdmin;
   /** false bila tidak satu pun sumber boleh dibuka peran ini. */
   punyaSumber: boolean;
   memuat: boolean;
@@ -112,5 +114,5 @@ export function useBerkasAdmin(izin: ReadonlySet<string>): DataBerkasAdmin {
   const berkas = useMemo(() => susunBerkasAdmin(data, kini), [data, kini]);
   const belum = useMemo(() => new Set(gagal.filter((k) => !pernah.has(k))), [gagal, pernah]);
   const gagalUntuk = useCallback((menu: string) => gagalDiMenu(menu, sumber, gagal), [sumber, gagal]);
-  return { berkas, punyaSumber: sumber.length > 0, memuat, menyegarkan, gagalUntuk, belum, diperbarui, muat: useCallback(() => { void muat(); }, [muat]) };
+  return { berkas, data, punyaSumber: sumber.length > 0, memuat, menyegarkan, gagalUntuk, belum, diperbarui, muat: useCallback(() => { void muat(); }, [muat]) };
 }

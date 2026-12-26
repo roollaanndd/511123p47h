@@ -71,31 +71,31 @@ const TncAdmin: React.FC = () => {
     setSaving(true);
     const result = await adminSaveTncDocument({ id: form.id, doc_version: form.doc_version, title: form.title, content: form.content });
     setSaving(false);
-    if (result) { flash('Tersimpan (draft).'); load(); } else { toastUi.error('Gagal menyimpan.'); }
+    if (result) { flash('Draf tersimpan.'); load(); } else { toastUi.error('Gagal menyimpan.'); }
   };
 
   const handlePublish = async () => {
     if (!form || form.is_active) return;
     const ok = await confirm({
-      title: 'Terbitkan Versi Ini?',
-      description: `Mulai sekarang, mitra baru harus menyetujui versi "${form.doc_version}". Mitra yang sudah menyetujui versi sebelumnya TIDAK diminta menyetujui ulang secara otomatis.`,
+      title: 'Terbitkan versi ini?',
+      description: `Mulai sekarang, mitra baru harus menyetujui versi "${form.doc_version}". Mitra yang sudah menyetujui versi sebelumnya tidak otomatis diminta menyetujui ulang.`,
       confirmLabel: 'Terbitkan',
       cancelLabel: 'Batal',
     });
     if (!ok) return;
     const result = await adminPublishTncDocument(form.id);
-    if (result) { toastUi.success('Diterbitkan — versi ini sekarang aktif.'); load(); } else { toastUi.error('Gagal menerbitkan.'); }
+    if (result) { toastUi.success('Diterbitkan. Versi ini sekarang aktif.'); load(); } else { toastUi.error('Gagal menerbitkan.'); }
   };
 
   const handleDuplicate = async () => {
     if (!form) return;
     const result = await adminSaveTncDocument({ doc_version: `${form.doc_version}-draft`, title: form.title, content: form.content });
-    if (result) { flash('Draft baru dibuat.'); load(); } else { toastUi.error('Gagal membuat draft.'); }
+    if (result) { flash('Draf baru dibuat.'); load(); } else { toastUi.error('Draf belum bisa dibuat.'); }
   };
 
   const handleDelete = async () => {
     if (!form || form.is_active) return;
-    const ok = await confirm({ title: 'Hapus Versi?', description: `Versi "${form.doc_version}" akan dihapus permanen.`, confirmLabel: 'Hapus', cancelLabel: 'Batal' });
+    const ok = await confirm({ title: 'Hapus versi ini?', description: `Versi "${form.doc_version}" akan dihapus permanen.`, confirmLabel: 'Hapus', cancelLabel: 'Batal' });
     if (!ok) return;
     const deleted = await adminDeleteTncDocument(form.id);
     if (deleted) { toastUi.success('Dihapus.'); setSelectedId(null); load(); } else { toastUi.error('Gagal menghapus.'); }
@@ -105,7 +105,7 @@ const TncAdmin: React.FC = () => {
     const draft = emptyDraft();
     draft.doc_version = `v-draft-${new Date().toISOString().slice(0, 10)}`;
     const result = await adminSaveTncDocument(draft as any);
-    if (result) { flash('Draft baru dibuat.'); load(); } else { toastUi.error('Gagal membuat draft.'); }
+    if (result) { flash('Draf baru dibuat.'); load(); } else { toastUi.error('Draf belum bisa dibuat.'); }
   };
 
   if (loading) {
@@ -122,7 +122,7 @@ const TncAdmin: React.FC = () => {
           <button onClick={load} className="w-9 h-9 rounded-full bg-ds-card2 border border-ds-border flex items-center justify-center text-ds-ink3 hover:text-ds-ink transition-all">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
-          <button onClick={handleNewBlank} className={secondaryBtn}>+ Versi Baru</button>
+          <button onClick={handleNewBlank} className={secondaryBtn}>Versi baru</button>
         </div>
       </div>
 
@@ -141,18 +141,18 @@ const TncAdmin: React.FC = () => {
               d.id === selectedId ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-ds-card2 text-ds-ink3 border-ds-border hover:bg-ds-card2'
             }`}
           >
-            {d.doc_version} {d.is_active && '· AKTIF'}
+            {d.doc_version} {d.is_active && '· aktif'}
           </button>
         ))}
       </div>
 
       {!form ? (
-        <div className="text-center py-20 text-ds-ink3 text-sm font-bold">Belum ada dokumen. Pilih "+ Versi Baru" untuk mulai.</div>
+        <div className="text-center py-20 text-ds-ink3 text-sm font-bold">Belum ada dokumen. Pilih "Versi baru" untuk mulai.</div>
       ) : (
         <>
           <div className="flex items-center gap-2 flex-wrap">
             <button onClick={handleSave} disabled={saving} className={primaryBtn}>
-              <span className="flex items-center gap-1.5"><Save size={13} /> Simpan Draft</span>
+              <span className="flex items-center gap-1.5"><Save size={13} /> Simpan draf</span>
             </button>
             {!form.is_active && (
               <button onClick={handlePublish} className="bg-blue-600 hover:bg-blue-500 text-white rounded-xl px-4 py-2.5 font-black text-xs uppercase tracking-widest transition-colors flex items-center gap-1.5">
@@ -160,7 +160,7 @@ const TncAdmin: React.FC = () => {
               </button>
             )}
             <button onClick={handleDuplicate} className={secondaryBtn}>
-              <span className="flex items-center gap-1.5"><Copy size={13} /> Duplikat sebagai Draft</span>
+              <span className="flex items-center gap-1.5"><Copy size={13} /> Salin jadi draf</span>
             </button>
             {!form.is_active && (
               <button onClick={handleDelete} className="text-rose-700 dark:text-rose-300 hover:text-rose-300 text-xs font-black uppercase tracking-widest px-4 py-2.5 flex items-center gap-1.5">
@@ -171,14 +171,14 @@ const TncAdmin: React.FC = () => {
 
           {form.is_active && (
             <p className="text-2xs text-emerald-700 dark:text-emerald-400 font-bold">
-              Versi aktif — diterbitkan {form.published_at ? new Date(form.published_at).toLocaleString('id-ID') : '—'}.
+              Versi aktif, diterbitkan {form.published_at ? new Date(form.published_at).toLocaleString('id-ID') : '—'}.
             </p>
           )}
 
           <div className="bg-ds-card2 border border-ds-border rounded-2xl p-5 space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <SectionLabel>Nomor Versi</SectionLabel>
+                <SectionLabel>Nomor versi</SectionLabel>
                 <input className={inputCls} value={form.doc_version} onChange={e => setForm(f => f && { ...f, doc_version: e.target.value })} disabled={form.is_active} />
               </div>
               <div>
@@ -187,7 +187,7 @@ const TncAdmin: React.FC = () => {
               </div>
             </div>
             <div>
-              <SectionLabel>Isi (Markdown/teks biasa)</SectionLabel>
+              <SectionLabel>Isi</SectionLabel>
               <textarea
                 className={`${inputCls} min-h-[420px] font-mono text-xs leading-relaxed`}
                 value={form.content}

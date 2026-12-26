@@ -82,7 +82,7 @@ export const ProductAvailabilityControl: React.FC = () => {
       setSaved(res.data);
       setForm(res.data);
       const n = GATED_PRODUCTS.filter(({ code }) => res.data.products[code].status === 'live').length;
-      toast.success(n > 0 ? `Tersimpan. ${n} produk non-kendaraan dijual.` : 'Tersimpan. Semua produk non-kendaraan Segera hadir.');
+      toast.success(n > 0 ? `Tersimpan. ${n} produk selain kendaraan dijual.` : 'Tersimpan. Semua produk selain kendaraan berlabel Segera hadir.');
     } finally {
       setSaving(false);
     }
@@ -200,7 +200,7 @@ export const ProductAvailabilityControl: React.FC = () => {
               value={entry.note}
               onChange={(e) => setNote(code, e.target.value)}
               maxLength={MAX_COMING_SOON_NOTE}
-              placeholder="Mis. Mitra asuransi sedang kami siapkan."
+              placeholder="Misalnya: asuransinya sedang kami siapkan."
               className={`${inputCls} mt-1`}
             />
             <span className="mt-1 block text-right text-2xs text-ds-ink3">{entry.note.length}/{MAX_COMING_SOON_NOTE}</span>
@@ -216,7 +216,7 @@ export const ProductAvailabilityControl: React.FC = () => {
         <div className="flex items-start gap-2.5 min-w-0">
           <PackageCheck size={18} strokeWidth={ADMIN_ICON_STROKE} className="mt-0.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
           <div className="min-w-0">
-            <h3 id="pa-ctl-title" className="text-sm font-black text-ds-ink">Status Produk non-kendaraan</h3>
+            <h3 id="pa-ctl-title" className="text-sm font-black text-ds-ink">Produk selain kendaraan</h3>
             <p className="text-xs text-ds-ink3 mt-0.5 leading-relaxed">
               Produk "Segera hadir" tampil di Apps Mitra dan aplikasi nasabah dengan label, tapi tidak bisa dibeli atau
               dibuatkan penawaran. "Dijual" baru bisa dipilih setelah semua kriteria siap jual dicentang. Mobil dan motor
@@ -238,8 +238,7 @@ export const ProductAvailabilityControl: React.FC = () => {
       <div className="flex items-start gap-2 rounded-xl bg-amber-500/10 px-3 py-2.5">
         <ShieldAlert size={14} strokeWidth={ADMIN_ICON_STROKE} className="mt-0.5 flex-shrink-0 text-amber-700 dark:text-amber-400" />
         <p className="text-2xs leading-relaxed text-ds-ink2">
-          Status, pesan dan centang kriteria ini terbaca publik oleh aplikasi. Jangan tulis nama mitra yang belum diumumkan,
-          tarif, atau isi perjanjian di kolom pesan.
+          Isi bagian ini bisa dibaca umum. Jangan menulis nama asuransi yang belum diumumkan, tarif, atau isi perjanjian.
         </p>
       </div>
 

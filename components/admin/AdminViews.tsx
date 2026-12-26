@@ -1,38 +1,29 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { ShieldCheck, ArrowUpRight, Search, FileText, CheckCircle, Check, ShieldAlert, RefreshCw, Globe, FileDown, Upload, Plus, UserPlus, ChevronDown, Pencil, X, Clock, AlertCircle, Send, Sparkles, KeyRound, Copy, MailCheck, Trash2, MoreVertical, Loader2 } from 'lucide-react';
-import { db, CustomProduct, User } from '../../db';
+import { Search, FileText, CheckCircle, Check, ShieldAlert, RefreshCw, Globe, Upload, UserPlus, ChevronDown, Pencil, X, AlertCircle, Sparkles, KeyRound, Copy, MailCheck, Trash2, MoreVertical, Loader2 } from 'lucide-react';
+import type { User } from '../../db';
 import {
-  getAllAgents, getAllClaims, updateAgentVerification, updateAgentCommissionRate, setUserSuspended,
+  getAllAgents, updateAgentVerification, updateAgentCommissionRate, setUserSuspended,
   updateAgentTier, getTierChangeRequests, evaluateAgentTier,
   callGateway,
-  updateClaimStatus,
-  type SpUser, type SpClaim,
-  getAdminWithdrawals, approveWithdrawal, rejectWithdrawal, triggerDisbursement,
-  type Withdrawal,
+  type SpUser,
   registerAgent,
   sendMitraPasswordReset, setMitraTempPassword,
   adminUpdateUserProfile, adminDeleteUser,
-  getSecurityStats, getSessionActivityByHour,
-  getAdminPayments,
 } from '../../services/supabaseService';
 import { useToast } from '../ui';
-import { AdminEmptyState, AdminErrorBanner, AdminPageHeader, AdminStatusBadge } from './adminUI';
+import { AdminEmptyState, AdminErrorBanner, AdminPageHeader } from './adminUI';
 import { FilterBar } from './shared/FilterBar';
 import { DetailDrawer } from './shared/DetailDrawer';
 import AddUserWizard, { type WizardCredential } from './AddUserWizard';
 import LinkInsurerModal from './LinkInsurerModal';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
 import { filterAgents, countAgentStatuses, agentStatus, AGENT_STATUS_LABEL, type AgentStatusFilter, type DirectoryAgent } from './agentDirectory';
-import { CLAIM_STATUS_META } from '../../lib/statusMeta';
-import { safeAdminUrl } from '../../services/adminSecurity';
-import { PERMISSION_MENU_IDS, defaultPermissionsFor, SP_ROLE_PERMISSIONS_KEY } from './navigation';
+import { namaAplikasi, namaPeran } from '../../lib/namaAdmin';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { UserRole } from '../../types';
 import { AdminModal } from './shared/AdminModal';
 import { useTierDefinitions, getTierByCode } from '../../hooks/useTierDefinitions';
-import type { BackupRecord } from '../../services/backupService';
-import { listBackups, performBackup, downloadBackup, MIN_BACKUP_PASSPHRASE } from '../../services/backupService';
 
 const Card: React.FC<{ children?: React.ReactNode, className?: string, onClick?: () => void }> = ({ children, className = "", onClick }) => (
   <div onClick={onClick} className={`p-8 bg-ds-card2 border border-ds-border rounded-[3rem] relative overflow-hidden backdrop-blur-sm group hover:border-emerald-500/30 transition-all duration-500 shadow-xl ${className}`}>
@@ -43,7 +34,7 @@ const Card: React.FC<{ children?: React.ReactNode, className?: string, onClick?:
 // ── User/Agent detail modal ──────────────────────────────────────────────────
 import { getAdminUser } from '../../services/supabaseService';
 import { SecureDocLink, SecureDocImage } from '../shared/SecureDoc';
-import ModuleIcon from '../shared/ModuleIcon';
+import LapisAdmin from './shared/LapisAdmin';
 
 const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ userId, onClose }) => {
   const [user, setUser] = useState<any>(null);
@@ -74,17 +65,17 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
 
   const statusMeta = user
     ? user.is_suspended
-      ? { label: 'Suspended', cls: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20' }
+      ? { label: 'Dinonaktifkan', cls: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20' }
       : user.verified
         ? { label: 'Aktif', cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' }
-        : { label: 'Pending Verifikasi', cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20' }
+        : { label: 'Menunggu persetujuan', cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20' }
     : null;
 
   return (
     <DetailDrawer
       open
       onClose={onClose}
-      title={user?.name ?? 'Detail Pengguna'}
+      title={user?.name ?? 'Rincian pengguna'}
       subtitle={user?.email}
       headerExtra={statusMeta && (
         <span className={`rounded-full border px-2.5 py-1 text-2xs font-black uppercase tracking-widest ${statusMeta.cls}`}>
@@ -106,7 +97,7 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Profile photo */}
                 <div className="space-y-2">
-                  <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3">Foto Profil</p>
+                  <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3">Foto profil</p>
                   {user.profile_photo_url && !imgError['profile'] ? (
                     <img
                       src={user.profile_photo_url}
@@ -124,7 +115,7 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
                 </div>
                 {/* KTP document */}
                 <div className="space-y-2">
-                  <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3">Dokumen KTP</p>
+                  <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3">KTP</p>
                   {user.ktp_document_url ? (
                     <SecureDocLink url={user.ktp_document_url} className="block w-full">
                       <SecureDocImage
@@ -144,157 +135,37 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
 
             {/* Data pribadi */}
             <div className="space-y-3">
-              <SectionTitle>Data Pribadi</SectionTitle>
+              <SectionTitle>Data pribadi</SectionTitle>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Field label="Nama Lengkap" value={user.name} />
+                <Field label="Nama lengkap" value={user.name} />
                 <Field label="Email" value={user.email} mono />
-                <Field label="No. Telepon" value={user.phone} mono />
-                <Field label="Role" value={String(user.role ?? '').replace('_', ' ')} />
-                <Field label="No. KTP" value={user.ktp} mono />
+                <Field label="Nomor HP" value={user.phone} mono />
+                <Field label="Peran" value={namaPeran(user.role)} />
+                <Field label="Nomor KTP" value={user.ktp} mono />
                 <Field label="Alamat" value={user.address} />
-                <Field label="Tanggal Daftar" value={user.created_at ? new Date(user.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null} />
+                <Field label="Tanggal daftar" value={user.created_at ? new Date(user.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null} />
               </div>
             </div>
 
             {/* Data mitra */}
             {user.role === 'AGENT' && (
               <div className="space-y-3">
-                <SectionTitle>Data Mitra</SectionTitle>
+                <SectionTitle>Data mitra</SectionTitle>
                 <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Field label="Kode Mitra" value={user.agent_code} mono />
-                    <Field label="Kode Referral" value={user.referral_code} mono />
+                    <Field label="Kode mitra" value={user.agent_code} mono />
+                    <Field label="Kode referral" value={user.referral_code} mono />
                     <Field label="Tier" value={user.tier ?? 'Standard'} />
                     <Field label="Komisi cadangan (produk tanpa tarif)" value={user.commission_rate != null ? `${(user.commission_rate * 100).toFixed(0)}%` : null} />
-                    <Field label="Target Bulanan" value={user.monthly_target ? `Rp ${Number(user.monthly_target).toLocaleString('id-ID')}` : null} />
-                    <Field label="Trust Score" value={user.trust_score != null ? String(user.trust_score) : null} />
-                    {user.upline_id && <Field label="Upline ID" value={user.upline_id} mono />}
+                    <Field label="Target bulanan" value={user.monthly_target ? `Rp ${Number(user.monthly_target).toLocaleString('id-ID')}` : null} />
+                    <Field label="Skor kepercayaan" value={user.trust_score != null ? String(user.trust_score) : null} />
+                    {user.upline_id && <Field label="ID upline" value={user.upline_id} mono />}
                   </div>
                 </div>
               </div>
             )}
           </div>
         )}
-    </DetailDrawer>
-  );
-};
-
-// ── Claim photo-fraud detail modal ───────────────────────────────────────────
-
-const CLAIM_FRAUD_VERDICT_META: Record<string, { label: string; color: string; Icon: any }> = {
-  CLEAN:           { label: 'Foto Bersih — Tidak Ada Indikasi Fraud', color: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20', Icon: ShieldCheck },
-  REVIEW_REQUIRED: { label: 'Perlu Tinjauan Manual',                  color: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20',       Icon: AlertCircle },
-  REJECTED:        { label: 'Risiko Fraud Tinggi',                    color: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20',          Icon: ShieldAlert },
-};
-
-const PHOTO_VERDICT_BADGE: Record<string, string> = {
-  CLEAN:     'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
-  FLAGGED:   'bg-amber-500/10 text-amber-800 dark:text-amber-400',
-  HIGH_RISK: 'bg-rose-500/10 text-rose-700 dark:text-rose-300',
-};
-
-const ClaimDetailModal: React.FC<{ claim: SpClaim; claims: SpClaim[]; onClose: () => void; onSelectClaim: (c: SpClaim) => void }> = ({ claim, claims, onClose, onSelectClaim }) => {
-  const photos: string[] = (claim as any).photo_urls?.length ? (claim as any).photo_urls : ((claim as any).photos ?? []);
-  const reports: any[] = (claim as any).ai_photo_reports ?? [];
-  const verdictMeta = claim.ai_fraud_verdict ? CLAIM_FRAUD_VERDICT_META[claim.ai_fraud_verdict] : null;
-
-  return (
-    <DetailDrawer
-      open
-      onClose={onClose}
-      title={claim.claim_number ?? claim.id.slice(0, 8)}
-      subtitle={`${claim.client_name ?? '—'} · ${claim.product_type ?? '—'}`}
-      headerExtra={<AdminStatusBadge status={claim.status} map={CLAIM_STATUS_META} size="xs" />}
-    >
-      <div className="space-y-6">
-          {verdictMeta && (
-            <div className={`p-5 rounded-2xl border flex items-center gap-4 ${verdictMeta.color}`}>
-              <verdictMeta.Icon size={26} className="shrink-0" />
-              <div className="flex-1">
-                <p className="text-xs font-black uppercase tracking-widest">{verdictMeta.label}</p>
-                <p className="text-2xs font-bold opacity-70 mt-0.5">
-                  Skor fraud: {claim.ai_fraud_score ?? '—'}/100
-                  {claim.ai_analyzed_at ? ` · Dianalisa ${new Date(claim.ai_analyzed_at).toLocaleString('id-ID')}` : ''}
-                </p>
-              </div>
-            </div>
-          )}
-
-          {photos.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3">Foto ({photos.length})</p>
-              <div className="grid grid-cols-3 gap-3">
-                {photos.map((url: string, i: number) => {
-                  const safeUrl = safeAdminUrl(url);
-                  if (!safeUrl) return null;
-                  return (
-                    <SecureDocLink key={i} url={safeUrl} className="block w-full">
-                      <SecureDocImage url={safeUrl} alt={`claim-photo-${i}`} className="w-full aspect-square object-cover rounded-2xl border border-ds-border hover:opacity-80 transition-opacity" />
-                    </SecureDocLink>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {reports.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3">Laporan Forensik Per Foto</p>
-              <div className="space-y-3">
-                {reports.map((r: any, i: number) => {
-                  const badge = PHOTO_VERDICT_BADGE[r.verdict] ?? PHOTO_VERDICT_BADGE.CLEAN;
-                  const matched = r.duplicate?.isDuplicate ? claims.find(c => c.id === r.duplicate.matchedSourceId) : null;
-                  return (
-                    <div key={i} className="p-4 bg-ds-card2 border border-ds-border rounded-2xl space-y-2">
-                      <div className="flex items-center justify-between">
-                        <p className="text-2xs font-black uppercase text-ds-ink">Foto {r.photoIndex + 1}</p>
-                        <span className={`px-2 py-0.5 rounded text-2xs font-black uppercase ${badge}`}>{r.verdict}</span>
-                      </div>
-                      <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-2xs text-ds-ink3 font-bold">
-                        <span>Skor Keaslian: {r.ai?.authenticityScore ?? '—'}/100</span>
-                        <span>Plat Terlihat: {r.ai?.plateVisible ? 'Ya' : 'Tidak'}</span>
-                        <span>Foto Layar: {r.ai?.isScreenPhoto ? 'Ya' : 'Tidak'}</span>
-                        <span>Foto Stok: {r.ai?.isStockOrDownloaded ? 'Ya' : 'Tidak'}</span>
-                        <span>Metadata EXIF: {r.exif?.hasExif ? 'Ada' : 'Tidak ada'}</span>
-                        {r.exif?.editingSoftware && <span className="text-rose-700 dark:text-rose-300">Software Editing: {r.exif.editingSoftware}</span>}
-                      </div>
-                      {r.duplicate?.isDuplicate && (
-                        <div className="p-2 bg-rose-500/10 rounded-xl text-2xs font-bold text-rose-700 dark:text-rose-300 flex items-center justify-between gap-2">
-                          <span>Mirip {r.duplicate.similarity}% dengan foto {r.duplicate.matchedSourceType === 'SURVEY' ? 'survei' : 'klaim'} lain{matched ? ` (${matched.claim_number ?? matched.id.slice(0, 8)})` : ''}</span>
-                          {matched && (
-                            <button onClick={() => onSelectClaim(matched)} className="px-2 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 shrink-0">Lihat</button>
-                          )}
-                        </div>
-                      )}
-                      {r.flagReasons?.length > 0 && (
-                        <ul className="space-y-0.5">
-                          {r.flagReasons.map((reason: string, ri: number) => (
-                            <li key={ri} className="text-2xs text-amber-800 dark:text-amber-400">• {reason}</li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          <div className="grid grid-cols-2 gap-x-6 gap-y-4 pt-4 border-t border-ds-border">
-            <div className="space-y-0.5">
-              <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3">Status</p>
-              <p className="text-xs font-bold text-ds-ink">{STATUS_LABEL[claim.status] ?? claim.status}</p>
-            </div>
-            <div className="space-y-0.5">
-              <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3">Estimasi</p>
-              <p className="text-xs font-bold text-ds-ink">{claim.amount_estimated ? formatIDR(claim.amount_estimated) : '—'}</p>
-            </div>
-            <div className="space-y-0.5 col-span-2">
-              <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3">Kronologi</p>
-              <p className="text-xs font-bold text-ds-ink leading-relaxed">{claim.chronology || '—'}</p>
-            </div>
-          </div>
-      </div>
     </DetailDrawer>
   );
 };
@@ -314,27 +185,6 @@ export const Badge = ({ children, color = "primary" }: { children?: React.ReactN
     </span>
   );
 };
-
-const PLATFORM_PRODUCT_ICON: Record<string, string> = {
-  car: 'car_protection', travel: 'travel_safe', pa: 'personal_safety', mpar: 'item_shield', 'health-ind': 'family_health',
-};
-
-const StatCard = ({ label, value, trend, iconId, color }: any) => (
-  <Card>
-    <div className="flex justify-between items-start mb-6">
-      <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shadow-inner ${color}`}>
-        <ModuleIcon id={iconId} size={34} />
-      </div>
-      {trend && (
-        <div className={`flex items-center gap-1 text-2xs font-black ${trend.startsWith('+') ? 'text-ds-green' : 'text-rose-700 dark:text-rose-200'}`}>
-          {trend} <ArrowUpRight size={14} className={trend.startsWith('-') ? 'rotate-90' : ''} />
-        </div>
-      )}
-    </div>
-    <p className="text-3xl font-black tracking-tighter leading-none mb-2">{value}</p>
-    <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">{label}</p>
-  </Card>
-);
 
 // ── Partner Directory (merged from the former BizAdminView "users" menu) ────
 //
@@ -380,7 +230,7 @@ export const PartnerDirectorySection: React.FC = () => {
         .map(u => ({ ...u, totalSales: stats[u.id]?.sales || 0, totalCommission: stats[u.id]?.commission || 0 }))
         .sort((a, b) => b.totalSales - a.totalSales));
     } catch (e: any) {
-      setLoadError(e?.message ?? 'Gagal memuat data partner.');
+      setLoadError(e?.message ?? 'Daftar mitra belum bisa dimuat.');
     } finally {
       setLoading(false);
     }
@@ -399,9 +249,9 @@ export const PartnerDirectorySection: React.FC = () => {
     <div className="rounded-2xl border bg-ds-card border-ds-border shadow-ds-sm overflow-hidden">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 p-5 border-b border-ds-border">
         <div>
-          <h3 className="text-xs font-black uppercase tracking-widest text-ds-ink">Direktori Partner (Top Aktif)</h3>
+          <h3 className="text-xs font-black uppercase tracking-widest text-ds-ink">Mitra dengan penjualan terbanyak</h3>
           <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mt-1">
-            {rows.length} terdaftar · {activeSellers} pernah menjual · GWP & komisi nyata dari sp_commissions
+            {rows.length} terdaftar · {activeSellers} pernah menjual. Angkanya dari komisi yang tercatat.
           </p>
         </div>
         <div className="relative">
@@ -429,7 +279,7 @@ export const PartnerDirectorySection: React.FC = () => {
       ) : filtered.length === 0 ? (
         <AdminEmptyState
           illustration="clients"
-          title="Tidak ada partner"
+          title="Tidak ada mitra"
           hint="Belum ada pengguna yang cocok dengan pencarian Anda."
         />
       ) : (
@@ -437,10 +287,10 @@ export const PartnerDirectorySection: React.FC = () => {
           <table className="w-full text-left whitespace-nowrap">
             <thead>
               <tr className="border-b border-ds-border text-2xs font-black uppercase text-ds-ink3 tracking-[0.2em]">
-                <th className="py-3.5 pl-5">Partner</th>
-                <th className="py-3.5">Role</th>
-                <th className="py-3.5">No. HP</th>
-                <th className="py-3.5">Sales (GWP)</th>
+                <th className="py-3.5 pl-5">Mitra</th>
+                <th className="py-3.5">Peran</th>
+                <th className="py-3.5">Nomor HP</th>
+                <th className="py-3.5">Premi terjual</th>
                 <th className="py-3.5">Komisi</th>
                 <th className="py-3.5 text-right pr-5">Status</th>
               </tr>
@@ -459,7 +309,7 @@ export const PartnerDirectorySection: React.FC = () => {
                       </div>
                     </div>
                   </td>
-                  <td className="py-3 text-2xs font-bold uppercase tracking-wide text-ds-ink2">{u.role?.replace('_', ' ') ?? '—'}</td>
+                  <td className="py-3 text-2xs font-bold uppercase tracking-wide text-ds-ink2">{namaPeran(u.role)}</td>
                   <td className="py-3 font-mono text-2xs text-ds-ink3">{u.phone || '—'}</td>
                   <td className="py-3 font-black text-ds-green">{formatIDR(u.totalSales || 0)}</td>
                   <td className="py-3 font-black text-ds-amber">{formatIDR(u.totalCommission || 0)}</td>
@@ -469,7 +319,7 @@ export const PartnerDirectorySection: React.FC = () => {
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : 'bg-gray-100 text-gray-500 border-gray-200'
                     }`}>
-                      {u.totalSales > 0 ? 'Active Seller' : 'Terdaftar'}
+                      {u.totalSales > 0 ? 'Pernah menjual' : 'Terdaftar'}
                     </span>
                   </td>
                 </tr>
@@ -478,654 +328,11 @@ export const PartnerDirectorySection: React.FC = () => {
           </table>
           {filtered.length > 200 && (
             <div className="p-4 text-center text-xs text-ds-ink3 font-bold uppercase tracking-widest border-t border-ds-border">
-              Menampilkan Top 200 dari {filtered.length} partner. Gunakan pencarian untuk lainnya.
+              Menampilkan 200 dari {filtered.length} mitra. Cari namanya untuk yang lain.
             </div>
           )}
         </div>
       )}
-    </div>
-  );
-};
-
-export const SecurityView = () => {
-  const [sessionActivity, setSessionActivity] = useState<Array<{ hour: number; count: number }>>([]);
-  const [secStats, setSecStats] = useState<{ failedLogins24h: number; activeSessionsCount: number; lastLoginAt: string | null; blockedEntries: Array<{ email: string; attempts: number; until: number }> } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const [stats, activity] = await Promise.all([
-        getSecurityStats(),
-        getSessionActivityByHour(),
-      ]);
-      setSecStats(stats);
-      setSessionActivity(activity);
-    } catch {
-      setLoadError('Gagal memuat data keamanan. Coba lagi nanti.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-    const interval = setInterval(load, 60000);
-    return () => clearInterval(interval);
-  }, [load]);
-
-  const maxActivity = Math.max(...sessionActivity.map(s => s.count), 1);
-
-  return (
-    <div className="space-y-8 animate-fade-in relative">
-       {loadError && (
-         <div role="alert" className="rounded-2xl border border-red-500/30 bg-red-500/10 p-4 flex flex-wrap items-center justify-between gap-3">
-           <p className="text-sm text-red-700 dark:text-red-300">Data keamanan gagal dimuat: {loadError}</p>
-           <button type="button" onClick={() => void load()} disabled={loading} className="rounded-xl border border-ds-border px-3 py-2 text-xs font-bold disabled:opacity-50">
-             {loading ? 'Memuat…' : 'Coba lagi'}
-           </button>
-         </div>
-       )}
-       {/* FIX 2026-10-26 (audit: fabricated data): the "Latensi Server" and
-           "Uptime Server" cards rendered hardcoded "N/A" forever — dead
-           metrics kept for layout. Removed instead of faking values; the grid
-           now shows only what getSecurityStats actually measures. */}
-       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <StatCard
-            label="Login Gagal (24 jam)"
-            value={loading ? '…' : (secStats?.failedLogins24h ?? 0).toString()}
-            iconId="security"
-            color="bg-emerald-500/10 text-ds-green"
-          />
-          <StatCard
-            label="Sesi Aktif (5 mnt)"
-            value={loading ? '…' : (secStats?.activeSessionsCount ?? 0).toString()}
-            iconId="activity_log"
-            color="bg-blue-500/10 text-blue-700 dark:text-blue-300"
-          />
-       </div>
-
-       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="lg:col-span-2">
-             <div className="flex justify-between items-center mb-10">
-                <div className="flex items-center gap-4">
-                   <div className="w-11 h-11 bg-emerald-500/10 rounded-xl flex items-center justify-center text-ds-green"><ModuleIcon id="activity_log" size={30}/></div>
-                   <div>
-                      <h3 className="font-black uppercase tracking-widest text-sm">Aktivitas Sesi Per Jam (24j)</h3>
-                      <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-[0.2em] mt-1">Berdasarkan data sp_user_sessions nyata</p>
-                   </div>
-                </div>
-             </div>
-
-             <div className="h-56 flex items-end gap-1 px-2 border-b border-ds-border pb-1">
-                {sessionActivity.length > 0
-                  ? sessionActivity.map((s, i) => {
-                      const pct = (s.count / maxActivity) * 100;
-                      return (
-                        <div
-                          key={i}
-                          className="flex-1 bg-emerald-500 transition-all duration-700 rounded-t-sm"
-                          style={{
-                            height: `${Math.max(pct, 2)}%`,
-                            opacity: 0.15 + (i / 24) * 0.85,
-                            boxShadow: pct > 70 ? '0 0 15px rgba(78,154,58,0.3)' : 'none',
-                          }}
-                          title={`${s.hour}:00 — ${s.count} sesi`}
-                        />
-                      );
-                    })
-                  : Array(24).fill(0).map((_, i) => (
-                      <div key={i} className="flex-1 bg-ds-card2 rounded-t-sm" style={{ height: '8%' }} />
-                    ))
-                }
-             </div>
-             <div className="flex justify-between mt-2 px-2">
-               <span className="text-2xs text-ds-ink2">00:00</span>
-               <span className="text-2xs text-ds-ink2">12:00</span>
-               <span className="text-2xs text-ds-ink2">23:00</span>
-             </div>
-          </Card>
-
-          <Card>
-             <div className="flex items-center justify-between mb-8">
-                <div className="flex items-center gap-4">
-                   <div className="w-11 h-11 bg-rose-500/10 rounded-xl flex items-center justify-center text-rose-700 dark:text-rose-200"><ModuleIcon id="security" size={30}/></div>
-                   <h3 className="font-black uppercase tracking-widest text-sm">Blokir Login</h3>
-                </div>
-                <Badge color="rose">Real Data</Badge>
-             </div>
-             {loading ? (
-               <p className="text-xs text-ds-ink3">Memuat…</p>
-             ) : secStats && secStats.blockedEntries.length > 0 ? (
-               <div className="space-y-3">
-                 {secStats.blockedEntries.slice(0, 5).map((entry, i) => (
-                   <div key={i} className={`p-4 bg-ds-card2 border border-ds-border rounded-2xl flex items-center justify-between hover:bg-ds-card2 transition-all ${i === 0 ? 'border-emerald-500/40 bg-emerald-500/5' : ''}`}>
-                     <div className="space-y-1 overflow-hidden">
-                       <div className="flex items-center gap-2">
-                         <Badge color="rose">RATE LIMIT</Badge>
-                         <span className="text-2xs font-mono text-ds-ink3 truncate">{entry.email}</span>
-                       </div>
-                       <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">
-                         {entry.attempts} percobaan · {entry.until > Date.now() ? `Diblokir ${Math.ceil((entry.until - Date.now()) / 60000)} mnt` : 'Kadaluarsa'}
-                       </p>
-                     </div>
-                     <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${i === 0 ? 'bg-emerald-500 text-white' : 'bg-emerald-500/10 text-ds-green'}`}>
-                       <Check size={16} strokeWidth={3} />
-                     </div>
-                   </div>
-                 ))}
-               </div>
-             ) : (
-               <div className="space-y-3">
-                 <p className="text-xs text-ds-ink3 py-4 text-center">Tidak ada blokir aktif</p>
-                 {secStats?.lastLoginAt && (
-                   <p className="text-2xs text-ds-ink2 text-center uppercase tracking-widest">
-                     Login terakhir: {new Date(secStats.lastLoginAt).toLocaleString('id-ID')}
-                   </p>
-                 )}
-               </div>
-             )}
-          </Card>
-       </div>
-    </div>
-  );
-};
-
-// ── Backup View ──────────────────────────────────────────────────────────────
-
-const BackupView: React.FC = () => {
-  // v2.71.0 — hanya manual, hanya MASTER_ADMIN (dicek oleh SettingsView dan
-  // server), wajib kata sandi enkripsi. Tidak ada lagi backup otomatis.
-  const [backups, setBackups] = useState<BackupRecord[]>([]);
-  const [running, setRunning] = useState(false);
-  const [pass, setPass] = useState('');
-  const [pass2, setPass2] = useState('');
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
-  const last = backups[0]?.created_at ? new Date(backups[0].created_at) : null;
-  const passOk = pass.length >= MIN_BACKUP_PASSPHRASE && pass === pass2;
-
-  const load = async () => {
-    try {
-      setBackups(await listBackups());
-    } catch (e) {
-      console.error('BackupView load error:', e);
-      setBackups([]);
-    }
-  };
-  useEffect(() => { load(); }, []);
-
-  const handleRunBackup = async () => {
-    if (!passOk) return;
-    setRunning(true);
-    setMessage(null);
-    try {
-      const r = await performBackup(pass);
-      if (r.success) {
-        setMessage({ ok: true, text: `Backup terenkripsi tersimpan (${(r.sizeBytes / 1024).toFixed(0)} KB). Simpan kata sandinya di tempat aman; tanpa itu backup tidak bisa dibuka.` });
-        setPass(''); setPass2('');
-        await load();
-      } else {
-        setMessage({ ok: false, text: `Backup gagal: ${r.error ?? 'alasan tidak diketahui'}` });
-      }
-    } finally {
-      setRunning(false);
-    }
-  };
-
-  const handleDownload = (id: number | string) => downloadBackup(id);
-
-  return (
-    <div className="rounded-2xl bg-ds-card2 border border-ds-border p-6 space-y-4">
-      {/* Header row */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-xl bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
-            <ModuleIcon id="security" size={30} />
-          </div>
-          <div>
-            <p className="font-black uppercase text-sm text-ds-ink">Backup Data</p>
-            <p className="text-2xs font-bold text-ds-ink3">
-              Manual dan terenkripsi. Terakhir: {last ? last.toLocaleString('id-ID') : 'belum pernah'}
-            </p>
-          </div>
-        </div>
-      </div>
-      <div className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end">
-        <label className="text-2xs font-bold text-ds-ink2 space-y-1">
-          <span>Kata sandi enkripsi (minimal {MIN_BACKUP_PASSPHRASE} karakter)</span>
-          <input type="password" autoComplete="new-password" value={pass} onChange={e => setPass(e.target.value)}
-            className="w-full rounded-xl border border-ds-border bg-ds-card px-3 py-2 text-sm text-ds-ink" />
-        </label>
-        <label className="text-2xs font-bold text-ds-ink2 space-y-1">
-          <span>Ulangi kata sandi</span>
-          <input type="password" autoComplete="new-password" value={pass2} onChange={e => setPass2(e.target.value)}
-            className="w-full rounded-xl border border-ds-border bg-ds-card px-3 py-2 text-sm text-ds-ink" />
-        </label>
-        <button
-          onClick={handleRunBackup}
-          disabled={running || !passOk}
-          className="flex items-center justify-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold transition-all bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          <RefreshCw size={13} className={running ? 'animate-spin' : ''} />
-          {running ? 'Membuat backup…' : 'Buat backup'}
-        </button>
-      </div>
-      {pass2.length > 0 && pass !== pass2 && (
-        <p className="text-xs font-semibold text-rose-700 dark:text-rose-300">Kedua kata sandi belum sama.</p>
-      )}
-      {message && (
-        <p role="status" className={`text-xs font-semibold ${message.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-300'}`}>{message.text}</p>
-      )}
-      <p className="text-2xs text-ds-ink3">
-        Backup lama yang dibuat otomatis sebelum v2.71.0 mungkin berisi data tanpa enkripsi dan masih ada di tabel backups.
-      </p>
-
-      {/* Table */}
-      {backups.length === 0 ? (
-        <p className="text-center text-xs text-ds-ink2 font-bold py-6">Belum ada backup.</p>
-      ) : (
-        <div className="overflow-x-auto no-scrollbar">
-          <table className="w-full text-left whitespace-nowrap min-w-[580px]">
-            <thead>
-              <tr className="border-b border-ds-border text-2xs font-black uppercase text-ds-ink3 tracking-[0.2em]">
-                <th className="py-3 pr-4">Waktu</th>
-                <th className="py-3 pr-4">Jenis</th>
-                <th className="py-3 pr-4">Tabel</th>
-                <th className="py-3 pr-4">Ukuran (KB)</th>
-                <th className="py-3 pr-4">Checksum</th>
-                <th className="py-3 text-right">Unduh</th>
-              </tr>
-            </thead>
-            <tbody>
-              {backups.map(b => (
-                <tr key={b.id} className="border-b border-ds-border hover:bg-ds-card2 transition-colors text-xs">
-                  <td className="py-3 pr-4 font-mono text-ds-ink2 text-2xs">{new Date(b.created_at).toLocaleString('id-ID')}</td>
-                  <td className="py-3 pr-4">
-                    <span className={`px-2 py-0.5 rounded-full text-2xs font-black uppercase tracking-widest ${b.backup_type === 'AUTO' ? 'bg-amber-500/10 text-amber-800 dark:text-amber-300' : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'}`}>
-                      {b.backup_type}
-                    </span>
-                  </td>
-                  <td className="py-3 pr-4 text-ds-ink3 font-mono text-2xs">{b.tables_list?.length ?? 0}</td>
-                  <td className="py-3 pr-4 text-ds-ink3 font-mono text-2xs">{((b.backup_size_bytes ?? 0) / 1024).toFixed(1)}</td>
-                  <td className="py-3 pr-4 text-ds-ink3 font-mono text-2xs">{b.checksum ? b.checksum.slice(0, 8) : '—'}</td>
-                  <td className="py-3 text-right">
-                    <button
-                      onClick={() => handleDownload(b.id)}
-                      className="p-1.5 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-emerald-400 hover:bg-ds-card2 transition-colors"
-                      title="Unduh backup"
-                    >
-                      <FileDown size={13} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-};
-
-// ── Role Permissions View (Task 1) ───────────────────────────────────────
-// Matriks izin DITURUNKAN dari ADMIN_MENU_ITEMS (navigation.ts) — sumber yang
-// sama dengan sidebar. Versi lama mendefinisikan daftar manual yang basi:
-// memuat 4 menu yang sudah dihapus (reports/users/transactions/inventory) dan
-// kehilangan 11 menu nyata, sehingga centang tidak berefek dan klik "Simpan"
-// diam-diam mencabut akses menu yang tidak terdaftar di matriks.
-
-const CONFIGURABLE_ROLES = [
-  UserRole.ADMIN,
-  UserRole.FINANCE,
-  UserRole.FINANCE_MANAGER,
-  UserRole.FINANCE_DIRECTOR,
-] as const;
-
-const MENU_IDS = PERMISSION_MENU_IDS;
-
-const DEFAULT_PERMISSIONS: Record<string, string[]> = Object.fromEntries(
-  CONFIGURABLE_ROLES.map(role => [role, defaultPermissionsFor(role)]),
-);
-
-function loadPermissions(): Record<string, string[]> {
-  try {
-    const raw = localStorage.getItem(SP_ROLE_PERMISSIONS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch { /* ignore */ }
-  return { ...DEFAULT_PERMISSIONS };
-}
-
-export const RolePermissionsView: React.FC<{ currentUserRole: string }> = ({ currentUserRole }) => {
-  const [perms, setPerms] = useState<Record<string, string[]>>(loadPermissions);
-  const [saved, setSaved] = useState(false);
-
-  if (currentUserRole !== UserRole.MASTER_ADMIN) {
-    return (
-      <div className="p-8 text-center text-ds-ink3 font-bold text-sm">
-        Hanya MASTER_ADMIN yang dapat mengakses konfigurasi ini.
-      </div>
-    );
-  }
-
-  const toggle = (role: string, menuId: string) => {
-    setPerms(prev => {
-      const current = prev[role] ?? [];
-      const next = current.includes(menuId)
-        ? current.filter(id => id !== menuId)
-        : [...current, menuId];
-      return { ...prev, [role]: next };
-    });
-    setSaved(false);
-  };
-
-  const handleSave = () => {
-    localStorage.setItem(SP_ROLE_PERMISSIONS_KEY, JSON.stringify(perms));
-    // Sidebar shell membaca ulang izin secara live — tanpa reload.
-    window.dispatchEvent(new Event('sp-admin-perms-changed'));
-    setSaved(true);
-    setTimeout(() => setSaved(false), 2500);
-  };
-
-  const handleReset = () => {
-    setPerms({ ...DEFAULT_PERMISSIONS });
-    localStorage.removeItem(SP_ROLE_PERMISSIONS_KEY);
-    setSaved(false);
-  };
-
-  return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="font-black uppercase tracking-widest text-sm">Konfigurasi Akses Menu Per Role</h3>
-          <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mt-1">Centang menu yang boleh diakses oleh setiap role</p>
-        </div>
-        <div className="flex gap-3">
-          <button
-            onClick={handleReset}
-            className="px-5 py-2.5 bg-ds-card2 border border-ds-border text-ds-ink3 rounded-2xl font-black uppercase text-2xs tracking-widest hover:bg-ds-card2 transition-all"
-          >
-            Reset Default
-          </button>
-          <button
-            onClick={handleSave}
-            className={`px-6 py-2.5 rounded-2xl font-black uppercase text-2xs tracking-widest transition-all ${saved ? 'bg-emerald-500 text-white' : 'bg-blue-500 hover:bg-blue-600 text-white'}`}
-          >
-            {saved ? 'Tersimpan' : 'Simpan'}
-          </button>
-        </div>
-      </div>
-
-      <div className="overflow-x-auto rounded-2xl border border-ds-border">
-        <table className="w-full text-left whitespace-nowrap min-w-[900px]">
-          <thead>
-            <tr className="border-b border-ds-border text-2xs font-black uppercase text-ds-ink3 tracking-[0.2em]">
-              <th className="py-3 pl-5 pr-4 sticky left-0 bg-ds-card">Menu</th>
-              {CONFIGURABLE_ROLES.map(role => (
-                <th key={role} className="py-3 px-3 text-center">
-                  {role.replace('_', ' ')}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {MENU_IDS.map(menu => (
-              <tr key={menu.id} className="border-b border-ds-border hover:bg-ds-card2 transition-colors">
-                <td className="py-2.5 pl-5 pr-4 text-2xs font-bold text-ds-ink2 sticky left-0 bg-ds-card">
-                  {menu.label}
-                </td>
-                {CONFIGURABLE_ROLES.map(role => {
-                  const checked = (perms[role] ?? []).includes(menu.id);
-                  return (
-                    <td key={role} className="py-2.5 px-3 text-center">
-                      <label className="inline-flex items-center justify-center cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggle(role, menu.id)}
-                          className="w-4 h-4 rounded accent-emerald-500 cursor-pointer"
-                        />
-                      </label>
-                    </td>
-                  );
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-};
-
-export const SettingsView = ({ products, setProducts, currentUserRole }: { products: any[], setProducts: any, currentUserRole?: string }) => {
-  const toast = useToast();
-  const [customProducts, setCustomProducts] = useState<CustomProduct[]>([]);
-  const [newProduct, setNewProduct] = useState({ name: '', type: 'INSURANCE', basePremium: 100000, rate: 0.05, description: '' });
-
-  useEffect(() => {
-    db.customProducts.toArray().then(setCustomProducts).catch(e => {
-      console.error('customProducts load error:', e);
-      setCustomProducts([]);
-    });
-  }, []);
-
-  const handleAddCustomProduct = async () => {
-    if (!newProduct.name) {
-      toast.error('Nama produk wajib diisi');
-      return;
-    }
-    try {
-      await db.customProducts.add({ ...newProduct, isActive: true });
-      setNewProduct({ name: '', type: 'INSURANCE', basePremium: 100000, rate: 0.05, description: '' });
-      const list = await db.customProducts.toArray();
-      setCustomProducts(list);
-      toast.success('Produk kustom ditambahkan');
-    } catch (e: any) {
-      console.error('handleAddCustomProduct:', e);
-      toast.error(`Gagal menambah produk: ${e.message ?? e}`);
-    }
-  };
-
-  const toggleProduct = (id: string) => {
-    // Guard: products prop bisa belum terisi — jangan crash di klik pertama.
-    const list = Array.isArray(products) ? products : [];
-    setProducts(list.map((p: any) => p.id === id ? { ...p, active: !p.active } : p));
-  };
-
-  const toggleCustomProduct = async (product: CustomProduct) => {
-    try {
-      await db.customProducts.update(product.id!, { isActive: !product.isActive });
-      const list = await db.customProducts.toArray();
-      setCustomProducts(list);
-    } catch (e: any) {
-      console.error('toggleCustomProduct:', e);
-      toast.error(`Gagal toggle produk: ${e.message ?? e}`);
-    }
-  };
-
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Ukuran logo maksimal 2MB');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      if (reader.error) {
-        console.error('FileReader error:', reader.error);
-        toast.error('Gagal membaca file. Coba lagi.');
-        return;
-      }
-      try {
-        localStorage.setItem('surepath_custom_logo', reader.result as string);
-        window.dispatchEvent(new Event('logo-updated'));
-        toast.success('Logo berhasil diupload');
-      } catch (e: any) {
-        console.error('localStorage.setItem error:', e);
-        if (e?.name === 'QuotaExceededError') {
-          toast.error('Storage penuh. Logo terlalu besar — gunakan < 1MB.');
-        } else {
-          toast.error(`Gagal simpan logo: ${e.message ?? e}`);
-        }
-      }
-    };
-    reader.onerror = () => {
-      toast.error('Gagal membaca file gambar');
-    };
-    reader.readAsDataURL(file);
-  };
-
-  // Ensure default products is an array to fix map issue
-  const safeProducts = Array.isArray(products) ? products : [];
-
-  return (
-    <div className="space-y-8 animate-fade-in pb-32">
-       <div className="flex items-center gap-4 mb-6">
-          <div className="w-11 h-11 bg-emerald-500/10 rounded-xl flex items-center justify-center text-ds-green"><ModuleIcon id="settings" size={30}/></div>
-          <h3 className="font-black uppercase tracking-widest text-sm">Konfigurasi Sistem</h3>
-       </div>
-
-       <div className="grid gap-4">
-          <Card className="flex items-center justify-between py-6">
-            <div className="flex items-center gap-4">
-              <div className={`w-12 h-12 rounded-xl flex items-center justify-center bg-ds-card2 text-ds-ink3`}><Upload size={24}/></div>
-              <div>
-                <p className="font-black uppercase text-sm">Logo Perusahaan</p>
-                <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">Update Logo Platform (Maks 2MB)</p>
-              </div>
-            </div>
-            <label className="cursor-pointer px-8 py-3 rounded-2xl text-2xs font-black uppercase tracking-widest transition-all bg-ds-card2 hover:bg-ds-border/40 text-ds-ink">
-              Pilih File
-              <input type="file" accept="image/png, image/jpeg, image/svg+xml" className="hidden" onChange={handleLogoUpload} />
-            </label>
-          </Card>
-
-          {currentUserRole === UserRole.MASTER_ADMIN && <BackupView />}
-       </div>
-
-       <div className="grid gap-4 mt-8">
-          {/* Dua katalog produk sempat hidup berdampingan: IndexedDB lokal di
-              sini dan sp_product_configs di Katalog > Produk. Yang lokal tidak
-              pernah dilihat agen, jadi admin bisa mengira sudah menambah produk
-              padahal hanya di browsernya sendiri. */}
-          <div className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 px-4 py-3">
-            <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
-              Katalog ini hanya tersimpan di browser ini dan tidak dipakai agen.
-              Katalog yang berlaku di semua portal ada di Katalog &amp; Harga → Produk.
-            </p>
-          </div>
-          <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-2">Tambah Produk Baru</h3>
-          <Card className="p-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <input 
-                type="text" 
-                placeholder="Nama Produk (Cth: Asuransi Gempa)" 
-                className="w-full bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                value={newProduct.name}
-                onChange={e => setNewProduct({...newProduct, name: e.target.value})}
-              />
-              <select 
-                className="w-full bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono [&>option]:bg-ds-card"
-                value={newProduct.type}
-                onChange={e => setNewProduct({...newProduct, type: e.target.value})}
-              >
-                <option value="INSURANCE">Standard Insurance</option>
-                <option value="SERVICES">Additional Services</option>
-              </select>
-              <div className="relative">
-                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ds-ink3 font-mono">Rp</span>
-                 <input 
-                   type="number" 
-                   placeholder="Basic Premium" 
-                   className="w-full bg-ds-card2 border border-ds-border rounded-xl pl-12 pr-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                   value={newProduct.basePremium}
-                   onChange={e => setNewProduct({...newProduct, basePremium: Number(e.target.value)})}
-                 />
-              </div>
-              <div className="relative">
-                 <span className="absolute left-4 top-1/2 -translate-y-1/2 text-sm text-ds-ink3 font-mono">% Rate</span>
-                 <input 
-                   type="number" 
-                   step="0.01"
-                   placeholder="Multiplier Rate (e.g. 0.05)" 
-                   className="w-full bg-ds-card2 border border-ds-border rounded-xl pl-20 pr-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                   value={newProduct.rate}
-                   onChange={e => setNewProduct({...newProduct, rate: Number(e.target.value)})}
-                 />
-              </div>
-              <input 
-                type="text" 
-                placeholder="Deskripsi Singkat" 
-                className="w-full md:col-span-2 bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 transition-all font-mono"
-                value={newProduct.description}
-                onChange={e => setNewProduct({...newProduct, description: e.target.value})}
-              />
-            </div>
-            <div className="mt-4 flex justify-end">
-               <button 
-                 onClick={handleAddCustomProduct}
-                 className="flex items-center gap-2 px-8 py-3 rounded-2xl text-2xs font-black uppercase tracking-widest transition-all bg-emerald-500 text-white shadow-emerald-500/20 shadow-xl hover:bg-emerald-600 active:scale-95"
-               >
-                 <Plus size={16}/> SIMPAN PRODUK
-               </button>
-            </div>
-          </Card>
-       </div>
-
-       {customProducts.length > 0 && (
-         <div className="grid gap-4 mt-8">
-            <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-2">Daftar Produk Tambahan</h3>
-            {customProducts.map(p => (
-              <Card key={p.id} className="flex items-center justify-between py-6">
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-xl flex items-center justify-center bg-emerald-500/10 text-ds-green`}><ModuleIcon id="product" size={34}/></div>
-                  <div>
-                    <p className="font-black uppercase text-sm">{p.name}</p>
-                    <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">Rate: {(p.rate || 0) * 100}% | Premium {formatIDR(p.basePremium)}</p>
-                  </div>
-                </div>
-                <button 
-                  onClick={() => toggleCustomProduct(p)}
-                  className={`px-8 py-3 rounded-2xl text-2xs font-black uppercase tracking-widest transition-all shadow-xl active:scale-95 ${p.isActive ? 'bg-rose-500 text-white shadow-rose-500/20' : 'bg-emerald-500 text-white shadow-emerald-500/20'}`}
-                >
-                  {p.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                </button>
-              </Card>
-            ))}
-         </div>
-       )}
-
-       <div className="grid gap-4 mt-8">
-          <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-2">Manajemen Modul Platform</h3>
-          {safeProducts.map(p => (
-            <Card key={p.id} className="flex items-center justify-between py-6">
-              <div className="flex items-center gap-4">
-                <div className={`w-12 h-12 rounded-xl flex items-center justify-center bg-ds-card2 ${p.color}`}><ModuleIcon id={PLATFORM_PRODUCT_ICON[p.id] || 'product'} size={34}/></div>
-                <div>
-                  <p className="font-black uppercase text-sm">{p.label}</p>
-                  <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">{p.active ? 'Modul Aktif' : 'Modul Dinonaktifkan'}</p>
-                </div>
-              </div>
-              <button
-                onClick={() => toggleProduct(p.id)}
-                className={`px-8 py-3 rounded-2xl text-2xs font-black uppercase tracking-widest transition-all shadow-xl active:scale-95 ${p.active ? 'bg-rose-500 text-white shadow-rose-500/20' : 'bg-emerald-500 text-white shadow-emerald-500/20'}`}
-              >
-                {p.active ? 'Shut Down' : 'Initialize'}
-              </button>
-            </Card>
-          ))}
-       </div>
-
-       {/* Role Permissions sub-section — only shown to MASTER_ADMIN */}
-       {currentUserRole === UserRole.MASTER_ADMIN && (
-         <div className="mt-8 space-y-4">
-           <h3 className="font-black uppercase tracking-widest text-xs text-ds-ink3 mb-2">Konfigurasi Akses Role</h3>
-           <RolePermissionsView currentUserRole={currentUserRole} />
-         </div>
-       )}
     </div>
   );
 };
@@ -1176,17 +383,17 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
     for (let i = 0; i < updated.length; i++) {
       const row = updated[i];
       if (!row.name || !row.email || !row.phone) {
-        updated[i] = { ...row, status: 'error', error: 'name/email/phone wajib diisi' };
+        updated[i] = { ...row, status: 'error', error: 'Nama, email, dan nomor HP wajib diisi' };
       } else {
         try {
           const result = await registerAgent({ name: row.name, email: row.email, phone: row.phone });
           if (result) {
             updated[i] = { ...row, status: 'success' };
           } else {
-            updated[i] = { ...row, status: 'error', error: 'Gagal menyimpan' };
+            updated[i] = { ...row, status: 'error', error: 'Belum tersimpan' };
           }
         } catch (err: any) {
-          updated[i] = { ...row, status: 'error', error: err?.message ?? 'Error' };
+          updated[i] = { ...row, status: 'error', error: err?.message ?? 'Gagal' };
         }
       }
       setRows([...updated]);
@@ -1201,14 +408,15 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
   const errorCount   = rows.filter(r => r.status === 'error').length;
 
   return (
+    <LapisAdmin>
     <div className="fixed inset-0 z-[200] flex items-center justify-center p-3 sm:p-5">
-      <div className="absolute inset-0 bg-slate-900/40 dark:bg-slate-950/55 backdrop-blur-[3px]" onClick={importing ? undefined : onClose} />
-      <div className="relative z-10 w-full max-w-2xl bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl p-5 sm:p-7 shadow-[0_24px_80px_rgba(28, 28, 28,0.22)] max-h-[92dvh] overflow-y-auto overscroll-contain no-scrollbar">
+      <div className="mj-tirai" onClick={importing ? undefined : onClose} />
+      <div role="dialog" aria-modal="true" aria-label="Impor mitra" data-gulir="" className="relative z-10 w-full max-w-2xl p-5 sm:p-7 no-scrollbar mj-dialog mj-form mj-menu">
         {/* Header */}
         <div className="flex items-center justify-between mb-5">
           <h3 className="font-bold tracking-tight text-base sm:text-lg flex items-center gap-3">
             <Upload size={18} className="text-blue-500" />
-            Impor Mitra dari CSV/Excel
+            Impor mitra dari CSV
           </h3>
           {!importing && (
             <button onClick={onClose} className="text-slate-500 hover:text-slate-900 dark:text-ds-ink3 dark:hover:text-white transition-colors p-1 -m-1 rounded-full">
@@ -1219,7 +427,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
 
         {/* Instructions */}
         <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mb-4">
-          Format kolom: name, email, phone, upline_code (opsional)
+          Urutan kolomnya: nama, email, nomor HP, kode upline (opsional)
         </p>
 
         {/* Textarea */}
@@ -1238,7 +446,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
               disabled={!csvText.trim() || importing}
               className="px-5 py-2.5 rounded-xl text-2xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink2 hover:bg-ds-border/40 hover:text-ds-ink transition-all disabled:opacity-40 mb-5"
             >
-              Parse CSV
+              Baca datanya
             </button>
           </>
         )}
@@ -1247,7 +455,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
         {rows.length > 0 && (
           <div className="space-y-4">
             <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">
-              Preview — {rows.length} baris
+              Pratinjau, {rows.length} baris
             </p>
             <div className="overflow-x-auto rounded-xl border border-ds-border">
               <table className="w-full text-2xs">
@@ -1255,7 +463,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
                   <tr className="text-2xs font-black uppercase tracking-widest text-ds-ink3 border-b border-ds-border">
                     <th className="py-2.5 px-3 text-left">Nama</th>
                     <th className="py-2.5 px-3 text-left">Email</th>
-                    <th className="py-2.5 px-3 text-left">Phone</th>
+                    <th className="py-2.5 px-3 text-left">Nomor HP</th>
                     <th className="py-2.5 px-3 text-left">Upline</th>
                     <th className="py-2.5 px-3 text-center">Status</th>
                   </tr>
@@ -1269,9 +477,9 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
                       <td className="py-2 px-3 text-ds-ink3">{row.upline_code || '—'}</td>
                       <td className="py-2 px-3 text-center">
                         {row.status === 'pending' && <span className="text-ds-ink3">—</span>}
-                        {row.status === 'success' && <span className="text-emerald-700 dark:text-emerald-400 font-black">OK</span>}
+                        {row.status === 'success' && <span className="text-emerald-700 dark:text-emerald-400 font-black">Siap</span>}
                         {row.status === 'error' && (
-                          <span className="text-rose-700 dark:text-rose-300 font-black" title={row.error}>ERR</span>
+                          <span className="text-rose-700 dark:text-rose-300 font-black" title={row.error}>Gagal</span>
                         )}
                       </td>
                     </tr>
@@ -1301,7 +509,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
                   ) : (
                     <Upload size={14} />
                   )}
-                  {importing ? 'Mengimpor...' : 'Import'}
+                  {importing ? 'Memasukkan…' : 'Masukkan'}
                 </button>
               ) : (
                 <button
@@ -1309,7 +517,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
                   className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black uppercase text-2xs tracking-widest shadow-xl transition-all active:scale-95"
                 >
                   <CheckCircle size={14} />
-                  Selesai — {successCount}/{rows.length} berhasil
+                  Selesai, {successCount}/{rows.length} berhasil
                 </button>
               )}
               {!importing && !done && (
@@ -1325,21 +533,11 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
         )}
       </div>
     </div>
+    </LapisAdmin>
   );
 };
 
 // ── Agent Management View ────────────────────────────────────────────────────
-
-// FIX 2026-10-26 (cross-app audit #1): the gateway allowlist
-// (admin_update_claim) is SUBMITTED|UNDER_REVIEW|APPROVED|REJECTED|PAID —
-// CLOSED was never accepted, so the old "Close" action failed silently at the
-// gateway and PAID claims vanished from every filter chip. PAID is now a
-// first-class status here; CLOSED stays only to render historical rows.
-const STATUS_LABEL: Record<string, string> = {
-  SUBMITTED: 'Submitted', UNDER_REVIEW: 'Under Review',
-  APPROVED: 'Approved', REJECTED: 'Rejected', PAID: 'Dibayarkan', CLOSED: 'Closed',
-};
-
 
 // ── Kartu kredensial sekali-tampil ───────────────────────────────────────────
 //
@@ -1373,14 +571,14 @@ const CredentialModal: React.FC<{
       tone="prominent"
       size="md"
       icon={<KeyRound size={18} className="text-amber-500" />}
-      title={password ? 'Kata Sandi Sementara' : 'Tautan Setel Ulang'}
+      title={password ? 'Kata sandi sementara' : 'Tautan setel ulang'}
       subtitle={<><span className="font-semibold text-slate-700 dark:text-ds-ink2">{name}</span> · <span className="font-mono text-[11px]">{email}</span></>}
       footer={
         <button
           onClick={onClose}
           className="w-full py-2.5 bg-slate-100 dark:bg-ds-card2 text-slate-700 dark:text-ds-ink2 rounded-xl font-semibold text-sm hover:bg-slate-200 dark:hover:bg-white/5 transition-all"
         >
-          Sudah Dicatat, Tutup
+          Sudah saya catat
         </button>
       }
     >
@@ -1468,7 +666,7 @@ export const AgentManagementView = () => {
     } else {
       // Jangan pernah mengubah UI lebih dulu: approve yang gagal dibaca admin
       // sebagai berhasil sampai daftar dimuat ulang (v2.9.20).
-      toast.error(`Gagal ${verified ? 'menyetujui' : 'mencabut persetujuan'} mitra. Status tidak berubah — coba lagi.`);
+      toast.error(`Gagal ${verified ? 'menyetujui' : 'mencabut persetujuan'} mitra. Statusnya tidak berubah. Coba lagi.`);
     }
     // Sumber kebenaran tetap gateway — turut menyegarkan trust_score/allowed_apps
     // yang ikut ditulis admin_verify_agent, bukan hanya field `verified`.
@@ -1502,7 +700,7 @@ export const AgentManagementView = () => {
     } else {
       setAgents(prev => prev.map(a => a.id === agentId ? { ...a, tier: tierCode } as SpUser : a));
       setPendingTierRequests(prev => { const n = new Map(prev); n.delete(agentId); return n; });
-      toast.success('Tier agen diperbarui');
+      toast.success('Tier mitra diperbarui');
     }
   };
 
@@ -1513,12 +711,12 @@ export const AgentManagementView = () => {
     if (res.error) { toast.error(res.error); return; }
     if (res.pending) {
       setPendingTierRequests(prev => new Map(prev).set(agentId, String(res.data?.requested_tier ?? '')));
-      toast.success('Tier hasil evaluasi menunggu persetujuan level atas');
+      toast.success('Tier hasil penilaian menunggu persetujuan level atas');
     } else if (res.data?.tier) {
       setAgents(prev => prev.map(a => a.id === agentId ? { ...a, tier: res.data.tier } : a));
       toast.success(`Tier diperbarui ke ${res.data.tier}`);
     } else {
-      toast.success('Tier agen sudah sesuai hasil evaluasi');
+      toast.success('Tier mitra sudah sesuai penilaian');
     }
   };
 
@@ -1530,7 +728,7 @@ export const AgentManagementView = () => {
     if (res.recoveryLink) {
       setCredential({
         name: a.name, email: a.email, link: res.recoveryLink,
-        note: 'Email setel ulang sudah dikirim. Tautan di bawah adalah cadangan bila emailnya tidak sampai — tautan ini memberi akses penuh ke akun itu, jadi kirim lewat kanal pribadi dan jangan dibagikan ulang.',
+        note: 'Email setel ulang sudah dikirim. Pakai tautan ini hanya bila emailnya tidak sampai. Tautannya membuka akun itu sepenuhnya, jadi kirim langsung ke orangnya.',
       });
     } else {
       toast.success(`Email setel ulang kata sandi dikirim ke ${a.email}`);
@@ -1541,7 +739,7 @@ export const AgentManagementView = () => {
     const ok = window.confirm(
       `Setel kata sandi sementara untuk ${a.name}?\n\n` +
       `Kata sandi lamanya langsung tidak berlaku, dan ${a.name} wajib membuat ` +
-      `kata sandi baru saat login berikutnya. Tindakan ini tercatat di jejak aktivitas.`,
+      `kata sandi baru saat masuk berikutnya. Tindakan ini tercatat di jejak aktivitas.`,
     );
     if (!ok) return;
     setPwBusy(a.id + '_temp');
@@ -1550,7 +748,7 @@ export const AgentManagementView = () => {
     if (res.error) { toast.error(res.error); return; }
     setCredential({
       name: a.name, email: a.email, password: res.tempPassword,
-      note: 'Catat sekarang — kata sandi ini tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Mitra wajib menggantinya saat login berikutnya.',
+      note: 'Catat sekarang, karena kata sandi ini tidak bisa ditampilkan lagi. Mitra wajib menggantinya saat masuk berikutnya.',
     });
   };
 
@@ -1634,7 +832,7 @@ export const AgentManagementView = () => {
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div><dt className="text-xs text-ds-ink3">Email</dt><dd className="font-semibold break-all">{a.email}</dd></div>
           <div><dt className="text-xs text-ds-ink3">Nomor HP</dt><dd className="font-semibold">{a.phone || '-'}</dd></div>
-          <div><dt className="text-xs text-ds-ink3">Kode agen</dt><dd className="font-semibold font-mono">{a.agent_code ?? '-'}</dd></div>
+          <div><dt className="text-xs text-ds-ink3">Kode mitra</dt><dd className="font-semibold font-mono">{a.agent_code ?? '-'}</dd></div>
           <div><dt className="text-xs text-ds-ink3">No. perjanjian</dt><dd className="font-semibold font-mono">{(a as any).agreement_no ?? 'Belum tercatat'}</dd></div>
         </dl>
         <button type="button" onClick={() => setSelectedAgentId(a.id)}
@@ -1664,7 +862,7 @@ export const AgentManagementView = () => {
               </select>
               <button type="button" onClick={() => handleEvaluateTier(a.id)} disabled={isSavingTier}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 hover:text-ds-ink disabled:opacity-40">
-                <Sparkles size={13} /> Evaluasi
+                <Sparkles size={13} /> Nilai ulang
               </button>
             </div>
           </section>
@@ -1750,7 +948,7 @@ export const AgentManagementView = () => {
           if (cred) setCredential(cred as WizardCredential);
           else toast.success(`Undangan dikirim ke ${user.email}`);
           if (docErrors.length > 0) {
-            toast.error(`Pengguna dibuat, tapi ${docErrors.length} dokumen gagal unggah. Buka detail pengguna untuk retry.`);
+            toast.error(`Pengguna dibuat, tapi ${docErrors.length} dokumen belum terunggah. Unggah lagi dari detail pengguna.`);
           }
         }}
       />
@@ -1776,14 +974,14 @@ export const AgentManagementView = () => {
         )}
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <div className="grid grid-cols-3 md:grid-cols-5 gap-2.5 md:gap-3">
         {[
           { label: 'Total mitra', value: agents.length, color: 'text-ds-ink' },
           { label: 'Aktif', value: statusCounts.active, color: 'text-emerald-700 dark:text-emerald-400' },
           { label: 'Menunggu', value: statusCounts.pending, color: 'text-amber-800 dark:text-amber-400' },
           ...tierCounts,
         ].map(({ label, value, color }) => (
-          <Card key={label} className="py-5 text-center">
+          <Card key={label} className="px-2 py-3 md:py-5 text-center">
             <p className={`text-2xl font-black ${color}`}>{value}</p>
             <p className="text-xs font-bold text-ds-ink3 mt-1">{label}</p>
           </Card>
@@ -1801,7 +999,7 @@ export const AgentManagementView = () => {
         onActiveChange={id => setAgentFilter(id as AgentStatusFilter)}
         search={agentQuery}
         onSearchChange={setAgentQuery}
-        searchPlaceholder="Cari nama, kode agen, nomor HP atau NIK"
+        searchPlaceholder="Cari nama, kode mitra, nomor HP, atau NIK"
         onRefresh={() => { void reloadAgents(); }}
         extra={tiers.length > 1 ? (
           <select value={tierFilter} onChange={e => setTierFilter(e.target.value)} aria-label="Saring tier"
@@ -1841,196 +1039,11 @@ export const AgentManagementView = () => {
   );
 };
 
-// ── Claims Admin View ────────────────────────────────────────────────────────
-
-export const ClaimsAdminView = () => {
-  const toast = useToast();
-  const [claims, setClaims] = useState<SpClaim[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [filter, setFilter] = useState<string>('ALL');
-  const [search, setSearch] = useState('');
-  const [selectedClaim, setSelectedClaim] = useState<SpClaim | null>(null);
-
-  const load = useCallback(async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const data = await getAllClaims();
-      setClaims(data);
-    } catch (e: any) {
-      setLoadError(e?.message ?? 'Gagal memuat klaim.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { void load(); }, [load]);
-
-  // FIX 2026-10-26: handleStatus previously sent 'CLOSED' — a status the
-  // gateway rejects — with no error handling at all, so an admin clicking
-  // "Close" saw nothing happen. The terminal action is now PAID (claim
-  // settled), with busy state + error toasts + optimistic-rollback.
-  const handleStatus = async (id: string, status: 'SUBMITTED' | 'UNDER_REVIEW' | 'APPROVED' | 'REJECTED' | 'PAID') => {
-    setBusyId(id);
-    const prevClaims = claims;
-    setClaims(prev => prev.map(c => c.id === id ? { ...c, status } : c));
-    try {
-      // v2.41.0: updateClaimStatus returns false instead of throwing.
-      if (!(await updateClaimStatus(id, status))) throw new Error('server menolak perubahan');
-      toast.success(`Klaim → ${STATUS_LABEL[status] ?? status}`);
-      if (status === 'PAID') {
-        setClaims(prev => prev.map(c => c.id === id ? { ...c, amount_approved: c.amount_approved ?? c.amount_estimated } : c));
-      }
-    } catch (e: any) {
-      setClaims(prevClaims); // rollback
-      toast.error(`Gagal memperbarui klaim: ${e?.message ?? e}`);
-    } finally {
-      setBusyId(null);
-    }
-  };
-
-  const needsReview = (c: SpClaim) => (c as any).ai_fraud_verdict === 'REVIEW_REQUIRED' || (c as any).ai_fraud_verdict === 'REJECTED';
-  const byFilter = filter === 'ALL' ? claims : filter === 'NEEDS_REVIEW' ? claims.filter(needsReview) : claims.filter(c => c.status === filter);
-  const q = search.trim().toLowerCase();
-  const visible = q
-    ? byFilter.filter(c =>
-        (c.client_name ?? '').toLowerCase().includes(q) ||
-        (c.claim_number ?? '').toLowerCase().includes(q) ||
-        (c.location ?? '').toLowerCase().includes(q))
-    : byFilter;
-  const needsReviewCount = claims.filter(needsReview).length;
-
-  return (
-    <div className="space-y-6 animate-fade-in">
-      {selectedClaim && (
-        <ClaimDetailModal
-          claim={selectedClaim}
-          claims={claims}
-          onClose={() => setSelectedClaim(null)}
-          onSelectClaim={c => setSelectedClaim(c)}
-        />
-      )}
-      {loadError && <AdminErrorBanner message={loadError} onRetry={load} retrying={loading} />}
-      {/* Filter — PAID chip added so a settled claim is no longer invisible. */}
-      <FilterBar
-        chips={['ALL', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PAID', 'REJECTED'].map(f => ({
-          id: f,
-          label: f === 'ALL' ? 'All' : STATUS_LABEL[f] ?? f,
-          count: f === 'ALL' ? claims.length : claims.filter(c => c.status === f).length,
-        }))}
-        active={filter}
-        onActiveChange={setFilter}
-        search={search}
-        onSearchChange={setSearch}
-        searchPlaceholder="Cari klien, no. klaim, lokasi…"
-        onRefresh={load}
-        refreshing={loading}
-        extra={needsReviewCount > 0 ? (
-          <button
-            onClick={() => setFilter('NEEDS_REVIEW')}
-            className={`px-4 py-2 rounded-full text-2xs font-black uppercase tracking-widest transition-all flex items-center gap-1.5 ${
-              filter === 'NEEDS_REVIEW' ? 'bg-rose-500 text-white' : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500/20'
-            }`}
-          >
-            <ShieldAlert size={12} /> Needs Review ({needsReviewCount})
-          </button>
-        ) : undefined}
-      />
-
-      {loading ? (
-        <div className="flex justify-center py-20">
-          <div className="w-10 h-10 rounded-full border-4 border-emerald-500/20 border-t-emerald-500 animate-spin" />
-        </div>
-      ) : visible.length === 0 ? (
-        <Card className="py-4">
-          <AdminEmptyState illustration="claims" title="Tidak Ada Klaim" hint="Belum ada klaim yang cocok dengan filter saat ini." />
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {visible.map(claim => {
-            const fraudVerdict = (claim as any).ai_fraud_verdict as string | undefined;
-            const fraudMeta = fraudVerdict ? CLAIM_FRAUD_VERDICT_META[fraudVerdict] : null;
-            return (
-            <Card key={claim.id} className="py-5 cursor-pointer" onClick={() => setSelectedClaim(claim)}>
-              <div className="flex flex-col md:flex-row md:items-center gap-4">
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <p className="font-black text-sm">{claim.client_name ?? '—'}</p>
-                    <AdminStatusBadge status={claim.status} map={CLAIM_STATUS_META} size="xs" />
-                    {fraudMeta && (
-                      <span className={`px-2 py-0.5 rounded-full text-2xs font-black uppercase tracking-widest border flex items-center gap-1 ${fraudMeta.color}`}>
-                        <fraudMeta.Icon size={10} /> {(claim as any).ai_fraud_score}/100
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">
-                    {claim.claim_number ?? '-'} · {claim.product_type ?? '-'} · {claim.date ?? '-'}
-                  </p>
-                  {claim.location && (
-                    <p className="text-xs text-ds-ink3 mt-1 truncate">{claim.location}</p>
-                  )}
-                  {claim.amount_estimated && (
-                    <p className="text-xs font-bold text-ds-green mt-1">Est: {formatIDR(claim.amount_estimated)}</p>
-                  )}
-                </div>
-                {/* Quick status actions — busy state + gateway-legal transitions only */}
-                <div className="flex gap-2 flex-wrap flex-shrink-0" onClick={e => e.stopPropagation()}>
-                  {claim.status === 'SUBMITTED' && (
-                    <button
-                      disabled={busyId === claim.id}
-                      onClick={() => handleStatus(claim.id, 'UNDER_REVIEW')}
-                      className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-blue-500/10 text-blue-700 dark:text-blue-300 hover:bg-blue-500 hover:text-white transition-colors disabled:opacity-40"
-                    >
-                      {busyId === claim.id ? '…' : 'Review'}
-                    </button>
-                  )}
-                  {(claim.status === 'SUBMITTED' || claim.status === 'UNDER_REVIEW') && (
-                    <>
-                      <button
-                        disabled={busyId === claim.id}
-                        onClick={() => handleStatus(claim.id, 'APPROVED')}
-                        className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-colors disabled:opacity-40"
-                      >
-                        {busyId === claim.id ? '…' : 'Approve'}
-                      </button>
-                      <button
-                        disabled={busyId === claim.id}
-                        onClick={() => handleStatus(claim.id, 'REJECTED')}
-                        className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-rose-500/10 text-rose-700 dark:text-rose-200 hover:bg-rose-500 hover:text-white transition-colors disabled:opacity-40"
-                      >
-                        {busyId === claim.id ? '…' : 'Reject'}
-                      </button>
-                    </>
-                  )}
-                  {/* FIX 2026-10-26: was "Close" → CLOSED, a status the gateway
-                      rejects; the real terminal transition is PAID (settled). */}
-                  {claim.status === 'APPROVED' && (
-                    <button
-                      disabled={busyId === claim.id}
-                      onClick={() => handleStatus(claim.id, 'PAID')}
-                      className="px-4 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 hover:bg-emerald-500 hover:text-white transition-colors disabled:opacity-40"
-                    >
-                      {busyId === claim.id ? '…' : 'Tandai Dibayar'}
-                    </button>
-                  )}
-                </div>
-              </div>
-            </Card>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-};
-
 // ── User Management View ─────────────────────────────────────────────────────
 
 type UserWithActive = User & { isActive?: boolean };
 
-const ROLE_FILTERS = ['All', 'MASTER_ADMIN', 'ADMIN', 'FINANCE', 'INSURANCE_ADMIN', 'AGENT', 'CUSTOMER', 'B2B_CLIENT'] as const;
+const ROLE_FILTERS = ['All', 'AGENT', 'CUSTOMER', 'B2B_CLIENT', 'INSURANCE_ADMIN', 'MARKETING', 'OPERATOR', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR', 'ADMIN', 'MASTER_ADMIN'] as const;
 
 const ROLE_COLOR: Record<string, string> = {
   MASTER_ADMIN: 'rose',
@@ -2102,7 +1115,7 @@ export const UserManagementView = () => {
         memberSince: u.created_at,
       })));
     } catch (e: any) {
-      setLoadError(e?.message ?? 'Gagal memuat data user');
+      setLoadError(e?.message ?? 'Daftar pengguna belum bisa dimuat');
     }
   };
 
@@ -2123,11 +1136,11 @@ export const UserManagementView = () => {
       // code showed success for every refused change.
       const { error } = await callGateway('admin_update_user', { user_id: u.id, role: newRole });
       setEditRoleId(null);
-      if (error) { toast.error(`Gagal ganti role: ${error}`); return; }
-      toast.success(`Role ${u.name} → ${newRole}`);
+      if (error) { toast.error(`Peran belum diganti: ${error}`); return; }
+      toast.success(`Peran ${u.name} sekarang ${newRole}`);
       load();
     } catch (e: any) {
-      toast.error(`Gagal ganti role: ${e?.message ?? e}`);
+      toast.error(`Peran belum diganti: ${e?.message ?? e}`);
       setEditRoleId(null);
     }
   };
@@ -2144,7 +1157,7 @@ export const UserManagementView = () => {
       next = [...current, app];
     } else {
       if (current.length <= 1) {
-        toast.error('Minimal 1 app harus aktif');
+        toast.error('Minimal satu aplikasi harus aktif');
         return;
       }
       next = current.filter(a => a !== app);
@@ -2156,7 +1169,7 @@ export const UserManagementView = () => {
       if (error) throw new Error(String(error));
       toast.success(`${u.name}: ${next.join(', ')}`);
     } catch (e: any) {
-      toast.error(`Gagal update apps: ${e?.message ?? e}`);
+      toast.error(`Akses belum diganti: ${e?.message ?? e}`);
       // Rollback
       setUsers(prev => prev.map(x => x.id === u.id ? { ...x, allowed_apps: current } as any : x));
     }
@@ -2170,11 +1183,11 @@ export const UserManagementView = () => {
       // v2.41.0: dedicated action. admin_update_user rejected is_suspended,
       // yet this toast used to say the account was deactivated.
       const err = await setUserSuspended(u.id, isActive);
-      if (err) { toast.error(`Gagal ubah status: ${err}`); return; }
+      if (err) { toast.error(`Status belum diganti: ${err}`); return; }
       toast.success(`${u.name} ${isActive ? 'dinonaktifkan' : 'diaktifkan'}`);
       load();
     } catch (e: any) {
-      toast.error(`Gagal toggle status: ${e?.message ?? e}`);
+      toast.error(`Status belum diganti: ${e?.message ?? e}`);
     }
   };
 
@@ -2199,7 +1212,7 @@ export const UserManagementView = () => {
     if (res.recoveryLink) {
       setCredential({
         name: u.name, email: u.email, link: res.recoveryLink,
-        note: 'Email setel ulang sudah dikirim. Tautan di bawah adalah cadangan bila emailnya tidak sampai — tautan ini memberi akses penuh ke akun itu, jadi kirim lewat kanal pribadi dan jangan dibagikan ulang.',
+        note: 'Email setel ulang sudah dikirim. Pakai tautan ini hanya bila emailnya tidak sampai. Tautannya membuka akun itu sepenuhnya, jadi kirim langsung ke orangnya.',
       });
     } else {
       toast.success(`Email setel ulang kata sandi dikirim ke ${u.email}`);
@@ -2211,7 +1224,7 @@ export const UserManagementView = () => {
     const ok = window.confirm(
       `Setel kata sandi sementara untuk ${u.name}?\n\n` +
       `Kata sandi lamanya langsung tidak berlaku, dan ${u.name} wajib membuat ` +
-      `kata sandi baru saat login berikutnya. Tindakan ini tercatat di jejak aktivitas.`,
+      `kata sandi baru saat masuk berikutnya. Tindakan ini tercatat di jejak aktivitas.`,
     );
     if (!ok) return;
     setPwBusyId(u.id);
@@ -2220,7 +1233,7 @@ export const UserManagementView = () => {
     if (res.error) { toast.error(res.error); return; }
     setCredential({
       name: u.name, email: u.email, password: res.tempPassword,
-      note: 'Catat sekarang — kata sandi ini tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login berikutnya.',
+      note: 'Catat sekarang, karena kata sandi ini tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat masuk berikutnya.',
     });
   };
 
@@ -2259,8 +1272,8 @@ export const UserManagementView = () => {
           merged GWP/commission leaderboard from the removed "Pengguna" menu) */}
       <div className="flex gap-1 bg-ds-card2 p-1 rounded-2xl border border-ds-border w-fit">
         {([
-          { id: 'accounts', label: 'Kelola Akun' },
-          { id: 'partners', label: 'Partner Aktif' },
+          { id: 'accounts', label: 'Semua akun' },
+          { id: 'partners', label: 'Mitra teratas' },
         ] as const).map(t => (
           <button
             key={t.id}
@@ -2282,13 +1295,13 @@ export const UserManagementView = () => {
               onClick={load}
               className="flex items-center gap-2 px-4 py-3 bg-ds-card2 border border-ds-border text-ds-ink3 hover:text-ds-ink rounded-2xl font-black uppercase text-2xs tracking-widest transition-all active:scale-95"
             >
-              <RefreshCw size={14} /> Refresh
+              <RefreshCw size={14} /> Muat ulang
             </button>
             <button
               onClick={() => setShowAddModal(true)}
               className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black uppercase text-2xs tracking-widest shadow-xl transition-all active:scale-95"
             >
-              <UserPlus size={16} /> Tambah Pengguna
+              <UserPlus size={16} /> Tambah pengguna
             </button>
           </>
         }
@@ -2303,14 +1316,14 @@ export const UserManagementView = () => {
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ds-ink3" />
           <input
             type="text"
-            placeholder="Cari nama atau email..."
+            placeholder="Cari nama atau email"
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="w-full pl-9 pr-4 py-2.5 bg-ds-card2 border border-ds-border rounded-xl text-xs text-ds-ink font-mono focus:outline-none focus:border-emerald-500 transition-all"
           />
         </div>
         <div className="flex gap-2 flex-wrap">
-          {ROLE_FILTERS.map(rf => (
+          {ROLE_FILTERS.filter(rf => rf === 'All' || rf === roleFilter || users.some(u => u.role === rf)).map(rf => (
             <button
               key={rf}
               onClick={() => setRoleFilter(rf)}
@@ -2318,7 +1331,7 @@ export const UserManagementView = () => {
                 roleFilter === rf ? 'bg-emerald-500 text-white' : 'bg-ds-card2 text-ds-ink3 hover:bg-ds-card2'
               }`}
             >
-              {rf === 'All' ? 'All' : rf.replace('_', ' ')}
+              {rf === 'All' ? 'Semua' : namaPeran(rf)}
             </button>
           ))}
         </div>
@@ -2332,11 +1345,11 @@ export const UserManagementView = () => {
             <thead>
               <tr className="border-b border-ds-border text-2xs font-black uppercase text-ds-ink3 tracking-[0.2em]">
                 <th className="py-4 pl-6">Nama</th>
-                <th className="py-4">Role</th>
-                <th className="py-4">Apps</th>
+                <th className="py-4">Peran</th>
+                <th className="py-4">Aplikasi</th>
                 <th className="py-4">Status</th>
-                <th className="py-4">Member Sejak</th>
-                <th className="py-4 text-center">T&amp;C</th>
+                <th className="py-4">Terdaftar</th>
+                <th className="py-4 text-center">Perjanjian</th>
                 <th className="py-4 text-right pr-6">Aksi</th>
               </tr>
             </thead>
@@ -2376,18 +1389,18 @@ export const UserManagementView = () => {
                             onBlur={() => setEditRoleId(null)}
                           >
                             {Object.values(UserRole).map(r => (
-                              <option key={r} value={r}>{r.replace('_', ' ')}</option>
+                              <option key={r} value={r}>{namaPeran(r)}</option>
                             ))}
                           </select>
                           <ChevronDown size={12} className="text-ds-ink3" />
                         </div>
                       ) : (
                         <div className="flex items-center gap-1.5">
-                          <Badge color={ROLE_COLOR[u.role] ?? 'primary'}>{u.role.replace('_', ' ')}</Badge>
+                          <Badge color={ROLE_COLOR[u.role] ?? 'primary'}>{namaPeran(u.role)}</Badge>
                           <button
                             onClick={() => setEditRoleId(u.id)}
                             className="p-1 text-ds-ink2 hover:text-emerald-400 transition-colors"
-                            title="Edit Role"
+                            title="Ubah peran"
                           >
                             <Pencil size={11} />
                           </button>
@@ -2400,34 +1413,34 @@ export const UserManagementView = () => {
                           {['CUSTOMER', 'AGENT', 'OPERATOR', 'ADMIN'].map(app => {
                             const checked = userAllowedApps.includes(app);
                             return (
-                              <label key={app} className="flex items-center gap-1 text-2xs font-bold uppercase cursor-pointer bg-ds-card2 px-1.5 py-0.5 rounded">
+                              <label key={app} className="flex items-center gap-2 text-2xs font-bold cursor-pointer bg-ds-card2 px-2.5 py-0.5 rounded-xl">
                                 <input
                                   type="checkbox"
                                   defaultChecked={checked}
                                   onChange={e => handleAppToggle(u, app, e.target.checked)}
-                                  className="w-2.5 h-2.5 accent-emerald-500"
+                                  className="accent-emerald-500"
                                 />
-                                {app}
+                                {namaAplikasi(app)}
                               </label>
                             );
                           })}
                           <button
                             onClick={() => setEditAppsId(null)}
                             className="text-2xs font-black text-emerald-700 dark:text-emerald-400 hover:text-emerald-300 ml-1"
-                          >Done</button>
+                          >Selesai</button>
                         </div>
                       ) : (
                         <button
                           onClick={() => setEditAppsId(u.id)}
                           className="flex items-center gap-1 flex-wrap max-w-[180px] hover:opacity-80 transition-opacity"
-                          title="Edit Apps Access"
+                          title="Ubah akses aplikasi"
                         >
                           {userAllowedApps.length === 0 ? (
-                            <span className="text-2xs text-ds-ink3 italic">— none —</span>
+                            <span className="text-2xs text-ds-ink3 italic">Tidak ada</span>
                           ) : (
                             userAllowedApps.map(app => (
                               <span key={app} className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
-                                {app}
+                                {namaAplikasi(app)}
                               </span>
                             ))
                           )}
@@ -2490,7 +1503,7 @@ export const UserManagementView = () => {
                                 onClick={() => { setEditingUser(u); setOpenMenuId(null); }}
                                 className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-ds-ink hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left"
                               >
-                                <Pencil size={12} /> Edit profil
+                                <Pencil size={12} /> Ubah profil
                               </button>
                               <button
                                 role="menuitem"
@@ -2552,11 +1565,11 @@ export const UserManagementView = () => {
           </table>
           {filtered.length > 100 && (
             <p className="text-center text-2xs text-ds-ink3 font-bold uppercase tracking-widest py-4">
-              Menampilkan 100 dari {filtered.length} user. Gunakan filter/pencarian.
+              Menampilkan 100 dari {filtered.length} pengguna. Cari namanya untuk yang lain.
             </p>
           )}
           {filtered.length === 0 && (
-            <p className="text-center text-[0.7rem] text-ds-ink2 font-bold py-10">Tidak ada user ditemukan.</p>
+            <p className="text-center text-[0.7rem] text-ds-ink2 font-bold py-10">Tidak ada pengguna yang cocok.</p>
           )}
         </div>
       </Card>
@@ -2575,9 +1588,9 @@ export const UserManagementView = () => {
         onClose={() => setShowAddModal(false)}
         onCreated={(user, cred, docErrors) => {
           if (cred) setCredential(cred as WizardCredential);
-          toast.success(`${user.name} ditambahkan sebagai ${user.role}.`);
+          toast.success(`${user.name} ditambahkan sebagai ${namaPeran(user.role)}.`);
           if (docErrors.length > 0) {
-            toast.error(`${docErrors.length} dokumen gagal unggah. Buka detail pengguna untuk retry.`);
+            toast.error(`${docErrors.length} dokumen belum terunggah. Unggah lagi dari detail pengguna.`);
           }
           load();
         }}
@@ -2595,7 +1608,7 @@ export const UserManagementView = () => {
           onClose={() => setLinkingUser(null)}
           onLinked={(ins) => {
             toast.success(ins
-              ? `${linkingUser.name} kini bisa masuk Insurer App untuk ${ins.name}.`
+              ? `${linkingUser.name} sekarang bisa masuk ke Portal Asuransi ${ins.name}.`
               : `Tautan asuransi ${linkingUser.name} dilepas.`);
             setLinkingUser(null);
             load();
@@ -2648,22 +1661,14 @@ const DialogShell: React.FC<{
     ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
     : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400';
   return (
+    <LapisAdmin>
     <div className="fixed inset-0 z-[220] flex items-center justify-center p-3 sm:p-5">
-      {/* Glassmorphism backdrop — light blur, subtle tint — tidak gelap pekat */}
-      <div
-        aria-hidden
-        onClick={() => !busy && onClose()}
-        className="absolute inset-0 animate-fade-in"
-        style={{
-          background: 'linear-gradient(135deg, rgba(28, 28, 28,0.28) 0%, rgba(78,154,58,0.12) 100%)',
-          backdropFilter: 'blur(14px) saturate(140%)',
-          WebkitBackdropFilter: 'blur(14px) saturate(140%)',
-        }}
-      />
+      <div aria-hidden onClick={() => !busy && onClose()} className="mj-tirai animate-fade-in" />
       <div
         role="dialog"
         aria-modal="true"
-        className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col bg-white/95 dark:bg-ds-card/95 backdrop-blur-xl text-slate-900 dark:text-white rounded-2xl sm:rounded-3xl shadow-[0_28px_80px_-20px_rgba(28, 28, 28,0.45)] border border-white/40 dark:border-white/10 overflow-hidden animate-fade-up"
+        aria-label={typeof title === 'string' ? title : undefined}
+        className="relative z-10 w-full max-w-lg max-h-[92dvh] flex flex-col animate-fade-up mj-dialog mj-form mj-menu"
       >
         <header className="flex items-start justify-between gap-3 px-5 py-4 sm:px-6 sm:py-5 border-b border-slate-100 dark:border-ds-border">
           <div className="flex items-start gap-3 min-w-0">
@@ -2687,12 +1692,13 @@ const DialogShell: React.FC<{
           {children}
         </div>
         {footer && (
-          <footer className="flex-shrink-0 px-5 py-4 sm:px-6 sm:py-5 border-t border-slate-100 dark:border-ds-border bg-slate-50/60 dark:bg-ds-card2/40">
+          <footer className="flex-shrink-0 px-5 py-4 sm:px-6 sm:py-5 border-t border-slate-100 dark:border-ds-border ">
             {footer}
           </footer>
         )}
       </div>
     </div>
+    </LapisAdmin>
   );
 };
 
@@ -2726,7 +1732,7 @@ const EditUserProfileModal: React.FC<{
       onClose={onClose}
       busy={busy}
       icon={<Pencil size={16} />}
-      title="Edit profil pengguna"
+      title="Ubah profil pengguna"
       subtitle={user.email}
       footer={
         <div className="flex items-center justify-between gap-3">
@@ -2781,8 +1787,7 @@ const EditUserProfileModal: React.FC<{
           />
         </div>
         <p className="text-2xs text-slate-500 dark:text-ds-ink3 leading-relaxed bg-slate-50 dark:bg-ds-card2 border border-slate-100 dark:border-ds-border p-3 rounded-xl">
-          <strong>Catatan:</strong> email tidak bisa diubah dari sini. Untuk mengganti email, mitra harus login lalu mengatur ulang sendiri.
-          Role &amp; app access diubah dari tabel utama.
+          <strong>Catatan:</strong> emailnya hanya bisa diganti oleh pemilik akun. Peran dan akses aplikasi diubah dari daftar pengguna.
         </p>
       </div>
     </DialogShell>
@@ -2834,7 +1839,7 @@ const ConfirmDeleteUserModal: React.FC<{
         {!canDelete && (
           <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30">
             <ShieldAlert size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
-            <p className="text-xs font-bold text-amber-800 dark:text-amber-300">Hanya MASTER_ADMIN atau ADMIN yang bisa menghapus pengguna.</p>
+            <p className="text-xs font-bold text-amber-800 dark:text-amber-300">Hanya Admin yang bisa menghapus pengguna.</p>
           </div>
         )}
         <div className="rounded-2xl bg-rose-50/60 dark:bg-rose-500/10 border border-rose-200/60 dark:border-rose-500/30 p-4">
@@ -2842,10 +1847,7 @@ const ConfirmDeleteUserModal: React.FC<{
             Tindakan ini tidak bisa dibatalkan.
           </p>
           <p className="mt-1.5 text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
-            Akun login <span className="font-mono font-black">{user.email}</span> ({user.role})
-            akan dihapus sepenuhnya dari sistem. Jejak transaksi (polis, komisi,
-            pembayaran) tetap tersimpan atas ID pengguna, tapi pengguna ini
-            tidak akan bisa login lagi.
+            Akun <span className="font-mono font-black">{user.email}</span> ({namaPeran(user.role)}) akan dihapus. Polis, komisi, dan pembayarannya tetap tersimpan, tetapi orang ini tidak bisa masuk lagi.
           </p>
         </div>
         <div>
@@ -2866,487 +1868,5 @@ const ConfirmDeleteUserModal: React.FC<{
         </div>
       </div>
     </DialogShell>
-  );
-};
-
-export const PaymentsAdminView = () => {
-    const [payments, setPayments] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [loadError, setLoadError] = useState<string | null>(null);
-    const [filter, setFilter] = useState<'ALL'|'PAID'|'PENDING'|'EXPIRED'>('ALL');
-
-    const loadPayments = useCallback(async () => {
-        setLoading(true);
-        setLoadError(null);
-        try {
-            const data = await getAdminPayments(200, true);
-            setPayments(data.map((p: any) => ({
-                ...p,
-                order_number: p.order_number ?? p.sp_policy_orders?.order_number,
-                client_name: p.client_name ?? p.sp_policy_orders?.client_name,
-                product_name: p.product_name ?? p.sp_policy_orders?.product_name,
-            })));
-        } catch (e: any) {
-            // `if (data.length >= 0)` selalu benar: kegagalan tampil sebagai
-            // tabel kosong, seolah tidak ada pembayaran. Sekarang dibedakan.
-            setLoadError(e?.message ?? 'Gagal memuat pembayaran.');
-        } finally {
-            setLoading(false);
-        }
-    }, []);
-
-    useEffect(() => { loadPayments(); }, [loadPayments]);
-
-    const filtered = filter === 'ALL' ? payments : payments.filter(p => p.status === filter);
-    const totalPaid    = payments.filter(p => p.status === 'PAID').reduce((s, p) => s + (p.paid_amount ?? p.amount ?? 0), 0);
-    const totalPending = payments.filter(p => p.status === 'PENDING').reduce((s, p) => s + (p.amount ?? 0), 0);
-    const countExpired = payments.filter(p => p.status === 'EXPIRED').length;
-
-    const statusColor = (s: string) => ({
-        PAID:    'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20',
-        PENDING: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20',
-        EXPIRED: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20',
-    }[s] ?? 'bg-slate-500/10 text-ds-ink3 border-slate-500/20');
-
-    const fmtDate = (iso?: string) => iso ? new Date(iso).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'2-digit' }) : '-';
-
-    const PAYMENT_COLUMNS: DataTableColumn<any>[] = [
-        { id: 'created_at', header: 'Tanggal', cell: p => <span className="whitespace-nowrap text-2xs text-ds-ink3">{fmtDate(p.created_at)}</span>, sortAccessor: p => p.created_at },
-        { id: 'order_number', header: 'Order #', cell: p => <span className="font-mono text-emerald-700 dark:text-emerald-400 whitespace-nowrap text-2xs">{p.order_number ?? p.external_id?.slice(0, 14) ?? '—'}</span>, sortAccessor: p => p.order_number ?? p.external_id },
-        { id: 'client_name', header: 'Klien', cell: p => <span className="font-semibold text-ds-ink whitespace-nowrap">{p.client_name ?? '—'}</span>, sortAccessor: p => p.client_name },
-        { id: 'product_name', header: 'Produk', cell: p => <span className="text-ds-ink3 whitespace-nowrap">{p.product_name ?? '—'}</span>, sortAccessor: p => p.product_name },
-        { id: 'amount', header: 'Jumlah', align: 'right', cell: p => <span className="font-mono text-ds-ink whitespace-nowrap">{formatIDR(p.paid_amount ?? p.amount ?? 0)}</span>, sortAccessor: p => p.paid_amount ?? p.amount ?? 0 },
-        {
-            id: 'status', header: 'Status', align: 'center',
-            cell: p => (
-                <span className={`px-2.5 py-1 rounded-lg text-2xs font-black uppercase tracking-widest border ${statusColor(p.status)}`}>
-                    {p.status}
-                </span>
-            ),
-            sortAccessor: p => p.status,
-        },
-        { id: 'payment_method', header: 'Metode', cell: p => <span className="text-ds-ink3 whitespace-nowrap text-2xs">{p.payment_method ?? p.payment_channel ?? '—'}</span>, sortAccessor: p => p.payment_method ?? p.payment_channel },
-        { id: 'paid_at', header: 'Bayar Tgl', cell: p => <span className="text-ds-ink3 whitespace-nowrap text-2xs">{fmtDate(p.paid_at)}</span>, sortAccessor: p => p.paid_at },
-        {
-            id: 'invoice', header: 'Invoice',
-            cell: p => {
-                const safeInv = p.status === 'PENDING' ? safeAdminUrl(p.invoice_url) : null;
-                return safeInv ? (
-                    <a
-                        href={safeInv}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={e => e.stopPropagation()}
-                        className="text-2xs font-black text-amber-800 dark:text-amber-400 hover:text-amber-300 uppercase tracking-widest flex items-center gap-1"
-                    >
-                        <Globe size={10} /> Buka
-                    </a>
-                ) : <span className="text-ds-ink2">—</span>;
-            },
-        },
-    ];
-
-    return (
-        <div className="space-y-8 animate-fade-in">
-            {loadError && (
-                <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3">
-                    <p className="text-xs font-bold text-rose-700 dark:text-rose-300">Pembayaran gagal dimuat: {loadError}</p>
-                    <button onClick={loadPayments} className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-200 hover:text-ds-ink">Coba lagi</button>
-                </div>
-            )}
-
-            {/* KPI Cards */}
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-                <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-[2rem] p-6 space-y-2">
-                    <p className="text-2xs font-black uppercase tracking-widest text-ds-green">Total Terbayar</p>
-                    <p className="text-2xl font-black">{formatIDR(totalPaid)}</p>
-                    <p className="text-2xs text-ds-ink3">{payments.filter(p => p.status === 'PAID').length} transaksi PAID</p>
-                </div>
-                <div className="bg-amber-500/10 border border-amber-500/20 rounded-[2rem] p-6 space-y-2">
-                    <p className="text-2xs font-black uppercase tracking-widest text-ds-amber">Invoice Pending</p>
-                    <p className="text-2xl font-black">{formatIDR(totalPending)}</p>
-                    <p className="text-2xs text-ds-ink3">{payments.filter(p => p.status === 'PENDING').length} invoice aktif</p>
-                </div>
-                <div className="bg-rose-500/10 border border-rose-500/20 rounded-[2rem] p-6 space-y-2">
-                    <p className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-200">Kadaluarsa</p>
-                    <p className="text-2xl font-black">{countExpired}</p>
-                    <p className="text-2xs text-ds-ink3">invoice expired</p>
-                </div>
-            </div>
-
-            {/* Toolbar */}
-            <FilterBar
-                chips={(['ALL', 'PAID', 'PENDING', 'EXPIRED'] as const).map(f => ({
-                    id: f,
-                    label: f === 'ALL' ? 'Semua' : f,
-                    count: f === 'ALL' ? payments.length : payments.filter(p => p.status === f).length,
-                }))}
-                active={filter}
-                onActiveChange={v => setFilter(v as typeof filter)}
-                onRefresh={loadPayments}
-                refreshing={loading}
-            />
-
-            {/* Table */}
-            <DataTable
-                columns={PAYMENT_COLUMNS}
-                rows={filtered}
-                rowKey={p => p.id}
-                loading={loading}
-                emptyIcon={FileText}
-                emptyTitle="Tidak ada data pembayaran."
-            />
-        </div>
-    );
-};
-
-export const WithdrawalsAdminView: React.FC = () => {
-  const toast = useToast();
-  const [withdrawals, setWithdrawals] = useState<Array<Withdrawal & { agent_name?: string; agent_email?: string }>>([]);
-  const [filter, setFilter] = useState<string>('ALL');
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [rejectModal, setRejectModal] = useState<{ id: string; agentName: string } | null>(null);
-  const [rejectReason, setRejectReason] = useState('');
-  // FIX 2026-10-25 (audit 6-b CRITICAL #1): this read the key 'sp_admin_user',
-  // which is written NOWHERE in the repo (App.tsx writes SUREPATH_SESSION).
-  // adminUser.role was therefore always undefined → approvalLevelForUser()
-  // always returned null → the "Setujui" button never rendered for anyone at
-  // any level, and the L1/L2/L3 approval queue was reject-only. Same silent-
-  // failure class the tier selector had (fixed at line ~2047 below). Read order
-  // matches App.tsx: localStorage first, sessionStorage fallback.
-  const adminUser: { role?: string } = (() => {
-    try {
-      const raw = localStorage.getItem('SUREPATH_SESSION') ?? sessionStorage.getItem('SUREPATH_SESSION');
-      return JSON.parse(raw ?? '{}');
-    } catch { return {}; }
-  })();
-
-  const load = async () => {
-    setLoading(true);
-    setLoadError(null);
-    try {
-      const data = await getAdminWithdrawals(200, true);
-      setWithdrawals(data);
-    } catch (e: any) {
-      // Sebelumnya kegagalan di sini meninggalkan spinner berputar selamanya.
-      setLoadError(e?.message ?? 'Gagal memuat penarikan.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => { load(); }, []);
-
-  // v2.41.0: Terjadwal = disetujui tapi jadwal 24 jam belum lewat;
-  // Siap Cair = disetujui dan boleh dikirim; Perlu Cek = macet di PROCESSING
-  // dengan catatan rekonsiliasi dari penyedia; Gagal = ditolak Xendit (saldo
-  // mitra sudah dikembalikan otomatis).
-  const isScheduled = (w: Withdrawal) => w.status === 'APPROVED' && !!w.scheduled_disburse_at
-    && new Date(w.scheduled_disburse_at).getTime() > Date.now();
-  const matchesFilter = (w: Withdrawal, id: string = filter) => {
-    switch (id) {
-      case 'ALL': return true;
-      case 'PENDING': return w.status.startsWith('PENDING');
-      case 'READY': return w.status === 'APPROVED' && !isScheduled(w);
-      case 'SCHEDULED': return isScheduled(w);
-      case 'CHECK': return w.status === 'PROCESSING';
-      default: return w.status === id;
-    }
-  };
-  const filtered = withdrawals.filter(w => matchesFilter(w));
-
-  const IDR = (n: number) => 'Rp ' + Math.abs(n).toLocaleString('id-ID');
-
-  const approvalLevelForUser = (role: string): 1 | 2 | 3 | null => {
-    if (role === 'MASTER_ADMIN' || role === 'FINANCE_DIRECTOR') return 3;
-    if (role === 'FINANCE_MANAGER') return 2;
-    if (role === 'FINANCE' || role === 'ADMIN') return 1;
-    return null;
-  };
-
-  const canApprove = (wd: Withdrawal & { agent_name?: string }) => {
-    const level = approvalLevelForUser(adminUser.role);
-    if (!level) return false;
-    if (wd.status === 'PENDING_L1' && level >= 1) return true;
-    if (wd.status === 'PENDING_L2' && level >= 2) return true;
-    if (wd.status === 'PENDING_L3' && level >= 3) return true;
-    return false;
-  };
-
-  const handleApprove = async (wd: Withdrawal & { agent_name?: string }) => {
-    const level = approvalLevelForUser(adminUser.role ?? '');
-    if (!level) return;
-    // Konfirmasi sebelum menyetujui: persetujuan final langsung memicu pencairan uang.
-    if (!window.confirm(`Setujui penarikan ${IDR(wd.amount)}${wd.agent_name ? ` untuk ${wd.agent_name}` : ''}?`)) return;
-    setActionLoading(wd.id);
-    const res = await approveWithdrawal(wd.id, level);
-    if (!res.success) {
-      // Surface the failure — silent failures here hid stuck withdrawals.
-      // FIX 2026-10-26: was alert() — inconsistent with the toast system.
-      toast.error(res.error ?? 'Gagal menyetujui penarikan.');
-      setActionLoading(null);
-      return;
-    }
-    // v2.41.0 (audit admin, Fase 1): the next stage comes from the server's
-    // answer, never from a client-side guess. The old guess called every
-    // level-3 signature "APPROVED" and fired the transfer even when the server
-    // had only moved the row to the next stage.
-    const serverStatus = String((res as { status?: string }).status ?? '');
-    if (serverStatus === 'APPROVED') {
-      const due = !wd.scheduled_disburse_at || new Date(wd.scheduled_disburse_at).getTime() <= Date.now();
-      if (due) {
-        const disb = await triggerDisbursement(wd.id);
-        if (!disb.success) toast.error(`Disetujui, namun pencairan gagal: ${disb.error ?? 'coba lagi.'}`);
-        else toast.success('Penarikan disetujui dan dikirim ke Xendit.');
-      } else {
-        toast.success('Penarikan disetujui. Pencairan menunggu jadwal 24 jam.');
-      }
-    } else if (serverStatus.startsWith('PENDING_L')) {
-      toast.success(`Tahap disetujui. Menunggu persetujuan ${serverStatus.replace('PENDING_', '')}.`);
-    } else {
-      toast.success('Persetujuan tercatat.');
-    }
-    await load();
-    setActionLoading(null);
-  };
-
-  const handleReject = async () => {
-    if (!rejectModal || !rejectReason.trim()) return;
-    setActionLoading(rejectModal.id);
-    try {
-      // FIX audit 13 Des 2026: rejectWithdrawal mengembalikan {success:false}
-      // dan tidak melempar — dulu toast sukses tetap muncul saat gagal.
-      const res = await rejectWithdrawal(rejectModal.id, rejectReason.trim());
-      if (!res.success) {
-        toast.error(`Gagal menolak penarikan: ${res.error ?? 'coba lagi.'}`);
-        return;
-      }
-      toast.success('Penarikan ditolak — saldo dikembalikan ke mitra.');
-      setRejectModal(null);
-      setRejectReason('');
-      await load();
-    } catch (e: any) {
-      toast.error(`Gagal menolak penarikan: ${e?.message ?? e}`);
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleDisburse = async (id: string) => {
-    setActionLoading(id);
-    try {
-      // FIX audit 13 Des 2026: hasil pencairan dulu diabaikan (gagal = diam).
-      const res = await triggerDisbursement(id);
-      if (!res.success) toast.error(`Pencairan gagal: ${res.error ?? 'coba lagi.'}`);
-      else toast.success('Pencairan diproses.');
-      await load();
-    } catch (e: any) {
-      toast.error(`Pencairan gagal: ${e?.message ?? e}`);
-      await load();
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const statusBadge = (status: string) => {
-    const map: Record<string, { cls: string; label: string }> = {
-      PENDING_L1:  { cls: 'bg-amber-500/10 text-ds-amber border-amber-500/20',  label: 'Menunggu L1' },
-      PENDING_L2:  { cls: 'bg-orange-500/10 text-orange-800 dark:text-orange-300 border-orange-500/20', label: 'Menunggu L2' },
-      PENDING_L3:  { cls: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',        label: 'Menunggu L3' },
-      APPROVED:    { cls: 'bg-teal-500/10 text-teal-800 dark:text-teal-300 border-teal-500/20',      label: 'Disetujui' },
-      PROCESSING:  { cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/20', label: 'Diproses' },
-      DISBURSED:   { cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20', label: 'Cair' },
-      FAILED:      { cls: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',         label: 'Gagal' },
-      REJECTED:    { cls: 'bg-red-500/10 text-red-700 dark:text-red-400 border-red-500/20',         label: 'Ditolak' },
-      CANCELLED:   { cls: 'bg-gray-500/10 text-ds-ink3 border-gray-500/20',      label: 'Dibatalkan' },
-    };
-    return map[status] ?? { cls: 'bg-gray-500/10 text-ds-ink3', label: status };
-  };
-
-  const totalPending = withdrawals.filter(w => w.status.startsWith('PENDING')).reduce((s, w) => s + w.amount, 0);
-  const totalDisbursed = withdrawals.filter(w => w.status === 'DISBURSED').reduce((s, w) => s + w.net_amount, 0);
-  const countPending = withdrawals.filter(w => w.status.startsWith('PENDING')).length;
-
-  return (
-    <div className="space-y-6">
-      <AdminPageHeader
-        title="Penarikan Dana Mitra"
-        subtitle="Persetujuan berjenjang L1 / L2 / L3"
-      />
-
-      {loadError && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3">
-          <p className="text-xs font-bold text-rose-700 dark:text-rose-300">Penarikan gagal dimuat: {loadError}</p>
-          <button onClick={load} className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-200 hover:text-ds-ink">Coba lagi</button>
-        </div>
-      )}
-
-      {/* KPIs */}
-      <div className="grid grid-cols-3 gap-4">
-        {[
-          { label: 'Antrian Pending', value: countPending.toString(), sub: IDR(totalPending), color: 'text-amber-800 dark:text-amber-400' },
-          { label: 'Total Dicairkan', value: IDR(totalDisbursed), sub: `${withdrawals.filter(w => w.status === 'DISBURSED').length} transaksi`, color: 'text-emerald-700 dark:text-emerald-400' },
-          { label: 'Total Permintaan', value: withdrawals.length.toString(), sub: 'Semua waktu', color: 'text-ds-ink' },
-        ].map(k => (
-          <div key={k.label} className="bg-ds-card2 border border-ds-border rounded-2xl p-4 space-y-1">
-            <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{k.label}</p>
-            <p className={`text-lg font-black ${k.color}`}>{k.value}</p>
-            <p className="text-2xs text-ds-ink2">{k.sub}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Toolbar */}
-      <FilterBar
-        chips={([
-          ['ALL', 'Semua'], ['PENDING', 'Menunggu'], ['READY', 'Siap Cair'], ['SCHEDULED', 'Terjadwal'],
-          ['CHECK', 'Perlu Cek'], ['FAILED', 'Gagal'], ['DISBURSED', 'Cair'], ['REJECTED', 'Ditolak'],
-        ] as const).map(([id, label]) => ({
-          id,
-          label,
-          count: withdrawals.filter(w => matchesFilter(w, id)).length,
-        }))}
-        active={filter}
-        onActiveChange={setFilter}
-        onRefresh={load}
-        refreshing={loading}
-      />
-
-      {/* Table */}
-      <div className="space-y-3">
-        {loading && <div className="text-center py-8 text-ds-ink3 text-sm">Memuat...</div>}
-        {!loading && filtered.length === 0 && (
-          <AdminEmptyState illustration="wallet" title="Tidak Ada Penarikan" hint="Belum ada permintaan penarikan dana yang cocok dengan filter saat ini." />
-        )}
-        {filtered.map(wd => {
-          const { cls, label } = statusBadge(wd.status);
-          const busy = actionLoading === wd.id;
-          return (
-            <div key={wd.id} className="bg-ds-card2 border border-ds-border rounded-2xl p-5 space-y-4">
-              <div className="flex items-start justify-between">
-                <div>
-                  <p className="text-sm font-black text-ds-ink">{wd.agent_name ?? 'Mitra Tidak Dikenal'}</p>
-                  <p className="text-2xs text-ds-ink3">{wd.agent_email}</p>
-                  <p className="text-2xs text-ds-ink3 mt-0.5">{wd.bank_code} · {wd.account_number} · {wd.account_holder_name}</p>
-                </div>
-                <span className={`text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full border whitespace-nowrap ${cls}`}>{label}</span>
-              </div>
-              <div className="grid grid-cols-3 gap-3 bg-ds-card2 rounded-xl p-3">
-                <div>
-                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Diminta</p>
-                  <p className="text-xs font-black text-ds-ink">{IDR(wd.amount)}</p>
-                </div>
-                <div>
-                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Biaya Xendit</p>
-                  <p className="text-xs font-black text-amber-800 dark:text-amber-400">-{IDR(wd.xendit_fee)}</p>
-                </div>
-                <div>
-                  <p className="text-2xs text-ds-ink3 uppercase tracking-widest">Diterima Mitra</p>
-                  <p className="text-xs font-black text-emerald-700 dark:text-emerald-400">{IDR(wd.net_amount)}</p>
-                </div>
-              </div>
-              {wd.scheduled_disburse_at && wd.status !== 'DISBURSED' && (
-                <p className="text-2xs text-amber-800 dark:text-amber-400 bg-amber-500/10 rounded-xl px-3 py-2 flex items-center gap-2">
-                  <Clock size={10} />
-                  Pencairan dijadwalkan: {new Date(wd.scheduled_disburse_at).toLocaleString('id-ID')} (24 jam delay karena &gt; Rp 25 juta)
-                </p>
-              )}
-              {wd.amount >= 25_000_000 && (
-                <p className="text-2xs text-red-700 dark:text-red-400 bg-red-500/10 rounded-xl px-3 py-2 flex items-center gap-2">
-                  <AlertCircle size={10} />
-                  Di atas Rp 25 juta — memerlukan 3 level persetujuan
-                </p>
-              )}
-              {wd.rejection_reason && (
-                <p className="text-2xs text-red-700 dark:text-red-400">Alasan ditolak: {wd.rejection_reason}</p>
-              )}
-              <div className="text-2xs text-ds-ink2">
-                {wd.l1_approved_at && <span>L1: {new Date(wd.l1_approved_at).toLocaleDateString('id-ID')} · </span>}
-                {wd.l2_approved_at && <span>L2: {new Date(wd.l2_approved_at).toLocaleDateString('id-ID')} · </span>}
-                {wd.l3_approved_at && <span>L3: {new Date(wd.l3_approved_at).toLocaleDateString('id-ID')} · </span>}
-                Dibuat: {new Date(wd.created_at).toLocaleDateString('id-ID')}
-              </div>
-              {/* Action buttons */}
-              <div className="flex gap-2 flex-wrap">
-                {canApprove(wd) && (
-                  <button
-                    onClick={() => handleApprove(wd)}
-                    disabled={busy}
-                    className="flex items-center gap-2 px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-700 dark:text-emerald-400 rounded-xl text-2xs font-black uppercase tracking-widest hover:bg-emerald-500/20 transition-all active:scale-95 disabled:opacity-40"
-                  >
-                    {busy ? <RefreshCw size={12} className="animate-spin" /> : <Check size={12} />}
-                    Setujui
-                  </button>
-                )}
-                {wd.status === 'APPROVED' && (
-                  <button
-                    onClick={() => handleDisburse(wd.id)}
-                    disabled={busy || isScheduled(wd)}
-                    title={isScheduled(wd) ? 'Menunggu jadwal pencairan 24 jam' : undefined}
-                    className="flex items-center gap-2 px-4 py-2 bg-teal-500/10 border border-teal-500/20 text-teal-800 dark:text-teal-300 rounded-xl text-2xs font-black uppercase tracking-widest hover:bg-teal-500/20 transition-all active:scale-95 disabled:opacity-40"
-                  >
-                    {busy ? <RefreshCw size={12} className="animate-spin" /> : <Send size={12} />}
-                    {isScheduled(wd) ? 'Terjadwal' : 'Cairkan via Xendit'}
-                  </button>
-                )}
-                {wd.status === 'PROCESSING' && (wd as { failure_reason?: string }).failure_reason && (
-                  <p className="text-2xs text-amber-800 dark:text-amber-300 bg-amber-500/10 rounded-xl px-3 py-2">
-                    Perlu dicek di dasbor Xendit sebelum tindakan lain: {(wd as { failure_reason?: string }).failure_reason}
-                  </p>
-                )}
-                {wd.status === 'FAILED' && (
-                  <p className="text-2xs text-ds-ink2">Saldo sudah dikembalikan ke dompet mitra. Mitra dapat mengajukan ulang setelah data rekening diperbaiki.</p>
-                )}
-                {(wd.status.startsWith('PENDING') || wd.status === 'APPROVED') && (
-                  <button
-                    onClick={() => setRejectModal({ id: wd.id, agentName: wd.agent_name ?? 'Mitra' })}
-                    disabled={busy}
-                    className="flex items-center gap-2 px-4 py-2 bg-red-500/10 border border-red-500/20 text-red-700 dark:text-red-400 rounded-xl text-2xs font-black uppercase tracking-widest hover:bg-red-500/20 transition-all active:scale-95 disabled:opacity-40"
-                  >
-                    <X size={12} />
-                    Tolak
-                  </button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Reject modal */}
-      {rejectModal && (
-        <DetailDrawer
-          open
-          onClose={() => { setRejectModal(null); setRejectReason(''); }}
-          title="Tolak Penarikan"
-          subtitle={rejectModal.agentName}
-          footer={
-            <div className="flex gap-3">
-              <button onClick={() => { setRejectModal(null); setRejectReason(''); }} className="flex-1 py-3 rounded-xl border border-ds-border text-ds-ink3 font-black text-xs uppercase tracking-widest">Batal</button>
-              <button
-                onClick={handleReject}
-                disabled={!rejectReason.trim() || actionLoading === rejectModal.id}
-                className="flex-1 py-3 rounded-xl bg-red-500/20 border border-red-500/30 text-red-700 dark:text-red-400 font-black text-xs uppercase tracking-widest disabled:opacity-40"
-              >
-                Tolak &amp; Kembalikan Dana
-              </button>
-            </div>
-          }
-        >
-          <div className="space-y-4">
-            <p className="text-sm text-ds-ink3">Penarikan dari {rejectModal.agentName} akan dibatalkan dan saldo dikembalikan.</p>
-            <textarea
-              className="w-full bg-ds-card2 border border-ds-border rounded-xl p-4 text-sm outline-none focus:border-red-500 resize-none"
-              rows={3}
-              placeholder="Alasan penolakan..."
-              value={rejectReason}
-              onChange={e => setRejectReason(e.target.value)}
-            />
-          </div>
-        </DetailDrawer>
-      )}
-    </div>
   );
 };

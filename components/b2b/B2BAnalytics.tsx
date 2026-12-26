@@ -8,7 +8,7 @@ import type { SpB2BSubmission, SpB2BQuote } from '../../services/supabaseService
 import type { SpB2BBatch } from '../../services/b2bBulk';
 import { berkasBatch, namaProdukB2B, penawaranBisaDiterima } from '../../services/berkas';
 import { sanitizeCsvCell } from '../../services/b2bSecurity';
-import { AngkaRingkas, Baris, Grup, Halaman, Kerangka, Kosong } from '../shared/meja/Halaman';
+import { AngkaRingkas, Baris, BatangNama, GrafikBulan, Grup, Halaman, Kerangka, Kosong } from '../shared/meja/Halaman';
 import { Tombol } from '../shared/meja/Meja';
 import { rupiah, rupiahRingkas, tanggal } from '../shared/meja/format';
 
@@ -27,18 +27,6 @@ const kunciBulan = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).p
 // Tanggal lunas tidak disimpan di batch; acuannya tanggal terbit, lalu
 // pembaruan terakhir, lalu tanggal dibuat.
 const tanggalLunas = (b: SpB2BBatch) => b.issued_at ?? b.updated_at ?? b.created_at;
-
-/** Batang mendatar untuk membandingkan beberapa nama. */
-const BatangNama: React.FC<{ isi: Array<{ id: string; nama: string; nilai: number; teks: string }> }> = ({ isi }) => {
-  const puncak = Math.max(1, ...isi.map((x) => x.nilai));
-  return (
-    <ul className="mj-bnama">
-      {isi.map((x) => (
-        <li key={x.id}><span><b>{x.nama}</b><strong>{x.teks}</strong></span><i aria-hidden="true"><i style={{ width: `${Math.max(3, (x.nilai / puncak) * 100)}%` }} /></i></li>
-      ))}
-    </ul>
-  );
-};
 
 const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang, loading = false, onBerkas }) => {
   const en = lang === Language.EN;
@@ -87,7 +75,6 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
       : selisih > 0 ? t(`Naik ${selisih}% dari bulan lalu`, `Up ${selisih}% from last month`) : t(`Turun ${Math.abs(selisih)}% dari bulan lalu`, `Down ${Math.abs(selisih)}% from last month`);
   // Bulan terakhir yang ada isinya langsung terpilih, jadi grafik selalu punya angka yang terbaca.
   const aktif = s.bulan.find((m) => m.kunci === dipilih) ?? [...s.bulan].reverse().find((m) => m.nilai > 0) ?? kiniBulan;
-  const puncak = Math.max(1, ...s.bulan.map((m) => m.nilai));
   const orderan = (n: number) => t(`${n} order`, n === 1 ? '1 order' : `${n} orders`);
   const kosong = !bulkBatches.length && !submissions.length;
   const tawaran = quotes.filter((q) => penawaranBisaDiterima(q)).length;
@@ -114,14 +101,7 @@ const B2BAnalytics: React.FC<Props> = ({ submissions, quotes, bulkBatches, lang,
                 <div><h2 id="b2b-tren">{t('Premi 12 bulan terakhir', 'Premium, last 12 months')}</h2><p>{t('Pilih satu bulan untuk melihat order-nya.', 'Choose a month to see its orders.')}</p></div>
               </header>
               <p className="mj-batang__baca" aria-live="polite"><b>{rupiah(aktif.nilai)}</b><span>{aktif.panjang}, {orderan(aktif.batch.length)}</span></p>
-              <div className="mj-batang" role="group" aria-label={t('Premi per bulan', 'Premium by month')}>
-                {s.bulan.map((m) => (
-                  <button key={m.kunci} type="button" aria-pressed={m.kunci === aktif.kunci} aria-label={`${m.panjang}: ${rupiah(m.nilai)}`} onClick={() => setDipilih(m.kunci)}>
-                    <i aria-hidden="true"><i data-nol={!m.nilai || undefined} style={{ height: m.nilai ? `${Math.max(4, (m.nilai / puncak) * 100)}%` : undefined }} /></i>
-                    <span aria-hidden="true">{m.pendek}</span>
-                  </button>
-                ))}
-              </div>
+              <GrafikBulan bulan={s.bulan} aktif={aktif.kunci} onPilih={setDipilih} label={t('Premi per bulan', 'Premium by month')} teks={rupiah} />
             </section>
             {aktif.batch.length > 0 && (
               <Grup judul={t(`Order ${aktif.panjang}`, `Orders in ${aktif.panjang}`)} hitung={aktif.batch.length}>

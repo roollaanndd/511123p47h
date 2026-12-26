@@ -95,8 +95,8 @@ const AgentAgreementsAdmin: React.FC = () => {
           <table className="w-full text-left">
             <thead className="bg-ds-card2 text-2xs font-black uppercase tracking-widest text-ds-ink3">
               <tr>
-                <th className="px-4 py-3">No. Perjanjian</th>
-                <th className="px-4 py-3">Nama & KTP</th>
+                <th className="px-4 py-3">No. perjanjian</th>
+                <th className="px-4 py-3">Nama dan KTP</th>
                 <th className="px-4 py-3">Kontak</th>
                 <th className="px-4 py-3">Disetujui</th>
                 <th className="px-4 py-3">Versi</th>
@@ -128,7 +128,7 @@ const AgentAgreementsAdmin: React.FC = () => {
                           ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/20'
                           : 'bg-ds-card2 text-ds-ink3 hover:text-amber-400 hover:bg-ds-card2'
                       }`}
-                      title={r.pdf_path ? 'Unduh PDF terarsip' : 'Belum ada arsip — PDF akan dibuat ulang dari data e-consent'}>
+                      title={r.pdf_path ? 'Unduh PDF' : 'Belum ada arsip. PDF dibuat ulang dari catatan persetujuannya'}>
                       {r.pdf_path ? <Download size={14} /> : <FileWarning size={14} />}
                     </button>
                     {r.pdf_path && (

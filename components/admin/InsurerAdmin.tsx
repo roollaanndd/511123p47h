@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, Pencil, Trash2, ChevronDown, ChevronUp, ToggleLeft, ToggleRight, X, Save, Package, RefreshCw, Upload, Loader2, Copy, Check, Ban, Sparkles } from 'lucide-react';
 import { supabase, uploadInsurerLogo, callGateway } from '../../services/supabaseService';
 import { useConfirmDialog, useToast } from '../ui';
+import LapisAdmin from './shared/LapisAdmin';
 import {
   CAR_COMP_MIN, CAR_COMP_MAX, CAR_TLO_MIN, CAR_TLO_MAX,
   NON_VEHICLE_RATES,
@@ -12,6 +13,7 @@ import InsurerApiConfig from './InsurerApiConfig';
 import UnderwritingRulesEditor from './UnderwritingRulesEditor';
 import type { UwRules } from '../../supabase/functions/_shared/underwriting';
 import { CLAY_ICON_OPTIONS, normalizeAccent, normalizeBullets } from '../../services/clayTheme';
+import { namaJaminan, namaProduk } from '../../lib/namaAdmin';
 import { OFFICIAL_INSURER_LOGOS, type OfficialInsurerLogoPreset } from '../../services/insurerLogoPresets';
 import {
   ADMIN_ICON_STROKE, AdminCardGridSkeleton, AdminIconSwap, AdminSkeletonTable,
@@ -163,8 +165,9 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
   onClose,
   children,
 }) => (
-  <div className="fixed inset-0 z-50 adm-dvh-full flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-    <div className="bg-ds-card adm-concentric-shell adm-alpha-border-strong w-full max-w-lg adm-dvh-max flex flex-col overflow-hidden shadow-2xl">
+  <LapisAdmin>
+  <div className="fixed inset-0 z-50 adm-dvh-full flex items-center justify-center p-4 mj-latar">
+    <div role="dialog" aria-modal="true" aria-label={title} className="w-full max-w-lg adm-dvh-max flex flex-col mj-dialog mj-form mj-menu">
       <div className="flex items-center justify-between px-7 pt-6 pb-4 border-b adm-alpha-divider flex-shrink-0">
         <h2 className="text-ds-ink font-black text-sm uppercase tracking-widest">{title}</h2>
         <button type="button" onClick={onClose} aria-label="Tutup" className="p-1.5 rounded-xl text-ds-ink3 hover:text-ds-ink hover:bg-ds-card2 transition-colors">
@@ -174,6 +177,7 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
       <div className="px-7 py-6 overflow-y-auto adm-mask-y no-scrollbar">{children}</div>
     </div>
   </div>
+  </LapisAdmin>
 );
 
 // ─── Add/Edit Insurer Modal ───────────────────────────────────────────────────
@@ -251,7 +255,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
       }
       setLogoUrl(preset.path);
       setForm(f => ({ ...f, logo_url: preset.path }));
-      toast.success(`Logo resmi ${preset.label} disimpan — PDF penawaran siap dibuat`);
+      toast.success(`Logo resmi ${preset.label} disimpan. PDF penawaran siap dibuat`);
       onLogoUpdated?.();
     } finally {
       setLogoUploading(false);
@@ -265,7 +269,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
     try {
       const url = await uploadInsurerLogo(initial.id, file);
       if (!url) {
-        toast.error('Gagal mengunggah file logo. Periksa format & ukuran gambar.');
+        toast.error('Gagal mengunggah logo. Periksa jenis dan ukuran gambarnya.');
         return;
       }
       // v2.9.15 — lewat gateway, bukan update RLS langsung.
@@ -296,23 +300,23 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
   };
 
   return (
-    <Modal title={initial ? 'Edit Perusahaan Asuransi' : 'Tambah Perusahaan Asuransi'} onClose={onClose}>
+    <Modal title={initial ? 'Ubah perusahaan asuransi' : 'Tambah perusahaan asuransi'} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <SectionLabel>Logo Resmi Penanggung (Wajib untuk PDF Penawaran)</SectionLabel>
+            <SectionLabel>Logo resmi, wajib untuk PDF penawaran</SectionLabel>
             <span className={`text-2xs font-black uppercase tracking-wider px-2 py-0.5 rounded-full ${
               logoUrl
                 ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
                 : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
             }`}>
-              {logoUrl ? 'PDF Siap' : 'Belum Ada Logo'}
+              {logoUrl ? 'PDF siap' : 'Belum ada logo'}
             </span>
           </div>
           <div className="flex items-center gap-3">
             <div className="adm-logo-stage adm-concentric-inner w-16 h-16 flex items-center justify-center flex-shrink-0 overflow-hidden p-2">
               {logoUrl ? (
-                <img loading="lazy" src={logoUrl} alt={form.name || 'Logo Asuransi'} className="adm-blend-logo w-full h-full object-contain" />
+                <img loading="lazy" src={logoUrl} alt={form.name || 'Logo asuransi'} className="adm-blend-logo w-full h-full object-contain" />
               ) : (
                 <ModuleIcon id="insurers" size={30} />
               )}
@@ -326,14 +330,14 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
                   <AdminIconSwap swapKey={logoUploading ? 'up' : 'idle'}>
                     {logoUploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
                   </AdminIconSwap>
-                  {logoUploading ? 'Menyimpan...' : logoUrl ? 'Upload Custom' : 'Upload Logo'}
+                  {logoUploading ? 'Menyimpan…' : logoUrl ? 'Unggah logo lain' : 'Unggah logo'}
                 </button>
               </>
             )}
           </div>
           <div className="rounded-2xl adm-alpha-border bg-ds-card2/60 p-3 space-y-2">
             <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">
-              Pilih Cepat Logo Resmi Hi-Res
+              Pilih logo resmi
             </p>
             <div className="grid grid-cols-3 gap-2">
               {OFFICIAL_INSURER_LOGOS.map(preset => {
@@ -367,7 +371,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
           </div>
         </div>
         <div>
-          <SectionLabel>Nama Perusahaan</SectionLabel>
+          <SectionLabel>Nama perusahaan</SectionLabel>
           <input
             className={inputCls}
             value={form.name}
@@ -377,7 +381,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
           />
         </div>
         <div>
-          <SectionLabel>Kode Perusahaan</SectionLabel>
+          <SectionLabel>Kode perusahaan</SectionLabel>
           <input
             className={inputCls}
             value={form.code}
@@ -393,12 +397,12 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
             rows={3}
             value={form.description}
             onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
-            placeholder="Deskripsi singkat perusahaan..."
+            placeholder="Tentang perusahaan ini, singkat saja"
           />
         </div>
         {/* v2.9.15 — tampilan clay di picker B2B */}
         <div className="rounded-2xl border border-ds-border bg-ds-card2/60 p-4 space-y-3">
-          <SectionLabel>Tampilan di picker B2B</SectionLabel>
+          <SectionLabel>Tampilan saat klien B2B memilih asuransi</SectionLabel>
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">Warna aksen</label>
@@ -434,7 +438,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
           </div>
           <div className="grid grid-cols-2 gap-4 items-end">
             <div>
-              <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">Urutan tampil</label>
+              <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">Urutan</label>
               <input
                 className={inputCls}
                 value={form.sort_order}
@@ -454,7 +458,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
           </div>
           <div>
             <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">
-              Poin detail saat hover/focus (satu per baris)
+              Kelebihannya (satu per baris)
             </label>
             <textarea
               className={`${inputCls} resize-none`}
@@ -463,18 +467,18 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
               onChange={e => setForm(f => ({ ...f, highlight_bullets: e.target.value }))}
               placeholder={'Klaim prioritas\nBengkel resmi/ATPM\nJaringan luas'}
             />
-            <p className="text-2xs text-ds-ink3 mt-1">Maksimal 5 poin. Hanya ini yang ditampilkan sebagai detail insurer.</p>
+            <p className="text-2xs text-ds-ink3 mt-1">Paling banyak 5. Klien B2B melihatnya di detail asuransi ini.</p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <SectionLabel>Nama Admin</SectionLabel>
+            <SectionLabel>Nama admin</SectionLabel>
             <input className={inputCls} value={form.admin_name}
               onChange={e => setForm(f => ({ ...f, admin_name: e.target.value }))}
-              placeholder="Nama PIC admin" />
+              placeholder="Nama admin di asuransi" />
           </div>
           <div>
-            <SectionLabel>Email Admin</SectionLabel>
+            <SectionLabel>Email admin</SectionLabel>
             <input className={inputCls} type="email" value={form.admin_email}
               onChange={e => setForm(f => ({ ...f, admin_email: e.target.value }))}
               placeholder="admin@insurerco.com" />
@@ -482,26 +486,26 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <SectionLabel>Nama PIC</SectionLabel>
+            <SectionLabel>Nama penanggung jawab</SectionLabel>
             <input className={inputCls} value={form.pic_name}
               onChange={e => setForm(f => ({ ...f, pic_name: e.target.value }))}
-              placeholder="PIC operasional" />
+              placeholder="Yang dihubungi sehari-hari" />
           </div>
           <div>
-            <SectionLabel>Email PIC</SectionLabel>
+            <SectionLabel>Email penanggung jawab</SectionLabel>
             <input className={inputCls} type="email" value={form.pic_email}
               onChange={e => setForm(f => ({ ...f, pic_email: e.target.value }))}
               placeholder="pic@insurerco.com" />
           </div>
           <div>
-            <SectionLabel>No. Telepon PIC</SectionLabel>
+            <SectionLabel>Telepon penanggung jawab</SectionLabel>
             <input className={inputCls} value={form.pic_phone}
               onChange={e => setForm(f => ({ ...f, pic_phone: e.target.value }))}
               placeholder="+628..." />
           </div>
         </div>
         <div className="flex items-center justify-between">
-          <SectionLabel>Status Aktif</SectionLabel>
+          <SectionLabel>Status</SectionLabel>
           <button
             type="button"
             onClick={() => setForm(f => ({ ...f, is_active: !f.is_active }))}
@@ -520,7 +524,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
         <div className="flex gap-3 pt-2">
           <button type="submit" disabled={saving} className={`${primaryBtn} flex items-center gap-2 flex-1 justify-center`}>
             <Save size={13} />
-            {saving ? 'Menyimpan...' : 'Simpan'}
+            {saving ? 'Menyimpan…' : 'Simpan'}
           </button>
           <button type="button" onClick={onClose} className={secondaryBtn}>
             Batal
@@ -596,48 +600,48 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
   };
 
   return (
-    <Modal title={`${initial ? 'Edit' : 'Tambah'} Produk — ${insurerName}`} onClose={onClose}>
+    <Modal title={`${initial ? 'Ubah' : 'Tambah'} produk, ${insurerName}`} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Type & Coverage */}
         {form.product_type === 'CAR' ? (
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <SectionLabel>Tipe Produk</SectionLabel>
+              <SectionLabel>Jenis produk</SectionLabel>
               <select
                 className={inputCls}
                 value={form.product_type}
                 onChange={e => set('product_type', e.target.value)}
               >
-                {PRODUCT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                {PRODUCT_TYPES.map(t => <option key={t} value={t}>{namaProduk(t)}</option>)}
               </select>
             </div>
             <div>
-              <SectionLabel>Tipe Coverage</SectionLabel>
+              <SectionLabel>Jenis perlindungan</SectionLabel>
               <select
                 className={inputCls}
                 value={form.vehicle_coverage}
                 onChange={e => set('vehicle_coverage', e.target.value)}
               >
-                {COVERAGE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                {COVERAGE_TYPES.map(t => <option key={t} value={t}>{namaJaminan(t)}</option>)}
               </select>
             </div>
           </div>
         ) : (
           <div>
-            <SectionLabel>Tipe Produk</SectionLabel>
+            <SectionLabel>Jenis produk</SectionLabel>
             <select
               className={inputCls}
               value={form.product_type}
               onChange={e => set('product_type', e.target.value)}
             >
-              {PRODUCT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              {PRODUCT_TYPES.map(t => <option key={t} value={t}>{namaProduk(t)}</option>)}
             </select>
           </div>
         )}
 
         {/* OJK Rate Band */}
         <div>
-          <SectionLabel>Band Tarif OJK (SEOJK 6/2017)</SectionLabel>
+          <SectionLabel>Posisi tarif OJK (SEOJK 6/2017)</SectionLabel>
           <div className="grid grid-cols-3 gap-2">
             {(['MIN', 'MID', 'MAX'] as const).map(band => (
               <button
@@ -652,14 +656,14 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
                     : 'border-ds-border text-ds-ink3'
                 }`}
               >
-                {band === 'MIN' ? '↓ Tarif Bawah' : band === 'MID' ? '— Tarif Tengah' : '↑ Tarif Atas'}
+                {band === 'MIN' ? 'Tarif bawah' : band === 'MID' ? 'Tarif tengah' : 'Tarif atas'}
               </button>
             ))}
           </div>
           <p className="text-2xs text-ds-ink3 mt-1.5">
             {form.product_type === 'CAR'
-              ? `Harga kendaraan menentukan kategori OJK. Band ini menentukan posisi tarif dalam rentang yang diizinkan.`
-              : `Band menentukan tarif dasar produk non-kendaraan sesuai rentang OJK.`}
+              ? `Harga kendaraan menentukan kategorinya. Di sini Anda memilih posisi tarif dalam rentang yang diizinkan OJK.`
+              : `Menentukan tarif dasar produk ini dalam rentang OJK.`}
           </p>
         </div>
 
@@ -667,7 +671,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
         {form.product_type === 'CAR' && form.ojk_rate_band && (
           <div className="p-4 bg-ds-card2 border border-ds-border rounded-xl text-2xs text-ds-ink3 space-y-1">
             <p className="font-black text-ds-ink2 text-xs mb-2">
-              Referensi Tarif OJK — Komprehensif ({form.ojk_rate_band})
+              Acuan tarif OJK, Comprehensive ({form.ojk_rate_band})
             </p>
             <div className="grid grid-cols-4 gap-x-3 text-2xs font-bold text-ds-ink3 mb-1">
               <span>Kategori</span><span>Zona 1</span><span>Zona 2</span><span>Zona 3</span>
@@ -679,7 +683,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
               const r = tbl[cat];
               return (
                 <div key={cat} className="grid grid-cols-4 gap-x-3">
-                  <span className="text-ds-ink2 font-black">Kat {cat}</span>
+                  <span className="text-ds-ink2 font-black">Kategori {cat}</span>
                   <span>{(r[1] * 100).toFixed(2)}%</span>
                   <span>{(r[2] * 100).toFixed(2)}%</span>
                   <span>{(r[3] * 100).toFixed(2)}%</span>
@@ -692,7 +696,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
         {/* Non-CAR rate reference */}
         {form.product_type !== 'CAR' && (
           <div className="p-4 bg-ds-card2 border border-ds-border rounded-xl text-2xs text-ds-ink3 space-y-1">
-            <p className="font-black text-ds-ink2 text-xs mb-2">Referensi Tarif OJK — {form.product_type}</p>
+            <p className="font-black text-ds-ink2 text-xs mb-2">Acuan tarif OJK, {namaProduk(form.product_type).toLowerCase()}</p>
             {form.product_type === 'TRAVEL' && (
               <>
                 <p>Domestik: {(NON_VEHICLE_RATES.TRAVEL.domestic.min * 100).toFixed(2)}% – {(NON_VEHICLE_RATES.TRAVEL.domestic.max * 100).toFixed(2)}% dari nilai perjalanan</p>
@@ -702,13 +706,13 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
             {form.product_type === 'PA' && (
               <>
                 <p>Premi: Rp {NON_VEHICLE_RATES.PA.bands.min.toLocaleString('id-ID')} – Rp {NON_VEHICLE_RATES.PA.bands.max.toLocaleString('id-ID')} / orang / tahun</p>
-                <p>(tergantung uang pertanggungan &amp; profil risiko)</p>
+                <p>(tergantung uang pertanggungan dan risikonya)</p>
               </>
             )}
             {form.product_type === 'MPAR' && (
               <>
                 <p>Premi: {(NON_VEHICLE_RATES.MPAR.bands.min * 100).toFixed(1)}% – {(NON_VEHICLE_RATES.MPAR.bands.max * 100).toFixed(1)}% dari nilai perangkat / tahun</p>
-                <p>(handphone, laptop, gadget)</p>
+                <p>(ponsel, laptop, dan gawai)</p>
               </>
             )}
           </div>
@@ -717,7 +721,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
         {/* Max Vehicle Age — CAR only */}
         {form.product_type === 'CAR' && (
           <div>
-            <SectionLabel>Maks. Usia Kendaraan (tahun, 0 = tidak terbatas)</SectionLabel>
+            <SectionLabel>Usia kendaraan paling tua (tahun, 0 berarti bebas)</SectionLabel>
             <input
               type="number"
               min={0}
@@ -726,7 +730,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
               onChange={e => set('max_vehicle_age_years', parseInt(e.target.value) || 0)}
             />
             {(form.max_vehicle_age_years ?? 0) === 0 && (
-              <p className="text-2xs text-ds-ink3 mt-1">Tidak terbatas</p>
+              <p className="text-2xs text-ds-ink3 mt-1">Bebas</p>
             )}
           </div>
         )}
@@ -743,12 +747,12 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
 
         {/* Tarif & Komisi header */}
         <div className="pt-2 border-t border-ds-border">
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-4">Tarif & Komisi</p>
+          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-4">Tarif dan komisi</p>
         </div>
 
         {/* Commission Rate */}
         <RateSlider
-          label="Komisi Dasar"
+          label="Komisi dasar"
           value={form.base_commission_rate}
           minPct={0}
           maxPct={25}
@@ -763,7 +767,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
 
         {/* Max Discount — v2.22.2: maks. sama dengan komisi, untuk semua asuransi */}
         <RateSlider
-          label="Maks. Diskon (≤ Komisi)"
+          label="Diskon paling tinggi"
           value={form.max_discount_rate}
           minPct={0}
           maxPct={form.base_commission_rate * 100}
@@ -776,19 +780,19 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
             onClick={() => set('max_discount_rate', form.base_commission_rate)}
             className="text-xs font-bold text-ds-green hover:underline"
           >
-            Samakan maks. diskon dengan komisi ({Math.round(form.base_commission_rate * 100)}%)
+            Samakan dengan komisi ({Math.round(form.base_commission_rate * 100)}%)
           </button>
         )}
 
         {/* v2.22.1 — koin SurePath tidak diatur per produk lagi. */}
         <p className="rounded-xl border border-ds-border bg-ds-card2 px-3 py-2 text-xs text-ds-ink3">
-          Koin agen mengikuti tarif koin di <span className="font-bold text-ds-ink">Tier & Promo</span>, tidak diatur per produk. Diskon ke nasabah memotong komisi agen.
+          Koin mitra mengikuti tier mitra di menu <span className="font-bold text-ds-ink">Tier dan promo</span>. Diskon ke nasabah memotong komisi mitra.
         </p>
 
         {/* Authorized Garage Rate — CAR only */}
         {form.product_type === 'CAR' && (
           <RateSlider
-            label="Tarif Bengkel Resmi"
+            label="Tambahan bengkel resmi"
             value={form.authorized_garage_rate}
             minPct={0}
             maxPct={1}
@@ -800,7 +804,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
         {/* IDR Costs */}
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <SectionLabel>Bea Materai (IDR)</SectionLabel>
+            <SectionLabel>Bea meterai (Rp)</SectionLabel>
             <input
               type="number"
               min={0}
@@ -810,7 +814,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
             />
           </div>
           <div>
-            <SectionLabel>Biaya Admin Polis (IDR)</SectionLabel>
+            <SectionLabel>Biaya admin polis (Rp)</SectionLabel>
             <input
               type="number"
               min={0}
@@ -824,7 +828,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
         {/* Garage max age — CAR only */}
         {form.product_type === 'CAR' && (
           <div>
-            <SectionLabel>Maks. Usia Kendaraan untuk Bengkel Resmi (tahun)</SectionLabel>
+            <SectionLabel>Usia kendaraan paling tua untuk bengkel resmi (tahun)</SectionLabel>
             <input
               type="number"
               min={0}
@@ -843,13 +847,13 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
             rows={2}
             value={form.notes}
             onChange={e => set('notes', e.target.value)}
-            placeholder="Catatan tambahan..."
+            placeholder="Catatan tambahan"
           />
         </div>
 
         {/* Active toggle */}
         <div className="flex items-center justify-between">
-          <SectionLabel>Status Aktif</SectionLabel>
+          <SectionLabel>Status</SectionLabel>
           <button
             type="button"
             onClick={() => set('is_active', !form.is_active)}
@@ -869,7 +873,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
         <div className="flex gap-3 pt-2">
           <button type="submit" disabled={saving} className={`${primaryBtn} flex items-center gap-2 flex-1 justify-center`}>
             <Save size={13} />
-            {saving ? 'Menyimpan...' : 'Simpan'}
+            {saving ? 'Menyimpan…' : 'Simpan'}
           </button>
           <button type="button" onClick={onClose} className={secondaryBtn}>
             Batal
@@ -907,7 +911,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
 
   const handleDelete = async (id: string) => {
     const ok = await confirm({
-      title: 'Hapus Produk?',
+      title: 'Hapus produk ini?',
       description: 'Produk asuransi ini akan dihapus permanen.',
       confirmLabel: 'Hapus',
       cancelLabel: 'Batal',
@@ -965,11 +969,11 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
             <thead>
               <tr className="text-2xs font-black uppercase tracking-widest text-ds-ink3 border-b adm-alpha-divider">
                 <th className="text-left py-2 pr-4">Produk</th>
-                <th className="text-left py-2 pr-4">Coverage</th>
-                <th className="text-left py-2 pr-4">Maks. Usia</th>
+                <th className="text-left py-2 pr-4">Perlindungan</th>
+                <th className="text-left py-2 pr-4">Usia paling tua</th>
                 <th className="text-right py-2 pr-4">Komisi</th>
-                <th className="text-right py-2 pr-4">Diskon Maks</th>
-                <th className="text-right py-2 pr-4">Biaya Admin</th>
+                <th className="text-right py-2 pr-4">Diskon paling tinggi</th>
+                <th className="text-right py-2 pr-4">Biaya admin</th>
                 <th className="text-center py-2 pr-4">Status</th>
                 <th className="text-right py-2">Aksi</th>
               </tr>
@@ -978,11 +982,11 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
               {products.map(p => (
                 <tr key={p.id} className="hover:bg-ds-card2 transition-colors">
                   <td className="py-2.5 pr-4">
-                    <span className="font-black text-ds-ink">{p.product_type}</span>
+                    <span className="font-black text-ds-ink">{namaProduk(p.product_type)}</span>
                   </td>
-                  <td className="py-2.5 pr-4 text-ds-ink3">{p.vehicle_coverage}</td>
+                  <td className="py-2.5 pr-4 text-ds-ink3">{namaJaminan(p.vehicle_coverage)}</td>
                   <td className="py-2.5 pr-4 text-ds-ink3">
-                    {(p.max_vehicle_age_years ?? 0) === 0 ? 'Tidak terbatas' : `${p.max_vehicle_age_years} thn`}
+                    {(p.max_vehicle_age_years ?? 0) === 0 ? 'Bebas' : `${p.max_vehicle_age_years} thn`}
                   </td>
                   <td className="py-2.5 pr-4 text-right text-emerald-700 dark:text-emerald-400 font-black">
                     {pct(p.base_commission_rate)}
@@ -1005,7 +1009,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
                   <td className="py-2.5 text-right">
                     <div className="flex items-center gap-2 justify-end">
                       <button onClick={() => setEditTarget(p)} className={editBtn}>
-                        <Pencil size={10} className="inline mr-1" />Edit
+                        <Pencil size={10} className="inline mr-1" />Ubah
                       </button>
                       <button onClick={() => handleDelete(p.id)} className={dangerBtn}>
                         <Trash2 size={10} className="inline mr-1" />Hapus
@@ -1022,7 +1026,7 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
       <div className="pt-1">
         <button onClick={onRequestAdd} className={`${primaryBtn} flex items-center gap-2`}>
           <Plus size={12} />
-          Tambah Produk
+          Tambah produk
         </button>
       </div>
     </div>
@@ -1100,7 +1104,7 @@ const InsurerCard: React.FC<InsurerCardProps> = ({ insurer, onEdit, onDelete, on
             )}
             {insurer.logo_url ? (
               <span className="inline-flex items-center gap-1 text-2xs font-black uppercase tracking-wider bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 rounded-full px-2 py-0.5">
-                PDF Siap
+                PDF siap
               </span>
             ) : (
               <button
@@ -1108,7 +1112,7 @@ const InsurerCard: React.FC<InsurerCardProps> = ({ insurer, onEdit, onDelete, on
                 onClick={() => onEdit(insurer)}
                 className="inline-flex items-center gap-1 text-2xs font-black uppercase tracking-wider bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 rounded-full px-2 py-0.5 transition-colors"
               >
-                Logo Belum Ada
+                Belum ada logo
               </button>
             )}
           </div>
@@ -1147,7 +1151,7 @@ const InsurerCard: React.FC<InsurerCardProps> = ({ insurer, onEdit, onDelete, on
       {/* Actions */}
       <div className="flex items-center gap-2 flex-wrap">
         <button type="button" onClick={() => onEdit(insurer)} className={editBtn}>
-          <Pencil size={10} className="inline mr-1" />Edit
+          <Pencil size={10} className="inline mr-1" />Ubah
         </button>
         <button type="button" onClick={() => onDelete(insurer.id)} className={dangerBtn}>
           <Trash2 size={10} className="inline mr-1" />Hapus
@@ -1158,7 +1162,7 @@ const InsurerCard: React.FC<InsurerCardProps> = ({ insurer, onEdit, onDelete, on
           className={`${secondaryBtn} flex items-center gap-1.5`}
         >
           <Package size={11} />
-          Lihat Produk
+          Lihat produk
           <AdminIconSwap swapKey={expanded ? 'up' : 'down'}>
             {expanded ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
           </AdminIconSwap>
@@ -1243,8 +1247,8 @@ const InsurerAdmin: React.FC = () => {
 
   const handleDelete = async (id: string) => {
     const ok = await confirm({
-      title: 'Hapus Perusahaan Asuransi?',
-      description: 'Perusahaan asuransi ini akan dihapus. Semua produk terkait juga akan terhapus.',
+      title: 'Hapus perusahaan asuransi ini?',
+      description: 'Semua produknya ikut terhapus.',
       confirmLabel: 'Hapus',
       cancelLabel: 'Batal',
     });
@@ -1293,7 +1297,7 @@ const InsurerAdmin: React.FC = () => {
               className={`${secondaryBtn} flex items-center gap-2`}
             >
               <RefreshCw size={12} className={loading ? 'animate-spin' : ''} />
-              Refresh
+              Muat ulang
             </button>
             <button
               type="button"
@@ -1301,7 +1305,7 @@ const InsurerAdmin: React.FC = () => {
               className={`${primaryBtn} flex items-center gap-2`}
             >
               <Plus size={13} />
-              Tambah Perusahaan
+              Tambah perusahaan
             </button>
           </div>
         )}
@@ -1312,8 +1316,8 @@ const InsurerAdmin: React.FC = () => {
         {([
           { id: 'insurers',      label: 'Perusahaan',    iconId: 'insurers' },
           { id: 'revenue',       label: 'Pendapatan SurePath', iconId: 'financial' },
-          { id: 'tokens',        label: 'Token Akses',   iconId: 'security' },
-          { id: 'review-links',  label: 'Link Review',   iconId: 'documents' },
+          { id: 'tokens',        label: 'Akses portal',   iconId: 'security' },
+          { id: 'review-links',  label: 'Tautan tinjauan',   iconId: 'documents' },
         ] as const).map(tab => {
           const active = activeTab === tab.id;
           return (
@@ -1358,7 +1362,7 @@ const InsurerAdmin: React.FC = () => {
             <AdminCardGridSkeleton count={4} />
           ) : insurers.length === 0 ? (
             <div className="text-center py-16 text-ds-ink3 text-sm font-bold">
-              Belum ada perusahaan asuransi. Klik "Tambah Perusahaan" untuk memulai.
+              Belum ada perusahaan asuransi. Pilih "Tambah perusahaan" untuk mulai.
             </div>
           ) : (
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -1422,16 +1426,16 @@ const InsurerTokenManagement: React.FC<{ insurers: SpInsurer[] }> = ({ insurers 
 
   const handleRevoke = async (tokenId: string, insurerName: string) => {
     const ok = await confirm({
-      title: 'Hapus Token Akses?',
-      description: `Token akses untuk ${insurerName} akan dihapus. Insurer akan langsung logout dari dashboard.`,
-      confirmLabel: 'Hapus Token',
+      title: 'Cabut akses ini?',
+      description: `Akses untuk ${insurerName} dicabut, dan mereka langsung keluar dari Portal Asuransi.`,
+      confirmLabel: 'Cabut akses',
       cancelLabel: 'Batal',
     });
     if (!ok) return;
     try {
       const { error } = await callGateway('admin_revoke_insurer_token', { token_id: tokenId });
       if (error) throw new Error(error);
-      toast.success('Token dihapus');
+      toast.success('Akses dicabut');
       load();
     } catch (e: any) {
       console.warn(`Gagal hapus token: ${e.message}`);
@@ -1469,7 +1473,7 @@ const InsurerTokenManagement: React.FC<{ insurers: SpInsurer[] }> = ({ insurers 
     <div className="space-y-6">
       {/* Generate token for insurer */}
       <div className="bg-ds-card2 border border-ds-border rounded-2xl p-5">
-        <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Generate Token Baru</p>
+        <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-3">Beri akses baru</p>
         <div className="flex items-center gap-3 flex-wrap">
           <select
             className="bg-ds-card border border-ds-border rounded-xl px-3 py-2 text-xs text-ds-ink focus:outline-none focus:border-emerald-500 [&>option]:bg-ds-card"
@@ -1484,47 +1488,49 @@ const InsurerTokenManagement: React.FC<{ insurers: SpInsurer[] }> = ({ insurers 
           {generatingFor && <Loader2 size={14} className="animate-spin text-emerald-700 dark:text-emerald-400" />}
         </div>
         {insurers.filter(i => i.is_active).length === 0 && (
-          <p className="text-2xs text-amber-800 dark:text-amber-400 mt-2">⚠ Tidak ada insurer aktif. Tambahkan insurer dulu di tab Perusahaan.</p>
+          <p className="text-2xs text-amber-800 dark:text-amber-400 mt-2">Belum ada asuransi yang aktif. Tambahkan dulu di bagian Perusahaan.</p>
         )}
       </div>
 
       {/* Generated link modal */}
       {generatedLink && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => setGeneratedLink(null)}>
-          <div className="bg-ds-card border border-ds-border rounded-2xl p-6 max-w-md w-full space-y-4" onClick={e => e.stopPropagation()}>
+        <LapisAdmin>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 mj-latar" onClick={() => setGeneratedLink(null)}>
+          <div role="dialog" aria-modal="true" aria-label="Akses sudah dibuat" data-gulir="" className="p-6 max-w-md w-full space-y-4 mj-dialog mj-form mj-menu" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-black text-ds-ink">Token Berhasil Dibuat</h3>
+              <h3 className="text-sm font-black text-ds-ink">Akses sudah dibuat</h3>
               <button onClick={() => setGeneratedLink(null)} className="text-ds-ink3 hover:text-ds-ink"><X size={16} /></button>
             </div>
             <p className="text-xs text-ds-ink3">Untuk: <span className="text-ds-ink font-bold">{generatedLink.insurerName}</span> ({generatedLink.email})</p>
             <div className="bg-black/30 border border-ds-border rounded-xl p-3">
-              <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3 mb-1">Magic Link (kirim ke PIC insurer):</p>
+              <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3 mb-1">Kirim tautan ini ke penanggung jawab di asuransi:</p>
               <p className="text-xs text-emerald-400 font-mono break-all">{generatedLink.link}</p>
             </div>
             <button
               onClick={() => handleCopy(generatedLink.link, 'generated')}
               className="w-full py-2.5 rounded-xl bg-emerald-500 text-white text-xs font-black uppercase tracking-widest flex items-center justify-center gap-2 hover:bg-emerald-400"
             >
-              {copiedId === 'generated' ? <><Check size={13} /> Tersalin!</> : <><Copy size={13} /> Copy Link</>}
+              {copiedId === 'generated' ? <><Check size={13} /> Tersalin</> : <><Copy size={13} /> Salin tautan</>}
             </button>
-            <p className="text-2xs text-ds-ink3 text-center">Token berlaku 7 hari, auto-renew setiap insurer buka dashboard.</p>
+            <p className="text-2xs text-ds-ink3 text-center">Berlaku 7 hari, dan diperpanjang sendiri setiap kali portalnya dibuka.</p>
           </div>
         </div>
+        </LapisAdmin>
       )}
 
       {/* Active tokens list */}
       <div>
         <div className="flex items-center justify-between mb-3">
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Token Aktif ({tokens.filter(t => !isExpired(t.expires_at)).length})</p>
+          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Akses yang aktif ({tokens.filter(t => !isExpired(t.expires_at)).length})</p>
           <button onClick={load} className="text-2xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
-            <RefreshCw size={10} /> Refresh
+            <RefreshCw size={10} /> Muat ulang
           </button>
         </div>
         {loading ? (
-          <div className="text-center py-8 text-ds-ink3 text-xs">Memuat token…</div>
+          <div className="text-center py-8 text-ds-ink3 text-xs">Memuat akses…</div>
         ) : tokens.length === 0 ? (
           <div className="text-center py-8 text-ds-ink3 text-xs">
-            Belum ada token akses. Generate token baru di atas untuk memberikan akses dashboard ke insurer.
+            Belum ada akses. Buat di atas supaya asuransi bisa membuka portalnya.
           </div>
         ) : (
           <div className="space-y-2">
@@ -1535,18 +1541,18 @@ const InsurerTokenManagement: React.FC<{ insurers: SpInsurer[] }> = ({ insurers 
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="text-sm font-bold text-ds-ink">{t.insurer_name ?? 'Unknown'}</p>
+                        <p className="text-sm font-bold text-ds-ink">{t.insurer_name ?? 'Tanpa nama'}</p>
                         {expired ? (
-                          <span className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300">Expired</span>
+                          <span className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300">Kedaluwarsa</span>
                         ) : (
-                          <span className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">Active</span>
+                          <span className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">Aktif</span>
                         )}
                       </div>
                       <p className="text-2xs text-ds-ink3 font-mono mt-0.5">{t.email}</p>
                       <div className="flex items-center gap-3 mt-2 text-2xs text-ds-ink3">
                         <span>Dibuat: {new Date(t.created_at).toLocaleDateString('id-ID')}</span>
-                        <span>Expire: {new Date(t.expires_at).toLocaleDateString('id-ID')}</span>
-                        {t.used_at && <span>Last used: {new Date(t.used_at).toLocaleDateString('id-ID')}</span>}
+                        <span>Berakhir: {new Date(t.expires_at).toLocaleDateString('id-ID')}</span>
+                        {t.used_at && <span>Terakhir dipakai: {new Date(t.used_at).toLocaleDateString('id-ID')}</span>}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
@@ -1556,7 +1562,7 @@ const InsurerTokenManagement: React.FC<{ insurers: SpInsurer[] }> = ({ insurers 
                       <button
                         onClick={() => handleRevoke(t.id, t.insurer_name ?? 'insurer')}
                         className="p-2 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-rose-400 hover:bg-ds-card2 transition-colors"
-                        title="Revoke token"
+                        title="Cabut akses"
                       >
                         <Ban size={12} />
                       </button>
@@ -1637,7 +1643,7 @@ const ReviewLinkManagement: React.FC = () => {
         {([
           { id: 'all',      label: 'Semua' },
           { id: 'pending',  label: 'Menunggu' },
-          { id: 'actioned', label: 'Sudah Diproses' },
+          { id: 'actioned', label: 'Sudah diproses' },
           { id: 'expired',  label: 'Kedaluwarsa' },
         ] as const).map(f => (
           <button
@@ -1651,7 +1657,7 @@ const ReviewLinkManagement: React.FC = () => {
           </button>
         ))}
         <button onClick={load} className="ml-auto text-2xs font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-300 flex items-center gap-1">
-          <RefreshCw size={10} /> Refresh
+          <RefreshCw size={10} /> Muat ulang
         </button>
       </div>
 
@@ -1670,17 +1676,17 @@ const ReviewLinkManagement: React.FC = () => {
           <p className="text-lg font-black text-emerald-700 dark:text-emerald-400">{tokens.filter(t => t.insurer_action).length}</p>
         </div>
         <div className="bg-ds-card2 border border-ds-border rounded-2xl px-4 py-3">
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Expired</p>
+          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Kedaluwarsa</p>
           <p className="text-lg font-black text-rose-700 dark:text-rose-300">{tokens.filter(t => isExpired(t.expires_at) && !t.insurer_action).length}</p>
         </div>
       </div>
 
       {/* Token list */}
       {loading ? (
-        <div className="text-center py-8 text-ds-ink3 text-xs">Memuat review links…</div>
+        <div className="text-center py-8 text-ds-ink3 text-xs">Memuat tautan…</div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-8 text-ds-ink3 text-xs">
-          Tidak ada review link untuk filter ini. Link otomatis dibuat saat operator menyetujui pengajuan polis.
+          Tidak ada tautan di saringan ini. Tautan dibuat otomatis saat pengajuan polis disetujui.
         </div>
       ) : (
         <div className="space-y-2">
@@ -1702,9 +1708,9 @@ const ReviewLinkManagement: React.FC = () => {
                           {t.insurer_action}
                         </span>
                       ) : expired ? (
-                        <span className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300">Expired</span>
+                        <span className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-rose-500/10 text-rose-700 dark:text-rose-300">Kedaluwarsa</span>
                       ) : (
-                        <span className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-400">Pending</span>
+                        <span className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded-full bg-blue-500/10 text-blue-700 dark:text-blue-400">Menunggu</span>
                       )}
                     </div>
                     <p className="text-xs text-ds-ink3 mt-0.5">{t.client_name ?? '-'} · {t.product_name ?? '-'}</p>
@@ -1713,15 +1719,15 @@ const ReviewLinkManagement: React.FC = () => {
                     )}
                     <div className="flex items-center gap-3 mt-2 text-2xs text-ds-ink3">
                       <span>Dibuat: {new Date(t.created_at).toLocaleDateString('id-ID')}</span>
-                      <span>Akses: {t.accessed_count}x</span>
-                      {t.last_accessed_at && <span>Last: {new Date(t.last_accessed_at).toLocaleDateString('id-ID')}</span>}
+                      <span>Dibuka: {t.accessed_count}x</span>
+                      {t.last_accessed_at && <span>Terakhir: {new Date(t.last_accessed_at).toLocaleDateString('id-ID')}</span>}
                     </div>
                   </div>
                   {t.review_url && !t.insurer_action && (
                     <button
                       onClick={() => handleCopy(t.review_url!, t.id)}
                       className="p-2 rounded-lg bg-ds-card2 text-ds-ink3 hover:text-emerald-400 hover:bg-ds-card2 transition-colors shrink-0"
-                      title="Copy review link"
+                      title="Salin tautan"
                     >
                       {copiedId === t.id ? <Check size={12} /> : <Copy size={12} />}
                     </button>
