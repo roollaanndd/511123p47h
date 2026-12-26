@@ -1,10 +1,2 @@
-      Tests  8 failed | 3046 passed | 1 skipped (3055)
- FAIL  services/__tests__/agentGameBoard.test.tsx > Berkas dan pintu > semua gambarnya ada dan ringan
- FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Catur: lawan komputer menyapa, dan tertawa saat dicolek
- FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Catur: waktu habis menjalankan satu langkah, dan permainan dijeda bila tidak ada orang
- FAIL  services/__tests__/agentGameJadul.test.tsx > Layar > Congklak: pilih lawan, sebar biji, lalu lawan membalas
- FAIL  services/__tests__/agentGameJadul.test.tsx > Level dan lencana > bintang selalu menaikkan level, tanpa akhir, dan tanpa nilai uang
- FAIL  services/__tests__/agentGameJadul.test.tsx > Simpanan di HP > permainan yang belum selesai dilanjutkan, yang rusak dimulai baru
- FAIL  services/__tests__/agentGameJadul.test.tsx > Ular Kebun > makin cepat tiap tingkat, dan simpanan yang rusak diabaikan
- FAIL  services/__tests__/agentGameRingan.test.tsx > Cari Beda > tidak pernah habis: gambarnya tidak berulang, dan tempatnya selalu berganti
- Test Files  3 failed | 237 passed | 1 skipped (241)
+      Tests  3054 passed | 1 skipped (3055)
+ Test Files  240 passed | 1 skipped (241)

@@ -1,832 +1,98 @@
 
 [1m[30m[46m RUN [49m[39m[22m [36mv4.1.12 [39m[90m/home/runner/work/511123p47h/511123p47h/app[39m
 
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mTegel Jadul[2m > [22mbentuknya berbeda-beda, dan tiap bentuk punya ubinnya sendiri[32m 6[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mTegel Jadul[2m > [22mtegel berhenti di pinggir, berputar utuh, dan mendarat di dasar[32m 10[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mTegel Jadul[2m > [22mbentuknya berbeda-beda, dan tiap bentuk punya ubinnya sendiri[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mTegel Jadul[2m > [22mtegel berhenti di pinggir, berputar utuh, dan mendarat di dasar[32m 3[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mTegel Jadul[2m > [22mbaris yang penuh hilang, yang di atasnya turun, dan tiap sepuluh baris dapat palu[32m 2[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mTegel Jadul[2m > [22mpalu membongkar dua baris terbawah dan habis dipakai[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mTegel Jadul[2m > [22mpermainan acak selalu berakhir dengan rapi, dan makin cepat tiap tingkat[32m 40[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mTegel Jadul[2m > [22mpermainan acak selalu berakhir dengan rapi, dan makin cepat tiap tingkat[32m 53[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mUlar Kebun[2m > [22mjalan terus, menembus pinggir, dan memanjang tiap makan buah[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mUlar Kebun[2m > [22mmenabrak badan atau batu mengakhiri permainan, berbalik arah tidak bisa[32m 0[2mms[22m[39m
- [31m×[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mUlar Kebun[2m > [22mmakin cepat tiap tingkat, dan simpanan yang rusak diabaikan[32m 23[2mms[22m[39m
-[31m   → expected { snake: [ 96, 95, 94 ], …(7) } to deeply equal { snake: [ 96, 95, 94 ], …(7) }[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mUlar Kebun[2m > [22mgambar buah, batu, dan kepalanya ada[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mCongklak[2m > [22mbiji tidak pernah hilang, lumbung lawan dilewati, dan permainan selalu selesai[32m 229[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mCongklak[2m > [22mbiji terakhir di lumbung sendiri: jalan lagi. Di lubang sendiri yang kosong: tembak[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mCongklak[2m > [22mkomputer selalu memilih lubang yang boleh, dan yang serius lebih kuat dari yang santai[32m 72[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mjumlah langkahnya sama dengan angka baku[32m 133[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mmengenali skakmat, pat, dan bidak yang tidak cukup[32m 4[2mms[22m[39m
- [31m×[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLevel dan lencana[2m > [22mbintang selalu menaikkan level, tanpa akhir, dan tanpa nilai uang[32m 45[2mms[22m[39m
-[31m   → expected '\n\n\nimport type { AgentGameId } fro…' not to match /Rp|\bkoin\b|komisi|saldo|voucher/i[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLevel dan lencana[2m > [22mtiap game bisa memberi bintang dan lencana, dan gambarnya ada[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLevel dan lencana[2m > [22mrekor lama ikut dihitung sekali, tersimpan per akun, dan tahan isi yang rusak[32m 5[2mms[22m[39m
- [31m×[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mSimpanan di HP[2m > [22mpermainan yang belum selesai dilanjutkan, yang rusak dimulai baru[32m 7[2mms[22m[39m
-[31m   → expected [ { best: 5, calm: true, …(1) }, …(3) ] to deeply equal [ { best: 5, calm: true, …(1) }, …(3) ][39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mpermainan acak bisa disimpan sebagai teks dan diputar ulang persis[33m 365[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mkomputer mengambil skakmat yang tersedia[32m 13[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mbolak-balik utuh, tanpa nama, dan ketahuan bila terpotong atau diubah[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22misinya ada di belakang tanda pagar, jadi tidak terkirim ke server[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mUlar Kebun[2m > [22mmenabrak badan atau batu mengakhiri permainan, berbalik arah tidak bisa[32m 4[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mUlar Kebun[2m > [22mmakin cepat tiap tingkat, dan simpanan yang rusak diabaikan[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mUlar Kebun[2m > [22mgambar buah, batu, dan kepalanya ada[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mCongklak[2m > [22mbiji tidak pernah hilang, lumbung lawan dilewati, dan permainan selalu selesai[32m 219[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mCongklak[2m > [22mbiji terakhir di lumbung sendiri: jalan lagi. Di lubang sendiri yang kosong: tembak[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mCongklak[2m > [22mkomputer selalu memilih lubang yang boleh, dan yang serius lebih kuat dari yang santai[32m 97[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLevel dan lencana[2m > [22mbintang selalu menaikkan level, tanpa akhir, dan tanpa nilai uang[32m 52[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLevel dan lencana[2m > [22mtiap game bisa memberi bintang dan lencana, dan gambarnya ada[32m 6[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLevel dan lencana[2m > [22mrekor lama ikut dihitung sekali, tersimpan per akun, dan tahan isi yang rusak[32m 6[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mSimpanan di HP[2m > [22mpermainan yang belum selesai dilanjutkan, yang rusak dimulai baru[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mjumlah langkahnya sama dengan angka baku[32m 149[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mmengenali skakmat, pat, dan bidak yang tidak cukup[32m 15[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mpermainan acak bisa disimpan sebagai teks dan diputar ulang persis[33m 682[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mCatur: aturan[2m > [22mkomputer mengambil skakmat yang tersedia[32m 12[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mbolak-balik utuh, tanpa nama, dan ketahuan bila terpotong atau diubah[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22misinya ada di belakang tanda pagar, jadi tidak terkirim ke server[32m 4[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mWhatsApp dibuka dengan teksnya saja, penerimanya dipilih mitra[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mpermainan baru: yang membuka tautan jadi pemain kedua[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mhanya menerima satu langkah baru, saat memang giliran rekan[32m 9[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mterpisah per akun, satu permainan lokal dan paling banyak lima dengan rekan[32m 7[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mpermainan baru: yang membuka tautan jadi pemain kedua[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mTautan giliran[2m > [22mhanya menerima satu langkah baru, saat memang giliran rekan[32m 11[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mterpisah per akun, satu permainan lokal dan paling banyak lima dengan rekan[32m 19[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mSimpanan permainan[2m > [22mmengabaikan simpanan yang rusak[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: membuka yang baru, dan melanjutkan yang tersimpan[33m 429[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLayar[2m > [22mTegel Jadul: mulai dijeda, dijatuhkan, tersimpan, dan berhenti saat ada kabar[33m 805[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: membuka yang baru, dan melanjutkan yang tersimpan[33m 698[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLayar[2m > [22mTegel Jadul: mulai dijeda, dijatuhkan, tersimpan, dan berhenti saat ada kabar[33m 872[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: menempel pesan dari WhatsApp[32m 284[2mms[22m[39m
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mdaftar game: menempel pesan dari WhatsApp[32m 217[2mms[22m[39m
- [31m×[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLayar[2m > [22mCongklak: pilih lawan, sebar biji, lalu lawan membalas[33m 453[2mms[22m[39m
-[31m   → expected 1 to be +0 // Object.is equality[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLayar[2m > [22mUlar Kebun: tetap terbuka tanpa kanvas dan memberi tahu caranya[32m 44[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLayar[2m > [22mdaftar game: level dan semua lencana bisa dilihat[32m 182[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mBerkas[2m > [22mgambar baru ada, ringan, dan seluruh folder game tetap kecil[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mBerkas[2m > [22mtidak memanggil server, tidak menyebut nama siapa pun, dan tidak memakai nama game orang lain[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: komputer membalas, dan langkah bisa diurungkan[33m 816[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22msoalnya lengkap, tidak dobel, dan pendek[32m 31[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mdua belas jawaban benar sampai ke puncak, makin tinggi makin sulit[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLayar[2m > [22mCongklak: pilih lawan, sebar biji, lalu lawan membalas[33m 2022[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLayar[2m > [22mUlar Kebun: tetap terbuka tanpa kanvas dan memberi tahu caranya[32m 81[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mLayar[2m > [22mdaftar game: level dan semua lencana bisa dilihat[33m 313[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mBerkas[2m > [22mgambar baru ada, ringan, dan seluruh folder game tetap kecil[32m 13[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameJadul.test.tsx[2m > [22mBerkas[2m > [22mtidak memanggil server, tidak menyebut nama siapa pun, dan tidak memakai nama game orang lain[32m 10[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22msoalnya lengkap, tidak dobel, dan pendek[32m 51[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mdua belas jawaban benar sampai ke puncak, makin tinggi makin sulit[32m 6[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mjawaban salah turun ke tenda, dan yang ketiga menutup permainan[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mtiap bantuan hanya sekali[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22msoal yang baru muncul tidak keluar lagi sampai setingkat itu habis[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mdelapan tempat, tiap gambar punya perbedaan yang benar-benar terlihat dan bisa diketuk[33m 3320[2mms[22m[39m
- [31m×[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mtidak pernah habis: gambarnya tidak berulang, dan tempatnya selalu berganti[32m 85[2mms[22m[39m
-[31m   → expected 479 to be 480 // Object.is equality[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mmulai dari perbedaan yang besar, lalu makin banyak dan makin halus[32m 4[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[32m 293[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu ikon Game di menu Beranda dan kartu di Order terkirim, tidak di nav bar bawah[32m 2[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mTameng Jalan sudah diganti: tidak di daftar, dan alamat lamanya membuka daftar game[32m 5[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya tidak mengunduh dari luar[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa[33m 1644[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mkatanya 3 sampai 10 huruf, bersih, bertema, dan tidak dobel[32m 120[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mkata hari-hari pertama tetap seperti yang sudah dimainkan, lalu panjangnya berganti tiap hari[32m 11[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mhari berganti pada tengah malam WIB[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mTantangan naik dari 3 ke 10 huruf, lalu bergantian tanpa akhir[32m 16[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mhuruf yang sudah pasti duduk di tempatnya, sisanya diisi dari kiri[32m 0[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22mtiap bantuan hanya sekali[32m 5[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mKuis Puncak[2m > [22msoal yang baru muncul tidak keluar lagi sampai setingkat itu habis[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: komputer membalas, dan langkah bisa diurungkan[33m 1121[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mdelapan tempat, tiap gambar punya perbedaan yang benar-benar terlihat dan bisa diketuk[33m 4146[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mtidak pernah habis: gambarnya tidak berulang, dan tempatnya selalu berganti[32m 91[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mmulai dari perbedaan yang besar, lalu makin banyak dan makin halus[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: berdua di satu HP sampai skakmat, dan pion memilih jadi apa[33m 1777[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mkatanya 3 sampai 10 huruf, bersih, bertema, dan tidak dobel[32m 139[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mkata hari-hari pertama tetap seperti yang sudah dimainkan, lalu panjangnya berganti tiap hari[32m 8[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mhari berganti pada tengah malam WIB[32m 0[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mTantangan naik dari 3 ke 10 huruf, lalu bergantian tanpa akhir[32m 11[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mhuruf yang sudah pasti duduk di tempatnya, sisanya diisi dari kiri[32m 3[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mmenilai huruf yang sama dua kali dengan benar, juga di kata pendek dan panjang[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mmenolak dengan alasan yang jelas[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mpesan untuk rekan tidak membocorkan katanya[32m 3[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22myang pas utuh, yang meleset terpotong, yang luput mengakhiri[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mmenolak dengan alasan yang jelas[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTebak Kata[2m > [22mpesan untuk rekan tidak membocorkan katanya[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22myang pas utuh, yang meleset terpotong, yang luput mengakhiri[32m 3[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22mtiga kali pas beruntun melebarkan balok lagi[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22mbaloknya selalu melewati menara[32m 7[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mSimpanan di HP[2m > [22mterpisah per mitra dan tahan isi yang rusak[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mTumpuk Balok[2m > [22mbaloknya selalu melewati menara[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mSimpanan di HP[2m > [22mterpisah per mitra dan tahan isi yang rusak[32m 2[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mSimpanan di HP[2m > [22mkata hari ini yang sudah ditebak sebelum pembaruan tetap terbaca[32m 1[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: giliran datang lewat tautan, dibalas, dan diterima HP rekan[33m 372[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: tautan yang tidak cocok tidak mengubah papan[32m 128[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mKuis Puncak: soal langsung tampil, jawaban benar naik satu langkah[33m 381[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mKuis Puncak: tiga jawaban salah menutup permainan dan menyimpan skor terbaik[33m 364[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: waktunya habis, yang terlewat diperlihatkan, lalu bisa diulang[32m 120[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: waktunya berhenti saat Pathy dibuka, dan jalan lagi begitu layarnya disentuh[32m 52[2mms[22m[39m
- [31m×[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: waktu habis menjalankan satu langkah, dan permainan dijeda bila tidak ada orang[32m 162[2mms[22m[39m
-[31m   → expected 3 to be 4 // Object.is equality[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: tanpa waktu, dan pilihannya diingat[32m 53[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: waktu bisa dimatikan dan pilihannya diingat[33m 358[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: kata hari ini ketemu, tersimpan, lalu lanjut ke Tantangan[33m 324[2mms[22m[39m
- [31m×[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: lawan komputer menyapa, dan tertawa saat dicolek[32m 270[2mms[22m[39m
-[31m   → Found multiple elements with the role "status"
-
-Here are the matching elements:
-
-Ignored nodes: comments, script, style
-[36m<span[31m
-  [33mclass[31m=[32m"agt-say"[31m
-  [33mrole[31m=[32m"status"[31m
-[36m>[31m
-  [0mHati-hati, saya cerdik.[0m
-[36m</span>[31m
-
-Ignored nodes: comments, script, style
-[36m<div[31m
-  [33mclass[31m=[32m"agm-note"[31m
-  [33mrole[31m=[32m"status"[31m
-[36m/>[31m
-
-(If this is intentional, then use the `*AllBy*` variant of the query (like `queryAllByText`, `getAllByText`, or `findAllByText`)).
-
-Ignored nodes: comments, script, style
-[36m<body>[31m
-  [36m<div>[31m
-    [36m<section[31m
-      [33maria-label[31m=[32m"Catur"[31m
-      [33mclass[31m=[32m"agg agm agm-catur"[31m
-    [36m>[31m
-      [36m<div[31m
-        [33mclass[31m=[32m"agm-head"[31m
-      [36m>[31m
-        [36m<div[31m
-          [33maria-hidden[31m=[32m"true"[31m
-          [33mclass[31m=[32m"agm-hills"[31m
-        [36m>[31m
-          [36m<span[31m
-            [33mclass[31m=[32m"agm-orb"[31m
-          [36m/>[31m
-          [36m<i />[31m
-          [36m<i />[31m
-          [36m<i />[31m
-        [36m</div>[31m
-        [36m<div[31m
-          [33mclass[31m=[32m"agt-seat"[31m
-        [36m>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"Colek Kancil"[31m
-            [33mclass[31m=[32m"agt-seat__face"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m>[31m
-            [36m<span[31m
-              [33maria-hidden[31m=[32m"true"[31m
-              [33mclass[31m=[32m"agt "[31m
-              [33mdata-mood[31m=[32m"tenang"[31m
-              [33mdata-who[31m=[32m"kancil"[31m
-              [33mstyle[31m=[32m"--gx: 0; --gy: 0.4;"[31m
-            [36m>[31m
-              [36m<span[31m
-                [33mclass[31m=[32m"agt__body"[31m
-              [36m>[31m
-                [36m<img[31m
-                  [33malt[31m=[32m""[31m
-                  [33mdecoding[31m=[32m"async"[31m
-                  [33mdraggable[31m=[32m"false"[31m
-                  [33mheight[31m=[32m"360"[31m
-                  [33msrc[31m=[32m"/art/game/tokoh-kancil.webp"[31m
-                  [33mwidth[31m=[32m"360"[31m
-                [36m/>[31m
-                [36m<svg[31m
-                  [33mfocusable[31m=[32m"false"[31m
-                  [33mviewBox[31m=[32m"0 0 172 172"[31m
-                [36m>[31m
-                  [36m<circle[31m
-                    [33mcx[31m=[32m"53"[31m
-                    [33mcy[31m=[32m"88"[31m
-                    [33mfill[31m=[32m"#E5786A"[31m
-                    [33mopacity[31m=[32m"0.32"[31m
-                    [33mr[31m=[32m"7"[31m
-                  [36m/>[31m
-                  [36m<circle[31m
-                    [33mcx[31m=[32m"113"[31m
-                    [33mcy[31m=[32m"88"[31m
-                    [33mfill[31m=[32m"#E5786A"[31m
-                    [33mopacity[31m=[32m"0.32"[31m
-                    [33mr[31m=[32m"7"[31m
-                  [36m/>[31m
-                  [36m<g[31m
-                    [33mclass[31m=[32m"agt__eyes"[31m
-                  [36m>[31m
-                    [36m<g>[31m
-                      [36m<g[31m
-                        [33mclass[31m=[32m"agt__gaze"[31m
-                      [36m>[31m
-                        [36m<circle[31m
-                          [33mcx[31m=[32m"63"[31m
-                          [33mcy[31m=[32m"71"[31m
-                          [33mfill[31m=[32m"#23201C"[31m
-                          [33mr[31m=[32m"9.5"[31m
-                        [36m/>[31m
-                        [36m<circle[31m
-                          [33mcx[31m=[32m"66.04"[31m
-                          [33mcy[31m=[32m"67.39"[31m
-                          [33mfill[31m=[32m"#FFFFFF"[31m
-                          [33mr[31m=[32m"3.2300000000000004"[31m
-                        [36m/>[31m
-                      [36m</g>[31m
-                    [36m</g>[31m
-                    [36m<g>[31m
-                      [36m<g[31m
-                        [33mclass[31m=[32m"agt__gaze"[31m
-                      [36m>[31m
-                        [36m<circle[31m
-                          [33mcx[31m=[32m"103"[31m
-                          [33mcy[31m=[32m"71"[31m
-                          [33mfill[31m=[32m"#23201C"[31m
-                          [33mr[31m=[32m"9.5"[31m
-                        [36m/>[31m
-                        [36m<circle[31m
-                          [33mcx[31m=[32m"106.04"[31m
-                          [33mcy[31m=[32m"67.39"[31m
-                          [33mfill[31m=[32m"#FFFFFF"[31m
-                          [33mr[31m=[32m"3.2300000000000004"[31m
-                        [36m/>[31m
-                      [36m</g>[31m
-                    [36m</g>[31m
-                  [36m</g>[31m
-                  [36m<path[31m
-                    [33mclass[31m=[32m"agt__line"[31m
-                    [33md[31m=[32m"M73 104q10 9 20 0"[31m
-                  [36m/>[31m
-                [36m</svg>[31m
-              [36m</span>[31m
-            [36m</span>[31m
-          [36m</button>[31m
-          [36m<span[31m
-            [33mclass[31m=[32m"agt-seat__text"[31m
-          [36m>[31m
-            [36m<b>[31m
-              [0mKancil[0m
-            [36m</b>[31m
-            [36m<small>[31m
-              [0mTingkat sedang[0m
-            [36m</small>[31m
-            [36m<span[31m
-              [33maria-hidden[31m=[32m"true"[31m
-              [33mclass[31m=[32m"agm-person__taken"[31m
-            [36m/>[31m
-            [36m<span[31m
-              [33mclass[31m=[32m"agt-say"[31m
-              [33mrole[31m=[32m"status"[31m
-            [36m>[31m
-              [0mHati-hati, saya cerdik.[0m
-            [36m</span>[31m
-          [36m</span>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"Waktu 1:00. Atur waktu tiap langkah"[31m
-            [33mclass[31m=[32m"agt-clock ag-press"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m>[31m
-            [0m1:00[0m
-          [36m</button>[31m
-        [36m</div>[31m
-      [36m</div>[31m
-      [36m<div[31m
-        [33mclass[31m=[32m"agm-note"[31m
-        [33mrole[31m=[32m"status"[31m
-      [36m/>[31m
-      [36m<div[31m
-        [33mclass[31m=[32m"agm-boardwrap"[31m
-      [36m>[31m
-        [36m<div[31m
-          [33maria-label[31m=[32m"Papan catur"[31m
-          [33mclass[31m=[32m"agm-board"[31m
-          [33mdata-mine[31m=[32m"true"[31m
-          [33mrole[31m=[32m"group"[31m
-        [36m>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"a8, benteng hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mdata-light[31m=[32m"true"[31m
-            [33mstyle[31m=[32m"left: 0%; top: 0%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"b8, kuda hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mstyle[31m=[32m"left: 12.5%; top: 0%;"[31m
-            [33mtype[31m=[32m"button"[31m
-          [36m/>[31m
-          [36m<button[31m
-            [33maria-label[31m=[32m"c8, gajah hijau"[31m
-            [33mclass[31m=[32m"agm-square"[31m
-            [33mdata-light[31m=[32m"true"[31m
-            ...[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: giliran datang lewat tautan, dibalas, dan diterima HP rekan[33m 524[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: tautan yang tidak cocok tidak mengubah papan[32m 158[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mKuis Puncak: soal langsung tampil, jawaban benar naik satu langkah[33m 654[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mKuis Puncak: tiga jawaban salah menutup permainan dan menyimpan skor terbaik[33m 456[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: waktunya habis, yang terlewat diperlihatkan, lalu bisa diulang[32m 155[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: waktunya berhenti saat Pathy dibuka, dan jalan lagi begitu layarnya disentuh[32m 94[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu kartu yang bisa menampung game berikutnya tanpa diubah[33m 489[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22msatu ikon Game di menu Beranda dan kartu di Order terkirim, tidak di nav bar bawah[32m 3[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mTameng Jalan sudah diganti: tidak di daftar, dan alamat lamanya membuka daftar game[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGame.test.tsx[2m > [22mPintu ke game[2m > [22mgayanya tidak mengunduh dari luar[32m 1[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mCari Beda: tanpa waktu, dan pilihannya diingat[32m 68[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: waktu habis menjalankan satu langkah, dan permainan dijeda bila tidak ada orang[33m 684[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: kata hari ini ketemu, tersimpan, lalu lanjut ke Tantangan[33m 669[2mms[22m[39m
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
 Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
  [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTebak Kata: kata yang belum selesai dilanjutkan, dan bantuannya terbatas[32m 144[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTumpuk Balok: tetap terbuka tanpa kanvas dan memberi tahu caranya[32m 14[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di semua game[32m 121[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mgambarnya ada dan ringan[32m 8[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya[32m 143[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: cara jalan tiap bidak bisa dibaca sebelum mulai[33m 326[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di atas papan dan bisa dibuka[32m 269[2mms[22m[39m
- [31m×[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msemua gambarnya ada dan ringan[32m 4[2mms[22m[39m
-[31m   → sampul-congklak: expected 39400 to be less than 26624[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mnama berkas game tidak bentrok di Mac, yang tidak membedakan huruf besar[32m 0[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mTumpuk Balok: tetap terbuka tanpa kanvas dan memberi tahu caranya[32m 13[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di semua game[32m 123[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameRingan.test.tsx[2m > [22mLayar[2m > [22mgambarnya ada dan ringan[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: waktu bisa dimatikan dan pilihannya diingat[33m 470[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: lawan komputer menyapa, dan tertawa saat dicolek[33m 333[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya[32m 188[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: cara jalan tiap bidak bisa dibaca sebelum mulai[33m 454[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mkabar pekerjaan tampil di atas papan dan bisa dibuka[33m 348[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msemua gambarnya ada dan ringan[32m 2[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mnama berkas game tidak bentrok di Mac, yang tidak membedakan huruf besar[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtiap game punya alamat dan layar sendiri[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msetelah masuk, tautan giliran tidak hilang dari alamat[32m 0[2mms[22m[39m
- [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtidak menyebut nama siapa pun dan tidak memanggil server[32m 4[2mms[22m[39m
+ [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mtidak menyebut nama siapa pun dan tidak memanggil server[32m 1[2mms[22m[39m
  [32m✓[39m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22mputih jalan lebih dulu[32m 0[2mms[22m[39m
 
-[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 8 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
-
-[41m[1m FAIL [22m[49m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: waktu habis menjalankan satu langkah, dan permainan dijeda bila tidak ada orang
-[31m[1mAssertionError[22m: expected 3 to be 4 // Object.is equality[39m
-
-[32m- Expected[39m
-[31m+ Received[39m
-
-[32m- 4[39m
-[31m+ 3[39m
-
-[36m [2m❯[22m services/__tests__/agentGameBoard.test.tsx:[2m264:21[22m[39m
-    [90m262|[39m     [34mexpect[39m([34mcount[39m())[33m.[39m[34mtoBe[39m([34m2[39m)[33m;[39m
-    [90m263|[39m     [35mawait[39m [34mwait[39m([34m12_000[39m)[33m;[39m
-    [90m264|[39m     [34mexpect[39m([34mcount[39m())[33m.[39m[34mtoBe[39m([34m4[39m)[33m;[39m
-    [90m   |[39m                     [31m^[39m
-    [90m265|[39m     [35mawait[39m [34mwait[39m([34m80_000[39m)[33m;[39m
-    [90m266|[39m     [34mexpect[39m([34mcount[39m())[33m.[39m[34mtoBe[39m([34m6[39m)[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/8]⎯[22m[39m
-
-[41m[1m FAIL [22m[49m services/__tests__/agentGameBoard.test.tsx[2m > [22mLayar[2m > [22mCatur: lawan komputer menyapa, dan tertawa saat dicolek
-[31m[1mTestingLibraryElementError[22m[39m: Found multiple elements with the role "status"
-
-Here are the matching elements:
-
-Ignored nodes: comments, script, style
-[36m<span[39m
-  [33mclass[39m=[32m"agt-say"[39m
-  [33mrole[39m=[32m"status"[39m
-[36m>[39m
-  [0mHati-hati, saya cerdik.[0m
-[36m</span>[39m
-
-Ignored nodes: comments, script, style
-[36m<div[39m
-  [33mclass[39m=[32m"agm-note"[39m
-  [33mrole[39m=[32m"status"[39m
-[36m/>[39m
-
-(If this is intentional, then use the `*AllBy*` variant of the query (like `queryAllByText`, `getAllByText`, or `findAllByText`)).
-
-Ignored nodes: comments, script, style
-[36m<body>[39m
-  [36m<div>[39m
-    [36m<section[39m
-      [33maria-label[39m=[32m"Catur"[39m
-      [33mclass[39m=[32m"agg agm agm-catur"[39m
-    [36m>[39m
-      [36m<div[39m
-        [33mclass[39m=[32m"agm-head"[39m
-      [36m>[39m
-        [36m<div[39m
-          [33maria-hidden[39m=[32m"true"[39m
-          [33mclass[39m=[32m"agm-hills"[39m
-        [36m>[39m
-          [36m<span[39m
-            [33mclass[39m=[32m"agm-orb"[39m
-          [36m/>[39m
-          [36m<i />[39m
-          [36m<i />[39m
-          [36m<i />[39m
-        [36m</div>[39m
-        [36m<div[39m
-          [33mclass[39m=[32m"agt-seat"[39m
-        [36m>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"Colek Kancil"[39m
-            [33mclass[39m=[32m"agt-seat__face"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m>[39m
-            [36m<span[39m
-              [33maria-hidden[39m=[32m"true"[39m
-              [33mclass[39m=[32m"agt "[39m
-              [33mdata-mood[39m=[32m"tenang"[39m
-              [33mdata-who[39m=[32m"kancil"[39m
-              [33mstyle[39m=[32m"--gx: 0; --gy: 0.4;"[39m
-            [36m>[39m
-              [36m<span[39m
-                [33mclass[39m=[32m"agt__body"[39m
-              [36m>[39m
-                [36m<img[39m
-                  [33malt[39m=[32m""[39m
-                  [33mdecoding[39m=[32m"async"[39m
-                  [33mdraggable[39m=[32m"false"[39m
-                  [33mheight[39m=[32m"360"[39m
-                  [33msrc[39m=[32m"/art/game/tokoh-kancil.webp"[39m
-                  [33mwidth[39m=[32m"360"[39m
-                [36m/>[39m
-                [36m<svg[39m
-                  [33mfocusable[39m=[32m"false"[39m
-                  [33mviewBox[39m=[32m"0 0 172 172"[39m
-                [36m>[39m
-                  [36m<circle[39m
-                    [33mcx[39m=[32m"53"[39m
-                    [33mcy[39m=[32m"88"[39m
-                    [33mfill[39m=[32m"#E5786A"[39m
-                    [33mopacity[39m=[32m"0.32"[39m
-                    [33mr[39m=[32m"7"[39m
-                  [36m/>[39m
-                  [36m<circle[39m
-                    [33mcx[39m=[32m"113"[39m
-                    [33mcy[39m=[32m"88"[39m
-                    [33mfill[39m=[32m"#E5786A"[39m
-                    [33mopacity[39m=[32m"0.32"[39m
-                    [33mr[39m=[32m"7"[39m
-                  [36m/>[39m
-                  [36m<g[39m
-                    [33mclass[39m=[32m"agt__eyes"[39m
-                  [36m>[39m
-                    [36m<g>[39m
-                      [36m<g[39m
-                        [33mclass[39m=[32m"agt__gaze"[39m
-                      [36m>[39m
-                        [36m<circle[39m
-                          [33mcx[39m=[32m"63"[39m
-                          [33mcy[39m=[32m"71"[39m
-                          [33mfill[39m=[32m"#23201C"[39m
-                          [33mr[39m=[32m"9.5"[39m
-                        [36m/>[39m
-                        [36m<circle[39m
-                          [33mcx[39m=[32m"66.04"[39m
-                          [33mcy[39m=[32m"67.39"[39m
-                          [33mfill[39m=[32m"#FFFFFF"[39m
-                          [33mr[39m=[32m"3.2300000000000004"[39m
-                        [36m/>[39m
-                      [36m</g>[39m
-                    [36m</g>[39m
-                    [36m<g>[39m
-                      [36m<g[39m
-                        [33mclass[39m=[32m"agt__gaze"[39m
-                      [36m>[39m
-                        [36m<circle[39m
-                          [33mcx[39m=[32m"103"[39m
-                          [33mcy[39m=[32m"71"[39m
-                          [33mfill[39m=[32m"#23201C"[39m
-                          [33mr[39m=[32m"9.5"[39m
-                        [36m/>[39m
-                        [36m<circle[39m
-                          [33mcx[39m=[32m"106.04"[39m
-                          [33mcy[39m=[32m"67.39"[39m
-                          [33mfill[39m=[32m"#FFFFFF"[39m
-                          [33mr[39m=[32m"3.2300000000000004"[39m
-                        [36m/>[39m
-                      [36m</g>[39m
-                    [36m</g>[39m
-                  [36m</g>[39m
-                  [36m<path[39m
-                    [33mclass[39m=[32m"agt__line"[39m
-                    [33md[39m=[32m"M73 104q10 9 20 0"[39m
-                  [36m/>[39m
-                [36m</svg>[39m
-              [36m</span>[39m
-            [36m</span>[39m
-          [36m</button>[39m
-          [36m<span[39m
-            [33mclass[39m=[32m"agt-seat__text"[39m
-          [36m>[39m
-            [36m<b>[39m
-              [0mKancil[0m
-            [36m</b>[39m
-            [36m<small>[39m
-              [0mTingkat sedang[0m
-            [36m</small>[39m
-            [36m<span[39m
-              [33maria-hidden[39m=[32m"true"[39m
-              [33mclass[39m=[32m"agm-person__taken"[39m
-            [36m/>[39m
-            [36m<span[39m
-              [33mclass[39m=[32m"agt-say"[39m
-              [33mrole[39m=[32m"status"[39m
-            [36m>[39m
-              [0mHati-hati, saya cerdik.[0m
-            [36m</span>[39m
-          [36m</span>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"Waktu 1:00. Atur waktu tiap langkah"[39m
-            [33mclass[39m=[32m"agt-clock ag-press"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m>[39m
-            [0m1:00[0m
-          [36m</button>[39m
-        [36m</div>[39m
-      [36m</div>[39m
-      [36m<div[39m
-        [33mclass[39m=[32m"agm-note"[39m
-        [33mrole[39m=[32m"status"[39m
-      [36m/>[39m
-      [36m<div[39m
-        [33mclass[39m=[32m"agm-boardwrap"[39m
-      [36m>[39m
-        [36m<div[39m
-          [33maria-label[39m=[32m"Papan catur"[39m
-          [33mclass[39m=[32m"agm-board"[39m
-          [33mdata-mine[39m=[32m"true"[39m
-          [33mrole[39m=[32m"group"[39m
-        [36m>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"a8, benteng hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mdata-light[39m=[32m"true"[39m
-            [33mstyle[39m=[32m"left: 0%; top: 0%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"b8, kuda hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mstyle[39m=[32m"left: 12.5%; top: 0%;"[39m
-            [33mtype[39m=[32m"button"[39m
-          [36m/>[39m
-          [36m<button[39m
-            [33maria-label[39m=[32m"c8, gajah hijau"[39m
-            [33mclass[39m=[32m"agm-square"[39m
-            [33mdata-light[39m=[32m"true"[39m
-            ...
-[90m [2m❯[22m Object.getElementError node_modules/@testing-library/dom/dist/config.js:[2m37:19[22m[39m
-[90m [2m❯[22m getElementError node_modules/@testing-library/dom/dist/query-helpers.js:[2m20:35[22m[39m
-[90m [2m❯[22m getMultipleElementsFoundError node_modules/@testing-library/dom/dist/query-helpers.js:[2m23:10[22m[39m
-[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m55:13[22m[39m
-[90m [2m❯[22m node_modules/@testing-library/dom/dist/query-helpers.js:[2m95:19[22m[39m
-[36m [2m❯[22m services/__tests__/agentGameBoard.test.tsx:[2m287:19[22m[39m
-    [90m285|[39m     [34mshow[39m([32m'catur'[39m[33m,[39m [32m'baru'[39m)[33m;[39m
-    [90m286|[39m     [34mpress[39m([36m/^Kancil/[39m)[33m;[39m
-    [90m287|[39m     expect(screen.getByRole('status')).toHaveTextContent('Hati-hati, s…
-    [90m   |[39m                   [31m^[39m
-    [90m288|[39m     [34mpress[39m([32m'Colek Kancil'[39m)[33m;[39m
-    [90m289|[39m     expect(document.querySelector('[data-mood="tertawa"], [data-mood="…
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/8]⎯[22m[39m
-
-[41m[1m FAIL [22m[49m services/__tests__/agentGameBoard.test.tsx[2m > [22mBerkas dan pintu[2m > [22msemua gambarnya ada dan ringan
-[31m[1mAssertionError[22m: sampul-congklak: expected 39400 to be less than 26624[39m
-[36m [2m❯[22m services/__tests__/agentGameBoard.test.tsx:[2m334:41[22m[39m
-    [90m332|[39m       [35mconst[39m file [33m=[39m [34mjoin[39m(root[33m,[39m [32m'public/art/game'[39m[33m,[39m [32m`[39m[36m${[39mname[36m}[39m[32m.webp`[39m)[33m;[39m
-    [90m333|[39m       [34mexpect[39m([34mexistsSync[39m(file)[33m,[39m name)[33m.[39m[34mtoBe[39m([35mtrue[39m)[33m;[39m
-    [90m334|[39m       [34mexpect[39m([34mstatSync[39m(file)[33m.[39msize[33m,[39m name)[33m.[39m[34mtoBeLessThan[39m([34m26[39m [33m*[39m [34m1024[39m)[33m;[39m
-    [90m   |[39m                                         [31m^[39m
-    [90m335|[39m     }
-    [90m336|[39m   })[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/8]⎯[22m[39m
-
-[41m[1m FAIL [22m[49m services/__tests__/agentGameJadul.test.tsx[2m > [22mUlar Kebun[2m > [22mmakin cepat tiap tingkat, dan simpanan yang rusak diabaikan
-[31m[1mAssertionError[22m: expected { snake: [ 96, 95, 94 ], …(7) } to deeply equal { snake: [ 96, 95, 94 ], …(7) }[39m
-
-[32m- Expected[39m
-[31m+ Received[39m
-
-[33m@@ -4,11 +4,11 @@[39m
-[2m    "eaten": 0,[22m
-[2m    "fruit": {[22m
-[2m      "at": 100,[22m
-[2m      "kind": 0,[22m
-[2m    },[22m
-[32m-   "left": 93,[39m
-[31m+   "left": -1,[39m
-[2m    "rocks": [],[22m
-[2m    "score": 0,[22m
-[2m    "snake": [[22m
-[2m      96,[22m
-[2m      95,[22m
-
-[36m [2m❯[22m services/__tests__/agentGameJadul.test.tsx:[2m103:57[22m[39m
-    [90m101|[39m     [34mexpect[39m([33mU[39m[33m.[39m[34mstepEvery[39m([34m200[39m))[33m.[39m[34mtoBeGreaterThanOrEqual[39m([34m80[39m)[33m;[39m
-    [90m102|[39m     [35mconst[39m g [33m=[39m [33mU[39m[33m.[39m[34mnewGarden[39m([34mseeded[39m([34m8[39m))[33m;[39m
-    [90m103|[39m     [34mexpect[39m([33mU[39m[33m.[39m[34mreadGarden[39m([33mJSON[39m[33m.[39m[34mparse[39m([33mJSON[39m[33m.[39m[34mstringify[39m(g))))[33m.[39m[34mtoEqual[39m(g)[33m;[39m
-    [90m   |[39m                                                         [31m^[39m
-    [90m104|[39m     for (const bad of [null, {}, { ...g, snake: [] }, { ...g, snake: […
-    [90m105|[39m   })[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/8]⎯[22m[39m
-
-[41m[1m FAIL [22m[49m services/__tests__/agentGameJadul.test.tsx[2m > [22mLevel dan lencana[2m > [22mbintang selalu menaikkan level, tanpa akhir, dan tanpa nilai uang
-[31m[1mAssertionError[22m: expected '\n\n\nimport type { AgentGameId } fro…' not to match /Rp|\bkoin\b|komisi|saldo|voucher/i[39m
-
-[32m- Expected:[39m
-/Rp|\bkoin\b|komisi|saldo|voucher/i
-
-[31m+ Received:[39m
-"
-
-
-import type { AgentGameId } from './registry';
-
-/** Yang baru saja terjadi di sebuah permainan. */
-export type GameEvent =
-  | { game: 'kuis'; right: number; top: boolean; chances: number }
-  /** Satu gambar selesai; `round` nomor gambarnya dalam sekali main. */
-  | { game: 'beda'; round: number }
-  | { game: 'kata'; won: boolean; tries: number; length: number; daily: boolean; streak: number; level: number }
-  | { game: 'tumpuk'; height: number }
-  | { game: 'catur'; result: 'menang' | 'remis' | 'kalah'; level: 'santai' | 'sedang' | 'serius' | null }
-  | { game: 'tegel'; rows: number; most: number }
-  | { game: 'ular'; eaten: number; length: number; level: number }
-  | { game: 'congklak'; result: 'menang' | 'remis' | 'kalah'; level: 'santai' | 'sedang' | 'serius' | null; margin: number };
-
-export type BadgeId =
-  | 'puncak' | 'tegak' | 'jeli' | 'elang' | 'sekali' | 'panjang' | 'pekan' | 'tangga' | 'menara' | 'bintang'
-  | 'kura' | 'kancil' | 'hantu' | 'lantai' | 'tiga' | 'istana' | 'lumbung' | 'raja' | 'meliuk' | 'kebun' | 'semua' | 'seratus';
-export interface Badge { id: BadgeId; game: AgentGameId | null; name: string; how: string }
-
-/** Urutan di lembar lencana. Gambarnya /art/game/lencana-<id>.webp. */
-export const BADGES: readonly Badge[] = [
-  { id: 'puncak', game: 'kuis', name: 'Sampai Puncak', how: 'Capai bendera di Kuis Puncak' },
-  { id: 'tegak', game: 'kuis', name: 'Tanpa Terpeleset', how: 'Capai bendera tanpa salah' },
-  { id: 'jeli', game: 'beda', name: 'Mata Jeli', how: '5 gambar Cari Beda sekali main' },
-  { id: 'elang', game: 'beda', name: 'Mata Elang', how: '12 gambar Cari Beda sekali main' },
-  { id: 'sekali', game: 'kata', name: 'Tebakan Jitu', how: 'Ketemu di tebakan ke-1 atau ke-2' },
-  { id: 'panjang', game: 'kata', name: 'Kata Raksasa', how: 'Tebak kata 10 huruf' },
-  { id: 'pekan', game: 'kata', name: 'Tujuh Hari', how: 'Kata hari ini ketemu 7 hari beruntun' },
-  { id: 'tangga', game: 'kata', name: 'Pendaki Kata', how: 'Capai level 15 di Tantangan' },
-  { id: 'menara', game: 'tumpuk', name: 'Menara Kota', how: 'Tumpuk Balok 25 lantai' },
-  { id: 'bintang', game: 'tumpuk', name: 'Menyentuh Bintang', how: 'Tumpuk Balok 60 lantai' },
-  { id: 'kura', game: 'catur', name: 'Kalahkan Kura-kura', how: 'Menang Catur tingkat santai' },
-  { id: 'kancil', game: 'catur', name: 'Kalahkan Kancil', how: 'Menang Catur tingkat sedang' },
-  { id: 'hantu', game: 'catur', name: 'Kalahkan Burung Hantu', how: 'Menang Catur tingkat serius' },
-  { id: 'lantai', game: 'tegel', name: 'Tukang Tegel', how: '20 baris Tegel Jadul sekali main' },
-  { id: 'tiga', game: 'tegel', name: 'Tiga Sekaligus', how: 'Penuhi 3 baris dengan satu tegel' },
-  { id: 'istana', game: 'tegel', name: 'Lantai Istana', how: '75 baris Tegel Jadul sekali main' },
-  { id: 'lumbung', game: 'congklak', name: 'Lumbung Penuh', how: 'Menang Congklak' },
-  { id: 'raja', game: 'congklak', name: 'Raja Congklak', how: 'Menang Congklak tingkat serius' },
-  { id: 'meliuk', game: 'ular', name: 'Ular Panjang', how: 'Ular sepanjang 30 petak' },
-  { id: 'kebun', game: 'ular', name: 'Panen Raya', how: 'Capai tingkat 10 di Ular Kebun' },
-  { id: 'semua', game: null, name: 'Coba Semua', how: 'Mainkan semua game' },
-  { id: 'seratus', game: null, name: 'Seratus Bintang', how: 'Kumpulkan 100 bintang' },
-];
-export const BADGE_IDS: ReadonlySet<string> = new Set(BADGES.map(b => b.id));
-
-export interface Climbed { stars: number; played: AgentGameId[]; badges: BadgeId[] }
-export const NOTHING: Climbed = { stars: 0, played: [], badges: [] };
-
-/** Bintang yang dibutuhkan untuk naik dari satu level: makin tinggi makin banyak, lalu tetap 100. */
-const stepAt = (level: number) => Math.min(100, 5 + level * 5);
-const TITLES = ['Kaki Bukit', 'Jalan Setapak', 'Pos Satu', 'Pos Dua', 'Hutan Pinus', 'Padang Bunga', 'Tepi Kawah', 'Punggung Bukit', 'Di Atas Awan', 'Puncak'] as const;
-export interface Rank { level: number; title: string; /** Bintang di level ini dan yang dibutuhkan. */ have: number; need: number }
-export function rankOf(stars: number): Rank {
-  let level = 1, left = stars;
-  while (left >= stepAt(level)) { left -= stepAt(level); level += 1; }
-  const past = level - TITLES.length;
-  return { level, title: past <= 0 ? TITLES[level - 1] : `Puncak ke-${past + 1}`, have: left, need: stepAt(level) };
-}
-
-const VERSUS = { santai: 5, sedang: 10, serius: 20 } as const;
-const versus = (result: 'menang' | 'remis' | 'kalah', level: keyof typeof VERSUS | null): number => {
-  if (level === null) return 2;
-  return result === 'menang' ? VERSUS[level] : result === 'remis' ? Math.ceil(VERSUS[level] / 2) : 1;
-};
-/** Bintang untuk satu kejadian. */
-export function starsFor(e: GameEvent): number {
-  switch (e.game) {
-    case 'kuis': return Math.floor(e.right / 2) + (e.top ? 4 : 0);
-    case 'beda': return e.round >= 7 ? 3 : e.round >= 4 ? 2 : 1;
-    case 'kata': return e.won ? (e.tries <= 2 ? 3 : e.tries <= 4 ? 2 : 1) + (e.length >= 8 ? 1 : 0) + (e.daily ? 2 : 0) : 0;
-    case 'tumpuk': return Math.floor(e.height / 5);
-    case 'tegel': return Math.floor(e.rows / 4);
-    case 'ular': return Math.floor(e.eaten / 4);
-    default: return versus(e.result, e.level);
-  }
-}
-
-const when = (yes: boolean, id: BadgeId): BadgeId[] => (yes ? [id] : []);
-function earned(e: GameEvent): BadgeId[] {
-  switch (e.game) {
-    case 'kuis': return [...when(e.top, 'puncak'), ...when(e.top && e.chances === 3, 'tegak')];
-    case 'beda': return [...when(e.round >= 5, 'jeli'), ...when(e.round >= 12, 'elang')];
-    case 'kata': return [...when(e.won && e.tries <= 2, 'sekali'), ...when(e.won && e.length === 10, 'panjang'), ...when(e.streak >= 7, 'pekan'), ...when(e.level >= 15, 'tangga')];
-    case 'tumpuk': return [...when(e.height >= 25, 'menara'), ...when(e.height >= 60, 'bintang')];
-    case 'tegel': return [...when(e.rows >= 20, 'lantai'), ...when(e.most >= 3, 'tiga'), ...when(e.rows >= 75, 'istana')];
-    case 'ular': return [...when(e.length >= 30, 'meliuk'), ...when(e.level >= 10, 'kebun')];
-    case 'catur': return e.result === 'menang' && e.level !== null ? [({ santai: 'kura', sedang: 'kancil', serius: 'hantu' } as const)[e.level]] : [];
-    default: return e.result === 'menang' && e.level !== null ? ['lumbung', ...when(e.level === 'serius', 'raja')] : [];
-  }
-}
-
-export interface Reward { gained: number; before: Rank; after: Rank; badges: BadgeId[] }
-/** Menghitung hasil satu kejadian. Semua game yang ada harus dicoba untuk lencana \"Coba Semua\". */
-export function climb(c: Climbed, e: GameEvent, games: number): { next: Climbed; reward: Reward } {
-  const gained = starsFor(e);
-  const stars = c.stars + gained;
-  const played = c.played.includes(e.game) ? c.played : [...c.played, e.game];
-  const badges = [...earned(e), ...(played.length >= games ? ['semua' as const] : []), ...(stars >= 100 ? ['seratus' as const] : [])].filter(b => !c.badges.includes(b));
-  return { next: { stars, played, badges: [...c.badges, ...badges] }, reward: { gained, before: rankOf(c.stars), after: rankOf(stars), badges } };
-}
-// Level dan lencana di layar: kartu di daftar game, lembar semua lencana, dan
-// panel hasil sesudah bermain. Aturannya di naik.ts.
-import React, { useEffect, useState } from 'react';
-import '../../../src/styles/agent-game-naik.css';
-import { AgBottomSheet } from '../ui/kit';
-import { BADGES, rankOf, type BadgeId, type Climbed, type Reward } from './naik';
-import { Art } from './shared';
-
-const NAME = new Map(BADGES.map(b => [b.id, b]));
-const Bar: React.FC<{ from: number; to: number; label: string }> = ({ from, to, label }) => {
-  const [at, setAt] = useState(from);
-  useEffect(() => { const t = window.setTimeout(() => setAt(to), 420); return () => window.clearTimeout(t); }, [to]);
-  return <span className=\"agn-bar\" role=\"img\" aria-label={label}><i style={{ transform: `scaleX(${Math.max(0.03, at)})` }} /></span>;
-};
-const Medal: React.FC<{ id: BadgeId; locked?: boolean }> = ({ id, locked }) => <span className=\"agn-medal\" data-locked={locked || undefined}><Art name={`lencana-${id}`} width={240} height={240} /></span>;
-
-/** Hasil sesudah bermain: bintang yang didapat, level, dan lencana baru. */
-export const RewardPanel: React.FC<{ reward: Reward }> = ({ reward }) => {
-  const { gained, before, after, badges } = reward;
-  const up = after.level > before.level;
-  if (gained === 0 && badges.length === 0) return null;
-  return (
-    <div className=\"agn-reward\" data-up={up || undefined}>
-      {badges.map((id, i) => (
-        <div key={id} className=\"agn-reward__badge\" style={{ ['--i' as string]: i }}>
-          <Medal id={id} />
-          <span><small>Lencana baru</small><b>{NAME.get(id)?.name}</b></span>
-        </div>
-      ))}
-      <div className=\"agn-reward__stars\">
-        <Art name=\"bintang\" width={120} height={120} />
-        <span>
-          <b>{gained > 0 ? `+${gained} bintang` : 'Bintang tetap'}{up && <em>Naik ke level {after.level}</em>}</b>
-          <Bar from={up ? 0 : before.have / before.need} to={after.have / after.need} label={`${after.have} dari ${after.need} bintang`} />
-          <small>{after.title}, {after.need - after.have} bintang lagi ke level {after.level + 1}</small>
-        </span>
-      </div>
-    </div>
-  );
-};
-
-/** Kartu di daftar game: level sekarang dan jalan ke semua lencana. */
-export const RankCard: React.FC<{ climbed: Climbed }> = ({ climbed }) => {
-  const [open, setOpen] = useState(false);
-  const rank = rankOf(climbed.stars);
-  const last = climbed.badges.slice(-3).reverse();
-  return (
-    <>
-      <button type=\"button\" className=\"agn-rank ag-press\" onClick={() => setOpen(true)}>
-        <span className=\"agn-rank__level\"><Art name=\"bintang\" width={120} height={120} /><b>{rank.level}</b></span>
-        <span className=\"agn-rank__text\">
-          <b>{rank.title}</b>
-          <Bar from={0} to={rank.have / rank.need} label={`${rank.have} dari ${rank.need} bintang`} />
-          <small>{rank.need - rank.have} bintang lagi ke level {rank.level + 1}</small>
-        </span>
-        <span className=\"agn-rank__medals\">
-          {last.length > 0
-            ? <span>{last.map(id => <Medal key={id} id={id} />)}</span>
-            : <span><Medal id=\"puncak\" locked /></span>}
-          <small>{climbed.badges.length} dari {BADGES.length} lencana</small>
-        </span>
-      </button>
-      <AgBottomSheet open={open} onClose={() => setOpen(false)} title=\"Lencana Anda\" subtitle={`Level ${rank.level}, ${rank.title}. ${climbed.stars.toLocaleString('id-ID')} bintang terkumpul.`}>
-        <ul className=\"agn-shelf\">
-          {BADGES.map(b => {
-            const got = climbed.badges.includes(b.id);
-            return (
-              <li key={b.id} data-got={got || undefined}>
-                <Medal id={b.id} locked={!got} />
-                <b>{b.name}</b>
-                <small>{got ? 'Sudah didapat' : b.how}</small>
-              </li>
-            );
-          })}
-        </ul>
-        
-      </AgBottomSheet>
-    </>
-  );
-};
-"
-
-[36m [2m❯[22m services/__tests__/agentGameJadul.test.tsx:[2m157:23[22m[39m
-
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/8]⎯[22m[39m
-
-[41m[1m FAIL [22m[49m services/__tests__/agentGameJadul.test.tsx[2m > [22mSimpanan di HP[2m > [22mpermainan yang belum selesai dilanjutkan, yang rusak dimulai baru
-[31m[1mAssertionError[22m: expected [ { best: 5, calm: true, …(1) }, …(3) ] to deeply equal [ { best: 5, calm: true, …(1) }, …(3) ][39m
-
-[32m- Expected[39m
-[31m+ Received[39m
-
-[33m@@ -150,11 +150,11 @@[39m
-[2m        "eaten": 0,[22m
-[2m        "fruit": {[22m
-[2m          "at": 100,[22m
-[2m          "kind": 0,[22m
-[2m        },[22m
-[32m-       "left": 93,[39m
-[31m+       "left": -1,[39m
-[2m        "rocks": [],[22m
-[2m        "score": 0,[22m
-[2m        "snake": [[22m
-[2m          96,[22m
-[2m          95,[22m
-
-[36m [2m❯[22m services/__tests__/agentGameJadul.test.tsx:[2m196:89[22m[39m
-
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/8]⎯[22m[39m
-
-[41m[1m FAIL [22m[49m services/__tests__/agentGameJadul.test.tsx[2m > [22mLayar[2m > [22mCongklak: pilih lawan, sebar biji, lalu lawan membalas
-[31m[1mAssertionError[22m: expected 1 to be +0 // Object.is equality[39m
-
-[32m- Expected[39m
-[31m+ Received[39m
-
-[32m- 0[39m
-[31m+ 1[39m
-
-[36m [2m❯[22m services/__tests__/agentGameJadul.test.tsx:[2m236:26[22m[39m
-    [90m234|[39m     [35mconst[39m t [33m=[39m [34mloadCongklak[39m([33mAGENT[39m)[33m.[39mtable[33m;[39m
-    [90m235|[39m     expect(t === null || t.pits.reduce((a, b) => a + b, 0) === C.TOTAL…
-    [90m236|[39m     [34mexpect[39m(t[33m?.[39mturn [33m??[39m [34m0[39m)[33m.[39m[34mtoBe[39m([34m0[39m)[33m;[39m
-    [90m   |[39m                          [31m^[39m
-    [90m237|[39m     expect(screen.getAllByRole('button', { name: /^Lubang/ })).toHaveL…
-    [90m238|[39m   })[33m;[39m
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/8]⎯[22m[39m
-
-[41m[1m FAIL [22m[49m services/__tests__/agentGameRingan.test.tsx[2m > [22mCari Beda[2m > [22mtidak pernah habis: gambarnya tidak berulang, dan tempatnya selalu berganti
-[31m[1mAssertionError[22m: expected 479 to be 480 // Object.is equality[39m
-
-[32m- Expected[39m
-[31m+ Received[39m
-
-[32m- 480[39m
-[31m+ 479[39m
-
-[36m [2m❯[22m services/__tests__/agentGameRingan.test.tsx:[2m121:23[22m[39m
-    [90m119|[39m       for (const theme of order) { seen.add(JSON.stringify(drawPicture…
-    [90m120|[39m     }
-    [90m121|[39m     [34mexpect[39m(seen[33m.[39msize)[33m.[39m[34mtoBe[39m([34m60[39m [33m*[39m places[33m.[39mlength)[33m;[39m
-    [90m   |[39m                       [31m^[39m
-    [90m122|[39m   })[33m;[39m
-    [90m123|[39m   it('mulai dari perbedaan yang besar, lalu makin banyak dan makin hal…
-
-[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/8]⎯[22m[39m
-
-
-[2m Test Files [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m1 passed[39m[22m[90m (4)[39m
-[2m      Tests [22m [1m[31m8 failed[39m[22m[2m | [22m[1m[32m78 passed[39m[22m[90m (86)[39m
-[2m   Start at [22m 08:03:42
-[2m   Duration [22m 10.82s[2m (transform 6.00s, setup 119ms, import 10.17s, tests 13.13s, environment 4.98s)[22m
+[2m Test Files [22m [1m[32m4 passed[39m[22m[90m (4)[39m
+[2m      Tests [22m [1m[32m86 passed[39m[22m[90m (86)[39m
+[2m   Start at [22m 08:11:38
+[2m   Duration [22m 14.60s[2m (transform 8.67s, setup 199ms, import 13.89s, tests 19.08s, environment 6.10s)[22m
 

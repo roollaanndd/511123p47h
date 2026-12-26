@@ -29,7 +29,7 @@ rendering chunks...
 computing gzip size...
 [2mdist/[22m[32mindex.html                       [39m[1m[2m    1.26 kB[22m[1m[22m[2m │ gzip:   0.72 kB[22m
 [2mdist/[22m[2massets/[22m[32mcatur.worker-CQWIHbAs.js  [39m[1m[2m    8.49 kB[22m[1m[22m
-[2mdist/[22m[2massets/[22m[35mindex-VgE_ncmO.css        [39m[1m[2m  483.25 kB[22m[1m[22m[2m │ gzip:  80.82 kB[22m
-[2mdist/[22m[2massets/[22m[36mindex-XxCjoJpw.js         [39m[1m[2m1,094.16 kB[22m[1m[22m[2m │ gzip: 326.83 kB[22m
-[32m✓ built in 9.58s[39m
-253 berkas 3294 KB
+[2mdist/[22m[2massets/[22m[35mindex-Bo0XnPmD.css        [39m[1m[2m  483.56 kB[22m[1m[22m[2m │ gzip:  80.88 kB[22m
+[2mdist/[22m[2massets/[22m[36mindex-BIVFQPyj.js         [39m[1m[2m1,095.15 kB[22m[1m[22m[2m │ gzip: 327.27 kB[22m
+[32m✓ built in 9.45s[39m
+253 berkas 3282 KB
