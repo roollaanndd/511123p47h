@@ -1,3 +1,38 @@
+diff --git a/.memory/CONTEXT.md b/.memory/CONTEXT.md
+index a5f1b20..e3419e9 100755
+--- a/.memory/CONTEXT.md
++++ b/.memory/CONTEXT.md
+@@ -1,5 +1,14 @@
+ # SurePath Session Context
+-**Updated:** 2026-12-26 (v2.96.0 Angka bisnis dan menu Admin lainnya)
++**Updated:** 2026-12-26 (v2.97.0 game Apps Mitra babak dua)
++
++## 26 Des 2026 — v2.97.0 Apps Mitra: game babak dua
++
++- Pemilik (26 Des): Tebak Kata 3 sampai 10 huruf, ada level atau hadiah, Catur dengan waktu tiap langkah dan komputer yang bisa tertawa, game balok jatuh gaya lama, Cari Beda tanpa batas, lalu "Tambah Ular juga". "Kerjakan lalu push and merge to main" berlaku untuk babak ini.
++- Level dan lencana saja; koin atau hadiah bernilai uang menunggu kata pemilik.
++- Kunci HP baru: `surepath:agent-game:{naik,tegel,ular,congklak,catur-waktu}:<agentId>`. Kunci `kata` ditambah `level`, `seen`, `run`, `hints`; isi lama tetap terbaca.
++- `FIRST_DAYS` di `game/kata.ts` memegang kata harian yang sudah dimainkan sebelum daftar kata berubah.
++- Aturan `congklakAturan.ts`, `ularAturan.ts`, `caturAturan.ts` sengaja tidak memakai nama yang hanya beda huruf besar dari layarnya (Mac dan iOS).
++- Gambarnya dari `scripts/art/game/tempat.py` (tempat dan benda Cari Beda) dan `tokoh.py` (tokoh, lencana, ubin, buah, papan, sampul).
+ 
+ ## 26 Des 2026 — v2.96.0 Admin: Angka bisnis dan menu lainnya
+ 
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+index ef15970..d888df6 100644
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -11,8 +11,8 @@ android {
+         // (run as part of `npm run build:android`). This drifted to 1.0.1 while
+         // the app shipped 2.5.11 — a Play upload carrying the wrong version is
+         // impossible to correlate with a crash report or a changelog entry.
+-        versionCode 2096000
+-        versionName "2.96.0"
++        versionCode 2097000
++        versionName "2.97.0"
+         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+         aaptOptions {
+             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
 diff --git a/components/agent/AgentPortal.tsx b/components/agent/AgentPortal.tsx
 index 037a2cc..3242fa9 100644
 --- a/components/agent/AgentPortal.tsx
@@ -506,10 +541,10 @@ index a77918e..4ce7582 100644
            <AgButton variant={match?.mode === 'link' && lastByMe && !match.sent ? 'spark' : 'primary'} onClick={again}>{match?.mode === 'bot' ? 'Main lagi, tukar warna' : 'Main lagi'}</AgButton>
 diff --git a/components/agent/game/Congklak.tsx b/components/agent/game/Congklak.tsx
 new file mode 100644
-index 0000000..eea1570
+index 0000000..3f9135b
 --- /dev/null
 +++ b/components/agent/game/Congklak.tsx
-@@ -0,0 +1,250 @@
+@@ -0,0 +1,252 @@
 +// Layar Congklak lawan komputer. Papannya berdiri: sisi Anda di kanan, lumbung
 +// Anda di bawah. Biji disebar satu per satu searah jarum jam. Aturannya di
 +// congklakAturan.ts, tokoh lawannya di Tokoh.tsx.
@@ -533,11 +568,13 @@ index 0000000..eea1570
 +const SPOTS: ReadonlyArray<readonly [x: number, y: number, rx: number, ry: number]> = Array.from({ length: PITS }, (_, p) => {
 +  if (p === 7) return [50, 90.94, 25, 3.1] as const;
 +  if (p === 15) return [50, 9.06, 25, 3.1] as const;
-+  return p < 7 ? [72, 20 + p * 10, 11.5, 1.8] as const : [28, 80 - (p - 8) * 10, 11.5, 1.8] as const;
++  return p < 7 ? [72, 20 + p * 10, 9.6, 1.9] as const : [28, 80 - (p - 8) * 10, 9.6, 1.9] as const;
 +});
 +/** Letak biji ke-k dari n di satu tempat: menyebar rata seperti spiral. */
 +function placeOf(pit: number, k: number, n: number, seed: number): readonly [number, number] {
-+  const [x, y, rx, ry] = SPOTS[pit];
++  const [middle, y, rx, ry] = SPOTS[pit];
++  // Bijinya sedikit ke tengah papan, supaya angka di tepi lubangnya terbaca.
++  const x = middle === 72 ? 69 : middle === 28 ? 31 : middle;
 +  const a = k * 2.399 + pit, r = Math.sqrt((k + 0.5) / Math.max(n, 5));
 +  return [x + Math.cos(a) * r * rx + ((seed * 37) % 10) / 14, y + Math.sin(a) * r * ry + ((seed * 53) % 10) / 24];
 +}
@@ -667,7 +704,7 @@ index 0000000..eea1570
 +    return at;
 +  }, [seeds, hand]);
 +
-+  const status = over ? 'Permainan selesai' : table.turn === 0 ? (walking ? 'Menyebar biji, ketuk papan untuk mempercepat' : again ? 'Masuk lumbung, Anda jalan lagi' : 'Pilih satu lubang di sisi kanan') : 'Menunggu lawan';
++  const status = over ? 'Permainan selesai' : table.turn === 0 ? (walking ? 'Ketuk papan untuk mempercepat' : again ? 'Masuk lumbung, Anda jalan lagi' : 'Pilih satu lubang di sisi kanan') : 'Menunggu lawan';
 +  const label = (pit: number) => { const n = seeds[pit].length; return pit === 7 ? `Lumbung Anda, ${n} biji` : pit === 15 ? `Lumbung ${foe.name}, ${n} biji` : pit < 7 ? `Lubang Anda ke-${pit + 1}, ${n} biji` : `Lubang lawan ke-${pit - 7}, ${n} biji`; };
 +
 +  return (
@@ -854,7 +891,7 @@ index cd0e51a..d7aed86 100644
            <AgButton variant="quiet" onClick={onExit}>Pilih game lain</AgButton>
 diff --git a/components/agent/game/Lencana.tsx b/components/agent/game/Lencana.tsx
 new file mode 100644
-index 0000000..21b8cf2
+index 0000000..f9f9ad3
 --- /dev/null
 +++ b/components/agent/game/Lencana.tsx
 @@ -0,0 +1,80 @@
@@ -911,7 +948,7 @@ index 0000000..21b8cf2
 +        <span className="agn-rank__text">
 +          <b>{rank.title}</b>
 +          <Bar from={0} to={rank.have / rank.need} label={`${rank.have} dari ${rank.need} bintang`} />
-+          <small>{rank.need - rank.have} bintang lagi ke level {rank.level + 1}</small>
++          <small>{rank.need - rank.have} bintang lagi</small>
 +        </span>
 +        <span className="agn-rank__medals">
 +          {last.length > 0
@@ -988,7 +1025,7 @@ index 0000000..5b25e39
 +  </div>
 +);
 diff --git a/components/agent/game/TebakKata.tsx b/components/agent/game/TebakKata.tsx
-index 9ac22d1..61bdaa4 100644
+index 9ac22d1..de909f3 100644
 --- a/components/agent/game/TebakKata.tsx
 +++ b/components/agent/game/TebakKata.tsx
 @@ -1,5 +1,6 @@
@@ -1108,7 +1145,7 @@ index 9ac22d1..61bdaa4 100644
  
    useEffect(() => {
      const onKey = (e: KeyboardEvent) => {
-@@ -74,37 +92,44 @@ const TebakKata: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNew
+@@ -74,37 +92,45 @@ const TebakKata: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNew
    }, [press]);
  
    const askHint = () => {
@@ -1131,7 +1168,7 @@ index 9ac22d1..61bdaa4 100644
  
    return (
 -    <section className="agg agm agr agr-kata" aria-label="Tebak Kata">
-+    <section className="agg agm agr agr-kata" aria-label="Tebak Kata" style={{ ['--n' as string]: word.length }}>
++    <section className="agg agm agr agr-kata" aria-label="Tebak Kata" data-over={over || undefined} style={{ ['--n' as string]: word.length }}>
        <div className="agm-hills" aria-hidden="true"><i /><i /></div>
        <NewsBar news={news} onOpen={onOpenNews} onDismiss={onDismissNews} />
 +      <div className="agr-kata__clue">
@@ -1146,8 +1183,10 @@ index 9ac22d1..61bdaa4 100644
        </div>
  
 -      <div className="agr-kata__grid" role="group" aria-label="Tebakan">
-+      <div key={word} className="agr-kata__grid" role="group" aria-label="Tebakan">
-         {Array.from({ length: TRIES }, (_, r) => {
+-        {Array.from({ length: TRIES }, (_, r) => {
++      <div key={word} className="agr-kata__grid" role="group" aria-label="Tebakan" data-tall={(over && guesses.length > 4) || undefined}>
++        {/* Sesudah selesai baris kosongnya hilang, supaya hasilnya muat di bawahnya. */}
++        {Array.from({ length: over ? guesses.length : TRIES }, (_, r) => {
            const guess = guesses[r];
            const current = !over && r === guesses.length;
            const result = guess ? judge(guess, word) : null;
@@ -1168,7 +1207,7 @@ index 9ac22d1..61bdaa4 100644
                    </span>
                  );
                })}
-@@ -115,20 +140,23 @@ const TebakKata: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNew
+@@ -115,20 +141,23 @@ const TebakKata: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNew
  
        {over ? (
          <div className="agr-kata__done">
@@ -1616,10 +1655,10 @@ index 95d4a9f..7ac545b 100644
            <AgButton variant="quiet" onClick={onExit}>Pilih game lain</AgButton>
 diff --git a/components/agent/game/UlarKebun.tsx b/components/agent/game/UlarKebun.tsx
 new file mode 100644
-index 0000000..a596242
+index 0000000..7b2738e
 --- /dev/null
 +++ b/components/agent/game/UlarKebun.tsx
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,293 @@
 +// Layar Ular Kebun: ular kertas yang makan buah. Aturannya di ularAturan.ts.
 +// Geser jari di kebun, tekan tombol arah, atau pakai keyboard. Permainan yang
 +// ditinggalkan disimpan dan dilanjutkan nanti.
@@ -1724,38 +1763,73 @@ index 0000000..a596242
 +  }, [agentId]);
 +
 +  /* Menggambar kebun. Langkahnya dihitung di sini juga, supaya geraknya halus. */
++  const playingNow = useRef(playing);
++  useEffect(() => { playingNow.current = playing; });
 +  useEffect(() => {
 +    const el = canvas.current;
 +    const ctx = el?.getContext('2d');
 +    if (!el || !ctx) return undefined;
-+    const pictures = new Map(PICTURES.map(name => { const img = new Image(); img.src = `/art/game/${name}.webp`; return [name, img] as const; }));
-+    let frame = 0, last = performance.now(), since = playing ? 0 : 1;
++    // Gambar dikecilkan sekali, dan tanahnya disiapkan sekali: tiap bingkai tinggal menempel.
++    const ready = new Map<string, HTMLCanvasElement>();
++    const ground = document.createElement('canvas');
++    let cell = 0, ratio = 1, painted = '';
++    const pictures = PICTURES.map(name => { const img = new Image(); img.src = `/art/game/${name}.webp`; img.decoding = 'async'; return [name, img] as const; });
++    const sprite = (name: string, wide: number): HTMLCanvasElement | null => {
++      const key = `${name}-${Math.round(wide * ratio)}`;
++      const kept = ready.get(key);
++      if (kept) return kept;
++      const img = pictures.find(([n]) => n === name)?.[1];
++      if (!img?.complete || img.naturalWidth === 0) return null;
++      const c = document.createElement('canvas');
++      c.width = Math.max(1, Math.round(wide * ratio));
++      c.height = Math.max(1, Math.round((c.width * img.naturalHeight) / img.naturalWidth));
++      c.getContext('2d')?.drawImage(img, 0, 0, c.width, c.height);
++      ready.set(key, c);
++      return c;
++    };
++    const paintGround = (rocks: readonly number[], w: number, h: number) => {
++      const rock = sprite('beda-batu-a', cell * 1.16);
++      const key = `${ground.width}-${rocks.join()}-${rock ? 1 : 0}`;
++      if (key === painted) return;
++      painted = key;
++      const g = ground.getContext('2d');
++      if (!g) return;
++      g.setTransform(ratio, 0, 0, ratio, 0, 0);
++      g.fillStyle = '#8FC65A';
++      g.fillRect(0, 0, w, h);
++      g.fillStyle = '#84BC4E';
++      for (let y = 0; y < ROWS; y += 1) for (let x = y % 2; x < COLS; x += 2) g.fillRect(x * cell, y * cell, cell + 0.5, cell + 0.5);
++      if (rock) for (const r of rocks) { const [x, y] = xy(r); g.drawImage(rock, (x + 0.5) * cell - rock.width / ratio / 2, (y + 0.5) * cell - rock.height / ratio / 2, rock.width / ratio, rock.height / ratio); }
++    };
++    let frame = 0, last = performance.now(), since = 1;
 +    const draw = (now: number) => {
 +      frame = requestAnimationFrame(draw);
-+      const dt = Math.min(100, now - last);
++      const dt = Math.min(100, Math.max(0, now - last));
 +      last = now;
-+      if (playing) {
++      if (playingNow.current) {
 +        since += dt / (latest.current.saved.calm ? CALM_MS : stepEvery(levelOf(garden.current)));
 +        if (since >= 1) { since = Math.min(since - 1, 0.5); step(); }
 +      }
 +      const g = garden.current;
-+      const ratio = Math.min(2, window.devicePixelRatio || 1);
 +      const w = el.clientWidth, h = el.clientHeight;
-+      if (el.width !== Math.round(w * ratio) || el.height !== Math.round(h * ratio)) { el.width = Math.round(w * ratio); el.height = Math.round(h * ratio); }
-+      const c = w / COLS;
++      if (w === 0) return;
++      ratio = Math.min(2, window.devicePixelRatio || 1);
++      if (el.width !== Math.round(w * ratio) || el.height !== Math.round(h * ratio)) {
++        el.width = Math.round(w * ratio); el.height = Math.round(h * ratio);
++        ground.width = el.width; ground.height = el.height;
++      }
++      cell = w / COLS;
++      const c = cell;
++      paintGround(g.rocks, w, h);
++      ctx.setTransform(1, 0, 0, 1, 0, 0);
++      ctx.drawImage(ground, 0, 0);
 +      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-+      ctx.fillStyle = '#8FC65A';
-+      ctx.fillRect(0, 0, w, h);
-+      ctx.fillStyle = '#84BC4E';
-+      for (let y = 0; y < ROWS; y += 1) for (let x = y % 2; x < COLS; x += 2) ctx.fillRect(x * c, y * c, c + 0.5, c + 0.5);
-+      const put = (name: string, cell: number, size: number, bob = 0) => {
-+        const img = pictures.get(name);
-+        if (!img?.complete || img.naturalWidth === 0) return;
-+        const [x, y] = xy(cell);
-+        const iw = c * size, ih = (iw * img.naturalHeight) / img.naturalWidth;
++      const put = (name: string, at: number, size: number, bob = 0) => {
++        const img = sprite(name, c * size);
++        if (!img) return;
++        const [x, y] = xy(at), iw = img.width / ratio, ih = img.height / ratio;
 +        ctx.drawImage(img, (x + 0.5) * c - iw / 2, (y + 0.5) * c - ih / 2 + bob, iw, ih);
 +      };
-+      for (const r of g.rocks) put('beda-batu-a', r, 1.16);
 +      put(`buah-${FRUITS[g.fruit.kind]}`, g.fruit.at, 1.24, Math.sin(now / 260) * c * 0.05);
 +      if (g.bonus && (g.bonus.steps > 12 || Math.floor(now / 160) % 2 === 0)) put(`buah-${BONUS}`, g.bonus.at, 1.4, Math.sin(now / 160) * c * 0.06);
 +
@@ -1771,21 +1845,22 @@ index 0000000..a596242
 +        ctx.stroke();
 +      };
 +      stroke('rgba(16, 60, 33, 0.22)', 0.8, c * 0.16);
-+      stroke('#14532F', 0.84);
-+      stroke('#A9D568', 0.6);
++      stroke('#0F4A2B', 0.9);
++      stroke('#5FA516', 0.68);
++      stroke('#7FC02E', 0.3, -c * 0.1);
 +      // Totol di punggung, bergerak bersama badannya.
 +      g.snake.forEach((cell, i) => {
 +        if (i === 0 || i % 2) return;
 +        const [cx, cy] = xy(cell), [bx, by] = xy(g.snake[i + 1] ?? (g.left >= 0 ? g.left : cell));
 +        if (Math.abs(cx - bx) + Math.abs(cy - by) > 1) return;
 +        const x = bx + (cx - bx) * t, y = by + (cy - by) * t;
-+        ctx.fillStyle = i % 4 ? '#FBF3DF' : '#F2C14E';
++        ctx.fillStyle = i % 4 ? '#F2C14E' : '#0F4A2B';
 +        ctx.beginPath(); ctx.arc((x + 0.5) * c, (y + 0.5) * c, c * 0.13, 0, Math.PI * 2); ctx.fill();
 +      });
-+      const head = pictures.get('ular-kepala');
++      const head = sprite('ular-kepala', c * 1.78);
 +      const [hx, hy] = lines[0][0];
-+      if (head?.complete && head.naturalWidth > 0) {
-+        const hw = c * 1.72, hh = (hw * head.naturalHeight) / head.naturalWidth;
++      if (head) {
++        const hw = head.width / ratio, hh = head.height / ratio;
 +        for (const [ox, oy] of [[0, 0], [COLS, 0], [-COLS, 0], [0, ROWS], [0, -ROWS]]) {
 +          const x = hx + ox, y = hy + oy;
 +          if (x < -1.5 || y < -1.5 || x > COLS + 0.5 || y > ROWS + 0.5) continue;
@@ -1799,9 +1874,9 @@ index 0000000..a596242
 +        }
 +      }
 +    };
-+    frame = requestAnimationFrame(draw);
++    draw(last);
 +    return () => cancelAnimationFrame(frame);
-+  }, [playing, step]);
++  }, [step]);
 +
 +  const steer = useCallback((d: Turn) => {
 +    if (over) return;
@@ -3058,6 +3133,162 @@ index 0000000..bb58296
 +  const bonus = g.bonus && cellOk(g.bonus.at) && num(g.bonus.steps) ? { at: g.bonus.at, steps: g.bonus.steps } : null;
 +  return { snake: g.snake, left: -1, dir: g.dir as Turn, fruit: { at: g.fruit.at, kind: g.fruit.kind }, bonus, rocks: g.rocks, eaten: g.eaten!, score: g.score! };
 +}
+diff --git a/docs/CHANGELOG.md b/docs/CHANGELOG.md
+index 4cc7085..fba14c7 100644
+--- a/docs/CHANGELOG.md
++++ b/docs/CHANGELOG.md
+@@ -1,5 +1,22 @@
+ # SurePath - Changelog
+ 
++## v2.97.0 - 2026-12-26
++
++### Game Apps Mitra babak dua: level dan lencana, lawan yang bereaksi, dan tiga game baru
++
++Permintaan pemilik 26 Des 2026.
++
++- **Tebak Kata 3 sampai 10 huruf** (`game/kata.ts`, `kataDaftar.ts`): 1.760 kata bertema menggantikan 210 kata lima huruf. Temanya terlihat, dan huruf yang sudah pasti langsung duduk di tempatnya. Kata harian berganti panjang tiap hari; "Tantangan" memberi kata tanpa habis yang makin panjang tiap level. Kata harian 25 dan 26 Desember tidak berubah, jadi tebakan yang tersimpan tetap cocok.
++- **Level dan lencana** (`game/naik.ts`, `Lencana.tsx`): tiap permainan memberi bintang, bintang menaikkan level tanpa batas, dan ada 22 lencana. Rekor lama dihitung sekali. Bukan uang atau koin, tidak bisa ditukar, dan hanya tersimpan di HP itu.
++- **Catur**: tiap langkah punya waktu untuk putih dan hijau (1 menit, bisa 30 detik atau tanpa waktu). Waktu habis menjalankan satu langkah, bukan langsung kalah; dua kali habis tanpa sentuhan menjeda permainan. Komputer berpikir sekitar 2 sampai 6 detik menurut tingkatnya.
++- **Lawan komputer punya wajah** (`game/Tokoh.tsx`): Kura-kura, Kancil, dan Burung Hantu tertawa, kaget, sedih, dan berkomentar menurut yang terjadi di papan, dengan huruf besar yang meloncat di saat seru. Bisa dicolek.
++- **Cari Beda tidak pernah habis** (`game/beda.ts`): delapan tempat (sebelumnya tiga) dengan sekitar 40 benda baru. Isi, letak, cahaya, dan arah gambarnya diacak tiap kali, dan perbedaannya naik dari 5 ke 7. Benda yang tertutup tidak pernah dijadikan perbedaan.
++- **Tegel Jadul** (`game/tegel.ts`, `TegelJadul.tsx`): game balok jatuh gaya gimbot dengan papan, bentuk, nama, dan palu milik SurePath sendiri.
++- **Ular Kebun** (`game/ularAturan.ts`, `UlarKebun.tsx`): ular kertas yang makan buah, pinggir kebunnya tembus, dan batunya bertambah tiap tingkat.
++- **Congklak** (`game/congklakAturan.ts`, `Congklak.tsx`): tujuh lubang isi lima biji, lawan komputer tiga tingkat, bijinya bergerak satu per satu.
++- Ketiga game baru melanjutkan permainan yang belum selesai, berhenti saat ada kabar pekerjaan, dan Tegel Jadul serta Ular Kebun bisa dimainkan tanpa waktu atau santai.
++- **Uji**: `agentGameJadul.test.tsx` (baru), `agentGameRingan.test.tsx`, `agentGameBoard.test.tsx`, `agentGame.test.tsx`. Tidak ada perubahan server, database, harga, atau komisi, dan tidak ada data mitra di permainan.
++
+ ## v2.96.0 - 2026-12-26
+ 
+ ### Admin: Angka bisnis yang bisa ditelusuri, dan semua menu lain satu gaya dengan Meja kerja
+diff --git a/docs/design/AGENT_APP_STANDARD.md b/docs/design/AGENT_APP_STANDARD.md
+index dc7926a..eb3e940 100644
+--- a/docs/design/AGENT_APP_STANDARD.md
++++ b/docs/design/AGENT_APP_STANDARD.md
+@@ -94,22 +94,27 @@ Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada
+ - **Lembar perjanjian** (`ready/OrderAgreementSheet.tsx`): ringkasan empat butir yang menyebut pasalnya, teks lengkap satu layar, dan **dua kotak centang terpisah** (perjanjian, S&K). Keduanya terkunci sampai teksnya dibaca ke akhir dan tidak pernah tercentang dari awal. Ringkasan harus ikut berubah bila pasal 2, 3, 4, atau 9 direvisi. Pencatatannya satu dengan gerbang di dalam aplikasi (`useAgreementConsent.ts`).
+ - **Pengenalan aplikasi** tidak terbuka sendiri: kartu "Kenali aplikasi" di Beranda sampai dibuka atau ditutup, dan selalu ada di Profil.
+ 
+-### 0.0.8 Game (v2.83.0, v2.85.0)
++### 0.0.8 Game (v2.83.0, v2.85.0, v2.97.0)
+ 
+ Game ringan untuk waktu tunggu mitra (permintaan pemilik 24 Des 2026).
+ 
+-- **Satu ikon di menu Beranda** (permintaan pemilik 25 Des 2026). Ikon "Game" ada di deretan menu di bawah produk, dan membuka daftar semua game (`#game`, `game/GameHub.tsx`). Deretnya tetap empat ikon. Kartu `WaitCard` hanya di layar Order terkirim. Tidak di nav bar, tidak pernah muncul sendiri, tanpa lencana atau notifikasi ajakan main.
++- **Satu ikon di menu Beranda** (permintaan pemilik 25 Des 2026). Ikon "Game" ada di deretan menu di bawah produk, dan membuka daftar semua game (`#game`, `game/GameHub.tsx`). Deretnya tetap empat ikon. Kartu `WaitCard` hanya di layar Order terkirim. Tidak di nav bar, tidak pernah muncul sendiri, tanpa titik merah atau notifikasi ajakan main.
+ - **Langsung dipahami.** Pemilik menolak game yang susah dimengerti (25 Des 2026). Tiap game harus jelas dalam beberapa detik dari layar pertama tanpa membaca aturan, dan bisa dimainkan sendiri. Game baru dicoba pemilik sebagai contoh dulu, baru digabung setelah ia setuju.
+-- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur. Tameng Jalan dilepas di v2.85.0; `#game-tameng` membuka daftar.
++- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur, Tegel Jadul, Ular Kebun, Congklak. Tameng Jalan dilepas di v2.85.0; `#game-tameng` membuka daftar.
+ - Tiap game punya alamat sendiri (`#game-kuis`, `#game-catur`, …), dan tutupnya kembali ke daftar.
+ - **Pekerjaan lebih dulu.** Kabar yang masuk selalu tampil di atas dengan tombol Buka, dan menghentikan waktu di Cari Beda serta gerak balok di Tumpuk Balok. Membuka Pathy juga menghentikan waktu di Cari Beda. Meninggalkan aplikasi tidak pernah membuat kalah.
+ - **Alur fokus**: tanpa dock, tutup di bar atas, setinggi layar tanpa digulir, tombol jawaban di jangkauan ibu jari. Papan memakai sisa tinggi layar (`--agm-board`), bukan ukuran tetap. Game berwaktu selalu punya pilihan "Tanpa waktu".
+ - **Soal kuis harus benar** (`game/soalKuis.ts`). Tiap jawaban dicocokkan dengan halaman di `src` sebelum masuk; soal yang jawabannya cepat berubah (pejabat, harga, rekor musiman) tidak dipakai. Soal asuransi hanya istilah umum, bukan janji jaminan. Jangan memakai nama, logo, musik, atau tampilan acara kuis yang sudah ada.
+-- **Tebak Kata** (`game/kata.ts`): urutan kata mengikuti tanggal WIB sejak 25 Des 2026. Menambah atau menghapus kata mengocok ulang urutannya, jadi kata di hari rilis itu ikut berubah.
++- **Tebak Kata** (`game/kata.ts`, `kataDaftar.ts`): kata 3 sampai 10 huruf dengan tema yang terlihat. Kata harian mengikuti tanggal WIB sejak 25 Des 2026. Menambah atau menghapus kata mengocok ulang urutannya: tambahkan kata harian yang sudah lewat, termasuk hari rilis, ke `FIRST_DAYS`, supaya tebakan yang tersimpan tetap cocok. Kata yang bisa menyinggung orang tidak dipakai.
++- **Level dan lencana** (`game/naik.ts`, permintaan pemilik 26 Des 2026). Tiap permainan memanggil `earn()` di akhir, dan hasilnya tampil lewat `RewardPanel`. Bintang hanya bertambah. Tidak bernilai uang, tidak bisa ditukar koin, tidak dikirim ke server, dan tidak dibandingkan dengan mitra lain. Hadiah yang bernilai uang butuh kata pemilik sendiri.
++- **Lawan komputer** (`game/Tokoh.tsx`): Kura-kura, Kancil, Burung Hantu. Reaksinya selalu mengikuti kejadian di papan, singkat, ramah, dan tidak merendahkan pemain. Dipakai Catur dan Congklak lewat `useRival()`.
++- **Waktu tiap langkah di Catur** (`game/MoveClock.tsx`): bawaannya 1 menit, bisa dimatikan. Habis berarti satu langkah dijalankan, bukan kalah. Berhenti saat ada kabar, lembar terbuka, Pathy dibuka, atau aplikasi ditinggalkan. Main lewat tautan tidak memakai waktu.
++- **Cari Beda** (`game/beda.ts`): gambar disusun dari tempat dan benda secara acak, jadi tidak punya daftar yang bisa habis. Menambah tempat: satu entri di `SCENES`, satu `beda-latar-<id>.webp`, dan bendanya di `THINGS`. Uji memeriksa semua perbedaannya terlihat, bisa diketuk, dan gambarnya ada.
++- **Game gaya lama** memakai nama, bentuk, papan, dan gambar SurePath sendiri. Jangan memakai nama, logo, musik, bentuk, atau tampilan game orang lain, termasuk di kode.
+ - **Kanvas di Tumpuk Balok**: tiap balok digambar sekali ke kanvas kecil lalu ditempel. Menggambar ulang bentuknya di tiap bingkai pernah menghentikan WebKit setelah sekitar 25 lantai.
+ - **Main antar mitra tanpa server.** Berdua di satu HP, atau bergantian lewat tautan WhatsApp (`game/link.ts`). Seluruh permainan ada di bagian `#` tautannya, jadi tidak sampai ke server. Isinya hanya langkah: tanpa nama, nomor, akun, atau teks bebas. Mitra sendiri yang memilih penerima dan menekan kirim. HP penerima memutar ulang permainannya dan menolak langkah tidak sah, riwayat yang berbeda, atau tambahan lebih dari satu giliran.
+-- **Tanpa nama.** Lawan selalu tampil sebagai Komputer, Rekan, atau warna bidaknya.
+-- **Tanpa hadiah.** Tidak ada koin, komisi, taruhan, atau peringkat antar mitra. Yang disimpan di HP hanya angka permainan dan tebakan kata hari ini, per akun, tanpa data klien. Catur: satu permainan lokal dan paling banyak lima dengan rekan.
++- **Tanpa nama.** Lawan tampil sebagai tokoh hewan, Rekan, atau warna bidaknya.
++- **Tanpa hadiah uang.** Tidak ada koin, komisi, taruhan, atau peringkat antar mitra. Yang disimpan di HP hanya angka permainan, permainan yang belum selesai, dan tebakan kata, per akun, tanpa data klien. Catur: satu permainan lokal dan paling banyak lima dengan rekan.
+ - **Menambah game**: satu entri di `game/registry.ts`, satu layar di `game/AgentGame.tsx`, satu alamat di `agentRoutes.ts`, dan satu sampul di `public/art/game`. Kartu dan daftarnya tidak diubah. Kepala bukit, kabar, pilih lawan, dan panel kirim sudah ada di `game/shared.tsx`.
+ - Yang bergerak terus hanya transform, dan loop animasinya berhenti saat dijeda. Gambarnya di `public/art/game`: benda di bawah 20 KB, sampul di bawah 26 KB.
+ 
+diff --git a/ios/App/App.xcodeproj/project.pbxproj b/ios/App/App.xcodeproj/project.pbxproj
+index 4fcd9c4..82f729e 100644
+--- a/ios/App/App.xcodeproj/project.pbxproj
++++ b/ios/App/App.xcodeproj/project.pbxproj
+@@ -301,14 +301,14 @@
+ 			buildSettings = {
+ 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+ 				CODE_SIGN_STYLE = Automatic;
+-				CURRENT_PROJECT_VERSION = 2096000;
++				CURRENT_PROJECT_VERSION = 2097000;
+ 				INFOPLIST_FILE = App/Info.plist;
+ 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+ 				);
+-				MARKETING_VERSION = 2.96.0;
++				MARKETING_VERSION = 2.97.0;
+ 				OTHER_SWIFT_FLAGS = "$(inherited) \"-D\" \"COCOAPODS\" \"-DDEBUG\"";
+ 				PRODUCT_BUNDLE_IDENTIFIER = com.myinsurepath.os;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+@@ -323,14 +323,14 @@
+ 			buildSettings = {
+ 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+ 				CODE_SIGN_STYLE = Automatic;
+-				CURRENT_PROJECT_VERSION = 2096000;
++				CURRENT_PROJECT_VERSION = 2097000;
+ 				INFOPLIST_FILE = App/Info.plist;
+ 				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+ 				LD_RUNPATH_SEARCH_PATHS = (
+ 					"$(inherited)",
+ 					"@executable_path/Frameworks",
+ 				);
+-				MARKETING_VERSION = 2.96.0;
++				MARKETING_VERSION = 2.97.0;
+ 				PRODUCT_BUNDLE_IDENTIFIER = com.myinsurepath.os;
+ 				PRODUCT_NAME = "$(TARGET_NAME)";
+ 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+diff --git a/package-lock.json b/package-lock.json
+index fb8d0f5..4a1128a 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "surepath---neural-insurtech",
+-  "version": "2.96.0",
++  "version": "2.97.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "surepath---neural-insurtech",
+-      "version": "2.96.0",
++      "version": "2.97.0",
+       "dependencies": {
+         "@capacitor/android": "^8.4.3",
+         "@capacitor/app": "^8.1.3",
+diff --git a/package.json b/package.json
+index bec1c10..9a80762 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "surepath---neural-insurtech",
+   "private": true,
+-  "version": "2.96.0",
++  "version": "2.97.0",
+   "type": "module",
+   "scripts": {
+     "dev": "tsx server.ts",
+diff --git a/public/art/LICENSE.md b/public/art/LICENSE.md
+index 2c7bfab..7503ca1 100644
+--- a/public/art/LICENSE.md
++++ b/public/art/LICENSE.md
+@@ -1,6 +1,6 @@
+ # Lisensi aset visual SurePath
+ 
+-Terakhir diperbarui: 25 Desember 2026. Aturan pemakaian: `docs/DESIGN_SYSTEM.md` §13.
++Terakhir diperbarui: 26 Desember 2026. Aturan pemakaian: `docs/DESIGN_SYSTEM.md` §13.
+ 
+ ## Karya asli SurePath
+ 
+@@ -14,7 +14,7 @@ Dibuat untuk SurePath, hak cipta milik pemilik SurePath. Tidak memakai stok, fot
+ | `agent/*.svg`, `terrace-pattern.svg` | `scripts/art/build-agent-art.mjs` |
+ | `kertas/{jual,stnk,komisi,penawaran,pasang,verifikasi,klaim,klien,peringkat}-{840,1680}.webp` | `scripts/art/kertas/kertas.py` (Blender), arah dipilih pemilik 24 Des 2026 |
+ | `bukit/{bukit-780,bukit-1170,matahari,bulan,koin,lencana-1,lencana-2,lencana-3}.webp` | `scripts/art/kertas/bukit.py` (Blender), bahan dan cahaya yang sama dengan `kertas/` |
+-| `game/*.webp` | `scripts/art/game/seni.py`, `adegan.py`, `ringan.py`, dan `sampul_ringan.py` (Blender), bahan dan cahaya yang sama dengan `kertas/` |
++| `game/*.webp` | `scripts/art/game/seni.py`, `adegan.py`, `ringan.py`, `sampul_ringan.py`, `tempat.py`, dan `tokoh.py` (Blender), diubah ke webp oleh `konversi.py`, bahan dan cahaya yang sama dengan `kertas/` |
+ | `heroes/{agent,b2b,insurer}-hero.webp` | Foto editorial arsitektur fintech orisinal SurePath (WebP, Des 2026) |
+ 
+ ## Aset lama yang asalnya belum tercatat
 diff --git a/public/art/game/beda-astronot-a.webp b/public/art/game/beda-astronot-a.webp
 new file mode 100644
 index 0000000000000000000000000000000000000000..89373f0d1c7574bf86e18249da85056666861294
@@ -22884,768 +23115,493 @@ HcmV?d00001
 
 diff --git a/public/art/game/sampul-congklak.webp b/public/art/game/sampul-congklak.webp
 new file mode 100644
-index 0000000000000000000000000000000000000000..42365d719701de2a271f66bdd89a5fc49b3aabbb
+index 0000000000000000000000000000000000000000..63ca646768442a5908a9d7a7ee81951c0d0bb376
 GIT binary patch
-literal 39400
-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
-E0EJ%9CIA2c
+literal 25126
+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
+Zagz>+J!d~$<2TW2&eI&x%%%*0003B!{Sp8G
 
 literal 0
 HcmV?d00001
@@ -26765,6 +26721,547 @@ AbN~PV
 literal 0
 HcmV?d00001
 
+diff --git a/scripts/art/game/konversi.py b/scripts/art/game/konversi.py
+new file mode 100644
+index 0000000..ab84e47
+--- /dev/null
++++ b/scripts/art/game/konversi.py
+@@ -0,0 +1,42 @@
++"""PNG hasil Blender di out/ menjadi webp di public/art/game.
++
++    python scripts/art/game/konversi.py
++
++Benda Cari Beda dipotong ke isinya, dengan satu kotak potong untuk semua ragamnya supaya
++ukurannya sama. Ukuran yang tercetak dipakai di tabel THINGS (components/agent/game/beda.ts)."""
++from pathlib import Path
++from PIL import Image
++
++HERE = Path(__file__).resolve().parent
++OUT, ART = HERE / 'out', HERE.parents[2] / 'public' / 'art' / 'game'
++
++
++def simpan(gambar, nama, mutu):
++    gambar.save(ART / f'{nama}.webp', 'WEBP', quality=mutu, method=6)
++
++
++def isi(p):
++    return Image.open(p).split()[3].point(lambda v: 255 if v > 10 else 0).getbbox()
++
++
++benda = {}
++for p in sorted(OUT.glob('cb-*-?.png')):
++    benda.setdefault(p.stem[3:-2], []).append(p)
++for nama, ragam in benda.items():
++    kotak = [isi(p) for p in ragam]
++    potong = (min(k[0] for k in kotak), min(k[1] for k in kotak), max(k[2] for k in kotak), max(k[3] for k in kotak))
++    for p in ragam:
++        simpan(Image.open(p).crop(potong), f'beda-{p.stem[3:]}', 84)
++    print(nama, potong[2] - potong[0], potong[3] - potong[1], ''.join(p.stem[-1] for p in ragam))
++for p in OUT.glob('cb-latar-*.png'):
++    simpan(Image.open(p), f'beda-{p.stem[3:]}', 80)
++for pola in ('lencana-*', 'bintang', 'tokoh-*', 'biji-*', 'buah-*', 'ular-kepala'):
++    for p in OUT.glob(f'{pola}.png'):
++        simpan(Image.open(p), p.stem, 86)
++for p in OUT.glob('ubin-*.png'):
++    simpan(Image.open(p), f'ubin-{int(p.stem[5:]) + 1}', 86)
++if (OUT / 'papan-congklak.png').exists():
++    simpan(Image.open(OUT / 'papan-congklak.png'), 'papan-congklak', 82)
++for p in OUT.glob('sampul-*.png'):
++    g = Image.open(p).convert('RGB')
++    simpan(g.resize((900, round(900 * g.height / g.width)), Image.LANCZOS).crop((0, 0, 900, 554)), p.stem, 80)
+diff --git a/scripts/art/game/sampul_ringan.py b/scripts/art/game/sampul_ringan.py
+index e8af1e6..930ccc7 100644
+--- a/scripts/art/game/sampul_ringan.py
++++ b/scripts/art/game/sampul_ringan.py
+@@ -53,5 +53,6 @@ def tumpuk():
+     for i,(x,w) in enumerate(((0,2.3),(.02,2.3),(.10,2.14),(.10,2.14),(.02,1.98),(.02,1.98))): balok(x,y+i*.46,w,col[i%6],.01*i)
+     balok(.92,y+6*.46+.16,1.98,col[0],.10)
+     shot('sampul-tumpuk',1170,720,5.85,0,-.15)
+-for w in sys.argv[1:]:
+-    if w!='pre': globals()[w]()
++if __name__=='__main__':
++    for w in sys.argv[1:]:
++        if w!='pre': globals()[w]()
+diff --git a/scripts/art/game/tempat.py b/scripts/art/game/tempat.py
+new file mode 100644
+index 0000000..48c9a69
+--- /dev/null
++++ b/scripts/art/game/tempat.py
+@@ -0,0 +1,255 @@
++"""Tempat baru untuk Cari Beda: gunung, bawah laut, pasar malam, luar angkasa, ruang keluarga.
++python scripts/art/game/tempat.py <nama...|latar|semua> [pre]"""
++import sys, math
++from ringan import *
++import ringan as cari
++GRAY='#8D948F'; GRAYD='#5E655F'; SKIN='#E8C39A'; TEALN='#123F3A'; WHITEW='#FFFFFF'; BLUED='#3F7490'; PINKD='#C5605F'
++def star5(r,ri,x=0,y=0,b=.02): return T_(Polygon([((r if i%2==0 else ri)*math.sin(math.pi*i/5),(r if i%2==0 else ri)*math.cos(math.pi*i/5)) for i in range(10)]).buffer(b),x,y)
++# ── Gunung ──
++def cemara(g,c,d):
++    g.s(sbox(-.05,0,.05,.2),-.03,WOODD)
++    for i,(y,w,h) in enumerate(((.14,.36,.40),(.38,.29,.38),(.62,.21,.40))): g.s(P((-w,y),(w,y),(0,y+h)).buffer(.018),.04*i,c if i%2==0 else d)
++def unggun(g,a,b):
++    for r in (24,-24): g.s(R_(rr(0,.09,.56,.10,.04),r,(0,.09)),0 if r>0 else .03,WOODD if r>0 else WOOD)
++    f=path([(-.20,.14),(-.24,.34),(-.12,.50)],[(-.12,.50),(-.08,.42)],[(-.08,.42),(.0,.62),(.05,.76)],[(.05,.76),(.16,.52),(.23,.32),(.18,.14)],[(.18,.14),(-.20,.14)]); g.s(f,.06,a); g.s(T_(S_(f,.56),0,.07),.10,b)
++def tendab(g,c,d):
++    g.s(P((-.56,0),(.56,0),(.10,.70),(-.10,.70)).buffer(.02),0,c); g.s(P((-.20,0),(.20,0),(0,.56)),.05,INK); g.s(P((-.30,0),(-.17,0),(0,.60)).union(P((.30,0),(.17,0),(0,.60))),.09,d); g.s(P((0,.68),(0,.86),(.17,.78)),.02,GOLD); g.s(sbox(-.012,.66,.012,.88),.0,WOODD)
++def ransel(g,c,d):
++    g.s(line(cr([(-.09,.60),(0,.70),(.09,.60)]),.035),-.02,WOODD); g.s(rr(0,.32,.50,.62,.16),0,c); g.s(rr(0,.18,.36,.24,.06),.06,d); g.s(rr(0,.45,.44,.20,.08),.06,d); g.s(rr(0,.40,.06,.12,.02),.11,GOLD); g.s(rr(0,.66,.52,.11,.05),.03,STONE)
++def batu(g,c,d):
++    g.s(path([(-.42,0),(-.44,.20),(-.20,.38),(.08,.34)],[(.08,.34),(.34,.26),(.44,0)],[(.44,0),(-.42,0)]),0,c); g.s(path([(-.30,.16),(-.16,.30),(.04,.27)],[(.04,.27),(-.10,.18),(-.30,.16)]),.05,d)
++def jamur(g,c,d):
++    g.s(path([(-.10,0),(-.08,.28),(.08,.28),(.10,0)],[(.10,0),(-.10,0)]),0,CREAM); g.s(path([(-.30,.26),(-.18,.50),(0,.56),(.18,.50),(.30,.26)],[(.30,.26),(-.30,.26)]).buffer(.01),.05,c)
++    for x,y,r in ((-.13,.38,.045),(.04,.46,.04),(.15,.34,.035)): g.s(C(x,y,r),.09,d)
++def rusa(g,c,d):
++    for x in (-.20,-.08,.14,.26): g.s(rr(x,.16,.055,.34,.02),-.02,d)
++    g.s(path([(-.30,.44),(-.22,.28),(.24,.27),(.36,.42),(.28,.52),(-.20,.54)],[(-.20,.54),(-.30,.44)]),0,c); g.s(path([(-.30,.50),(-.40,.78),(-.26,.80)],[(-.26,.80),(-.12,.52)],[(-.12,.52),(-.30,.50)]),.03,c); g.s(path([(-.58,.76),(-.44,.92),(-.26,.88),(-.26,.74),(-.44,.70)],[(-.44,.70),(-.58,.76)]),.06,c)
++    for s in ((-.38,.90,-.54,1.12),(-.30,.90,-.18,1.12)): g.s(line([(s[0],s[1]),(s[2],s[3])],.03).union(line([((s[0]+s[2])/2,(s[1]+s[3])/2),((s[0]+s[2])/2+(.10 if s[2]>-.3 else -.12),(s[1]+s[3])/2+.02)],.025)),.0,WOODD)
++    g.s(C(-.42,.83,.018),.10,INK); g.s(C(-.57,.765,.026),.10,INK)
++    for x,y in ((.02,.44),(.14,.38),(.20,.47),(-.06,.36)): g.s(C(x,y,.026),.05,CREAM)
++# ── Bawah laut ──
++def buntal(g,c,d):
++    for i in range(12):
++        a=2*math.pi*i/12; g.s(R_(P((-.045,.27),(.045,.27),(0,.42)),math.degrees(a)),-.02,d)
++    g.s(C(0,0,.30),0,c); g.s(ell(0,-.12,.21,.14),.05,CREAM)
++    for x in (-.11,.11): g.s(C(x,.09,.075),.05,PAPER); g.s(C(x,.085,.035),.09,INK)
++    g.s(ell(0,-.05,.05,.035),.09,INK)
++def penyu(g,c,d):
++    for x,y,r in ((-.30,.02,-35),(.28,.02,35),(-.20,.40,30),(.26,.38,-30)): g.s(T_(R_(ell(0,0,.17,.075),r),x,y),-.03,d)
++    g.s(ell(-.46,.24,.11,.09),-.01,d); g.s(C(-.50,.26,.016),.03,INK); g.s(ell(0,.20,.34,.24),0,c)
++    for x,y,r in ((0,.21,.10),(-.18,.20,.065),(.18,.20,.065),(-.08,.34,.055),(.09,.34,.055),(-.08,.07,.055),(.09,.07,.055)): g.s(C(x,y,r),.05,LIME if c!=ORANGE else GOLD)
++def gurita(g,c,d):
++    for i,x in enumerate((-.36,-.20,-.05,.12,.26,.40)): g.s(line(cr([(x*.45,.26),(x*.9,.12),(x*1.1+.03,.02),(x*1.1+(.07 if i%2 else -.07),.05)]),.075),-.02+.01*(i%2),d if i%2 else c)
++    g.s(path([(-.24,.20),(-.30,.48),(-.14,.70),(.14,.70),(.30,.48),(.24,.20)],[(.24,.20),(-.24,.20)]).buffer(.02),.02,c)
++    for x in (-.10,.10): g.s(C(x,.42,.065),.07,PAPER); g.s(C(x,.41,.03),.11,INK)
++    g.s(line(cr([(-.06,.29),(0,.26),(.06,.29)]),.02),.08,INK)
++def ubur(g,c,d):
++    for i,x in enumerate((-.17,-.06,.06,.17)): g.s(line(cr([(x,.36),(x+.04,.24),(x-.03,.12),(x+.02,0)]),.03),-.02,d)
++    g.s(path([(-.28,.34),(-.22,.56),(0,.66),(.22,.56),(.28,.34)],[(.28,.34),(.14,.39),(0,.34),(-.14,.39),(-.28,.34)]),0,c); g.s(ell(-.08,.52,.07,.04),.05,PAPER)
++def karang(g,c,d):
++    br=[[(0,0),(0,.62)],[(0,.20),(-.20,.36),(-.22,.60)],[(0,.28),(.20,.44),(.19,.70)],[(-.16,.33),(-.34,.42)],[(.16,.41),(.34,.50),(.36,.62)],[(0,.48),(-.08,.72)]]
++    g.s(unary_union([line(cr(b) if len(b)>2 else b,.085) for b in br]),0,c); 
++    for x,y in ((0,.30),(-.21,.52),(.19,.60),(0,.55),(-.30,.41),(.35,.58)): g.s(C(x,y,.02),.05,d)
++def rumputlaut(g,c,d):
++    for i,(x,h) in enumerate(((-.16,.62),(-.03,.86),(.12,.70),(.24,.48))):
++        p=cr([(x,0),(x+.06,h*.3),(x-.05,h*.6),(x+.04,h)]); g.s(LineString(p).buffer(.045,cap_style=1),.02*i,c if i%2 else d)
++def kerangb(g,c,d):
++    fan=path([(-.06,0),(-.32,.22),(-.26,.44),(0,.54),(.26,.44),(.32,.22),(.06,0)],[(.06,0),(-.06,0)]); g.s(fan.buffer(.01),0,c); g.s(rr(0,.02,.22,.08,.03),.03,d)
++    for a in (-32,-11,11,32): g.s(R_(rr(0,.28,.022,.40,.01),a,(0,.03)),.05,d)
++def kapalselam(g,c,d):
++    g.s(line([(.06,.44),(.06,.66),(.18,.66)],.045),-.02,GRAYD); g.s(rr(.04,.46,.30,.16,.05),0,d); g.s(ell(0,.24,.44,.21),.02,c); g.s(P((.40,.24),(.54,.40),(.54,.08)).buffer(.01),-.01,d)
++    for x in (-.24,-.02,.20): g.s(C(x,.26,.08),.07,PAPER); g.s(C(x,.26,.055),.10,SEAD)
++def gelembung(g,c,d):
++    for x,y,r in ((-.10,.12,.11),(.09,.30,.08),(-.05,.44,.055),(.07,.55,.035)): g.s(C(x,y,r),0,c); g.s(C(x-r*.3,y+r*.3,r*.28),.04,d)
++# ── Pasar malam ──
++def bianglala(g,c,d):
++    g.s(P((-.30,0),(-.22,0),(.02,.62),(-.04,.64)).union(P((.30,0),(.22,0),(-.02,.62),(.04,.64))),-.05,STONE); g.s(rr(0,.02,.8,.06,.02),-.03,GRAYD); g.s(C(0,.64,.42).difference(C(0,.64,.375)),0,c)
++    for i in range(4): g.s(R_(rr(0,.64,.024,.80,.01),45*i,(0,.64)),-.01,CREAM)
++    for i in range(8):
++        a=2*math.pi*i/8+.39; x,y=.42*math.cos(a),.64+.42*math.sin(a); g.s(C(x,y-.03,.075),.05,(d,GOLD,PAPER,LIME)[i%4])
++    g.s(C(0,.64,.07),.08,GOLD)
++def sirkus(g,c,d):
++    g.s(sbox(-.40,0,.40,.36),0,CREAM)
++    for i in range(4): g.s(sbox(-.40+.2286*i,0,-.40+.2286*i+.114,.36),.03,c)
++    top=P((-.50,.34),(.50,.34),(0,.80)).buffer(.012); g.s(top,.06,c); g.s(P((-.14,.34),(.14,.34),(0,.80)),.10,CREAM); g.s(P((-.10,0),(.10,0),(.10,.20),(0,.29),(-.10,.20)),.09,INK)
++    g.s(sbox(-.01,.78,.01,1.0),.05,WOODD); g.s(P((.01,1.0),(.01,.86),(.18,.93)),.07,d)
++def lampion(g,c,d):
++    g.s(line([(0,.78),(0,1.0)],.018),-.02,CREAM); g.s(ell(0,.50,.27,.27),0,c); g.s(ell(0,.50,.11,.265).difference(ell(0,.50,.075,.24)),.05,d); g.s(rr(0,.76,.22,.07,.02),.05,d); g.s(rr(0,.24,.22,.07,.02),.05,d)
++    for x in (-.05,0,.05): g.s(line([(x,.20),(x,.02)],.018),-.01,d)
++def gerobakb(g,c,d):
++    for x in (-.36,.36): g.s(rr(x,.58,.035,.46,.01),-.02,WOODD)
++    g.s(rr(0,.34,.88,.30,.04),0,c); g.s(rr(0,.48,.96,.06,.02),.05,WOOD); n=5; w=1.0/n
++    for i in range(n): g.s(P((-.42+.84*i/n,.92),(-.42+.84*(i+1)/n,.92),(-.5+w*(i+1),.76),(-.5+w*i,.76)).union(C(-.5+w*(i+.5),.76,w/2)),.04,d if i%2==0 else PAPER)
++    for x in (-.24,.24): g.s(C(x,.13,.13).difference(C(x,.13,.09)),.05,INK); g.s(C(x,.13,.035),.05,INK); g.s(line([(x-.1,.13),(x+.1,.13)],.02).union(line([(x,.03),(x,.23)],.02)),.04,INK)
++    g.s(C(-.22,.55,.06).union(C(-.10,.56,.06)),.02,RED); g.s(rr(.16,.57,.14,.14,.03),.02,GOLD); g.s(star5(.10,.05,0,.33),.05,PAPER)
++def kudaputar(g,c,d):
++    g.s(sbox(.0,0,.035,1.0),-.03,GOLD); g.s(rr(.02,.02,.42,.06,.02),-.01,WOODD)
++    for x,r in ((-.18,-22),(-.08,16),(.20,-18),(.30,20)): g.s(R_(rr(x,.24,.055,.28,.02),r,(x,.36)),-.01,d)
++    g.s(path([(-.30,.48),(-.22,.34),(.30,.34),(.38,.50),(.24,.58),(-.18,.58)],[(-.18,.58),(-.30,.48)]),.02,c); g.s(path([(-.32,.52),(-.40,.80),(-.26,.88)],[(-.26,.88),(-.10,.58)],[(-.10,.58),(-.32,.52)]),.04,c); g.s(path([(-.58,.74),(-.46,.92),(-.28,.92),(-.26,.76),(-.44,.70)],[(-.44,.70),(-.58,.74)]),.07,c)
++    g.s(path([(-.30,.94),(-.16,.84),(-.10,.60)],[(-.10,.60),(-.18,.62),(-.26,.80),(-.36,.90)],[(-.36,.90),(-.30,.94)]),.10,d); g.s(rr(.04,.54,.26,.13,.05),.08,d); g.s(C(-.42,.83,.018),.12,INK); g.s(path([(.34,.50),(.52,.46),(.48,.24)],[(.48,.24),(.40,.40),(.32,.42)],[(.32,.42),(.34,.50)]),.0,d)
++def balonhelium(g,c,d):
++    g.s(line(cr([(0,.42),(.05,.28),(-.04,.14),(.02,0)]),.016),-.02,CREAM); g.s(path([(0,.42),(-.21,.58),(-.20,.82),(0,.93),(.20,.82),(.21,.58),(0,.42)]),0,c); g.s(P((-.04,.40),(.04,.40),(0,.45)).buffer(.01),.02,d); g.s(ell(-.08,.76,.045,.08),.05,d)
++def bulansabit(g,c,d):
++    g.s(C(0,.32,.32).difference(C(.15,.39,.27)),0,c); g.s(star5(.08,.035,.20,.36),.02,d)
++def kembangapi(g,c,d):
++    for i in range(10): a=36*i; g.s(R_(rr(0,.40,.035,.22,.016).union(C(0,.55,.035)),a,(0,.06)) if False else T_(R_(rr(0,.30,.035,.22,.016).union(C(0,.46,.036)),a),0,.5),0,c if i%2 else d)
++    g.s(C(0,.5,.06),.04,PAPER)
++# ── Luar angkasa ──
++def roket(g,c,d):
++    g.s(path([(-.10,.08),(-.05,-.10),(0,-.16)],[(0,-.16),(.05,-.10),(.10,.08)],[(.10,.08),(-.10,.08)]),-.04,GOLD); 
++    for s in (-1,1): g.s(P((s*.16,.36),(s*.34,.12),(s*.34,.02),(s*.14,.10)).buffer(.01),-.02,c)
++    g.s(path([(-.18,.10),(-.20,.50),(0,.98)],[(0,.98),(.20,.50),(.18,.10)],[(.18,.10),(-.18,.10)]),0,PAPER); g.s(path([(-.128,.74),(0,.98)],[(0,.98),(.128,.74)],[(.128,.74),(0,.70),(-.128,.74)]).buffer(.002),.05,c); g.s(C(0,.50,.095),.05,d); g.s(C(0,.50,.065),.08,SKYB); g.s(rr(0,.13,.34,.07,.02),.05,d)
++def astronot(g,c,d):
++    g.s(rr(0,.42,.44,.38,.08),-.04,GRAY)
++    for s in (-1,1): g.s(line([(s*.14,.46),(s*.32,.36 if s<0 else .56)],.12),0,PAPER); g.s(rr(s*.09,.12,.14,.24,.05),0,PAPER); g.s(rr(s*.09,.03,.17,.07,.03),.03,c)
++    g.s(rr(0,.38,.34,.38,.11),.03,PAPER); g.s(rr(0,.38,.19,.13,.03),.08,c); g.s(C(-.04,.39,.024).union(C(.04,.39,.024)),.11,GOLD); g.s(C(0,.72,.225),.07,PAPER); g.s(ell(0,.72,.165,.135),.12,d); g.s(ell(-.06,.77,.045,.025),.15,PAPER)
++def planet(g,c,d):
++    g.s(C(0,.32,.32),0,c); b=C(0,.32,.32)
++    for y,h,x in ((.44,.07,.06),(.28,.09,-.05),(.12,.06,.05)): g.s(rr(x,y,.60,h,.03).intersection(b.buffer(-.012)),.04,d)
++def cincin(g,c,d):
++    ring=R_(ell(0,.32,.52,.15).difference(ell(0,.32,.40,.085)),-16,(0,.32)); up=R_(sbox(-.6,.32,.6,.7),-16,(0,.32)); g.s(ring,-.03,d); g.s(C(0,.32,.27),0,c); g.s(C(-.09,.40,.06).union(C(.10,.24,.045)),.04,d); g.s(ring.difference(up),.07,d)
++def satelit(g,c,d):
++    g.s(sbox(-.50,.28,.50,.32),-.02,GRAY)
++    for s in (-1,1):
++        g.s(rr(s*.37,.30,.30,.26,.02),0,c)
++        for x in (-.075,.075): g.s(sbox(s*.37+x-.006,.18,s*.37+x+.006,.42),.035,d)
++    g.s(rr(0,.30,.26,.34,.05),.04,PAPER); g.s(C(0,.30,.07),.09,GOLD); g.s(line([(0,.46),(0,.60)],.02),0,GRAYD); g.s(path([(-.14,.66),(0,.56),(.14,.66)],[(.14,.66),(-.14,.66)]),.02,STONE)
++def piring(g,c,d):
++    g.s(ell(0,.34,.22,.22),0,SKYB); g.s(ell(0,.38,.07,.09),.03,LEAF); g.s(ell(0,.24,.48,.145),.05,c); g.s(ell(0,.29,.28,.05),.09,d)
++    for x in (-.30,-.10,.10,.30): g.s(C(x,.20-(.0 if abs(x)<.2 else -.02),.032),.09,GOLD)
++    for x in (-.18,.18): g.s(line([(x,.12),(x*1.5,0)],.03),-.03,GRAY)
++def bintangb(g,c,d): g.s(R_(star5(.34,.15,0,.34,.05),8,(0,.34)),0,c); g.s(R_(star5(.18,.08,0,.34,.03),8,(0,.34)),.05,d)
++def komet(g,c,d):
++    g.s(path([(-.16,.16),(.20,.44),(.52,.58)],[(.52,.58),(.24,.28),(-.02,.02)],[(-.02,.02),(-.16,.16)]),-.02,d); g.s(path([(-.14,.14),(.14,.32),(.34,.40)],[(.34,.40),(.14,.20),(-.04,.04)],[(-.04,.04),(-.14,.14)]),.02,c); g.s(C(-.16,.10,.15),.05,PAPER); g.s(C(-.20,.13,.04),.09,STONE)
++def rover(g,c,d):
++    g.s(line([(-.16,.40),(-.16,.66)],.03),-.02,GRAYD); g.s(rr(-.16,.70,.22,.13,.03),0,PAPER); g.s(C(-.20,.70,.035).union(C(-.11,.70,.035)),.04,INK); g.s(rr(0,.30,.72,.20,.04),0,c); g.s(P((.02,.42),(.40,.52),(.40,.47),(.06,.40)).buffer(.008),.03,d); g.s(rr(0,.30,.50,.05,.02),.04,d)
++    for x in (-.28,0,.28): g.s(C(x,.11,.11),.05,INK); g.s(C(x,.11,.045),.09,STONE)
++def benderab(g,c,d):
++    g.s(sbox(-.02,0,.02,.86),0,STONE); f=path([(.02,.84),(.22,.88),(.50,.82)],[(.50,.82),(.50,.50)],[(.50,.50),(.22,.56),(.02,.52)],[(.02,.52),(.02,.84)]); g.s(f,.04,c); g.s(star5(.10,.045,.25,.69),.08,d); g.s(ell(0,.0,.16,.05),.02,STONE)
++# ── Ruang keluarga ──
++def jendela(g,c,d):
++    g.s(rr(0,.42,.84,.80,.05),0,PAPER); g.s(rr(0,.42,.72,.68,.02),.04,d); g.s(C(.16,.58,.09),.06,GOLD); g.s(P((-.36,.08),(.36,.08),(.36,.30),(.10,.36),(-.14,.26),(-.36,.34)),.06,LEAF); g.s(sbox(-.02,.08,.02,.76).union(sbox(-.36,.40,.36,.44)),.09,PAPER)
++    for s in (-1,1): g.s(path([(s*.48,.88),(s*.16,.88)],[(s*.16,.88),(s*.24,.60),(s*.40,.40)],[(s*.40,.40),(s*.42,.10)],[(s*.42,.10),(s*.50,.10)],[(s*.50,.10),(s*.48,.88)]),.12,c)
++    g.s(rr(0,.89,1.08,.05,.02),.16,WOODD)
++def sofa(g,c,d):
++    for x in (-.40,.40): g.s(rr(x,.05,.06,.12,.02),-.04,WOODD)
++    g.s(rr(0,.44,.96,.46,.12),0,c); g.s(rr(-.22,.30,.42,.20,.05).union(rr(.22,.30,.42,.20,.05)),.06,d)
++    for s in (-1,1): g.s(rr(s*.49,.28,.18,.38,.08),.10,c)
++    g.s(rr(0,.14,.92,.13,.04),.08,c); g.s(R_(rr(-.26,.45,.22,.22,.04),14,(-.26,.45)),.11,GOLD)
++def lampulantai(g,c,d):
++    g.s(rr(0,.025,.30,.05,.02),0,WOODD); g.s(sbox(-.016,.03,.016,.92),-.02,WOODD); g.s(P((-.13,1.14),(.13,1.14),(.23,.84),(-.23,.84)).buffer(.012),.04,c); g.s(P((-.20,.885),(.20,.885),(.215,.845),(-.215,.845)),.08,d)
++def rakbuku(g,c,d):
++    g.s(rr(0,.62,.76,1.24,.03),0,c)
++    for y in (.16,.46,.76,1.06): g.s(rr(0,y+.02,.64,.24,.01),.03,d)
++    B=[RED,JADE,GOLD,PAPER,ORANGE,LEAF,BLUE]
++    for r,y in enumerate((.05,.35,.65)):
++        x=-.29
++        for i in range(6):
++            w=.05+.02*((i*3+r)%3); h=.15+.03*((i+r*2)%3); 
++            if x+w>.28 or (r==1 and i==3): x+=.10; continue
++            g.s(rr(x+w/2,y+h/2,w,h,.006),.06,B[(i*2+r*3)%7]); x+=w+.018
++    g.s(C(-.12,1.02,.075),.06,JADE); g.s(rr(.14,1.01,.12,.14,.02),.06,GOLD)
++def jamdinding(g,c,d):
++    g.s(C(0,.30,.30),0,c); g.s(C(0,.30,.235),.05,PAPER)
++    for i in range(12): g.s(R_(rr(0,.49,.018,.05 if i%3==0 else .028,.004),30*i,(0,.30)),.075,d)
++    g.s(line([(0,.30),(-.09,.39)],.028).union(line([(0,.30),(.06,.46)],.020)),.09,INK); g.s(C(0,.30,.028),.12,RED)
++def pottanaman(g,c,d):
++    for a,l in ((-62,.42),(-34,.56),(-8,.64),(20,.60),(46,.52),(68,.40)):
++        f=path([(0,0),(.085,l*.5),(0,l)],[(0,l),(-.085,l*.5),(0,0)]); g.s(T_(R_(f,-a),0,.24),.01+.008*(abs(a)%5),d if int(a)%4 else MID)
++    g.s(P((-.19,.28),(.19,.28),(.14,0),(-.14,0)).buffer(.012),.09,c); g.s(rr(0,.28,.44,.07,.02),.12,c)
++def televisi(g,c,d):
++    g.s(rr(0,.11,1.0,.20,.03),-.02,WOOD); 
++    for x in (-.25,.25): g.s(rr(x,.11,.42,.12,.02),.02,WOODD); g.s(C(x,.11,.016),.05,GOLD)
++    g.s(rr(0,.24,.20,.08,.02),0,INK); g.s(rr(0,.54,.84,.52,.03),.03,INK); g.s(rr(0,.55,.76,.43,.015),.07,c); g.s(P((-.38,.34),(.38,.34),(.38,.44),(.12,.58),(-.08,.46),(-.38,.52)).intersection(rr(0,.55,.76,.43,.015)),.09,d); g.s(C(.20,.66,.055),.09,GOLD)
++def bingkaib(g,c,d):
++    g.s(rr(0,.28,.50,.56,.02),0,WOOD); g.s(rr(0,.28,.39,.45,.01),.05,PAPER); g.s(rr(0,.28,.31,.37,.005),.07,c); g.s(P((-.155,.095),(.155,.095),(.155,.20),(.02,.32),(-.155,.18)),.09,d); g.s(C(.06,.38,.04),.09,GOLD)
++def gitar(g,c,d):
++    g.s(rr(0,.86,.07,.56,.01),.03,WOODD); g.s(rr(0,1.17,.12,.13,.02),.03,INK); g.s(ell(0,.24,.27,.24).union(ell(0,.52,.20,.18)),0,c); g.s(C(0,.42,.075),.05,INK); g.s(rr(0,.17,.18,.04,.01),.05,d); g.s(line([(-.014,.17),(-.014,1.12)],.006).union(line([(.014,.17),(.014,1.12)],.006)),.08,CREAM)
++def karpet(g,c,d):
++    g.s(ell(0,.14,.74,.14),0,c); g.s(ell(0,.14,.62,.105).difference(ell(0,.14,.54,.085)),.02,d); g.s(ell(0,.14,.30,.05),.02,d)
++N={
++ 'cemara':(cemara,{'a':(FOREST,MID),'b':(JADE,SEADD),'c':(ORANGE,GOLD)},150,210,.84,.51),
++ 'unggun':(unggun,{'a':(RED,GOLD),'b':(ORANGE,PAPER)},140,160,.80,.37),
++ 'tendab':(tendab,{'a':(ORANGE,ORANGEP),'b':(JADE,JADEP),'c':(GOLD,CREAM)},220,170,1.28,.42),
++ 'ransel':(ransel,{'a':(RED,'#963324'),'b':(BLUE,BLUED)},120,150,.68,.35),
++ 'batu':(batu,{'a':(GRAY,STONE),'b':(WOOD,'#D8AE79')},180,90,1.0,.18),
++ 'jamur':(jamur,{'a':(RED,PAPER),'b':(GOLD,ORANGED)},120,110,.74,.28),
++ 'rusa':(rusa,{'a':(ORANGED,WOODD),'b':(WOOD,WOODD)},200,210,1.16,.56),
++ 'buntal':(buntal,{'a':(GOLD,ORANGED),'b':(PINK,PINKD),'c':(LIME,MID)},130,130,.94,0),
++ 'penyu':(penyu,{'a':(FOREST,LEAF),'b':(ORANGE,WOOD)},200,120,1.20,.21),
++ 'gurita':(gurita,{'a':(PINK,PINKD),'b':(ORANGE,ORANGED)},200,150,1.20,.34),
++ 'ubur':(ubur,{'a':(PINK,'#F0B7B0'),'b':(GOLD,'#F6DC9C')},110,130,.66,.33),
++ 'karang':(karang,{'a':(RED,ORANGEP),'b':(PINK,PAPER),'c':(GOLD,ORANGED)},150,150,.88,.37),
++ 'rumputlaut':(rumputlaut,{'a':(LEAF,MID),'b':(ORANGE,ORANGED)},130,180,.70,.45),
++ 'kerangb':(kerangb,{'a':(ORANGEP,ORANGE),'b':(PAPER,PINK)},120,100,.74,.27),
++ 'kapalselam':(kapalselam,{'a':(GOLD,ORANGED),'b':(RED,'#963324')},230,140,1.30,.34),
++ 'gelembung':(gelembung,{'a':(PAPER,SKYB),'b':('#8CCBBB',PAPER)},80,140,.44,.31),
++ 'bianglala':(bianglala,{'a':(RED,ORANGE),'b':(JADE,PINK)},210,230,1.08,.56),
++ 'sirkus':(sirkus,{'a':(RED,GOLD),'b':(JADE,ORANGE)},210,210,1.10,.51),
++ 'lampion':(lampion,{'a':(RED,GOLD),'b':(ORANGE,CREAM),'c':(LEAF,GOLD)},110,190,.62,.50),
++ 'gerobakb':(gerobakb,{'a':(JADE,JADE),'b':(ORANGE,RED)},200,190,1.10,.50),
++ 'kudaputar':(kudaputar,{'a':(PAPER,RED),'b':(GOLD,JADE)},190,170,1.24,.50),
++ 'balonhelium':(balonhelium,{'a':(RED,ORANGEP),'b':(GOLD,CREAM),'c':(BLUE,SKYB)},100,190,.54,.48),
++ 'bulansabit':(bulansabit,{'a':(GOLD,CREAM),'b':(PAPER,GOLD)},120,120,.72,.32),
++ 'kembangapi':(kembangapi,{'a':(GOLD,ORANGE),'b':(LIME,PAPER)},150,150,1.08,.50),
++ 'roket':(roket,{'a':(RED,JADE),'b':(JADE,GOLD),'c':(ORANGE,INK)},140,220,.76,.41),
++ 'astronot':(astronot,{'a':(ORANGE,SEAD),'b':(LEAF,INK)},160,180,.90,.47),
++ 'planet':(planet,{'a':(ORANGE,ORANGEP),'b':(JADE,JADEP),'c':(PINK,CREAM)},130,130,.70,.32),
++ 'cincin':(cincin,{'a':(GOLD,ORANGE),'b':(BLUE,PAPER)},190,130,1.12,.32),
++ 'satelit':(satelit,{'a':(BLUE,PAPER),'b':(ORANGE,PAPER)},200,130,1.12,.38),
++ 'piring':(piring,{'a':(GRAY,STONE),'b':(LEAF,LIME)},190,130,1.04,.28),
++ 'bintangb':(bintangb,{'a':(GOLD,CREAM),'b':(PAPER,GOLD)},90,90,.86,.34),
++ 'komet':(komet,{'a':(ORANGE,GOLD),'b':(BLUE,SKYB)},160,120,.94,.27),
++ 'rover':(rover,{'a':(ORANGE,CREAM),'b':(JADE,CREAM)},180,160,.94,.40),
++ 'benderab':(benderab,{'a':(RED,PAPER),'b':(LEAF,PAPER)},140,180,.74,.43),
++ 'jendela':(jendela,{'a':(RED,SKYB),'b':(JADE,SKYB)},210,190,1.16,.45),
++ 'sofa':(sofa,{'a':(JADE,SEADD),'b':(ORANGE,ORANGED)},250,160,1.30,.35),
++ 'lampulantai':(lampulantai,{'a':(GOLD,CREAM),'b':(RED,ORANGEP)},110,240,.56,.58),
++ 'rakbuku':(rakbuku,{'a':(WOOD,WOODD),'b':(MID,DEEP)},160,250,.86,.62),
++ 'jamdinding':(jamdinding,{'a':(ORANGE,INK),'b':(FOREST,INK)},120,120,.68,.30),
++ 'pottanaman':(pottanaman,{'a':(ORANGE,FOREST),'b':(PAPER,LEAF)},180,190,1.02,.44),
++ 'televisi':(televisi,{'a':(SKYB,LEAF),'b':(ORANGEP,JADE)},220,180,1.10,.42),
++ 'bingkaib':(bingkaib,{'a':(SKYB,LEAF),'b':(ORANGEP,RED),'c':(JADEP,FOREST)},110,120,.58,.28),
++ 'gitar':(gitar,{'a':(ORANGE,WOODD),'b':(RED,INK)},110,240,.62,.62),
++ 'karpet':(karpet,{'a':(RED,ORANGEP),'b':(JADE,JADEP)},300,80,1.62,.14),
++}
++CX2={'rumputlaut':.03,'gurita':.02,'rusa':-.12,'kapalselam':.04,'kudaputar':-.04,'komet':.12,'rover':.02,'benderab':.18,'penyu':-.06}
++def lt_gunung():
++    g=G(); g.s(sbox(-3.2,-2.4,3.2,2.4),-.10,'#FBE6CB')
++    g.s(P((-3.2,-.2),(-2.3,1.05),(-1.5,.2),(-.3,1.75),(.9,.25),(1.7,1.15),(3.2,-.2),(3.2,-2.4),(-3.2,-2.4)).buffer(.02),0,'#9CC7B4')
++    g.s(P((-.62,1.35),(-.3,1.75),(.02,1.35),(-.12,1.22),(-.28,1.36),(-.44,1.20)).buffer(.01),.05,PAPER); g.s(P((1.47,.91),(1.7,1.15),(1.96,.90),(1.82,.82),(1.70,.93),(1.58,.80)).buffer(.01),.05,PAPER)
++    g.s(pl(.18,.16,1.7,.8),.09,'#4F9A5E')
++    for i in range(17): x=-3.1+i*.39; g.s(P((x-.15,.10),(x+.15,.10),(x,.50+.10*math.sin(i*2.3))),.12,'#2F7D42')
++    for i,(y,c) in enumerate(((-.10,'#8FC65A'),(-.72,'#7DB534'),(-1.30,'#6AA62F'))): g.s(pl(y,.07,1.3,i*1.4),.17+.07*i,c)
++def lt_laut():
++    g=G(); g.s(sbox(-3.2,-2.4,3.2,2.4),-.10,'#8CCBBB')
++    for i,(y,c) in enumerate(((1.35,'#74BDAD'),(.70,'#5DB3A2'),(.0,'#48A393'))): g.s(pl(y,.10,1.8,i*1.7),.06*i,c)
++    g.s(pl(-.55,.26,1.5,.9),.20,SEAD); g.s(pl(-1.02,.10,1.7,2.2),.27,SAND); g.s(pl(-1.55,.08,1.3,.5),.33,SANDD)
++def lt_pasar():
++    g=G(); g.s(sbox(-3.2,-2.4,3.2,2.4),-.10,'#17493A')
++    for x,y,r in ((-2.6,1.6,.03),(-1.7,1.25,.02),(-.6,1.7,.028),(.5,1.35,.02),(1.5,1.65,.03),(2.5,1.2,.022),(2.9,1.75,.02),(-2.95,.9,.02)): g.s(C(x,y,r),-.02,CREAM,.01)
++    g.s(pl(-.02,.14,1.3,.5),.03,'#1F5C48')
++    for (x0,y0,x1,y1) in ((-3.2,1.0,0,1.28),(0,1.28,3.2,.96)):
++        pts=[(x0+(x1-x0)*t/12,y0+(y1-y0)*t/12-.34*(1-((t/12-.5)*2)**2)) for t in range(13)]; g.s(LineString(pts).buffer(.012),.06,'#0C3024',.01)
++        for i,(x,y) in enumerate(pts[1:-1]): g.s(C(x,y-.05,.045),.08,(GOLD,ORANGE,LIME)[i%3],.02)
++    g.s(pl(-.42,.03,1.8,.7),.10,'#C99A63'); g.s(pl(-1.02,.05,1.4,1.7),.17,'#B9854F'); g.s(pl(-1.62,.05,1.2,.2),.24,'#A5743F')
++def lt_angkasa():
++    g=G(); g.s(sbox(-3.2,-2.4,3.2,2.4),-.10,'#133B33'); g.s(C(-1.9,1.3,1.5),-.06,'#174840'); g.s(C(2.3,.2,1.7),-.03,'#1B5148')
++    for i in range(34): x=-3.1+(i*1.73)%6.2; y=-.4+(i*.77)%2.4; g.s(C(x,y,.016+.012*(i%3)),.01,CREAM if i%4 else GOLD,.008)
++    g.s(pl(-.62,.10,1.7,.9),.05,'#A9B2A6'); g.s(pl(-1.12,.08,1.5,2.4),.12,'#C3CABF'); g.s(pl(-1.62,.06,1.2,.3),.19,STONE)
++    for x,y,a,z,c in ((-2.4,-.88,.26,.10,'#94A094'),(-.5,-.80,.18,.10,'#94A094'),(1.7,-.92,.30,.10,'#94A094'),(.5,-1.40,.34,.17,'#AEB7AB'),(-1.7,-1.42,.24,.17,'#AEB7AB'),(2.5,-1.80,.26,.24,'#C2C0B4')): g.s(ell(x,y,a,a*.30),z,c,.01)
++def lt_kamar():
++    g=G(); g.s(sbox(-3.2,-2.4,3.2,2.4),-.10,'#F7E8CC')
++    for i in range(11): g.s(sbox(-3.05+i*.60,-.6,-2.82+i*.60,2.4),-.075,'#F2DFBC',.006)
++    g.s(sbox(-3.2,-.72,3.2,-.56),0,PAPER); g.s(sbox(-3.2,-2.4,3.2,-.72),.02,'#D8AE79')
++    for i,y in enumerate((-1.06,-1.48,-1.92)): g.s(sbox(-3.2,y-.012,3.2,y+.012),.04,'#BC8E58',.006)
++    for x,y in ((-2.2,-.89),(.4,-.89),(2.3,-.89),(-1.0,-1.27),(1.4,-1.27),(-2.4,-1.70),(.0,-1.70),(2.0,-1.70)): g.s(sbox(x-.012,y-.17,x+.012,y+.17),.04,'#BC8E58',.006)
++def do2(names):
++    for n in names:
++        f,rag,w,h,v,cy=N[n]
++        for k_,a in rag.items(): start(); catcher(); f(G(),*a); shot(f'cb-{n}-{k_}',w,h,v,CX2.get(n,0),cy,64)
++if __name__=='__main__':
++    a=[x for x in sys.argv[1:] if x!='pre']
++    if 'latar' in a:
++        for n,f in (('gunung',lt_gunung),('laut',lt_laut),('pasar',lt_pasar),('angkasa',lt_angkasa),('kamar',lt_kamar)): start(); f(); shot(f'cb-latar-{n}',1098,732,6,0,0,48)
++    do2([n for n in (N if 'semua' in a else a) if n in N])
+diff --git a/scripts/art/game/tokoh.py b/scripts/art/game/tokoh.py
+new file mode 100644
+index 0000000..54707fa
+--- /dev/null
++++ b/scripts/art/game/tokoh.py
+@@ -0,0 +1,213 @@
++"""Lawan komputer di Catur (kepala tanpa muka; muka digambar SVG di Tokoh.tsx), lencana, bintang,
++ubin Tegel Jadul, dan sampul baru. python scripts/art/game/tokoh.py <kelompok...> [pre]"""
++import sys, math
++from tempat import *
++from sampul_ringan import huruf, langit, bk
++CX_=0
++def kura(g):
++    sh=path([(-.62,-.62),(-.66,-.10),(-.40,.34),(0,.48),(.40,.34),(.66,-.10),(.62,-.62)],[(.62,-.62),(-.62,-.62)]); g.s(sh,-.16,DEEP); g.s(sh.buffer(-.05),-.11,MID)
++    for x,y,r in ((-.40,.0,.13),(.40,.0,.13),(-.48,-.32,.12),(.48,-.32,.12),(-.18,.34,.10),(.18,.34,.10)): g.s(C(x,y,r).intersection(sh.buffer(-.09)),-.07,LEAF)
++    g.s(path([(-.20,-.62),(-.18,-.20),(.18,-.20),(.20,-.62)],[(.20,-.62),(-.20,-.62)]),0,'#8FBF4C')
++    g.s(path([(-.44,.02),(-.40,.30),(0,.46),(.40,.30),(.44,.02),(.26,-.24),(0,-.30),(-.26,-.24),(-.44,.02)]),.05,'#B4D977')
++    g.s(rr(0,-.42,.56,.15,.07),.09,ORANGE); g.s(P((.10,-.42),(.30,-.42),(.33,-.66),(.14,-.62)).buffer(.015),.12,ORANGED)
++    for s in (-1,1): g.s(rr(s*.50,-.60,.34,.22,.10),.16,'#9CCB5A')
++def kancil(g):
++    for s in (-1,1):
++        ear=path([(s*.20,.24),(s*.36,.62),(s*.62,.70)],[(s*.62,.70),(s*.62,.38),(s*.36,.10)],[(s*.36,.10),(s*.20,.24)]); g.s(ear,-.10,'#A9682F'); g.s(T_(S_(T_(ear,-s*.42,-.42),.60),s*.43,.43),-.05,'#F0C6A0')
++    g.s(path([(-.34,-.64),(-.26,-.20),(.26,-.20),(.34,-.64)],[(.34,-.64),(-.34,-.64)]),0,'#B9763A')
++    g.s(path([(-.40,.14),(-.32,.40),(0,.48),(.32,.40),(.40,.14),(.28,-.14),(.16,-.32),(0,-.36),(-.16,-.32),(-.28,-.14),(-.40,.14)]),.05,'#CF8C4B')
++    g.s(path([(0,.46),(-.08,.32),(-.06,.10),(0,.04),(.06,.10),(.08,.32),(0,.46)]),.085,'#E2AC72')
++    g.s(ell(0,-.18,.215,.175),.09,'#FBEBD3'); g.s(ell(0,-.075,.085,.055),.13,INK)
++    for x,y in ((-.24,.36),(.24,.36),(-.15,.41),(.15,.41)): g.s(C(x,y,.026),.09,'#FBEBD3')
++    g.s(rr(0,-.47,.58,.14,.07),.12,JADE); g.s(P((-.10,-.47),(-.30,-.47),(-.34,-.68),(-.14,-.66)).buffer(.015),.15,SEADD)
++    for s in (-1,1): g.s(rr(s*.50,-.61,.30,.20,.09),.16,'#8A5426')
++def hantu(g):
++    b=path([(-.56,-.66),(-.60,-.10),(-.50,.26),(-.52,.62)],[(-.52,.62),(-.24,.47),(0,.44),(.24,.47),(.52,.62)],[(.52,.62),(.50,.26),(.60,-.10),(.56,-.66)],[(.56,-.66),(-.56,-.66)]); g.s(b,0,'#7A5A3C')
++    g.s(path([(-.34,-.66),(-.36,-.36),(0,-.18),(.36,-.36),(.34,-.66)],[(.34,-.66),(-.34,-.66)]),.05,'#E9D3AE')
++    for r,y in enumerate((-.40,-.52)):
++        for i in range(3-r%2): g.s(R_(P((-.05,.03),(.05,.03),(0,-.05)),0).buffer(.012) if False else T_(P((-.05,.03),(.05,.03),(0,-.05)).buffer(.012),(i-(2-r%2)/2)*.19,y),.08,'#B98A55')
++    for s in (-1,1): g.s(C(s*.235,.12,.268),.06,WOODD); g.s(C(s*.235,.12,.235),.10,CREAM)
++    g.s(path([(-.46,.52),(-.20,.36),(0,.24)],[(0,.24),(.20,.36),(.46,.52)],[(.46,.52),(.22,.45),(0,.42),(-.22,.45),(-.46,.52)]),.14,'#5C4229')
++    for s in (-1,1): g.s(path([(s*.60,-.10),(s*.72,-.34),(s*.60,-.66)],[(s*.60,-.66),(s*.44,-.50),(s*.46,-.20)],[(s*.46,-.20),(s*.60,-.10)]),.12,'#5C4229'); g.s(rr(s*.42,-.63,.26,.16,.07),.17,GOLD)
++def do_tokoh():
++    for n,f in (('kura',kura),('kancil',kancil),('hantu',hantu)): start(); catcher(-.2); f(G()); shot(f'tokoh-{n}',360,360,1.72,.03,-.02)
++# ── Lencana ──
++def medali(g,c,d,cin=GOLD):
++    n=14; g.s(unary_union([C(.60*math.cos(2*math.pi*i/n),.60*math.sin(2*math.pi*i/n),.155) for i in range(n)]+[C(0,0,.62)]),-.12,cin); g.s(C(0,0,.60),-.06,PAPER); g.s(C(0,0,.53),0,c); g.s(C(0,0,.53).intersection(P((-.6,-.6),(.6,-.6),(.6,-.18),(.1,-.30),(-.6,-.10))),.03,d)
++def hati(x,y,s): return T_(S_(path([(0,-.42),(-.42,-.02),(-.40,.30),(-.16,.38),(0,.20)],[(0,.20),(.16,.38),(.40,.30),(.42,-.02),(0,-.42)]),s),x,y)
++def ubin(g,x,y,s,c,d,e,k_=0):
++    q=lambda e_:T_(S_(e_,s),x,y); g.s(q(rr(0,0,1,1,.06)),0,c)
++    if k_==0:
++        for a in range(4): g.s(q(C(.5*(1 if a%2 else -1),.5*(1 if a<2 else -1),.34).intersection(sbox(-.47,-.47,.47,.47))),.03,d)
++        g.s(q(P((0,.26),(.26,0),(0,-.26),(-.26,0))),.03,e)
++    if k_==1: g.s(q(P((0,.46),(.46,0),(0,-.46),(-.46,0))),.03,d); g.s(q(C(0,0,.17)),.05,e)
++    if k_==2: g.s(q(unary_union([ell(0,.24,.10,.20),ell(0,-.24,.10,.20),ell(.24,0,.20,.10),ell(-.24,0,.20,.10)])),.03,d); g.s(q(C(0,0,.09)),.05,e)
++def lc(n,c,d,f,cin=GOLD):
++    start(); catcher(-.16); g=G(); medali(g,c,d,cin); f(G(0,0,1,.05)); shot(f'lencana-{n}',240,240,1.64,0,0)
++def do_lencana():
++    M=lambda x,y,s,z=.05,r=0:G(x,y,s,z,r)
++    def f_puncak(g): g.s(P((-.42,-.34),(0,.12),(.42,-.34)).buffer(.02),0,MID); g.s(P((-.11,0),(0,.12),(.11,0),(.03,-.03),(-.04,.02)).buffer(.01),.04,PAPER); g.s(sbox(-.014,.08,.014,.42),.03,WOODD); g.s(P((.014,.42),(.26,.33),(.014,.24)),.05,RED)
++    def f_tegak(g): g.s(hati(-.21,.13,.36),0,RED); g.s(hati(.21,.13,.36),0,RED); g.s(hati(0,-.14,.50),.05,ORANGE)
++    def f_jeli(g): g.s(R_(rr(.30,-.30,.34,.10,.04),-45,(.30,-.30)),0,WOODD); g.s(C(-.05,.07,.27).difference(C(-.05,.07,.20)),.05,GOLD); g.s(C(-.05,.07,.20),.01,SKYB); g.s(star5(.10,.045,-.05,.07),.05,ORANGE)
++    def f_elang(g): g.s(path([(-.42,.02),(-.16,.24),(.16,.24),(.42,.02)],[(.42,.02),(.16,-.18),(-.16,-.18),(-.42,.02)]),0,PAPER); g.s(C(0,.03,.17),.04,GOLD); g.s(C(0,.03,.085),.08,INK); g.s(path([(-.46,.18),(-.14,.38),(.18,.36),(.46,.16)],[(.46,.16),(.16,.28),(-.14,.29),(-.46,.18)]),.05,WOODD)
++    def f_sekali(g):
++        for r,c in ((.36,RED),(.26,PAPER),(.16,RED),(.07,GOLD)): g.s(C(-.03,-.02,r),.03*(4-r*10)/2,c)
++        g.s(line([(-.03,-.02),(.32,.33)],.045),.14,WOODD); g.s(P((.26,.24),(.44,.34),(.36,.42),(.24,.30)).buffer(.01),.16,JADE)
++    def huruf_ubin(x,y,h,c,t,s=.26,r=0): G(x,y,1,.05,r).s(rr(0,0,s,s,.05),0,c); o=huruf(h,x,y+.005,s*.74,.10,t); o.rotation_euler[2]=math.radians(r)
++    def f_panjang(g):
++        for i,h in enumerate('ABC'): huruf_ubin(-.29+.29*i,.16,h,'#2F8F4A',PAPER,.27,(4,-3,3)[i])
++        for i,h in enumerate('DEF'): huruf_ubin(-.29+.29*i,-.15,h,PAPER,'#3E4741',.27,(-3,3,-4)[i])
++    def f_pekan(g): g.s(rr(0,-.03,.62,.60,.07),0,PAPER); g.s(rr(0,.21,.62,.17,.05),.04,RED); g.s(rr(-.16,.31,.045,.13,.02).union(rr(.16,.31,.045,.13,.02)),.07,INK); huruf('7',0,-.10,.40,.09,FOREST)
++    def f_tangga(g):
++        for i in range(4): g.s(sbox(-.36+.18*i,-.32,-.18+.18*i,-.16+.15*i).buffer(.004),.02*i,(LEAF,MID,LEAF,MID)[i])
++        g.s(star5(.13,.06,.26,.42 if False else .41),.08,PAPER)
++    def f_menara(g):
++        for i,(c,w) in enumerate(((ORANGE,.42),(PAPER,.42),(JADE,.38),(GOLD,.34),(RED,.34))):
++            g.s(rr((0,.01,-.01,.02,0)[i],-.32+.145*i,w,.135,.02),.01*i,c)
++            for x in (-.09,.0,.09): g.s(rr(x,-.32+.145*i,.05,.06,.01),.04+.01*i,DEEP if c!=PAPER else SEAD)
++    def f_bintang(g): g.s(C(-.02,.0,.34).difference(C(.14,.09,.28)),0,CREAM); g.s(star5(.15,.065,.17,.10),.03,GOLD); g.s(star5(.07,.03,.30,-.20,.01),.03,GOLD); g.s(star5(.055,.025,-.02,.34,.01),.03,GOLD)
++    def kep(f):
++        def r(g):
++            q=G(0,.02,.62,.10,dz=.8); f(q); n=f.__name__
++            for s_ in (-1,1):
++                x,y,a=dict(kura=(s_*.17,.12,.075),kancil=(s_*.185,.12,.075),hantu=(s_*.235,.12,.10))[n]; q.s(C(x,y,a),.19,INK); q.s(C(x+.025,y+.03,a*.33),.23,PAPER)
++            if n=='kura': q.s(line(cr([(-.12,-.09),(0,-.14),(.12,-.09)]),.035),.19,INK)
++            if n=='kancil': q.s(line(cr([(-.08,-.20),(0,-.24),(.08,-.20)]),.03),.19,INK)
++            if n=='hantu': q.s(P((-.08,.02),(.08,.02),(0,-.14)).buffer(.015),.19,GOLD)
++        return r
++    def f_lantai(g):
++        for i,(x,y) in enumerate(((-.17,.17),(.17,.17),(-.17,-.17),(.17,-.17))): ubin(g,x,y,.32,*((RED,CREAM,GOLD),(CREAM,JADE,RED),(CREAM,JADE,RED),(RED,CREAM,GOLD))[i],i%3 if i<2 else (1,0)[i-2])
++    def f_tiga(g):
++        for r,(c,d,e,k_) in enumerate(((JADE,CREAM,GOLD,1),(CREAM,RED,GOLD,2),(ORANGE,CREAM,RED,0))):
++            for i in range(4): ubin(g,-.285+.19*i,.20-.20*r,.18,c,d,e,k_)
++    def f_istana(g):
++        g.s(sbox(-.36,-.32,.36,.04),0,CREAM)
++        for x in (-.32,.32): g.s(sbox(x-.10,-.32,x+.10,.16),.03,PAPER); g.s(P((x-.13,.15),(x+.13,.15),(x,.36)).buffer(.01),.06,RED)
++        g.s(P((-.20,.03),(.20,.03),(0,.30)).buffer(.012),.05,ORANGE); g.s(P((-.09,-.32),(.09,-.32),(.09,-.14),(0,-.05),(-.09,-.14)).buffer(.01),.05,WOODD)
++        for x in (-.20,.20): g.s(rr(x,-.12,.07,.11,.03),.05,JADE)
++    def f_semua(g):
++        for i,c in enumerate((RED,ORANGE,GOLD,LIME,JADE,BLUE)): a=2*math.pi*i/6+.52; g.s(C(.235*math.cos(a),.235*math.sin(a),.135),.01*(i%2),c)
++        g.s(C(0,0,.13),.05,PAPER); g.s(star5(.075,.034,0,0,.01),.09,ORANGED)
++    def f_seratus(g): g.s(star5(.38,.17,0,.0,.05),0,GOLD); huruf('100',0,-.02,.24,.10,'#5C3B06')
++    def f_meliuk(g): ular_badan(g,[(-.36,-.26),(-.10,-.30),(.02,-.10),(-.22,.04),(-.24,.24),(.02,.26),(.20,.10)],.13,LEAF,FOREST,0); ular_kepala(g,.27,.02,.27,-60,.08)
++    def f_kebun(g):
++        for n_,x,y,s_,r in (('semangka',0,-.18,.72,0),('mangga',-.18,.14,.62,10),('apel',.18,.15,.60,-8)): buah(G(x,y,s_,.06,r,dz=.7),n_)
++    def f_lumbung(g):
++        g.s(ell(0,-.05,.42,.28),0,WOODD); g.s(ell(0,-.03,.37,.23),.03,'#5C3B1C')
++        for i in range(17): t=2.4*i; r=math.sqrt((i+.5)/17)*.88; c,d=BIJI[i%4]; biji(G(.33*r*math.cos(t),-.02+.20*r*math.sin(t)+.03,.17,.07+.02*(i%3),i*40,dz=.4),c,d)
++    def f_raja(g):
++        g.s(P((-.34,-.20),(-.40,.22),(-.16,.02),(0,.32),(.16,.02),(.40,.22),(.34,-.20)).buffer(.02),0,GOLD); g.s(rr(0,-.21,.72,.12,.03),.05,ORANGED)
++        for x,y in ((-.40,.25),(0,.35),(.40,.25)): g.s(C(x,y,.055),.05,RED)
++        for x in (-.2,0,.2): g.s(C(x,-.21,.035),.09,CREAM)
++    L=(('meliuk',MINT,PALE,f_meliuk),('kebun','#1D5F39',DEEP,f_kebun),('lumbung',SKYB,'#A9D3C8',f_lumbung),('raja',SEAD,SEADD,f_raja),('puncak','#8CCBBB','#5DB3A2',f_puncak),('tegak',MINT,PALE,f_tegak),('jeli',JADE,SEADD,f_jeli),('elang','#1D5F39',DEEP,f_elang),('sekali',SKYB,'#A9D3C8',f_sekali),('panjang',DEEP,'#0A3319',f_panjang),('pekan',LEAF,MID,f_pekan),('tangga',SEAD,SEADD,f_tangga),('menara','#8CCBBB','#5DB3A2',f_menara),('bintang','#133B33','#0E2B25',f_bintang),('kura',MINT,PALE,kep(kura)),('kancil',SKYB,'#A9D3C8',kep(kancil)),('hantu','#1D3B2B','#142A1F',kep(hantu)),('lantai',DEEP,'#0A3319',f_lantai),('tiga','#1D5F39',DEEP,f_tiga),('istana',SKYB,LEAF,f_istana),('semua',DEEP,'#0A3319',f_semua),('seratus','#1D5F39',DEEP,f_seratus))
++    want=[a for a in sys.argv if a.startswith('l:')]
++    for n,c,d,f in L:
++        if not want or 'l:'+n in want: lc(n,c,d,f)
++def do_bintang():
++    start(); catcher(-.05); g=G(); g.s(star5(.46,.215,0,0,.07),0,'#C98A1E'); g.s(star5(.43,.20,0,.02,.055),.05,GOLD); g.s(star5(.22,.10,0,.02,.03),.10,'#F9DD8C'); shot('bintang',120,120,1.20,0,0)
++# ── Ubin Tegel Jadul: pola ubin semen lama, digambar sendiri. ──
++def do_ubin():
++    W=((RED,CREAM,GOLD),(CREAM,JADE,ORANGE),(GOLD,FOREST,CREAM),(JADE,CREAM,RED),(PAPER,RED,JADE),(ORANGE,CREAM,DEEP),('#3E7F95',CREAM,GOLD),(LEAF,DEEP,CREAM))
++    def pola(g,i,c,d,e):
++        s=rr(0,0,.96,.96,.08); g.s(s,0,c); I=lambda q:q.intersection(rr(0,0,.88,.88,.05))
++        cor=[(x,y) for x in(-.44,.44) for y in(-.44,.44)]
++        if i==0: g.s(I(unary_union([C(x,y,.30) for x,y in cor])),.03,d); g.s(P((0,.24),(.24,0),(0,-.24),(-.24,0)),.03,e)
++        if i==1: g.s(P((0,.42),(.42,0),(0,-.42),(-.42,0)),.03,d); g.s(P((0,.20),(.20,0),(0,-.20),(-.20,0)),.055,e)
++        if i==2: g.s(unary_union([R_(ell(0,.22,.10,.20),90*a) for a in range(4)]),.03,d); g.s(C(0,0,.09),.055,e); g.s(I(unary_union([C(x,y,.13) for x,y in cor])),.03,d)
++        if i==3: g.s(C(0,0,.36).difference(C(0,0,.24)),.03,d); g.s(R_(star5(.17,.08,0,0,.01),0),.03,e)
++        if i==4: g.s(I(unary_union([P((x,y),(x*.18,y),(x,y*.18)) for x,y in cor])),.03,d); g.s(C(0,0,.13),.03,e)
++        if i==5: g.s(unary_union([R_(ell(0,.21,.085,.20),45+90*a) for a in range(4)]),.03,d); g.s(rr(0,0,.17,.17,.03),.055,e)
++        if i==6: g.s(I(unary_union([rr(0,0,.88,.10,.02),rr(0,0,.10,.88,.02)])),.03,d); g.s(unary_union([C(x*.5,y*.5,.10) for x,y in cor]),.03,e)
++        if i==7: g.s(I(unary_union([C(x,y,.40).difference(C(x,y,.27)) for x,y in cor])),.03,d); g.s(C(0,0,.10),.03,e)
++    for i,(c,d,e) in enumerate(W): start(); pola(G(),i,c,d,e); shot(f'ubin-{i}',96,96,1.0,0,0)
++def tegel_konsol(g,z=0): pass
++def sampul_tegel():
++    start(); langit(sunx=-2.2,suny=1.15,r=.32); bk(-.10,.18,2,2.4,5,-.60,'#1D5F39'); bk(-.75,.16,3,.2,7,-.50,'#2F7D42'); bk(-1.35,.10,2,.9,5,-.40,LEAF)
++    g=G(0,-.15,1,-.05,0); g.s(rr(0,-.10,3.7,3.1,.30),-.12,'#D9C49A'); g.s(rr(0,-.06,3.7,3.1,.30),-.05,'#F3E7CF'); g.s(rr(0,.12,3.02,2.42,.14),0,DEEP); g.s(rr(0,.12,2.86,2.26,.09),.03,'#CBD8B2')
++    W=((RED,CREAM,GOLD),(CREAM,JADE,ORANGE),(GOLD,FOREST,CREAM),(JADE,CREAM,RED),(ORANGE,CREAM,DEEP),('#3E7F95',CREAM,GOLD))
++    s=.355
++    def u(cx,cy,k_,z=.09): c,d,e=W[k_]; ubin(G(0,0,1,z),-1.245+s*cx,-.98+s*cy,s*.95,c,d,e,k_%3)
++    for cx,cy,k_ in ((0,0,0),(1,0,0),(2,0,1),(3,0,1),(5,0,2),(6,0,2),(7,0,3),(0,1,0),(1,1,4),(2,1,4),(5,1,2),(6,1,3),(7,1,3),(0,2,5),(1,2,4),(6,2,5),(7,2,5)): u(cx,cy,k_)
++    for cx,cy in ((3,3),(4,3),(3,4),(4,4),(4,5)): u(cx,cy-.05,4,.14)
++    huruf('TEGEL',0,-1.40,.24,.02,'#8A6136')
++    for s_ in (-1,1): g.s(C(s_*1.55,-1.36,.09),0,(ORANGE if s_>0 else JADE))
++    shot('sampul-tegel',1170,720,5.85,0,-.15)
++def sampul_kata():
++    start(); langit(sunx=2.25,suny=1.2,r=.32); bk(.30,.18,2,2.4,5,-.55,'#1D5F39'); bk(-.20,.16,3,.2,7,-.42,'#2F7D42'); bk(-1.25,.08,2,.9,5,-.30,LEAF)
++    def baris(y,w,m,z,s):
++        n=len(w)
++        for i,(h,c) in enumerate(zip(w,m)):
++            x=(i-(n-1)/2)*1.02*s; r=(-3,2,-1,3,-2,1,-3,2)[i]; g=G(x,y,s,z,r)
++            if c=='p': g.s(rr(0,0,.88,.88,.16),0,'#0D4422'); g.s(rr(0,.035,.88,.86,.16),.05,'#2F8F4A'); t=PAPER
++            elif c=='a': g.s(rr(0,0,.88,.88,.40),0,ORANGED); g.s(rr(0,.035,.88,.86,.40),.05,GOLD); t='#3A2A08'
++            else: g.s(rr(0,0,.88,.88,.16),0,STONE); g.s(rr(0,.035,.88,.86,.16),.05,PAPER); t='#3E4741'
++            o=huruf(h,x,y+.03*s,.60*s,z+.12,t); o.rotation_euler[2]=math.radians(r)
++    baris(.86,'API','ppp',-.05,.80); baris(.0,'KANCIL','pttapt',-.02,.80); baris(-.86,'PETUALANG'[:8] if False else 'SEMANGAT','ptatppat',.02,.66)
++    shot('sampul-kata',1170,720,5.85,0,-.15)
++# ── Congklak ──
++def papan_bentuk():
++    b=rr(0,0,9.6,15.6,2.4)
++    st=[ell(0,6.55,3.3,.92),ell(0,-6.55,3.3,.92)]
++    lb=[rr(x,4.8-1.6*i,3.7,1.26,.62) for x in (-2.2,2.2) for i in range(7)]
++    return b,st,lb
++def kayu_congklak(g,s=1):
++    b,st,lb=papan_bentuk(); q=lambda e:S_(e,s); L=unary_union(st+lb)
++    g.s(q(b),-.20*s,'#6E4420',.10*s); g.s(q(b.buffer(-.10)),-.10*s,'#8A5A2E',.05*s); g.s(q(b.buffer(-.10).difference(L)),.0,'#B97C42',.22*s,.05*s)
++    g.s(q(b.buffer(-.42).difference(b.buffer(-.56)).difference(L.buffer(.12))),.225*s,'#E2B06E',.02*s,.004)
++    for e in st+lb: g.s(q(e.buffer(.13).difference(e.buffer(.02))),.225*s,'#9A6431',.03*s,.008)
++    for i in range(6):
++        y=4.0-1.6*i; g.s(q(P((0,y+.24),(.24,y),(0,y-.24),(-.24,y))),.225*s,'#E2B06E' if i%2 else GOLD,.03*s,.006)
++def biji(g,c,d):
++    g.s(ell(0,0,.44,.31),0,c,.10,.05); g.s(rr(0,0,.50,.07,.03),.105,d,.02,.004)
++    for x in (-.18,-.06,.06,.18): g.s(sbox(x-.012,-.075,x+.012,.075),.108,d,.02,.003)
++BIJI=((CREAM,WOODD),(ORANGEP,ORANGED),(JADEP,SEADD),('#F6DC9C','#A06A12'))
++def do_congklak():
++    start(); catcher(-.21); kayu_congklak(G()); shot('papan-congklak',1000,1600,10,0,0,48)
++    for i,(c,d) in enumerate(BIJI): start(); catcher(-.02); biji(G(),c,d); shot(f'biji-{i}',72,54,1.06,0,0)
++def sampul_congklak():
++    start(); langit(sunx=2.25,suny=1.2,r=.32); bk(.30,.18,2,2.4,5,-.60,'#1D5F39'); bk(-.20,.16,3,.2,7,-.50,'#2F7D42'); bk(-1.25,.10,2,.9,5,-.40,LEAF)
++    s=.335; b,st,lb=papan_bentuk(); g=G(0,-.28,1,-.05,90-6); kayu_congklak(g,s)
++    import random; random.seed(4)
++    a=math.radians(84)
++    def taruh(cx,cy,rx,ry,n):
++        for k_ in range(n):
++            t=2.4*k_+random.random(); r=math.sqrt((k_+.5)/n)*.78; x=cx+rx*r*math.cos(t); y=cy+ry*r*math.sin(t); x*=s; y*=s
++            c,d=BIJI[random.randrange(4)]; biji(G(x*math.cos(a)-y*math.sin(a),-.28+x*math.sin(a)+y*math.cos(a),.20,.02+.02*(k_%3),random.uniform(0,180),dz=.4),c,d)
++    for i,e in enumerate(lb): c=e.centroid; taruh(c.x,c.y,1.6,.42,(4,5,3,0,6,5,4,5,2,6,5,0,4,5)[i])
++    taruh(0,6.55,2.9,.60,11); taruh(0,-6.55,2.9,.60,14)
++    for i,(x,y,r) in enumerate(((1.55,1.18,20),(1.95,.98,-30),(-1.75,1.12,50))): biji(G(x,y,.20,.30,r,dz=.4),*BIJI[i])
++    shot('sampul-congklak',1170,720,5.85,0,-.15)
++# ── Ular Kebun ──
++def buah(g,n):
++    daun=lambda x,y,r=0:g.s(T_(R_(path([(0,0),(.10,.09),(.24,.05)],[(.24,.05),(.12,-.05),(0,0)]),r),x,y),.04,LEAF)
++    if n=='mangga': g.s(path([(-.30,-.10),(-.24,.22),(.06,.32),(.30,.12),(.24,-.20),(-.06,-.32),(-.30,-.10)]),0,GOLD,.06,.03); g.s(path([(-.24,-.04),(-.18,.17),(.02,.25)],[(.02,.25),(-.10,.10),(-.24,-.04)]),.06,ORANGE); g.s(line([(.06,.30),(.10,.42)],.05),-.02,WOODD); daun(.10,.38)
++    if n=='apel': g.s(C(-.13,0,.22).union(C(.13,0,.22)).union(rr(0,-.10,.34,.34,.16)),0,RED,.06,.03); g.s(ell(-.18,.08,.05,.08),.06,'#F0A79B'); g.s(line([(0,.16),(.04,.34)],.05),-.02,WOODD); daun(.03,.30)
++    if n=='semangka': g.s(P((-.40,.14),(.40,.14),(.30,-.12),(0,-.28),(-.30,-.12)).buffer(.03),0,MID,.05,.02); g.s(P((-.33,.14),(.33,.14),(.24,-.08),(0,-.20),(-.24,-.08)).buffer(.02),.05,RED); [g.s(ell(x,y,.022,.04),.09,INK) for x,y in ((-.17,.04),(0,-.03),(.17,.04))]
++    if n=='pisang': g.s(path([(-.34,.18),(-.22,-.14),(.08,-.26),(.34,-.12)],[(.34,-.12),(.32,-.02)],[(.32,-.02),(.08,-.06),(-.12,.04),(-.24,.24)],[(-.24,.24),(-.34,.18)]).buffer(.02),0,GOLD,.06,.03); g.s(rr(-.29,.22,.10,.08,.02),.05,WOODD)
++    if n=='jeruk': g.s(C(0,-.02,.29),0,ORANGE,.06,.03); g.s(C(-.10,.08,.05),.06,ORANGEP); daun(.0,.25,20); g.s(C(0,.24,.035),.06,WOODD)
++    if n=='belimbing': g.s(star5(.36,.185,0,-.01,.05),0,'#8FBF3A',.05,.02); g.s(star5(.32,.16,0,-.01,.045),.05,GOLD,.05,.02); g.s(star5(.17,.08,0,-.01,.03),.10,CREAM); g.s(line([(0,.30),(.03,.42)],.05),-.02,WOODD); daun(.03,.38)
++def do_buah():
++    for n in ('mangga','apel','semangka','pisang','jeruk','belimbing'): start(); catcher(-.06); buah(G(),n); shot(f'buah-{n}',96,96,1.02,.01,.02)
++def ular_badan(g,pts,w,c,d,z=0):
++    L=LineString(cr(pts,16)); g.s(L.buffer(w/2,cap_style=1),z,d,.05,.02); g.s(L.buffer(w/2-.05,cap_style=1),z+.05,c,.05,.03)
++    n=int(L.length/.34)
++    for i in range(1,n): p=L.interpolate(i*.34); g.s(C(p.x,p.y,w*.17),z+.10,GOLD if i%2 else CREAM)
++def ular_kepala(g,x,y,s,r=0,z=.12,c=LEAF,d=FOREST):
++    q=lambda e:T_(R_(S_(e,s),r),x,y); g.s(q(path([(.62,0),(.70,-.05)],[(.70,-.05),(.92,.05)],[(.92,.05),(.72,.02),(.90,-.10)],[(.90,-.10),(.62,-.04),(.62,0)]).buffer(.01)),z,RED); h=path([(-.42,-.30),(-.44,0),(-.42,.30),(.10,.40),(.52,.24),(.62,0),(.52,-.24),(.10,-.40),(-.42,-.30)]); g.s(q(h),z+.02,d,.05,.02); g.s(q(h.buffer(-.05)),z+.07,c,.05,.03)
++    for sy in (-1,1): g.s(q(C(.08,sy*.20,.13)),z+.12,PAPER); g.s(q(C(.12,sy*.20,.07)),z+.16,INK); g.s(q(C(.50,sy*.08,.025)),z+.12,d)
++def do_ularkepala():
++    start(); catcher(-.05); ular_kepala(G(),0,0,.86,0,.02); shot('ular-kepala',150,120,1.50,.14,0)
++def sampul_ular():
++    start(); g=G(); g.s(sbox(-5,-4,5,4),-.9,'#5E9A2C')
++    for i in range(12):
++        for j in range(8):
++            if (i+j)%2==0: g.s(rr(-3.3+i*.6,-2.2+j*.6,.6,.6,.02),-.86,'#6BAA34',.02)
++    for x,y,s_ in ((-2.35,1.10,.75),(2.45,-1.55,.8),(-2.5,-1.6,.6),(2.5,1.2,.55)): pohonb(G(x,y-.3,s_,-.55),FOREST,MID)
++    batu(G(.75,-1.62,.6,-.5),GRAY,STONE); bunga(G(-.95,1.02,.55,-.5),PINK); bunga(G(1.75,.95,.5,-.5),PAPER)
++    ular_badan(g,[(-2.05,-1.30),(-1.2,-1.45),(-.65,-.85),(-1.15,-.25),(-1.85,.10),(-1.5,.70),(-.6,.55),(.0,-.10),(.65,-.62),(1.28,-.35),(1.18,.05),(1.08,.30)],.50,LEAF,FOREST,-.40)
++    ular_kepala(g,1.02,.42,.78,118,-.20)
++    buah(G(.45,1.05,1.05,-.30,-8),'mangga'); buah(G(1.95,-.30,.8,-.40,10),'apel'); buah(G(-.35,-1.45,.75,-.40),'semangka')
++    shot('sampul-ular',1170,720,5.85,0,-.15)
++if __name__=='__main__':
++    a=[x for x in sys.argv[1:] if x!='pre' and not x.startswith('l:')]
++    for x in a: globals().get('do_'+x, globals().get(x))()
 diff --git a/services/__tests__/agentGame.test.tsx b/services/__tests__/agentGame.test.tsx
 index 5021797..eabf1af 100644
 --- a/services/__tests__/agentGame.test.tsx
@@ -26806,7 +27303,7 @@ index 5021797..eabf1af 100644
    });
  });
 diff --git a/services/__tests__/agentGameBoard.test.tsx b/services/__tests__/agentGameBoard.test.tsx
-index 16f9312..5b1aa92 100644
+index 16f9312..f9928d9 100644
 --- a/services/__tests__/agentGameBoard.test.tsx
 +++ b/services/__tests__/agentGameBoard.test.tsx
 @@ -12,7 +12,7 @@ import {
@@ -26838,22 +27335,24 @@ index 16f9312..5b1aa92 100644
      expect(replay(loadMatches(AGENT, 'catur')[0].text)!.moves).toHaveLength(2);
      press('Urungkan');
      expect(loadMatches(AGENT, 'catur')[0].text).toBe('');
-@@ -251,6 +254,41 @@ describe('Layar', () => {
+@@ -251,6 +254,43 @@ describe('Layar', () => {
      expect(loadMatches(AGENT, 'catur')[0].text).toBe(chess('e2e4').text);
    });
  
 +  it('Catur: waktu habis menjalankan satu langkah, dan permainan dijeda bila tidak ada orang', async () => {
 +    saveMatch(AGENT, 'catur', { id: 'lokal006', mode: 'bot', level: 'santai', me: 0, text: chess('e2e4', 'e7e5').text });
 +    show('catur');
++    // Maju sedetik demi sedetik, supaya layarnya ikut diperbarui di antaranya.
++    const pass = async (seconds: number) => { for (let i = 0; i < seconds; i += 1) await wait(1000); };
 +    const count = () => replay(loadMatches(AGENT, 'catur')[0].text)!.moves.length;
-+    await wait(55_000);
++    await pass(55);
 +    expect(count()).toBe(2);
-+    await wait(12_000);
++    await pass(12);
 +    expect(count()).toBe(4);
-+    await wait(80_000);
++    await pass(80);
 +    expect(count()).toBe(6);
 +    // Dua kali habis tanpa sentuhan: dijeda, bidaknya tidak jalan sendiri terus.
-+    await wait(300_000);
++    await pass(150);
 +    expect(count()).toBe(6);
 +    expect(screen.getByText('Dijeda, ketuk papan untuk lanjut')).toBeInTheDocument();
 +  });
@@ -26872,7 +27371,7 @@ index 16f9312..5b1aa92 100644
 +  it('Catur: lawan komputer menyapa, dan tertawa saat dicolek', async () => {
 +    show('catur', 'baru');
 +    press(/^Kancil/);
-+    expect(screen.getByRole('status')).toHaveTextContent('Hati-hati, saya cerdik.');
++    expect(screen.getByText('Hati-hati, saya cerdik.')).toBeInTheDocument();
 +    press('Colek Kancil');
 +    expect(document.querySelector('[data-mood="tertawa"], [data-mood="kaget"]')).not.toBeNull();
 +  });
@@ -26880,7 +27379,7 @@ index 16f9312..5b1aa92 100644
    it('Catur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya', async () => {
      saveMatch(AGENT, 'catur', { id: 'lokal005', mode: 'bot', level: 'santai', me: 0, text: chess('e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6').text });
      const { container } = show('catur');
-@@ -267,7 +305,7 @@ describe('Layar', () => {
+@@ -267,7 +307,7 @@ describe('Layar', () => {
      press('Cara jalan tiap bidak');
      expect(screen.getAllByRole('listitem')).toHaveLength(6);
      press('Mengerti');
@@ -26889,7 +27388,7 @@ index 16f9312..5b1aa92 100644
    });
  
    it('kabar pekerjaan tampil di atas papan dan bisa dibuka', () => {
-@@ -319,7 +357,7 @@ describe('Berkas dan pintu', () => {
+@@ -319,7 +359,7 @@ describe('Berkas dan pintu', () => {
    });
  
    it('tidak menyebut nama siapa pun dan tidak memanggil server', () => {
@@ -26900,10 +27399,10 @@ index 16f9312..5b1aa92 100644
      }
 diff --git a/services/__tests__/agentGameJadul.test.tsx b/services/__tests__/agentGameJadul.test.tsx
 new file mode 100644
-index 0000000..55875be
+index 0000000..d66be02
 --- /dev/null
 +++ b/services/__tests__/agentGameJadul.test.tsx
-@@ -0,0 +1,269 @@
+@@ -0,0 +1,273 @@
 +// @vitest-environment jsdom
 +// Tegel Jadul, Ular Kebun, Congklak, lawan yang bereaksi, dan level serta lencana.
 +import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -27006,7 +27505,7 @@ index 0000000..55875be
 +    expect(U.stepEvery(1)).toBeGreaterThan(U.stepEvery(6));
 +    expect(U.stepEvery(200)).toBeGreaterThanOrEqual(80);
 +    const g = U.newGarden(seeded(8));
-+    expect(U.readGarden(JSON.parse(JSON.stringify(g)))).toEqual(g);
++    expect(U.readGarden(JSON.parse(JSON.stringify(g)))).toEqual({ ...g, left: -1 });
 +    for (const bad of [null, {}, { ...g, snake: [] }, { ...g, snake: [9999] }, { ...g, dir: 7 }, 'x']) expect(U.readGarden(bad)).toBeNull();
 +  });
 +  it('gambar buah, batu, dan kepalanya ada', () => {
@@ -27060,7 +27559,7 @@ index 0000000..55875be
 +    for (let stars = 0; stars < 5000; stars += 7) { const r = rankOf(stars); expect(r.level).toBeGreaterThanOrEqual(last); expect(r.have).toBeLessThan(r.need); last = r.level; }
 +    expect(last).toBeGreaterThan(40);
 +    const words = readFileSync(join(root, 'components/agent/game/naik.ts'), 'utf8').replace(/^\/\/.*$/gm, '') + readFileSync(join(root, 'components/agent/game/Lencana.tsx'), 'utf8').replace(/<p className="agn-shelf__note">.*<\/p>/, '');
-+    expect(words).not.toMatch(/Rp|\bkoin\b|komisi|saldo|voucher/i);
++    expect(words).not.toMatch(/\bRp\b|\bkoin\b|\bkomisi\b|\bsaldo\b|\bvoucher\b/);
 +  });
 +  it('tiap game bisa memberi bintang dan lencana, dan gambarnya ada', () => {
 +    const best: Record<AgentGameId, GameEvent> = {
@@ -27097,7 +27596,7 @@ index 0000000..55875be
 +
 +describe('Simpanan di HP', () => {
 +  it('permainan yang belum selesai dilanjutkan, yang rusak dimulai baru', () => {
-+    const board = T.newBoard(seeded(2)), garden = U.newGarden(seeded(2)), table = C.sow(C.newTable(0), 3)!.table;
++    const board = T.newBoard(seeded(2)), garden = { ...U.newGarden(seeded(2)), left: -1 }, table = C.sow(C.newTable(0), 3)!.table;
 +    saveTegel(AGENT, { best: 5, calm: true, board }); saveSnake(AGENT, { best: 6, calm: false, garden }); saveCongklak(AGENT, { wins: 2, level: 'serius', table }); saveClock(AGENT, 30);
 +    expect([loadTegel(AGENT), loadSnake(AGENT), loadCongklak(AGENT), loadClock(AGENT)]).toEqual([{ best: 5, calm: true, board }, { best: 6, calm: false, garden }, { wins: 2, level: 'serius', table }, 30]);
 +    expect(loadClock('mitra-b')).toBe(60);
@@ -27110,7 +27609,8 @@ index 0000000..55875be
 +  const calls = { onExit: vi.fn(), onOpenNews: vi.fn(), onDismissNews: vi.fn(), onOpened: vi.fn(), onOpenGame: vi.fn() };
 +  const show = (game: AgentGameId | null, news: GameNews | null = null) => render(<AgentGame agentId={AGENT} game={game} opening={null} news={news} {...calls} />);
 +  const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
-+  const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
++  /** Maju sedikit demi sedikit, supaya layarnya ikut diperbarui di antaranya. */
++  const wait = async (ms: number) => { for (let left = ms; left > 0; left -= 500) await act(async () => { await vi.advanceTimersByTimeAsync(Math.min(500, left)); }); };
 +
 +  it('Tegel Jadul: mulai dijeda, dijatuhkan, tersimpan, dan berhenti saat ada kabar', async () => {
 +    vi.useFakeTimers();
@@ -27124,7 +27624,7 @@ index 0000000..55875be
 +    const first = placed();
 +    expect(first).toBeGreaterThanOrEqual(2);
 +    rerender(<AgentGame agentId={AGENT} game="tegel" opening={null} news={{ id: 'n1', title: 'Order perlu foto tambahan' }} {...calls} />);
-+    await wait(60_000);
++    await wait(20_000);
 +    expect(placed()).toBe(first);
 +    expect(screen.getByRole('alert')).toHaveTextContent('Order perlu foto tambahan');
 +  });
@@ -27136,10 +27636,13 @@ index 0000000..55875be
 +    press(/^Kura-kura/);
 +    expect(screen.getByText('Pilih satu lubang di sisi kanan')).toBeInTheDocument();
 +    press('Lubang Anda ke-1, 5 biji');
-+    await wait(90_000);
-+    const t = loadCongklak(AGENT).table;
-+    expect(t === null || t.pits.reduce((a, b) => a + b, 0) === C.TOTAL).toBe(true);
-+    expect(t?.turn ?? 0).toBe(0);
++    const mine = loadCongklak(AGENT).table!;
++    expect(mine.pits).toEqual(C.sow(C.newTable(0), 0)!.table.pits);
++    for (let i = 0; i < 120 && !(screen.queryByText('Pilih satu lubang di sisi kanan') || screen.queryByText('Masuk lumbung, Anda jalan lagi')); i += 1) await wait(1000);
++    const t = loadCongklak(AGENT).table!;
++    expect(t.pits.reduce((a, b) => a + b, 0)).toBe(C.TOTAL);
++    expect(t.turn).toBe(0);
++    if (mine.turn === 1) expect(t.pits[15]).toBeGreaterThanOrEqual(mine.pits[15]);
 +    expect(screen.getAllByRole('button', { name: /^Lubang/ })).toHaveLength(14);
 +  });
 +
@@ -27174,7 +27677,7 @@ index 0000000..55875be
 +  });
 +});
 diff --git a/services/__tests__/agentGameRingan.test.tsx b/services/__tests__/agentGameRingan.test.tsx
-index dd1036d..191050b 100644
+index dd1036d..bb496f2 100644
 --- a/services/__tests__/agentGameRingan.test.tsx
 +++ b/services/__tests__/agentGameRingan.test.tsx
 @@ -1,15 +1,15 @@
@@ -27197,7 +27700,7 @@ index dd1036d..191050b 100644
  import type { AgentGameId } from '../../components/agent/game/registry';
  import { QUESTIONS } from '../../components/agent/game/soalKuis';
  import { PATHY_OPEN_EVENT } from '../../components/shared/PathyChat';
-@@ -86,52 +86,101 @@ describe('Kuis Puncak', () => {
+@@ -86,52 +86,102 @@ describe('Kuis Puncak', () => {
  });
  
  describe('Cari Beda', () => {
@@ -27238,7 +27741,8 @@ index dd1036d..191050b 100644
    });
 -  it('ronde awal hanya memakai perbedaan yang besar', () => {
 +  it('tidak pernah habis: gambarnya tidak berulang, dan tempatnya selalu berganti', () => {
-+    const random = seeded(11);
++    let s = 11;
++    const random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 +    const seen = new Set<string>();
 +    let last: Theme | null = null;
 +    for (let turn = 0; turn < 60; turn += 1) {
@@ -27322,7 +27826,7 @@ index dd1036d..191050b 100644
    });
  });
  
-@@ -172,9 +221,13 @@ describe('Simpanan di HP', () => {
+@@ -172,9 +222,13 @@ describe('Simpanan di HP', () => {
      for (const g of ['kuis', 'beda', 'kata', 'tumpuk']) localStorage.setItem(`surepath:agent-game:${g}:${AGENT}`, '{"version":1,"best":-5,"seen":[3,"x"],"guesses":["<b>",7],"day":"a"}');
      expect(loadQuiz(AGENT)).toEqual({ best: 0, seen: [] });
      expect(loadSpot(AGENT)).toEqual({ best: 0, calm: false });
@@ -27337,7 +27841,7 @@ index dd1036d..191050b 100644
  });
  
  describe('Layar', () => {
-@@ -213,8 +266,8 @@ describe('Layar', () => {
+@@ -213,8 +267,8 @@ describe('Layar', () => {
      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
      const { container } = show('beda');
      expect(screen.getByText('Temukan 5 perbedaan')).toBeInTheDocument();
@@ -27348,7 +27852,7 @@ index dd1036d..191050b 100644
      act(() => { vi.advanceTimersByTime(3000); });
      press('Main lagi');
      expect(screen.getByText('Temukan 5 perbedaan')).toBeInTheDocument();
-@@ -227,8 +280,8 @@ describe('Layar', () => {
+@@ -227,8 +281,8 @@ describe('Layar', () => {
      act(() => { vi.advanceTimersByTime(200_000); });
      expect(container.querySelectorAll('[data-state="missed"]')).toHaveLength(0);
      fireEvent.pointerDown(screen.getByRole('region', { name: 'Cari Beda' }));
@@ -27359,7 +27863,7 @@ index dd1036d..191050b 100644
    });
  
    it('Cari Beda: tanpa waktu, dan pilihannya diingat', () => {
-@@ -240,27 +293,41 @@ describe('Layar', () => {
+@@ -240,27 +294,41 @@ describe('Layar', () => {
      expect(loadSpot(AGENT).calm).toBe(true);
    });
  
@@ -27411,7 +27915,7 @@ index dd1036d..191050b 100644
    });
  
    it('Tumpuk Balok: tetap terbuka tanpa kanvas dan memberi tahu caranya', () => {
-@@ -278,7 +345,7 @@ describe('Layar', () => {
+@@ -278,7 +346,7 @@ describe('Layar', () => {
    });
  
    it('gambarnya ada dan ringan', () => {
@@ -27422,10 +27926,10 @@ index dd1036d..191050b 100644
        expect(statSync(file).size, name).toBeLessThan(26 * 1024);
 diff --git a/src/styles/agent-game-jadul.css b/src/styles/agent-game-jadul.css
 new file mode 100644
-index 0000000..7cbbce8
+index 0000000..8ee9073
 --- /dev/null
 +++ b/src/styles/agent-game-jadul.css
-@@ -0,0 +1,102 @@
+@@ -0,0 +1,103 @@
 +/* ─────────────────────────────────────────────────────────────────────────
 + * Game bergaya jadul: Tegel Jadul, Ular Kebun, dan Congklak.
 + *  1. Yang dipakai bersama: rangka, tombol, pesan.
@@ -27442,7 +27946,7 @@ index 0000000..7cbbce8
 +.ag-app .agj-key > small { font-size: 0.8125rem; font-weight: 650; line-height: 1.1; }
 +.ag-app .agj-key:active { box-shadow: 0 1px 0 var(--agk-line); transform: translateY(3px); }
 +.ag-app .agj-key:disabled { opacity: 0.4; }
-+.ag-app .agj-rest { position: absolute; z-index: 4; left: 50%; bottom: 12%; display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: max-content; max-width: 88%; padding: 0.625rem 1.125rem 0.625rem 0.875rem; border-radius: 999px; font-size: 1rem; font-weight: 700; line-height: 1.25; color: #FFFFFF; background: #0F4A2B; box-shadow: var(--agk-e2); transform: translateX(-50%); pointer-events: none; }
++.ag-app .agj-rest { position: absolute; z-index: 4; left: 50%; bottom: 46%; display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: max-content; max-width: 88%; padding: 0.625rem 1.125rem 0.625rem 0.875rem; border-radius: 999px; font-size: 1rem; font-weight: 700; line-height: 1.25; color: #FFFFFF; background: #0F4A2B; box-shadow: var(--agk-e2); transform: translateX(-50%); pointer-events: none; }
 +.ag-app .agj-rest > svg { flex: none; }
 +.ag-app .agj-cheer { position: absolute; z-index: 3; top: 26%; left: 50%; padding: 0.4375rem 0.9375rem; border-radius: 999px; font-size: 1.0625rem; font-weight: 700; white-space: nowrap; color: #FFFFFF; background: #187038; box-shadow: var(--agk-e2); pointer-events: none; animation: agr-cheer 1.2s var(--agk-out) both; }
 +
@@ -27481,7 +27985,8 @@ index 0000000..7cbbce8
 +.ag-app .agj-stats b { display: block; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.1875rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 +.ag-app .agj-stats > button { margin-left: auto; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; font-size: 0.9375rem; font-weight: 650; color: #FFFFFF; background: rgba(8, 44, 24, 0.5); }
 +.ag-app .agj-stats > button[aria-pressed="true"] { color: #10371F; background: #C5E88F; }
-+.ag-app .agj-garden { position: relative; width: calc(var(--agj-cell) * 13); height: calc(var(--agj-cell) * 15); overflow: hidden; border-radius: 18px; touch-action: none; }
++.ag-app .agj-garden { position: relative; width: calc(var(--agj-cell) * 13); height: calc(var(--agj-cell) * 15); overflow: hidden; border-radius: 18px; background: #8FC65A; touch-action: none; }
++.ag-app .agj-garden > .agj-rest { bottom: 9%; }
 +.ag-app .agj-garden > canvas { display: block; width: 100%; height: 100%; }
 +.ag-app .agj-garden[data-over] > canvas { filter: saturate(0.55); transition: filter 500ms; }
 +.ag-app .agj-keys--ular { display: grid; grid-template-columns: 1fr 1.2fr 1fr; grid-template-areas: 'left up right' 'left down right'; gap: 0.5rem 0.625rem; }
@@ -27697,7 +28202,7 @@ index 0000000..0b14766
 +  .ag-app .agn-bar > i { transition: none; }
 +}
 diff --git a/src/styles/agent-game-ringan.css b/src/styles/agent-game-ringan.css
-index 576e7e3..c351b18 100644
+index 576e7e3..bdeb505 100644
 --- a/src/styles/agent-game-ringan.css
 +++ b/src/styles/agent-game-ringan.css
 @@ -74,7 +74,11 @@
@@ -27744,7 +28249,17 @@ index 576e7e3..c351b18 100644
  .ag-app .agr-kata__grid span[data-mark] { animation: agr-turn 420ms calc(var(--i) * 110ms) var(--agk-out) both; }
  .ag-app .agr-kata__grid span[data-mark="pas"] { color: #FFFFFF; background: #187038; }
  .ag-app .agr-kata__grid span[data-mark="ada"] { border-radius: 999px; color: #3A2A08; background: #F2C14E; }
-@@ -140,6 +149,9 @@ html.dark .ag-app .agm-tile { background: #1C1E1D; }
+@@ -111,6 +120,9 @@
+ .ag-app .agr-kata__keys > div > button[data-mark="tidak"] { box-shadow: none; opacity: 0.36; background: var(--agk-fill); }
+ .ag-app .agr-kata__hint { display: flex; align-items: center; justify-content: center; gap: 0.375rem; justify-self: center; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; font-size: 0.9375rem; font-weight: 650; color: var(--agk-choice-ink); }
+ .ag-app .agr-kata__hint:disabled { color: var(--spc-text-2); }
++.ag-app .agr-kata__grid[data-tall] { --agr-cell: min((100vw - 2.25rem - (var(--n) - 1) * var(--agr-gap)) / var(--n), 2.5rem); }
++.ag-app .agr-kata__grid[data-tall] span { height: 2.5rem; }
++.ag-app .agg.agr-kata[data-over] { height: auto; min-height: 100svh; overflow: visible; }
+ .ag-app .agr-kata__done { display: grid; gap: 0.5rem; width: 100%; max-width: 30rem; margin: auto auto 0; padding: 0.75rem 1rem calc(1rem + var(--agr-low)); text-align: center; animation: agm-up 420ms 500ms var(--agk-out) both; }
+ .ag-app .agr-kata__done > p { margin-bottom: 0.25rem; font-size: 1rem; line-height: 1.45; color: var(--spc-text-2); }
+ 
+@@ -140,6 +152,9 @@ html.dark .ag-app .agm-tile { background: #1C1E1D; }
  .ag-app .agm-tile:first-child { grid-column: 1 / -1; }
  .ag-app .agm-tile > img { display: block; width: 100%; height: auto; aspect-ratio: 900 / 554; object-fit: cover; background: #0F4A2B; }
  .ag-app .agm-tile:first-child > img { aspect-ratio: 1.9; object-position: 50% 10%; }
@@ -27754,7 +28269,7 @@ index 576e7e3..c351b18 100644
  .ag-app .agm-tile > span { display: flex; flex: 1; flex-direction: column; padding: 0.75rem 0.875rem 0.8125rem; }
  .ag-app .agm-tile b { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.0625rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
  .ag-app .agm-tile:first-child b { font-size: 1.25rem; }
-@@ -166,7 +178,8 @@ html.dark .ag-app .agm-tile { background: #1C1E1D; }
+@@ -166,7 +181,8 @@ html.dark .ag-app .agm-tile { background: #1C1E1D; }
    .ag-app .agr-kuis__line { margin-top: 0.5rem; }
    .ag-app .agr-kuis__helps > button { min-height: 2.875rem; }
    .ag-app .agr-kuis__scene { min-height: 9.75rem; }
@@ -27764,3 +28279,10 @@ index 576e7e3..c351b18 100644
    .ag-app .agr-kata__grid { padding: 0.5rem; gap: 4px; }
    .ag-app .agr-kata__keys { gap: 4px; padding-top: 0.5rem; }
    .ag-app .agr-kata__keys > div > button { height: 2.875rem; }
+diff --git a/src/version.ts b/src/version.ts
+index e9d6dfd..2e4b0e7 100644
+--- a/src/version.ts
++++ b/src/version.ts
+@@ -1 +1 @@
+-export const APP_VERSION = '2.96.0';
++export const APP_VERSION = '2.97.0';

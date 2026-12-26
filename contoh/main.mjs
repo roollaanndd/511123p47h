@@ -2,6 +2,7 @@
 import { webkit, chromium } from 'playwright';
 import { execSync } from 'child_process';
 import { readFileSync } from 'fs';
+const T = await import(process.env.ISI.replace('isi.json', 'tegel.mjs'));
 const ISI = JSON.parse(readFileSync(process.env.ISI, 'utf8'));
 const K = g => `surepath:agent-game:${g}:contoh`;
 const papan = (text, level = 'sedang') => ({ [K('catur')]: { version: 1, matches: [{ id: 'contoh01', mode: 'bot', level, me: 0, text }] } });
@@ -45,14 +46,18 @@ const adegan = {
     const act = a => p.locator(`.agj-key[data-act="${a}"]`); await act('kiri').click(); await p.waitForTimeout(3200); await shot(p, 'j2-jatuh'); await act('putar').click(); await act('kanan').click(); await act('kanan').click(); await p.waitForTimeout(300); await shot(p, 'j3-geser');
     await act('palu').click(); await p.waitForTimeout(250); await shot(p, 'j4-palu');
     const papan_ = p.locator('.agj-screen'); const r = await papan_.boundingBox(); await p.touchscreen.tap(r.x + 100, r.y + 100); await p.waitForTimeout(200);
-    // Bermain sungguhan: memilih tempat terbaik tiap tegel dari keadaan React, lewat tombol.
-    let baris = 0, foto = false; for (let n = 0; n < 60; n += 1) {
-      const rencana = await p.evaluate(() => { let f = document.querySelector('.agj-tegel'); f = f[Object.keys(f).find(x => x.startsWith('__reactFiber'))]; let b; while (f && !b) { let h = f.memoizedState; while (h) { if (h.memoizedState?.grid && h.memoizedState?.piece) { b = h.memoizedState; break; } h = h.next; } f = f.return; } return b ? { grid: b.grid, piece: b.piece, rows: b.rows, score: b.score } : null; });
-      if (!rencana) break; baris = rencana.rows; const lubang = x => { for (let y = 0; y < 14; y += 1) if (rencana.grid[y * 8 + x] > 0) return y; return 14; };
-      const tinggi = Array.from({ length: 8 }, (_, x) => lubang(x)); const ke = tinggi.indexOf(Math.max(...tinggi)); const geser = ke - rencana.piece.x; for (let i = 0; i < Math.min(5, Math.abs(geser)); i += 1) await act(geser < 0 ? 'kiri' : 'kanan').click();
-      await act('jatuh').click(); await p.waitForTimeout(120); if (!foto && await p.locator('[data-full]').count()) { foto = true; await shot(p, 'j5-baris'); } await p.waitForTimeout(330); if (n === 8) await shot(p, 'j6-tengah'); if (await p.locator('[data-over]').count()) break;
+    // Bermain sungguhan: tempat terbaik tiap tegel dihitung dengan aturan yang sama, lalu dijalankan lewat tombol.
+    const nilai = g => { let lubang = 0, tinggi = 0, kasar = 0, lalu = -1; for (let x = 0; x < 8; x += 1) { let puncak = 14; for (let y = 0; y < 14; y += 1) { if (g[y * 8 + x] > 0) { if (puncak === 14) puncak = y; } else if (puncak < 14) lubang += 1; } const t = 14 - puncak; tinggi += t * t; if (lalu >= 0) kasar += Math.abs(t - lalu); lalu = t; } return lubang * 14 + tinggi * 0.35 + kasar * 1.6; };
+    let baris = 0, foto = false; const batas = Date.now() + 150000; for (let n = 0; n < 400 && Date.now() < batas; n += 1) {
+      const b = await p.evaluate(() => { let f = document.querySelector('.agj-tegel'); f = f[Object.keys(f).find(x => x.startsWith('__reactFiber'))]; let b; while (f && !b) { let h = f.memoizedState; while (h) { if (h.memoizedState?.grid && h.memoizedState?.piece) { b = h.memoizedState; break; } h = h.next; } f = f.return; } return b; });
+      if (!b) break; baris = b.rows; let baik = null;
+      for (let putar = 0, q = b; putar < 4 && q; putar += 1, q = T.spin(q)) for (const arah of [-1, 1]) for (let k = 0, w = q; w && k < 9; k += 1, w = T.shift(w, arah, 0)) { const d = T.settle({ ...w, piece: T.landing(w) }); const v = d.over ? 1e6 : nilai(d.board.grid) - d.full.length * 22; if (!baik || v < baik.v) baik = { v, putar, geser: arah * k }; }
+      await p.evaluate(async ({ putar, geser }) => { const tekan = a => { const e = document.querySelector(`.agj-key[data-act="${a}"]`); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); e.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); }; const jeda = () => new Promise(ok => setTimeout(ok, 30)); for (let i = 0; i < putar; i += 1) { tekan('putar'); await jeda(); } for (let i = 0; i < Math.abs(geser); i += 1) { tekan(geser < 0 ? 'kiri' : 'kanan'); await jeda(); } tekan('jatuh'); }, baik);
+      if (!foto && await p.locator('[data-full]').count()) { foto = true; await shot(p, 'j5-baris'); } await p.waitForTimeout(foto ? 320 : 120); if (n === 20) await shot(p, 'j6-tengah'); if (await p.locator('[data-over]').count()) break;
     }
-    console.log('  baris', baris); await p.waitForTimeout(1700); await shot(p, 'j7-selesai'); await ukur(p, 'tegel selesai');
+    console.log('  baris', baris, 'selesai', await p.locator('[data-over]').count()); await shot(p, 'j6-akhir');
+    for (let i = 0; i < 40 && !(await p.locator('[data-over]').count()); i += 1) { await act('jatuh').click({ timeout: 1500 }).catch(() => {}); await p.waitForTimeout(350); }
+    await p.waitForTimeout(1700); await shot(p, 'j7-selesai'); await ukur(p, 'tegel selesai');
     if (await p.getByRole('button', { name: 'Main lagi' }).count()) { await p.getByRole('button', { name: 'Main lagi' }).click(); await p.waitForTimeout(900); }
     await p.getByRole('button', { name: 'Tanpa waktu' }).click(); await p.waitForTimeout(300); await shot(p, 'j8-tanpa'); await p.reload(); await p.waitForTimeout(900); await shot(p, 'j9-muat');
     const f = await p.evaluate(() => new Promise(ok => { const s = []; const go = n => { s.push(n); if (s.length < 60) requestAnimationFrame(go); else ok(s.slice(1).map((x, i) => x - s[i]).sort((a, b) => a - b)); }; requestAnimationFrame(go); })); console.log('  bingkai', f[30].toFixed(1), f[56].toFixed(1));
