@@ -1,5 +1,12 @@
 # SurePath Session Context
-**Updated:** 2026-12-26 (v2.96.0 Angka bisnis dan menu Admin lainnya)
+**Updated:** 2026-12-26 (v2.98.0 Beranda Apps Mitra yang melaju)
+
+## 26 Des 2026 — v2.98.0 Beranda Apps Mitra
+
+- Kepala Beranda (`AgHeroScene`): lapisan `public/art/melaju/*` satu petak 4,5 kali tingginya, diulang dan digeser CSS. Bila kecepatan jalan diubah, ubah juga putaran roda (`agb-putar`); ada ujinya.
+- Poster: topik, foto, dan kalimat hanya di `services/promoPoster.ts`. Foto baru wajib tanpa merek, pelat, atau wajah, dan dicatat di `public/art/LICENSE.md`. Tanpa harga, diskon, atau janji klaim. Pemilik tidak mau gambar promosi dari aset buatan sendiri.
+- Nav bar: angka naiknya ikon di `DockHills.tsx` harus sama dengan `[aria-current]` di `agent-nav.css`.
+- Kontes mitra belum dibuat: hadiah dan aturannya belum ada.
 
 ## 26 Des 2026 — v2.96.0 Admin: Angka bisnis dan menu lainnya
 

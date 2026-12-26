@@ -11,13 +11,12 @@ import PathyOrb from '../shared/PathyOrb';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import { getPortalIconMap, subscribePortalIcons } from '../../services/portalIcons';
 import {
-  AgButton, AgGlass, AgSection, AgChip, AgRow, AgEmpty, AgAmount, AgIcon, AgSegmentedTabs, heroAmountSize, triggerAgRipple,
+  AgGlass, AgSection, AgChip, AgRow, AgEmpty, AgAmount, AgIcon, AgSegmentedTabs, heroAmountSize, triggerAgRipple,
   type AgIconName, type AgChipTone, type AgTone,
 } from './ui/kit';
 import { AgArt } from './ui/art';
 import { useHideBalance } from './ui/hideBalance';
-import BukitHero, { AgHeroScene, useDayPart } from './ui/BukitHero';
-import PaperScene from './ui/PaperScene';
+import BukitHero, { AgHeroScene, AgPaperEdge, useDayPart } from './ui/BukitHero';
 import { SpGlyph } from './ui/SpGlyph';
 import { useProductAvailability } from '../shared/ProductComingSoon';
 import { loadQuoteDraft } from '../../services/quoteDraft';
@@ -250,21 +249,34 @@ const AgentHome: React.FC<Props> = ({
 
       {/* ── Mitra baru: satu ajakan di atas kabar ─────────────────────────── */}
       {isNew && (
-        <section className="ag-rise px-4" aria-labelledby="agb-first-title">
-          <div className="ag-glass agb-first">
-            <PaperScene name="stnk" className="agb-first__art" />
-            <div className="p-5 pt-4">
-              <h2 id="agb-first-title" className="agb-first__title">
+        <section className="ag-rise px-4" aria-labelledby="agb-start-title">
+          <div className="agb-start">
+            {/* Foto jalan asli dengan STNK yang sedang dibaca: hiasan, tanpa data siapa pun. */}
+            <div className="agb-start__view" aria-hidden="true">
+              <img src="/art/promo/jalan-bukit.webp" alt="" width={1000} height={588} decoding="async" draggable={false} />
+              <div className="agb-start__stnk">
+                <b>STNK</b>
+                <i /><i /><i /><i /><i />
+                <span className="agb-start__car"><AgIcon name="car" paper size={46} managedId={false} /></span>
+                <span className="agb-start__frame"><i /><i /><i /><i /></span>
+                <span className="agb-start__laser" />
+              </div>
+              <span className="agb-start__chip"><AgIcon name="check" size={16} strokeWidth={2.6} />{t('Vehicle data filled in', 'Data kendaraan terisi')}</span>
+            </div>
+            <div className="agb-start__body">
+              <h2 id="agb-start-title" className="agb-start__title">
                 {orderLocked ? t('Calculate your first premium', 'Hitung premi pertama Anda') : t('Sell your first policy', 'Jual polis pertama Anda')}
               </h2>
-              <p className="agb-first__body">
-                {orderLocked
-                  ? t('Photograph the STNK, then compare prices.', 'Foto STNK, lalu bandingkan harganya.')
-                  : t('Photograph the client’s STNK. Premium and commission appear right away.', 'Foto STNK klien, lalu premi dan komisinya langsung terlihat.')}
-              </p>
-              <AgButton icon="camera" className="mt-4 w-full" onClick={() => onNavigate(orderLocked ? 'quick' : 'quotes:buy:CAR')}>
+              <ol className="agb-start__steps">
+                {(orderLocked
+                  ? [t('Photograph the STNK', 'Foto STNK'), t('Compare prices', 'Bandingkan harga'), t('Save the result', 'Simpan hitungan')]
+                  : [t('Photograph the STNK', 'Foto STNK'), t('Pick an insurer', 'Pilih asuransi'), t('Send to the client', 'Kirim ke klien')]
+                ).map((step, i) => <li key={step}><span aria-hidden="true">{i + 1}</span>{step}</li>)}
+              </ol>
+              <button type="button" className="agb-cta agb-start__cta ag-press ag-ripple" onClick={(e) => { triggerAgRipple(e); onNavigate(orderLocked ? 'quick' : 'quotes:buy:CAR'); }}>
+                <AgIcon name="camera" size={22} strokeWidth={2} />
                 {orderLocked ? t('Start calculating', 'Mulai hitung') : t('Start with the STNK', 'Mulai dari foto STNK')}
-              </AgButton>
+              </button>
             </div>
           </div>
         </section>
@@ -504,6 +516,15 @@ const AgentHome: React.FC<Props> = ({
       </>
       )}
       </div>
+
+      {/* ── Ujung halaman: bukit kertas yang menyatu dengan nav bar ───────── */}
+      <footer className="agb-end">
+        <span className="agb-end__hill"><AgPaperEdge shape={1} /></span>
+        <AgPaperEdge shape={2} />
+        <p className="agb-end__brand"><img src="/logo-sm.png" alt="" aria-hidden="true" width={18} height={21} loading="lazy" decoding="async" />SurePath Mitra</p>
+        <p>{t('Policies are issued by partner insurers licensed and supervised by OJK.', 'Polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK.')}</p>
+        <p>© {new Date().getFullYear()} PT Ruang Proteksi Indonesia</p>
+      </footer>
     </div>
   );
 };
