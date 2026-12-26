@@ -273,7 +273,7 @@ const AgentHome: React.FC<Props> = ({
                   : [t('Photograph the STNK', 'Foto STNK'), t('Pick an insurer', 'Pilih asuransi'), t('Send to the client', 'Kirim ke klien')]
                 ).map((step, i) => <li key={step}><span aria-hidden="true">{i + 1}</span>{step}</li>)}
               </ol>
-              <button type="button" className="agb-cta agb-start__cta ag-press ag-ripple" onClick={(e) => { triggerAgRipple(e); onNavigate(orderLocked ? 'quick' : 'quotes:buy:CAR'); }}>
+              <button type="button" data-primary="true" className="agb-cta agb-start__cta ag-press ag-ripple" onClick={(e) => { triggerAgRipple(e); onNavigate(orderLocked ? 'quick' : 'quotes:buy:CAR'); }}>
                 <AgIcon name="camera" size={22} strokeWidth={2} />
                 {orderLocked ? t('Start calculating', 'Mulai hitung') : t('Start with the STNK', 'Mulai dari foto STNK')}
               </button>
