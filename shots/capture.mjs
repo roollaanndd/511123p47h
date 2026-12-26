@@ -656,7 +656,7 @@ const scenes = {
     snap.lembar = await page.getByRole('dialog').evaluate(d => { let e = d; while (e.parentElement && e.parentElement !== document.body && !e.parentElement.matches('.ag-app, #root')) e = e.parentElement; return e.outerHTML; });
     await page.keyboard.press('Escape'); await page.waitForTimeout(800);
     await ke(page, 'Dompet', 2500); snap.komisi = await grab(page);
-    await page.getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }).click(); await page.waitForTimeout(2500); snap.dompet = await grab(page);
+    { const o = await agent(open, '#tarik-dana', { hour: 9, tables: KOSONG }); await o.page.waitForTimeout(2500); snap.dompet = await grab(o.page); await o.ctx.close(); }
     await ke(page, 'Profil', 2500); snap.profil = await grab(page);
     await ke(page, 'Polis', 2500); snap.polis = await grab(page);
     await ke(page, 'Beranda', 2000);
