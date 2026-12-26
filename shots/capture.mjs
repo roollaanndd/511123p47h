@@ -643,6 +643,41 @@ const scenes = {
       await ctx.close();
     }
   },
+  // Salinan layar v2.98.0 untuk halaman contoh yang bisa diketuk.
+  async v298Demo(open) {
+    const snap = {};
+    const grab = page => page.evaluate(() => document.querySelector('.ag-app').outerHTML);
+    const KOSONG = { sp_website_config: [] };
+    { const { page, ctx } = await agent(open, '', { hour: 9, tables: { ...NOL, ...KOSONG } }); await page.waitForTimeout(2600); snap.baru = await grab(page); await ctx.close(); }
+    const { page } = await agent(open, '', { hour: 9, tables: KOSONG });
+    await page.waitForTimeout(2000); snap.beranda = await grab(page);
+    await page.getByRole('tab', { name: 'Menu cepat' }).click(); await page.waitForTimeout(900); snap.berandaMenu = await grab(page);
+    await jsClick(page.locator('.agb-promo .agb-promo__card').first()); await page.getByRole('dialog').waitFor(); await page.waitForTimeout(1500);
+    snap.lembar = await page.getByRole('dialog').evaluate(d => { let e = d; while (e.parentElement && e.parentElement !== document.body && !e.parentElement.matches('.ag-app, #root')) e = e.parentElement; return e.outerHTML; });
+    await page.keyboard.press('Escape'); await page.waitForTimeout(800);
+    await ke(page, 'Dompet', 2500); snap.komisi = await grab(page);
+    await page.getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }).click(); await page.waitForTimeout(2500); snap.dompet = await grab(page);
+    await ke(page, 'Profil', 2500); snap.profil = await grab(page);
+    await ke(page, 'Polis', 2500); snap.polis = await grab(page);
+    await ke(page, 'Beranda', 2000);
+    await page.getByRole('tab', { name: 'Produk' }).click(); await page.waitForTimeout(600);
+    await page.getByText('Hitung cepat', { exact: true }).first().click();
+    await page.getByRole('button', { name: /Tanpa STNK/ }).waitFor({ timeout: 45000 }); await page.waitForTimeout(4000); snap.stnk = await grab(page);
+    const css = await page.evaluate(html => {
+      const docs = html.flatMap(h => ['', 'dark'].map(c => { const d = new DOMParser().parseFromString(`<!doctype html><html class="${c}"><body><div id="root">${h}</div></body></html>`, 'text/html'); return d; }));
+      const strip = x => x.replace(/::?(-webkit-[a-z-]+|-moz-[a-z-]+|before|after|hover|active|focus-visible|focus-within|focus|disabled|enabled|placeholder|selection|checked|marker|backdrop|root)(\([^)]*\))?/g, '').replace(/:not\(\)/g, '');
+      const seen = new Map();
+      const used = sel => { if (seen.has(sel)) return seen.get(sel); let ok; try { const q = strip(sel).trim(); ok = !q || docs.some(d => d.querySelector(q)); } catch { ok = true; } seen.set(sel, ok); return ok; };
+      const walk = rules => [...rules].map(r => {
+        if (r instanceof CSSStyleRule) return used(r.selectorText) ? r.cssText : '';
+        if (r.cssRules && !(r instanceof CSSKeyframesRule)) { const inner = walk(r.cssRules); if (!inner) return ''; return `${r.cssText.slice(0, r.cssText.indexOf('{'))}{${inner}}`; }
+        return r.cssText;
+      }).filter(Boolean).join('\n');
+      return [...document.styleSheets].map(x => { try { return walk(x.cssRules); } catch { return ''; } }).join('\n');
+    }, Object.values(snap));
+    writeFileSync(`${OUT}/demo.json`, JSON.stringify({ snap, css }));
+    console.log('demo', Object.entries(snap).map(([k, v]) => `${k}:${v.length}`).join(' '), 'css:', css.length);
+  },
   // Salinan layar jadi (HTML dan CSS yang terpakai) untuk halaman contoh yang bisa diketuk.
   async demo(open) {
     const snap = {};
