@@ -89,7 +89,7 @@ const adegan = {
   async getar() { const p = await buka('#kata'); for (let i = 0; i < 120; i += 1) { await p.locator('.agr-kata__keys').getByRole('button', { name: i % 2 ? 'Hapus' : 'A', exact: true }).click(); await p.waitForTimeout(120); if (i % 20 === 0) console.log('  getar', i); } },
   async ukuran() {
     for (const [n, vp] of [['320', { width: 320, height: 568 }], ['375', { width: 375, height: 667 }], ['360', { width: 360, height: 740 }], ['430', { width: 430, height: 932 }], ['safari', { width: 390, height: 664 }], ['tablet', { width: 820, height: 1180 }]])
-      for (const g of ['', '#kuis', '#beda', '#kata', '#tumpuk']) { const p = await buka(g, { vp }); await shot(p, `u-${n}-${g.slice(1) || 'daftar'}`); await ukur(p, `${n} ${g || 'daftar'}`); await p.context().close(); }
+      for (const g of ['', '#kuis', '#beda', '#kata', '#tumpuk', '#catur', '#tegel', '#ular', '#congklak']) { const p = await buka(g, { vp, simpan: g === '#catur' ? { 'surepath:agent-game:catur:contoh': { version: 1, matches: [{ id: 'contoh01', mode: 'bot', level: 'sedang', me: 0, text: '' }] } } : undefined }); await shot(p, `u-${n}-${g.slice(1) || 'daftar'}`); await ukur(p, `${n} ${g || 'daftar'}`); await p.context().close(); }
   },
   async catur() {
     for (const [n, vp] of [['320', { width: 320, height: 568 }], ['360', { width: 360, height: 740 }], ['390', IP]]) {
@@ -98,9 +98,8 @@ const adegan = {
     }
   },
   async lain() {
-    for (const g of ['', '#kuis', '#beda', '#kata', '#tumpuk']) { const p = await buka(g, { gelap: true }); await shot(p, `g-${g.slice(1) || 'daftar'}`); await p.context().close(); }
+    for (const g of ['', '#kuis', '#beda', '#kata', '#tumpuk', '#catur', '#tegel', '#ular', '#congklak']) { const p = await buka(g, { gelap: true, simpan: g === '#catur' ? { 'surepath:agent-game:catur:contoh': { version: 1, matches: [{ id: 'contoh01', mode: 'bot', level: 'sedang', me: 0, text: '' }] } } : undefined }); await shot(p, `g-${g.slice(1) || 'daftar'}`); await p.context().close(); }
     const p = await buka(''); await shot(p, 'd-daftar'); await ukur(p, 'daftar'); await p.screenshot({ path: `${OUT}/d-daftar-penuh.png`, fullPage: true });
-    for (const n of ['Kuis Puncak', 'Cari Beda', 'Tebak Kata', 'Tumpuk Balok', 'Catur']) { await p.getByRole('button', { name: new RegExp(`^${n}`) }).click(); await p.waitForTimeout(700); console.log('  buka', n, await p.locator('.agg').getAttribute('aria-label')); if (n === 'Catur') { await shot(p, 'd-catur'); await p.getByRole('button', { name: /^Santai/ }).click(); await p.waitForTimeout(800); await p.getByRole('button', { name: /^e2,/ }).click(); await p.getByRole('button', { name: /^e4/ }).click(); await p.waitForTimeout(3500); await shot(p, 'd-catur-main'); } await p.getByRole('button', { name: 'Kembali', exact: true }).or(p.getByRole('button', { name: 'Langkah sebelumnya' })).first().click(); await p.waitForTimeout(500); }
     const q = await buka('#kuis', { tenang: true }); await shot(q, 'r-kuis');
   },
 };
