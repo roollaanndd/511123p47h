@@ -213,10 +213,10 @@ index ecde8e5..5201f7c 100644
    );
  };
 diff --git a/components/agent/promosi/PosterSheet.tsx b/components/agent/promosi/PosterSheet.tsx
-index f54872d..92b77bb 100644
+index f54872d..cfa5787 100644
 --- a/components/agent/promosi/PosterSheet.tsx
 +++ b/components/agent/promosi/PosterSheet.tsx
-@@ -1,47 +1,32 @@
+@@ -1,47 +1,37 @@
 -// Lembar poster promosi (v2.80.0): lihat, bagikan, atau simpan. Gambarnya dibuat
 -// di HP mitra (services/promoPoster.ts), jadi tidak ada data yang dikirim.
 +// Lembar poster promosi (v2.80.0): lihat, ganti gaya, bagikan, atau simpan.
@@ -263,7 +263,12 @@ index f54872d..92b77bb 100644
 -  const [shown, setShown] = useState<PosterSpec | null>(spec);
 -  useEffect(() => { if (spec) setShown(spec); }, [spec]);
 +  const [shown, setShown] = useState<PosterChoice | null>(choice);
-+  useEffect(() => { if (choice) setShown(choice); }, [choice]);
++  const seen = useRef<PosterVersion[]>([]);
++  useEffect(() => {
++    if (!choice) return;
++    seen.current = [choice.version];
++    setShown(choice);
++  }, [choice]);
    const [withPhone, setWithPhone] = useState(() => { try { return localStorage.getItem(PHONE_KEY) === '1'; } catch { return false; } });
    const [blob, setBlob] = useState<Blob | null>(null);
    const [failed, setFailed] = useState(false);
@@ -275,7 +280,7 @@ index f54872d..92b77bb 100644
  
    useEffect(() => {
      if (!open || !shown) return undefined;
-@@ -53,7 +38,8 @@ const PosterSheet: React.FC<{
+@@ -53,7 +43,8 @@ const PosterSheet: React.FC<{
        try {
          const el = canvas.current;
          if (!el) return;
@@ -285,7 +290,7 @@ index f54872d..92b77bb 100644
          const made = await posterBlob(el);
          if (!cancelled) setBlob(made);
        } catch {
-@@ -69,8 +55,10 @@ const PosterSheet: React.FC<{
+@@ -69,8 +60,14 @@ const PosterSheet: React.FC<{
    };
  
    if (!shown) return null;
@@ -294,11 +299,15 @@ index f54872d..92b77bb 100644
 +  const { spec, version } = shown;
 +  const fileName = `SurePath-poster-${spec.id}.jpg`;
 +  const caption = posterCaption(version.copy, { name, code });
-+  const restyle = () => setShown({ spec, version: drawVersion(spec, version) });
++  const restyle = () => {
++    const next = drawVersion(spec, seen.current);
++    seen.current = [...seen.current, next].slice(-24);
++    setShown({ spec, version: next });
++  };
    const share = async () => {
      if (!blob) return;
      const result = await sharePoster(blob, fileName, caption);
-@@ -83,17 +71,21 @@ const PosterSheet: React.FC<{
+@@ -83,17 +80,21 @@ const PosterSheet: React.FC<{
    };
  
    return (
@@ -32471,7 +32480,7 @@ index ddf8b0c..ef0a949 100644
    });
    it('shows nothing when there is no promotion and nothing to sell yet', async () => {
 diff --git a/services/__tests__/promoPoster.test.ts b/services/__tests__/promoPoster.test.ts
-index e9aca9d..0e2ae63 100644
+index e9aca9d..12fedfc 100644
 --- a/services/__tests__/promoPoster.test.ts
 +++ b/services/__tests__/promoPoster.test.ts
 @@ -1,26 +1,27 @@
@@ -32509,7 +32518,7 @@ index e9aca9d..0e2ae63 100644
    });
  
    it('wrap long headlines without losing a word', () => {
-@@ -30,6 +31,71 @@ describe('promo posters', () => {
+@@ -30,6 +31,72 @@ describe('promo posters', () => {
    });
  });
  
@@ -32524,22 +32533,23 @@ index e9aca9d..0e2ae63 100644
 +
 +  it('never shows the same photo or layout twice in a row', () => {
 +    for (const spec of POSTERS) {
-+      let now = drawVersion(spec);
-+      const seen = new Set([now.layout]);
++      const seen = [drawVersion(spec)];
 +      for (let i = 0; i < 60; i++) {
-+        const next = drawVersion(spec, now);
++        const now = seen[seen.length - 1];
++        const next = drawVersion(spec, seen);
 +        expect(next.photo).not.toBe(now.photo);
 +        expect(next.layout).not.toBe(now.layout);
-+        seen.add(next.layout);
-+        now = next;
++        seen.push(next);
 +      }
-+      expect(seen.size).toBe(3);
++      // Enam ketukan pertama: enam tampilan yang berbeda, ketiga gaya ikut.
++      expect(new Set(seen.slice(0, 6).map(v => `${v.photo}/${v.layout}`)).size).toBe(6);
++      expect(new Set(seen.map(v => v.layout)).size).toBe(3);
 +    }
 +  });
 +
 +  it('stays inside the lists at both ends of the random range, and keeps every card when shuffled', () => {
 +    for (const edge of [0, 0.999999, 1]) {
-+      const v = drawVersion(POSTERS[0], null, () => edge);
++      const v = drawVersion(POSTERS[0], [], () => edge);
 +      expect(POSTERS[0].photos).toContain(v.photo);
 +      expect(v.copy.headline).toBeTruthy();
 +      expect(shuffled(POSTERS, () => edge)).toHaveLength(POSTERS.length);
@@ -32571,7 +32581,7 @@ index e9aca9d..0e2ae63 100644
 +
 +  it('covers a bright photo more than a dark one, and keeps white text readable on both', () => {
 +    for (const { deep } of POSTERS) {
-+      expect(veilFor(deep, [12, 14, 40])).toBeCloseTo(0.4, 5);
++      expect(veilFor(deep, [12, 14, 40])).toBeCloseTo(0.5, 5);
 +      expect(veilFor(deep, [255, 255, 255])).toBeGreaterThan(0.6);
 +      expect(veilFor(deep, [255, 255, 255])).toBeLessThanOrEqual(0.94);
 +    }
@@ -32582,10 +32592,10 @@ index e9aca9d..0e2ae63 100644
    it('never claims the licence for SurePath or its company', () => {
      expect(read('components/car-wizard/StepPreSummary.tsx')).not.toMatch(/PT Ruang Proteksi Indonesia terdaftar/);
 diff --git a/services/promoPoster.ts b/services/promoPoster.ts
-index e5a635f..244eb8d 100644
+index e5a635f..20c3f6c 100644
 --- a/services/promoPoster.ts
 +++ b/services/promoPoster.ts
-@@ -1,31 +1,122 @@
+@@ -1,31 +1,132 @@
 -// Poster promosi mitra (v2.80.0): gambar 4:5 yang digambar di HP mitra sendiri.
 +// Poster promosi mitra (v2.80.0, banyak versi sejak v2.98.0): gambar 4:5 yang
 +// digambar di HP mitra sendiri.
@@ -32695,13 +32705,23 @@ index e5a635f..244eb8d 100644
 +const LAYOUTS: readonly PosterLayout[] = ['penuh', 'bukit', 'bingkai'];
 +const pick = <T>(list: readonly T[], random: () => number): T => list[Math.min(list.length - 1, Math.floor(random() * list.length))];
 +
-+/** Satu versi acak. Dengan `prev`, foto dan susunannya pasti berbeda dari yang tadi. */
-+export function drawVersion(spec: PosterSpec, prev?: PosterVersion | null, random: () => number = Math.random): PosterVersion {
-+  return {
-+    photo: pick(spec.photos.filter(p => p !== prev?.photo), random),
-+    layout: pick(LAYOUTS.filter(l => l !== prev?.layout), random),
-+    copy: pick(spec.copies, random),
-+  };
++/**
++ * Satu versi acak. `seen` = versi yang sudah tampil, urut dari yang paling lama:
++ * foto dan susunannya pasti berbeda dari yang terakhir, dan yang belum pernah
++ * tampil didahulukan, jadi mitra melihat semua pilihan sebelum ada yang berulang.
++ */
++export function drawVersion(spec: PosterSpec, seen: readonly PosterVersion[] = [], random: () => number = Math.random): PosterVersion {
++  const last = seen[seen.length - 1];
++  const lastSeen = (match: (v: PosterVersion) => boolean) => seen.map(match).lastIndexOf(true);
++  const ranked = spec.photos.flatMap(photo => LAYOUTS.flatMap(layout => spec.copies.map(copy => ({ photo, layout, copy }))))
++    .filter(v => v.photo !== last?.photo && v.layout !== last?.layout)
++    .map(v => {
++      const look = lastSeen(o => o.photo === v.photo && o.layout === v.layout);
++      const same = lastSeen(o => o.photo === v.photo && o.layout === v.layout && o.copy === v.copy);
++      return { v, rank: (look + 1) * 1000 + (same + 1) * 2 + (v.copy === last?.copy ? 1 : 0) };
++    });
++  const best = Math.min(...ranked.map(r => r.rank));
++  return pick(ranked.filter(r => r.rank === best), random).v;
 +}
 +
 +/** Urutan kartu yang berbeda tiap kali Beranda dibuka. */
@@ -32717,7 +32737,7 @@ index e5a635f..244eb8d 100644
  export const POSTER_NOTE = 'Polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK. Syarat dan ketentuan polis berlaku.';
  
  export interface PosterOwner {
-@@ -35,9 +126,9 @@ export interface PosterOwner {
+@@ -35,9 +136,9 @@ export interface PosterOwner {
    phone?: string;
  }
  
@@ -32730,7 +32750,7 @@ index e5a635f..244eb8d 100644
    `Hubungi saya, ${owner.name}, Mitra SurePath${owner.code ? ` ${owner.code}` : ''}.`,
  ].join(' ');
  
-@@ -63,10 +154,55 @@ const loadImage = (src: string): Promise<HTMLImageElement> => new Promise((resol
+@@ -63,10 +164,55 @@ const loadImage = (src: string): Promise<HTMLImageElement> => new Promise((resol
    img.src = src;
  });
  
@@ -32759,13 +32779,13 @@ index e5a635f..244eb8d 100644
 +/** Lembar warna tua setipis mungkin yang membuat tulisan putih tetap terbaca (kontras 5) di atas `pixel`. */
 +export function veilFor(deep: string, pixel: number[]): number {
 +  const dark = [1, 3, 5].map(i => parseInt(deep.slice(i, i + 2), 16));
-+  for (let a = 0.4; a < 0.94; a += 0.02) {
++  for (let a = 0.5; a < 0.94; a += 0.02) {
 +    if (1.05 / (luminance(pixel.map((v, i) => dark[i] * a + v * (1 - a))) + 0.05) >= 5) return a;
 +  }
 +  return 0.94;
 +}
 +
-+/** Titik terang di balik tulisan: 9 dari 10 titik foto di sana lebih gelap darinya. */
++/** Titik terang di balik tulisan: hampir semua titik foto di sana lebih gelap darinya. */
 +function brightSpot(canvas: HTMLCanvasElement, y: number, h: number): number[] {
 +  const probe = document.createElement('canvas');
 +  [probe.width, probe.height] = [24, 12];
@@ -32774,7 +32794,7 @@ index e5a635f..244eb8d 100644
 +  ctx.drawImage(canvas, 0, y, W, h, 0, 0, 24, 12);
 +  const { data } = ctx.getImageData(0, 0, 24, 12);
 +  const dots = Array.from({ length: 24 * 12 }, (_, i) => [data[i * 4], data[i * 4 + 1], data[i * 4 + 2]]);
-+  return dots.sort((a, b) => luminance(a) - luminance(b))[Math.floor(dots.length * 0.9)];
++  return dots.sort((a, b) => luminance(a) - luminance(b))[Math.floor(dots.length * 0.97)];
 +}
 +
  /** Satu lembar kertas berpunggung bukit, dengan bayangan di tepinya. */
@@ -32788,7 +32808,7 @@ index e5a635f..244eb8d 100644
    ctx.fillStyle = color;
    ctx.beginPath();
    const [y0, c1x, c1y, c2x, c2y, mx, my, c3x, c3y, c4x, c4y, y1] = points;
-@@ -80,91 +216,129 @@ function hill(ctx: CanvasRenderingContext2D, color: string, points: number[], sh
+@@ -80,91 +226,129 @@ function hill(ctx: CanvasRenderingContext2D, color: string, points: number[], sh
    ctx.restore();
  }
  
@@ -32921,10 +32941,7 @@ index e5a635f..244eb8d 100644
 +  ctx.font = `500 23px ${INTER}`;
 +  write(ctx, POSTER_NOTE, 72, y + 96, W - 144, 31);
 +}
- 
--  ctx.fillStyle = '#5B6B62';
--  ctx.font = '500 23px Inter, sans-serif';
--  write(ctx, wrapLines(POSTER_NOTE, W - 144, s => ctx.measureText(s).width), 72, 1288, 31);
++
 +/** Menggambar satu versi poster di kanvas. */
 +export async function drawPoster(canvas: HTMLCanvasElement, spec: PosterSpec, version: PosterVersion, owner: PosterOwner): Promise<void> {
 +  canvas.width = W;
@@ -32942,7 +32959,10 @@ index e5a635f..244eb8d 100644
 +  const focus = photoFocus(version.photo);
 +  const { deep, paper } = spec;
 +  const soft = 'rgba(255, 255, 255, 0.92)';
-+
+ 
+-  ctx.fillStyle = '#5B6B62';
+-  ctx.font = '500 23px Inter, sans-serif';
+-  write(ctx, wrapLines(POSTER_NOTE, W - 144, s => ctx.measureText(s).width), 72, 1288, 31);
 +  if (version.layout === 'penuh') {
 +    cover(ctx, photo, 0, 0, W, H, 0.5);
 +    const veil = veilFor(deep, brightSpot(canvas, 60, 540));
