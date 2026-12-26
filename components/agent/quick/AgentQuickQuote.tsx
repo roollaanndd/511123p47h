@@ -30,6 +30,7 @@ import AgStepHeader from '../ui/AgStepHeader';
 import StnkScanHero from '../ui/StnkScanHero';
 import StnkReadCard from '../ui/StnkReadCard';
 import { useFocusBar } from '../ui/focusBar';
+import { usePartnerReady, whatsAppLink, type PartnerContact } from '../ready/partnerReady';
 import {
   EMPTY_ADDONS,
   VEHICLE_BRANDS,
@@ -101,19 +102,18 @@ interface Props {
   agent: any;
   clients: SpClient[];
   lang: Language;
-  /** Data KYC belum lengkap (v2.60.0): hitung dan simpan boleh, beli belum. */
-  pendingVerification?: boolean;
   onBack: () => void;
   /** Order dibuat dari wizard pembelian. */
   onOrderCreated?: () => void;
 }
 
 const AgentQuickQuote: React.FC<Props> = ({
-  agentId, agent, clients, lang, pendingVerification = false, onBack, onOrderCreated,
+  agentId, agent, clients, lang, onBack, onOrderCreated,
 }) => {
   const reduce = useReducedMotion();
   const toast = useToast();
   const tierCoinRate = useMyTierCoinRate();
+  const ready = usePartnerReady();
 
   const [view, setView] = useState<View>('start');
   const [dir, setDir] = useState<1 | -1>(1);
@@ -393,16 +393,13 @@ const AgentQuickQuote: React.FC<Props> = ({
 
   // ── Lanjut beli ──
   const startPurchase = (data: QuickQuoteData, savedId: string | null) => {
-    if (pendingVerification) {
-      toast.info('Pembelian terbuka setelah data KYC lengkap: perjanjian mitra, NIK dan nomor HP. Hitungan tetap tersimpan.');
-      return;
-    }
     const photo = (savedId ? stnkPhotoCache.get(savedId) : null) ?? (match.source === 'STNK' ? stnkFile : null);
-    setBuying(toWizardPrefill(data, {
+    const prefill = toWizardPrefill(data, {
       clientId: matchedClient?.id,
       clientName: data.customer_name || matchedClient?.name,
       stnkFile: photo,
-    }));
+    });
+    ready.beforeOrder(() => setBuying(prefill));
   };
 
   const back = () => {
@@ -529,7 +526,6 @@ const AgentQuickQuote: React.FC<Props> = ({
               notice={notice}
               agentName={agent?.name ?? ''}
               agentCode={agent?.agent_code ?? ''}
-              pendingVerification={pendingVerification}
               onBuy={() => startPurchase(saved.data, saved.id)}
               onEdit={resaveFromSaved}
               onNew={resetAll}
@@ -550,7 +546,6 @@ const AgentQuickQuote: React.FC<Props> = ({
         onCustomerPhone={setCustomerPhone}
         matchedClientName={matchedClient?.name ?? null}
         saving={saving}
-        pendingVerification={pendingVerification}
         onSave={handleSave}
         onBuy={() => { if (detailPrice) { startPurchase(currentData(detailPrice), null); setDetailId(null); } }}
         onClose={() => setDetailId(null)}
@@ -974,11 +969,10 @@ const DetailSheet: React.FC<{
   onCustomerPhone: (v: string) => void;
   matchedClientName: string | null;
   saving: boolean;
-  pendingVerification: boolean;
   onSave: () => void;
   onBuy: () => void;
   onClose: () => void;
-}> = ({ open, price, discountRate, onDiscount, customerName, onCustomerName, customerPhone, onCustomerPhone, matchedClientName, saving, pendingVerification, onSave, onBuy, onClose }) => {
+}> = ({ open, price, discountRate, onDiscount, customerName, onCustomerName, customerPhone, onCustomerPhone, matchedClientName, saving, onSave, onBuy, onClose }) => {
   const cap = price ? productDiscountCap(price.product) : 0;
   const steps = useMemo(() => {
     if (cap <= 0) return [];
@@ -1047,8 +1041,7 @@ const DetailSheet: React.FC<{
 
           <div className="flex flex-col gap-2 pt-1">
             <AgButton onClick={onSave} loading={saving} icon="download">Simpan hitungan</AgButton>
-            <AgButton variant="glass" onClick={onBuy} disabled={pendingVerification} iconRight="chevron">Lanjutkan ke pembelian</AgButton>
-            {pendingVerification && <p className="ag-caption">Pembelian terbuka setelah data KYC lengkap: perjanjian mitra, NIK dan nomor HP.</p>}
+            <AgButton variant="glass" onClick={onBuy} iconRight="chevron">Lanjutkan ke pembelian</AgButton>
           </div>
         </div>
       )}
@@ -1064,20 +1057,20 @@ const SavedView: React.FC<{
   notice: { tone: 'warn' | 'danger'; text: string } | null;
   agentName: string;
   agentCode: string;
-  pendingVerification: boolean;
   onBuy: () => void;
   onEdit: () => void;
   onNew: () => void;
   onCopied: () => void;
-}> = ({ data, livePayable, notice, agentName, agentCode, pendingVerification, onBuy, onEdit, onNew, onCopied }) => {
+}> = ({ data, livePayable, notice, agentName, agentCode, onBuy, onEdit, onNew, onCopied }) => {
   const reduce = useReducedMotion();
-  const text = useMemo(() => buildQuickQuoteShareText(data, { customerName: data.customer_name, agentName, agentCode }), [data, agentName, agentCode]);
-  const waHref = whatsappUrl(data.customer_phone, text);
+  const ready = usePartnerReady();
+  const textFor = (from: PartnerContact) =>
+    buildQuickQuoteShareText(data, { customerName: data.customer_name, agentName: from.name || agentName, agentCode, agentPhone: from.phone });
   const extras = addonSummary(data.addons);
   const unavailable = notice?.tone === 'danger';
-  const copy = async () => {
-    try { await navigator.clipboard?.writeText(text); onCopied(); } catch { /* clipboard ditolak: tidak apa-apa */ }
-  };
+  const copy = () => ready.askContact(async from => {
+    try { await navigator.clipboard?.writeText(textFor(from)); onCopied(); } catch { /* clipboard ditolak: tidak apa-apa */ }
+  });
   return (
     <div className="space-y-4 px-4">
       <motion.div className="flex flex-col items-start gap-3"
@@ -1119,10 +1112,9 @@ const SavedView: React.FC<{
       </section>
 
       <div className="flex flex-col gap-2">
-        <AgButton onClick={onBuy} disabled={pendingVerification || unavailable} iconRight="chevron">Lanjutkan ke pembelian</AgButton>
-        {pendingVerification && <p className="ag-caption">Pembelian terbuka setelah data KYC lengkap: perjanjian mitra, NIK dan nomor HP.</p>}
+        <AgButton onClick={onBuy} disabled={unavailable} iconRight="chevron">Lanjutkan ke pembelian</AgButton>
         <div className="grid grid-cols-2 gap-2">
-          <a href={waHref} target="_blank" rel="noopener noreferrer" className="ag-btn ag-btn--glass ag-press">
+          <a {...whatsAppLink(ready, from => whatsappUrl(data.customer_phone, textFor(from)))} className="ag-btn ag-btn--glass ag-press">
             <AgIcon name="chat" size={18} strokeWidth={2} />Kirim ke WhatsApp
           </a>
           <AgButton variant="glass" icon="copy" onClick={copy}>Salin teks</AgButton>

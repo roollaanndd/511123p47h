@@ -777,9 +777,9 @@ textarea:focus-visible {
 
 /* ─── App-mode viewport lock (services/appViewport.ts) ───────────────────────
    Applied when the page runs as an installed PWA or the Android build, and
-   ALWAYS on the app portals (`<html data-sp-app>`: admin, agent, customer,
-   operator) so they behave like native apps in every launch context. The public
-   website stays zoomable (WCAG 1.4.4). See that module for why. */
+   ALWAYS on app screens (sign-in and every portal) so they behave like native
+   apps in every launch context. The public website stays zoomable (WCAG 1.4.4).
+   See that module for the list and why. */
 html.sp-app-locked,
 html.sp-app-locked body {
   height: 100%;

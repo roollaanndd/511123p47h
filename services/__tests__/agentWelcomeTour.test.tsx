@@ -122,16 +122,16 @@ describe('AgentWelcomeTour', () => {
     expect(onComplete).toHaveBeenCalledWith('quotes:quote');
   });
 
-  it('never sends an unverified partner to the locked quote screen', () => {
+  it('invites an unverified partner to calculate a premium, which needs no paperwork', () => {
     const onComplete = vi.fn();
     pwa.appMode = true;
     render(<AgentWelcomeTour lang="ID" pendingVerification onComplete={onComplete} />);
     next(); next();
-    expect(screen.getByRole('heading', { name: 'Akun Anda sedang diverifikasi' })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /Buat penawaran/ })).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: /Tambah klien/ }));
+    expect(screen.getByRole('heading', { name: 'Hitung premi pertama Anda' })).toBeTruthy();
+    expect(screen.getByText(/KTP dan perjanjian baru diminta sebelum order pertama/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Mulai hitung/ }));
     act(() => { vi.advanceTimersByTime(300); });
-    expect(onComplete).toHaveBeenCalledWith('clients');
+    expect(onComplete).toHaveBeenCalledWith('quick');
   });
 
   it('starts with what the app can do for a partner who already saw the welcome before signing in', () => {
@@ -158,7 +158,7 @@ describe('AgentWelcomeTour', () => {
     const code = SOURCE.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
     expect(code).not.toMatch(/https?:\/\//);
     expect(code).not.toMatch(/Notification\.requestPermission/);
-    for (const name of ['jual', 'komisi', 'pasang', 'penawaran', 'verifikasi']) {
+    for (const name of ['jual', 'komisi', 'pasang', 'penawaran']) {
       expect(SOURCE).toContain(`art: '${name}'`);
       for (const size of [840, 1680]) {
         expect(existsSync(join(ROOT, 'public', 'art', 'kertas', `${name}-${size}.webp`))).toBe(true);

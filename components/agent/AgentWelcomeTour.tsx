@@ -18,8 +18,7 @@ import { hasSeenWelcome } from './welcomeState';
  *   2. Yang bisa dilakukan — tiga manfaat nyata, masing-masing fitur yang ada
  *   3. Pasang di HP        — hanya bila browser bisa memasang dan aplikasi
  *                            belum terpasang (bukan APK / mode standalone)
- *   4. Langkah pertama     — "Buat penawaran"; bila akun masih diverifikasi,
- *                            "Tambah klien" (Buat terkunci server-side)
+ *   4. Langkah pertama     — "Buat penawaran"; mitra baru diajak "Mulai hitung"
  *
  * v2.74.0: gambarnya set kertas berlapis yang sama dengan sambutan sebelum masuk
  * (AgentWelcome). Mitra yang sudah melihat sambutan itu melewati langkah 1.
@@ -38,7 +37,7 @@ export interface AgentWelcomeTourProps {
   lang: 'ID' | 'EN';
   /** Nama lengkap mitra; hanya kata pertama yang dipakai di sapaan. */
   agentName?: string | null;
-  /** Akun belum diverifikasi operator: langkah terakhir menawarkan aksi yang tidak terkunci. */
+  /** Akun belum diverifikasi operator: langkah terakhir mengajak menghitung premi dulu. */
   pendingVerification?: boolean;
   /** v2.60.0 — data KYC lengkap: order terbuka walau masih menunggu operator. */
   canOrder?: boolean;
@@ -247,15 +246,15 @@ const AgentWelcomeTour: React.FC<AgentWelcomeTourProps> = ({ lang, agentName, pe
       default:
         return pendingVerification && !canOrder
           ? {
-              art: 'verifikasi',
-              eyebrow: t('Account check', 'Verifikasi akun'),
-              title: t('Your account is being verified', 'Akun Anda sedang diverifikasi'),
+              art: 'penawaran',
+              eyebrow: t('First step', 'Langkah pertama'),
+              title: t('Calculate your first premium', 'Hitung premi pertama Anda'),
               body: t(
-                'Sign the agreement with your ID number and add your mobile number, and orders open right away. Withdrawing funds opens once you are verified.',
-                'Tanda tangani perjanjian dengan NIK dan isi nomor HP, lalu order langsung terbuka. Penarikan dana terbuka setelah verifikasi.',
+                'Photograph the STNK, compare prices, then send the quote. Your KTP and the agreement are only asked before your first order.',
+                'Foto STNK, bandingkan harganya, lalu kirim penawarannya. KTP dan perjanjian baru diminta sebelum order pertama.',
               ),
-              primary: { label: t('Add a client', 'Tambah klien'), icon: <ChevronRight size={18} aria-hidden />, onClick: () => finish('clients') },
-              secondary: { label: t('Check status in Profile', 'Cek status di Profil'), onClick: () => finish('profile') },
+              primary: { label: t('Start calculating', 'Mulai hitung'), icon: <ChevronRight size={18} aria-hidden />, onClick: () => finish('quick') },
+              secondary: { label: t('Explore Home first', 'Lihat Beranda dulu'), onClick: () => finish() },
             }
           : {
               art: 'penawaran',

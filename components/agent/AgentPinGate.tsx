@@ -20,6 +20,11 @@ interface Props {
   name?: string;
   onUnlocked: () => void;
   onLogout: () => void;
+  /**
+   * v2.93.0: PIN dibuat dari dalam portal (Dompet dibuka pertama kali, atau
+   * dari Profil). Boleh ditunda, jadi "Nanti saja" menggantikan "Keluar".
+   */
+  onLater?: () => void;
 }
 
 /**
@@ -62,7 +67,7 @@ const COPY: Record<Phase, { title: string; subtitle: string; label: string; mask
  * Batas percobaan dijaga server (5 salah → kunci 15 menit); layar ini menampilkan
  * pesan sisa percobaan dan hitung mundurnya.
  */
-const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, onLogout }) => {
+const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, onLogout, onLater }) => {
   const reduce = useReducedMotion();
   const [effectiveMode, setEffectiveMode] = useState<'setup' | 'unlock'>(mode);
   const [phase, setPhase] = useState<Phase>(mode === 'setup' ? 'enter' : 'pin');
@@ -271,14 +276,14 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
           {success
             ? <Unlock size={12} className="text-emerald-600 dark:text-emerald-400" />
             : <Lock size={12} className="text-brand-700 dark:text-brand-400" />}
-          <span>{success ? 'Akses terbuka' : 'Portal Mitra terkunci'}</span>
+          <span>{onLater ? 'Kunci aplikasi Anda' : success ? 'Akses terbuka' : 'Portal Mitra terkunci'}</span>
         </span>
         <button
           type="button"
-          onClick={onLogout}
-          className="ag-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-bold text-ds-ink3 hover:text-rose-600"
+          onClick={onLater ?? onLogout}
+          className={`ag-press inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-xs font-bold text-ds-ink3 ${onLater ? 'hover:text-ds-ink' : 'hover:text-rose-600'}`}
         >
-          <LogOut size={14} /> Keluar
+          {onLater ? 'Nanti saja' : <><LogOut size={14} /> Keluar</>}
         </button>
       </div>
 
@@ -335,13 +340,14 @@ const AgentPinGate: React.FC<Props> = ({ mode, userId, email, name, onUnlocked, 
               className="min-h-[4.5rem]"
             >
               <p className="text-2xs font-bold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">
-                {success ? 'Selamat datang kembali' : eyebrow}
+                {success ? (onLater ? 'Selesai' : 'Selamat datang kembali') : eyebrow}
               </p>
               <h1 id="agent-pin-title" className="mt-1 text-xl font-bold tracking-tight text-ds-ink">
                 {success ? (savedPin ? 'PIN tersimpan' : 'PIN benar') : copy.title}
               </h1>
               <p className="mt-1 text-xs leading-relaxed text-ds-ink3">
-                {success ? 'Membuka portal Mitra…' : copy.subtitle}
+                {success ? (onLater ? 'Kami minta PIN ini saat aplikasi lama tidak dipakai.' : 'Membuka portal Mitra…')
+                  : onLater && phase === 'enter' ? 'Enam angka untuk menjaga komisi Anda di aplikasi ini.' : copy.subtitle}
               </p>
             </motion.div>
           </AnimatePresence>
