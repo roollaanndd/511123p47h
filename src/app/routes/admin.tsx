@@ -19,7 +19,7 @@ const AdminPortal = lazy(() => import('../../../components/admin/AdminPortal'));
 // hitting the public marketing pages get those pages instead, because the
 // public module runs earlier in the chain (App.tsx 567–613 precede 636).
 export const AdminRoutes: React.FC<AppRouteProps> = ({
-  pathname, lang, navigate, currentUser, onAuthSuccess, onLogout, products, setProducts,
+  pathname, lang, navigate, currentUser, onAuthSuccess, onLogout,
 }) => {
   if (!currentUser) {
     if (pathname === '/admin' || pathname.startsWith('/admin/')) {
@@ -61,8 +61,6 @@ export const AdminRoutes: React.FC<AppRouteProps> = ({
           <Suspense fallback={<PortalLoader />}>
             <AdminPortal
               onLogout={onLogout}
-              products={products}
-              setProducts={setProducts}
               userRole={currentUser.role}
               currentUser={currentUser}
               navigate={navigate}

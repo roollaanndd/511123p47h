@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, ChevronDown, ChevronUp, Plus, Trash2, CheckCircle2, AlertTriangle, FileText, Heart, Upload, Loader2, Building2, Copy, KeyRound, FileDown, History, Pencil, ShieldOff, ShieldCheck, X, LayoutDashboard, Clock, FileCheck2, TrendingUp, Banknote, Users } from 'lucide-react';
-import { AdminKpiCard } from './adminUI';
+import { RefreshCw, ChevronDown, ChevronUp, Plus, Trash2, CheckCircle2, AlertTriangle, FileText, Heart, Upload, Loader2, Building2, Copy, KeyRound, FileDown, Pencil, ShieldOff, ShieldCheck, X, Clock } from 'lucide-react';
 import { safeAdminUrl } from '../../services/adminSecurity';
 import {
   getAllB2BSubmissions,
@@ -36,7 +35,6 @@ import {
   type B2BProfileEdit,
   type SpB2BActivityEntry,
 } from '../../services/supabaseService';
-import ModuleIcon from '../shared/ModuleIcon';
 import { useConfirmDialog, usePromptDialog } from '../ui';
 import {
   getB2BBulkBatch,
@@ -47,6 +45,11 @@ import {
 } from '../../services/b2bBulk';
 import AddUserWizard, { type WizardCredential } from './AddUserWizard';
 import { FIELD_MATRIX } from './wizard/kycMatrix';
+import { namaJenisB2B, namaKolom, namaPeran, namaStatusB2B } from '../../lib/namaAdmin';
+import { Baris, GagalSegar, Grup, Kerangka, Kosong, KotakCari, SaringKeping } from '../shared/meja/Halaman';
+import { Data } from '../shared/meja/Meja';
+import Lembar from '../shared/meja/Lembar';
+import { perBulan, tanggalJam } from '../shared/meja/format';
 
 interface InsurerOption { id: string; name: string; }
 
@@ -326,8 +329,8 @@ const B2BCard: React.FC<{ sub: SpB2BSubmission; insurers: InsurerOption[]; onUpd
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2 mb-1 flex-wrap">
-            <Badge cls={PRODUCT_TYPE_CLS[sub.product_type] ?? ''} label={sub.product_type} />
-            <Badge cls={B2B_STATUS_CLS[status] ?? ''} label={status} />
+            <Badge cls={PRODUCT_TYPE_CLS[sub.product_type] ?? ''} label={namaJenisB2B(sub.product_type)} />
+            <Badge cls={B2B_STATUS_CLS[status] ?? ''} label={namaStatusB2B(status)} />
           </div>
           <p className="font-bold text-ds-ink dark:text-white text-sm">{sub.company_name}</p>
           <p className="text-xs text-ds-ink3">{sub.pic_name} · {sub.pic_phone}</p>
@@ -345,7 +348,7 @@ const B2BCard: React.FC<{ sub: SpB2BSubmission; insurers: InsurerOption[]; onUpd
             onChange={e => changeStatus(e.target.value)}
             className="w-full appearance-none px-3 py-2 pr-8 rounded-xl border border-ds-border dark:border-ds-border bg-white dark:bg-ds-card2 text-ds-ink dark:text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-400"
           >
-            {B2B_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+            {B2B_STATUSES.map(s => <option key={s} value={s}>{namaStatusB2B(s)}</option>)}
           </select>
           <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-ds-ink3 pointer-events-none" />
         </div>
@@ -394,12 +397,12 @@ const B2BCard: React.FC<{ sub: SpB2BSubmission; insurers: InsurerOption[]; onUpd
                   {a.quote && (
                     <div className="mt-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/20 px-2 py-1.5">
                       <p className="text-[11px] font-black text-emerald-800 dark:text-emerald-300">{fmtIDR(Number(a.quote.premium_amount || 0))}</p>
-                      <p className="text-[11px] text-emerald-700 dark:text-emerald-400">Berlaku sampai {fmtDate(a.quote.valid_until)} · {a.quote.status}</p>
+                      <p className="text-[11px] text-emerald-700 dark:text-emerald-400">Berlaku sampai {fmtDate(a.quote.valid_until)} · {namaStatusB2B(a.quote.status)}</p>
                       {a.quote.terms && <p className="mt-1 text-[11px] text-ds-ink3 line-clamp-2">{a.quote.terms}</p>}
                     </div>
                   )}
                 </div>
-                <Badge cls={a.status === 'QUOTED' ? B2B_STATUS_CLS.QUOTED : a.status === 'DECLINED' ? B2B_STATUS_CLS.REJECTED : B2B_STATUS_CLS.REVIEWING} label={a.status} />
+                <Badge cls={a.status === 'QUOTED' ? B2B_STATUS_CLS.QUOTED : a.status === 'DECLINED' ? B2B_STATUS_CLS.REJECTED : B2B_STATUS_CLS.REVIEWING} label={namaStatusB2B(a.status)} />
               </div>
             ))}
           </div>
@@ -491,7 +494,7 @@ const LifeCard: React.FC<{ app: SpLifeApplication; onUpdated: () => void; onToas
         <div>
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="text-2xs font-black uppercase tracking-widest px-2 py-0.5 rounded-full bg-orange-100 text-orange-800 dark:text-orange-300 dark:bg-orange-900/30 dark:text-orange-400 font-mono">{app.order_number}</span>
-            <Badge cls={LIFE_STATUS_CLS[status] ?? ''} label={status} />
+            <Badge cls={LIFE_STATUS_CLS[status] ?? ''} label={namaStatusB2B(status)} />
           </div>
           <p className="font-bold text-ds-ink dark:text-white text-sm">{app.client_name}</p>
           <p className="text-xs text-ds-ink3">{age} tahun · {app.client_gender === 'M' ? 'Laki-laki' : 'Perempuan'} · {app.smoker ? 'Perokok' : 'Bukan perokok'}</p>
@@ -534,7 +537,7 @@ const LifeCard: React.FC<{ app: SpLifeApplication; onUpdated: () => void; onToas
             onChange={e => setStatus(e.target.value)}
             className="w-full appearance-none px-3 py-2 pr-8 rounded-xl border border-ds-border dark:border-ds-border bg-white dark:bg-ds-card2 text-ds-ink dark:text-white text-xs font-semibold focus:outline-none"
           >
-            {LIFE_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
+            {LIFE_STATUSES.map(s => <option key={s} value={s}>{namaStatusB2B(s)}</option>)}
           </select>
           <ChevronDown size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-ds-ink3 pointer-events-none" />
         </div>
@@ -759,7 +762,7 @@ const BulkBatchCard: React.FC<{ batch: SpB2BBatch; insurers: InsurerOption[]; on
         <div>
           <div className="flex items-center gap-2 mb-1 flex-wrap">
             <span className="font-mono text-2xs font-black px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-ds-ink2">{batch.batch_number}</span>
-            <Badge cls={BULK_STATUS_CLS[batch.status] ?? ''} label={batch.status} />
+            <Badge cls={BULK_STATUS_CLS[batch.status] ?? ''} label={namaStatusB2B(batch.status)} />
           </div>
           <p className="font-bold text-ds-ink dark:text-white text-sm">{batch.company_name}</p>
           <p className="text-xs text-ds-ink3">{batch.item_count} unit · {fmtIDRBulk(batch.total_amount)}</p>
@@ -902,7 +905,7 @@ const BulkBatchCard: React.FC<{ batch: SpB2BBatch; insurers: InsurerOption[]; on
                             <AlertTriangle size={10} /> {it.flags.length}
                           </span>
                         ) : (
-                          <span className={`rounded-full px-1.5 py-0.5 font-black ${it.status === 'ISSUED' ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-ds-ink2 dark:bg-white/10'}`}>{it.status}</span>
+                          <span className={`rounded-full px-1.5 py-0.5 font-black ${it.status === 'ISSUED' ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-ds-ink2 dark:bg-white/10'}`}>{namaStatusB2B(it.status)}</span>
                         )}
                       </td>
                     </tr>
@@ -1306,7 +1309,7 @@ const UsersSection: React.FC<{ onToast: (msg: string) => void }> = ({ onToast })
                     ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
                     : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
                 }`}>
-                  {u.b2b_deactivated_at ? 'NONAKTIF' : 'AKTIF'}
+                  {u.b2b_deactivated_at ? 'Nonaktif' : 'Aktif'}
                 </span>
                 {canManage && (
                   <>
@@ -1471,8 +1474,11 @@ const BulkOpsPanel: React.FC<{ onUpdated: () => void; onToast: (m: string) => vo
 
 const BULK_STATUSES = ['SUBMITTED', 'INVOICED', 'PAID', 'ISSUED', 'CANCELLED'];
 
+type Tab = 'users' | 'bulk' | 'b2b' | 'life' | 'activity';
+const TAB: Array<[Tab, string]> = [['users', 'Pengguna'], ['bulk', 'Order armada'], ['b2b', 'Pengajuan'], ['life', 'Asuransi jiwa'], ['activity', 'Jejak order']];
+
 const B2BAdminView: React.FC = () => {
-  const [tab, setTab] = useState<'overview' | 'b2b' | 'bulk' | 'life' | 'users' | 'activity'>('overview');
+  const [tab, setTab] = useState<Tab>('users');
   const [b2bSubs, setB2bSubs] = useState<SpB2BSubmission[]>([]);
   const [bulkBatches, setBulkBatches] = useState<SpB2BBatch[]>([]);
   const [lifeApps, setLifeApps] = useState<SpLifeApplication[]>([]);
@@ -1541,72 +1547,44 @@ const B2BAdminView: React.FC = () => {
   const visibleBulk = (bulkFilter === 'ALL' ? bulkBatches : bulkBatches.filter(b => b.status === bulkFilter)).filter(matchesBulk);
   const visibleLife = (lifeFilter === 'ALL' ? lifeApps : lifeApps.filter(a => a.status === lifeFilter)).filter(matchesLife);
 
+  const saringan = tab === 'b2b' ? { petunjuk: 'Cari perusahaan atau penanggung jawab', nilai: b2bFilter, ganti: setB2bFilter, status: B2B_STATUSES, isi: b2bSubs as Array<{ status: string }> }
+    : tab === 'bulk' ? { petunjuk: 'Cari nomor order, perusahaan, atau polis', nilai: bulkFilter, ganti: setBulkFilter, status: BULK_STATUSES, isi: bulkBatches as Array<{ status: string }> }
+      : tab === 'life' ? { petunjuk: 'Cari nasabah atau produk', nilai: lifeFilter, ganti: setLifeFilter, status: LIFE_STATUSES, isi: lifeApps as Array<{ status: string }> }
+        : null;
+
   return (
-    <div className="min-h-full bg-slate-50 dark:bg-ds-card">
+    <div className="mj-wadah mj-hal">
       {toast && <Toast msg={toast} onDone={() => setToast('')} />}
 
-      {/* Sub-tabs */}
-      <div className="flex items-center gap-1 px-5 pt-5 pb-3 flex-wrap">
-        <TabBtn active={tab === 'overview'} onClick={() => setTab('overview')} icon={<LayoutDashboard size={18} />} label="Overview" />
-        <TabBtn active={tab === 'b2b'} onClick={() => setTab('b2b')} icon={<ModuleIcon id="b2b" size={22} />} label="Pengajuan" />
-        <TabBtn active={tab === 'bulk'} onClick={() => setTab('bulk')} icon={<ModuleIcon id="documents" size={22} />} label="Order armada" badge={bulkAwaitingPayment + bulkAwaitingIssuance} />
-        <TabBtn active={tab === 'life'} onClick={() => setTab('life')} icon={<ModuleIcon id="family_health" size={22} />} label="Asuransi jiwa" />
-        <TabBtn active={tab === 'users'} onClick={() => setTab('users')} icon={<Building2 size={22} />} label="Pengguna" />
-        <TabBtn active={tab === 'activity'} onClick={() => setTab('activity')} icon={<History size={22} />} label="Jejak order" />
-        <button onClick={load} className="ml-auto p-2 rounded-xl text-ds-ink3 hover:text-ds-ink2 dark:hover:text-ds-ink">
-          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-        </button>
+      <div className="mj-tabs" role="tablist" aria-label="Bagian klien korporat">
+        {TAB.map(([id, label]) => (
+          <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+            {label}{id === 'bulk' && bulkAwaitingPayment + bulkAwaitingIssuance > 0 && <i>{bulkAwaitingPayment + bulkAwaitingIssuance}</i>}
+          </button>
+        ))}
       </div>
 
-      {/* Filter Pills + search — overview, users, activity have no filter bar */}
-      {tab !== 'overview' && tab !== 'users' && tab !== 'activity' && (
-      <div className="flex gap-2 px-5 pb-3 overflow-x-auto items-center">
-        {tab === 'b2b' && ['ALL', ...B2B_STATUSES].map(f => (
-          <FilterPill key={f} label={f} active={b2bFilter === f} onClick={() => setB2bFilter(f)} />
-        ))}
-        {tab === 'bulk' && ['ALL', ...BULK_STATUSES].map(f => (
-          <FilterPill key={f} label={f} active={bulkFilter === f} onClick={() => setBulkFilter(f)} />
-        ))}
-        {tab === 'life' && ['ALL', ...LIFE_STATUSES].map(f => (
-          <FilterPill key={f} label={f} active={lifeFilter === f} onClick={() => setLifeFilter(f)} />
-        ))}
-        <div className="ml-auto relative flex-shrink-0">
-          <input
-            value={searchQ}
-            onChange={e => setSearchQ(e.target.value)}
-            placeholder={tab === 'bulk' ? 'Cari nomor order, perusahaan, atau polis' : tab === 'b2b' ? 'Cari perusahaan atau penanggung jawab' : 'Cari nasabah atau produk'}
-            className="w-64 pl-8 pr-2 py-1.5 text-xs rounded-lg border border-ds-border bg-white dark:bg-ds-card2 outline-none focus:border-indigo-400"
+      {saringan && (
+        <>
+          <div className="mj-hal__saring mj-saring-alat">
+            <KotakCari nilai={searchQ} onUbah={setSearchQ} petunjuk={saringan.petunjuk} labelHapus="Hapus kata pencarian" />
+            <div className="mj-kepala__alat"><button type="button" className="mj-bulat" onClick={() => void load()} disabled={loading} aria-label="Perbarui"><RefreshCw size={18} className={loading ? 'mj-putar' : ''} aria-hidden /></button></div>
+          </div>
+          <SaringKeping<string>
+            label="Saring menurut status" nilai={saringan.nilai} semua="ALL" onPilih={saringan.ganti}
+            pilihan={[{ id: 'ALL', label: 'Semua' }, ...saringan.status.map(s => ({ id: s, label: namaStatusB2B(s), hitung: saringan.isi.filter(x => x.status === s).length }))]}
           />
-          <svg aria-hidden className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-ds-ink3" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" /></svg>
-          {searchQ && (
-            <button onClick={() => setSearchQ('')} aria-label="Hapus pencarian" className="absolute right-1 top-1/2 -translate-y-1/2 p-1 text-ds-ink3 hover:text-ds-ink2 text-xs">✕</button>
-          )}
-        </div>
-      </div>
+        </>
       )}
 
-      {/* Content */}
-      <div className="px-5 pb-8 space-y-3">
-        {loadError && (
-          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-300 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/30 dark:text-rose-200">
-            <span><strong>Data belum bisa dimuat.</strong> {loadError}</span>
-            <button onClick={() => void load()} className="inline-flex items-center gap-2 rounded-lg border border-current px-3 py-2 font-semibold">
-              <RefreshCw size={14} /> Coba lagi
-            </button>
-          </div>
-        )}
-        {loading ? (
-          <div className="flex items-center justify-center py-16 text-ds-ink3 text-sm gap-2">
-            <RefreshCw size={16} className="animate-spin" /> Memuat…
-          </div>
-        ) : tab === 'overview' ? (
-          <B2BOverviewSection
-            b2bSubs={b2bSubs}
-            bulkBatches={bulkBatches}
-            lifeApps={lifeApps}
-            insurers={insurers}
-            onNavigate={setTab}
-          />
+      <div className="space-y-3">
+        {loadError && <GagalSegar isi="Data klien korporat belum bisa dimuat." label="Coba lagi" onUlang={() => void load()} />}
+        {tab === 'users' ? (
+          <UsersSection onToast={showToast} />
+        ) : tab === 'activity' ? (
+          <B2BActivitySection />
+        ) : loading && !b2bSubs.length && !bulkBatches.length && !lifeApps.length ? (
+          <Kerangka baris={4} label="Memuat klien korporat" />
         ) : tab === 'b2b' ? (
           visibleB2b.length === 0 ? (
             <Empty />
@@ -1626,10 +1604,6 @@ const B2BAdminView: React.FC = () => {
               ))
             )}
           </>
-        ) : tab === 'users' ? (
-          <UsersSection onToast={showToast} />
-        ) : tab === 'activity' ? (
-          <B2BActivitySection />
         ) : (
           visibleLife.length === 0 ? (
             <Empty />
@@ -1639,205 +1613,6 @@ const B2BAdminView: React.FC = () => {
             ))
           )
         )}
-      </div>
-    </div>
-  );
-};
-
-// ─── B2B Overview Section (v2.9.23) ─────────────────────────────────────────
-//
-// Strategic landing tab for admin B2B: one glance tells them where the queue
-// stands and what needs attention first. Consumes data already fetched by the
-// parent load() so no extra network calls.
-//
-// Layout:
-//   1. KPI strip (6 cards) — pending, quoted, awaiting payment, awaiting
-//      issuance, life pending, total premium YTD.
-//   2. Action-required panel — urgent items with deep-link buttons that
-//      switch tabs + filter.
-//   3. Quick actions — jump to the most common follow-ups.
-
-const B2BOverviewSection: React.FC<{
-  b2bSubs: SpB2BSubmission[];
-  bulkBatches: SpB2BBatch[];
-  lifeApps: SpLifeApplication[];
-  insurers: InsurerOption[];
-  onNavigate: (tab: 'overview' | 'b2b' | 'bulk' | 'life' | 'users' | 'activity') => void;
-}> = ({ b2bSubs, bulkBatches, lifeApps, insurers, onNavigate }) => {
-  const pendingReview = b2bSubs.filter(s => s.status === 'SUBMITTED' || s.status === 'REVIEWING').length;
-  const quotedOpen    = b2bSubs.filter(s => s.status === 'QUOTED').length;
-  const acceptedYtd   = b2bSubs.filter(s => s.status === 'ACCEPTED').length;
-  const awaitingPay   = bulkBatches.filter(b => b.status === 'SUBMITTED' || b.status === 'INVOICED').length;
-  const awaitingIss   = bulkBatches.filter(b => b.status === 'PAID').length;
-  const issuedBatches = bulkBatches.filter(b => b.status === 'ISSUED').length;
-  const lifePending   = lifeApps.filter(a => a.status === 'SUBMITTED' || a.status === 'UNDERWRITING').length;
-  const premiumYtd    = bulkBatches
-    .filter(b => b.status === 'PAID' || b.status === 'ISSUED')
-    .reduce((s, b) => s + (b.total_amount ?? 0), 0);
-  const totalFleetUnits = bulkBatches.reduce((s, b) => s + (b.item_count ?? 0), 0);
-  const uniqueClients = new Set([
-    ...b2bSubs.map(s => s.client_id).filter(Boolean),
-    ...bulkBatches.map(b => b.client_id).filter(Boolean),
-  ]).size;
-
-  const needsAttention = pendingReview + awaitingPay + awaitingIss + lifePending;
-
-  return (
-    <div className="space-y-5">
-      {/* KPI strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <AdminKpiCard
-          label="Perlu Review"
-          value={pendingReview}
-          sub="Submissions SUBMITTED/REVIEWING"
-          icon={Clock}
-          tone="amber"
-          onClick={() => onNavigate('b2b')}
-        />
-        <AdminKpiCard
-          label="Open Quotes"
-          value={quotedOpen}
-          sub="Menunggu keputusan klien"
-          icon={FileCheck2}
-          tone="violet"
-          onClick={() => onNavigate('b2b')}
-        />
-        <AdminKpiCard
-          label="Await Payment"
-          value={awaitingPay}
-          sub="Bulk batches SUBMITTED/INVOICED"
-          icon={Banknote}
-          tone="amber"
-          onClick={() => onNavigate('bulk')}
-        />
-        <AdminKpiCard
-          label="Await Issuance"
-          value={awaitingIss}
-          sub="PAID, polis induk belum terbit"
-          icon={ShieldCheck}
-          tone="rose"
-          onClick={() => onNavigate('bulk')}
-        />
-        <AdminKpiCard
-          label="Life Pending"
-          value={lifePending}
-          sub="SUBMITTED/UNDERWRITING"
-          icon={Heart}
-          tone="blue"
-          onClick={() => onNavigate('life')}
-        />
-        <AdminKpiCard
-          label="Premi (YTD)"
-          value={fmtIDR(premiumYtd)}
-          sub={`${issuedBatches} batch issued`}
-          icon={TrendingUp}
-          tone="green"
-        />
-      </div>
-
-      {/* Secondary stats */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-2xl border border-ds-border bg-ds-card p-4">
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Klien Korporat</p>
-          <p className="text-2xl font-black text-ds-ink mt-1 tabular-nums">{uniqueClients}</p>
-          <p className="text-2xs text-ds-ink3 mt-1">Dengan aktivitas</p>
-        </div>
-        <div className="rounded-2xl border border-ds-border bg-ds-card p-4">
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Unit Armada</p>
-          <p className="text-2xl font-black text-ds-ink mt-1 tabular-nums">{totalFleetUnits.toLocaleString('id-ID')}</p>
-          <p className="text-2xs text-ds-ink3 mt-1">Semua batch</p>
-        </div>
-        <div className="rounded-2xl border border-ds-border bg-ds-card p-4">
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Submission Diterima</p>
-          <p className="text-2xl font-black text-ds-ink mt-1 tabular-nums">{acceptedYtd}</p>
-          <p className="text-2xs text-ds-ink3 mt-1">Status ACCEPTED</p>
-        </div>
-        <div className="rounded-2xl border border-ds-border bg-ds-card p-4">
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Asuransi Aktif</p>
-          <p className="text-2xl font-black text-ds-ink mt-1 tabular-nums">{insurers.length}</p>
-          <p className="text-2xs text-ds-ink3 mt-1">Dapat ditugaskan</p>
-        </div>
-      </div>
-
-      {/* Action-required panel */}
-      {needsAttention > 0 && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50/70 dark:bg-amber-900/10 dark:border-amber-800/40 p-5">
-          <div className="flex items-center gap-2 mb-3">
-            <AlertTriangle size={16} className="text-amber-600" />
-            <p className="text-sm font-black uppercase tracking-wider text-amber-900 dark:text-amber-200">
-              {needsAttention} item butuh tindakan
-            </p>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            {pendingReview > 0 && (
-              <button
-                onClick={() => onNavigate('b2b')}
-                className="text-left bg-white dark:bg-ds-card p-3 rounded-xl border border-ds-border hover:border-amber-400 transition-colors"
-              >
-                <p className="text-xs font-bold text-ds-ink">Review submission</p>
-                <p className="text-lg font-black text-amber-700 tabular-nums mt-0.5">{pendingReview}</p>
-                <p className="text-2xs text-ds-ink3">Buka tab B2B →</p>
-              </button>
-            )}
-            {awaitingPay > 0 && (
-              <button
-                onClick={() => onNavigate('bulk')}
-                className="text-left bg-white dark:bg-ds-card p-3 rounded-xl border border-ds-border hover:border-amber-400 transition-colors"
-              >
-                <p className="text-xs font-bold text-ds-ink">Tunggu pembayaran</p>
-                <p className="text-lg font-black text-amber-700 tabular-nums mt-0.5">{awaitingPay}</p>
-                <p className="text-2xs text-ds-ink3">Buka tab Bulk Batches →</p>
-              </button>
-            )}
-            {awaitingIss > 0 && (
-              <button
-                onClick={() => onNavigate('bulk')}
-                className="text-left bg-white dark:bg-ds-card p-3 rounded-xl border border-ds-border hover:border-rose-400 transition-colors"
-              >
-                <p className="text-xs font-bold text-ds-ink">Terbitkan polis induk</p>
-                <p className="text-lg font-black text-rose-700 tabular-nums mt-0.5">{awaitingIss}</p>
-                <p className="text-2xs text-ds-ink3">Buka tab Bulk Batches →</p>
-              </button>
-            )}
-            {lifePending > 0 && (
-              <button
-                onClick={() => onNavigate('life')}
-                className="text-left bg-white dark:bg-ds-card p-3 rounded-xl border border-ds-border hover:border-blue-400 transition-colors"
-              >
-                <p className="text-xs font-bold text-ds-ink">Life underwriting</p>
-                <p className="text-lg font-black text-blue-700 tabular-nums mt-0.5">{lifePending}</p>
-                <p className="text-2xs text-ds-ink3">Buka tab Life →</p>
-              </button>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Quick nav row */}
-      <div className="rounded-2xl border border-ds-border bg-ds-card p-5">
-        <p className="text-2xs font-black uppercase tracking-[0.18em] text-ds-ink3 mb-3">Navigasi cepat</p>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
-          <button onClick={() => onNavigate('users')} className="flex items-center gap-2 p-3 rounded-xl border border-ds-border hover:border-emerald-400 transition-colors text-left">
-            <Users size={14} className="text-emerald-600" />
-            <span className="text-xs font-bold text-ds-ink">Pengguna</span>
-          </button>
-          <button onClick={() => onNavigate('b2b')} className="flex items-center gap-2 p-3 rounded-xl border border-ds-border hover:border-emerald-400 transition-colors text-left">
-            <FileText size={14} className="text-emerald-600" />
-            <span className="text-xs font-bold text-ds-ink">Submissions</span>
-          </button>
-          <button onClick={() => onNavigate('bulk')} className="flex items-center gap-2 p-3 rounded-xl border border-ds-border hover:border-emerald-400 transition-colors text-left">
-            <ModuleIcon id="documents" size={16} />
-            <span className="text-xs font-bold text-ds-ink">Order armada</span>
-          </button>
-          <button onClick={() => onNavigate('life')} className="flex items-center gap-2 p-3 rounded-xl border border-ds-border hover:border-emerald-400 transition-colors text-left">
-            <Heart size={14} className="text-emerald-600" />
-            <span className="text-xs font-bold text-ds-ink">Life Apps</span>
-          </button>
-          <button onClick={() => onNavigate('activity')} className="flex items-center gap-2 p-3 rounded-xl border border-ds-border hover:border-emerald-400 transition-colors text-left">
-            <History size={14} className="text-emerald-600" />
-            <span className="text-xs font-bold text-ds-ink">Jejak order</span>
-          </button>
-        </div>
       </div>
     </div>
   );
@@ -1861,145 +1636,78 @@ const B2B_ACTION_LABEL: Record<string, string> = {
   claim_answered: 'Permintaan klaim dijawab klien',
 };
 
-const B2B_ACTOR_CLS: Record<string, string> = {
-  B2B_CLIENT: 'bg-sky-100 text-sky-800 dark:bg-sky-900/30 dark:text-sky-300',
-  ADMIN: 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300',
-  MASTER_ADMIN: 'bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-300',
-  INSURER: 'bg-amber-100 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300',
-  SYSTEM: 'bg-slate-100 text-ds-ink2 dark:bg-white/10',
-};
+const PELAKU: Record<string, string> = { INSURER: 'Asuransi', SYSTEM: 'Otomatis' };
+const pelaku = (kode: string | null) => (kode ? PELAKU[kode] ?? namaPeran(kode) : 'Tidak tercatat');
+const PER_JEJAK = 100;
 
 const B2BActivitySection: React.FC = () => {
-  const [entries, setEntries] = useState<SpB2BActivityEntry[]>([]);
+  const [entries, setEntries] = useState<SpB2BActivityEntry[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [gagal, setGagal] = useState(false);
   const [q, setQ] = useState('');
-  const [limit, setLimit] = useState(100);
+  const [limit, setLimit] = useState(PER_JEJAK);
   const [hasMore, setHasMore] = useState(false);
+  const [buka, setBuka] = useState<SpB2BActivityEntry | null>(null);
+  const tutup = useCallback(() => setBuka(null), []);
 
   const load = useCallback(async (lim: number) => {
     setLoading(true);
-    const rows = await adminListB2BActivity({ limit: lim + 1 });
-    if (rows.length > lim) { setHasMore(true); rows.pop(); } else { setHasMore(false); }
-    setEntries(rows);
-    setLoading(false);
+    try {
+      const rows = await adminListB2BActivity({ limit: lim + 1 });
+      setHasMore(rows.length > lim);
+      setEntries(rows.slice(0, lim));
+      setGagal(false);
+    } catch { setGagal(true); } finally { setLoading(false); }
   }, []);
 
   useEffect(() => { void load(limit); }, [load, limit]);
 
-  // Pencarian klien-side: menyentuh ringkasan, aktor, nomor batch, aksi —
-  // cukup untuk "apa yang klien X lakukan minggu ini" tanpa query server baru.
-  const visible = entries.filter(e => {
-    if (!q) return true;
-    const n = q.toLowerCase();
-    return (e.summary ?? '').toLowerCase().includes(n)
-      || (e.actor_email ?? '').toLowerCase().includes(n)
-      || (e.batch_number ?? '').toLowerCase().includes(n)
-      || (e.action ?? '').toLowerCase().includes(n);
-  });
+  // Pencarian di data yang sudah dimuat: isi, pelaku, nomor order, dan nama kejadian.
+  const kata = q.trim().toLowerCase();
+  const visible = (entries ?? []).filter(e => !kata
+    || [e.summary, e.actor_email, e.batch_number, B2B_ACTION_LABEL[e.action] ?? e.action].some(x => x?.toLowerCase().includes(kata)));
+  const rinci = Object.entries(buka?.detail ?? {}).filter(([, v]) => ['string', 'number', 'boolean'].includes(typeof v) && v !== '');
 
+  if (!entries) {
+    return gagal
+      ? <Grup><Kosong gagal ikon="history" judul="Jejak order belum bisa dimuat" isi="Periksa koneksi internet Anda, lalu coba lagi." tombol={{ label: 'Coba lagi', onPilih: () => void load(limit), utama: true, sibuk: loading }} /></Grup>
+      : <Kerangka baris={5} label="Memuat jejak order" />;
+  }
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 flex-wrap">
-        <input
-          value={q}
-          onChange={e => setQ(e.target.value)}
-          placeholder="Cari isi, nama, atau nomor order"
-          className="w-64 px-3 py-1.5 text-xs rounded-lg border border-ds-border bg-white dark:bg-ds-card2 outline-none focus:border-indigo-400"
-        />
-        <button onClick={() => void load(limit)} className="ml-auto inline-flex items-center gap-1.5 text-xs font-bold text-ds-green hover:underline">
-          <RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Muat ulang
-        </button>
+    <div className="mj-hal">
+      {gagal && <GagalSegar isi="Data terbaru belum bisa dimuat. Yang tampil adalah data terakhir." label="Coba lagi" onUlang={() => void load(limit)} />}
+      <div className="mj-hal__saring mj-saring-alat">
+        <KotakCari nilai={q} onUbah={setQ} petunjuk="Cari isi, nama, atau nomor order" labelHapus="Hapus kata pencarian" />
+        <div className="mj-kepala__alat"><button type="button" className="mj-bulat" onClick={() => void load(limit)} disabled={loading} aria-label="Perbarui"><RefreshCw size={18} className={loading ? 'mj-putar' : ''} aria-hidden /></button></div>
       </div>
-
-      {loading && entries.length === 0 ? (
-        <div className="flex items-center justify-center py-16 text-ds-ink3 text-sm gap-2">
-          <RefreshCw size={16} className="animate-spin" /> Memuat jejak order…
-        </div>
-      ) : visible.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-ds-ink3">
-          <History size={44} className="mb-3" />
-          <p className="text-sm">{q ? 'Tidak ada yang cocok.' : 'Belum ada aktivitas B2B tercatat.'}</p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {visible.map(e => {
-            const label = B2B_ACTION_LABEL[e.action] ?? e.action;
-            const actorCls = B2B_ACTOR_CLS[e.actor_role ?? ''] ?? 'bg-slate-100 text-ds-ink2 dark:bg-white/10';
-            return (
-              <div key={e.id} className="p-3 bg-white dark:bg-ds-card2 border border-ds-border rounded-2xl">
-                <div className="flex items-start justify-between gap-3 flex-wrap">
-                  <div className="min-w-0">
-                    <p className="text-xs font-bold text-ds-ink dark:text-white">{label}</p>
-                    <p className="text-xs text-ds-ink2 mt-0.5 break-words">{e.summary}</p>
-                  </div>
-                  <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
-                    {e.actor_role && (
-                      <span className={`rounded-full px-2 py-0.5 text-2xs font-black ${actorCls}`}>{e.actor_role}</span>
-                    )}
-                    {e.batch_number && (
-                      <span className="font-mono text-2xs font-black px-2 py-0.5 rounded-full bg-slate-100 dark:bg-white/10 text-ds-ink2">{e.batch_number}</span>
-                    )}
-                  </div>
-                </div>
-                <div className="mt-1.5 flex items-center gap-2 flex-wrap text-2xs text-ds-ink3">
-                  <span>{new Date(e.created_at).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                  {e.actor_email && <span>· {e.actor_email}</span>}
-                  {e.ip && <span className="font-mono">· {e.ip}</span>}
-                </div>
-                {e.detail && Object.keys(e.detail).length > 0 && (
-                  <details className="mt-1.5">
-                    <summary className="cursor-pointer text-2xs font-bold text-ds-green select-none">Rincian</summary>
-                    <pre className="mt-1.5 p-2 rounded-lg bg-slate-50 dark:bg-ds-card text-2xs overflow-x-auto text-ds-ink2">{JSON.stringify(e.detail, null, 2)}</pre>
-                  </details>
-                )}
-              </div>
-            );
-          })}
-          {hasMore && (
-            <button onClick={() => setLimit(l => l + 100)} className="w-full py-2.5 rounded-xl border border-ds-border text-xs font-bold text-ds-ink2 hover:bg-slate-50 dark:hover:bg-white/5">
-              Muat lebih banyak
-            </button>
-          )}
-        </div>
-      )}
+      {visible.length === 0 ? (
+        <Grup><Kosong ikon="history" judul={kata ? 'Tidak ada yang cocok' : 'Belum ada kejadian'} isi={kata ? undefined : 'Setiap langkah order B2B tercatat di sini, beserta siapa yang melakukannya.'} tombol={kata ? { label: 'Tampilkan semua', onPilih: () => setQ('') } : undefined} /></Grup>
+      ) : perBulan(visible, e => e.created_at).map(g => (
+        <Grup key={g.bulan} judul={g.bulan} hitung={g.isi.length}>
+          {g.isi.map(e => (
+            <Baris key={e.id} ikon="history" judul={B2B_ACTION_LABEL[e.action] ?? namaKolom(e.action)} ket={e.summary} kanan={tanggalJam(e.created_at)} status={pelaku(e.actor_role)} onBuka={() => setBuka(e)} />
+          ))}
+        </Grup>
+      ))}
+      {hasMore && !kata && <button type="button" className="mj-lagi" disabled={loading} onClick={() => setLimit(l => l + PER_JEJAK)}>{loading ? 'Memuat' : 'Tampilkan yang lebih lama'}</button>}
+      <Lembar buka={!!buka} onTutup={tutup} judul={buka ? B2B_ACTION_LABEL[buka.action] ?? namaKolom(buka.action) : ''} labelTutup="Tutup">
+        {buka && (
+          <div className="mj-langkah__isi">
+            <p>{buka.summary}</p>
+            <Data baris={[
+              ['Waktu', tanggalJam(buka.created_at)],
+              ['Pelaku', [pelaku(buka.actor_role), buka.actor_email].filter(Boolean).join(', ')],
+              buka.batch_number && ['Nomor order', buka.batch_number],
+              buka.ip && ['Alamat IP', buka.ip],
+              ...rinci.map(([k, v]): [string, string] => [namaKolom(k), typeof v === 'boolean' ? (v ? 'Ya' : 'Tidak') : String(v)]),
+            ]} />
+          </div>
+        )}
+      </Lembar>
     </div>
   );
 };
 
-// ─── Minor atoms ──────────────────────────────────────────────────────────────
-
-const TabBtn: React.FC<{ active: boolean; onClick: () => void; icon: React.ReactNode; label: string; badge?: number }> = ({ active, onClick, icon, label, badge }) => (
-  <button
-    onClick={onClick}
-    className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-semibold transition-colors ${
-      active ? 'bg-emerald-500 text-white shadow-sm' : 'bg-white dark:bg-ds-card2 border border-ds-border dark:border-ds-border text-ds-ink2 dark:text-ds-ink2'
-    }`}
-  >
-    {icon}{label}
-    {!!badge && (
-      <span className={`ml-0.5 px-1.5 py-0.5 rounded-full text-2xs font-black ${active ? 'bg-white/20 text-white' : 'bg-rose-500 text-white'}`}>
-        {badge}
-      </span>
-    )}
-  </button>
-);
-
-const FilterPill: React.FC<{ label: string; active: boolean; onClick: () => void }> = ({ label, active, onClick }) => (
-  <button
-    onClick={onClick}
-    className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
-      active ? 'bg-emerald-500 text-white' : 'bg-white dark:bg-ds-card2 border border-ds-border dark:border-ds-border text-ds-ink3 dark:text-ds-ink3'
-    }`}
-  >
-    {label}
-  </button>
-);
-
-const Empty: React.FC = () => (
-  <div className="flex flex-col items-center justify-center py-16 text-ds-ink3">
-    <ModuleIcon id="documents" size={52} className="mb-3" />
-    <p className="text-sm">Tidak ada data di sini</p>
-  </div>
-);
+const Empty: React.FC = () => <Grup><Kosong ikon="document" judul="Tidak ada data di sini" isi="Ganti saringan atau kata pencariannya untuk melihat yang lain." /></Grup>;
 
 export default B2BAdminView;

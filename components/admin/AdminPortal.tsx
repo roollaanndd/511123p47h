@@ -38,6 +38,7 @@ import { AdminToastProvider, AdminStyles, AdminPageSkeleton, ADMIN_VIEW_SKELETON
 import InsurerAppShortcut from './InsurerAppShortcut';
 import BerandaAdmin from './meja/BerandaAdmin';
 import { PenyediaAdmin } from './meja/PanelAdmin';
+import { namaPeran } from '../../lib/namaAdmin';
 import { useBerkasAdmin } from './meja/useBerkasAdmin';
 import { adalahMenuBerkasAdmin, bacaIsiAlamat, tulisAlamatAdmin, type IsiAlamat } from './meja/alamatAdmin';
 import { GRUP_TERLIPAT, MENU, menuSerumpun, menuUntukCari, susunRel, tabBawah } from './meja/menuAdmin';
@@ -46,11 +47,11 @@ import { ikonKabar, tujuanKabar } from './meja/kabarAdmin';
 // Setiap menu dimuat saat dibuka, supaya halaman pertama tetap ringan.
 const MenuAdmin = lazy(() => import('./meja/MenuAdmin'));
 const AngkaBisnis = lazy(() => import('./meja/AngkaBisnis'));
-const SettingsView = lazy(() => import('./AdminViews').then(m => ({ default: m.SettingsView })));
-const SecurityView = lazy(() => import('./AdminViews').then(m => ({ default: m.SecurityView })));
+const KeamananAdmin = lazy(() => import('./meja/KeamananAdmin'));
+const PengaturanAdmin = lazy(() => import('./meja/PengaturanAdmin'));
 const AgentManagementView = lazy(() => import('./AdminViews').then(m => ({ default: m.AgentManagementView })));
 const UserManagementView = lazy(() => import('./AdminViews').then(m => ({ default: m.UserManagementView })));
-const PaymentsAdminView = lazy(() => import('./AdminViews').then(m => ({ default: m.PaymentsAdminView })));
+const PembayaranAdmin = lazy(() => import('./meja/PembayaranAdmin'));
 const OpsConsoleView = lazy(() => import('./OpsConsoleView'));
 const PathyTranscriptsView = lazy(() => import('./PathyTranscriptsView'));
 const PathyAiView = lazy(() => import('./PathyAiView'));
@@ -72,7 +73,6 @@ const WebsiteEditorAdmin = lazy(() => import('./WebsiteEditorAdmin'));
 const PortalIconManagerView = lazy(() => import('./PortalIconManager'));
 const AIAdminView = lazy(() => import('./AIAdminView'));
 const AIFinanceView = lazy(() => import('./AIFinanceView'));
-const AnalyticsDashboard = lazy(() => import('./AnalyticsDashboard'));
 const ContactLeadsAdmin = lazy(() => import('./ContactLeadsAdmin'));
 const WorkshopDirectory = lazy(() => import('../shared/WorkshopDirectory'));
 const DocumentsAdminView = lazy(() => import('./DocumentsAdminView'));
@@ -88,9 +88,6 @@ function adminWatermarkIdentity(user: { email?: string | null; name?: string | n
   return id ? `${who} · ID ${id}` : who;
 }
 
-const formatRole = (role: string) =>
-  role.toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-
 const AdminViewLoader: React.FC<{ tab: string }> = ({ tab }) => (
   <AdminPageSkeleton variant={ADMIN_VIEW_SKELETON_VARIANT[tab] ?? 'dashboard'} />
 );
@@ -99,7 +96,7 @@ const AdminViewLoader: React.FC<{ tab: string }> = ({ tab }) => (
 class SettingsErrorBoundary extends Component<{ children: React.ReactNode }, { hasError: boolean }> {
   state = { hasError: false };
   static getDerivedStateFromError() { return { hasError: true }; }
-  componentDidCatch(e: Error) { console.error('[SettingsView error]', e); }
+  componentDidCatch(e: Error) { console.error('[Pengaturan]', e); }
   render() {
     if (!this.state.hasError) return this.props.children;
     return (
@@ -137,11 +134,9 @@ const bacaAlamat = (): AlamatAdmin => {
 
 // ─── Main component ───────────────────────────────────────────────────────────
 const AdminPortal = ({
-  onLogout, products, setProducts, userRole, currentUser, navigate,
+  onLogout, userRole, currentUser, navigate,
 }: {
   onLogout: () => void;
-  products: any[];
-  setProducts: any;
   userRole: UserRole;
   currentUser?: any;
   /** navigate() milik App, untuk pindah ke aplikasi SurePath lain. */
@@ -361,16 +356,17 @@ const AdminPortal = ({
   const tutupKabar = useCallback(() => setKabarBuka(false), []);
   const tutupAkun = useCallback(() => setAkunBuka(false), []);
   const tutupAsuransi = useCallback(() => setAsuransiBuka(false), []);
-  const nama = String(currentUser?.name ?? '').trim() || formatRole(userRole);
+  const nama = String(currentUser?.name ?? '').trim() || namaPeran(userRole);
   const konteks = useMemo(() => ({ peran: String(userRole), bukaMenu: pilihMenu, bolehMenu: (id: string) => izin.has(id) }), [userRole, pilihMenu, izin]);
 
   // ── Isi halaman ───────────────────────────────────────────────────────────
   const isiMeja = { nama, berkas, buka: alamat.berkas, memuat, menyegarkan, gagal: gagalUntuk(activeTab), diperbarui, onUlang: muat };
-  const angkaBisnis = activeTab === 'dashboard' && (alamat.lihat === 'angka' || !punyaSumber);
+  // Satu halaman angka: dari Beranda, dari menu Angka bisnis, dan sebagai Beranda
+  // bagi peran yang tidak punya pekerjaan berkas.
+  const angkaBisnis = activeTab === 'analytics' || (activeTab === 'dashboard' && (alamat.lihat === 'angka' || !punyaSumber));
   const kelolaB2B = activeTab === 'b2b' && alamat.lihat === 'kelola';
   const isiMenu = () => {
     switch (activeTab) {
-      case 'analytics':        return <AnalyticsDashboard />;
       case 'contact_leads':    return <ContactLeadsAdmin />;
       case 'user_mgmt':        return <UserManagementView />;
       case 'account_deletions': return <AccountDeletionQueue />;
@@ -386,7 +382,7 @@ const AdminPortal = ({
       case 'commission_ledger':return <CommissionLedger />;
       case 'manual_credit':    return <ManualCommissionRequestView />;
       case 'credit_approvals': return <ManualCommissionApprovalView />;
-      case 'payments':         return <PaymentsAdminView />;
+      case 'payments':         return <PembayaranAdmin onBerkas={izin.has('policy_orders') ? (id) => { bukaBerkas(id); scrollPortalToTop(); } : undefined} />;
       case 'documents':        return <DocumentsAdminView />;
       case 'b2b':              return <B2BAdminView />;
       case 'workshops':        return <WorkshopDirectory variant="admin" />;
@@ -402,8 +398,8 @@ const AdminPortal = ({
       case 'wa_crm':           return <AdminWaCrmView />;
       case 'email_crm':        return <AdminEmailCrmView />;
       case 'activity_log':     return <ActivityLogView />;
-      case 'security':         return <SecurityView />;
-      case 'settings':         return <SettingsErrorBoundary><SettingsView products={products} setProducts={setProducts} currentUserRole={userRole} /></SettingsErrorBoundary>;
+      case 'security':         return <KeamananAdmin />;
+      case 'settings':         return <SettingsErrorBoundary><PengaturanAdmin peran={String(userRole)} /></SettingsErrorBoundary>;
       default:                 return null;
     }
   };
@@ -432,7 +428,7 @@ const AdminPortal = ({
 
   const renderContent = () => {
     if (activeTab === 'dashboard' && !angkaBisnis) {
-      return <BerandaAdmin {...isiMeja} belum={belum} onBuka={bukaBerkas} onAngka={() => { pergi('dashboard', { lihat: 'angka' }); scrollPortalToTop(); }} />;
+      return <BerandaAdmin {...isiMeja} belum={belum} onBuka={bukaBerkas} onAngka={() => { if (izin.has('analytics')) pergi('analytics'); else pergi('dashboard', { lihat: 'angka' }); scrollPortalToTop(); }} />;
     }
     if (adalahMenuBerkasAdmin(activeTab) && !kelolaB2B) {
       const menu = activeTab;
@@ -456,7 +452,7 @@ const AdminPortal = ({
         {kelolaB2B
           ? kepala('Kelola klien korporat', 'Pengguna, pengajuan asuransi jiwa, dan jejak order klien B2B.', { label: 'Kembali ke pekerjaan', onPilih: () => pilihMenu('b2b') })
           : kepala(MENU[activeTab].label, MENU[activeTab].ket)}
-        {isiMenu()}
+        <div className="mj-form mj-menu">{isiMenu()}</div>
       </>
     );
   };
@@ -484,7 +480,7 @@ const AdminPortal = ({
 
       <PortalFrame
         portal="Admin" menu={rel} aktif={activeTab} onPilih={pilihMenu} tabs={tabs} labelTab={LABEL_TAB} label={LABEL}
-        akun={{ nama, ket: formatRole(userRole), inisial: nama.charAt(0).toUpperCase() || 'A', pihak: 'sp' }}
+        akun={{ nama, ket: namaPeran(userRole), inisial: nama.charAt(0).toUpperCase() || 'A', pihak: 'sp' }}
         onAkun={() => setAkunBuka(true)} onKeluar={onLogout} onCari={() => setCariBuka(true)} onKabar={() => { setKabarBuka(true); muatKabar(); }} kabarBaru={kabarBaru}
         gelap={false} alamatMenu={pathForLeaf} lipat={{ tutup: collapsedGroups, onGanti: gantiLipat }}
         kaki={bolehAsuransi ? <button type="button" className="mj-rel__item" onClick={() => setAsuransiBuka(true)}><Building2 size={18} aria-hidden /><span>Portal Asuransi</span><ExternalLink size={15} aria-hidden /></button> : undefined}
@@ -519,7 +515,7 @@ const AdminPortal = ({
         <dl className="mj-data">
           <div><dt>Nama</dt><dd>{nama}</dd></div>
           {currentUser?.email && <div><dt>Email</dt><dd>{currentUser.email}</dd></div>}
-          <div><dt>Peran</dt><dd>{formatRole(userRole)}</dd></div>
+          <div><dt>Peran</dt><dd>{namaPeran(userRole)}</dd></div>
           <div><dt>Menu yang bisa dibuka</dt><dd>{rel.reduce((n, m) => n + (m.children?.length ?? 1), 0)}</dd></div>
         </dl>
         {bolehAsuransi && (

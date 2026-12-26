@@ -10,6 +10,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, Download } from 'lucide-react';
 import { UserRole } from '../../../types';
 import { hitungAngka, kalimatTempo, kalimatUbah, lamaJam, RENTANG, type Rentang } from '../../../services/angkaAdmin';
+import { kalimatOnline } from '../../../services/keamananAdmin';
 import { perluDibayar, type BerkasAdmin, type SumberAdmin } from '../../../services/berkasAdmin';
 import { mintaStatistik, mintaTimMarketing, profilMitra, type KunciSumber, type StatistikAdmin, type TimMarketing } from '../../../services/adminBerkas';
 import { getOnlineUsers, type OnlineUsersResult } from '../../../services/supabaseService';
@@ -34,19 +35,6 @@ interface Props {
   onBerkas: (id: string) => void;
   /** Kosong bagi peran yang tidak punya pekerjaan berkas. */
   onKembali?: () => void;
-}
-
-const NAMA_PERAN: Record<string, string> = {
-  AGENT: 'mitra', CUSTOMER: 'nasabah', B2B_CLIENT: 'klien B2B', OPERATOR: 'operator', MARKETING: 'marketing', INSURANCE_ADMIN: 'asuransi',
-  ADMIN: 'admin', MASTER_ADMIN: 'admin', FINANCE: 'keuangan', FINANCE_MANAGER: 'keuangan', FINANCE_DIRECTOR: 'keuangan',
-};
-/** "12 orang sedang membuka aplikasi: 8 mitra, 3 nasabah, 1 admin." */
-export function kalimatOnline(o: OnlineUsersResult | null): string {
-  if (!o || o.total < 1) return '';
-  const peta = new Map<string, number>();
-  for (const [peran, n] of Object.entries(o.byRole)) { const nama = NAMA_PERAN[peran] ?? 'lainnya'; peta.set(nama, (peta.get(nama) ?? 0) + n); }
-  const rinci = [...peta].sort((a, b) => b[1] - a[1]).map(([nama, n]) => `${n} ${nama}`).join(', ');
-  return `${o.total} orang sedang membuka aplikasi${rinci ? `: ${rinci}` : ''}.`;
 }
 
 const persen = (n: number, dari: number) => (dari > 0 ? Math.round((n / dari) * 100) : 0);

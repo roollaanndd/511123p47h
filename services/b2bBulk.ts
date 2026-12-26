@@ -489,7 +489,7 @@ export async function adminListB2BActivity(opts: { limit?: number; offset?: numb
     client_id: opts.clientId,
     batch_id: opts.batchId,
   });
-  if (error) { console.error('adminListB2BActivity:', error); return []; }
+  if (error) { console.error('adminListB2BActivity:', error); throw new B2BLoadError(error); }
   return (data ?? []) as SpB2BActivityEntry[];
 }
 

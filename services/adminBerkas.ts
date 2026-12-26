@@ -132,6 +132,17 @@ export type StatistikAdmin = Pick<AdminStats, 'totalPremiumIssued' | 'totalPremi
 /** Melempar bila gagal. getAdminStats() lama mengembalikan nol, sehingga gangguan terbaca sebagai "tidak ada premi". */
 export const mintaStatistik = () => minta<StatistikAdmin>('admin_stats', {}, 'Ringkasan belum bisa dimuat.');
 
+export interface KeamananServer {
+  /** Orang yang aktif dalam lima menit terakhir. */
+  aktif: number;
+  terakhir: string | null;
+  sesi: Array<{ last_seen: string | null }>;
+}
+export async function mintaKeamanan(): Promise<KeamananServer> {
+  const d = await minta<{ activeSessionsCount?: number; lastLoginAt?: string | null; sessionsByHour?: Array<{ last_seen: string | null }> } | null>('admin_security_stats', {}, 'Data keamanan belum bisa dimuat.');
+  return { aktif: Number(d?.activeSessionsCount) || 0, terakhir: d?.lastLoginAt ?? null, sesi: d?.sessionsByHour ?? [] };
+}
+
 export interface TimMarketing { id: string; name: string; jumlah_agen: number; agen_produktif: number }
 export const mintaTimMarketing = async (): Promise<TimMarketing[]> =>
   ((await minta<any[] | null>('admin_marketing_overview', {}, 'Tim marketing belum bisa dimuat.')) ?? [])
