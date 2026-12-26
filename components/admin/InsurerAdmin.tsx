@@ -12,6 +12,7 @@ import InsurerApiConfig from './InsurerApiConfig';
 import UnderwritingRulesEditor from './UnderwritingRulesEditor';
 import type { UwRules } from '../../supabase/functions/_shared/underwriting';
 import { CLAY_ICON_OPTIONS, normalizeAccent, normalizeBullets } from '../../services/clayTheme';
+import { namaJaminan, namaProduk } from '../../lib/namaAdmin';
 import { OFFICIAL_INSURER_LOGOS, type OfficialInsurerLogoPreset } from '../../services/insurerLogoPresets';
 import {
   ADMIN_ICON_STROKE, AdminCardGridSkeleton, AdminIconSwap, AdminSkeletonTable,
@@ -608,7 +609,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
                 value={form.product_type}
                 onChange={e => set('product_type', e.target.value)}
               >
-                {PRODUCT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                {PRODUCT_TYPES.map(t => <option key={t} value={t}>{namaProduk(t)}</option>)}
               </select>
             </div>
             <div>
@@ -618,7 +619,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
                 value={form.vehicle_coverage}
                 onChange={e => set('vehicle_coverage', e.target.value)}
               >
-                {COVERAGE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+                {COVERAGE_TYPES.map(t => <option key={t} value={t}>{namaJaminan(t)}</option>)}
               </select>
             </div>
           </div>
@@ -630,7 +631,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
               value={form.product_type}
               onChange={e => set('product_type', e.target.value)}
             >
-              {PRODUCT_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
+              {PRODUCT_TYPES.map(t => <option key={t} value={t}>{namaProduk(t)}</option>)}
             </select>
           </div>
         )}
@@ -692,7 +693,7 @@ const ProductModal: React.FC<ProductModalProps> = ({ insurerName, initial, onSav
         {/* Non-CAR rate reference */}
         {form.product_type !== 'CAR' && (
           <div className="p-4 bg-ds-card2 border border-ds-border rounded-xl text-2xs text-ds-ink3 space-y-1">
-            <p className="font-black text-ds-ink2 text-xs mb-2">Acuan tarif OJK, {form.product_type}</p>
+            <p className="font-black text-ds-ink2 text-xs mb-2">Acuan tarif OJK, {namaProduk(form.product_type).toLowerCase()}</p>
             {form.product_type === 'TRAVEL' && (
               <>
                 <p>Domestik: {(NON_VEHICLE_RATES.TRAVEL.domestic.min * 100).toFixed(2)}% – {(NON_VEHICLE_RATES.TRAVEL.domestic.max * 100).toFixed(2)}% dari nilai perjalanan</p>
@@ -978,9 +979,9 @@ const ProductTable: React.FC<ProductTableProps> = ({ insurerId, insurerName, onR
               {products.map(p => (
                 <tr key={p.id} className="hover:bg-ds-card2 transition-colors">
                   <td className="py-2.5 pr-4">
-                    <span className="font-black text-ds-ink">{p.product_type}</span>
+                    <span className="font-black text-ds-ink">{namaProduk(p.product_type)}</span>
                   </td>
-                  <td className="py-2.5 pr-4 text-ds-ink3">{p.vehicle_coverage}</td>
+                  <td className="py-2.5 pr-4 text-ds-ink3">{namaJaminan(p.vehicle_coverage)}</td>
                   <td className="py-2.5 pr-4 text-ds-ink3">
                     {(p.max_vehicle_age_years ?? 0) === 0 ? 'Bebas' : `${p.max_vehicle_age_years} thn`}
                   </td>

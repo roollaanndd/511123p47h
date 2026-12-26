@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { FileText, Image, User, Eye, Filter, Search, FileImage, Shield, ClipboardCheck, ScrollText } from 'lucide-react';
 import { getAllOrders, getAllAgreements, callGateway, supabase, resolveDocumentUrl } from '../../services/supabaseService';
 import { safeAdminUrl } from '../../services/adminSecurity';
+import { namaStatusDokumen } from '../../lib/namaAdmin';
 import ModuleIcon from '../shared/ModuleIcon';
 import { SecureDocImage, SecureDocLink } from '../shared/SecureDoc';
 
@@ -118,7 +119,7 @@ const DocCard: React.FC<{ doc: DocItem }> = ({ doc }) => {
               ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
               : 'bg-amber-500/10 text-amber-800 dark:text-amber-400'
           }`}>
-            {doc.status}
+            {namaStatusDokumen(doc.status)}
           </span>
         </div>
         {/* Open button */}

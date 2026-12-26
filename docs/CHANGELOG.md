@@ -1,5 +1,19 @@
 # SurePath - Changelog
 
+## v2.95.0 - 2026-12-26
+
+### Admin: Angka bisnis yang bisa ditelusuri, dan semua menu lain satu gaya dengan Meja kerja
+
+- **Angka bisnis** menjadi satu halaman, menggantikan delapan dashboard peran dan halaman Analitik lama yang menghitung sendiri-sendiri. Premi terbit per bulan, perjalanan order, tagihan menurut jatuh tempo, polis yang segera habis, premi per produk, asuransi, dan mitra, serta uang keluar. Semua dihitung dari baris yang sama dengan Beranda (`services/angkaAdmin.ts`), memakai tanggal terbit, dan setiap barisnya membuka berkasnya. Bagian yang belum termuat disebut, tidak ditulis nol.
+- **Pembayaran premi** ditulis ulang: yang menunggu dibayar di atas, angka di kepala menyaring, pencarian nama dan nomor order, dan setiap baris membuka order-nya. Gagal memuat tidak lagi terlihat sebagai "belum ada pembayaran".
+- **Keamanan** hanya menampilkan yang dihitung server: siapa yang sedang aktif dan kapan orang terakhir aktif, dengan jalan ke Jejak aktivitas, Pengguna, dan Permintaan hapus akun. Hitungan yang hanya berasal dari browser sendiri dilepas.
+- **Pengaturan**: salinan data yang dikunci kata sandi (daftar yang gagal dimuat kini disebut gagal) dan menu yang tampil untuk tiap peran, dikelompokkan seperti di rel. Katalog produk, saklar modul, dan ganti logo dilepas, karena ketiganya hanya berubah di browser yang dipakai dan tidak pernah sampai ke mitra atau nasabah.
+- **Klien korporat**: tab Overview dilepas (isinya sudah ada di Beranda), statusnya memakai kata sehari-hari, dan Jejak order menjadi daftar per bulan dengan rinciannya di lembar.
+- **Bahasa**: sekitar 1.200 teks di 30 layar Admin memakai bahasa Indonesia sehari-hari. Peran, status, cara bayar, jenis produk, dan nama aksi di Jejak aktivitas diterjemahkan di satu tempat (`lib/namaAdmin.ts`).
+- **Gaya**: kartu angka, tabel, saringan, keadaan kosong, pesan gagal, dialog, dan panel samping yang dipakai menu lama memakai kertas Meja kerja yang sama. Halaman di belakang dialog hanya diburamkan, tidak digelapkan. Huruf paling kecil 13px.
+- **Dilepas**: `AnalyticsDashboard`, serta layar Klaim, Penarikan, Pembayaran, Keamanan, dan Pengaturan versi lama di `AdminViews.tsx`.
+- **Uji**: `angkaAdmin.test.ts`, `keamananAdmin.test.ts`, `namaAdmin.test.ts`, `mejaAdminMenu.test.tsx`. Harga, komisi, tagihan, akseptasi, izin server, dan database tidak berubah.
+
 ## v2.94.0 - 2026-12-26
 
 ### Dashboard Admin memakai Meja kerja, tersambung dengan Portal B2B, Portal Asuransi, dan Agent App

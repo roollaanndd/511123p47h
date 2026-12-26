@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, RefreshCw, Search, ShieldAlert, X } from 'lucide-react';
 import { callGateway } from '../../services/db';
+import { namaAksi, namaPeran } from '../../lib/namaAdmin';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
 
 interface LogRow {
@@ -54,21 +55,17 @@ const STATUS_STYLE: Record<LogRow['status'], string> = {
   ERROR: 'bg-ds-red-lt text-ds-red',
 };
 
+const STATUS_NAMA: Record<LogRow['status'], string> = { OK: 'Berhasil', DENIED: 'Ditolak', ERROR: 'Gagal' };
+
 const fmtTime = (iso: string) =>
   new Date(iso).toLocaleString('id-ID', {
     day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit',
   });
 
-/** Turns `admin_list_users` into `Admin List Users` — the action name is the
- *  vocabulary the code already uses, so it stays recognisable rather than
- *  being mapped through a second, drift-prone label table. */
-const humanAction = (a: string) =>
-  a.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-
 function summaryColumns(): DataTableColumn<SummaryRow>[] {
   return [
     { id: 'actor', header: 'Pengguna', sortAccessor: s => s.actor_email ?? '', cell: s => <span className="font-bold text-ds-ink whitespace-nowrap">{s.actor_email ?? '—'}</span> },
-    { id: 'role', header: 'Peran', sortAccessor: s => s.actor_role ?? '', cell: s => <span className="text-ds-ink3 whitespace-nowrap">{s.actor_role ?? '—'}</span> },
+    { id: 'role', header: 'Peran', sortAccessor: s => s.actor_role ?? '', cell: s => <span className="text-ds-ink3 whitespace-nowrap">{namaPeran(s.actor_role)}</span> },
     { id: 'total', header: 'Aksi', sortAccessor: s => s.total, cell: s => <span className="font-black text-ds-green">{s.total}</span> },
     {
       id: 'denied', header: 'Ditolak', sortAccessor: s => s.denied,
@@ -76,7 +73,7 @@ function summaryColumns(): DataTableColumn<SummaryRow>[] {
         ? <span className="px-2 py-1 rounded-lg bg-ds-amber-lt text-ds-amber text-2xs font-black">{s.denied}</span>
         : <span className="text-ds-ink3">0</span>,
     },
-    { id: 'top_action', header: 'Paling sering', sortAccessor: s => s.top_action, cell: s => <span className="text-ds-ink2 whitespace-nowrap">{humanAction(s.top_action)}</span> },
+    { id: 'top_action', header: 'Paling sering', sortAccessor: s => s.top_action, cell: s => <span className="text-ds-ink2 whitespace-nowrap">{namaAksi(s.top_action)}</span> },
     { id: 'last_seen', header: 'Terakhir', sortAccessor: s => s.last_seen, cell: s => <span className="text-ds-ink3 whitespace-nowrap">{fmtTime(s.last_seen)}</span> },
   ];
 }
@@ -84,11 +81,11 @@ function summaryColumns(): DataTableColumn<SummaryRow>[] {
 function detailColumns(): DataTableColumn<LogRow>[] {
   return [
     { id: 'time', header: 'Waktu', sortAccessor: r => r.created_at, cell: r => <span className="text-ds-ink3 whitespace-nowrap">{fmtTime(r.created_at)}</span> },
-    { id: 'action', header: 'Aksi', sortAccessor: r => r.action, cell: r => <span className="font-bold text-ds-ink whitespace-nowrap">{humanAction(r.action)}</span> },
+    { id: 'action', header: 'Aksi', sortAccessor: r => r.action, cell: r => <span className="font-bold text-ds-ink whitespace-nowrap" title={r.action}>{namaAksi(r.action)}</span> },
     { id: 'target', header: 'Yang diubah', cell: r => <span className="font-mono text-ds-ink3 max-w-[160px] truncate block">{r.target_id ?? '—'}</span> },
     {
       id: 'status', header: 'Status', sortAccessor: r => r.status,
-      cell: r => <span className={`px-2 py-1 rounded-lg text-2xs font-black uppercase tracking-widest ${STATUS_STYLE[r.status]}`}>{r.status}</span>,
+      cell: r => <span className={`px-2 py-1 rounded-lg text-2xs font-black uppercase tracking-widest ${STATUS_STYLE[r.status]}`}>{STATUS_NAMA[r.status]}</span>,
     },
     { id: 'duration', header: 'Durasi', align: 'right', sortAccessor: r => r.duration_ms ?? 0, cell: r => <span className="text-ds-ink3 whitespace-nowrap">{r.duration_ms ?? '—'} ms</span> },
     {

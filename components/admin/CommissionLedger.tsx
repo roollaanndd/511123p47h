@@ -3,6 +3,7 @@ import { callGateway } from '../../services/supabaseService';
 import { useToast, useConfirmDialog } from '../ui';
 import { AdminErrorBanner, AdminEmptyState } from './adminUI';
 import { formatIDR } from '../car-wizard/WizardUI';
+import { namaProduk } from '../../lib/namaAdmin';
 import { FilterBar } from './shared/FilterBar';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -294,7 +295,7 @@ const CommissionLedger: React.FC = () => {
                       )}
                     </p>
                     <p className="text-2xs font-black uppercase tracking-widest text-ds-ink2">
-                      {row.product_type}
+                      {namaProduk(row.product_type)}
                       {row.discount_rate !== undefined && row.discount_rate !== null && (
                         <span className="ml-2 text-rose-500/60">Diskon {(row.discount_rate * 100).toFixed(0)}%</span>
                       )}

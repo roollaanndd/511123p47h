@@ -203,7 +203,7 @@ const AIFinanceView: React.FC = () => {
                   <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <span className="text-2xs font-black uppercase tracking-widest opacity-70">{a.severity}</span>
+                      <span className="text-2xs font-black uppercase tracking-widest opacity-70">{({ HIGH: 'Penting', MEDIUM: 'Perlu dilihat', LOW: 'Ringan' } as Record<string, string>)[a.severity] ?? 'Perlu dilihat'}</span>
                       {a.amount && <span className="text-2xs font-black">{formatIDR(a.amount)}</span>}
                     </div>
                     <p className="text-sm font-medium">{a.description}</p>

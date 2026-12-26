@@ -498,7 +498,7 @@ const LifeCard: React.FC<{ app: SpLifeApplication; onUpdated: () => void; onToas
           </div>
           <p className="font-bold text-ds-ink dark:text-white text-sm">{app.client_name}</p>
           <p className="text-xs text-ds-ink3">{age} tahun · {app.client_gender === 'M' ? 'Laki-laki' : 'Perempuan'} · {app.smoker ? 'Perokok' : 'Bukan perokok'}</p>
-          <p className="text-xs text-ds-ink3">{app.product_code.replace('_', ' ')} · uang pertanggungan {fmtIDR(app.sum_assured)}</p>
+          <p className="text-xs text-ds-ink3">{namaKolom(app.product_code)}, uang pertanggungan {fmtIDR(app.sum_assured)}</p>
           <p className="text-xs text-ds-ink3">Perkiraan premi per tahun: {app.indicative_premium != null ? fmtIDR(app.indicative_premium) : 'ditentukan asuransi setelah ditinjau'}</p>
         </div>
         <Heart size={16} className="text-rose-700 dark:text-rose-300 flex-shrink-0 mt-1" />
@@ -508,7 +508,7 @@ const LifeCard: React.FC<{ app: SpLifeApplication; onUpdated: () => void; onToas
       {app.riders.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {app.riders.map(r => (
-            <span key={r} className="text-2xs px-2 py-0.5 bg-orange-50 dark:bg-orange-900/10 text-orange-800 dark:text-orange-300 dark:text-orange-400 rounded-full font-semibold">{r.replace('_', ' ')}</span>
+            <span key={r} className="text-2xs px-2 py-0.5 bg-orange-50 dark:bg-orange-900/10 text-orange-800 dark:text-orange-300 dark:text-orange-400 rounded-full font-semibold">{namaKolom(r)}</span>
           ))}
         </div>
       )}
@@ -1454,7 +1454,7 @@ const BulkOpsPanel: React.FC<{ onUpdated: () => void; onToast: (m: string) => vo
           <div className="flex flex-wrap gap-1.5">
             {Object.entries(aging.by_status).map(([status, v]) => (
               <span key={status} className={`rounded-full px-2 py-0.5 text-2xs font-black ${BULK_STATUS_CLS[status] ?? 'bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-ds-ink3'}`}>
-                {status} · {v.batches} · {fmtIDRBulk(v.amount)}
+                {namaStatusB2B(status)}: {v.batches} order, {fmtIDRBulk(v.amount)}
               </span>
             ))}
           </div>
