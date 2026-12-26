@@ -303,10 +303,10 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
         busy={busy}
         icon={<UserPlus size={18} className="text-emerald-600" />}
         title={
-          <span className="flex items-center gap-2">
+          <span className="flex flex-wrap items-center gap-x-2">
             Tambah pengguna
             {role && (
-              <span className="text-2xs font-black uppercase tracking-widest px-2 py-0.5 rounded-full text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10">
+              <span className="flex-none whitespace-nowrap text-2xs px-2 py-0.5 rounded-full text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10">
                 {ROLE_META[role].label}
               </span>
             )}

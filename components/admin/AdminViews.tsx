@@ -75,7 +75,7 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
     <DetailDrawer
       open
       onClose={onClose}
-      title={user?.name ?? 'Detail Pengguna'}
+      title={user?.name ?? 'Rincian pengguna'}
       subtitle={user?.email}
       headerExtra={statusMeta && (
         <span className={`rounded-full border px-2.5 py-1 text-2xs font-black uppercase tracking-widest ${statusMeta.cls}`}>

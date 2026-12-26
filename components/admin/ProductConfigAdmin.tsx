@@ -337,7 +337,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
 
       {/* Preview calculation */}
       <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-2xl px-4 py-3">
-        <p className="text-2xs font-black uppercase tracking-widest text-emerald-400/70 mb-1.5">
+        <p className="text-2xs font-black uppercase tracking-widest text-emerald-800 dark:text-emerald-300 mb-1.5">
           Contoh untuk premi {formatIDR(PREVIEW_PREMIUM)}
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
@@ -540,7 +540,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
 
           {/* Preview */}
           <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-2xl px-4 py-3">
-            <p className="text-2xs font-black uppercase tracking-widest text-emerald-400/70 mb-1.5">
+            <p className="text-2xs font-black uppercase tracking-widest text-emerald-800 dark:text-emerald-300 mb-1.5">
               Contoh untuk premi {formatIDR(PREVIEW_PREMIUM)}
             </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1">

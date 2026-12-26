@@ -90,10 +90,10 @@ interface KpiCardProps {
 }
 
 const KpiCard: React.FC<KpiCardProps> = ({ label, value, sub }) => (
-  <div className="bg-ds-card2 border border-ds-border rounded-[2rem] p-6 flex flex-col gap-3">
-    <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">{label}</p>
-    <p className="text-3xl font-black text-ds-ink leading-none">{value}</p>
-    {sub && <p className="text-2xs text-ds-ink2 font-semibold">{sub}</p>}
+  <div className="mj-kpi">
+    <span>{label}</span>
+    <b>{value}</b>
+    {sub && <small>{sub}</small>}
   </div>
 );
 

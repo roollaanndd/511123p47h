@@ -1635,6 +1635,10 @@ const B2B_ACTION_LABEL: Record<string, string> = {
   bulk_master_policy_issued: 'Polis induk diterbitkan',
   bulk_insurer_uploaded_master_policy: 'Polis induk diunggah asuransi',
   bulk_source_file_downloaded: 'Berkas asli diunduh',
+  bulk_batch_cancelled: 'Order dibatalkan klien',
+  bulk_batch_cancelled_by_admin: 'Order dibatalkan tim SurePath',
+  bulk_batch_expired: 'Order ditutup karena terlalu lama',
+  quote_decided: 'Penawaran dijawab klien',
   claim_submitted: 'Klaim armada dilaporkan',
   claim_answered: 'Permintaan klaim dijawab klien',
 };

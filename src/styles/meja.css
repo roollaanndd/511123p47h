@@ -989,6 +989,9 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .mj-dialog.mj-form.mj-menu[data-gulir] { display: block; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }
 @media (min-width: 520px) { .mj-dialog.mj-menu[data-sisi] { border-radius: 26px 0 0 26px; } }
 .mj-tirai[data-tegas] { background: rgba(255, 255, 255, .78); }
+/* Pertanyaan "Hapus ini?" dipasang di luar portal, jadi warnanya ditulis di sini. */
+body:has(.mj) .sp-scrim.fixed { background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
+.dark body:has(.mj) .sp-scrim.fixed, body.dark:has(.mj) .sp-scrim.fixed { background: rgba(10, 12, 11, .5); }
 .mj-latar { background: var(--mj-tirai); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
 
 /* Isi menu lama. */
