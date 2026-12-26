@@ -313,13 +313,13 @@ const ukur = async (page, nama) => console.log('  ukur', nama, JSON.stringify(aw
 const RINGAN = [['Kuis Puncak', 'kuis'], ['Cari Beda', 'beda'], ['Tebak Kata', 'kata'], ['Tumpuk Balok', 'tumpuk'], ['Tegel Jadul', 'tegel'], ['Ular Kebun', 'ular'], ['Congklak', 'congklak'], ['Catur', 'catur']];
 async function ringan(open, hash, o = {}) {
   const r = await open(`/agapps${hash}`, { role: 'AGENT', hour: 9, ...o });
-  await r.page.locator('.agr').waitFor({ timeout: 45000 }); await r.page.waitForTimeout(1000); return r;
+  await r.page.locator('.agg').waitFor({ timeout: 45000 }); await r.page.waitForTimeout(1000); return r;
 }
 const bar = page => page.evaluate(() => { const e = document.querySelector('.ag-topbar'); const c = getComputedStyle(e); return JSON.stringify([c.backgroundColor, c.color, e.dataset, scrollY, document.documentElement.style.getPropertyValue('--ag-hero')]); });
 const ukurGr = async (page, nama) => console.log('  ukur', nama, JSON.stringify(await page.evaluate(() => {
   const d = document.scrollingElement; const lihat = e => { const r = e.getBoundingClientRect(); return r.width > 0 ? r : null; };
-  const luar = [...document.querySelectorAll('.agr button, .agr h2, .agr__pic, .agr p')].filter(e => { const r = lihat(e); return r && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1); }).map(e => (e.textContent || '').slice(0, 14));
-  const kecil = [...document.querySelectorAll('.agr button:not(:disabled), .agm-hub button')].filter(e => { const r = lihat(e); return r && (r.width < 28 || r.height < 40); }).map(e => `${(e.textContent || '').slice(0, 10)} ${Math.round(lihat(e).width)}x${Math.round(lihat(e).height)}`);
+  const luar = [...document.querySelectorAll('.agg button, .agg h2, .agr__pic, .agg p, .agj-box, .agj-board')].filter(e => { const r = lihat(e); return r && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1); }).map(e => (e.textContent || '').slice(0, 14));
+  const kecil = [...document.querySelectorAll('.agg button:not(:disabled), .agm-hub button')].filter(e => { const r = lihat(e); return r && (r.width < 28 || r.height < 40); }).map(e => `${(e.textContent || '').slice(0, 10)} ${Math.round(lihat(e).width)}x${Math.round(lihat(e).height)}`);
   const potong = [...document.querySelectorAll('.agr button, .agr h2, .agr p, .agm-tile *')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => (e.textContent || '').slice(0, 20));
   return { layar: [innerWidth, innerHeight], gulirY: d.scrollHeight - innerHeight, gulirX: d.scrollWidth - innerWidth, luar, kecil, potong };
 })));
