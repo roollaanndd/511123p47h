@@ -1,5 +1,22 @@
 # SurePath - Changelog
 
+## v2.97.0 - 2026-12-26
+
+### Game Apps Mitra babak dua: level dan lencana, lawan yang bereaksi, dan tiga game baru
+
+Permintaan pemilik 26 Des 2026.
+
+- **Tebak Kata 3 sampai 10 huruf** (`game/kata.ts`, `kataDaftar.ts`): 1.760 kata bertema menggantikan daftar lima huruf yang lama. Temanya terlihat, dan huruf yang sudah pasti langsung duduk di tempatnya. Kata harian berganti panjang tiap hari; "Tantangan" memberi kata tanpa habis yang makin panjang tiap level. Kata harian 25 dan 26 Desember tidak berubah, jadi tebakan yang tersimpan tetap cocok.
+- **Level dan lencana** (`game/naik.ts`, `Lencana.tsx`): tiap permainan memberi bintang, bintang menaikkan level tanpa batas, dan ada 22 lencana. Rekor lama dihitung sekali. Bukan uang atau koin, tidak bisa ditukar, dan hanya tersimpan di HP itu.
+- **Catur**: tiap langkah punya waktu untuk putih dan hijau (1 menit, bisa 30 detik atau tanpa waktu). Waktu habis menjalankan satu langkah, bukan langsung kalah; dua kali habis tanpa sentuhan menjeda permainan. Komputer berpikir sekitar 2 sampai 6 detik menurut tingkatnya.
+- **Lawan komputer punya wajah** (`game/Tokoh.tsx`): Kura-kura, Kancil, dan Burung Hantu tertawa, kaget, sedih, dan berkomentar menurut yang terjadi di papan, dengan huruf besar yang meloncat di saat seru. Bisa dicolek.
+- **Cari Beda tidak pernah habis** (`game/beda.ts`): delapan tempat (sebelumnya tiga) dengan lebih dari 40 benda baru. Isi, letak, cahaya, dan arah gambarnya diacak tiap kali, dan perbedaannya naik dari 5 ke 7. Benda yang tertutup tidak pernah dijadikan perbedaan.
+- **Tegel Jadul** (`game/tegel.ts`, `TegelJadul.tsx`): game balok jatuh gaya gimbot dengan papan, bentuk, nama, dan palu milik SurePath sendiri.
+- **Ular Kebun** (`game/ularAturan.ts`, `UlarKebun.tsx`): ular kertas yang makan buah, pinggir kebunnya tembus, dan batunya bertambah tiap tingkat.
+- **Congklak** (`game/congklakAturan.ts`, `Congklak.tsx`): tujuh lubang isi lima biji, lawan komputer tiga tingkat, bijinya bergerak satu per satu.
+- Ketiga game baru melanjutkan permainan yang belum selesai, berhenti saat ada kabar pekerjaan, dan Tegel Jadul serta Ular Kebun bisa dimainkan tanpa waktu atau santai.
+- **Uji**: `agentGameJadul.test.tsx` (baru), `agentGameRingan.test.tsx`, `agentGameBoard.test.tsx`, `agentGame.test.tsx`. Tidak ada perubahan server, database, harga, atau komisi, dan tidak ada data mitra di permainan.
+
 ## v2.96.0 - 2026-12-26
 
 ### Admin: Angka bisnis yang bisa ditelusuri, dan semua menu lain satu gaya dengan Meja kerja

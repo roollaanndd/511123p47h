@@ -7,7 +7,8 @@ import { AgBottomSheet, AgButton } from '../ui/kit';
 import type { GameNews, GameOpening } from './AgentGame';
 import { GAME_NAMES, readMatch, readPastedTurn, type LinkGameId, type Match } from './link';
 import { dayNumber, TRIES, wordOfDay } from './kata';
-import { loadMatches, loadQuiz, loadSpot, loadTower, loadWord, saveMatch } from './progress';
+import { RankCard } from './Lencana';
+import { loadClimbed, loadCongklak, loadMatches, loadQuiz, loadSnake, loadSpot, loadTegel, loadTower, loadWord, saveMatch } from './progress';
 import { AGENT_GAMES, type AgentGameId } from './registry';
 import { Art, Line, NewsBar } from './shared';
 
@@ -31,7 +32,7 @@ const GameHub: React.FC<{
   const [saved] = useState(() => {
     const day = dayNumber(Date.now());
     const word = loadWord(agentId);
-    return { quiz: loadQuiz(agentId).best, spot: loadSpot(agentId).best, tower: loadTower(agentId), played: word.day === day ? word.guesses : [], day, catur: loadMatches(agentId, 'catur') };
+    return { quiz: loadQuiz(agentId).best, spot: loadSpot(agentId).best, tower: loadTower(agentId), played: word.day === day ? word.guesses : [], day, wordLevel: word.level, tegel: loadTegel(agentId), ular: loadSnake(agentId), congklak: loadCongklak(agentId), climbed: loadClimbed(agentId), catur: loadMatches(agentId, 'catur') };
   });
   const [pasting, setPasting] = useState(false);
   const [pasted, setPasted] = useState('');
@@ -46,8 +47,11 @@ const GameHub: React.FC<{
     if (game === 'kata') {
       if (saved.played.length === 0) return 'Kata hari ini siap';
       const won = saved.played[saved.played.length - 1] === wordOfDay(saved.day);
-      return won ? 'Hari ini ketemu' : saved.played.length < TRIES ? `Lanjut tebakan ke-${saved.played.length + 1}` : 'Besok kata baru';
+      return !won && saved.played.length < TRIES ? `Lanjut tebakan ke-${saved.played.length + 1}` : `Tantangan level ${saved.wordLevel}`;
     }
+    if (game === 'tegel') return saved.tegel.board ? 'Lanjut' : saved.tegel.best > 0 ? `Terbaik ${saved.tegel.best.toLocaleString('id-ID')}` : '';
+    if (game === 'ular') return saved.ular.garden ? 'Lanjut' : saved.ular.best > 0 ? `Terbaik ${saved.ular.best.toLocaleString('id-ID')}` : '';
+    if (game === 'congklak') return saved.congklak.table ? 'Lanjut' : saved.congklak.wins > 0 ? `Menang ${saved.congklak.wins} kali` : '';
     const local = saved.catur.find(m => m.mode !== 'link');
     return local ? progressLine(local).text : '';
   };
@@ -83,6 +87,7 @@ const GameHub: React.FC<{
       <NewsBar news={news} onOpen={onOpenNews} onDismiss={onDismissNews} />
 
       <div className="agm-hub__list">
+        <RankCard climbed={saved.climbed} />
         <div className="agm-tiles">
           {AGENT_GAMES.map((g, i) => (
             <button key={g.id} type="button" className="agm-tile ag-press ag-rise" style={{ ['--i' as string]: i }} onClick={() => openGame(g.id)}>
@@ -109,7 +114,7 @@ const GameHub: React.FC<{
             <span><b>Tempel tautan giliran</b><small>Kalau tautan dari WhatsApp tidak terbuka di aplikasi ini</small></span>
           </button>
         </div>
-        <p className="agm-hub__foot">Tanpa hadiah uang, koin, atau komisi. Nama Anda tidak ikut di tautannya.</p>
+        <p className="agm-hub__foot">Bintang dan lencana hanya untuk kesenangan, bukan uang, koin, atau komisi. Nama Anda tidak ikut di tautan main dengan rekan.</p>
       </div>
 
       <AgBottomSheet open={pasting} onClose={() => setPasting(false)} title="Tempel tautan giliran">

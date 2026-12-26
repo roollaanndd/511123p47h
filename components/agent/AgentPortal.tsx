@@ -838,6 +838,9 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
       case 'game-beda':
       case 'game-kata':
       case 'game-tumpuk':
+      case 'game-tegel':
+      case 'game-ular':
+      case 'game-congklak':
         return (
           <AgentGame
             agentId={agent?.id ?? ''}

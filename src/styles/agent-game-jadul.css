@@ -1,0 +1,103 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * Game bergaya jadul: Tegel Jadul, Ular Kebun, dan Congklak.
+ *  1. Yang dipakai bersama: rangka, tombol, pesan.
+ *  2. Tegel Jadul.   3. Ular Kebun.   4. Congklak.   5. Pengurangan gerak.
+ * Semua ukurannya dihitung dari sisa layar, jadi tidak ada yang digulir.
+ * ───────────────────────────────────────────────────────────────────────── */
+
+/* ── 1. Bersama ─────────────────────────────────────────────────────────── */
+.ag-app .agg.agj { padding-top: var(--agr-top); --agj-body: #F3E7CF; --agj-edge: #D9C49A; --agj-ink: #4A3416; }
+html.dark .ag-app .agg.agj { --agj-body: #3A3226; --agj-edge: #241E15; --agj-ink: #F3E7CF; }
+.ag-app .agj-box { position: relative; z-index: 1; flex: none; width: fit-content; margin: auto; padding: 0.75rem; border-radius: 26px; color: var(--agj-ink); background: var(--agj-body); box-shadow: 0 6px 0 var(--agj-edge), var(--agk-e2); }
+.ag-app .agj-keys { flex: none; width: 100%; max-width: 30rem; margin: 0 auto; padding: 0.875rem 0.875rem calc(0.625rem + var(--agr-low)); }
+.ag-app .agj-key { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 3.375rem; border-radius: 18px; color: var(--spc-text); background: var(--agm-card); box-shadow: 0 4px 0 var(--agk-line), var(--agk-e1); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.ag-app .agj-key > small { font-size: 0.8125rem; font-weight: 650; line-height: 1.1; }
+.ag-app .agj-key:active { box-shadow: 0 1px 0 var(--agk-line); transform: translateY(3px); }
+.ag-app .agj-key:disabled { opacity: 0.4; }
+.ag-app .agj-rest { position: absolute; z-index: 4; left: 50%; bottom: 46%; display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: max-content; max-width: 88%; padding: 0.625rem 1.125rem 0.625rem 0.875rem; border-radius: 999px; font-size: 1rem; font-weight: 700; line-height: 1.25; color: #FFFFFF; background: #0F4A2B; box-shadow: var(--agk-e2); transform: translateX(-50%); pointer-events: none; }
+.ag-app .agj-rest > svg { flex: none; }
+.ag-app .agj-cheer { position: absolute; z-index: 3; top: 26%; left: 50%; padding: 0.4375rem 0.9375rem; border-radius: 999px; font-size: 1.0625rem; font-weight: 700; white-space: nowrap; color: #FFFFFF; background: #187038; box-shadow: var(--agk-e2); pointer-events: none; animation: agr-cheer 1.2s var(--agk-out) both; }
+
+/* ── 2. Tegel Jadul ─────────────────────────────────────────────────────── */
+.ag-app .agj-tegel { --agj-cell: min((100vw - 8.75rem) / 8, 2.75rem, (100svh - var(--agr-top) - var(--agr-low) - 11.75rem) / 14); }
+.ag-app .agj-tegel__body { display: flex; gap: 1rem; }
+.ag-app .agj-screen { position: relative; display: grid; grid-template-columns: repeat(8, var(--agj-cell)); grid-auto-rows: var(--agj-cell); overflow: hidden; border-radius: 8px; background: #CBD8B2; box-shadow: 0 0 0 5px #0D4422, 0 0 0 6.5px rgba(16, 60, 33, 0.3); touch-action: none; cursor: pointer; }
+/* Bekas ubin samar di layar kosong, seperti layar gimbot dulu. */
+.ag-app .agj-screen > i { position: relative; z-index: 1; background-size: 100% 100%; box-shadow: inset 0 0 0 0.5px rgba(16, 60, 33, 0.09); }
+.ag-app .agj-screen > i[data-full] { animation: agj-flash 300ms ease-in both; }
+.ag-app .agj-screen > b { position: absolute; width: 12.5%; background: rgba(255, 255, 255, 0.4); }
+.ag-app .agj-screen[data-over] > i { filter: saturate(0.4) brightness(0.94); transition: filter 500ms; }
+.ag-app .agj-side { display: flex; flex-direction: column; gap: 0.625rem; width: 4.375rem; }
+.ag-app .agj-side small { display: block; font-size: 0.75rem; font-weight: 600; line-height: 1.25; opacity: 0.86; }
+.ag-app .agj-side p > b { display: block; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.1875rem; font-weight: 800; line-height: 1.15; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.ag-app .agj-next { display: grid; grid-template-columns: repeat(var(--s), 1.0625rem); grid-auto-rows: 1.0625rem; width: fit-content; min-height: 2.125rem; margin-top: 0.4375rem; }
+.ag-app .agj-next + .agj-next { opacity: 0.6; scale: 0.8; transform-origin: 0 0; }
+.ag-app .agj-next > i { background-size: 100% 100%; }
+.ag-app .agj-calm { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 3.25rem; margin-top: auto; padding: 0.375rem 0.25rem; border-radius: 14px; text-align: center; color: var(--agj-ink); background: var(--agj-edge); }
+.ag-app .agj-calm[aria-pressed="true"] { color: #FFFFFF; background: #187038; }
+.ag-app .agj-keys--tegel { display: grid; grid-template-columns: 1fr 1fr 1fr 1.25fr; grid-template-areas: 'kiri kanan jatuh putar' 'turun turun palu putar'; gap: 0.625rem; }
+.ag-app .agj-keys--tegel > [data-act="kiri"] { grid-area: kiri; }
+.ag-app .agj-keys--tegel > [data-act="kanan"] { grid-area: kanan; }
+.ag-app .agj-keys--tegel > [data-act="turun"] { grid-area: turun; }
+.ag-app .agj-keys--tegel > [data-act="jatuh"] { grid-area: jatuh; }
+.ag-app .agj-keys--tegel > [data-act="palu"] { grid-area: palu; }
+.ag-app .agj-keys--tegel > [data-act="putar"] { grid-area: putar; border-radius: 28px; color: #FFFFFF; background: #B85226; box-shadow: 0 4px 0 #863A18, var(--agk-e1); }
+.ag-app .agj-keys--tegel > [data-act="putar"] > small { font-size: 0.9375rem; }
+@keyframes agj-flash { 35% { filter: brightness(1.7); transform: scale(1.06); } 100% { opacity: 0; transform: scale(0.3) rotate(24deg); } }
+
+/* ── 3. Ular Kebun ──────────────────────────────────────────────────────── */
+.ag-app .agj-ular { --agj-cell: min((100vw - 2.75rem) / 13, 2.75rem, (100svh - var(--agr-top) - var(--agr-low) - 13.5rem) / 15); }
+.ag-app .agj-ular .agj-box { padding: 0.625rem; }
+.ag-app .agj-stats { position: relative; z-index: 1; display: flex; align-items: center; gap: 1.125rem; flex: none; width: 100%; max-width: 30rem; margin: 0 auto; padding: 0 1rem 0.5rem; color: #FFFFFF; }
+.ag-app .agj-stats small { display: block; font-size: 0.8125rem; line-height: 1.2; color: rgba(255, 255, 255, 0.9); }
+.ag-app .agj-stats b { display: block; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.1875rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.ag-app .agj-stats > button { margin-left: auto; min-height: 2.75rem; padding: 0 1rem; border-radius: 999px; font-size: 0.9375rem; font-weight: 650; color: #FFFFFF; background: rgba(8, 44, 24, 0.5); }
+.ag-app .agj-stats > button[aria-pressed="true"] { color: #10371F; background: #C5E88F; }
+.ag-app .agj-garden { position: relative; width: calc(var(--agj-cell) * 13); height: calc(var(--agj-cell) * 15); overflow: hidden; border-radius: 18px; background: #8FC65A; touch-action: none; }
+.ag-app .agj-garden > .agj-rest { bottom: 9%; }
+.ag-app .agj-garden > canvas { display: block; width: 100%; height: 100%; }
+.ag-app .agj-garden[data-over] > canvas { filter: saturate(0.55); transition: filter 500ms; }
+.ag-app .agj-keys--ular { display: grid; grid-template-columns: 1fr 1.2fr 1fr; grid-template-areas: 'left up right' 'left down right'; gap: 0.5rem 0.625rem; }
+.ag-app .agj-keys--ular > [data-act="left"] { grid-area: left; }
+.ag-app .agj-keys--ular > [data-act="right"] { grid-area: right; }
+.ag-app .agj-keys--ular > [data-act="up"] { grid-area: up; }
+.ag-app .agj-keys--ular > [data-act="down"] { grid-area: down; }
+
+/* ── 4. Congklak ────────────────────────────────────────────────────────── */
+.ag-app .agg.agj-congklak { --agj-wide: min(100vw - 1.5rem, 26rem, (100svh - var(--agm-safe) - 12.25rem) * 0.625); --agt-face: clamp(4.25rem, 100svh - var(--agm-safe) - var(--agj-wide) * 1.6 - 7.75rem, 7rem); }
+.ag-app .agj-board { position: relative; z-index: 1; flex: none; width: var(--agj-wide); aspect-ratio: 1000 / 1600; margin: 0 auto; }
+.ag-app .agj-board > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ag-app .agj-hole { position: absolute; z-index: 1; width: 40%; height: 9.8%; min-height: 0 !important; border-radius: 999px; transform: translate(-50%, -50%); cursor: default; -webkit-tap-highlight-color: transparent; }
+.ag-app .agj-hole[data-can] { cursor: pointer; }
+.ag-app .agj-hole[data-can]::before { content: ""; position: absolute; inset: 7% 2.5%; border-radius: 999px; box-shadow: inset 0 0 0 2.5px rgba(242, 193, 78, 0.8); }
+.ag-app .agj-hole[data-can]:active::before { background: rgba(242, 193, 78, 0.24); }
+.ag-app .agj-hole[data-hint]::before { background: rgba(242, 193, 78, 0.34); box-shadow: inset 0 0 0 3.5px #F2C14E; animation: agr-glow 900ms ease-in-out infinite; }
+.ag-app .agj-hole:focus-visible { outline: 3px solid #FFFFFF; outline-offset: -4px; }
+.ag-app .agj-hole > b { position: absolute; z-index: 3; top: 50%; right: 3%; display: grid; place-items: center; min-width: 1.625rem; height: 1.625rem; padding: 0 0.25rem; border-radius: 999px; font-size: 0.875rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; color: #FFFFFF; background: rgba(40, 22, 8, 0.72); transform: translateY(-50%); }
+.ag-app .agj-hole[data-side="kiri"] > b { right: auto; left: 3%; }
+.ag-app .agj-store { position: absolute; width: 66%; height: 11%; transform: translate(-50%, -50%); }
+.ag-app .agj-seed { position: absolute; z-index: 2; width: 5.4%; transform: translate(-50%, -50%) rotate(var(--r)); pointer-events: none; transition: left 190ms var(--agk-out), top 190ms var(--agk-out), transform 160ms var(--agk-out); }
+.ag-app .agj-seed[data-held] { z-index: 5; transform: translate(-50%, -78%) rotate(var(--r)) scale(1.22); }
+.ag-app .agj-seed > img { display: block; width: 100%; height: auto; }
+.ag-app .agj-count { flex: none; display: grid; justify-items: center; align-content: center; min-width: 3.75rem; min-height: 2.75rem; padding: 0.25rem 0.625rem; border-radius: 14px; background: var(--agk-choice); color: var(--agk-choice-ink); }
+.ag-app .agm-head .agj-count { color: #10371F; background: #C5E88F; }
+.ag-app .agj-count > b { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.1875rem; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.ag-app .agj-count > small { font-size: 0.75rem; font-weight: 600; line-height: 1.1; }
+.ag-app .agj-me { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex: none; width: 100%; max-width: 30rem; min-height: 3.25rem; margin: 0 auto; padding: 0.25rem 1rem; }
+.ag-app .agj-me > span:first-child > b { display: block; font-size: 1rem; font-weight: 650; line-height: 1.2; }
+.ag-app .agj-me > span:first-child > small { display: block; font-size: 0.84375rem; line-height: 1.3; color: var(--spc-text-2); }
+.ag-app .agj-how { display: grid; gap: 0.625rem; padding-left: 1.25rem; list-style: decimal; font-size: 0.9375rem; line-height: 1.45; color: var(--spc-text-2); }
+.ag-app .agj-how b { color: var(--spc-text); }
+
+/* ── 5. Pengurangan gerak ───────────────────────────────────────────────── */
+@media (max-height: 600px) {
+  .ag-app .agj-key { min-height: 2.875rem; }
+  .ag-app .agj-tegel { --agj-cell: min((100vw - 8.75rem) / 8, (100svh - var(--agr-top) - var(--agr-low) - 10.75rem) / 14); }
+  .ag-app .agj-side { gap: 0.375rem; }
+  .ag-app .agj-keys--tegel .agj-key > small { font-size: 0.75rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ag-app .agj-screen > i[data-full], .ag-app .agj-hole[data-hint]::before { animation: none; }
+  .ag-app .agj-cheer { animation: agr-still 1.2s steps(1) both; }
+  .ag-app .agj-seed { transition: none; }
+}

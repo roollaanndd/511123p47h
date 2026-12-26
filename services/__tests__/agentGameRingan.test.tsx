@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 // Empat game ringan di Agent App: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import AgentGame, { type GameNews } from '../../components/agent/game/AgentGame';
-import { changesAt, DIFFERENCES, drawPicture, spotAt } from '../../components/agent/game/beda';
-import { dayNumber, judge, keyMarks, practiceWord, refusal, shareText, wordOfDay, WORDS } from '../../components/agent/game/kata';
+import { changesAt, differencesAt, drawPicture, placesAfter, secondsAt, spotAt, THEMES, type Theme } from '../../components/agent/game/beda';
+import { challengeWord, dayNumber, fillRow, FIRST_DAYS, hintsFor, judge, keyMarks, lengthAt, LONGEST, openAt, refusal, settledAt, shareText, SHORTEST, themeOf, wordOfDay, WORDS, wordsOf } from '../../components/agent/game/kata';
 import { answerQuestion, applyHelp, campBelow, CHANCES, levelAt, nextQuestion, questionOf, remember, stageOf, startClimb, TOP, type Climb } from '../../components/agent/game/kuis';
-import { loadQuiz, loadSpot, loadTower, loadWord, saveQuiz, saveSpot, saveTower, saveWord } from '../../components/agent/game/progress';
+import { loadClimbed, loadQuiz, loadSpot, loadTower, loadWord, saveQuiz, saveSpot, saveTower, saveWord } from '../../components/agent/game/progress';
 import type { AgentGameId } from '../../components/agent/game/registry';
 import { QUESTIONS } from '../../components/agent/game/soalKuis';
 import { PATHY_OPEN_EVENT } from '../../components/shared/PathyChat';
@@ -86,52 +86,102 @@ describe('Kuis Puncak', () => {
 });
 
 describe('Cari Beda', () => {
-  it('tiap gambar punya tepat lima perbedaan yang bisa diketuk', () => {
-    for (let round = 1; round <= 9; round += 1) {
-      for (let seed = 1; seed <= 40; seed += 1) {
-        const p = drawPicture(round, seeded(seed * 77 + round));
-        const find = (side: typeof p.top, key: number) => JSON.stringify(side.find(i => i.key === key) ?? null);
-        const keys = [...new Set([...p.top, ...p.bottom].map(i => i.key))];
-        const changed = keys.filter(k => find(p.top, k) !== find(p.bottom, k)).sort((a, b) => a - b);
-        expect(changed, `ronde ${round}`).toEqual(p.spots.map(s => s.key).sort((a, b) => a - b));
-        expect(changed).toHaveLength(DIFFERENCES);
-        const found: number[] = [];
-        for (const s of p.spots) { const hit = spotAt(p.spots, found, s.x, s.y); expect(hit).not.toBeNull(); found.push(hit!.key); }
-        expect(new Set(found).size).toBe(DIFFERENCES);
-        for (const i of [...p.top, ...p.bottom]) expect(existsSync(join(root, `public/art/game/beda-${i.art}.webp`)), i.art).toBe(true);
+  const places = Object.keys(THEMES) as Theme[];
+  it('delapan tempat, tiap gambar punya perbedaan yang benar-benar terlihat dan bisa diketuk', () => {
+    expect(places).toHaveLength(8);
+    const art = new Set(readdirSync(join(root, 'public/art/game')));
+    for (const theme of places) {
+      expect(art.has(`beda-latar-${theme}.webp`), theme).toBe(true);
+      for (let round = 1; round <= 12; round += 1) {
+        for (let seed = 1; seed <= 25; seed += 1) {
+          const p = drawPicture(round, theme, seeded(seed * 77 + round));
+          const find = (side: typeof p.top, key: number) => JSON.stringify(side.find(i => i.key === key) ?? null);
+          const keys = [...new Set([...p.top, ...p.bottom].map(i => i.key))];
+          const changed = keys.filter(k => find(p.top, k) !== find(p.bottom, k)).sort((a, b) => a - b);
+          expect(changed, `${theme}, gambar ${round}`).toEqual(p.spots.map(s => s.key).sort((a, b) => a - b));
+          expect(changed.length, `${theme}, gambar ${round}, ${seed}`).toBe(differencesAt(round));
+          const found: number[] = [];
+          for (const s of p.spots) { const hit = spotAt(p.spots, found, s.x, s.y); expect(hit).not.toBeNull(); found.push(hit!.key); }
+          expect(new Set(found).size).toBe(changed.length);
+          for (const i of [...p.top, ...p.bottom]) expect(art.has(`beda-${i.art}.webp`), i.art).toBe(true);
+        }
       }
     }
   });
-  it('ronde awal hanya memakai perbedaan yang besar', () => {
+  it('tidak pernah habis: gambarnya tidak berulang, dan tempatnya selalu berganti', () => {
+    let s = 11;
+    const random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    const seen = new Set<string>();
+    let last: Theme | null = null;
+    for (let turn = 0; turn < 60; turn += 1) {
+      const order = placesAfter(last, random);
+      expect(order[0]).not.toBe(last);
+      expect(new Set(order).size).toBe(places.length);
+      for (const theme of order) { seen.add(JSON.stringify(drawPicture(20, theme, random).top)); last = theme; }
+    }
+    expect(seen.size).toBe(60 * places.length);
+  });
+  it('mulai dari perbedaan yang besar, lalu makin banyak dan makin halus', () => {
     expect(new Set(changesAt(1))).toEqual(new Set(['hilang', 'warna']));
-    expect(changesAt(5)).toContain('geser');
+    expect(changesAt(9)).toContain('geser');
+    expect([differencesAt(1), differencesAt(30)]).toEqual([5, 7]);
+    expect(secondsAt(1)).toBeGreaterThan(secondsAt(30));
+    expect(secondsAt(500)).toBeGreaterThanOrEqual(45);
   });
 });
 
 describe('Tebak Kata', () => {
-  it('daftar katanya bersih, dan tiap kata muncul sekali sebelum berulang', () => {
+  it('katanya 3 sampai 10 huruf, bersih, bertema, dan tidak dobel', () => {
     expect(new Set(WORDS).size).toBe(WORDS.length);
-    for (const w of WORDS) expect(w).toMatch(/^[A-Z]{5}$/);
-    expect(new Set(WORDS.map((_, i) => wordOfDay(i + 1))).size).toBe(WORDS.length);
-    expect(practiceWord(3, seeded(8))).not.toBe(wordOfDay(3));
+    expect(WORDS.length).toBeGreaterThan(1700);
+    for (const w of WORDS) { expect(w).toMatch(/^[A-Z]{3,10}$/); expect(w, w).toMatch(/[AIUEO]/); expect(themeOf(w), w).not.toBe(''); }
+    for (let n = SHORTEST; n <= LONGEST; n += 1) expect(wordsOf(n).length, `${n} huruf`).toBeGreaterThanOrEqual(40);
+    // Kata yang bisa menyinggung orang tidak masuk.
+    for (const w of ['MATI', 'BUNUH', 'MAYAT', 'KAFIR', 'BABI', 'ANJING', 'JANDA']) expect(WORDS).not.toContain(w);
+  });
+  it('kata hari-hari pertama tetap seperti yang sudah dimainkan, lalu panjangnya berganti tiap hari', () => {
+    expect(FIRST_DAYS.slice(0, 2)).toEqual(['DOMBA', 'GAJAH']);
+    FIRST_DAYS.forEach((w, i) => { expect(wordOfDay(i + 1)).toBe(w); expect(WORDS).toContain(w); });
+    const year = Array.from({ length: 365 }, (_, i) => wordOfDay(FIRST_DAYS.length + 1 + i));
+    for (let i = 1; i < year.length; i += 1) expect(year[i].length).not.toBe(year[i - 1].length);
+    expect(new Set(year.map(w => w.length))).toEqual(new Set([3, 4, 5, 6, 7, 8, 9, 10]));
+    expect(new Set(year.slice(0, 300)).size).toBe(300);
   });
   it('hari berganti pada tengah malam WIB', () => {
     expect([Date.UTC(2026, 11, 24, 17), Date.UTC(2026, 11, 25, 16, 59), Date.UTC(2026, 11, 25, 17)].map(dayNumber)).toEqual([1, 1, 2]);
   });
-  it('menilai huruf yang sama dua kali dengan benar', () => {
+  it('Tantangan naik dari 3 ke 10 huruf, lalu bergantian tanpa akhir', () => {
+    expect([lengthAt(1), lengthAt(14)]).toEqual([3, 10]);
+    for (let level = 2; level <= 14; level += 1) expect(lengthAt(level) - lengthAt(level - 1)).toBeGreaterThanOrEqual(0);
+    for (let level = 15; level < 400; level += 1) expect(wordsOf(lengthAt(level)).length).toBeGreaterThan(0);
+    const all = wordsOf(3);
+    expect(challengeWord(1, all.slice(1), seeded(2))).toBe(all[0]);
+    // Semua sudah keluar: yang paling lama keluar dipakai lagi.
+    expect(challengeWord(1, [...all.slice(5), ...all.slice(0, 5)], seeded(2))).toBe(all[5]);
+  });
+  it('huruf yang sudah pasti duduk di tempatnya, sisanya diisi dari kiri', () => {
+    expect([openAt('API'), openAt('KABAR'), openAt('GERIMIS'), openAt('PELABUHAN')].map(x => x.length)).toEqual([1, 1, 2, 3]);
+    expect([hintsFor('KABAR'), hintsFor('PELABUHAN')]).toEqual([1, 2]);
+    const settled = settledAt('KABAR', ['KERAS'], [1]);
+    expect([...settled].sort()).toEqual([0, 1, 3]);
+    expect(fillRow('KABAR', settled, 'B').join('')).toBe('KABA');
+    expect(fillRow('KABAR', settled, 'BR').join('')).toBe('KABAR');
+  });
+  it('menilai huruf yang sama dua kali dengan benar, juga di kata pendek dan panjang', () => {
     expect(judge('KAKAK', 'KABAR')).toEqual(['pas', 'pas', 'tidak', 'pas', 'tidak']);
     expect(judge('ANGIN', 'NANAS')).toEqual(['ada', 'ada', 'tidak', 'tidak', 'ada']);
+    expect(judge('IPA', 'API')).toEqual(['ada', 'pas', 'ada']);
+    expect(judge('KERETAAPI', 'KERETAAPI')).toEqual(Array(9).fill('pas'));
     expect(keyMarks(['KERAS'], 'KABAR')).toEqual({ K: 'pas', E: 'tidak', R: 'ada', A: 'pas', S: 'tidak' });
   });
   it('menolak dengan alasan yang jelas', () => {
-    expect(refusal('KAB', 'KABAR', [])).toBe('Lengkapi lima hurufnya');
+    expect(refusal('KAB', 'KABAR', [])).toBe('Lengkapi 5 hurufnya');
     expect(refusal('KBRTS', 'KABAR', [])).toBe('Kata butuh huruf hidup');
     expect(refusal('KERAS', 'KABAR', ['KERAS'])).toBe('Kata itu sudah dicoba');
     expect(refusal('KERAS', 'KABAR', [])).toBeNull();
   });
   it('pesan untuk rekan tidak membocorkan katanya', () => {
-    const word = wordOfDay(4);
-    expect(shareText(4, ['AAAAA', word], true).toUpperCase()).not.toContain(word);
+    for (const day of [1, 4, 9, 40]) expect(shareText(day, ['AAAAA', wordOfDay(day)], true).toUpperCase()).not.toContain(wordOfDay(day));
   });
 });
 
@@ -172,8 +222,12 @@ describe('Simpanan di HP', () => {
     for (const g of ['kuis', 'beda', 'kata', 'tumpuk']) localStorage.setItem(`surepath:agent-game:${g}:${AGENT}`, '{"version":1,"best":-5,"seen":[3,"x"],"guesses":["<b>",7],"day":"a"}');
     expect(loadQuiz(AGENT)).toEqual({ best: 0, seen: [] });
     expect(loadSpot(AGENT)).toEqual({ best: 0, calm: false });
-    expect(loadWord(AGENT)).toEqual({ day: 0, guesses: [], hinted: false, lastWin: 0, streak: 0 });
+    expect(loadWord(AGENT)).toEqual({ day: 0, guesses: [], hints: [], lastWin: 0, streak: 0, level: 1, seen: [], run: null });
     expect(loadTower(AGENT)).toBe(0);
+  });
+  it('kata hari ini yang sudah ditebak sebelum pembaruan tetap terbaca', () => {
+    localStorage.setItem(`surepath:agent-game:kata:${AGENT}`, JSON.stringify({ version: 1, day: 2, guesses: ['GARAM', 'GAJAH'], hinted: true, lastWin: 2, streak: 2 }));
+    expect(loadWord(AGENT)).toMatchObject({ day: 2, guesses: ['GARAM', 'GAJAH'], hints: [], lastWin: 2, streak: 2, level: 1 });
   });
 });
 
@@ -213,8 +267,8 @@ describe('Layar', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
     const { container } = show('beda');
     expect(screen.getByText('Temukan 5 perbedaan')).toBeInTheDocument();
-    act(() => { vi.advanceTimersByTime(101_000); });
-    expect(container.querySelectorAll('[data-state="missed"]').length).toBe(2 * DIFFERENCES);
+    act(() => { vi.advanceTimersByTime(secondsAt(1) * 1000 + 1000); });
+    expect(container.querySelectorAll('[data-state="missed"]').length).toBe(2 * differencesAt(1));
     act(() => { vi.advanceTimersByTime(3000); });
     press('Main lagi');
     expect(screen.getByText('Temukan 5 perbedaan')).toBeInTheDocument();
@@ -227,8 +281,8 @@ describe('Layar', () => {
     act(() => { vi.advanceTimersByTime(200_000); });
     expect(container.querySelectorAll('[data-state="missed"]')).toHaveLength(0);
     fireEvent.pointerDown(screen.getByRole('region', { name: 'Cari Beda' }));
-    act(() => { vi.advanceTimersByTime(101_000); });
-    expect(container.querySelectorAll('[data-state="missed"]')).toHaveLength(2 * DIFFERENCES);
+    act(() => { vi.advanceTimersByTime(secondsAt(1) * 1000 + 1000); });
+    expect(container.querySelectorAll('[data-state="missed"]')).toHaveLength(2 * differencesAt(1));
   });
 
   it('Cari Beda: tanpa waktu, dan pilihannya diingat', () => {
@@ -240,27 +294,41 @@ describe('Layar', () => {
     expect(loadSpot(AGENT).calm).toBe(true);
   });
 
-  it('Tebak Kata: kata hari ini ketemu dan tersimpan', () => {
+  const typeWord = (word: string, settled: ReadonlySet<number>) => { for (let i = 0; i < word.length; i += 1) if (!settled.has(i)) press(word[i]); press('Tebak'); };
+  it('Tebak Kata: kata hari ini ketemu, tersimpan, lalu lanjut ke Tantangan', () => {
     const word = wordOfDay(dayNumber(Date.now()));
     show('kata');
-    for (const c of word.slice(1)) press(c);
-    press('Tebak');
+    expect(screen.getByText(`${themeOf(word)}, ${word.length} huruf`)).toBeInTheDocument();
+    typeWord(word, new Set(openAt(word)));
     expect(screen.getByText('Ketemu!')).toBeInTheDocument();
-    expect(loadWord(AGENT)).toMatchObject({ guesses: [word], streak: 1 });
+    expect(loadWord(AGENT)).toMatchObject({ guesses: [word], streak: 1, level: 1 });
+    expect(screen.getByText('Tebakan Jitu')).toBeInTheDocument();
+    expect(loadClimbed(AGENT)).toMatchObject({ played: ['kata'], badges: ['sekali'] });
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
     press('Tantang rekan lewat WhatsApp');
     expect(decodeURIComponent(String(open.mock.calls[0][0])).toUpperCase()).not.toContain(word);
-    press('Latihan kata lain');
+    press('Main Tantangan');
+    const run = loadWord(AGENT).run!;
+    expect(run.word).toHaveLength(3);
+    typeWord(run.word, new Set(openAt(run.word)));
+    expect(loadWord(AGENT)).toMatchObject({ level: 2, guesses: [word] });
+    press('Level 2, 4 huruf');
+    expect(loadWord(AGENT).run!.word).toHaveLength(4);
     expect(screen.getByRole('button', { name: 'Tebak' })).toBeInTheDocument();
-    expect(loadWord(AGENT).guesses).toEqual([word]);
   });
 
-  it('Tebak Kata: satu huruf bantuan, sekali', () => {
-    saveWord(AGENT, { day: dayNumber(Date.now()), guesses: [], hinted: false, lastWin: 0, streak: 0 });
+  it('Tebak Kata: kata yang belum selesai dilanjutkan, dan bantuannya terbatas', () => {
+    const day = dayNumber(Date.now());
+    const word = 'PELABUHAN';
+    expect(WORDS).toContain(word);
+    saveWord(AGENT, { day, guesses: [wordOfDay(day)], hints: [], lastWin: day, streak: 1, level: 12, seen: [word], run: { word, guesses: [], hints: [] } });
     const { container } = show('kata');
-    press('Beri satu huruf');
-    expect(container.querySelector('[data-ghost]')).toHaveTextContent(wordOfDay(dayNumber(Date.now()))[1]);
+    const settled = () => container.querySelectorAll('[data-current] [data-fixed]').length;
+    expect(settled()).toBe(openAt(word).length);
+    press('Beri satu huruf (2)'); press('Beri satu huruf');
+    expect(settled()).toBe(openAt(word).length + 2);
     expect(screen.getByRole('button', { name: 'Petunjuk sudah dipakai' })).toBeDisabled();
+    expect(loadWord(AGENT).run).toEqual({ word, guesses: [], hints: [1, 2] });
   });
 
   it('Tumpuk Balok: tetap terbuka tanpa kanvas dan memberi tahu caranya', () => {
@@ -278,7 +346,7 @@ describe('Layar', () => {
   });
 
   it('gambarnya ada dan ringan', () => {
-    for (const name of ['sampul-kuis', 'sampul-beda', 'sampul-kata', 'sampul-tumpuk', 'beda-latar-desa', 'beda-latar-pantai', 'beda-latar-kota', 'beda-pendaki', 'beda-tenda', 'beda-bendera']) {
+    for (const name of ['sampul-kuis', 'sampul-beda', 'sampul-kata', 'sampul-tumpuk', ...Object.keys(THEMES).map(t => `beda-latar-${t}`), 'beda-pendaki', 'beda-tenda', 'beda-bendera']) {
       const file = join(root, 'public/art/game', `${name}.webp`);
       expect(existsSync(file), name).toBe(true);
       expect(statSync(file).size, name).toBeLessThan(26 * 1024);

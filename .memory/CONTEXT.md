@@ -1,5 +1,14 @@
 # SurePath Session Context
-**Updated:** 2026-12-26 (v2.96.0 Angka bisnis dan menu Admin lainnya)
+**Updated:** 2026-12-26 (v2.97.0 game Apps Mitra babak dua)
+
+## 26 Des 2026 — v2.97.0 Apps Mitra: game babak dua
+
+- Pemilik (26 Des): Tebak Kata 3 sampai 10 huruf, ada level atau hadiah, Catur dengan waktu tiap langkah dan komputer yang bisa tertawa, game balok jatuh gaya lama, Cari Beda tanpa batas, lalu "Tambah Ular juga". "Kerjakan lalu push and merge to main" berlaku untuk babak ini.
+- Level dan lencana saja; koin atau hadiah bernilai uang menunggu kata pemilik.
+- Kunci HP baru: `surepath:agent-game:{naik,tegel,ular,congklak,catur-waktu}:<agentId>`. Kunci `kata` ditambah `level`, `seen`, `run`, `hints`; isi lama tetap terbaca.
+- `FIRST_DAYS` di `game/kata.ts` memegang kata harian yang sudah dimainkan sebelum daftar kata berubah.
+- Aturan `congklakAturan.ts`, `ularAturan.ts`, `caturAturan.ts` sengaja tidak memakai nama yang hanya beda huruf besar dari layarnya (Mac dan iOS).
+- Gambarnya dari `scripts/art/game/tempat.py` (tempat dan benda Cari Beda) dan `tokoh.py` (tokoh, lencana, ubin, buah, papan, sampul).
 
 ## 26 Des 2026 — v2.96.0 Admin: Angka bisnis dan menu lainnya
 

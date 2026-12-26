@@ -1,6 +1,6 @@
-// Layar Cari Beda: dua gambar, lima perbedaan. Gambarnya disusun beda.ts dari
-// benda kertas, jadi tidak pernah sama. Ketuk di gambar mana pun.
-import React, { useCallback, useEffect, useState } from 'react';
+// Layar Cari Beda: dua gambar, lima sampai tujuh perbedaan. Gambarnya disusun
+// beda.ts dari benda kertas, jadi tidak pernah sama dan tidak pernah habis. Ketuk di gambar mana pun.
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import '../../../src/styles/agent-game-ringan.css';
 import { PATHY_OPEN_EVENT } from '../../shared/PathyChat';
 import { useHaptic } from '../../ui/useHaptic';
@@ -8,15 +8,18 @@ import { useFocusBar } from '../ui/focusBar';
 import { useHeroStage } from '../ui/BukitHero';
 import { AgBottomSheet, AgButton } from '../ui/kit';
 import type { GameScreenProps } from './AgentGame';
-import { DIFFERENCES, drawPicture, HINTS, secondsAt, spotAt, THEMES, type Item, type Picture } from './beda';
-import { loadSpot, saveSpot } from './progress';
+import { drawPicture, HINTS, placesAfter, secondsAt, spotAt, THEMES, type Item, type Picture } from './beda';
+import { RewardPanel } from './Lencana';
+import type { Reward } from './naik';
+import { earn, loadSpot, saveSpot } from './progress';
 import { Line, NewsBar } from './shared';
 
 const WRONG_COST = 5;
 const TICK = 200;
 
-const Scene: React.FC<{ theme: Picture['theme']; items: readonly Item[] }> = React.memo(({ theme, items }) => (
-  <div className="agr-beda__art" style={{ backgroundImage: `url('/art/game/beda-latar-${theme}.webp')` }} aria-hidden="true">
+const Scene: React.FC<Pick<Picture, 'theme' | 'light' | 'mirror'> & { items: readonly Item[] }> = React.memo(({ theme, light, mirror, items }) => (
+  <div className="agr-beda__art" data-light={light} aria-hidden="true">
+    <span data-mirror={mirror || undefined} style={{ backgroundImage: `url('/art/game/beda-latar-${theme}.webp')` }} />
     {items.map(i => (
       <img
         key={i.key} src={`/art/game/beda-${i.art}.webp`} alt="" draggable={false} decoding="async"
@@ -31,7 +34,15 @@ const CariBeda: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews
   const haptic = useHaptic();
   const [saved, setSaved] = useState(() => loadSpot(agentId));
   const [round, setRound] = useState(1);
-  const [picture, setPicture] = useState<Picture>(() => drawPicture(1));
+  /** Tempat untuk ronde berikutnya, sudah dikocok. */
+  const places = useRef(placesAfter(null));
+  const nextPicture = useCallback((n: number, last: Picture['theme'] | null) => {
+    if (places.current.length === 0) places.current = placesAfter(last);
+    return drawPicture(n, places.current.shift()!);
+  }, []);
+  const [picture, setPicture] = useState<Picture>(() => nextPicture(1, null));
+  /** Yang didapat sekali main ini, dijumlahkan sampai waktunya habis. */
+  const [reward, setReward] = useState<Reward | null>(null);
   const [found, setFound] = useState<number[]>([]);
   const [left, setLeft] = useState(secondsAt(1));
   const [hints, setHints] = useState(HINTS);
@@ -40,6 +51,7 @@ const CariBeda: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews
   const [stage, setStage] = useState<'play' | 'cleared' | 'over'>('play');
   const [sheet, setSheet] = useState(false);
   const total = secondsAt(round);
+  const wanted = picture.spots.length;
   const finished = round - 1;
 
   useHeroStage('siang');
@@ -81,8 +93,8 @@ const CariBeda: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews
   }, [stage]);
 
   const open = useCallback((n: number) => {
-    setRound(n); setPicture(drawPicture(n)); setFound([]); setLeft(secondsAt(n)); setHinted(null); setMisses([]); setStage('play'); setSheet(false);
-  }, []);
+    setRound(n); setPicture(p => nextPicture(n, p.theme)); setFound([]); setLeft(secondsAt(n)); setHinted(null); setMisses([]); setStage('play'); setSheet(false);
+  }, [nextPicture]);
   useEffect(() => {
     if (stage !== 'cleared') return undefined;
     const timer = window.setTimeout(() => open(round + 1), 1500);
@@ -104,8 +116,10 @@ const CariBeda: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews
       setHinted(null);
       const next = [...found, spot.key];
       setFound(next);
-      if (next.length === DIFFERENCES) {
+      if (next.length === wanted) {
         setStage('cleared');
+        const got = earn(agentId, { game: 'beda', round });
+        setReward(r => (r ? { gained: r.gained + got.gained, before: r.before, after: got.after, badges: [...r.badges, ...got.badges] } : got));
         if (round > saved.best) { const kept = { ...saved, best: round }; setSaved(kept); saveSpot(agentId, kept); }
       }
       return;
@@ -125,11 +139,11 @@ const CariBeda: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews
     setHinted(rest[0].key);
   };
   const toggleCalm = () => { const next = { ...saved, calm: !saved.calm }; setSaved(next); saveSpot(agentId, next); setLeft(secondsAt(round)); };
-  const again = () => { setHints(HINTS); open(1); };
+  const again = () => { setHints(HINTS); setReward(null); open(1); };
 
   const view = (side: 'top' | 'bottom') => (
     <div className="agr-beda__pic" role="img" aria-label={side === 'top' ? 'Gambar atas' : 'Gambar bawah'} onPointerDown={tap(side)}>
-      <Scene theme={picture.theme} items={picture[side]} />
+      <Scene theme={picture.theme} light={picture.light} mirror={picture.mirror} items={picture[side]} />
       {picture.spots.map(s => {
         const state = found.includes(s.key) ? 'found' : stage === 'over' ? 'missed' : hinted === s.key ? 'hint' : null;
         return state && <span key={s.key} className="agr-beda__ring" data-state={state} style={{ left: `${s.x}%`, top: `${s.y}%`, width: `${s.rx * 2}%`, height: `${s.ry * 2}%` }} />;
@@ -143,8 +157,8 @@ const CariBeda: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews
       <div className="agm-hills" aria-hidden="true"><i /><i /></div>
       <NewsBar news={news} onOpen={onOpenNews} onDismiss={onDismissNews} />
       <div className="agr-beda__status">
-        <b>{stage === 'over' ? 'Waktunya habis' : stage === 'cleared' ? 'Semua ketemu!' : 'Temukan 5 perbedaan'}</b>
-        <span role="img" aria-label={`${found.length} dari ${DIFFERENCES} ketemu`}>{Array.from({ length: DIFFERENCES }, (_, i) => <i key={i} data-on={i < found.length || undefined} />)}</span>
+        <b>{stage === 'over' ? 'Waktunya habis' : stage === 'cleared' ? 'Semua ketemu!' : `Temukan ${wanted} perbedaan`}</b>
+        <span role="img" aria-label={`${found.length} dari ${wanted} ketemu`}>{Array.from({ length: wanted }, (_, i) => <i key={i} data-on={i < found.length || undefined} />)}</span>
         {!saved.calm && <em aria-label={`Sisa waktu ${Math.ceil(left)} detik`} data-low={left <= 10 || undefined}><i style={{ transform: `scaleX(${left / total})` }} /></em>}
       </div>
       <div key={round} className="agr-beda__pair" data-stage={stage}>
@@ -161,6 +175,7 @@ const CariBeda: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews
           <strong>{finished}</strong>
           <p>gambar selesai. {finished > 0 && finished >= saved.best ? 'Ini yang terbaik sejauh ini.' : `Terbaik Anda ${saved.best} gambar.`}</p>
         </div>
+        {reward && <RewardPanel reward={reward} />}
         <div className="agm-sheet__actions">
           <AgButton onClick={again}>Main lagi</AgButton>
           <AgButton variant="quiet" onClick={onExit}>Pilih game lain</AgButton>

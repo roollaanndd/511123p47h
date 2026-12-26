@@ -3,7 +3,7 @@
 // Satu tempat untuk semua game. Layar daftar (ikon "Game" di Beranda) dan kartu
 // di layar Order terkirim membaca daftar ini. Menambah game berikutnya: satu
 // baris di sini, satu layar di AgentGame.tsx, dan satu alamat di agentRoutes.ts.
-export type AgentGameId = 'kuis' | 'beda' | 'kata' | 'tumpuk' | 'catur';
+export type AgentGameId = 'kuis' | 'beda' | 'kata' | 'tumpuk' | 'catur' | 'tegel' | 'ular' | 'congklak';
 
 export interface AgentGameInfo {
   id: AgentGameId;
@@ -38,8 +38,8 @@ export const AGENT_GAMES: readonly AgentGameInfo[] = [
   {
     id: 'kata',
     name: 'Tebak Kata',
-    hook: { id: 'Tebak Kata: satu kata tiap hari', en: 'Tebak Kata: one word a day' },
-    pitch: 'Tebak satu kata 5 huruf tiap hari',
+    hook: { id: 'Tebak Kata: 3 sampai 10 huruf', en: 'Tebak Kata: 3 to 10 letters' },
+    pitch: 'Kata bertema, 3 sampai 10 huruf',
     meta: 'Kata baru tiap hari',
     art: [{ src: '/art/game/beda-layang-a.webp', width: 103, height: 186, box: 40 }],
   },
@@ -55,9 +55,33 @@ export const AGENT_GAMES: readonly AgentGameInfo[] = [
     id: 'catur',
     name: 'Catur',
     hook: { id: 'Catur: lawan komputer, kapan saja', en: 'Chess: play the computer any time' },
-    pitch: 'Lawan komputer, dari santai sampai serius',
+    pitch: 'Lawan komputer yang bisa tertawa',
     meta: 'Bisa dengan rekan',
     art: [{ src: '/art/game/catur-putih-n.webp', width: 180, height: 180, box: 82 }],
+  },
+  {
+    id: 'tegel',
+    name: 'Tegel Jadul',
+    hook: { id: 'Tegel Jadul: susun tegel yang jatuh', en: 'Tegel Jadul: stack the falling tiles' },
+    pitch: 'Susun tegel jatuh, penuhi barisnya',
+    meta: 'Gaya gimbot jadul',
+    art: [{ src: '/art/game/ubin-1.webp', width: 96, height: 96, box: 56 }],
+  },
+  {
+    id: 'ular',
+    name: 'Ular Kebun',
+    hook: { id: 'Ular Kebun: makan buah, makin panjang', en: 'Ular Kebun: eat fruit, grow longer' },
+    pitch: 'Makan buah, jangan tabrak badan sendiri',
+    meta: 'Gaya HP jadul',
+    art: [{ src: '/art/game/buah-mangga.webp', width: 96, height: 96, box: 56 }],
+  },
+  {
+    id: 'congklak',
+    name: 'Congklak',
+    hook: { id: 'Congklak: penuhi lumbung Anda', en: 'Congklak: fill your store' },
+    pitch: 'Sebar biji, penuhi lumbung Anda',
+    meta: 'Lawan komputer',
+    art: [{ src: '/art/game/biji-0.webp', width: 72, height: 54, box: 56 }],
   },
 ];
 
