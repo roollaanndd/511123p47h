@@ -1,15 +1,10 @@
-      Tests  13 failed | 3011 passed | 1 skipped (3025)
- FAIL  services/__tests__/agentGame.test.tsx > Pintu ke game > Tameng Jalan sudah diganti: tidak di daftar, dan alamat lamanya membuka daftar game
- FAIL  services/__tests__/agentGame.test.tsx > Pintu ke game > satu kartu yang bisa menampung game berikutnya tanpa diubah
+      Tests  8 failed | 3046 passed | 1 skipped (3055)
  FAIL  services/__tests__/agentGameBoard.test.tsx > Berkas dan pintu > semua gambarnya ada dan ringan
- FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Catur: cara jalan tiap bidak bisa dibaca sebelum mulai
- FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Catur: komputer membalas, dan langkah bisa diurungkan
- FAIL  services/__tests__/agentGameRingan.test.tsx > Cari Beda > tiap gambar punya tepat lima perbedaan yang bisa diketuk
- FAIL  services/__tests__/agentGameRingan.test.tsx > Layar > Cari Beda: waktunya berhenti saat Pathy dibuka, dan jalan lagi begitu layarnya disentuh
- FAIL  services/__tests__/agentGameRingan.test.tsx > Layar > Cari Beda: waktunya habis, yang terlewat diperlihatkan, lalu bisa diulang
- FAIL  services/__tests__/agentGameRingan.test.tsx > Layar > Tebak Kata: kata hari ini ketemu dan tersimpan
- FAIL  services/__tests__/agentGameRingan.test.tsx > Layar > Tebak Kata: satu huruf bantuan, sekali
- FAIL  services/__tests__/agentGameRingan.test.tsx > Simpanan di HP > terpisah per mitra dan tahan isi yang rusak
- FAIL  services/__tests__/agentGameRingan.test.tsx > Tebak Kata > daftar katanya bersih, dan tiap kata muncul sekali sebelum berulang
- FAIL  services/__tests__/agentGameRingan.test.tsx > Tebak Kata > menolak dengan alasan yang jelas
- Test Files  3 failed | 236 passed | 1 skipped (240)
+ FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Catur: lawan komputer menyapa, dan tertawa saat dicolek
+ FAIL  services/__tests__/agentGameBoard.test.tsx > Layar > Catur: waktu habis menjalankan satu langkah, dan permainan dijeda bila tidak ada orang
+ FAIL  services/__tests__/agentGameJadul.test.tsx > Layar > Congklak: pilih lawan, sebar biji, lalu lawan membalas
+ FAIL  services/__tests__/agentGameJadul.test.tsx > Level dan lencana > bintang selalu menaikkan level, tanpa akhir, dan tanpa nilai uang
+ FAIL  services/__tests__/agentGameJadul.test.tsx > Simpanan di HP > permainan yang belum selesai dilanjutkan, yang rusak dimulai baru
+ FAIL  services/__tests__/agentGameJadul.test.tsx > Ular Kebun > makin cepat tiap tingkat, dan simpanan yang rusak diabaikan
+ FAIL  services/__tests__/agentGameRingan.test.tsx > Cari Beda > tidak pernah habis: gambarnya tidak berulang, dan tempatnya selalu berganti
+ Test Files  3 failed | 237 passed | 1 skipped (241)
