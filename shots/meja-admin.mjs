@@ -100,7 +100,7 @@ async function shot(page, name, full = false) {
   console.log('shot', name);
 }
 const run = async (name, fn) => { try { await fn(); } catch (e) { console.log('GAGAL', name, String(e.message).slice(0, 300)); } };
-const tap = async (page, name) => { const l = page.getByRole('button', { name }).filter({ visible: true }).first(); await l.click({ timeout: 6000 }); await page.waitForTimeout(1200); };
+const tap = async (page, name) => { const l = page.getByRole('button', { name }).or(page.getByRole('tab', { name })).filter({ visible: true }).first(); await l.click({ timeout: 6000 }); await page.waitForTimeout(1200); };
 const pencet = async (page, name) => { const l = page.getByRole('button', { name }).filter({ visible: true }).first(); await l.click({ timeout: 6000 }); await page.waitForTimeout(1000); };
 const lebarLebih = async (page, nama) => { const v = await page.evaluate(() => Math.max(document.documentElement.scrollWidth, innerWidth) - screen.width); if (v > 1) console.log('  MELEBAR', nama, v, 'px'); };
 const potret = async (page, nama, full = false) => { await lebarLebih(page, nama); await shot(page, nama, full); };
@@ -146,7 +146,7 @@ Object.assign(DATA, {
   admin_list_orders: ORDERS, admin_list_claims: KLAIMA, admin_list_withdrawals: TARIK, admin_list_tier_requests: TIER, admin_list_notifications: NOTIFA, admin_list_payments: PEMBAYARAN,
   admin_security_stats: { failedLogins24h: 2, activeSessionsCount: 14, lastLoginAt: iso(0.05), blockedEntries: [] }, admin_online_users: { total: 9, byRole: { AGENT: 6, ADMIN: 2, B2B_CLIENT: 1 } }, get_online_users: { total: 9, byRole: { AGENT: 6, ADMIN: 2, B2B_CLIENT: 1 } },
   admin_list_agents: AGEN, admin_list_users: [...AGEN, { ...ADMIN }, { ...B2B }], admin_list_b2b_users: [B2B], admin_b2b_bulk_list_batches: BATCHES, list_active_insurers: ASURANSI, admin_b2b_list_submission_insurers: [], admin_list_pending_agents: AGEN.filter(a => !a.verified),
-  admin_list_commissions: ORDERS.slice(0, 6).map((o, i) => ({ id: U('9', i + 1), agent_id: AGEN[i % 6].id, order_id: o.id, policy_number: o.policy_number ?? o.order_number, client_name: o.client_name, product_name: o.product_name, premium_amount: o.total_premium, commission_rate: 0.15, commission_amount: Math.round(o.total_premium * 0.15), status: ['PENDING', 'APPROVED', 'PAID'][i % 3], created_at: o.created_at, sp_users: { name: MITRA[i % 6], agent_code: AGEN[i % 6].agent_code } })),
+  admin_list_commissions: ORDERS.slice(0, 6).map((o, i) => ({ id: U('9', i + 1), agent_id: AGEN[i % 6].id, order_id: o.id, policy_number: o.policy_number ?? o.order_number, client_name: o.client_name, product_name: o.product_name, premium_amount: o.total_premium, commission_rate: 0.15, order_number: o.order_number, product_type: 'CAR', commission_amount: Math.round(o.total_premium * 0.15), status: ['PENDING', 'PAID', 'PAID'][i % 3], created_at: o.created_at, sp_users: { name: MITRA[i % 6], agent_code: AGEN[i % 6].agent_code } })),
   admin_list_manual_commission_requests: [], admin_list_deletion_requests: [], admin_activity_log: { rows: [], total: 0 }, admin_list_tiers: [], get_tier_definitions: [], admin_list_product_configs: [], admin_list_ojk_rate_sets: [], admin_list_b2b_fleet_rate_sets: [], admin_list_b2b_plans: [], admin_list_tnc_documents: [], admin_list_policies: [], admin_list_life_applications: [],
   admin_financial_reports: { orders: ORDERS.filter(o => o.status === 'ISSUED').map(o => ({ total_premium: o.total_premium, created_at: o.created_at })), commissions: [], claims: [] },
 });
@@ -171,7 +171,7 @@ DATA.admin_list_notifications = [
 
 /* ── Semua menu Admin (v2.96.0) ── */
 ORDERS.forEach((o, i) => { if (o.status === 'ISSUED') o.insurer_name = ['Asuransi Contoh', 'Asuransi Teladan'][i % 2]; });
-const PRODUK = [['MRKB4-COMP', 'Mobil All Risk', 'CAR', 'COMPREHENSIVE', 0.2], ['MRKB4-TLO', 'Mobil TLO', 'CAR', 'TLO', 0.15], ['MRKB2-TLO', 'Motor TLO', 'MOTORCYCLE', 'TLO', 0.1]].map(([product_code, product_name, vehicle_type, coverage_type, r], i) => ({ id: U('8', i + 1), product_code, product_name, vehicle_type, coverage_type, base_commission_rate: r, max_discount_rate: r / 2, coin_rate: 0.1, is_active: i !== 2, notes: null, created_at: iso(90), updated_at: iso(9) }));
+const PRODUK = [['MRKB4-COMP', 'Mobil All Risk', 'CAR', 'COMPREHENSIVE', 0.2], ['MRKB4-TLO', 'Mobil TLO', 'CAR', 'TLO', 0.15], ['MRKB2-TLO', 'Motor TLO', 'MOTORCYCLE', 'TLO', 0.1]].map(([product_code, product_name, vehicle_type, coverage_type, r], i) => ({ id: U('8', i + 1), product_code, product_name, vehicle_type, coverage_type, base_commission_rate: r, max_discount_rate: r / 2, coin_rate: 0.1, rate_band: 'MID', is_active: i !== 2, notes: null, created_at: iso(90), updated_at: iso(9) }));
 const TIERS = [['SILVER', 'Silver', '#94A3B8', 0, 0], ['GOLD', 'Gold', '#D4A017', 10, 50000000], ['PLATINUM', 'Platinum', '#5B7083', 30, 150000000]].map(([code, name, color, n, v], i) => ({ id: U('8', i + 4), code, name, rank: i + 1, color, emoji: null, min_policies_count: n, min_premium_amount: v, coin_bonus_rate: 0.05 * i, l1_override_rate: 0.02, l2_override_rate: 0.01, benefits: { support: 'Bantuan lewat WhatsApp' }, requires_approval: i === 2, approval_roles: ['ADMIN'], is_default: i === 0, is_active: true, created_at: iso(200), updated_at: iso(20) }));
 const catat = (i, hari, action, status, detail) => ({ id: i, created_at: iso(hari), actor_id: ADMIN.id, actor_email: 'raka@contoh.id', actor_role: 'ADMIN', action, target_id: null, status, http_status: status === 'OK' ? 200 : 403, duration_ms: 120, param_keys: [], detail, ip: null, user_agent: 'Mozilla/5.0 (Macintosh)' });
 Object.assign(DATA, {
@@ -188,6 +188,10 @@ Object.assign(DATA, {
   admin_list_tnc_documents: [{ id: U('8', 7), doc_version: '2026-01', title: 'Syarat dan ketentuan contoh', content: '1. Contoh isi syarat dan ketentuan.', is_active: true, published_at: iso(60), published_by: null, created_at: iso(61), updated_at: iso(60) }],
   admin_list_b2b_plans: [{ id: U('8', 6), code: 'HEMAT', name: 'Paket contoh', description: 'Perlindungan dasar untuk armada', loading_rate: 0.05, benefits: ['Derek 24 jam'], pros: ['Premi ringan'], cons: ['Tanpa mobil pengganti'], is_active: true, sort_order: 1, created_at: iso(60), updated_at: iso(60) }],
 });
+const TEKS = { subject: 'Polis {nama} sudah terbit', preheader: 'Unduh polisnya di aplikasi', eyebrow: 'Polis', heading: 'Polis Anda sudah terbit', intro: 'Halo {nama}', body: ['Polis Anda sudah terbit.'], callout: '', ctaLabel: 'Buka polis', note: '' };
+const SURAT = [['policy_issued', 'Polis terbit', 'Dikirim saat polis terbit', 'Nasabah', false], ['welcome_agent', 'Selamat datang mitra', 'Dikirim setelah mitra mendaftar', 'Mitra', false], ['login_code', 'Kode masuk', 'Kode untuk masuk ke aplikasi', 'Semua', true]].map(([key, name, description, audience, locked]) => ({ key, name, description, audience, category: 'Transaksi', trigger: description, locked, vars: [{ key: 'nama', label: 'Nama', sample: 'Klien Contoh' }], hasToken: false, hasCta: true, rows: [], defaults: TEKS, text: TEKS, customized: key === 'welcome_agent', enabled: true }));
+DATA.admin_email_overview = { templates: SURAT, stats: { sentToday: 12, dailyCap: 90, paused: false, sent30: 318, failed30: 3, logReady: true, planDailyLimit: 100, planMonthlyLimit: 3000 }, limits: { subject: 120, preheader: 140, eyebrow: 40, heading: 80, intro: 200, body: 600, callout: 200, ctaLabel: 40, note: 200 }, segments: { agents: 'Semua mitra' } };
+DATA.admin_email_preview = { html: '<p>Contoh email</p>', subject: 'Polis Klien Contoh sudah terbit' };
 TABLES.backups = [{ id: 3, label: 'manual_3', backup_type: 'manual', row_counts: { sp_users: 128, sp_policy_orders: 64, sp_claims: 4 }, tables_list: ['sp_users', 'sp_policy_orders', 'sp_claims'], backup_size_bytes: 482300, checksum: 'a1b2c3d4e5', created_at: iso(3) }, { id: 2, label: 'manual_2', backup_type: 'manual', row_counts: { sp_users: 121, sp_policy_orders: 58 }, tables_list: ['sp_users', 'sp_policy_orders'], backup_size_bytes: 451900, checksum: 'f6a7b8c9d0', created_at: iso(33) }];
 const BAGIAN = (process.env.BAGIAN || 'meja,menu,lama1,lama2,hp,keadaan').split(',');
 const ke = async (page, alamat, nama, full = false) => run(nama, async () => { await page.goto(`${BASE}${alamat}`, { waitUntil: 'domcontentloaded' }); await page.waitForTimeout(3300); await potret(page, nama, full); });
@@ -242,7 +246,12 @@ const TUGAS = {
     await buka('b2b-order', '/admin/b2b?lihat=kelola', () => tap(page, /^Order armada/));
     await buka('b2b-ajuan', '/admin/b2b?lihat=kelola', () => tap(page, /^Pengajuan/));
     await buka('b2b-jejak', '/admin/b2b?lihat=kelola', () => tap(page, /^Jejak order/));
-    await buka('email-template', '/admin/email_crm', async () => {});
+    await buka('email-template', '/admin/email_crm', () => tap(page, 'Template'));
+    await buka('ubah-asuransi', '/admin/insurers', () => tap(page, /^Ubah$/));
+    await buka('hapus-akun', '/admin/account_deletions', () => tap(page, /Setujui hapus/));
+    await buka('harga-bawaan', '/admin/vehicle_pricelist', () => tap(page, /Ambil harga bawaan/));
+    await buka('rincian-pengguna', '/admin/user_mgmt', () => tap(page, /Yoga Contoh/));
+    await buka('aplikasi', '/admin/user_mgmt', async () => { await page.getByTitle('Ubah akses aplikasi').first().click({ timeout: 6000 }); });
     await buka('jejak-orang', '/admin/activity_log', async () => { await page.getByText('raka@contoh.id').first().click({ timeout: 6000 }); await page.waitForTimeout(1200); });
     await ctx.close();
     const hp = await open('/admin', { admin: true, device: PHONE });
@@ -251,6 +260,8 @@ const TUGAS = {
     await bukaHp('jejak', '/admin/b2b?lihat=kelola', () => tap(hp.page, /^Jejak order/));
     await bukaHp('tambah-pengguna', '/admin/user_mgmt', () => tap(hp.page, /Tambah pengguna/));
     await bukaHp('tambah-mitra', '/admin/agents', () => tap(hp.page, /Tambah mitra/));
+    await bukaHp('ubah-asuransi', '/admin/insurers', () => tap(hp.page, /^Ubah$/));
+    await bukaHp('tier', '/admin/tier_promo', () => tap(hp.page, /^Ubah$/));
     await bukaHp('salinan', '/admin/settings', () => tap(hp.page, /Buat salinan/));
     await bukaHp('angka-penuh', '/admin/analytics', async () => { await shot(hp.page, 'gh-angka-full', true); });
     await hp.ctx.close();
