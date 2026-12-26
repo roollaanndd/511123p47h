@@ -78,7 +78,7 @@ describe('Insurer, B2B & Admin Ecosystem Polish, FAQ, Reports & Frosted Glossy U
 
     const adminPortal = read('components/admin/AdminPortal.tsx');
     expect(adminPortal).toContain('collapsedGroups');
-    // v2.92.0 — nama dan penjelasan tiap menu ada di satu daftar.
+    // v2.94.0 — nama dan penjelasan tiap menu ada di satu daftar.
     const menuAdmin = read('components/admin/meja/menuAdmin.ts');
     expect(menuAdmin).toContain('contact_leads:');
     expect(menuAdmin).toContain('pathy_ai:');

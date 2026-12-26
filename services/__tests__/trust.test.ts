@@ -253,11 +253,14 @@ describe('Mitra dengan data KYC lengkap (v2.60.0)', () => {
     expect(readFileSync('supabase/functions/data-gateway/actions/users.ts', 'utf8')).toMatch(/trust_can_order: canCreatePolicyOrder/);
   });
 
-  it('Apps Mitra membuka Buat dari trust_can_order, Dompet tetap terkunci', () => {
+  it('Apps Mitra menahan order dari trust_can_order, Dompet tetap terkunci', () => {
     const portal = readFileSync('components/agent/AgentPortal.tsx', 'utf8');
-    expect(portal).toMatch(/function lockedScreens\(pending: boolean, canOrder: boolean\)/);
-    expect(portal).toMatch(/id !== 'quotes'/);
-    expect(portal).toMatch(/pendingVerification=\{pendingVerification && !canOrder\}/);
+    // v2.93.0: layar Jual terbuka untuk menghitung; ordernya ditahan ready/PartnerReadyProvider.
+    expect(portal).toMatch(/LOCKED_WHILE_PENDING: Record<string, string> = \{ commission: 'Dompet', wallet: 'Dompet' \}/);
+    expect(portal).toMatch(/trust=\{\{ pending: pendingVerification, canOrder, profile: trustProfile \}\}/);
+    for (const f of ['quick/AgentQuickQuote.tsx', 'AgentQuoteBuilder.tsx', 'VehicleUnderwritingWizard.tsx', 'RenewalModal.tsx']) {
+      expect(readFileSync(`components/agent/${f}`, 'utf8')).toMatch(/beforeOrder\(/);
+    }
     expect(readFileSync('services/users.ts', 'utf8')).toMatch(/trust_can_order/);
   });
 });

@@ -37,14 +37,14 @@ interface Props {
   notices?: React.ReactNode;
   /** Data belum lengkap dimuat: angka nol belum tentu benar, jadi jangan dianggap mitra baru. */
   loadFailed?: boolean;
-  /** Order belum terbuka: langkah berikutnya ada di `notices`, bukan jualan pertama. */
+  /** Akunnya belum lengkap: ajakan pertamanya menghitung premi, bukan menjual polis. */
   orderLocked?: boolean;
 }
 
 /* ─── Beranda Mitra: "Bukit bertingkat" (v2.75.0), dua wajah (v2.76.0) ───────
  *
- * Mitra yang belum pernah menjual: saldo, SATU langkah berikutnya (lengkapi akun
- * atau jual polis pertama), produk yang bisa dijual, lalu cara kerja komisi.
+ * Mitra yang belum pernah menjual: saldo, SATU langkah berikutnya (hitung premi
+ * pertama, atau jual polis pertama), produk yang bisa dijual, lalu cara kerja komisi.
  * Angka nol, kinerja, promo, dan daftar kosong tidak ditampilkan.
  *
  * Mitra aktif: saldo, empat aksi dengan satu yang utama, "Hari ini, N hal",
@@ -248,18 +248,22 @@ const AgentHome: React.FC<Props> = ({
       </div>
       )}
 
-      {/* ── Mitra baru yang sudah boleh menjual: satu langkah, di atas kabar ── */}
-      {isNew && !orderLocked && (
+      {/* ── Mitra baru: satu ajakan di atas kabar ─────────────────────────── */}
+      {isNew && (
         <section className="ag-rise px-4" aria-labelledby="agb-first-title">
           <div className="ag-glass agb-first">
             <PaperScene name="stnk" className="agb-first__art" />
             <div className="p-5 pt-4">
-              <h2 id="agb-first-title" className="agb-first__title">{t('Sell your first policy', 'Jual polis pertama Anda')}</h2>
+              <h2 id="agb-first-title" className="agb-first__title">
+                {orderLocked ? t('Calculate your first premium', 'Hitung premi pertama Anda') : t('Sell your first policy', 'Jual polis pertama Anda')}
+              </h2>
               <p className="agb-first__body">
-                {t('Photograph the client’s STNK. Premium and commission appear right away.', 'Foto STNK klien, lalu premi dan komisinya langsung terlihat.')}
+                {orderLocked
+                  ? t('Photograph the STNK, then compare prices.', 'Foto STNK, lalu bandingkan harganya.')
+                  : t('Photograph the client’s STNK. Premium and commission appear right away.', 'Foto STNK klien, lalu premi dan komisinya langsung terlihat.')}
               </p>
-              <AgButton icon="camera" className="mt-4 w-full" onClick={() => onNavigate('quotes:buy:CAR')}>
-                {t('Start with the STNK', 'Mulai dari foto STNK')}
+              <AgButton icon="camera" className="mt-4 w-full" onClick={() => onNavigate(orderLocked ? 'quick' : 'quotes:buy:CAR')}>
+                {orderLocked ? t('Start calculating', 'Mulai hitung') : t('Start with the STNK', 'Mulai dari foto STNK')}
               </AgButton>
             </div>
           </div>

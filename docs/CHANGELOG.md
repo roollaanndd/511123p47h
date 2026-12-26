@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.92.0 - 2026-12-26
+## v2.94.0 - 2026-12-26
 
 ### Dashboard Admin memakai Meja kerja, tersambung dengan Portal B2B, Portal Asuransi, dan Agent App
 
@@ -15,6 +15,26 @@
 - **Menu lain** (mitra, pengguna, tarif, laporan, dan seterusnya) memakai satu judul dan satu kalimat penjelas di kepala halaman; judul kedua di dalamnya dilepas.
 - **Dilepas**: tombol ganti logo di rel (hanya berubah di layar itu dan hilang saat dimuat ulang).
 - **Uji**: `berkasAdmin.test.ts`, `adminBerkas.test.ts`, `menuAdmin.test.ts`, `mejaAdmin.test.tsx`. Harga, komisi, tagihan, tahap persetujuan, dan aturan akseptasi tidak berubah. Tidak ada perubahan database.
+
+## v2.93.0 - 2026-12-26
+
+### Apps Mitra "Masuk dulu", dan semua layar aplikasi tidak bisa di-zoom
+
+Pilihan pemilik 26 Des 2026: mitra baru langsung sampai di Beranda, datanya diminta saat dipakai.
+
+- **Daftar singkat**: Google, atau email dan kata sandi lalu kode dari email. Nama, WhatsApp, KTP, perjanjian, dan PIN tidak lagi ditanya saat mendaftar.
+- **Verifikasi email jelas dari awal**: formulirnya mengatakan email harus diverifikasi dulu sebelum bisa masuk. Mitra yang masuk sebelum memverifikasi langsung mendapat kode baru dan layar untuk mengisinya, bukan pesan galat.
+- **Akun Google tidak ditanya kata sandi**: HP yang mengingat akun Google menampilkan tombol Google dan kode email. Kata sandi yang ditolak diikuti dua jalan lain untuk masuk.
+- **Diminta saat dipakai** (`components/agent/ready/`): nama dan nomor WhatsApp saat penawaran pertama dikirim (bisa dikirim tanpa nomor), perjanjian dan KTP dalam satu lembar tepat sebelum order pertama, PIN saat Dompet pertama dibuka. Selalu ada jalan kembali, dan penawarannya tidak hilang.
+- **Layar Jual terbuka untuk mitra yang belum diverifikasi**: menghitung, menyimpan, dan mengirim penawaran. Order tetap ditahan di aplikasi dan di server; Dompet tetap terkunci sampai operator menyetujui.
+- **Beranda mitra baru**: "Hitung premi pertama Anda" dan kartu "Lengkapi akun, 1 dari 3". Barisnya bisa diisi lebih awal.
+- **Mitra lama tidak berubah**: PIN, perjanjian, dan ordernya seperti biasa. Layar penuh perjanjian hanya untuk mitra aktif yang harus menyetujui versi baru.
+- **Penawaran** memuat nomor WhatsApp mitra bila sudah diisi.
+- **Diperbaiki**: pendaftar Google kadang melihat layar pilihan peran yang lama karena dua bagian aplikasi membuat profil bersamaan (`services/signInProfile.ts`); sambutan tampil dua kali; Beranda berkedip saat keluar akun.
+- **Tidak bisa di-zoom**: halaman masuk, pilihan aplikasi, Portal B2B, Portal Asuransi, dan aplikasi marketing kini terkunci seperti portal lain, dalam tab biasa sekalipun (`APP_PATHS` di `services/appViewport.ts`). Halaman situs publik tetap bisa di-zoom.
+- Isi perjanjian, kalimat persetujuan, harga, komisi, server, dan basis data tidak berubah.
+- **Dihapus**: `AgentSignupAgreement` (menjadi `ready/OrderAgreementSheet`), langkah Data diri di pendaftaran.
+- **Uji**: `services/__tests__/masukDulu293.test.tsx`, serta alur mitra baru dan kunci zoom di `tests/agentApp.spec.ts` dan `tests/agentScreens.spec.ts`.
 
 ## v2.90.0 - 2026-12-26
 

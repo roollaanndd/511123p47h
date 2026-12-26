@@ -1,4 +1,4 @@
-// Menu Admin yang isinya berkas (v2.92.0): order polis, klaim, penarikan,
+// Menu Admin yang isinya berkas (v2.94.0): order polis, klaim, penarikan,
 // perubahan polis, dan klien korporat. Daftarnya sama dengan Beranda, disaring
 // menurut jenisnya, dengan panel keputusan dan tab yang sama persis.
 import React, { useMemo } from 'react';

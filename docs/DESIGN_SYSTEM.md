@@ -480,7 +480,7 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 - Memuat: kerangka berbentuk daftar dan berkas (`.mj-skel`). Kosong: ikon kertas, satu kalimat, satu tombol. Gagal: data terakhir tetap tampil bila ada. Berkas milik akun lain: "Berkas ini tidak bisa dibuka" dengan jalan kembali.
 - Lembar dan pencarian memakai latar terang yang hanya diburamkan. Gerak mati dengan `prefers-reduced-motion`.
 
-### 18.5 Admin (v2.92.0)
+### 18.5 Admin (v2.94.0)
 - Rangkanya `PortalFrame` yang sama, dengan `alamatMenu` (menu berupa tautan), `lipat` (grup yang bisa dilipat), dan tanpa tombol tema karena Admin selalu terang. Nama, penjelasan, ikon, dan urutan menu hanya di `components/admin/meja/menuAdmin.ts`; izin dan alamat tetap di `navigation.ts` dan `adminRoutes.ts`.
 - Giliran SurePath ditentukan `services/berkasAdmin.ts` (murni), pemuatan dan keputusan di `services/adminBerkas.ts`, panel di `PanelAdmin.tsx`, isi tab di `IsiAdmin.tsx`. Layar tidak menghitung antrean sendiri.
 - Nomor rekening, KTP, dan kontak hanya tampil di dalam berkas yang dibuka, tidak di daftar, pencarian, atau alamat. Tombol "Sembunyikan nominal" menyamarkan semua angka uang di Meja.

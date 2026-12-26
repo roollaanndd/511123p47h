@@ -1,4 +1,4 @@
-// Beranda Admin sebagai Meja kerja (v2.92.0): order, klaim, penarikan, perubahan
+// Beranda Admin sebagai Meja kerja (v2.94.0): order, klaim, penarikan, perubahan
 // polis, tier, mitra baru dan B2B dalam satu daftar, diurutkan menurut giliran
 // dan lamanya menunggu. Setiap berkas diputuskan di tempat, tanpa pindah menu.
 // Angka bisnis (grafik dan laporan) ada di balik tombol di kepala halaman.

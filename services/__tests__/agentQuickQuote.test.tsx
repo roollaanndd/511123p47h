@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import type { SpInsurerProduct } from '../dbTypes';
 
 const products: SpInsurerProduct[] = [
@@ -36,15 +36,18 @@ vi.mock('../../components/agent/VehicleUnderwritingWizard', () => ({
 }));
 
 import AgentQuickQuote from '../../components/agent/quick/AgentQuickQuote';
+import { PartnerReadyContext, type PartnerReady } from '../../components/agent/ready/partnerReady';
 import { Language } from '../../types';
 
 const ROOT = process.cwd();
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 
-function setup(extra: Partial<React.ComponentProps<typeof AgentQuickQuote>> = {}) {
-  return render(
-    <AgentQuickQuote agentId="agent-1" agent={{ name: 'Sari Mitra', agent_code: 'AG-001' }} clients={[]} lang={Language.ID} onBack={() => {}} {...extra} />,
-  );
+function setup(extra: Partial<React.ComponentProps<typeof AgentQuickQuote>> = {}, ready?: Partial<PartnerReady>) {
+  const screenEl = <AgentQuickQuote agentId="agent-1" agent={{ name: 'Sari Mitra', agent_code: 'AG-001' }} clients={[]} lang={Language.ID} onBack={() => {}} {...extra} />;
+  if (!ready) return render(screenEl);
+  const contact = { name: 'Sari Mitra', phone: '' };
+  const value: PartnerReady = { contact, asksContact: false, beforeOrder: run => run(), askContact: run => run(contact), complete: () => {}, ...ready };
+  return render(<PartnerReadyContext.Provider value={value}>{screenEl}</PartnerReadyContext.Provider>);
 }
 
 async function fillVehicleAndOpenInsurers() {
@@ -107,12 +110,19 @@ describe('Hitung cepat (Apps Mitra)', () => {
     });
   });
 
-  it('akun belum diverifikasi: hitung boleh, beli dikunci', async () => {
-    setup({ pendingVerification: true });
+  it('mitra yang belum lengkap: hitungannya jalan, pembelian menunggu syaratnya', async () => {
+    const beforeOrder = vi.fn();
+    setup({}, { beforeOrder });
     await fillVehicleAndOpenInsurers();
     fireEvent.click(await screen.findByRole('button', { name: /Asuransi A, total/ }));
     const sheet = await screen.findByRole('dialog');
-    expect((within(sheet).getByRole('button', { name: /Lanjutkan ke pembelian/ }) as HTMLButtonElement).disabled).toBe(true);
+    const buy = within(sheet).getByRole('button', { name: /Lanjutkan ke pembelian/ }) as HTMLButtonElement;
+    expect(buy.disabled).toBe(false);
+    fireEvent.click(buy);
+    expect(beforeOrder).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText('Wizard pembelian')).toBeNull();
+    act(() => beforeOrder.mock.calls[0][0]());
+    expect(await screen.findByText('Wizard pembelian')).toBeTruthy();
   });
 
   it('terdaftar di Beranda, menu, alamat layar, dan wizard menerima foto STNK', () => {

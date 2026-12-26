@@ -881,7 +881,7 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .mj-skel.mj-foto i { margin: 0; }
 @media (max-width: 359px) { .mj-jenis, .mj-dua-isian { grid-template-columns: 1fr; } }
 
-/* ── 12. Admin (v2.92.0) ─────────────────────────────────────────────────── */
+/* ── 12. Admin (v2.94.0) ─────────────────────────────────────────────────── */
 /* Menu lama di dalam rangka baru: kepala, menu serumpun di HP, dan kabar
  * bahwa ada permintaan yang sudah menunggu di Beranda. */
 .mj-kepala-menu { margin-bottom: 18px; }

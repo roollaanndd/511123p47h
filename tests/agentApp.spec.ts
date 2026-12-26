@@ -87,16 +87,14 @@ const order = (i: number, status: string) => ({
 /** Jawaban per action, dibentuk mengikuti data-gateway di repo. */
 const RESPONSES: Record<string, unknown> = {
   // v2.9.16: pin_configured ikut dikembalikan get_my_profile. Tanpa ini,
-  // gate PIN mengira agen belum punya PIN dan menutupi seluruh portal —
-  // persis kegagalan yang muncul saat CI pertama kali menjalankan uji ini.
+  // Dompet meminta mitra membuat PIN.
   get_my_profile: { ...AGENT, allowed_apps: null, pin_configured: true },
   set_pin: { pin_configured: true },
   verify_pin: { verified: true, pin_configured: true },
   request_pin_reset: { sent: true, email: AGENT.email, expires_at: new Date(Date.now() + 600_000).toISOString() },
   reset_pin: { pin_configured: true, verified: true },
   mark_app_downloaded: { app_downloaded_at: new Date().toISOString() },
-  // Gerbang perjanjian kemitraan fail-closed: tanpa rekaman ini AgentPortal
-  // menahan seluruh aplikasi di layar "Perjanjian Kemitraan".
+  // Tanpa rekaman ini mitra dianggap belum menyetujui perjanjian versi aktif.
   get_my_agreement: { id: 'agr-1', agent_id: AGENT.id, doc_version: 'V2.0-2026', accepted_at: iso(30) },
   get_user_profile: { ...AGENT },
   get_my_orders: [order(1, 'ISSUED'), order(2, 'SUBMITTED'), order(3, 'APPROVED')],
@@ -260,45 +258,85 @@ test.describe('Apps Mitra — UI/UX', () => {
     await expect(page.locator('body')).not.toHaveText('', { timeout: 10_000 });
   });
 
-  test('mitra yang BELUM setuju S&K dan perjanjian ditahan di langkah 3 — fail-closed', async ({ page }, testInfo) => {
+  test('mitra BARU langsung di Beranda; perjanjian baru diminta sebelum order — fail-closed', async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
     await installMocks(page);
-    // Buang cache persetujuan: ini mitra baru (belum setuju S&K maupun Perjanjian Kemitraan).
+    // Belum setuju S&K maupun Perjanjian Kemitraan, tanpa nomor HP dan tanpa PIN.
     await page.addInitScript(() => localStorage.removeItem('sp_tc_accepted_ids'));
     await page.route('**/functions/v1/data-gateway', async route => {
       let action = '';
       try { action = JSON.parse(route.request().postData() ?? '{}').action ?? ''; } catch { /* ignore */ }
-      if (action === 'get_my_agreement') {
-        return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data: null, required: true, active_version: 'v1.0-2026' }) });
-      }
+      const answer: Record<string, unknown> = {
+        get_my_agreement: { data: null, required: true, active_version: 'v1.0-2026' },
+        get_my_profile: { data: { ...AGENT, verified: false, pin_configured: false, tc_accepted: false, phone: null, trust_tier: 1, trust_can_order: false } },
+        get_my_commissions: { data: [] }, get_my_orders: { data: [] }, get_my_wallet: { data: { balance: 0, pending: 0 } },
+        // Belum pernah menjual: jumlah polisnya datang dari progres tier.
+        get_my_tier_progress: { data: { currentTier: null, nextTier: null, policiesCount: 0, totalPremium: 0 } },
+      };
+      if (action in answer) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(answer[action]) });
       return route.fallback();
     });
-    await page.route('**/rest/v1/**', route =>
-      route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
 
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
-    // v2.81.0: S&K dan perjanjian dalam satu layar, dengan dua kotak centang terpisah.
-    await expect(page.getByRole('heading', { name: 'Perjanjian mitra' })).toBeVisible({ timeout: 25_000 });
-    const setuju = page.getByRole('button', { name: 'SAYA SETUJU' });
-    const kotak = page.getByRole('checkbox');
+    // v2.93.0: tidak ada perjanjian, NIK, atau PIN di antara masuk dan Beranda.
+    await expect(page.getByRole('heading', { name: 'Hitung premi pertama Anda' })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByText('1 dari 3', { exact: true })).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await testInfo.attach('beranda-mitra-baru.png', { body: await page.screenshot(), contentType: 'image/png' });
+
+    // Dompet memindahkan uang, jadi tetap terkunci sampai operator menyetujui.
+    const dock = page.getByRole('navigation', { name: 'Navigasi utama' });
+    await dock.getByText('Dompet', { exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Dompet terbuka setelah verifikasi' })).toBeVisible();
+    await dock.getByText('Beranda', { exact: true }).click();
+
+    // Dilengkapi lebih awal dari Beranda: lembar yang sama dengan sebelum order.
+    await page.getByRole('button', { name: /KTP dan perjanjian/ }).click();
+    const lembar = page.getByRole('dialog', { name: 'Satu langkah sebelum order' });
+    await expect(lembar).toBeVisible({ timeout: 15_000 });
+    const setuju = lembar.getByRole('button', { name: 'SAYA SETUJU' });
+    const kotak = lembar.getByRole('checkbox');
     await expect(setuju).toBeDisabled();
     await expect(kotak).toHaveCount(2);
     await expect(kotak.nth(0)).toBeDisabled();
     await expect(kotak.nth(1)).toBeDisabled();
-    await testInfo.attach('gerbang-snk.png', { body: await page.screenshot(), contentType: 'image/png' });
+    await testInfo.attach('sebelum-order.png', { body: await page.screenshot(), contentType: 'image/png' });
 
     // Kotaknya baru bisa dicentang setelah perjanjian dibaca sampai akhir.
-    await page.getByRole('button', { name: /Baca perjanjian lengkap/ }).click();
+    await lembar.getByRole('button', { name: /Baca perjanjian lengkap/ }).click();
     await expect(page.getByRole('button', { name: 'Gulir sampai akhir dulu' })).toBeDisabled();
     const isi = page.locator('.pa-doc__scroll');
     await expect(isi).toContainText('PASAL 11');
     await isi.evaluate(el => { el.scrollTop = el.scrollHeight; });
     await page.getByRole('button', { name: 'Selesai membaca' }).click();
-    await page.getByRole('textbox', { name: 'Nomor KTP' }).fill('3174010101900001');
+    await lembar.getByRole('textbox', { name: 'Nama lengkap sesuai KTP' }).fill('Mitra Uji');
+    await lembar.getByRole('textbox', { name: 'Nomor KTP' }).fill('3174010101900001');
+    await lembar.getByRole('textbox', { name: 'Nomor WhatsApp' }).fill('0812 3456 7890');
     await kotak.nth(0).check();
     // Satu centang saja belum cukup.
     await expect(setuju).toBeDisabled();
     await kotak.nth(1).check();
     await expect(setuju).toBeEnabled();
+    // Persetujuannya sukarela: menutup lembar tidak mencatat apa pun.
+    called.clear();
+    await lembar.getByRole('button', { name: 'Nanti saja' }).last().click();
+    await expect(lembar).toHaveCount(0);
+    expect(called.has('accept_agreement')).toBe(false);
+    expect(called.has('record_tc_acceptance')).toBe(false);
+  });
+
+  test('layar aplikasi tidak bisa di-zoom, halaman situs bisa', async ({ page }) => {
+    test.setTimeout(90_000);
+    await page.route(/\/(auth|functions|rest)\/v1\//, route =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: route.request().url().includes('/rest/') ? '[]' : '{"data":null}' }));
+    const viewport = page.locator('meta[name="viewport"]');
+    for (const path of ['/login', '/agapps', '/b2bapps', '/insurerapp']) {
+      await page.goto(path, { waitUntil: 'domcontentloaded' });
+      await expect(viewport, path).toHaveAttribute('content', /user-scalable=no/, { timeout: 15_000 });
+    }
+    await page.goto('/about', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(1_000);
+    await expect(viewport).not.toHaveAttribute('content', /user-scalable=no/);
   });
 
   test('mitra BARU melewati pengenalan sampai masuk portal', async ({ page }, testInfo) => {
@@ -340,9 +378,9 @@ test.describe('Apps Mitra — UI/UX', () => {
     const later = tour.getByRole('button', { name: 'Nanti saja' });
     if (await later.isVisible().catch(() => false)) await later.click();
 
-    await expect(tour.getByRole('heading', { name: /Kirim penawaran pertama|sedang diverifikasi/ })).toBeVisible();
+    await expect(tour.getByRole('heading', { name: /Kirim penawaran pertama|Hitung premi pertama/ })).toBeVisible();
     await testInfo.attach('onboarding-langkah-pertama.png', { body: await page.screenshot(), contentType: 'image/png' });
-    await tour.getByRole('button', { name: /Lihat Beranda dulu|Cek status di Profil/ }).click();
+    await tour.getByRole('button', { name: 'Lihat Beranda dulu' }).click();
 
     await expect(page.locator('.agw')).toHaveCount(0, { timeout: 5_000 });
     await expect(kartu).toHaveCount(0);
@@ -423,16 +461,14 @@ test.describe('Apps Mitra — UI/UX', () => {
     await testInfo.attach('pathy-penawaran-3-langkah.png', { body: await page.screenshot(), contentType: 'image/png' });
   });
 
-  test('mitra tanpa PIN wajib membuat PIN 6 digit dulu', async ({ page }, testInfo) => {
+  test('mitra tanpa PIN langsung masuk, dan membuat PIN saat membuka Dompet', async ({ page }, testInfo) => {
+    test.setTimeout(60_000);
     await installMocks(page);
     // Agen baru: gateway bilang pin_configured = false.
     await page.route('**/functions/v1/**', async route => {
       let action = '';
       try { action = JSON.parse(route.request().postData() ?? '{}').action ?? ''; } catch { /* abai */ }
       called.add(action);
-      // Hanya get_my_profile yang dibeda-beda; action lain tetap pakai jawaban
-      // standar (khususnya get_my_agreement, kalau tidak gerbang S&K muncul
-      // dan menutupi portal setelah PIN tersimpan).
       const data = action === 'get_my_profile'
         ? { ...AGENT, allowed_apps: null, pin_configured: false }
         : RESPONSES[action] ?? null;
@@ -440,7 +476,19 @@ test.describe('Apps Mitra — UI/UX', () => {
     });
 
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByText('Buat PIN Agen')).toBeVisible({ timeout: 25_000 });
+    const dock = page.getByRole('navigation', { name: 'Navigasi utama' });
+    await expect(dock.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByText('Buat PIN Agen')).toHaveCount(0);
+
+    // "Nanti saja" boleh, tetapi Dompet tetap tertutup.
+    await dock.getByText('Dompet', { exact: true }).click();
+    await expect(page.getByText('Buat PIN Agen')).toBeVisible({ timeout: 10_000 });
+    await testInfo.attach('pin-dari-dompet.png', { body: await page.screenshot(), contentType: 'image/png' });
+    await page.getByRole('button', { name: 'Nanti saja' }).click();
+    await expect(page.locator('[data-screen="home"]').first()).toBeVisible();
+    await dock.getByText('Dompet', { exact: true }).click();
+    await expect(page.getByText('Buat PIN Agen')).toBeVisible({ timeout: 10_000 });
+
     // v2.25.0: PIN yang mudah ditebak ditolak di layar, tanpa memanggil server.
     await page.getByLabel('PIN baru 6 digit').fill('123456');
     await expect(page.getByText('terlalu mudah ditebak', { exact: false })).toBeVisible();
@@ -450,7 +498,8 @@ test.describe('Apps Mitra — UI/UX', () => {
     await expect(page.getByText('Ulangi PIN')).toBeVisible();
     await testInfo.attach('pin-setup.png', { body: await page.screenshot(), contentType: 'image/png' });
     await page.getByLabel('Ulangi PIN 6 digit').fill('482913');
-    await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
+    await expect(page.getByRole('dialog', { name: 'Ulangi PIN' })).toHaveCount(0, { timeout: 15_000 });
+    await expect(page.locator('[data-screen="commission"]').first()).toBeVisible();
     expect(called.has('set_pin'), 'set_pin harus dipanggil saat PIN dibuat').toBe(true);
   });
 

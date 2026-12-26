@@ -1,4 +1,4 @@
-// Layar lama Pesanan Polis. Sejak v2.92.0 menu Order polis memakai Meja kerja
+// Layar lama Pesanan Polis. Sejak v2.94.0 menu Order polis memakai Meja kerja
 // (components/admin/meja/MenuAdmin.tsx); file ini tidak lagi dipasang.
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Upload, ChevronDown, Download, Link, Circle, Printer, FileText, CheckCircle2, XCircle } from 'lucide-react';
@@ -182,7 +182,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
     if (!file) return;
     setUploading(true);
 
-    // v2.92.0 — unggah, status ISSUED, komisi, koin, kabar ke mitra, dan kiriman
+    // v2.94.0 — unggah, status ISSUED, komisi, koin, kabar ke mitra, dan kiriman
     // ke penanggung ada di satu tempat bersama Meja kerja (services/adminBerkas).
     // Bila server menolak status ISSUED (v2.41.0), semuanya berhenti di situ.
     try {

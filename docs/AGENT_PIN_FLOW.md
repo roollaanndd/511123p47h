@@ -7,11 +7,16 @@ dalam sesi baru dan setiap kali perangkat sudah 30 menit tanpa aktivitas.
 Login email/password tetap berlaku seperti biasa — PIN adalah lapisan kedua
 yang melindungi perangkat yang sudah login dan ditinggalkan.
 
+Sejak v2.93.0 mitra baru tidak membuat PIN saat mendaftar. PIN dibuat saat Dompet
+pertama dibuka; tanpa PIN, Dompet tetap tertutup. Akun yang sudah punya PIN tidak
+berubah.
+
 ## Status dan transisi
 
 | Kondisi | Layar | Aksi gateway |
 | --- | --- | --- |
-| `pin_configured = false` | Setup PIN (PIN + konfirmasi) | `set_pin` |
+| `pin_configured = false`, masuk atau membuka aplikasi | Portal normal, tanpa kunci (v2.93.0) | — |
+| `pin_configured = false`, Dompet dibuka atau "Buat PIN" di Profil | Setup PIN (PIN + konfirmasi), bisa "Nanti saja" | `set_pin` |
 | `pin_configured = true`, kunci masih berlaku | Portal normal | — |
 | `pin_configured = true`, idle ≥ 30 menit / kunci dipaksa | Unlock | `verify_pin` |
 | Lupa PIN | Request OTP → reset | `request_pin_reset`, `reset_pin` |

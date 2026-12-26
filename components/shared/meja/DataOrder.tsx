@@ -1,5 +1,5 @@
 // Data order polis di dalam berkas: pertanggungan, kendaraan, tertanggung dan
-// pernyataan pemohon. Isi yang sama di Portal Asuransi dan Admin (v2.92.0).
+// pernyataan pemohon. Isi yang sama di Portal Asuransi dan Admin (v2.94.0).
 import React from 'react';
 import { coverageLabel, readDeclarations, readInsured, readVehicle } from '../../../services/sppaPdf';
 import type { ExportableOrder } from '../../../services/orderExport';

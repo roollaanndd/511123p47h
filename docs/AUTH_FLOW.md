@@ -1,6 +1,6 @@
 # SurePath — Alur Autentikasi & Registrasi
 
-> Terakhir diperbarui: 7 September 2026 (v1.57.0 — tipe akun wajib dipilih, tidak pernah diasumsikan).
+> Terakhir diperbarui: 26 Desember 2026 (v2.93.0 — mitra masuk dulu, data diminta saat dipakai).
 
 ## Identitas: dua lapisan
 
@@ -47,14 +47,23 @@ Jangan "merapikan" id ini — `sp_clients`, `sp_commissions`, dll mereferensikan
    jadi Nasabah).
 
 ### 2. Registrasi Agent (`AgentOnboarding.tsx`)
-1. Step 1: nama/email/HP/password → Step 2: KTP/alamat (opsional) + persetujuan.
-2. `supabase.auth.signUp` dengan metadata `{ name, phone, role: 'AGENT', ktp, address }`.
-3. Ada sesi → `ensure_profile({ role: 'AGENT', ... })` → profil agent dibuat
-   (`verified=false`, `commission_rate=0.1`, `agent_code` SP-AGT-XXXX) → langsung masuk.
-4. Tanpa sesi → layar "Cek Email"; profil dibuat saat login pertama.
-5. Agent baru harus **diverifikasi admin** sebelum dianggap aktif penuh.
+1. Google (bila tersedia), atau email dan kata sandi dengan satu persetujuan. Tidak ada
+   nama, nomor HP, KTP, atau perjanjian di sini (v2.93.0).
+2. Email: gateway `register_with_email` membuat akun dan mengirim kode lewat Resend. Emailnya
+   ditahan di HP (`holdSignup`), jadi membuka aplikasi lagi kembali ke layar kode.
+3. Setelah masuk, `services/signInProfile.ts` membaca profil atau membuatnya dengan
+   `ensure_profile({ role: 'AGENT' })`. App dan AuthGate memakai fungsi yang sama, dan
+   permintaan bersamaan untuk akun yang sama digabung.
+4. Persetujuan S&K dan Kebijakan Privasi saat mendaftar dicatat di `user_metadata`, juga untuk
+   pendaftar Google. Ini bukan persetujuan Perjanjian Kemitraan.
+5. Mitra langsung di Beranda (`verified=false`). Nomor HP, perjanjian, dan NIK diminta di
+   `components/agent/ready/` saat penawaran pertama dikirim dan sebelum order pertama. Server
+   tetap menolak order selama syaratnya belum terpenuhi.
 
 ### 3. Login email+password (`AuthGate.tsx` → `handleLogin`)
+0. Mitra (v2.93.0): email yang belum diverifikasi langsung dikirimi kode baru dan dibawa ke
+   layar kodenya; kata sandi yang ditolak menawarkan Google dan kode email. HP yang mengingat
+   akun Google tidak menampilkan kolom kata sandi.
 1. `signInWithPassword` → `resolveAndLogin` → `buildUserObj`.
 2. `buildUserObj` **membaca saja** (`get_my_profile` via `fetchMyProfileForLogin`), tidak
    membuat. Tiga kemungkinan:

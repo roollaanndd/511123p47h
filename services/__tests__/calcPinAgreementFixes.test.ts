@@ -55,11 +55,20 @@ describe('1. Premium calculator removes Batas Bawah / Batas Atas', () => {
 });
 
 describe('2. Agent PIN gate never traps unconfigured existing agents', () => {
-  it('App.tsx only enters unlock when cachedPinConfigured === true and guards idle lock during pinChecking', () => {
+  it('App.tsx only locks accounts that have a PIN, and guards the idle lock during pinChecking', () => {
     const src = read('App.tsx');
-    expect(src).toContain("cachedPinConfigured(agentUserId) === true ? 'unlock' : 'setup'");
+    // v2.93.0: akun tanpa PIN tidak pernah dikunci; PIN-nya dibuat saat Dompet pertama dibuka.
+    expect(src).toContain('if (status.configured && !isAgentPinUnlocked(agentUserId)) setPinGate({ userId: agentUserId });');
+    expect(src).toContain('if (cachedPinConfigured(agentUserId) !== true) return false;');
     expect(src).toContain('if (!agentUserId || pinChecking) return;');
-    expect(src).toContain('key={`${pinGate.userId}:${pinGate.mode}`}');
+  });
+
+  it('the portal asks for a new PIN only when it knows there is none, and only at the wallet', () => {
+    const src = read('components/agent/AgentPortal.tsx');
+    expect(src).toContain("if (known === false) setPinSetup('dompet');");
+    expect(src).toMatch(/if \(!cancelled && !s\.configured\) setPinSetup\('dompet'\)/);
+    // Tanpa PIN, Dompet tetap tertutup.
+    expect(src).toContain("if (pinSetup === 'dompet') handleTabChange('home');");
   });
 
   it('AgentPinGate auto-switches to setup on verify_pin 409 and to unlock on set_pin 409', () => {

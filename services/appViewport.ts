@@ -3,13 +3,15 @@
 // Requirement: inside the app, the screen must not pinch-zoom or double-tap
 // zoom, and must not rubber-band — it should behave like a native app.
 //
-// Since v2.8.10 the lock has two triggers. The app portals (admin, agent,
-// customer, operator — `<html data-sp-app>` in their HTML) are ALWAYS locked,
-// in every launch context: the owner's requirement is that they behave like a
-// native app even when opened in a plain browser tab, and a pinch there breaks
-// that exactly as much as it does in the installed app. The public website
-// (index.html, no attribute) keeps the older behaviour — locked only once it
-// actually runs as an installed PWA or the Capacitor build — because a
+// Every app screen is ALWAYS locked, in every launch context: the owner's
+// requirement is that they behave like a native app even when opened in a plain
+// browser tab, and a pinch there breaks that exactly as much as it does in the
+// installed app. Two things say "this is an app screen": the portal documents
+// (admin, agent, customer, operator — `<html data-sp-app>`, since v2.8.10) and,
+// since v2.93.0, the address (APP_PATHS) — sign-in, B2B, insurer and marketing
+// apps are served by index.html and were zoomable. The public website keeps the
+// older behaviour — locked only once it actually runs as an installed PWA or the
+// Capacitor build — because a
 // marketing page is where WCAG 1.4.4 (Resize Text) matters most: someone who
 // needs to magnify text there has no app chrome to fall back on. Anyone who
 // needs bigger text inside the portals has the OS-level display-size and
@@ -71,9 +73,25 @@ function isPortalApp(): boolean {
  */
 let portalClaims = 0;
 
-/** Portals always lock; the website locks once it runs as an installed app. */
+/** Alamat yang berisi layar aplikasi, bukan halaman situs. */
+const APP_PATHS = [
+  '/login', '/choose-app', '/select-app',
+  '/agapps', '/agentapp', '/custapp', '/admin', '/operatorapp', '/marketingapp',
+  '/b2bapps', '/insurerapp', '/insurer-portal', '/wacrm',
+];
+
+export const isAppPath = (pathname: string): boolean =>
+  APP_PATHS.some(base => pathname === base || pathname.startsWith(`${base}/`));
+
+/** App screens always lock; the website locks once it runs as an installed app. */
 function shouldLock(): boolean {
-  return isPortalApp() || isAppMode() || portalClaims > 0;
+  return isPortalApp() || isAppPath(window.location.pathname) || isAppMode() || portalClaims > 0;
+}
+
+/** Panggil setelah alamat berubah tanpa muat ulang (situs → aplikasi, atau sebaliknya). */
+export function syncAppViewport(): void {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  apply(shouldLock());
 }
 
 /**

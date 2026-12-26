@@ -1,4 +1,4 @@
-// adminBerkas.ts — memuat dan memutus berkas Admin SurePath (v2.92.0).
+// adminBerkas.ts — memuat dan memutus berkas Admin SurePath (v2.94.0).
 //
 // Aturan gilirannya ada di berkasAdmin.ts (murni, tanpa jaringan). File ini
 // hanya bicara dengan server: memuat tiap sumber sesuai izin menu, dan

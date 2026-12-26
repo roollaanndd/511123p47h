@@ -3,7 +3,7 @@
 // Layar lebar: rel menu di kiri dan bar atas berisi pencarian, Pathy,
 // notifikasi, tema dan akun. HP: bar atas ringkas dan menu bawah yang sama
 // dengan Agent App (geser antar menu, tahan untuk pintasan, "Lainnya" membuka
-// semua menu). Sejak v2.92.0 juga rangka Admin: menunya banyak, jadi grupnya bisa
+// semua menu). Sejak v2.94.0 juga rangka Admin: menunya banyak, jadi grupnya bisa
 // dilipat dan setiap menu adalah tautan yang bisa dibuka di tab baru.
 // Gaya: src/styles/meja.css, dokumentasi DESIGN_SYSTEM.md §18.
 import React, { useEffect, useRef, useState } from 'react';

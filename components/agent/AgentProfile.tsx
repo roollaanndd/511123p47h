@@ -21,7 +21,7 @@ import AgIcon from './ui/AgIcon';
 import TierJourney from './TierJourney';
 import { maskAccountNumber } from '../../services/agentSecurity';
 import { BANK_OPTIONS, bankName, loadDeviceAccounts, saveDeviceAccounts, accountKey } from '../../services/agentBankAccounts';
-import { markAgentPinLocked } from '../../services/agentPin';
+import { cachedPinConfigured, markAgentPinLocked } from '../../services/agentPin';
 import '../../src/styles/agent-profile.css';
 import { PATHY_OPEN_EVENT } from '../shared/PathyChat';
 import { hapticsSupported, isAppleTouch, isHapticsOff, setHapticsOff, vibrate } from '../ui/haptics';
@@ -39,6 +39,8 @@ interface Props {
   onDarkMode: (dark: boolean) => void;
   /** Membuka pengenalan aplikasi (AgentWelcomeTour). */
   onOpenIntro?: () => void;
+  /** Membuat PIN pertama; hanya ditawarkan selama belum ada. */
+  onCreatePin?: () => void;
 }
 
 const inputCls =
@@ -74,7 +76,7 @@ const ProfileRow: React.FC<{
     : <div className="ag-row">{body}</div>;
 };
 
-const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, agentTier, notices, darkMode, onDarkMode, onOpenIntro }) => {
+const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavigate, agentTier, notices, darkMode, onDarkMode, onOpenIntro, onCreatePin }) => {
   const dayPart = useDayPart();
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
 
@@ -702,6 +704,15 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             subtitle={t('Update your sign-in password', 'Perbarui sandi masuk Anda')}
             onClick={() => setShowChangePassword(true)}
           />
+          {onCreatePin && cachedPinConfigured(agentId) === false ? (
+          <ProfileRow
+            icon="settings"
+            tone="forest"
+            title={t('Create a PIN', 'Buat PIN')}
+            subtitle={t('Six digits that lock this app', 'Enam angka untuk mengunci aplikasi ini')}
+            onClick={onCreatePin}
+          />
+          ) : (
           <ProfileRow
             icon="settings"
             tone="forest"
@@ -712,6 +723,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
               window.location.reload();
             }}
           />
+          )}
           <ProfileRow
             icon="help"
             tone="sun"

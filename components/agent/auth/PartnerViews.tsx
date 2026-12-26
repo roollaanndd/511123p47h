@@ -16,6 +16,8 @@ export const PartnerLogin: React.FC<Base & {
   email: string;
   password: string;
   account: PartnerAccount | null;
+  /** Kata sandinya baru saja ditolak: tawarkan cara masuk yang lain. */
+  rejected?: boolean;
   onEmail: (v: string) => void;
   onPassword: (v: string) => void;
   onSwitch: () => void;
@@ -27,12 +29,45 @@ export const PartnerLogin: React.FC<Base & {
   google?: React.ReactNode;
   /** Portal perusahaan hanya ada di web. */
   corporate: boolean;
-}> = ({ lang, t, loading, error, email, password, account, onEmail, onPassword, onSwitch, onSubmit, onForgot, onEmailCode, onRegister, google, corporate }) => {
+}> = ({ lang, t, loading, error, email, password, account, rejected, onEmail, onPassword, onSwitch, onSubmit, onForgot, onEmailCode, onRegister, google, corporate }) => {
   const en = lang === Language.EN;
+  const hello = account?.name ? t(`Hello again, ${account.name}`, `Halo lagi, ${account.name}`) : t('Hello again', 'Halo lagi');
+  const card = account && (
+    <div className="pa__account">
+      <span className="pa__initial" aria-hidden="true">{(account.name || account.email)[0].toUpperCase()}</span>
+      <p><strong>{account.name || t('Your account', 'Akun Anda')}</strong><span>{maskEmail(account.email)}</span></p>
+      {account.via !== 'google' && <button type="button" className="pa__link" onClick={onSwitch}>{t('Switch account', 'Ganti akun')}</button>}
+    </div>
+  );
+
+  // Akun Google tidak punya kata sandi di sini, jadi kolomnya tidak ditampilkan.
+  // Di aplikasi toko tombol Google tidak tersedia; kode email menggantikannya.
+  if (account?.via === 'google') {
+    return (
+      <PartnerShell screen="kembali-google" title={hello} lead={t('Your account signs in with Google, so there is no password.', 'Akun Anda masuk lewat Google, jadi tidak perlu kata sandi.')}>
+        <div className="pa__form">
+          {card}
+          {error && <PartnerAlert key={error}>{error}</PartnerAlert>}
+          {!google && <PartnerButton onClick={onEmailCode} busy={loading} busyLabel={t('Sending the code…', 'Sedang mengirim kode…')}>{t('Send a code to my email', 'Kirim kode ke email')}</PartnerButton>}
+        </div>
+        {google}
+        <div className="pa__foot">
+          {google && <p><button type="button" className="pa__link" onClick={onEmailCode} disabled={loading}>{t('Just send a code to my email', 'Kirim kode ke email saja')}</button></p>}
+          <p><button type="button" className="pa__link" onClick={onSwitch}>{t('Use another account', 'Pakai akun lain')}</button></p>
+        </div>
+      </PartnerShell>
+    );
+  }
+
+  const codeButton = (
+    <PartnerButton second onClick={onEmailCode} disabled={loading}>
+      {account || rejected ? t('Send a code to my email', 'Kirim kode ke email') : t('Sign in with an email code', 'Masuk dengan kode email')}
+    </PartnerButton>
+  );
   return (
     <PartnerShell
       screen={account ? 'kembali' : 'masuk'}
-      title={account ? (account.name ? t(`Hello again, ${account.name}`, `Halo lagi, ${account.name}`) : t('Hello again', 'Halo lagi')) : t('Sign in', 'Masuk')}
+      title={account ? hello : t('Sign in', 'Masuk')}
       lead={account ? t('Just your password, then back to selling.', 'Tinggal kata sandi, lalu lanjut jualan.') : t('Good to see you again. Your clients are waiting.', 'Senang bertemu lagi. Klien Anda menunggu.')}
     >
       <form className="pa__form" onSubmit={onSubmit}>
@@ -40,11 +75,7 @@ export const PartnerLogin: React.FC<Base & {
           <>
             {/* Pengelola kata sandi di HP mengisi sandi untuk akun yang benar. */}
             <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
-            <div className="pa__account">
-              <span className="pa__initial" aria-hidden="true">{(account.name || account.email)[0].toUpperCase()}</span>
-              <p><strong>{account.name || t('Your account', 'Akun Anda')}</strong><span>{maskEmail(account.email)}</span></p>
-              <button type="button" className="pa__link" onClick={onSwitch}>{t('Switch account', 'Ganti akun')}</button>
-            </div>
+            {card}
           </>
         ) : (
           <PartnerField
@@ -60,11 +91,18 @@ export const PartnerLogin: React.FC<Base & {
         <p className="pa__right"><button type="button" className="pa__link" onClick={onForgot}>{t('Forgot password?', 'Lupa kata sandi?')}</button></p>
         {error && <PartnerAlert key={error}>{error}</PartnerAlert>}
         <PartnerButton type="submit" busy={loading} busyLabel={t('Signing in…', 'Sedang masuk…')}>{t('Sign in', 'Masuk')}</PartnerButton>
-        <PartnerButton second onClick={onEmailCode} disabled={loading}>
-          {account ? t('Send a code to my email', 'Kirim kode ke email') : t('Sign in with an email code', 'Masuk dengan kode email')}
-        </PartnerButton>
+        {!rejected && codeButton}
       </form>
-      {google}
+      {rejected ? (
+        <section className="pa__help" aria-labelledby="pa-help-title">
+          <h2 id="pa-help-title">{t('Did you sign up with Google?', 'Dulu daftar lewat Google?')}</h2>
+          <p>{google
+            ? t('Google accounts have no password here. Pick one:', 'Akun Google tidak punya kata sandi di sini. Pilih salah satu:')
+            : t('Google accounts have no password here. Sign in with a code instead:', 'Akun Google tidak punya kata sandi di sini. Masuk dengan kode saja:')}</p>
+          {google}
+          {codeButton}
+        </section>
+      ) : google}
       <div className="pa__foot">
         {!account && (
           <p>{t('No account yet?', 'Belum punya akun?')} <button type="button" className="pa__link" onClick={onRegister}>{t('Become a partner', 'Daftar jadi mitra')}</button></p>

@@ -14,62 +14,48 @@ const memStore = (): KeyValueStore & { data: Record<string, string> } => {
 const state = (c: ReturnType<typeof buildOnboardingChecklist>, id: string) => c.steps.find(s => s.id === id)?.state;
 
 describe('buildOnboardingChecklist', () => {
-  it('starts a brand-new partner at the agreement step', () => {
+  const signed = { agreementOk: true };
+  const step = (c: ReturnType<typeof buildOnboardingChecklist>, id: string) => c.steps.find(s => s.id === id);
+
+  it('shows a new partner three things, one of them already done', () => {
     const c = buildOnboardingChecklist({}, { agreementOk: false });
-    expect(state(c, 'email')).toBe('done');
-    expect(state(c, 'agreement')).toBe('todo');
-    expect(state(c, 'review')).toBe('waiting');
-    expect(c.next).toBe('agreement');
-    expect(c.requiredDone).toBe(1);
-    expect(c.requiredTotal).toBe(4);
+    expect(c.steps.map(s => [s.id, s.state])).toEqual([['email', 'done'], ['phone', 'todo'], ['identity', 'todo']]);
+    expect([c.done, c.next]).toEqual([1, 'phone']);
   });
 
-  it('moves on to phone then the NIK step', () => {
-    expect(buildOnboardingChecklist({}, { agreementOk: true }).next).toBe('phone');
-    expect(buildOnboardingChecklist({ phone: '0812' }, { agreementOk: true }).next).toBe('ktp');
+  it('opens each step where it can be finished', () => {
+    const c = buildOnboardingChecklist({}, { agreementOk: false });
+    expect([step(c, 'phone')?.opens, step(c, 'identity')?.opens]).toEqual(['phone', 'agreement']);
+    // Sudah menandatangani tetapi NIK-nya kosong: tidak menandatangani dua kali.
+    expect(step(buildOnboardingChecklist({}, signed), 'identity')?.opens).toBe('profile');
   });
 
-  it('a full 16-digit NIK completes the step without a photo (v2.45.0)', () => {
-    const c = buildOnboardingChecklist({ phone: '0812', ktp: '3171' }, { agreementOk: true });
-    expect(state(c, 'ktp')).toBe('todo');
-    const n = buildOnboardingChecklist({ phone: '0812', ktp: '3171012345678901' }, { agreementOk: true });
-    expect(state(n, 'ktp')).toBe('done');
-    expect(n.next).toBe('photo');
+  it('needs both the agreement and the KTP, and never a photo', () => {
+    const nik = '3171012345678901';
+    expect(state(buildOnboardingChecklist({ ktp: '3171' }, signed), 'identity')).toBe('todo');
+    expect(state(buildOnboardingChecklist({ ktp: nik }, { agreementOk: false }), 'identity')).toBe('todo');
+    expect(state(buildOnboardingChecklist({ ktp: nik }, signed), 'identity')).toBe('done');
     // A photo uploaded before v2.45.0 still counts.
-    const d = buildOnboardingChecklist({ phone: '0812', ktp_document_url: 'x/ktp.jpg' }, { agreementOk: true });
-    expect(state(d, 'ktp')).toBe('done');
+    expect(state(buildOnboardingChecklist({ ktp_document_url: 'x/ktp.jpg' }, signed), 'identity')).toBe('done');
+    expect(buildOnboardingChecklist({ phone: '0812', ktp: nik }, signed)).toMatchObject({ done: 3, next: null });
   });
 
-  it('suggests the optional photo once required steps are done', () => {
-    const c = buildOnboardingChecklist({ phone: '0812', ktp_document_url: 'k' }, { agreementOk: true });
-    expect(c.requiredDone).toBe(4);
-    expect(c.next).toBe('photo');
-    const d = buildOnboardingChecklist({ phone: '0812', ktp_document_url: 'k', profile_photo_url: 'p' }, { agreementOk: true });
-    expect(d.next).toBe(null);
-  });
-
-  it('shows a rejected KTP with the operator reason', () => {
+  it('shows a rejected KTP with the operator reason, and sends the partner to the profile', () => {
     const c = buildOnboardingChecklist(
-      { phone: '0812', ktp_document_url: 'k', identity_status: 'rejected', identity_reject_reason: ' Foto buram ' },
-      { agreementOk: true },
+      { phone: '0812', ktp_document_url: 'k', identity_status: 'rejected', identity_reject_reason: ' Foto buram ' }, signed,
     );
-    const ktp = c.steps.find(s => s.id === 'ktp');
-    expect(ktp?.state).toBe('rejected');
-    expect(ktp?.note).toBe('Foto buram');
-    expect(c.next).toBe('ktp');
+    expect(step(c, 'identity')).toMatchObject({ state: 'rejected', note: 'Foto buram', opens: 'profile' });
+    expect(c.next).toBe('identity');
   });
 
-  it('accepts tc_accepted from the profile when the agreement status is unknown', () => {
-    expect(state(buildOnboardingChecklist({ tc_accepted: true }), 'agreement')).toBe('done');
-  });
-
-  it('marks review done once verified', () => {
-    expect(state(buildOnboardingChecklist({ verified: true }), 'review')).toBe('done');
-    expect(state(buildOnboardingChecklist({ verified: true }), 'ktp')).toBe('done');
+  it('trusts the server about the current agreement over an older acceptance', () => {
+    const p = { tc_accepted: true, ktp: '3171012345678901' };
+    expect(state(buildOnboardingChecklist(p), 'identity')).toBe('done');
+    expect(state(buildOnboardingChecklist(p, { agreementOk: false }), 'identity')).toBe('todo');
   });
 
   it('copes with a missing profile', () => {
-    expect(buildOnboardingChecklist(null).steps.length).toBe(6);
+    expect(buildOnboardingChecklist(null).steps).toHaveLength(3);
   });
 });
 
@@ -124,7 +110,7 @@ describe('portal wiring', () => {
 
   it('shows the checklist while pending and the activation screen once', () => {
     expect(portal).toContain('<AgentOnboardingChecklistCard');
-    expect(portal).toContain('buildOnboardingChecklist(trustProfile');
+    expect(portal).toContain('buildOnboardingChecklist(trustProfile, { agreementOk })');
     expect(portal).toContain('<AgentActivated');
     expect(portal).toContain('markActivationSeen(');
   });

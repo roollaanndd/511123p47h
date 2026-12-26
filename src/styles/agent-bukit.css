@@ -673,8 +673,8 @@ html.dark .ag-app .agb-hero .agb-ridge__layer:nth-child(2) { --agb-fill: #4C7C30
 .ag-app .agb-intro__body { display: block; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.4; color: var(--spc-text-2); }
 .ag-app .agb-intro__close { flex: none; align-self: flex-start; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; color: var(--spc-text-2); }
 .ag-app .agb-first__body { margin-top: 0.375rem; font-size: 0.9375rem; line-height: 1.45; color: var(--spc-text-2); }
-.ag-app .agb-onb__eyebrow { margin-bottom: 0.25rem; font-size: 0.8125rem; font-weight: 600; color: var(--agk-choice-ink); }
-.ag-app .agb-onb__list { margin: 0.5rem -1.25rem -1.25rem; border-top: 1px solid var(--agk-line); }
+.ag-app .agb-onb__count { flex: none; font-size: 0.8125rem; font-weight: 600; color: var(--agk-choice-ink); }
+.ag-app .agb-onb__list { margin: 1rem -1.25rem -1.25rem; border-top: 1px solid var(--agk-line); }
 .ag-app .ag-home-sheet > .ag-notices > * > .agb-onb:last-child { margin-bottom: 0; }
 
 .ag-app .agb-today { margin: 0 1rem; border-radius: 22px; background: #FFFFFF; box-shadow: var(--agk-e1); }

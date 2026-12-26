@@ -1,4 +1,4 @@
-// v2.92.0 — Meja kerja Admin: setiap keputusan melewati satu langkah kepastian,
+// v2.94.0 — Meja kerja Admin: setiap keputusan melewati satu langkah kepastian,
 // uang keluar menyebut nominal dan penerimanya, dan daftarnya tidak pernah
 // menampilkan nomor rekening atau KTP.
 import React from 'react';

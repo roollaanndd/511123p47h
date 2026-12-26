@@ -1,5 +1,5 @@
 // Angka bisnis Admin: dashboard grafik menurut peran, yang sampai v2.90.0 menjadi
-// Beranda. Sejak v2.92.0 dibuka dari tombol di Beranda; datanya baru diminta saat
+// Beranda. Sejak v2.94.0 dibuka dari tombol di Beranda; datanya baru diminta saat
 // halaman ini terbuka. Master Admin bisa berpindah ke dashboard peran lain.
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { UserRole } from '../../../types';

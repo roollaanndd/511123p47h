@@ -16,7 +16,7 @@ interface Props {
  * kiri-bawah (sengaja bukan kanan —Pathy launcher menempati kanan-bawah),
  * panel daftar app, app aktif ditandai.
  *
- * v2.92.0 — Di /admin tombolnya tidak tampil: di layar kerja ia menutupi angka
+ * v2.94.0 — Di /admin tombolnya tidak tampil: di layar kerja ia menutupi angka
  * di kanan bawah. Daftar yang sama ada di lembar Akun dan pencarian Admin.
  *
  * Hanya dirender untuk MASTER_ADMIN — pemanggilannya di src/app/routes/index.tsx

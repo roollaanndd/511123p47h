@@ -8,6 +8,7 @@ import React, { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState 
 import '../../../src/styles/agent-auth.css';
 import { useDayPart } from '../ui/BukitHero';
 import AgIcon from '../ui/AgIcon';
+import { OverlayPortal } from '../../ui/OverlayPortal';
 
 const SKY_TOP = '#0F4724';
 
@@ -83,6 +84,45 @@ export const PartnerShell: React.FC<{
         </div>
       </div>
     </main>
+  );
+};
+
+/**
+ * Lembar putih di atas layar yang sedang dipakai, latarnya kabur (v2.93.0).
+ * Untuk data yang diminta tepat saat dipakai: mitra tidak kehilangan tempatnya,
+ * dan selalu ada jalan keluar.
+ */
+export const PartnerSheet: React.FC<{
+  title: string;
+  lead?: React.ReactNode;
+  onClose: () => void;
+  closeLabel: string;
+  children: React.ReactNode;
+}> = ({ title, lead, onClose, closeLabel, children }) => {
+  const titleId = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    heading.current?.focus({ preventScroll: true });
+    const root = document.documentElement;
+    const overflow = root.style.overflow;
+    root.style.overflow = 'hidden';
+    return () => { root.style.overflow = overflow; before?.focus?.({ preventScroll: true }); };
+  }, []);
+  const onKey = (e: React.KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
+  return (
+    <OverlayPortal>
+      <div className="pa pa-lay" role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={onKey}>
+        {/* Sentuhan di luar lembar tidak menutupnya: isian yang sudah diketik tidak hilang. */}
+        <div className="sp-scrim pa-lay__scrim" aria-hidden="true" />
+        <div className="pa-lay__sheet">
+          <button type="button" className="pa-lay__close" onClick={onClose} aria-label={closeLabel}><AgIcon name="close" size={18} strokeWidth={2.2} managedId={false} /></button>
+          <h2 id={titleId} ref={heading} tabIndex={-1} className="pa__title">{title}</h2>
+          {lead && <p className="pa__lead">{lead}</p>}
+          {children}
+        </div>
+      </div>
+    </OverlayPortal>
   );
 };
 

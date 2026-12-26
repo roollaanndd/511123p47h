@@ -33,6 +33,7 @@ import AgentPremiumCalculator, { type AgentCalculatorPrefill } from './AgentPrem
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
 import AgStepHeader from './ui/AgStepHeader';
 import { useFocusBar } from './ui/focusBar';
+import { usePartnerReady, whatsAppLink, type PartnerContact } from './ready/partnerReady';
 import { PremiumLinesList } from '../shared/PremiumLinesList';
 import { buildPremiumLines } from '../../services/premiumLines';
 import TravelInsuranceWizard from '../TravelInsuranceWizard';
@@ -150,6 +151,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const toast = useToast();
+  const ready = usePartnerReady();
   const reduceMotion = useReducedMotion();
   // Admin can mark Travel / PA / Gadget / Life "Segera hadir" (Ops Console).
   const { config: productAvailability } = useProductAvailability();
@@ -684,7 +686,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     return false;
   };
 
-  const buildWAText = () => {
+  const buildWAText = (from: PartnerContact) => {
     const lines: string[] = [
       `*SUREPATH — Penawaran Asuransi*`,
       `━━━━━━━━━━━━━━━━━━━━━━━━`,
@@ -721,13 +723,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     lines.push(`*PREMI: ${formatIDR(premium)}/tahun*`);
     lines.push(``);
     lines.push(`Penawaran berlaku 30 hari.`);
-    lines.push(`Hubungi agen SurePath untuk konfirmasi.`);
+    lines.push(from.phone ? `Hubungi ${from.name || 'mitra SurePath Anda'}: ${from.phone}` : `Hubungi agen SurePath untuk konfirmasi.`);
     lines.push(``);
     lines.push(`_SurePath — Your Path to Protection_`);
     lines.push(`myinsurepath.com`);
 
     return encodeURIComponent(lines.join('\n'));
   };
+  const waLink = whatsAppLink(ready, from => `https://wa.me/?text=${buildWAText(from)}`);
 
   const handleSaveQuote = async () => {
     if (!product) return;
@@ -794,7 +797,8 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     }
   };
 
-  const handlePrintQuote = async () => {
+  const handlePrintQuote = () => ready.askContact(from => void printQuote(from));
+  const printQuote = async (from: PartnerContact) => {
     if (!product) return;
     if (isVehicleQuickQuote && (!selectedInsurerProduct || !selectedInsurer?.logo_url || !insurerQuotePricing || !vehiclePremiumBreakdown)) {
       toast.error(t('An eligible insurer product and its official logo are required before PDF generation.', 'Produk asuransi yang memenuhi syarat dan logo resminya wajib tersedia sebelum membuat PDF.'));
@@ -852,9 +856,9 @@ const AgentQuoteBuilder: React.FC<Props> = ({
         validUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
         clientName: clientName || t('Prospective customer', 'Calon nasabah'),
         clientPhone,
-        agentName: agent?.name ?? 'Mitra SurePath',
+        agentName: from.name || (agent?.name ?? 'Mitra SurePath'),
         agentCode: agent?.agent_code ?? '',
-        agentPhone: agent?.phone ?? agent?.whatsapp ?? '',
+        agentPhone: from.phone || (agent?.phone ?? agent?.whatsapp ?? ''),
         product,
         vehicleBrand,
         vehicleModel,
@@ -1046,7 +1050,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     setQuoteMode('beli');
                     setConvertQuoteToPurchase(false);
                     if (p.type === 'CAR' || p.type === 'MOTORCYCLE') setVehicleWizardType(p.type);
-                    else setActiveProduct(`buy_${p.type}`);
+                    else ready.beforeOrder(() => setActiveProduct(`buy_${p.type}`));
                   }}
                   className="agb-sell__card ag-press ag-ripple"
                 >
@@ -1781,16 +1785,14 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   {savedQuote ? 'Tersimpan!' : 'Simpan Draf'}
                 </button>
                 <a
-                  href={`https://wa.me/?text=${buildWAText()}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  {...waLink}
                   className="h-11 px-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 font-bold text-xs active:scale-95 transition-all flex items-center justify-center gap-1.5"
                 >
                   <Send size={13} /> Kirim WhatsApp
                 </a>
                 <button
                   type="button"
-                  onClick={() => { setQuoteMode('beli'); setConvertQuoteToPurchase(true); setVehicleWizardType(product as 'CAR' | 'MOTORCYCLE'); }}
+                  onClick={() => ready.beforeOrder(() => { setQuoteMode('beli'); setConvertQuoteToPurchase(true); setVehicleWizardType(product as 'CAR' | 'MOTORCYCLE'); })}
                   className="h-11 px-3 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 font-black text-xs active:scale-95 transition-all flex items-center justify-center gap-1.5"
                 >
                   Lanjut Beli Polis <ChevronRight size={13} />
@@ -1860,15 +1862,15 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   {saving ? <RefreshCw size={13} className="animate-spin" /> : <FileCheck size={13} />}
                   {savedQuote ? t('Saved!', 'Tersimpan!') : t('Save Quote', 'Simpan')}
                 </button>
-                <a href={`https://wa.me/?text=${buildWAText()}`} target="_blank" rel="noopener noreferrer"
+                <a {...waLink}
                   className="h-11 px-3 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-ds-card2 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-white/5 font-bold text-xs flex items-center justify-center gap-1.5">
                   <Send size={13} /> {t('WhatsApp', 'WhatsApp')}
                 </a>
-                <button type="button" onClick={() => {
+                <button type="button" onClick={() => ready.beforeOrder(() => {
                   if (product === 'TRAVEL') setActiveProduct('buy_TRAVEL');
                   else if (product === 'PA') setActiveProduct('buy_PA');
                   else if (product === 'MPAR') setActiveProduct('buy_MPAR');
-                }} className="h-11 px-3 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 font-black text-xs flex items-center justify-center gap-1.5">
+                })} className="h-11 px-3 rounded-xl bg-brand-700 text-white dark:bg-brand-400 dark:text-slate-950 hover:bg-brand-800 dark:hover:bg-brand-300 font-black text-xs flex items-center justify-center gap-1.5">
                   {t('Buy Policy', 'Beli Polis')} <ChevronRight size={13} />
                 </button>
               </div>

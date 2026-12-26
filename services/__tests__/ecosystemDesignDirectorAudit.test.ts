@@ -66,7 +66,7 @@ describe('Ecosystem Design Director Audit Guards (Website, Admin, Operator, Cust
     // AdminStyles mounted globally at root; watermark lowered; main z-10 trap removed; header raised to z-30
     expect(adminPortal).toContain('<AdminStyles />');
     expect(adminPortal).toContain('sp-admin-watermark pointer-events-none select-none fixed inset-0 z-[5]');
-    // v2.92.0 — rangkanya PortalFrame, sama dengan B2B dan asuransi: bar atas di atas isi
+    // v2.94.0 — rangkanya PortalFrame, sama dengan B2B dan asuransi: bar atas di atas isi
     // (z-index 30), wordmark hijau hutan, dan notifikasi di lembar yang menutup halaman.
     const frame = read('components/shared/meja/PortalFrame.tsx');
     const mejaCss = read('src/styles/meja.css');

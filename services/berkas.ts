@@ -20,7 +20,7 @@ import { B2B_CLAIM_TYPES, jawabanTerakhir, type B2BClaimView } from '../supabase
 export type JenisBerkas = 'batch' | 'pengajuan' | 'order' | 'klaim' | 'penarikan' | 'tier' | 'endorsemen' | 'mitra';
 /** Pihak yang sedang memegang giliran. */
 export type PihakBerkas = 'b2b' | 'ins' | 'sp' | 'mitra' | 'nasabah' | 'bank';
-/** Siapa yang melihat. `pantau` = Master Admin yang membuka Portal B2B; `sp` = Admin SurePath (v2.92.0). */
+/** Siapa yang melihat. `pantau` = Master Admin yang membuka Portal B2B; `sp` = Admin SurePath (v2.94.0). */
 export type SisiMeja = 'b2b' | 'ins' | 'pantau' | 'sp';
 /** Pekerjaan yang bisa diselesaikan di tempat oleh pihak yang melihat. */
 export type PerluBerkas =

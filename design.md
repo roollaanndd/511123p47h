@@ -177,8 +177,9 @@ never renders silent blankness:
 - Motion must never mask a state change (data changed → visible transition);
   no parallax/decorative loops in product surfaces. **Site marketing video
   is the exception and stays on the public site only.**
-- Zoom lock exists **only in app mode** (PWA installed / Capacitor) via
-  `appViewport`; browser tabs must remain zoomable (WCAG 1.4.4).
+- Zoom lock: every app screen (sign-in, all portals) is locked in every context,
+  via `services/appViewport.ts` (`APP_PATHS`). Public website pages stay zoomable
+  in browser tabs (WCAG 1.4.4).
 
 ## 10. App-specific patterns (approved skeletons)
 
