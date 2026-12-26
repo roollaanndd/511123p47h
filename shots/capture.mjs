@@ -310,7 +310,7 @@ const ukur = async (page, nama) => console.log('  ukur', nama, JSON.stringify(aw
   return { layar: [innerWidth, innerHeight], gulir: document.scrollingElement.scrollHeight - innerHeight, isi: document.querySelector('.agm') ? document.querySelector('.agm').scrollHeight - document.querySelector('.agm').clientHeight : null, papan: b('.agm-board') ?? b('.agm-map'), bawah: b('.agm-tools') ?? b('.agm-deck'), kepala: b('.agm-head'), luber: [...new Set(luber)], keluar, kecil: [...new Set(kecil)] };
 })));
 /* Game ringan di aplikasi asli. */
-const RINGAN = [['Kuis Puncak', 'kuis'], ['Cari Beda', 'beda'], ['Tebak Kata', 'kata'], ['Tumpuk Balok', 'tumpuk']];
+const RINGAN = [['Kuis Puncak', 'kuis'], ['Cari Beda', 'beda'], ['Tebak Kata', 'kata'], ['Tumpuk Balok', 'tumpuk'], ['Tegel Jadul', 'tegel'], ['Ular Kebun', 'ular'], ['Congklak', 'congklak'], ['Catur', 'catur']];
 async function ringan(open, hash, o = {}) {
   const r = await open(`/agapps${hash}`, { role: 'AGENT', hour: 9, ...o });
   await r.page.locator('.agr').waitFor({ timeout: 45000 }); await r.page.waitForTimeout(1000); return r;
@@ -556,6 +556,28 @@ const scenes = {
       const rekam = page.evaluate(() => new Promise(ok => { const t = []; const go = n => { t.push(n); if (t.length < 100) requestAnimationFrame(go); else ok(t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b)); }; requestAnimationFrame(go); }));
       await ketuk(page, 'g1'); await ketuk(page, 'f3');
       const f = await rekam; console.log(`  bingkai 6x ${hash}: median ${f[50].toFixed(1)} p95 ${f[94].toFixed(1)} maks ${f[98].toFixed(1)}`); await ctx.close();
+    }
+  },
+  /* ── Babak dua di aplikasi asli ──────────────────────────────────────── */
+  async gzDaftar(open) {
+    const { page, ctx } = await agent(open, '', { hour: 9 });
+    const ikon = page.getByRole('button', { name: 'Game', exact: true }).first(); await ikon.scrollIntoViewIfNeeded(); await page.waitForTimeout(400); await ikon.click(); await page.locator('.agm-hub').waitFor(); await page.waitForTimeout(700); await shot(page, 'gz-1-daftar', { tall: true });
+    const kembali = async () => { const x = page.locator('[role=dialog]').getByRole('button', { name: 'Tutup' }); if (await x.count()) { await x.first().click(); await page.waitForTimeout(500); } if (!(await page.locator('.agm-hub').count())) { await page.getByRole('button', { name: /^(Kembali|Tutup)$/ }).first().click(); await page.waitForTimeout(700); } };
+    for (const [nama, id] of RINGAN) { await page.getByRole('button', { name: new RegExp(`^${nama}`) }).click(); await page.waitForTimeout(1000); console.log('  buka', nama, new URL(page.url()).hash, await page.locator('.agg').getAttribute('aria-label')); if (['tegel', 'ular', 'congklak', 'catur'].includes(id)) await shot(page, `gz-2-${id}`); await kembali(); console.log('  tutup', nama, new URL(page.url()).hash, await page.locator('.agm-hub').count()); }
+    // Main sebentar, keluar, lalu daftarnya menyebut bisa dilanjutkan.
+    await page.getByRole('button', { name: /^Tegel Jadul/ }).click(); await page.waitForTimeout(700); const jatuh = page.locator('.agj-key[data-act="jatuh"]'); for (let i = 0; i < 3; i += 1) { await jatuh.click(); await page.waitForTimeout(250); } await page.goBack(); await page.waitForTimeout(900); console.log('  lanjut?', (await page.getByRole('button', { name: /^Tegel Jadul/ }).textContent()).trim(), new URL(page.url()).hash);
+    await ctx.close();
+  },
+  async gzKabar(open) {
+    const kabar = [...TABLES.sp_notifications]; const actions = { get_my_notifications: { data: kabar } };
+    const { page } = await ringan(open, '#game-tegel', { actions }); const jatuh = page.locator('.agj-key[data-act="jatuh"]'); await jatuh.click(); await jatuh.click(); await page.waitForTimeout(300);
+    kabar.unshift({ id: 'nt9', agent_id: 'uji-AGENT', type: 'ORDER_UPDATE', title: 'Order perlu foto tambahan', body: 'Order Budi Santoso menunggu foto depan mobil.', message: 'Order Budi Santoso menunggu foto depan mobil.', read: false, created_at: iso(0) });
+    const isi = () => page.locator('.agj-screen > i[style]').count(); await page.locator('.agm-news').waitFor({ timeout: 45000 }); await page.waitForTimeout(500); const a = await isi(); await shot(page, 'gzk-kabar'); await page.waitForTimeout(4000); console.log('  tegel diam', a, await isi()); await page.getByRole('button', { name: 'Nanti saja' }).click(); await page.waitForTimeout(300); console.log('  dijeda sesudahnya', await page.locator('.agj-rest').count());
+  },
+  async gzPoni(open) {
+    for (const [, id] of [['', ''], ...RINGAN]) {
+      const { page, ctx } = id ? await ringan(open, `#game-${id}`) : await papan(open, '#game', []); const cdp = await page.context().newCDPSession(page); await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 59, topMax: 59, bottom: 34, bottomMax: 34 } });
+      await page.waitForTimeout(700); if (['tegel', 'ular', 'congklak', 'kata', ''].includes(id)) await shot(page, `gzp-${id || 'daftar'}`); await ukurGr(page, `poni ${id || 'daftar'}`); await ctx.close();
     }
   },
   /* ── Empat game ringan di aplikasi asli ─────────────────────────────── */

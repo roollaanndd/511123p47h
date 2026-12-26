@@ -69,6 +69,15 @@ const adegan = {
     p = await buka('#ular'); const r = await p.locator('.agj-garden').boundingBox(); const geser = async (dx, dy) => { const x = r.x + r.width / 2, y = r.y + r.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y + dy, { steps: 4 }); await p.mouse.up(); };
     await geser(0, 60); await p.waitForTimeout(700); await geser(-60, 0); await p.waitForTimeout(700); await shot(p, 'l6-geser'); await p.getByRole('button', { name: 'Atas' }).click(); await p.waitForTimeout(500); await p.getByRole('button', { name: 'Santai' }).click(); await p.waitForTimeout(300); await shot(p, 'l7-santai');
   },
+  async ularukur() {
+    for (const [n, simpan] of [['lanjut', { [K('ular')]: ISI.ular }], ['baru', undefined], ['lanjut lagi', { [K('ular')]: ISI.ular }]]) {
+      const ctx = await b.newContext({ viewport: IP, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+      await ctx.addInitScript(s => { for (const [k, v] of Object.entries(s ?? {})) localStorage.setItem(k, JSON.stringify(v)); window.__f = []; const go = t => { window.__f.push(Math.round(t)); requestAnimationFrame(go); }; requestAnimationFrame(go); }, simpan);
+      const p = await ctx.newPage(); await p.goto(URL_ + '#ular'); await p.waitForTimeout(1500); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(1500);
+      console.log('  ', n, await p.evaluate(() => { const f = window.__f; const besar = f.slice(1).map((x, i) => [x, x - f[i]]).filter(([, d]) => d > 60); const g = performance.getEntriesByType('resource').filter(r => /buah|ular|batu/.test(r.name)).map(r => r.name.split('/').pop().slice(0, 12) + ':' + Math.round(r.responseEnd)); return JSON.stringify({ bingkai: f.length, akhir: f[f.length - 1], besar, g }); }));
+      await shot(p, `lu-${n.replace(' ', '-')}`); await ctx.close();
+    }
+  },
   async congklakmain() {
     const p = await buka('#congklak'); await p.waitForTimeout(500); await shot(p, 'o1-pilih'); await p.getByRole('button', { name: /Lihat caranya/ }).click(); await p.waitForTimeout(600); await shot(p, 'o2-cara'); await ukur(p, 'cara main'); await p.getByRole('button', { name: 'Mengerti' }).click(); await p.waitForTimeout(500); await p.getByRole('button', { name: /^Kancil/ }).click(); await p.waitForTimeout(900); await shot(p, 'o3-mulai'); await ukur(p, 'congklak');
     await p.getByRole('button', { name: /^Lubang Anda ke-3/ }).click(); await p.waitForTimeout(700); await shot(p, 'o4-sebar'); let giliran = 1;
