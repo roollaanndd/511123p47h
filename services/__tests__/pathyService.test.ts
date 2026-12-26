@@ -518,6 +518,27 @@ describe('app viewport lock', () => {
     } finally { window.history.replaceState({}, '', '/'); m.syncAppViewport(); }
   });
 
+  it('checks again after 300 ms, and lets go when the page is already gone', async () => {
+    stubMedia(false);
+    vi.useFakeTimers();
+    try {
+      await load();
+      const locked = () => document.documentElement.classList.contains('sp-app-locked');
+      expect(locked()).toBe(false);
+      document.documentElement.setAttribute('data-sp-app', '');
+      vi.advanceTimersByTime(300);
+      expect(locked()).toBe(true);
+
+      document.documentElement.removeAttribute('data-sp-app');
+      await load();
+      vi.stubGlobal('window', undefined);
+      expect(() => vi.advanceTimersByTime(300)).not.toThrow();
+    } finally {
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
+  });
+
   it('is told about every move, and by the sign-in screen on any address', () => {
     expect(readFileSync('App.tsx', 'utf8')).toContain('useEffect(() => { syncAppViewport(); }, [currentPath]);');
     expect(readFileSync('components/AuthGate.tsx', 'utf8')).toContain('useEffect(() => claimPortalViewportLock(), []);');
