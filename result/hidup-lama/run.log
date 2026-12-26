@@ -1,0 +1,37 @@
+  animasi []
+  petak null
+shot v298-beranda-390
+shot v298-baru-390
+  gambar [120,16.699999999999818,16.800000000000182,50.100000000000364]
+  berhenti false
+OK v298Gerak 9s
+shot v298-promo-390
+shot v298-kartu-390
+shot v298-ujung-390
+  lebar 390 [ 390, 390 ]
+shot v298-baru-320
+shot v298-beranda-320
+shot v298-kartu-320
+shot v298-promo-320
+shot v298-ujung-320
+  lebar 320 [ 320, 320 ]
+shot v298-baru-gelap
+shot v298-kartu-gelap
+OK v298Baru 25s
+shot v298-beranda-430
+shot v298-promo-430
+shot v298-ujung-430
+  lebar 430 [ 430, 430 ]
+shot v298-beranda-malam
+shot v298-promo-malam
+shot v298-ujung-malam
+  lebar malam [ 390, 390 ]
+shot v298-beranda-gelap
+shot v298-promo-gelap
+shot v298-ujung-gelap
+  lebar gelap [ 390, 390 ]
+shot v298-beranda-tablet
+shot v298-promo-tablet
+shot v298-ujung-tablet
+  lebar tablet [ 820, 820 ]
+OK v298Beranda 54s

@@ -1,0 +1,5 @@
+1.08 | Selamat pagi, | 14px | 253,253,253 di 245,245,245 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
+1.09 | Rina | 17px | 255,255,255 di 245,245,245 | ag-topbar__title truncate text-[1.0625rem] font-bold leading-tight tracking-[-0.025em] tra
+3.86 | Foto STNK | 13px | 242,245,242 di 98,131,99 | 
+3.86 | Pilih asuransi | 13px | 242,245,242 di 98,131,99 | 
+3.86 | Kirim ke klien | 13px | 242,245,242 di 98,131,99 | 
