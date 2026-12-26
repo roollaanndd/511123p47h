@@ -1,9 +1,1 @@
-  kartu 6
-shot v298-lembar-mudik
-shot v298-lembar-motor
-shot v298-lembar-perpanjangan
-shot v298-lembar-baru
-shot v298-lembar-hujan
-shot v298-lembar-mobil
-OK v298Poster 31s
-GAGAL v298Demo: locator.click: Timeout 30000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Bagian Dompet' }).getByText('Tarik dana', { exact: true }) | 
+GAGAL v298Demo: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for getByRole('navigation', { name: 'Navigasi utama' }) | 
