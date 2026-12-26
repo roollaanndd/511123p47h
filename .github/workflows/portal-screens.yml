@@ -15,10 +15,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { version: ma-1, skrip: meja-admin, lama: '0', ref: e0bb6acf03758f36493e452b04c339a48174dfe0, bagian: 'meja,menu,dialog' }
-          - { version: ma-2, skrip: meja-admin, lama: '0', ref: e0bb6acf03758f36493e452b04c339a48174dfe0, bagian: 'hp,keadaan' }
-          - { version: ma-3, skrip: meja-admin, lama: '0', ref: e0bb6acf03758f36493e452b04c339a48174dfe0, bagian: 'lama1,lama2' }
-          - { version: ma-4, skrip: meja-admin, lama: '0', ref: e0bb6acf03758f36493e452b04c339a48174dfe0, bagian: 'hp2' }
+          - { version: ma-1, skrip: meja-admin, lama: '0', ref: fa9fdc8b2aeabe7ad587dbba2343439549269172, bagian: 'meja,menu,dialog' }
+          - { version: ma-2, skrip: meja-admin, lama: '0', ref: fa9fdc8b2aeabe7ad587dbba2343439549269172, bagian: 'hp,keadaan' }
+          - { version: ma-3, skrip: meja-admin, lama: '0', ref: fa9fdc8b2aeabe7ad587dbba2343439549269172, bagian: 'lama1,lama2' }
+          - { version: ma-4, skrip: meja-admin, lama: '0', ref: fa9fdc8b2aeabe7ad587dbba2343439549269172, bagian: 'hp2' }
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
