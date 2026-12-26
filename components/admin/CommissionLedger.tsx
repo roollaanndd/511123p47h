@@ -207,15 +207,7 @@ const CommissionLedger: React.FC = () => {
   return (
     <div className="space-y-6 animate-fade-in bg-ds-card2 text-ds-ink">
       {/* ── Header ── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-ds-ink">
-            Komisi <span className="text-ds-green">Ledger</span>
-          </h2>
-          <p className="text-xs uppercase tracking-wide text-ds-ink3 font-semibold mt-1">
-            Manajemen komisi agen
-          </p>
-        </div>
+      <div className="flex justify-end">
         <button
           onClick={payAllPending}
           disabled={bulkSaving || pendingCount === 0}
@@ -225,7 +217,7 @@ const CommissionLedger: React.FC = () => {
               : 'bg-emerald-500 text-white hover:bg-emerald-600'
           }`}
         >
-          {bulkSaving ? 'Memproses…' : `Bayar Semua PENDING (${pendingCount})`}
+          {bulkSaving ? 'Memproses…' : `Bayar semua yang menunggu (${pendingCount})`}
         </button>
       </div>
 

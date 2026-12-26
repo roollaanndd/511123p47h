@@ -1284,13 +1284,7 @@ const InsurerAdmin: React.FC = () => {
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">
-            Manajemen
-          </p>
-          <h1 className="text-2xl font-black text-ds-ink">Mitra Asuransi</h1>
-        </div>
+      <div className="flex justify-end">
         {activeTab === 'insurers' && (
           <div className="flex items-center gap-3">
             <button

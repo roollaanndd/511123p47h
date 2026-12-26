@@ -128,7 +128,8 @@ const WorkshopDirectory: React.FC<Props> = ({ variant = 'admin' }) => {
     <div className="space-y-4 min-w-0">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className={`text-lg font-black tracking-tight ${titleClass}`}>Direktori Bengkel Rekanan</h2>
+          {/* Di Admin judulnya sudah ada di kepala halaman. */}
+          {!isAdmin && <h2 className={`text-lg font-black tracking-tight ${titleClass}`}>Direktori Bengkel Rekanan</h2>}
           <p className={`text-xs mt-1 ${mutedClass}`}>
             Bengkel rekanan ZURICH, OONA, Intra Asia, dan MAG. Data diambil dari lampiran resmi tiap asuransi.
           </p>

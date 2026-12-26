@@ -2,59 +2,18 @@
 // kepastian, karena server langsung memberi tahu pihak lain dan tidak ada
 // pembatalan dari portal. Penanggung hanya melihat kode mitra.
 import React, { useState } from 'react';
-import { FileCheck2 } from 'lucide-react';
 import {
   submitInsurerB2BDecision, submitInsurerDecisionAuthed, uploadInsurerBulkMasterPolicy, uploadInsurerPolicy,
   type InsurerB2BSubmissionAssignment, type InsurerBulkBatch, type InsurerOrder,
 } from '../../../services/insurerService';
 import { CLAIM_REASON_TEMPLATES, decideInsurerClaim, parseRupiahInput, type InsurerClaim } from '../../../services/insurerClaims';
-import { ORDER_DECISION_TEMPLATES, appendTemplate, orderSourceOf } from '../../../services/insurerOrderQueue';
-import { safeExternalUrl, validatePolicyPdfFile } from '../../../services/opsInsurerSecurity';
+import { ORDER_DECISION_TEMPLATES, orderSourceOf } from '../../../services/insurerOrderQueue';
+import { safeExternalUrl } from '../../../services/opsInsurerSecurity';
 import { coverageLabel } from '../../../services/sppaPdf';
 import { bolehPutusLebihAwal, type Berkas, type PerluBerkas } from '../../../services/berkas';
 import { Galat, Kertas, PanelMenunggu, Tombol, useMeja } from '../../shared/meja/Meja';
-import { rupiah, tanggal, ukuranFile } from '../../shared/meja/format';
-
-const pesan = (e: unknown, umum: string) => {
-  const m = e instanceof Error ? e.message.trim() : '';
-  return m && !/[_{}]|\b(error|failed|invalid|null|undefined)\b/i.test(m) ? m : umum;
-};
-
-/** Alasan siap pakai plus catatan bebas; dipakai permintaan dokumen dan penolakan. */
-const Catatan: React.FC<{ label: string; pilihan: string[]; nilai: string; onUbah: (v: string) => void; contoh: string }> = ({ label, pilihan, nilai, onUbah, contoh }) => (
-  <>
-    {pilihan.length > 0 && (
-      <div className="mj-keping" role="group" aria-label="Kalimat siap pakai">
-        {pilihan.map((p) => {
-          const ada = nilai.includes(p);
-          return <button key={p} type="button" aria-pressed={ada} onClick={() => onUbah(ada ? nilai.replace(p, '').replace(/\s{2,}/g, ' ').trim() : appendTemplate(nilai, p))}>{p}</button>;
-        })}
-      </div>
-    )}
-    <label className="mj-isian">{label}<textarea rows={3} maxLength={1000} value={nilai} onChange={(e) => onUbah(e.target.value)} placeholder={contoh} /></label>
-  </>
-);
-
-const PilihPdf: React.FC<{ file: File | null; onPilih: (f: File | null, galat: string) => void }> = ({ file, onPilih }) => {
-  const [atas, setAtas] = useState(false);
-  const terima = (f: File | undefined) => {
-    if (!f) return;
-    const cek = validatePolicyPdfFile(f);
-    if ('error' in cek) onPilih(null, cek.error); else onPilih(f, '');
-  };
-  return (
-    <label
-      className="mj-jatuh" data-atas={atas || undefined}
-      onDragOver={(e) => { e.preventDefault(); setAtas(true); }} onDragLeave={() => setAtas(false)}
-      onDrop={(e) => { e.preventDefault(); setAtas(false); terima(e.dataTransfer.files[0]); }}
-    >
-      {file && <FileCheck2 size={24} aria-hidden />}
-      <span>{file ? file.name : 'Pilih atau seret PDF polis ke sini'}</span>
-      <small>{file ? `${ukuranFile(file.size)}, pilih lagi untuk mengganti` : 'Hanya PDF, paling besar 15 MB'}</small>
-      <input type="file" accept="application/pdf" onChange={(e) => { terima(e.target.files?.[0]); e.target.value = ''; }} />
-    </label>
-  );
-};
+import { Catatan, PilihPdf, pesan } from '../../shared/meja/Isian';
+import { rupiah, tanggal } from '../../shared/meja/format';
 
 /** Unggah polis resmi: dipakai order individual dan polis induk armada. */
 const UnggahPolis: React.FC<{ judul: string; isi: string; tombol: string; onKirim: (file: File, nomor: string) => Promise<void>; kabar: (nomor: string) => { judul: string; isi: string } }> = ({ judul, isi, tombol, onKirim, kabar }) => {

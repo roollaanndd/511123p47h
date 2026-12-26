@@ -358,7 +358,7 @@ export interface B2BNavItem {
   /** Pengelompokan visual: label section di atas item. */
   groupLabel?: string;
   /** `icon` is optional: the sidebar ignores it, the mobile menu uses it (falls back to the parent's). */
-  children?: { id: string; label: string; icon?: B2BIconType }[];
+  children?: { id: string; label: string; icon?: B2BIconType; badge?: number }[];
 }
 
 /* Small utility: search input scoped to a table/panel header. Includes

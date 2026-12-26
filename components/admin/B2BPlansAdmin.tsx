@@ -4,7 +4,7 @@
 // diskon pada order unit B2B dan impor massal. Admin bisa menambah,
 // mengaktifkan/menonaktifkan, dan menghapus (jika belum dipakai di order).
 import React, { useEffect, useMemo, useState } from 'react';
-import { Plus, Pencil, Trash2, Save, X, Loader2, Package, CheckCircle2, AlertCircle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Save, X, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import {
   adminListB2BPlans, adminSaveB2BPlan, adminDeleteB2BPlan,
   type SpB2BPlan,
@@ -117,13 +117,7 @@ const B2BPlansAdmin: React.FC = () => {
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-xl font-black text-ds-ink dark:text-white flex items-center gap-2">
-            <Package size={20} className="text-indigo-600 dark:text-indigo-400" />
-            Paket Asuransi B2B
-          </h1>
-          <p className="text-xs text-ds-ink3 mt-1">
-            Paket yang bisa dipilih klien B2B saat memesan. Loading rate diterapkan di atas premi setelah diskon.
-          </p>
+          <p className="text-ds-sm text-ds-ink3">Tambahan tarif paket dihitung dari premi setelah diskon.</p>
         </div>
         <button
           onClick={() => { setEdit(EMPTY); setError(''); setNotice(''); }}

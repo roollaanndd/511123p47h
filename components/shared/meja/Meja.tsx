@@ -137,7 +137,7 @@ export const JalurTahap: React.FC<{ berkas: Berkas; label: string }> = ({ berkas
   </ol>
 );
 
-const HURUF: Record<PihakBerkas, string> = { b2b: 'K', ins: 'A', sp: 'S', mitra: 'M', nasabah: 'N' };
+const HURUF: Record<PihakBerkas, string> = { b2b: 'K', ins: 'A', sp: 'S', mitra: 'M', nasabah: 'N', bank: 'B' };
 /** Siapa saja yang terlibat dan siapa yang sedang memegang giliran. */
 export const PihakTerlibat: React.FC<{ berkas: Berkas; pihak: PihakBerkas[] }> = ({ berkas, pihak }) => {
   const { sisi, lang } = useMeja();
@@ -164,7 +164,7 @@ export const PanelMenunggu: React.FC<{ b: Berkas; isi: string; children?: React.
   const jam = jamBerkas(b);
   const nama = namaPihak(b.giliran, sisi, lang);
   const sudah = jam < 1 ? '' : t(` Sudah ${lamaBerkas(jam).toLowerCase()}.`, ` It has been ${lamaBerkas(jam, 'EN')}.`);
-  const telat = telatBerkas(b) && sisi !== 'ins' ? t(` Lebih dari batas ${BATAS_JAM} jam. SurePath bisa Anda hubungi lewat Pathy.`, ` That is past the ${BATAS_JAM} hour limit. You can reach SurePath through Pathy.`) : '';
+  const telat = telatBerkas(b) && sisi !== 'ins' && sisi !== 'sp' ? t(` Lebih dari batas ${BATAS_JAM} jam. SurePath bisa Anda hubungi lewat Pathy.`, ` That is past the ${BATAS_JAM} hour limit. You can reach SurePath through Pathy.`) : '';
   return (
     <Kertas judul={sisi === 'pantau' && b.giliran === 'sp' ? t('Sekarang giliran SurePath', "It is SurePath's turn") : t(`Sekarang giliran ${nama}`, `Waiting on ${nama}`)}>
       <p>{isi}{sudah}{telat}</p>
@@ -223,6 +223,8 @@ export interface MejaProps {
   alat?: React.ReactNode | ((terlihat: Berkas[]) => React.ReactNode);
   memuat: boolean;
   gagal?: string | null;
+  /** Pengumuman di atas daftar bila yang gagal hanya sebagian; tanpa ini dipakai kalimat umum. */
+  ketGagal?: string;
   onUlang: () => void;
   /** Tampil saat belum ada satu pun berkas. */
   kosong: React.ReactNode;
@@ -237,7 +239,7 @@ export interface MejaProps {
 }
 
 const Meja: React.FC<MejaProps> = ({
-  sisi, lang, berkas, buka, onBuka, nama, idJudul, angka = [], menu, alat, memuat, gagal, onUlang, kosong, panel, tab, alamat, atas, samar,
+  sisi, lang, berkas, buka, onBuka, nama, idJudul, angka = [], menu, alat, memuat, gagal, ketGagal, onUlang, kosong, panel, tab, alamat, atas, samar,
 }) => {
   const t = useCallback((id: string, en: string) => (lang === 'EN' ? en : id), [lang]);
   const toast = useToast();
@@ -436,7 +438,7 @@ const Meja: React.FC<MejaProps> = ({
         {!buka || lebar ? atas : null}
         <div className="mj-meja" data-buka={buka ? '' : undefined}>
           <div className="mj-kiri" onKeyDown={panahDaftar}>
-            {gagal && <Galat>{t('Data terbaru belum bisa dimuat. Yang tampil adalah data terakhir.', 'Latest data could not load. Showing the last known data.')}</Galat>}
+            {gagal && <Galat>{ketGagal ?? t('Data terbaru belum bisa dimuat. Yang tampil adalah data terakhir.', 'Latest data could not load. Showing the last known data.')}</Galat>}
             {menu ? (
               <div className="mj-alat-daftar">
                 <div className="mj-cari-k">

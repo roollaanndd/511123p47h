@@ -79,6 +79,7 @@ export interface SpB2BBatch {
   status: B2BBatchStatus;
   insurer_id: string | null;
   insurer_name: string | null;
+  cancel_reason?: string | null;
   master_policy_number: string | null;
   master_policy_document_url: string | null;
   master_policy_signed_url?: string | null;

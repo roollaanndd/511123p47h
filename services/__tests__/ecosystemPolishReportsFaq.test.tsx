@@ -36,7 +36,8 @@ describe('Insurer, B2B & Admin Ecosystem Polish, FAQ, Reports & Frosted Glossy U
 
     const menu = read('components/insurer/meja/MenuAsuransi.tsx');
     expect(menu).toContain('PolicyReportExportMenu');
-    expect(read('components/insurer/meja/PanelAsuransi.tsx')).toContain('paling besar 15 MB');
+    expect(read('components/shared/meja/Isian.tsx')).toContain('paling besar 15 MB');
+    expect(read('components/insurer/meja/PanelAsuransi.tsx')).toContain('<PilihPdf');
 
     const payments = read('components/insurer/InsurerPayments.tsx');
     expect(payments).toContain('PolicyReportExportMenu');
@@ -77,8 +78,10 @@ describe('Insurer, B2B & Admin Ecosystem Polish, FAQ, Reports & Frosted Glossy U
 
     const adminPortal = read('components/admin/AdminPortal.tsx');
     expect(adminPortal).toContain('collapsedGroups');
-    expect(adminPortal).toContain('contact_leads:');
-    expect(adminPortal).toContain('pathy_ai:');
+    // v2.94.0 — nama dan penjelasan tiap menu ada di satu daftar.
+    const menuAdmin = read('components/admin/meja/menuAdmin.ts');
+    expect(menuAdmin).toContain('contact_leads:');
+    expect(menuAdmin).toContain('pathy_ai:');
 
     const adminDash = read('components/admin/AdminDashboard.tsx');
     expect(adminDash).not.toContain('bg-blue-500/10');

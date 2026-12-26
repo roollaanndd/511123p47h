@@ -91,12 +91,6 @@ const PathyTranscriptsView: React.FC = () => {
   return (
     <div className="space-y-5">
       <div className="flex items-start justify-between gap-4 flex-wrap">
-        <div>
-          <h2 className="text-xl font-bold text-ds-ink">Rekaman Pathy</h2>
-          <p className="text-ds-sm text-ds-ink3 mt-1">
-            Percakapan tiap pengguna dengan asisten — apa yang ditanyakan, dan dijawab apa.
-          </p>
-        </div>
         <div className="flex items-center gap-2 flex-wrap">
           <div className="flex rounded-lg border border-ds-border overflow-hidden">
             {RANGES.map(r => (

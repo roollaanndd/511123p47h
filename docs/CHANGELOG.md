@@ -1,5 +1,21 @@
 # SurePath - Changelog
 
+## v2.94.0 - 2026-12-26
+
+### Dashboard Admin memakai Meja kerja, tersambung dengan Portal B2B, Portal Asuransi, dan Agent App
+
+- **Beranda Admin** menjadi satu meja: order polis, klaim, penarikan mitra, perubahan polis, naik tier, mitra baru, order armada, dan pengajuan korporat dalam satu daftar, diurutkan menurut giliran dan lamanya menunggu. Empat angka di kepala bisa dipilih untuk menyaring.
+- **Keputusan di tempat**: setiap berkas punya panelnya sendiri (setujui, tolak dengan alasan, terbitkan polis dengan PDF, setujui penarikan per tahap, tugaskan asuransi, teruskan pengajuan, hubungi asuransi yang terlambat) dan tab data, dokumen, asuransi, serta riwayat.
+- **Menu berkas**: Order polis, Klaim, Penarikan mitra, Perubahan polis, dan Klien korporat memakai daftar dan panel yang sama dengan Beranda, dengan pencarian dan saringan menurut pekerjaannya. Laporan order tetap bisa diunduh.
+- **Rangka baru**: rel menu dengan nama sehari-hari dan grup yang bisa dilipat, menu bawah di HP, pencarian Ctrl K (berkas, menu, aksi), notifikasi yang membuka berkasnya langsung, dan lembar akun. Alamat halaman dan izin per peran tidak berubah; satu berkas punya alamat sendiri (`/admin?berkas=…`).
+- **Angka bisnis**: dashboard grafik per peran pindah ke tombol "Angka bisnis" di Beranda, dan datanya baru dimuat saat dibuka. Peran tanpa pekerjaan berkas langsung melihat angkanya.
+- **Keadaan**: bagian yang gagal dimuat disebut namanya dan yang lain tetap bisa dikerjakan. Data dimuat ulang begitu ada notifikasi baru, bukan setiap dua menit.
+- **Penerbitan polis** dari Meja kerja dan layar lama memakai satu fungsi (`services/adminBerkas.ts`): bila server menolak, tidak ada komisi, koin, atau kabar yang tercatat.
+- **Pindah aplikasi** (Master Admin) ada di lembar Akun dan pencarian. Tombol mengapungnya tidak lagi menutupi angka di kanan bawah layar Admin.
+- **Menu lain** (mitra, pengguna, tarif, laporan, dan seterusnya) memakai satu judul dan satu kalimat penjelas di kepala halaman; judul kedua di dalamnya dilepas.
+- **Dilepas**: tombol ganti logo di rel (hanya berubah di layar itu dan hilang saat dimuat ulang).
+- **Uji**: `berkasAdmin.test.ts`, `adminBerkas.test.ts`, `menuAdmin.test.ts`, `mejaAdmin.test.tsx`. Harga, komisi, tagihan, tahap persetujuan, dan aturan akseptasi tidak berubah. Tidak ada perubahan database.
+
 ## v2.93.0 - 2026-12-26
 
 ### Apps Mitra "Masuk dulu", dan semua layar aplikasi tidak bisa di-zoom

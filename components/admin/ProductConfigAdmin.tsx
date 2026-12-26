@@ -642,8 +642,7 @@ const ProductConfigAdmin: React.FC = () => {
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="text-2xl font-black tracking-tight text-ds-ink">Konfigurasi Produk &amp; Komisi</h2>
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">
+          <p className="text-ds-sm text-ds-ink3">
             {configs.length} produk · {activeCount} aktif · {inactiveCount} nonaktif
           </p>
         </div>

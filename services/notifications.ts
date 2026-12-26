@@ -51,9 +51,14 @@ export async function createAdminNotification(data: Omit<SpAdminNotification, 'i
   await callGateway('admin_create_notification', data).catch(() => {});
 }
 
-export async function getAdminNotifications(unreadOnly = false): Promise<SpAdminNotification[]> {
+/** `strict`: kegagalan dilempar, supaya panel tidak menampilkannya sebagai "belum ada kabar". */
+export async function getAdminNotifications(unreadOnly = false, strict = false): Promise<SpAdminNotification[]> {
   const { data, error } = await callGateway('admin_list_notifications', { unread_only: unreadOnly, limit: 50 });
-  if (error) { console.error('getAdminNotifications:', error); return []; }
+  if (error) {
+    console.error('getAdminNotifications:', error);
+    if (strict) throw new Error('Notifikasi belum bisa dimuat.');
+    return [];
+  }
   return (data ?? []) as SpAdminNotification[];
 }
 

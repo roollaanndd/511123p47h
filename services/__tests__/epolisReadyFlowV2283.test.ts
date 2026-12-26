@@ -59,7 +59,9 @@ describe('policy-issued notifications link to the order', () => {
   });
 
   it('admin issue and admin status changes open the order in the agent portal', () => {
-    expect(read('components/admin/PolicyOrdersAdmin.tsx')).toContain("link: `policy:order:${order.id}`");
+    // v2.94.0: penerbitan dari Meja kerja dan layar lama memakai satu fungsi.
+    expect(read('services/adminBerkas.ts')).toContain("link: `policy:order:${o.id}`");
+    expect(read('components/admin/PolicyOrdersAdmin.tsx')).toContain('terbitkanOrder(order, file');
     expect(read('supabase/functions/data-gateway/actions/orders.ts')).toContain('link: `policy:order:${cur.id}`');
   });
 

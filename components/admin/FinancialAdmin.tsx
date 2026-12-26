@@ -393,14 +393,6 @@ const FinancialAdmin: React.FC = () => {
     <div className="space-y-8 animate-fade-in">
       {/* ── Header + section tabs ── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-2xl font-black uppercase tracking-tighter">
-            Keuangan <span className="text-ds-green">&amp; Laporan</span>
-          </h2>
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">
-            Data real-time dari Supabase
-          </p>
-        </div>
         <div className="flex bg-ds-card2 p-1 rounded-2xl border border-ds-border gap-1 flex-wrap">
           {([
             { id: 'overview', label: 'Ikhtisar' },

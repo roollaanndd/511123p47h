@@ -10,7 +10,6 @@ import {
   type SpB2BFleetRateSet,
 } from '../../services/supabaseService';
 import { useConfirmDialog, useToast } from '../ui';
-import ModuleIcon from '../shared/ModuleIcon';
 
 const SectionLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">{children}</p>
@@ -138,14 +137,9 @@ const B2BFleetRateAdmin: React.FC = () => {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="text-2xl font-black tracking-tight text-ds-ink flex items-center gap-2">
-            <ModuleIcon id="ojk_rates" size={32} /> Rate Fleet B2B — Impor Massal
-          </h2>
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">
-            Pickup/truk, alat berat, diskon &amp; biaya admin · {sets.length} versi tersimpan
-          </p>
+          <p className="text-ds-sm text-ds-ink3">{sets.length} versi tersimpan</p>
         </div>
         <div className="flex items-center gap-2">
           <button onClick={load} className="w-9 h-9 rounded-full bg-ds-card2 border border-ds-border flex items-center justify-center text-ds-ink3 hover:text-ds-ink transition-all">
@@ -156,8 +150,8 @@ const B2BFleetRateAdmin: React.FC = () => {
       </div>
 
       <p className="text-xs text-ds-ink3 bg-ds-card2 border border-ds-border rounded-xl px-4 py-3">
-        Tarif TLO mobil penumpang &amp; motor TIDAK di sini — keduanya ikut versi aktif di <strong>Rate OJK</strong> (menu sebelah).
-        Halaman ini hanya untuk nilai yang khusus dipakai impor massal B2B: pickup/truk, alat berat, diskon, dan biaya admin.
+        Tarif TLO mobil penumpang dan motor diatur di menu <strong>Tarif OJK</strong>.
+        Halaman ini hanya untuk order armada: pickup, truk, alat berat, diskon, dan biaya admin.
       </p>
 
       {toast && (
