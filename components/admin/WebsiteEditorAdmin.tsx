@@ -10,25 +10,25 @@ import ModuleIcon from '../shared/ModuleIcon';
 type SectionKey = 'hero' | 'marquee' | 'products' | 'how_it_works' | 'about' | 'stats' | 'testimonials' | 'footer' | 'splash' | 'promo_banner' | 'onboarding';
 
 const SECTIONS: { key: SectionKey; label: string; desc: string }[] = [
-  { key: 'promo_banner', label: 'Promo Banner', desc: 'Banner situs dan Promosi di Apps Mitra' },
-  { key: 'splash',       label: 'Splash Screen', desc: 'Loading / welcome screen awal' },
-  { key: 'onboarding',   label: 'Onboarding Apps', desc: 'Tur perkenalan aplikasi nasabah & agen' },
-  { key: 'hero',         label: 'Hero',          desc: 'Headline utama & CTA pertama' },
-  { key: 'marquee',      label: 'Ticker',        desc: 'Strip teks berjalan' },
-  { key: 'products',     label: 'Produk',        desc: 'Grid kartu produk asuransi' },
+  { key: 'promo_banner', label: 'Banner promo', desc: 'Banner situs dan Promosi di Apps Mitra' },
+  { key: 'splash',       label: 'Layar pembuka', desc: 'Tampil saat aplikasi dibuka' },
+  { key: 'onboarding',   label: 'Tur perkenalan', desc: 'Untuk nasabah dan mitra baru' },
+  { key: 'hero',         label: 'Bagian utama',          desc: 'Judul besar dan tombol pertama' },
+  { key: 'marquee',      label: 'Teks berjalan',        desc: 'Baris teks yang bergerak' },
+  { key: 'products',     label: 'Produk',        desc: 'Kartu produk asuransi' },
   { key: 'how_it_works', label: 'Cara Kerja',    desc: 'Langkah-langkah penggunaan' },
-  { key: 'stats',        label: 'Statistik',     desc: 'Bar angka kepercayaan' },
+  { key: 'stats',        label: 'Statistik',     desc: 'Angka-angka SurePath' },
   { key: 'testimonials', label: 'Testimoni',     desc: 'Ulasan dari pelanggan' },
-  { key: 'about',        label: 'Tentang',       desc: 'Seksi cerita perusahaan' },
-  { key: 'footer',       label: 'Footer',        desc: 'Bagian bawah halaman' },
+  { key: 'about',        label: 'Tentang',       desc: 'Cerita perusahaan' },
+  { key: 'footer',       label: 'Kaki halaman',        desc: 'Bagian paling bawah' },
 ];
 
 const BG_TYPES: { value: SpWebsiteConfig['bg_type']; label: string; desc: string }[] = [
-  { value: 'animated-mesh', label: 'Animated Mesh', desc: 'Canvas blob animation (default)' },
-  { value: 'gradient',      label: 'Gradient CSS',  desc: 'Custom gradient string' },
-  { value: 'solid',         label: 'Solid Color',   desc: 'Warna latar polos' },
-  { value: 'image',         label: 'Image',         desc: 'Upload file atau masukkan URL gambar' },
-  { value: 'none',          label: 'None',          desc: 'Transparan / tanpa bg' },
+  { value: 'animated-mesh', label: 'Warna bergerak', desc: 'Bawaan' },
+  { value: 'gradient',      label: 'Gradasi',  desc: 'Tulis gradasi sendiri' },
+  { value: 'solid',         label: 'Satu warna',   desc: 'Warna latar polos' },
+  { value: 'image',         label: 'Gambar',         desc: 'Unggah atau isi alamat gambar' },
+  { value: 'none',          label: 'Tanpa latar',          desc: 'Transparan' },
 ];
 
 const inputCls = 'bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm font-bold outline-none focus:border-emerald-500/50 w-full text-ds-ink placeholder-gray-600 transition-colors';
@@ -82,7 +82,7 @@ const WebsiteEditorAdmin: React.FC = () => {
         is_visible:         form.is_visible,
       });
       if (!result) {
-        setSaveError('Gagal menyimpan perubahan. Periksa koneksi dan hak akses CMS, lalu coba lagi.');
+        setSaveError('Gagal menyimpan perubahan. Periksa koneksi dan izin akun Anda, lalu coba lagi.');
         return;
       }
       setForm(result);
@@ -101,12 +101,12 @@ const WebsiteEditorAdmin: React.FC = () => {
     try {
       const reset = await resetWebsiteSection(activeKey);
       if (!reset) {
-        setSaveError('Gagal mereset bagian website. Perubahan yang tersimpan belum diubah.');
+        setSaveError('Belum bisa dikembalikan. Isi yang tersimpan tidak berubah.');
         return;
       }
       setForm(defaultSection(activeKey));
     } catch {
-      setSaveError('Reset gagal. Periksa koneksi dan hak akses CMS, lalu coba lagi.');
+      setSaveError('Belum bisa dikembalikan. Periksa koneksi dan izin akun Anda, lalu coba lagi.');
     }
   };
 
@@ -141,9 +141,9 @@ const WebsiteEditorAdmin: React.FC = () => {
     try {
       const url = await uploadSectionImage(file, 'splash-logo');
       if (url) set({ cta_text: url });
-      else setSaveError('Gagal mengunggah logo splash. Periksa format dan ukuran file, lalu coba lagi.');
+      else setSaveError('Gagal mengunggah logo pembuka. Periksa format dan ukuran file, lalu coba lagi.');
     } catch {
-      setSaveError('Unggahan logo splash gagal. Periksa koneksi dan izin penyimpanan.');
+      setSaveError('Unggahan logo pembuka gagal. Periksa koneksi dan izin penyimpanan.');
     } finally {
       setLogoUploading(false);
       e.target.value = '';
@@ -157,7 +157,7 @@ const WebsiteEditorAdmin: React.FC = () => {
       {/* ── Left: section list ─────────────────────────────────────────── */}
       <aside className="w-56 flex-shrink-0 space-y-1.5">
         <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-4 flex items-center gap-2">
-          <Layers size={12} /> Sections
+          <Layers size={12} /> Bagian
         </p>
         {SECTIONS.map(s => (
           <button
@@ -197,7 +197,7 @@ const WebsiteEditorAdmin: React.FC = () => {
                 <p className="text-2xs text-ds-ink2">Terakhir disimpan: {savedAt}</p>
               )}
               {loading && (
-                <p className="text-2xs text-ds-green flex items-center gap-1"><Loader2 size={10} className="animate-spin" /> Memuat...</p>
+                <p className="text-2xs text-ds-green flex items-center gap-1"><Loader2 size={10} className="animate-spin" /> Memuat…</p>
               )}
             </div>
           </div>
@@ -212,7 +212,7 @@ const WebsiteEditorAdmin: React.FC = () => {
             }`}
           >
             {form.is_visible ? <Eye size={14} /> : <EyeOff size={14} />}
-            {form.is_visible ? 'Visible' : 'Hidden'}
+            {form.is_visible ? 'Tampil' : 'Tersembunyi'}
           </button>
         </div>
 
@@ -229,7 +229,7 @@ const WebsiteEditorAdmin: React.FC = () => {
               }`}
             >
               {tab === 'content' ? <Type size={12} /> : <Palette size={12} />}
-              {tab === 'content' ? 'Konten' : 'Background'}
+              {tab === 'content' ? 'Konten' : 'Latar'}
             </button>
           ))}
         </div>
@@ -240,13 +240,13 @@ const WebsiteEditorAdmin: React.FC = () => {
               <div className="flex items-center gap-3 p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-2xl">
                 <Sparkles size={14} className="text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
                 <p className="text-2xs text-emerald-300/80 leading-relaxed">
-                  Layar loading pertama saat app dibuka. Perubahan berlaku setelah halaman di-refresh.
+                  Layar yang tampil saat aplikasi dibuka. Perubahannya terlihat setelah halaman dimuat ulang.
                 </p>
               </div>
 
               {/* Logo upload */}
               <div>
-                <label className={labelCls}>Logo Splash Screen</label>
+                <label className={labelCls}>Logo layar pembuka</label>
                 <input ref={logoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleLogoUpload} />
                 <button
                   type="button"
@@ -255,11 +255,11 @@ const WebsiteEditorAdmin: React.FC = () => {
                   className="flex items-center gap-2 w-full px-4 py-3 bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50 mb-3"
                 >
                   {logoUploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                  {logoUploading ? 'Mengupload...' : 'Upload Logo dari Perangkat'}
+                  {logoUploading ? 'Mengunggah…' : 'Unggah logo'}
                 </button>
                 <div className="flex items-center gap-2 mb-3">
                   <div className="flex-1 h-px bg-ds-card2" />
-                  <span className="text-2xs text-ds-ink2 font-bold uppercase tracking-widest">atau URL</span>
+                  <span className="text-2xs text-ds-ink2 font-bold uppercase tracking-widest">atau alamat gambar</span>
                   <div className="flex-1 h-px bg-ds-card2" />
                 </div>
                 <input
@@ -281,7 +281,7 @@ const WebsiteEditorAdmin: React.FC = () => {
 
               {/* Tagline */}
               <div>
-                <label className={labelCls}>Tagline</label>
+                <label className={labelCls}>Slogan</label>
                 <input
                   className={inputCls}
                   placeholder="Your Path to Protection."
@@ -292,7 +292,7 @@ const WebsiteEditorAdmin: React.FC = () => {
 
               {/* Accent color + swatches */}
               <div>
-                <label className={labelCls}>Warna Aksen</label>
+                <label className={labelCls}>Warna utama</label>
                 <div className="flex gap-3 items-center mb-3">
                   <input
                     className={inputCls}
@@ -306,9 +306,9 @@ const WebsiteEditorAdmin: React.FC = () => {
                 <div className="flex gap-2 flex-wrap">
                   {[
                     { hex: '#22c55e', name: 'Hijau' },
-                    { hex: '#4e9a3a', name: 'Emerald' },
+                    { hex: '#4e9a3a', name: 'Hijau tua' },
                     { hex: '#1f8f80', name: 'Biru' },
-                    { hex: '#f97316', name: 'Orange' },
+                    { hex: '#f97316', name: 'Oranye' },
                     { hex: '#a855f7', name: 'Ungu' },
                     { hex: '#ef4444', name: 'Merah' },
                   ].map(c => (
@@ -328,39 +328,39 @@ const WebsiteEditorAdmin: React.FC = () => {
           {activeTab === 'content' && activeKey !== 'splash' && (
             <>
               <div>
-                <label className={labelCls}>Headline</label>
+                <label className={labelCls}>Judul</label>
                 <input
                   className={inputCls}
-                  placeholder="Judul section (kosongkan = default)"
+                  placeholder="Kosongkan untuk memakai judul bawaan"
                   value={form.headline ?? ''}
                   onChange={e => set({ headline: e.target.value })}
                 />
               </div>
               <div>
-                <label className={labelCls}>Subtitle / Deskripsi</label>
+                <label className={labelCls}>Penjelasan</label>
                 <textarea
                   className={inputCls + ' resize-none'}
                   rows={3}
-                  placeholder="Teks pendukung di bawah headline"
+                  placeholder="Kalimat di bawah judul"
                   value={form.subtitle ?? ''}
                   onChange={e => set({ subtitle: e.target.value })}
                 />
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className={labelCls}>Teks CTA Utama</label>
+                  <label className={labelCls}>Tulisan tombol pertama</label>
                   <input
                     className={inputCls}
-                    placeholder="mis: Mulai Gratis →"
+                    placeholder="Contoh: Mulai gratis"
                     value={form.cta_text ?? ''}
                     onChange={e => set({ cta_text: e.target.value })}
                   />
                 </div>
                 <div>
-                  <label className={labelCls}>Teks CTA Sekunder</label>
+                  <label className={labelCls}>Tulisan tombol kedua</label>
                   <input
                     className={inputCls}
-                    placeholder="mis: Lihat Demo"
+                    placeholder="Contoh: Lihat contoh"
                     value={form.cta_secondary_text ?? ''}
                     onChange={e => set({ cta_secondary_text: e.target.value })}
                   />
@@ -373,7 +373,7 @@ const WebsiteEditorAdmin: React.FC = () => {
             <div className="flex items-start gap-3 p-4 bg-ds-card2 border border-ds-border rounded-2xl">
               <Palette size={14} className="text-ds-ink3 flex-shrink-0 mt-0.5" />
               <p className="text-xs text-ds-ink3 leading-relaxed">
-                Background splash screen menggunakan animated canvas. Gunakan tab <strong className="text-ds-ink2">Konten</strong> untuk mengubah warna aksen.
+                Latar layar pembuka memakai warna bergerak. Buka bagian <strong className="text-ds-ink2">Konten</strong> untuk mengubah warnanya.
               </p>
             </div>
           )}
@@ -381,7 +381,7 @@ const WebsiteEditorAdmin: React.FC = () => {
           {activeTab === 'background' && activeKey !== 'splash' && (
             <>
               <div>
-                <label className={labelCls}>Tipe Background</label>
+                <label className={labelCls}>Jenis latar</label>
                 <div className="grid grid-cols-1 gap-2">
                   {BG_TYPES.map(bt => (
                     <label
@@ -412,9 +412,9 @@ const WebsiteEditorAdmin: React.FC = () => {
               {(form.bg_type === 'gradient' || form.bg_type === 'solid' || form.bg_type === 'image') && (
                 <div>
                   <label className={labelCls}>
-                    {form.bg_type === 'gradient' && 'CSS Gradient (e.g. linear-gradient(135deg, #667eea 0%, #764ba2 100%))'}
-                    {form.bg_type === 'solid'    && 'Hex Color (e.g. #0f0f1a)'}
-                    {form.bg_type === 'image'    && 'Gambar Background'}
+                    {form.bg_type === 'gradient' && 'Gradasi, contoh: linear-gradient(135deg, #E6F2EA 0%, #BFDD94 100%)'}
+                    {form.bg_type === 'solid'    && 'Kode warna, contoh: #187038'}
+                    {form.bg_type === 'image'    && 'Gambar latar'}
                   </label>
 
                   {form.bg_type === 'image' ? (
@@ -427,11 +427,11 @@ const WebsiteEditorAdmin: React.FC = () => {
                         className="flex items-center gap-2 w-full px-4 py-3 bg-emerald-500/10 border border-emerald-500/30 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 rounded-xl text-xs font-black uppercase tracking-widest transition-all disabled:opacity-50"
                       >
                         {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                        {uploading ? 'Mengupload...' : 'Upload Gambar dari Perangkat'}
+                        {uploading ? 'Mengunggah…' : 'Unggah gambar'}
                       </button>
                       <div className="flex items-center gap-2">
                         <div className="flex-1 h-px bg-ds-card2" />
-                        <span className="text-2xs text-ds-ink2 font-bold uppercase tracking-widest">atau URL</span>
+                        <span className="text-2xs text-ds-ink2 font-bold uppercase tracking-widest">atau alamat gambar</span>
                         <div className="flex-1 h-px bg-ds-card2" />
                       </div>
                       <input
@@ -446,7 +446,7 @@ const WebsiteEditorAdmin: React.FC = () => {
                           style={{ backgroundImage: `url(${form.bg_value})` }}
                         >
                           <div className="absolute inset-0 bg-black/20 flex items-end p-2">
-                            <span className="text-2xs text-ds-ink3 font-bold uppercase tracking-widest">Preview</span>
+                            <span className="text-2xs text-ds-ink3 font-bold uppercase tracking-widest">Pratinjau</span>
                           </div>
                         </div>
                       )}
@@ -479,24 +479,24 @@ const WebsiteEditorAdmin: React.FC = () => {
             className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-colors shadow-lg shadow-emerald-500/20 disabled:opacity-60"
           >
             {saving ? <Loader2 size={14} className="animate-spin" /> : saved ? <CheckCircle size={14} /> : <Save size={14} />}
-            {saving ? 'Menyimpan...' : saved ? 'Tersimpan' : 'Simpan Perubahan'}
+            {saving ? 'Menyimpan…' : saved ? 'Tersimpan' : 'Simpan'}
           </button>
           <button
             onClick={handleReset}
             className="flex items-center gap-2 px-5 py-3 bg-white/[0.04] border border-ds-border hover:bg-ds-card2 text-ds-ink3 hover:text-ds-ink rounded-xl font-black text-xs uppercase tracking-widest transition-all"
           >
-            <RotateCcw size={14} /> Reset ke Default
+            <RotateCcw size={14} /> Kembalikan bawaan
           </button>
           <div className="flex-1" />
           <div className="flex items-center gap-2 px-4 py-2 bg-ds-card2 border border-ds-border rounded-xl">
             <Layout size={12} className="text-ds-green" />
-            <span className="text-2xs text-ds-green font-bold uppercase tracking-widest">Live · Tersimpan di Supabase</span>
+            <span className="text-2xs text-ds-green font-bold uppercase tracking-widest">Sudah tayang</span>
             <Image size={12} className="text-ds-green" />
           </div>
         </div>
 
         <p className="text-2xs text-ds-ink2 mt-3 leading-relaxed">
-          Perubahan disimpan ke Supabase dan langsung aktif di website setelah pengunjung refresh. Kosongkan field untuk kembali ke konten default.
+          Perubahan langsung tayang di website. Kosongkan kolomnya untuk memakai isi bawaan.
         </p>
         </>
         )}

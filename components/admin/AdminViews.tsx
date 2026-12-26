@@ -74,10 +74,10 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
 
   const statusMeta = user
     ? user.is_suspended
-      ? { label: 'Suspended', cls: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20' }
+      ? { label: 'Dinonaktifkan', cls: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20' }
       : user.verified
         ? { label: 'Aktif', cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' }
-        : { label: 'Pending Verifikasi', cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20' }
+        : { label: 'Menunggu persetujuan', cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20' }
     : null;
 
   return (
@@ -106,7 +106,7 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Profile photo */}
                 <div className="space-y-2">
-                  <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3">Foto Profil</p>
+                  <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3">Foto profil</p>
                   {user.profile_photo_url && !imgError['profile'] ? (
                     <img
                       src={user.profile_photo_url}
@@ -124,7 +124,7 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
                 </div>
                 {/* KTP document */}
                 <div className="space-y-2">
-                  <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3">Dokumen KTP</p>
+                  <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3">KTP</p>
                   {user.ktp_document_url ? (
                     <SecureDocLink url={user.ktp_document_url} className="block w-full">
                       <SecureDocImage
@@ -144,31 +144,31 @@ const UserDetailModal: React.FC<{ userId: string; onClose: () => void }> = ({ us
 
             {/* Data pribadi */}
             <div className="space-y-3">
-              <SectionTitle>Data Pribadi</SectionTitle>
+              <SectionTitle>Data pribadi</SectionTitle>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <Field label="Nama Lengkap" value={user.name} />
+                <Field label="Nama lengkap" value={user.name} />
                 <Field label="Email" value={user.email} mono />
-                <Field label="No. Telepon" value={user.phone} mono />
-                <Field label="Role" value={String(user.role ?? '').replace('_', ' ')} />
-                <Field label="No. KTP" value={user.ktp} mono />
+                <Field label="Nomor HP" value={user.phone} mono />
+                <Field label="Peran" value={String(user.role ?? '').replace('_', ' ')} />
+                <Field label="Nomor KTP" value={user.ktp} mono />
                 <Field label="Alamat" value={user.address} />
-                <Field label="Tanggal Daftar" value={user.created_at ? new Date(user.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null} />
+                <Field label="Tanggal daftar" value={user.created_at ? new Date(user.created_at).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : null} />
               </div>
             </div>
 
             {/* Data mitra */}
             {user.role === 'AGENT' && (
               <div className="space-y-3">
-                <SectionTitle>Data Mitra</SectionTitle>
+                <SectionTitle>Data mitra</SectionTitle>
                 <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <Field label="Kode Mitra" value={user.agent_code} mono />
-                    <Field label="Kode Referral" value={user.referral_code} mono />
+                    <Field label="Kode mitra" value={user.agent_code} mono />
+                    <Field label="Kode referral" value={user.referral_code} mono />
                     <Field label="Tier" value={user.tier ?? 'Standard'} />
                     <Field label="Komisi cadangan (produk tanpa tarif)" value={user.commission_rate != null ? `${(user.commission_rate * 100).toFixed(0)}%` : null} />
-                    <Field label="Target Bulanan" value={user.monthly_target ? `Rp ${Number(user.monthly_target).toLocaleString('id-ID')}` : null} />
-                    <Field label="Trust Score" value={user.trust_score != null ? String(user.trust_score) : null} />
-                    {user.upline_id && <Field label="Upline ID" value={user.upline_id} mono />}
+                    <Field label="Target bulanan" value={user.monthly_target ? `Rp ${Number(user.monthly_target).toLocaleString('id-ID')}` : null} />
+                    <Field label="Skor kepercayaan" value={user.trust_score != null ? String(user.trust_score) : null} />
+                    {user.upline_id && <Field label="ID upline" value={user.upline_id} mono />}
                   </div>
                 </div>
               </div>
@@ -380,7 +380,7 @@ export const PartnerDirectorySection: React.FC = () => {
         .map(u => ({ ...u, totalSales: stats[u.id]?.sales || 0, totalCommission: stats[u.id]?.commission || 0 }))
         .sort((a, b) => b.totalSales - a.totalSales));
     } catch (e: any) {
-      setLoadError(e?.message ?? 'Gagal memuat data partner.');
+      setLoadError(e?.message ?? 'Daftar mitra belum bisa dimuat.');
     } finally {
       setLoading(false);
     }
@@ -399,9 +399,9 @@ export const PartnerDirectorySection: React.FC = () => {
     <div className="rounded-2xl border bg-ds-card border-ds-border shadow-ds-sm overflow-hidden">
       <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3 p-5 border-b border-ds-border">
         <div>
-          <h3 className="text-xs font-black uppercase tracking-widest text-ds-ink">Direktori Partner (Top Aktif)</h3>
+          <h3 className="text-xs font-black uppercase tracking-widest text-ds-ink">Mitra dengan penjualan terbanyak</h3>
           <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mt-1">
-            {rows.length} terdaftar · {activeSellers} pernah menjual · GWP & komisi nyata dari sp_commissions
+            {rows.length} terdaftar · {activeSellers} pernah menjual. Angkanya dari komisi yang tercatat.
           </p>
         </div>
         <div className="relative">
@@ -429,7 +429,7 @@ export const PartnerDirectorySection: React.FC = () => {
       ) : filtered.length === 0 ? (
         <AdminEmptyState
           illustration="clients"
-          title="Tidak ada partner"
+          title="Tidak ada mitra"
           hint="Belum ada pengguna yang cocok dengan pencarian Anda."
         />
       ) : (
@@ -437,10 +437,10 @@ export const PartnerDirectorySection: React.FC = () => {
           <table className="w-full text-left whitespace-nowrap">
             <thead>
               <tr className="border-b border-ds-border text-2xs font-black uppercase text-ds-ink3 tracking-[0.2em]">
-                <th className="py-3.5 pl-5">Partner</th>
-                <th className="py-3.5">Role</th>
-                <th className="py-3.5">No. HP</th>
-                <th className="py-3.5">Sales (GWP)</th>
+                <th className="py-3.5 pl-5">Mitra</th>
+                <th className="py-3.5">Peran</th>
+                <th className="py-3.5">Nomor HP</th>
+                <th className="py-3.5">Premi terjual</th>
                 <th className="py-3.5">Komisi</th>
                 <th className="py-3.5 text-right pr-5">Status</th>
               </tr>
@@ -469,7 +469,7 @@ export const PartnerDirectorySection: React.FC = () => {
                         ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
                         : 'bg-gray-100 text-gray-500 border-gray-200'
                     }`}>
-                      {u.totalSales > 0 ? 'Active Seller' : 'Terdaftar'}
+                      {u.totalSales > 0 ? 'Pernah menjual' : 'Terdaftar'}
                     </span>
                   </td>
                 </tr>
@@ -478,7 +478,7 @@ export const PartnerDirectorySection: React.FC = () => {
           </table>
           {filtered.length > 200 && (
             <div className="p-4 text-center text-xs text-ds-ink3 font-bold uppercase tracking-widest border-t border-ds-border">
-              Menampilkan Top 200 dari {filtered.length} partner. Gunakan pencarian untuk lainnya.
+              Menampilkan 200 dari {filtered.length} mitra. Cari namanya untuk yang lain.
             </div>
           )}
         </div>
@@ -608,7 +608,7 @@ export const SecurityView = () => {
                          <span className="text-2xs font-mono text-ds-ink3 truncate">{entry.email}</span>
                        </div>
                        <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest">
-                         {entry.attempts} percobaan · {entry.until > Date.now() ? `Diblokir ${Math.ceil((entry.until - Date.now()) / 60000)} mnt` : 'Kadaluarsa'}
+                         {entry.attempts} percobaan · {entry.until > Date.now() ? `Diblokir ${Math.ceil((entry.until - Date.now()) / 60000)} mnt` : 'Kedaluwarsa'}
                        </p>
                      </div>
                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${i === 0 ? 'bg-emerald-500 text-white' : 'bg-emerald-500/10 text-ds-green'}`}>
@@ -1176,17 +1176,17 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
     for (let i = 0; i < updated.length; i++) {
       const row = updated[i];
       if (!row.name || !row.email || !row.phone) {
-        updated[i] = { ...row, status: 'error', error: 'name/email/phone wajib diisi' };
+        updated[i] = { ...row, status: 'error', error: 'Nama, email, dan nomor HP wajib diisi' };
       } else {
         try {
           const result = await registerAgent({ name: row.name, email: row.email, phone: row.phone });
           if (result) {
             updated[i] = { ...row, status: 'success' };
           } else {
-            updated[i] = { ...row, status: 'error', error: 'Gagal menyimpan' };
+            updated[i] = { ...row, status: 'error', error: 'Belum tersimpan' };
           }
         } catch (err: any) {
-          updated[i] = { ...row, status: 'error', error: err?.message ?? 'Error' };
+          updated[i] = { ...row, status: 'error', error: err?.message ?? 'Gagal' };
         }
       }
       setRows([...updated]);
@@ -1208,7 +1208,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
         <div className="flex items-center justify-between mb-5">
           <h3 className="font-bold tracking-tight text-base sm:text-lg flex items-center gap-3">
             <Upload size={18} className="text-blue-500" />
-            Impor Mitra dari CSV/Excel
+            Impor mitra dari CSV
           </h3>
           {!importing && (
             <button onClick={onClose} className="text-slate-500 hover:text-slate-900 dark:text-ds-ink3 dark:hover:text-white transition-colors p-1 -m-1 rounded-full">
@@ -1219,7 +1219,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
 
         {/* Instructions */}
         <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mb-4">
-          Format kolom: name, email, phone, upline_code (opsional)
+          Urutan kolomnya: nama, email, nomor HP, kode upline (opsional)
         </p>
 
         {/* Textarea */}
@@ -1238,7 +1238,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
               disabled={!csvText.trim() || importing}
               className="px-5 py-2.5 rounded-xl text-2xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink2 hover:bg-ds-border/40 hover:text-ds-ink transition-all disabled:opacity-40 mb-5"
             >
-              Parse CSV
+              Baca datanya
             </button>
           </>
         )}
@@ -1247,7 +1247,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
         {rows.length > 0 && (
           <div className="space-y-4">
             <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">
-              Preview — {rows.length} baris
+              Pratinjau, {rows.length} baris
             </p>
             <div className="overflow-x-auto rounded-xl border border-ds-border">
               <table className="w-full text-2xs">
@@ -1255,7 +1255,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
                   <tr className="text-2xs font-black uppercase tracking-widest text-ds-ink3 border-b border-ds-border">
                     <th className="py-2.5 px-3 text-left">Nama</th>
                     <th className="py-2.5 px-3 text-left">Email</th>
-                    <th className="py-2.5 px-3 text-left">Phone</th>
+                    <th className="py-2.5 px-3 text-left">Nomor HP</th>
                     <th className="py-2.5 px-3 text-left">Upline</th>
                     <th className="py-2.5 px-3 text-center">Status</th>
                   </tr>
@@ -1269,9 +1269,9 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
                       <td className="py-2 px-3 text-ds-ink3">{row.upline_code || '—'}</td>
                       <td className="py-2 px-3 text-center">
                         {row.status === 'pending' && <span className="text-ds-ink3">—</span>}
-                        {row.status === 'success' && <span className="text-emerald-700 dark:text-emerald-400 font-black">OK</span>}
+                        {row.status === 'success' && <span className="text-emerald-700 dark:text-emerald-400 font-black">Siap</span>}
                         {row.status === 'error' && (
-                          <span className="text-rose-700 dark:text-rose-300 font-black" title={row.error}>ERR</span>
+                          <span className="text-rose-700 dark:text-rose-300 font-black" title={row.error}>Gagal</span>
                         )}
                       </td>
                     </tr>
@@ -1301,7 +1301,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
                   ) : (
                     <Upload size={14} />
                   )}
-                  {importing ? 'Mengimpor...' : 'Import'}
+                  {importing ? 'Memasukkan…' : 'Masukkan'}
                 </button>
               ) : (
                 <button
@@ -1309,7 +1309,7 @@ const BulkImportModal: React.FC<BulkImportModalProps> = ({ onClose }) => {
                   className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black uppercase text-2xs tracking-widest shadow-xl transition-all active:scale-95"
                 >
                   <CheckCircle size={14} />
-                  Selesai — {successCount}/{rows.length} berhasil
+                  Selesai, {successCount}/{rows.length} berhasil
                 </button>
               )}
               {!importing && !done && (
@@ -1373,14 +1373,14 @@ const CredentialModal: React.FC<{
       tone="prominent"
       size="md"
       icon={<KeyRound size={18} className="text-amber-500" />}
-      title={password ? 'Kata Sandi Sementara' : 'Tautan Setel Ulang'}
+      title={password ? 'Kata sandi sementara' : 'Tautan setel ulang'}
       subtitle={<><span className="font-semibold text-slate-700 dark:text-ds-ink2">{name}</span> · <span className="font-mono text-[11px]">{email}</span></>}
       footer={
         <button
           onClick={onClose}
           className="w-full py-2.5 bg-slate-100 dark:bg-ds-card2 text-slate-700 dark:text-ds-ink2 rounded-xl font-semibold text-sm hover:bg-slate-200 dark:hover:bg-white/5 transition-all"
         >
-          Sudah Dicatat, Tutup
+          Sudah saya catat
         </button>
       }
     >
@@ -1468,7 +1468,7 @@ export const AgentManagementView = () => {
     } else {
       // Jangan pernah mengubah UI lebih dulu: approve yang gagal dibaca admin
       // sebagai berhasil sampai daftar dimuat ulang (v2.9.20).
-      toast.error(`Gagal ${verified ? 'menyetujui' : 'mencabut persetujuan'} mitra. Status tidak berubah — coba lagi.`);
+      toast.error(`Gagal ${verified ? 'menyetujui' : 'mencabut persetujuan'} mitra. Statusnya tidak berubah. Coba lagi.`);
     }
     // Sumber kebenaran tetap gateway — turut menyegarkan trust_score/allowed_apps
     // yang ikut ditulis admin_verify_agent, bukan hanya field `verified`.
@@ -1530,7 +1530,7 @@ export const AgentManagementView = () => {
     if (res.recoveryLink) {
       setCredential({
         name: a.name, email: a.email, link: res.recoveryLink,
-        note: 'Email setel ulang sudah dikirim. Tautan di bawah adalah cadangan bila emailnya tidak sampai — tautan ini memberi akses penuh ke akun itu, jadi kirim lewat kanal pribadi dan jangan dibagikan ulang.',
+        note: 'Email setel ulang sudah dikirim. Pakai tautan ini hanya bila emailnya tidak sampai. Tautannya membuka akun itu sepenuhnya, jadi kirim langsung ke orangnya.',
       });
     } else {
       toast.success(`Email setel ulang kata sandi dikirim ke ${a.email}`);
@@ -1550,7 +1550,7 @@ export const AgentManagementView = () => {
     if (res.error) { toast.error(res.error); return; }
     setCredential({
       name: a.name, email: a.email, password: res.tempPassword,
-      note: 'Catat sekarang — kata sandi ini tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Mitra wajib menggantinya saat login berikutnya.',
+      note: 'Catat sekarang, karena kata sandi ini tidak bisa ditampilkan lagi. Mitra wajib menggantinya saat masuk berikutnya.',
     });
   };
 
@@ -1750,7 +1750,7 @@ export const AgentManagementView = () => {
           if (cred) setCredential(cred as WizardCredential);
           else toast.success(`Undangan dikirim ke ${user.email}`);
           if (docErrors.length > 0) {
-            toast.error(`Pengguna dibuat, tapi ${docErrors.length} dokumen gagal unggah. Buka detail pengguna untuk retry.`);
+            toast.error(`Pengguna dibuat, tapi ${docErrors.length} dokumen belum terunggah. Unggah lagi dari detail pengguna.`);
           }
         }}
       />
@@ -2102,7 +2102,7 @@ export const UserManagementView = () => {
         memberSince: u.created_at,
       })));
     } catch (e: any) {
-      setLoadError(e?.message ?? 'Gagal memuat data user');
+      setLoadError(e?.message ?? 'Daftar pengguna belum bisa dimuat');
     }
   };
 
@@ -2123,11 +2123,11 @@ export const UserManagementView = () => {
       // code showed success for every refused change.
       const { error } = await callGateway('admin_update_user', { user_id: u.id, role: newRole });
       setEditRoleId(null);
-      if (error) { toast.error(`Gagal ganti role: ${error}`); return; }
+      if (error) { toast.error(`Peran belum diganti: ${error}`); return; }
       toast.success(`Role ${u.name} → ${newRole}`);
       load();
     } catch (e: any) {
-      toast.error(`Gagal ganti role: ${e?.message ?? e}`);
+      toast.error(`Peran belum diganti: ${e?.message ?? e}`);
       setEditRoleId(null);
     }
   };
@@ -2144,7 +2144,7 @@ export const UserManagementView = () => {
       next = [...current, app];
     } else {
       if (current.length <= 1) {
-        toast.error('Minimal 1 app harus aktif');
+        toast.error('Minimal satu aplikasi harus aktif');
         return;
       }
       next = current.filter(a => a !== app);
@@ -2156,7 +2156,7 @@ export const UserManagementView = () => {
       if (error) throw new Error(String(error));
       toast.success(`${u.name}: ${next.join(', ')}`);
     } catch (e: any) {
-      toast.error(`Gagal update apps: ${e?.message ?? e}`);
+      toast.error(`Akses belum diganti: ${e?.message ?? e}`);
       // Rollback
       setUsers(prev => prev.map(x => x.id === u.id ? { ...x, allowed_apps: current } as any : x));
     }
@@ -2170,11 +2170,11 @@ export const UserManagementView = () => {
       // v2.41.0: dedicated action. admin_update_user rejected is_suspended,
       // yet this toast used to say the account was deactivated.
       const err = await setUserSuspended(u.id, isActive);
-      if (err) { toast.error(`Gagal ubah status: ${err}`); return; }
+      if (err) { toast.error(`Status belum diganti: ${err}`); return; }
       toast.success(`${u.name} ${isActive ? 'dinonaktifkan' : 'diaktifkan'}`);
       load();
     } catch (e: any) {
-      toast.error(`Gagal toggle status: ${e?.message ?? e}`);
+      toast.error(`Status belum diganti: ${e?.message ?? e}`);
     }
   };
 
@@ -2199,7 +2199,7 @@ export const UserManagementView = () => {
     if (res.recoveryLink) {
       setCredential({
         name: u.name, email: u.email, link: res.recoveryLink,
-        note: 'Email setel ulang sudah dikirim. Tautan di bawah adalah cadangan bila emailnya tidak sampai — tautan ini memberi akses penuh ke akun itu, jadi kirim lewat kanal pribadi dan jangan dibagikan ulang.',
+        note: 'Email setel ulang sudah dikirim. Pakai tautan ini hanya bila emailnya tidak sampai. Tautannya membuka akun itu sepenuhnya, jadi kirim langsung ke orangnya.',
       });
     } else {
       toast.success(`Email setel ulang kata sandi dikirim ke ${u.email}`);
@@ -2220,7 +2220,7 @@ export const UserManagementView = () => {
     if (res.error) { toast.error(res.error); return; }
     setCredential({
       name: u.name, email: u.email, password: res.tempPassword,
-      note: 'Catat sekarang — kata sandi ini tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login berikutnya.',
+      note: 'Catat sekarang, karena kata sandi ini tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat masuk berikutnya.',
     });
   };
 
@@ -2259,8 +2259,8 @@ export const UserManagementView = () => {
           merged GWP/commission leaderboard from the removed "Pengguna" menu) */}
       <div className="flex gap-1 bg-ds-card2 p-1 rounded-2xl border border-ds-border w-fit">
         {([
-          { id: 'accounts', label: 'Kelola Akun' },
-          { id: 'partners', label: 'Partner Aktif' },
+          { id: 'accounts', label: 'Semua akun' },
+          { id: 'partners', label: 'Mitra teratas' },
         ] as const).map(t => (
           <button
             key={t.id}
@@ -2282,13 +2282,13 @@ export const UserManagementView = () => {
               onClick={load}
               className="flex items-center gap-2 px-4 py-3 bg-ds-card2 border border-ds-border text-ds-ink3 hover:text-ds-ink rounded-2xl font-black uppercase text-2xs tracking-widest transition-all active:scale-95"
             >
-              <RefreshCw size={14} /> Refresh
+              <RefreshCw size={14} /> Muat ulang
             </button>
             <button
               onClick={() => setShowAddModal(true)}
               className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-black uppercase text-2xs tracking-widest shadow-xl transition-all active:scale-95"
             >
-              <UserPlus size={16} /> Tambah Pengguna
+              <UserPlus size={16} /> Tambah pengguna
             </button>
           </>
         }
@@ -2303,7 +2303,7 @@ export const UserManagementView = () => {
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-ds-ink3" />
           <input
             type="text"
-            placeholder="Cari nama atau email..."
+            placeholder="Cari nama atau email"
             value={search}
             onChange={e => setSearch(e.target.value)}
             className="w-full pl-9 pr-4 py-2.5 bg-ds-card2 border border-ds-border rounded-xl text-xs text-ds-ink font-mono focus:outline-none focus:border-emerald-500 transition-all"
@@ -2332,11 +2332,11 @@ export const UserManagementView = () => {
             <thead>
               <tr className="border-b border-ds-border text-2xs font-black uppercase text-ds-ink3 tracking-[0.2em]">
                 <th className="py-4 pl-6">Nama</th>
-                <th className="py-4">Role</th>
-                <th className="py-4">Apps</th>
+                <th className="py-4">Peran</th>
+                <th className="py-4">Aplikasi</th>
                 <th className="py-4">Status</th>
-                <th className="py-4">Member Sejak</th>
-                <th className="py-4 text-center">T&amp;C</th>
+                <th className="py-4">Terdaftar</th>
+                <th className="py-4 text-center">Perjanjian</th>
                 <th className="py-4 text-right pr-6">Aksi</th>
               </tr>
             </thead>
@@ -2387,7 +2387,7 @@ export const UserManagementView = () => {
                           <button
                             onClick={() => setEditRoleId(u.id)}
                             className="p-1 text-ds-ink2 hover:text-emerald-400 transition-colors"
-                            title="Edit Role"
+                            title="Ubah peran"
                           >
                             <Pencil size={11} />
                           </button>
@@ -2414,16 +2414,16 @@ export const UserManagementView = () => {
                           <button
                             onClick={() => setEditAppsId(null)}
                             className="text-2xs font-black text-emerald-700 dark:text-emerald-400 hover:text-emerald-300 ml-1"
-                          >Done</button>
+                          >Selesai</button>
                         </div>
                       ) : (
                         <button
                           onClick={() => setEditAppsId(u.id)}
                           className="flex items-center gap-1 flex-wrap max-w-[180px] hover:opacity-80 transition-opacity"
-                          title="Edit Apps Access"
+                          title="Ubah akses aplikasi"
                         >
                           {userAllowedApps.length === 0 ? (
-                            <span className="text-2xs text-ds-ink3 italic">— none —</span>
+                            <span className="text-2xs text-ds-ink3 italic">Tidak ada</span>
                           ) : (
                             userAllowedApps.map(app => (
                               <span key={app} className="text-2xs font-black uppercase tracking-widest px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
@@ -2490,7 +2490,7 @@ export const UserManagementView = () => {
                                 onClick={() => { setEditingUser(u); setOpenMenuId(null); }}
                                 className="w-full flex items-center gap-2 px-3 py-2 text-xs font-bold text-ds-ink hover:bg-emerald-500/10 hover:text-emerald-700 dark:hover:text-emerald-300 transition-colors text-left"
                               >
-                                <Pencil size={12} /> Edit profil
+                                <Pencil size={12} /> Ubah profil
                               </button>
                               <button
                                 role="menuitem"
@@ -2552,11 +2552,11 @@ export const UserManagementView = () => {
           </table>
           {filtered.length > 100 && (
             <p className="text-center text-2xs text-ds-ink3 font-bold uppercase tracking-widest py-4">
-              Menampilkan 100 dari {filtered.length} user. Gunakan filter/pencarian.
+              Menampilkan 100 dari {filtered.length} pengguna. Cari namanya untuk yang lain.
             </p>
           )}
           {filtered.length === 0 && (
-            <p className="text-center text-[0.7rem] text-ds-ink2 font-bold py-10">Tidak ada user ditemukan.</p>
+            <p className="text-center text-[0.7rem] text-ds-ink2 font-bold py-10">Tidak ada pengguna yang cocok.</p>
           )}
         </div>
       </Card>
@@ -2577,7 +2577,7 @@ export const UserManagementView = () => {
           if (cred) setCredential(cred as WizardCredential);
           toast.success(`${user.name} ditambahkan sebagai ${user.role}.`);
           if (docErrors.length > 0) {
-            toast.error(`${docErrors.length} dokumen gagal unggah. Buka detail pengguna untuk retry.`);
+            toast.error(`${docErrors.length} dokumen belum terunggah. Unggah lagi dari detail pengguna.`);
           }
           load();
         }}
@@ -2595,7 +2595,7 @@ export const UserManagementView = () => {
           onClose={() => setLinkingUser(null)}
           onLinked={(ins) => {
             toast.success(ins
-              ? `${linkingUser.name} kini bisa masuk Insurer App untuk ${ins.name}.`
+              ? `${linkingUser.name} sekarang bisa masuk ke Portal Asuransi ${ins.name}.`
               : `Tautan asuransi ${linkingUser.name} dilepas.`);
             setLinkingUser(null);
             load();
@@ -2726,7 +2726,7 @@ const EditUserProfileModal: React.FC<{
       onClose={onClose}
       busy={busy}
       icon={<Pencil size={16} />}
-      title="Edit profil pengguna"
+      title="Ubah profil pengguna"
       subtitle={user.email}
       footer={
         <div className="flex items-center justify-between gap-3">
@@ -2781,8 +2781,7 @@ const EditUserProfileModal: React.FC<{
           />
         </div>
         <p className="text-2xs text-slate-500 dark:text-ds-ink3 leading-relaxed bg-slate-50 dark:bg-ds-card2 border border-slate-100 dark:border-ds-border p-3 rounded-xl">
-          <strong>Catatan:</strong> email tidak bisa diubah dari sini. Untuk mengganti email, mitra harus login lalu mengatur ulang sendiri.
-          Role &amp; app access diubah dari tabel utama.
+          <strong>Catatan:</strong> emailnya hanya bisa diganti oleh pemilik akun. Peran dan akses aplikasi diubah dari daftar pengguna.
         </p>
       </div>
     </DialogShell>
@@ -2834,7 +2833,7 @@ const ConfirmDeleteUserModal: React.FC<{
         {!canDelete && (
           <div className="flex items-start gap-2 px-3 py-2.5 rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30">
             <ShieldAlert size={14} className="text-amber-600 flex-shrink-0 mt-0.5" />
-            <p className="text-xs font-bold text-amber-800 dark:text-amber-300">Hanya MASTER_ADMIN atau ADMIN yang bisa menghapus pengguna.</p>
+            <p className="text-xs font-bold text-amber-800 dark:text-amber-300">Hanya Admin yang bisa menghapus pengguna.</p>
           </div>
         )}
         <div className="rounded-2xl bg-rose-50/60 dark:bg-rose-500/10 border border-rose-200/60 dark:border-rose-500/30 p-4">
@@ -2842,10 +2841,7 @@ const ConfirmDeleteUserModal: React.FC<{
             Tindakan ini tidak bisa dibatalkan.
           </p>
           <p className="mt-1.5 text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
-            Akun login <span className="font-mono font-black">{user.email}</span> ({user.role})
-            akan dihapus sepenuhnya dari sistem. Jejak transaksi (polis, komisi,
-            pembayaran) tetap tersimpan atas ID pengguna, tapi pengguna ini
-            tidak akan bisa login lagi.
+            Akun login <span className="font-mono font-black">{user.email}</span> ({user.role}) akan dihapus. Polis, komisi, dan pembayarannya tetap tersimpan, tetapi orang ini tidak bisa masuk lagi.
           </p>
         </div>
         <div>
@@ -2912,7 +2908,7 @@ export const PaymentsAdminView = () => {
 
     const PAYMENT_COLUMNS: DataTableColumn<any>[] = [
         { id: 'created_at', header: 'Tanggal', cell: p => <span className="whitespace-nowrap text-2xs text-ds-ink3">{fmtDate(p.created_at)}</span>, sortAccessor: p => p.created_at },
-        { id: 'order_number', header: 'Order #', cell: p => <span className="font-mono text-emerald-700 dark:text-emerald-400 whitespace-nowrap text-2xs">{p.order_number ?? p.external_id?.slice(0, 14) ?? '—'}</span>, sortAccessor: p => p.order_number ?? p.external_id },
+        { id: 'order_number', header: 'No. order', cell: p => <span className="font-mono text-emerald-700 dark:text-emerald-400 whitespace-nowrap text-2xs">{p.order_number ?? p.external_id?.slice(0, 14) ?? '—'}</span>, sortAccessor: p => p.order_number ?? p.external_id },
         { id: 'client_name', header: 'Klien', cell: p => <span className="font-semibold text-ds-ink whitespace-nowrap">{p.client_name ?? '—'}</span>, sortAccessor: p => p.client_name },
         { id: 'product_name', header: 'Produk', cell: p => <span className="text-ds-ink3 whitespace-nowrap">{p.product_name ?? '—'}</span>, sortAccessor: p => p.product_name },
         { id: 'amount', header: 'Jumlah', align: 'right', cell: p => <span className="font-mono text-ds-ink whitespace-nowrap">{formatIDR(p.paid_amount ?? p.amount ?? 0)}</span>, sortAccessor: p => p.paid_amount ?? p.amount ?? 0 },
@@ -2926,9 +2922,9 @@ export const PaymentsAdminView = () => {
             sortAccessor: p => p.status,
         },
         { id: 'payment_method', header: 'Metode', cell: p => <span className="text-ds-ink3 whitespace-nowrap text-2xs">{p.payment_method ?? p.payment_channel ?? '—'}</span>, sortAccessor: p => p.payment_method ?? p.payment_channel },
-        { id: 'paid_at', header: 'Bayar Tgl', cell: p => <span className="text-ds-ink3 whitespace-nowrap text-2xs">{fmtDate(p.paid_at)}</span>, sortAccessor: p => p.paid_at },
+        { id: 'paid_at', header: 'Dibayar', cell: p => <span className="text-ds-ink3 whitespace-nowrap text-2xs">{fmtDate(p.paid_at)}</span>, sortAccessor: p => p.paid_at },
         {
-            id: 'invoice', header: 'Invoice',
+            id: 'invoice', header: 'Tagihan',
             cell: p => {
                 const safeInv = p.status === 'PENDING' ? safeAdminUrl(p.invoice_url) : null;
                 return safeInv ? (
@@ -2958,19 +2954,19 @@ export const PaymentsAdminView = () => {
             {/* KPI Cards */}
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
                 <div className="bg-emerald-500/10 border border-emerald-500/20 rounded-[2rem] p-6 space-y-2">
-                    <p className="text-2xs font-black uppercase tracking-widest text-ds-green">Total Terbayar</p>
+                    <p className="text-2xs font-black uppercase tracking-widest text-ds-green">Sudah dibayar</p>
                     <p className="text-2xl font-black">{formatIDR(totalPaid)}</p>
-                    <p className="text-2xs text-ds-ink3">{payments.filter(p => p.status === 'PAID').length} transaksi PAID</p>
+                    <p className="text-2xs text-ds-ink3">{payments.filter(p => p.status === 'PAID').length} pembayaran</p>
                 </div>
                 <div className="bg-amber-500/10 border border-amber-500/20 rounded-[2rem] p-6 space-y-2">
-                    <p className="text-2xs font-black uppercase tracking-widest text-ds-amber">Invoice Pending</p>
+                    <p className="text-2xs font-black uppercase tracking-widest text-ds-amber">Menunggu dibayar</p>
                     <p className="text-2xl font-black">{formatIDR(totalPending)}</p>
-                    <p className="text-2xs text-ds-ink3">{payments.filter(p => p.status === 'PENDING').length} invoice aktif</p>
+                    <p className="text-2xs text-ds-ink3">{payments.filter(p => p.status === 'PENDING').length} tagihan</p>
                 </div>
                 <div className="bg-rose-500/10 border border-rose-500/20 rounded-[2rem] p-6 space-y-2">
-                    <p className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-200">Kadaluarsa</p>
+                    <p className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-200">Kedaluwarsa</p>
                     <p className="text-2xl font-black">{countExpired}</p>
-                    <p className="text-2xs text-ds-ink3">invoice expired</p>
+                    <p className="text-2xs text-ds-ink3">tagihan</p>
                 </div>
             </div>
 
@@ -2994,7 +2990,7 @@ export const PaymentsAdminView = () => {
                 rowKey={p => p.id}
                 loading={loading}
                 emptyIcon={FileText}
-                emptyTitle="Tidak ada data pembayaran."
+                emptyTitle="Belum ada pembayaran di sini."
             />
         </div>
     );

@@ -10,7 +10,7 @@ const labelCls = 'text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-
 
 /** v2.80.0: dua tempat tayang. Apps Mitra kosong = memakai banner situs. */
 const TARGETS = [
-  { key: 'promo_banner', label: 'Situs publik', hint: 'Banner pengumuman di atas halaman' },
+  { key: 'promo_banner', label: 'Situs publik', hint: 'Pengumuman di atas halaman' },
   { key: 'promo_banner_agent', label: 'Apps Mitra', hint: 'Kartu Promosi di Beranda mitra. Bila disembunyikan, banner situs yang tampil di sana.' },
 ] as const;
 type TargetKey = typeof TARGETS[number]['key'];
@@ -102,7 +102,7 @@ const PromoBannerAdmin: React.FC = () => {
         extra_json: { image_url: form.extra_json?.image_url ?? null, ...(ctaUrl ? { cta_url: ctaUrl } : {}) },
       });
       if (!result) {
-        setSaveError('Gagal menyimpan banner. Periksa koneksi dan hak akses CMS, lalu coba lagi.');
+        setSaveError('Gagal menyimpan banner. Periksa koneksi dan izin akun Anda, lalu coba lagi.');
         return;
       }
       setSaved(true);
@@ -125,7 +125,7 @@ const PromoBannerAdmin: React.FC = () => {
             <ModuleIcon id="website_editor" size={30} />
           </div>
           <div>
-            <h3 className="text-sm font-black uppercase tracking-widest text-ds-ink">Promo Banner</h3>
+            <h3 className="text-sm font-black uppercase tracking-widest text-ds-ink">Banner promo</h3>
             <p className="text-2xs text-ds-ink2">{TARGETS.find(x => x.key === target)?.hint}</p>
           </div>
         </div>
@@ -138,7 +138,7 @@ const PromoBannerAdmin: React.FC = () => {
           }`}
         >
           {form.is_visible ? <Eye size={14} /> : <EyeOff size={14} />}
-          {form.is_visible ? 'Visible' : 'Hidden'}
+          {form.is_visible ? 'Tampil' : 'Tersembunyi'}
         </button>
       </div>
 
@@ -159,24 +159,24 @@ const PromoBannerAdmin: React.FC = () => {
 
       {loading ? (
         <div className="flex items-center gap-2 text-ds-green text-xs">
-          <Loader2 size={14} className="animate-spin" /> Memuat...
+          <Loader2 size={14} className="animate-spin" /> Memuat…
         </div>
       ) : (
         <div className="bg-ds-card2 border border-ds-border rounded-3xl p-7 space-y-5">
           <div>
-            <label className={labelCls}>Headline</label>
+            <label className={labelCls}>Judul</label>
             <input
               className={inputCls}
-              placeholder={forAgent ? 'mis: Kontes Januari: polis mobil baru' : 'mis: Jam layanan selama libur akhir tahun'}
+              placeholder={forAgent ? 'Contoh: Kontes Januari untuk polis mobil baru' : 'Contoh: Jam layanan selama libur akhir tahun'}
               value={form.headline ?? ''}
               onChange={e => set({ headline: e.target.value })}
             />
           </div>
           <div>
-            <label className={labelCls}>Subtitle (opsional)</label>
+            <label className={labelCls}>Kalimat kecil (opsional)</label>
             <input
               className={inputCls}
-              placeholder="mis: Berlaku hingga 30 Maret 2026"
+              placeholder="Contoh: berlaku sampai 30 Maret 2027"
               value={form.subtitle ?? ''}
               onChange={e => set({ subtitle: e.target.value })}
             />
@@ -189,19 +189,19 @@ const PromoBannerAdmin: React.FC = () => {
               </div>
               <div>
                 <label className={labelCls} htmlFor="promo-agent-url">Tautan tombol (opsional)</label>
-                <input id="promo-agent-url" type="url" inputMode="url" className={inputCls} placeholder="Kosong = membuka menu Jual" value={form.extra_json?.cta_url ?? ''} onChange={e => set({ extra_json: { ...form.extra_json, cta_url: e.target.value } })} />
+                <input id="promo-agent-url" type="url" inputMode="url" className={inputCls} placeholder="Kosongkan untuk membuka menu Jual" value={form.extra_json?.cta_url ?? ''} onChange={e => set({ extra_json: { ...form.extra_json, cta_url: e.target.value } })} />
               </div>
             </div>
           )}
 
           <div>
-            <label className={labelCls}>Banner Image (optional)</label>
+            <label className={labelCls}>Gambar banner (opsional)</label>
             <div className="space-y-3">
               {imageUrl ? (
                 <div className="flex items-center gap-3">
                   <img
                     src={imageUrl}
-                    alt="Banner preview"
+                    alt="Pratinjau banner"
                     loading="lazy"
                     decoding="async"
                     style={{ height: 80, objectFit: 'cover' }}
@@ -211,7 +211,7 @@ const PromoBannerAdmin: React.FC = () => {
                     onClick={handleRemoveImage}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-700 dark:text-rose-300 text-xs font-black uppercase tracking-widest hover:bg-rose-500/20 transition-colors"
                   >
-                    <X size={12} /> Remove image
+                    <X size={12} /> Hapus gambar
                   </button>
                 </div>
               ) : null}
@@ -221,10 +221,10 @@ const PromoBannerAdmin: React.FC = () => {
                 >
                   {uploading ? (
                     <>
-                      <Loader2 size={13} className="animate-spin" /> Mengunggah...
+                      <Loader2 size={13} className="animate-spin" /> Mengunggah…
                     </>
                   ) : (
-                    'Pilih Gambar'
+                    'Pilih gambar'
                   )}
                   <input
                     ref={fileInputRef}
@@ -243,7 +243,7 @@ const PromoBannerAdmin: React.FC = () => {
           </div>
 
           <div className="pt-2">
-            <label className={labelCls}>{forAgent ? 'Pratinjau isi (di Apps Mitra tampil sebagai kartu)' : 'Preview Live'}</label>
+            <label className={labelCls}>{forAgent ? 'Pratinjau isi (di Apps Mitra tampil sebagai kartu)' : 'Pratinjau'}</label>
             <div className="rounded-2xl overflow-hidden border border-ds-border">
               {previewVisible ? (
                 imageUrl ? (
@@ -290,7 +290,7 @@ const PromoBannerAdmin: React.FC = () => {
               ) : (
                 <div className="py-4 flex items-center justify-center gap-2 text-ds-ink2 text-xs">
                   <EyeOff size={14} />
-                  {form.is_visible && !form.headline ? 'Masukkan headline untuk preview' : 'Banner tersembunyi'}
+                  {form.is_visible && !form.headline ? 'Isi judulnya untuk melihat pratinjau' : 'Banner tidak ditampilkan'}
                 </div>
               )}
             </div>
@@ -306,7 +306,7 @@ const PromoBannerAdmin: React.FC = () => {
           className="flex items-center gap-2 px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-white rounded-xl font-black text-xs uppercase tracking-widest transition-colors shadow-lg shadow-emerald-500/20 disabled:opacity-60"
         >
           {saving ? <Loader2 size={14} className="animate-spin" /> : saved ? <CheckCircle size={14} /> : <Save size={14} />}
-          {saving ? 'Menyimpan...' : saved ? 'Tersimpan' : 'Simpan Perubahan'}
+          {saving ? 'Menyimpan…' : saved ? 'Tersimpan' : 'Simpan'}
         </button>
       </div>
     </div>

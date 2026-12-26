@@ -67,7 +67,7 @@ function vehicleColumns(actions: {
   return [
     {
       id: 'vehicle',
-      header: 'Merek / Model',
+      header: 'Merek dan model',
       sortAccessor: ov => `${ov.brand} ${ov.model}`,
       cell: ov => (
         <>
@@ -78,11 +78,11 @@ function vehicleColumns(actions: {
     },
     { id: 'year', header: 'Tahun', sortAccessor: ov => ov.ref_year, cell: ov => <span className="text-ds-ink2 font-bold">{ov.ref_year}</span> },
     {
-      id: 'list_price', header: 'Harga List', align: 'right', sortAccessor: ov => ov.list_price_m,
+      id: 'list_price', header: 'Harga daftar', align: 'right', sortAccessor: ov => ov.list_price_m,
       cell: ov => <span className="text-ds-ink2 font-bold">{fmtIDR(ov.list_price_m * 1_000_000)}</span>,
     },
     {
-      id: 'market_value', header: 'Nilai Pasar', align: 'right', sortAccessor: ov => ov.market_value_rp,
+      id: 'market_value', header: 'Harga pasar', align: 'right', sortAccessor: ov => ov.market_value_rp,
       cell: ov => <span className="text-emerald-700 dark:text-emerald-400 font-black">{fmtIDR(ov.market_value_rp)}</span>,
     },
     {
@@ -103,7 +103,7 @@ function vehicleColumns(actions: {
       id: 'actions', header: 'Aksi', align: 'right',
       cell: ov => (
         <div className="flex items-center gap-2 justify-end">
-          <button onClick={() => actions.setEditTarget(ov)} className={editBtn}><Pencil size={10} className="inline mr-1" />Edit</button>
+          <button onClick={() => actions.setEditTarget(ov)} className={editBtn}><Pencil size={10} className="inline mr-1" />Ubah</button>
           <button onClick={() => actions.handleDelete(ov.id)} className={dangerBtn}><Trash2 size={10} className="inline mr-1" />Hapus</button>
         </div>
       ),
@@ -179,7 +179,7 @@ const OverrideModal: React.FC<OverrideModalProps> = ({ initial, onSave, onClose 
   };
 
   return (
-    <Modal title={initial ? 'Edit Override Kendaraan' : 'Tambah Override Kendaraan'} onClose={onClose}>
+    <Modal title={initial ? 'Ubah harga kendaraan' : 'Tambah harga kendaraan'} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-5">
         <div className="grid grid-cols-2 gap-4">
           <div>
@@ -192,21 +192,21 @@ const OverrideModal: React.FC<OverrideModalProps> = ({ initial, onSave, onClose 
           </div>
         </div>
         <div>
-          <SectionLabel>Tahun Referensi</SectionLabel>
+          <SectionLabel>Tahun</SectionLabel>
           <input type="number" min={1990} max={new Date().getFullYear() + 1} className={inputCls} value={form.ref_year} onChange={e => set('ref_year', parseInt(e.target.value) || new Date().getFullYear())} />
         </div>
         <div className="grid grid-cols-2 gap-4">
           <div>
-            <SectionLabel>Harga List OTR (juta IDR)</SectionLabel>
+            <SectionLabel>Harga daftar OTR (juta rupiah)</SectionLabel>
             <input type="number" min={0} step={0.1} className={inputCls} value={form.list_price_m} onChange={e => set('list_price_m', parseFloat(e.target.value) || 0)} placeholder="250" />
           </div>
           <div>
-            <SectionLabel>Nilai Pasar (IDR)</SectionLabel>
+            <SectionLabel>Harga pasar (Rp)</SectionLabel>
             <input type="number" min={0} className={inputCls} value={form.market_value_rp} onChange={e => set('market_value_rp', parseInt(e.target.value) || 0)} placeholder="240000000" />
           </div>
         </div>
         <div>
-          <SectionLabel>Diskon Rate (%)</SectionLabel>
+          <SectionLabel>Diskon (%)</SectionLabel>
           <div className="flex items-center gap-3">
             <input type="number" min={0} max={50} step={0.1} className={inputCls} value={(form.discount_rate * 100).toFixed(1)} onChange={e => set('discount_rate', parseFloat(e.target.value) / 100 || 0)} />
             <span className="text-ds-ink3 font-black text-sm">%</span>
@@ -215,10 +215,10 @@ const OverrideModal: React.FC<OverrideModalProps> = ({ initial, onSave, onClose 
         </div>
         <div>
           <SectionLabel>Catatan</SectionLabel>
-          <textarea className={`${inputCls} resize-none`} rows={2} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Catatan tambahan..." />
+          <textarea className={`${inputCls} resize-none`} rows={2} value={form.notes} onChange={e => set('notes', e.target.value)} placeholder="Catatan tambahan" />
         </div>
         <div className="flex items-center justify-between">
-          <SectionLabel>Status Aktif</SectionLabel>
+          <SectionLabel>Status</SectionLabel>
           <button type="button" onClick={() => set('is_active', !form.is_active)} className="flex items-center gap-2 text-xs font-black uppercase tracking-widest">
             {form.is_active ? <ToggleRight size={22} className="text-emerald-700 dark:text-emerald-400" /> : <ToggleLeft size={22} className="text-ds-ink3" />}
             <span className={form.is_active ? 'text-emerald-700 dark:text-emerald-400' : 'text-ds-ink3'}>{form.is_active ? 'Aktif' : 'Nonaktif'}</span>
@@ -226,7 +226,7 @@ const OverrideModal: React.FC<OverrideModalProps> = ({ initial, onSave, onClose 
         </div>
         <div className="flex gap-3 pt-2">
           <button type="submit" disabled={saving} className={`${primaryBtn} flex items-center gap-2 flex-1 justify-center`}>
-            <Save size={13} /> {saving ? 'Menyimpan...' : 'Simpan'}
+            <Save size={13} /> {saving ? 'Menyimpan…' : 'Simpan'}
           </button>
           <button type="button" onClick={onClose} className={secondaryBtn}>Batal</button>
         </div>
@@ -272,7 +272,7 @@ const VehiclePricelistAdmin: React.FC = () => {
 
   const syncFromConstants = async (existing: SpVehicleOverride[]) => {
     setSyncing(true);
-    setSyncMsg('Menyinkronkan...');
+    setSyncMsg('Menyamakan…');
     const existingKeys = new Set(existing.map(o => `${o.brand}|${o.model}|${o.ref_year}`));
     const rows: Omit<SpVehicleOverride, 'id' | 'created_at' | 'updated_at'>[] = [];
     for (const car of CAR_DATABASE) {
@@ -332,14 +332,14 @@ const VehiclePricelistAdmin: React.FC = () => {
 
   const handleDelete = async (id: string) => {
     const ok = await confirm({
-      title: 'Hapus Override?',
-      description: 'Override harga kendaraan ini akan dihapus permanen.',
+      title: 'Hapus harga ini?',
+      description: 'Harga khusus kendaraan ini dihapus, lalu harga bawaan dipakai lagi.',
       confirmLabel: 'Hapus',
       cancelLabel: 'Batal',
     });
     if (!ok) return;
     await supabase.from('sp_vehicle_overrides').delete().eq('id', id);
-    toast.success('Override dihapus');
+    toast.success('Harga dihapus');
     fetchOverrides();
   };
 
@@ -371,16 +371,16 @@ const VehiclePricelistAdmin: React.FC = () => {
       <div className="flex justify-end">
         <div className="flex items-center gap-3 flex-wrap">
           <button onClick={fetchOverrides} className={`${secondaryBtn} flex items-center gap-2`}>
-            <RefreshCw size={12} /> Refresh
+            <RefreshCw size={12} /> Muat ulang
           </button>
           <button onClick={handleSyncClick} disabled={syncing} className={`${secondaryBtn} flex items-center gap-2`}>
-            <Database size={12} /> {syncing ? 'Sinkronisasi...' : 'Sinkronisasi dari Database Bawaan'}
+            <Database size={12} /> {syncing ? 'Menyamakan…' : 'Ambil harga bawaan'}
           </button>
           <button onClick={() => setShowUpload(true)} className={`${secondaryBtn} flex items-center gap-2`}>
-            <Upload size={12} /> Upload Pricelist
+            <Upload size={12} /> Unggah daftar harga
           </button>
           <button onClick={() => setShowAdd(true)} className={`${primaryBtn} flex items-center gap-2`}>
-            <Plus size={13} /> Tambah Override
+            <Plus size={13} /> Tambah harga
           </button>
         </div>
       </div>
@@ -416,14 +416,14 @@ const VehiclePricelistAdmin: React.FC = () => {
         onActiveChange={() => {}}
         search={query}
         onSearchChange={setQuery}
-        searchPlaceholder="Cari merek / model..."
+        searchPlaceholder="Cari merek atau model"
         extra={versions.length > 0 && (
           <select
             className="bg-ds-card2 border border-ds-border rounded-xl px-4 py-3 text-sm font-bold text-ds-ink outline-none focus:border-emerald-500/50"
             value={activeVersion}
             onChange={e => setActiveVersion(e.target.value)}
           >
-            <option value="">Semua Versi</option>
+            <option value="">Semua versi</option>
             {versions.map(v => <option key={v} value={v}>{v}</option>)}
           </select>
         )}
@@ -431,11 +431,11 @@ const VehiclePricelistAdmin: React.FC = () => {
 
       {/* Table */}
       {loading ? (
-        <div className="text-center py-16 text-ds-ink3 text-sm font-bold">Memuat data...</div>
+        <div className="text-center py-16 text-ds-ink3 text-sm font-bold">Memuat…</div>
       ) : filtered.length === 0 ? (
         <div className="text-center py-16 text-ds-ink3 text-sm font-bold flex flex-col items-center gap-4">
           <ModuleIcon id="vehicle_pricelist" size={56} />
-          {query || activeVersion ? 'Tidak ada hasil untuk filter ini.' : 'Belum ada data override. Pilih "Tambah Override" atau "Sinkronisasi dari Database Bawaan".'}
+          {query || activeVersion ? 'Tidak ada yang cocok dengan saringan ini.' : 'Belum ada harga khusus. Pilih "Tambah harga" atau "Ambil harga bawaan".'}
         </div>
       ) : (
         <DataTable<SpVehicleOverride>
@@ -446,8 +446,7 @@ const VehiclePricelistAdmin: React.FC = () => {
       )}
 
       <p className="text-2xs text-ds-ink2 font-bold">
-        Override ini digunakan untuk menyesuaikan nilai pertanggungan kendaraan di luar database OJK standar.
-        Data pasar aktif akan diprioritaskan saat agen memilih kendaraan dalam wizard.
+        Harga di sini dipakai lebih dulu daripada harga bawaan saat mitra memilih kendaraan.
       </p>
     </div>
   );

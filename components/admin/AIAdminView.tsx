@@ -93,7 +93,7 @@ const AIAdminView: React.FC = () => {
     // surveinya DITOLAK; itu keputusan manusia di Antrean Kerja.
     if (newStatus === 'APPROVED' && photoApprovalGuard(order as any).blocked) return false;
     const ok = await updateOrderStatus(order.id, newStatus, {
-      reviewer_notes: `[Rekomendasi AI, dikonfirmasi admin] ${rec.reasoning}\n\nCatatan: ${rec.suggested_notes}`,
+      reviewer_notes: `[Saran Pathy, dikonfirmasi admin] ${rec.reasoning}\n\nCatatan: ${rec.suggested_notes}`,
     });
     if (ok) setOrders(prev => prev.filter(o => o.id !== order.id));
     return ok;
@@ -101,15 +101,15 @@ const AIAdminView: React.FC = () => {
 
   const applyDecision = async (order: OrderWithAI, rec: AIPolicyReview) => {
     if (rec.recommendation === 'REQUEST_INFO') {
-      toast.info('Gunakan "Mulai Review" dan tambahkan catatan untuk meminta informasi tambahan.');
+      toast.info('Buka ordernya di menu Order polis, lalu minta data tambahan dari sana.');
       return;
     }
     if (rec.recommendation === 'APPROVE' && photoApprovalGuard(order as any).blocked) {
-      toast.error('Foto survei order ini ditolak. Setujui hanya lewat Antrean Kerja dengan alasan tertulis.');
+      toast.error('Foto survei order ini ditolak. Setujui hanya lewat menu Order polis dengan alasan tertulis.');
       return;
     }
     const who = order.client_name ?? order.order_number ?? 'pengajuan ini';
-    if (!window.confirm(`${decisionLabel(rec)} polis untuk ${who} sesuai rekomendasi AI?`)) return;
+    if (!window.confirm(`${decisionLabel(rec)} polis untuk ${who} sesuai saran Pathy?`)) return;
     setApplying(true);
     try {
       const ok = await commitDecision(order, rec);
@@ -136,7 +136,7 @@ const AIAdminView: React.FC = () => {
     if (highlighted.length === 0) return;
     const nApprove = highlighted.filter(o => o._aiReview?.recommendation === 'APPROVE').length;
     const nReject = highlighted.length - nApprove;
-    if (!window.confirm(`Konfirmasi ${highlighted.length} rekomendasi AI? ${nApprove} disetujui, ${nReject} ditolak.`)) return;
+    if (!window.confirm(`Konfirmasi ${highlighted.length} saran Pathy? ${nApprove} disetujui, ${nReject} ditolak.`)) return;
     setApplying(true);
     let ok = 0;
     try {
@@ -163,7 +163,7 @@ const AIAdminView: React.FC = () => {
         <div className="flex flex-col gap-2 items-end">
           {/* Auto-mode toggle */}
           <div className="flex items-center gap-3 rounded-2xl bg-ds-card border border-ds-border shadow-sm px-4 py-2">
-            <span className="text-xs font-semibold uppercase tracking-wide text-ds-ink3">Sorot rekomendasi</span>
+            <span className="text-xs font-semibold uppercase tracking-wide text-ds-ink3">Sorot saran</span>
             <button
               onClick={() => setAutoMode(!autoMode)}
               className={`relative w-10 h-5 rounded-full transition-colors ${autoMode ? 'bg-emerald-500' : 'bg-ds-border'}`}
@@ -179,7 +179,7 @@ const AIAdminView: React.FC = () => {
                   onChange={e => setAutoThreshold(Math.min(100, Math.max(70, +e.target.value)))}
                   className="w-12 h-8 px-1 rounded-xl border border-ds-border bg-ds-card2 text-xs text-ds-ink text-center focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 outline-none"
                 />
-                <span className="text-xs text-ds-ink3">% confidence</span>
+                <span className="text-xs text-ds-ink3">% yakin</span>
               </div>
             )}
           </div>
@@ -190,7 +190,7 @@ const AIAdminView: React.FC = () => {
               className="flex items-center gap-1.5 h-10 px-4 rounded-xl bg-emerald-500 text-white font-semibold text-sm hover:bg-emerald-600 disabled:opacity-40 transition-colors"
             >
               {runningBatch ? <RefreshCw size={12} className="animate-spin" /> : <Zap size={12} />}
-              {runningBatch ? 'Menganalisis…' : `Analisis Semua (${pendingCount})`}
+              {runningBatch ? 'Menganalisis…' : `Analisis semua (${pendingCount})`}
             </button>
             <button onClick={load} className="w-10 h-10 rounded-xl border border-ds-border bg-ds-card flex items-center justify-center text-ds-ink3 hover:text-ds-ink">
               <RefreshCw size={14} />
@@ -203,8 +203,8 @@ const AIAdminView: React.FC = () => {
       <div className="grid grid-cols-3 gap-3">
         {[
           { label: 'Antrean', value: orders.length, color: 'text-ds-ink' },
-          { label: 'Teranalisis', value: analyzedCount, color: 'text-blue-700 dark:text-blue-400' },
-          { label: 'Siap Diproses', value: orders.filter(o => o._aiReview && (o._aiReview.confidence ?? 0) >= 80).length, color: 'text-ds-green' },
+          { label: 'Sudah dianalisis', value: analyzedCount, color: 'text-blue-700 dark:text-blue-400' },
+          { label: 'Siap diputuskan', value: orders.filter(o => o._aiReview && (o._aiReview.confidence ?? 0) >= 80).length, color: 'text-ds-green' },
         ].map(s => (
           <div key={s.label} className="rounded-2xl bg-ds-card border border-ds-border shadow-sm p-4 text-center">
             <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
@@ -221,8 +221,8 @@ const AIAdminView: React.FC = () => {
       ) : orders.length === 0 ? (
         <div className="text-center py-20">
           <CheckCircle size={36} className="mx-auto text-ds-green mb-3" />
-          <p className="text-ds-ink font-semibold">Antrean kosong</p>
-          <p className="text-sm text-ds-ink3 mt-1">Semua order telah diproses</p>
+          <p className="text-ds-ink font-semibold">Tidak ada antrean</p>
+          <p className="text-sm text-ds-ink3 mt-1">Semua order sudah diputuskan.</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -253,7 +253,7 @@ const AIAdminView: React.FC = () => {
                       </div>
                       {ai && (
                         <span className={`flex-shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${REC_STYLE[ai.recommendation]}`}>
-                          {ai.recommendation === 'APPROVE' ? 'Setujui' : ai.recommendation === 'REJECT' ? 'Tolak' : 'Minta Info'}
+                          {ai.recommendation === 'APPROVE' ? 'Setujui' : ai.recommendation === 'REJECT' ? 'Tolak' : 'Minta data'}
                         </span>
                       )}
                     </div>
@@ -264,7 +264,7 @@ const AIAdminView: React.FC = () => {
                           <span className={`text-xs font-semibold uppercase ${RISK_COLOR[ai.risk_level]}`}>
                             Risiko: {ai.risk_level}
                           </span>
-                          <span className="text-xs text-ds-ink3">Conf: {ai.confidence}%</span>
+                          <span className="text-xs text-ds-ink3">Yakin: {ai.confidence}%</span>
                         </>
                       )}
                       {order._error && <span className="text-xs text-red-700 dark:text-red-400">{order._error}</span>}
@@ -301,7 +301,7 @@ const AIAdminView: React.FC = () => {
           <div className="rounded-2xl bg-ds-card shadow-xl w-full max-w-xl">
             <div className="flex items-center justify-between p-6 border-b border-ds-border">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-ds-ink3 mb-1">AI Policy Review</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-ds-ink3 mb-1">Saran Pathy</p>
                 <h3 className="font-bold text-lg text-ds-ink">{selected.order_number}</h3>
                 <p className="text-xs text-ds-ink3">{selected.client_name} · {selected.product_name}</p>
               </div>
@@ -311,7 +311,7 @@ const AIAdminView: React.FC = () => {
               {selected._analyzing && (
                 <div className="flex items-center gap-3 p-4 bg-emerald-500/10 rounded-2xl">
                   <RefreshCw size={16} className="text-ds-green animate-spin" />
-                  <p className="text-sm text-emerald-700 dark:text-emerald-400 font-semibold">Menganalisis dengan AI…</p>
+                  <p className="text-sm text-emerald-700 dark:text-emerald-400 font-semibold">Pathy sedang membaca order…</p>
                 </div>
               )}
               {selected._aiReview && (
@@ -319,13 +319,13 @@ const AIAdminView: React.FC = () => {
                   {/* AI Verdict */}
                   <div className="grid grid-cols-3 gap-3">
                     <div className={`p-4 rounded-2xl text-center ${REC_STYLE[selected._aiReview.recommendation]}`}>
-                      <p className="text-xs font-semibold uppercase tracking-wide opacity-80 mb-1">Rekomendasi</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide opacity-80 mb-1">Saran</p>
                       <p className="font-bold text-sm">
-                        {selected._aiReview.recommendation === 'APPROVE' ? 'Setujui' : selected._aiReview.recommendation === 'REJECT' ? 'Tolak' : 'Minta Info'}
+                        {selected._aiReview.recommendation === 'APPROVE' ? 'Setujui' : selected._aiReview.recommendation === 'REJECT' ? 'Tolak' : 'Minta data'}
                       </p>
                     </div>
                     <div className="p-4 rounded-2xl bg-ds-card2 border border-ds-border text-center">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-ds-ink3 mb-1">Confidence</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-ds-ink3 mb-1">Tingkat yakin</p>
                       <p className={`font-bold text-xl ${selected._aiReview.confidence >= 80 ? 'text-ds-green' : selected._aiReview.confidence >= 60 ? 'text-ds-amber' : 'text-red-700 dark:text-red-400'}`}>
                         {selected._aiReview.confidence}%
                       </p>
@@ -340,7 +340,7 @@ const AIAdminView: React.FC = () => {
                   <div className="bg-gradient-to-br from-slate-900 to-blue-950 rounded-2xl text-white p-4">
                     <div className="flex items-center gap-2 mb-2">
                       <Sparkles size={14} className="text-blue-300" />
-                      <p className="text-xs font-semibold uppercase tracking-wide text-blue-300">Analisis AI</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-blue-300">Penjelasan Pathy</p>
                     </div>
                     <p className="text-sm text-slate-200 leading-relaxed">{selected._aiReview.reasoning}</p>
                   </div>
@@ -363,7 +363,7 @@ const AIAdminView: React.FC = () => {
                   {/* Suggested notes */}
                   {selected._aiReview.suggested_notes && (
                     <div className="bg-blue-500/10 border border-blue-500/20 rounded-2xl p-4">
-                      <p className="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300 mb-1">Catatan untuk File</p>
+                      <p className="text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300 mb-1">Catatan untuk berkas</p>
                       <p className="text-xs text-blue-700 dark:text-blue-300">{selected._aiReview.suggested_notes}</p>
                     </div>
                   )}
@@ -382,7 +382,7 @@ const AIAdminView: React.FC = () => {
                               : 'bg-amber-500 hover:bg-amber-600 text-white'
                         } disabled:opacity-50`}
                       >
-                        {applying ? '…' : `Konfirmasi: ${selected._aiReview.recommendation === 'APPROVE' ? 'Setujui' : selected._aiReview.recommendation === 'REJECT' ? 'Tolak' : 'Minta Info'}`}
+                        {applying ? '…' : `Konfirmasi: ${selected._aiReview.recommendation === 'APPROVE' ? 'Setujui' : selected._aiReview.recommendation === 'REJECT' ? 'Tolak' : 'Minta data'}`}
                       </button>
                       <button
                         onClick={() => { setSelected(null); }}
@@ -401,7 +401,7 @@ const AIAdminView: React.FC = () => {
                     className="h-10 px-6 bg-emerald-500 text-white rounded-xl text-sm font-semibold hover:bg-emerald-600 transition-colors"
                   >
                     <Bot size={14} className="inline mr-2" />
-                    Analisis dengan AI
+                    Minta saran Pathy
                   </button>
                 </div>
               )}
@@ -415,14 +415,14 @@ const AIAdminView: React.FC = () => {
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
           <div className="flex items-center gap-3 bg-ds-card border border-ds-border rounded-full px-4 py-2 shadow-xl">
             <p className="text-xs font-semibold text-ds-ink2">
-              {highlighted.length} rekomendasi ≥ {autoThreshold}% siap dikonfirmasi
+              {highlighted.length} saran ≥ {autoThreshold}% siap dikonfirmasi
             </p>
             <button
               onClick={confirmHighlighted}
               disabled={applying || highlighted.length === 0}
               className="h-8 px-3 rounded-full bg-emerald-500 text-white text-xs font-semibold hover:bg-emerald-600 disabled:opacity-40 active:scale-[0.97] transition-transform"
             >
-              Tinjau &amp; konfirmasi
+              Tinjau dan konfirmasi
             </button>
             <button onClick={() => setAutoMode(false)} aria-label="Matikan sorotan" className="text-ds-ink3 hover:text-ds-ink">
               <Eye size={14} />

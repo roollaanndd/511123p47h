@@ -273,7 +273,7 @@ export const FileUploadField: React.FC<{
               <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{fileName}</p>
               <p className="text-2xs text-slate-500 dark:text-ds-ink3">
                 {(fileSize / 1024).toFixed(1)} KB
-                {isUploaded && <span className="ml-2 text-emerald-600 dark:text-emerald-400 font-bold">✓ Terunggah</span>}
+                {isUploaded && <span className="ml-2 text-emerald-600 dark:text-emerald-400 font-bold">Terunggah</span>}
                 {uploading && <span className="ml-2 text-emerald-600 dark:text-emerald-400 font-bold">Mengunggah {Math.round((progress ?? 0) * 100)}%…</span>}
               </p>
               {uploading && (
@@ -289,7 +289,7 @@ export const FileUploadField: React.FC<{
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onChange(null); }}
-                aria-label="Hapus file"
+                aria-label="Hapus berkas"
                 className="flex-shrink-0 p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
               >
                 <X size={14} />
@@ -302,7 +302,7 @@ export const FileUploadField: React.FC<{
               <Upload size={16} className="text-slate-400" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-bold text-slate-900 dark:text-white">Pilih atau tarik file ke sini</p>
+              <p className="text-xs font-bold text-slate-900 dark:text-white">Pilih atau tarik berkas ke sini</p>
               {hint && <p className="text-2xs text-slate-500 dark:text-ds-ink3">{hint}</p>}
             </div>
           </>
@@ -367,7 +367,7 @@ export const PasswordField: React.FC<{
               onClick={() => { onChange(generateStrongPassword()); setShow(true); }}
               className="text-2xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-200 flex items-center gap-1 transition-colors"
             >
-              <RefreshCw size={11} /> Generate kuat
+              <RefreshCw size={11} /> Buatkan yang kuat
             </button>
           )}
         </div>

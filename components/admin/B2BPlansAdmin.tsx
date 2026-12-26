@@ -77,7 +77,7 @@ const B2BPlansAdmin: React.FC = () => {
     if (!code || !name) { setError('Kode dan nama wajib diisi.'); return; }
     const pct = Number(edit.loading_rate.replace(',', '.'));
     if (!Number.isFinite(pct) || pct < -50 || pct > 100) {
-      setError('Loading harus antara −50 dan 100%.'); return;
+      setError('Tambahan tarif harus antara −50 dan 100%.'); return;
     }
     const benefits = edit.benefits.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 20);
     const pros = edit.pros.split(/\n+/).map(s => s.trim()).filter(Boolean).slice(0, 12);
@@ -174,7 +174,7 @@ const B2BPlansAdmin: React.FC = () => {
                   {p.is_active ? 'Aktif' : 'Nonaktif'}
                 </span>
                 <div className="flex items-center gap-2">
-                  <button onClick={() => { setEdit(toEditState(p)); setError(''); setNotice(''); }} className="p-1.5 rounded-lg hover:bg-ds-border/50 text-ds-ink2" title="Edit"><Pencil size={14} /></button>
+                  <button onClick={() => { setEdit(toEditState(p)); setError(''); setNotice(''); }} className="p-1.5 rounded-lg hover:bg-ds-border/50 text-ds-ink2" title="Ubah"><Pencil size={14} /></button>
                   <button onClick={() => del(p)} className="p-1.5 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600" title="Hapus"><Trash2 size={14} /></button>
                 </div>
               </div>
@@ -182,7 +182,7 @@ const B2BPlansAdmin: React.FC = () => {
           ))}
           {plans.length === 0 && (
             <div className="col-span-full py-12 text-center text-sm text-ds-ink3">
-              Belum ada paket. Klik <strong>Tambah paket</strong> untuk membuat paket pertama.
+              Belum ada paket. Pilih <strong>Tambah paket</strong> untuk membuat paket pertama.
             </div>
           )}
         </div>
@@ -193,8 +193,8 @@ const B2BPlansAdmin: React.FC = () => {
           <div className="bg-white dark:bg-ds-card2 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-ds-border" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-base font-black text-ds-ink dark:text-white">{edit.id ? 'Edit paket' : 'Paket baru'}</h2>
-                <p className="text-2xs text-ds-ink3 mt-0.5">Loading berlaku pada premi setelah diskon.</p>
+                <h2 className="text-base font-black text-ds-ink dark:text-white">{edit.id ? 'Ubah paket' : 'Paket baru'}</h2>
+                <p className="text-2xs text-ds-ink3 mt-0.5">Tambahan tarif dihitung dari premi setelah diskon.</p>
               </div>
               <button onClick={() => setEdit(null)} className="p-1 rounded-lg hover:bg-ds-border/50"><X size={16} /></button>
             </div>
@@ -280,7 +280,7 @@ const B2BPlansAdmin: React.FC = () => {
               />
             </div>
             <div>
-              <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">Loading rate (%) *</label>
+              <label className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1 block">Tambahan tarif (%) *</label>
               <input
                 className="w-full bg-white dark:bg-ds-card border border-ds-border rounded-xl px-3 py-2 text-sm font-bold outline-none focus:border-emerald-500/50"
                 value={edit.loading_rate}
@@ -289,7 +289,7 @@ const B2BPlansAdmin: React.FC = () => {
                 placeholder="10"
               />
               <p className="text-2xs text-ds-ink3 mt-1">
-                Nilai positif menambah premi (loading), negatif mengurangi (diskon paket). Contoh: 10 artinya +10%.
+                Angka positif menambah premi, angka negatif menguranginya. Contoh: 10 berarti +10%.
               </p>
             </div>
             <div>
@@ -305,7 +305,7 @@ const B2BPlansAdmin: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div>
                 <label className="text-2xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 mb-1 block flex items-center gap-1">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" /> Kelebihan (plus)
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500" /> Kelebihan
                 </label>
                 <textarea
                   className="w-full bg-white dark:bg-ds-card border border-emerald-200 dark:border-emerald-900/40 rounded-xl px-3 py-2 text-xs outline-none focus:border-emerald-500/50 font-mono"
@@ -318,7 +318,7 @@ const B2BPlansAdmin: React.FC = () => {
               </div>
               <div>
                 <label className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-400 mb-1 block flex items-center gap-1">
-                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-rose-500" /> Kekurangan (minus)
+                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-rose-500" /> Kekurangan
                 </label>
                 <textarea
                   className="w-full bg-white dark:bg-ds-card border border-rose-200 dark:border-rose-900/40 rounded-xl px-3 py-2 text-xs outline-none focus:border-rose-500/50 font-mono"
@@ -327,7 +327,7 @@ const B2BPlansAdmin: React.FC = () => {
                   rows={4}
                   placeholder={'Loading +10% di atas standar\nPremi lebih tinggi'}
                 />
-                <p className="text-2xs text-ds-ink3 mt-1">Jujur soal batasan — bantu klien memilih yang pas.</p>
+                <p className="text-2xs text-ds-ink3 mt-1">Tulis batasannya apa adanya, supaya klien memilih yang pas.</p>
               </div>
             </div>
             <label className="flex items-center gap-2 text-xs font-bold text-ds-ink2">

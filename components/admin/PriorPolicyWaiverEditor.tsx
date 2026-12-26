@@ -87,10 +87,10 @@ const PriorPolicyWaiverEditor: React.FC<Props> = ({ value, onChange, insurerName
         <div className="min-w-0">
           <p className="flex items-center gap-1.5 text-xs font-bold text-ds-ink">
             <FileText size={14} className="shrink-0 text-brand-700" aria-hidden="true" />
-            Copy polis sebelumnya pengganti foto survei
+            Polis sebelumnya sebagai pengganti foto survei
           </p>
           <p className="mt-0.5 text-2xs text-ds-ink3">
-            Agen yang melampirkan copy polis periode lalu boleh melewati foto survei 5 sisi. Order selalu direview admin sebelum pembayaran dibuka.
+            Mitra yang melampirkan polis periode lalu boleh melewati foto 5 sisi. Ordernya selalu ditinjau admin sebelum bisa dibayar.
           </p>
         </div>
         {!isDefault && (
@@ -110,7 +110,7 @@ const PriorPolicyWaiverEditor: React.FC<Props> = ({ value, onChange, insurerName
           checked={current.enabled}
           onChange={e => commit({ ...current, enabled: e.target.checked })}
         />
-        Terima copy polis sebelumnya untuk produk ini
+        Terima polis sebelumnya untuk produk ini
       </label>
 
       {current.enabled && (
@@ -156,7 +156,7 @@ const PriorPolicyWaiverEditor: React.FC<Props> = ({ value, onChange, insurerName
                   </button>
                 );
               })}
-              {!partnersLoaded && <p className="text-2xs text-ds-ink3">Memuat daftar asuransi...</p>}
+              {!partnersLoaded && <p className="text-2xs text-ds-ink3">Memuat daftar asuransi…</p>}
             </div>
           </div>
           <div>
@@ -167,7 +167,7 @@ const PriorPolicyWaiverEditor: React.FC<Props> = ({ value, onChange, insurerName
               rows={2}
               value={othersText ?? others.join('\n')}
               disabled={!partnersLoaded}
-              placeholder="Satu nama per baris, mis. Asuransi Sinar Mas"
+              placeholder="Satu nama per baris"
               onChange={e => commitOthers(e.target.value)}
             />
           </div>
@@ -176,18 +176,18 @@ const PriorPolicyWaiverEditor: React.FC<Props> = ({ value, onChange, insurerName
 
       <p className={`text-2xs ${noneAccepted ? 'font-semibold text-rose-600' : 'text-ds-ink3'}`}>
         {noneAccepted
-          ? 'Pilih minimal satu asuransi. Tanpa itu, agen tetap wajib foto survei.'
+          ? 'Pilih minimal satu asuransi. Tanpa itu, mitra tetap wajib mengirim foto survei.'
           : isDefault
           ? (effective.enabled
             ? (effective.anyInsurer
-              ? 'Bawaan: produk ini menerima copy polis sebelumnya dari asuransi mana pun.'
+              ? 'Bawaan: produk ini menerima polis sebelumnya dari asuransi mana pun.'
               : `Bawaan: hanya polis sebelumnya dari ${effective.acceptedInsurers.join(', ')}.`)
-            : 'Bawaan: produk ini tidak menerima copy polis sebelumnya. Agen wajib foto survei.')
+            : 'Bawaan: produk ini tidak menerima polis sebelumnya. Mitra wajib mengirim foto survei.')
           : current.enabled
           ? (anyInsurer
-            ? 'Agen bisa melampirkan copy polis dari asuransi mana pun.'
-            : `Agen bisa memilih: ${current.accepted_insurers.join(', ')}.`)
-          : 'Produk ini tidak menerima copy polis sebelumnya. Agen wajib foto survei.'}
+            ? 'Mitra bisa melampirkan polis dari asuransi mana pun.'
+            : `Mitra bisa memilih: ${current.accepted_insurers.join(', ')}.`)
+          : 'Produk ini tidak menerima polis sebelumnya. Mitra wajib mengirim foto survei.'}
       </p>
     </div>
   );

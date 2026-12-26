@@ -40,10 +40,10 @@ function exportOrdersCSV(rows: OrderRow[]) {
     ['Order', r => r.order_number ?? r.id],
     ['Klien', r => r.client_name ?? ''],
     ['Produk', r => r.product_name ?? ''],
-    ['Premi Bruto IDR', r => r.total_premium ?? 0],
-    ['Diskon IDR', r => r.discount_amount ?? 0],
-    ['Premi Bersih IDR', r => r.net_premium ?? 0],
-    ['Komisi IDR', r => r.commission_amount ?? 0],
+    ['Premi sebelum diskon (Rp)', r => r.total_premium ?? 0],
+    ['Diskon (Rp)', r => r.discount_amount ?? 0],
+    ['Premi setelah diskon (Rp)', r => r.net_premium ?? 0],
+    ['Komisi (Rp)', r => r.commission_amount ?? 0],
     ['Koin', r => r.coin_reward ?? 0],
     ['Tanggal', r => r.created_at ?? ''],
   ];
@@ -147,7 +147,7 @@ const PeriodicReportSection: React.FC = () => {
       setCommissionData(commissions);
       setClaimsData(claims);
     } catch (e: any) {
-      setLoadError(e?.message ?? 'Gagal memuat laporan periode.');
+      setLoadError(e?.message ?? 'Laporan periode belum bisa dimuat.');
     } finally {
       setLoading(false);
     }
@@ -201,9 +201,9 @@ const PeriodicReportSection: React.FC = () => {
     downloadCsv(
       aggregatedData.map(r => ({
         Periode: r.period,
-        'Premi Masuk (GWP)': r.gwp,
+        'Premi terbit': r.gwp,
         'Komisi': r.commissions,
-        'Klaim Dibayar': r.claims,
+        'Klaim dibayar': r.claims,
       })),
       `Laporan_Keuangan_${viewType}_${selectedYear}`,
     );
@@ -252,9 +252,9 @@ const PeriodicReportSection: React.FC = () => {
         </div>
       ) : loadError ? (
         <div className="p-8 rounded-2xl border border-rose-500/30 bg-rose-500/5 text-center">
-          <p className="font-bold text-rose-700 dark:text-rose-200 mb-2">Laporan periode gagal dimuat</p>
+          <p className="font-bold text-rose-700 dark:text-rose-200 mb-2">Laporan periode belum bisa dimuat</p>
           <p className="text-xs text-ds-ink3 mb-4">{loadError}</p>
-          <button onClick={load} className="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">Coba Lagi</button>
+          <button onClick={load} className="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">Coba lagi</button>
         </div>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 items-start">
@@ -264,7 +264,7 @@ const PeriodicReportSection: React.FC = () => {
                 Ringkasan {viewType === 'daily' ? 'Harian' : viewType === 'monthly' ? 'Bulanan' : 'Tahunan'} {selectedYear}
               </p>
               <p className="text-2xs font-bold text-ds-ink3 uppercase tracking-widest mt-1">
-                GWP · komisi · klaim dibayar — agregasi dari pesanan, komisi, dan klaim nyata
+                Premi terbit, komisi, dan klaim yang sudah dibayar.
               </p>
             </div>
             <div className="w-full overflow-x-auto">
@@ -272,9 +272,9 @@ const PeriodicReportSection: React.FC = () => {
                 <thead className="bg-ds-card2 text-2xs uppercase tracking-widest text-ds-ink3 font-black">
                   <tr>
                     <th className="py-3 pl-5 font-bold border-b border-ds-border">Periode</th>
-                    <th className="py-3 font-bold border-b border-ds-border">Premi Masuk</th>
+                    <th className="py-3 font-bold border-b border-ds-border">Premi terbit</th>
                     <th className="py-3 font-bold border-b border-ds-border">Komisi</th>
-                    <th className="py-3 pr-5 font-bold border-b border-ds-border text-right">Klaim Dibayar</th>
+                    <th className="py-3 pr-5 font-bold border-b border-ds-border text-right">Klaim dibayar</th>
                   </tr>
                 </thead>
                 <tbody className="text-xs font-bold">
@@ -293,14 +293,14 @@ const PeriodicReportSection: React.FC = () => {
 
           <div className="space-y-4">
             <div className="rounded-2xl border bg-ds-card border-ds-border shadow-ds-sm p-5">
-              <p className="text-2xs font-black text-ds-ink3 uppercase tracking-widest mb-1">Total GWP</p>
+              <p className="text-2xs font-black text-ds-ink3 uppercase tracking-widest mb-1">Total premi terbit</p>
               <p className="text-2xl font-black text-ds-ink">{convert(totalGwp)}</p>
             </div>
             <div className="rounded-2xl border bg-ds-card border-ds-border shadow-ds-sm p-5">
-              <p className="text-2xs font-black text-ds-ink3 uppercase tracking-widest mb-1">Rasio (Klaim + Komisi) / GWP</p>
+              <p className="text-2xs font-black text-ds-ink3 uppercase tracking-widest mb-1">Klaim dan komisi terhadap premi</p>
               <p className={`text-2xl font-black ${Number(claimCommissionRatio) > 100 ? 'text-rose-700 dark:text-rose-200' : 'text-ds-green'}`}>~{claimCommissionRatio}%</p>
               <p className="mt-2 text-2xs text-ds-ink3 leading-relaxed">
-                Hanya memakai beban yang benar-benar tercatat di platform (klaim dibayar + komisi). Biaya operasional/promo tidak dimasukkan karena tidak memiliki sumber data.
+                Hanya klaim yang dibayar dan komisi. Biaya operasional dan promo belum tercatat di sini.
               </p>
             </div>
           </div>
@@ -373,7 +373,7 @@ const FinancialAdmin: React.FC = () => {
       });
       setOrders(issuedOrders.slice(0, 50));
       } catch {
-        if (!cancelled) setLoadError('Gagal memuat laporan keuangan. Coba lagi nanti.');
+        if (!cancelled) setLoadError('Laporan keuangan belum bisa dimuat. Coba lagi nanti.');
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -384,8 +384,8 @@ const FinancialAdmin: React.FC = () => {
   }, [range, retryKey]);
 
   const RANGE_LABELS: Record<DateRange, string> = {
-    THIS_MONTH: 'Bulan Ini',
-    LAST_MONTH: 'Bulan Lalu',
+    THIS_MONTH: 'Bulan ini',
+    LAST_MONTH: 'Bulan lalu',
     ALL: 'Semua',
   };
 
@@ -395,9 +395,9 @@ const FinancialAdmin: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="flex bg-ds-card2 p-1 rounded-2xl border border-ds-border gap-1 flex-wrap">
           {([
-            { id: 'overview', label: 'Ikhtisar' },
-            { id: 'periodic', label: 'Laporan Periode' },
-            { id: 'insurer_revenue', label: 'Pendapatan Asuransi' },
+            { id: 'overview', label: 'Ringkasan' },
+            { id: 'periodic', label: 'Per periode' },
+            { id: 'insurer_revenue', label: 'Pendapatan dari asuransi' },
           ] as const).map(t => (
             <button
               key={t.id}
@@ -443,19 +443,19 @@ const FinancialAdmin: React.FC = () => {
         </div>
       ) : loadError ? (
         <div className="p-8 rounded-2xl border border-rose-500/30 bg-rose-500/5 text-center">
-          <p className="font-bold text-rose-700 dark:text-rose-300 mb-2">Laporan keuangan gagal dimuat</p>
+          <p className="font-bold text-rose-700 dark:text-rose-300 mb-2">Laporan keuangan belum bisa dimuat</p>
           <p className="text-xs text-ds-ink3 mb-4">{loadError}</p>
-          <button onClick={() => setRetryKey(v => v + 1)} className="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">Coba Lagi</button>
+          <button onClick={() => setRetryKey(v => v + 1)} className="px-4 py-2 rounded-xl bg-emerald-500 text-white text-xs font-bold">Coba lagi</button>
         </div>
       ) : (
         <>
           {/* ── Row 1: Primary KPIs ── */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <KpiCard label="GWP (Premi Bruto)" value={formatIDR(kpi.gwp)} sub="Polis ISSUED" />
-            <KpiCard label="Net Premium Terbayar" value={formatIDR(kpi.netPremiumPaid)} sub="Pembayaran PAID" />
-            <KpiCard label="Total Komisi" value={formatIDR(kpi.totalCommission)} sub="Semua status" />
+            <KpiCard label="Premi terbit" value={formatIDR(kpi.gwp)} sub="Polis yang sudah terbit" />
+            <KpiCard label="Premi dibayar nasabah" value={formatIDR(kpi.netPremiumPaid)} sub="Pembayaran yang masuk" />
+            <KpiCard label="Total komisi" value={formatIDR(kpi.totalCommission)} sub="Semua status" />
             <KpiCard
-              label="Komisi Pending"
+              label="Komisi belum dibayar"
               value={formatIDR(kpi.pendingCommission)}
               sub={`${kpi.totalCommission > 0 ? ((kpi.pendingCommission / kpi.totalCommission) * 100).toFixed(1) : 0}% dari total`}
             />
@@ -463,14 +463,14 @@ const FinancialAdmin: React.FC = () => {
 
           {/* ── Row 2: Secondary KPIs ── */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <KpiCard label="Koin Beredar" value={kpi.outstandingCoins.toLocaleString('id-ID')} sub="Earned − Redeemed" />
+            <KpiCard label="Koin beredar" value={kpi.outstandingCoins.toLocaleString('id-ID')} sub="Didapat dikurangi ditukar" />
             <KpiCard
-              label="Nilai Koin"
+              label="Nilai koin"
               value={formatIDR(kpi.outstandingCoins * 1000)}
               sub="× Rp 1.000 / koin"
             />
-            <KpiCard label="Diskon Diberikan" value={formatIDR(kpi.discountGiven)} sub="Polis ISSUED" />
-            <KpiCard label="Mitra Aktif" value={kpi.activeAgents.toLocaleString('id-ID')} sub="Role AGENT" />
+            <KpiCard label="Diskon ke nasabah" value={formatIDR(kpi.discountGiven)} sub="Polis yang sudah terbit" />
+            <KpiCard label="Mitra aktif" value={kpi.activeAgents.toLocaleString('id-ID')} sub="Semua mitra terdaftar" />
           </div>
 
           {/* ── Recent Issued Orders ── */}
@@ -478,9 +478,9 @@ const FinancialAdmin: React.FC = () => {
             <div className="px-6 py-5 border-b border-ds-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">
-                  Order Terbaru — Status ISSUED
+                  Polis terbaru yang terbit
                 </p>
-                <p className="text-2xs text-ds-ink3 mt-1">Maksimal 50 order terbaru untuk periode yang dipilih</p>
+                <p className="text-2xs text-ds-ink3 mt-1">50 polis terbaru di periode yang dipilih</p>
               </div>
               <button
                 type="button"
@@ -488,22 +488,22 @@ const FinancialAdmin: React.FC = () => {
                 disabled={orders.length === 0}
                 className="px-4 py-2 rounded-xl border border-ds-border text-xs font-bold text-emerald-700 dark:text-emerald-400 hover:bg-emerald-500/10 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                Ekspor CSV ({orders.length})
+                Unduh CSV ({orders.length})
               </button>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-xs min-w-[720px]">
                 <thead>
                   <tr className="text-ds-ink3 text-2xs font-black uppercase tracking-widest border-b border-ds-border">
-                    <th className="px-6 py-3 text-left">Order#</th>
+                    <th className="px-6 py-3 text-left">No. order</th>
                     <th className="px-4 py-3 text-left">Klien</th>
                     <th className="px-4 py-3 text-left">Produk</th>
                     <th className="px-4 py-3 text-right">Premi</th>
                     <th className="px-4 py-3 text-right">Diskon</th>
-                    <th className="px-4 py-3 text-right">Net</th>
+                    <th className="px-4 py-3 text-right">Setelah diskon</th>
                     <th className="px-4 py-3 text-right">Komisi</th>
                     <th className="px-4 py-3 text-right">Koin</th>
-                    <th className="px-6 py-3 text-right">Tgl</th>
+                    <th className="px-6 py-3 text-right">Tanggal</th>
                   </tr>
                 </thead>
                 <tbody>

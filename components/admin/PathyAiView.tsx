@@ -17,15 +17,15 @@ const PathyAiView: React.FC<{ currentUser: any }> = ({ currentUser }) => (
     <div className="rounded-2xl border border-ds-border bg-ds-card p-5">
       <div className="flex items-center gap-2 mb-1">
         <Sparkles size={15} className="text-emerald-500" />
-        <h3 className="text-sm font-black text-ds-ink">Pathy AI · Asisten Operasional</h3>
+        <h3 className="text-sm font-black text-ds-ink">Tanya Pathy</h3>
       </div>
       <p className="text-xs text-ds-ink2 leading-relaxed">
         Tanya kondisi platform ("ringkasan hari ini"), cari order/klaim/pengguna lintas akun,
         bedah file Excel, atau minta inspeksi foto — Pathy menjawab dari data nyata via tool,
-        read-only. Untuk mengubah data, Pathy akan mengarahkan ke menu CMS yang sesuai.
+        read-only. Untuk mengubah data, Pathy menunjukkan menu CMS yang sesuai.
       </p>
       <div className="flex flex-wrap gap-1.5 mt-3">
-        {['Ringkasan platform hari ini', 'Klaim yang masih berjalan', 'Cari order', 'Prospek belum dihubungi'].map(q => (
+        {['Ringkasan hari ini', 'Klaim yang masih berjalan', 'Cari order', 'Prospek belum dihubungi'].map(q => (
           <span key={q} className="px-2.5 py-1 rounded-full text-2xs font-bold bg-emerald-500/10 text-emerald-600 border border-emerald-500/20">
             {q}
           </span>

@@ -59,11 +59,11 @@ interface Props {
 }
 
 const STEPS = [
-  { label: 'Role', icon: Shield },
+  { label: 'Peran', icon: Shield },
   { label: 'Identitas', icon: UserPlus },
   { label: 'Dokumen', icon: FileText },
   { label: 'Akses', icon: KeyRound },
-  { label: 'Review', icon: Check },
+  { label: 'Periksa', icon: Check },
 ];
 
 const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole, onCreated }) => {
@@ -121,7 +121,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
 
   /* ── Step validation ─────────────────────────────────────────────────── */
   const validateStep = (): string | null => {
-    if (step === 0) return role ? null : 'Pilih role terlebih dulu.';
+    if (step === 0) return role ? null : 'Pilih perannya dulu.';
     if (step === 1 && role) {
       for (const f of FIELD_MATRIX[role]) {
         if (!f.required) continue;
@@ -138,8 +138,8 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
     }
     if (step === 3) {
       if (mode === 'password') {
-        if (!canManualPassword) return 'Kata sandi manual hanya untuk MASTER_ADMIN.';
-        if (passwordStrength(password).score < 3) return 'Kata sandi belum cukup kuat (min. 10 karakter, 3 dari 4 kelas).';
+        if (!canManualPassword) return 'Kata sandi manual hanya untuk Master Admin.';
+        if (passwordStrength(password).score < 3) return 'Kata sandi belum cukup kuat. Pakai minimal 10 karakter dengan huruf besar, huruf kecil, dan angka atau simbol.';
       }
     }
     return null;
@@ -168,7 +168,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
   const submit = async () => {
     const vErr = validateStep();
     if (vErr) { setError(vErr); return; }
-    if (!role) { setError('Role belum dipilih.'); return; }
+    if (!role) { setError('Perannya belum dipilih.'); return; }
 
     setBusy(true);
     setError(null);
@@ -246,7 +246,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
         tempPassword = res.temp_password ?? null;
       }
 
-      if (!createdUserId) throw new Error('Backend tidak mengembalikan id pengguna.');
+      if (!createdUserId) throw new Error('Akunnya belum terbaca. Muat ulang daftar pengguna sebelum mencoba lagi.');
 
       // Upload each attached file. Partial failures are collected and
       // returned to caller — user account stays created.
@@ -269,12 +269,12 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
         email: createdEmail,
         password: tempPassword,
         note: role === 'B2B_CLIENT'
-          ? 'Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Kata sandi ini berlaku permanen: pengguna bisa langsung login dengannya.'
+          ? 'Catat sekarang: kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna bisa langsung masuk dengannya.'
           : role === 'INSURANCE_ADMIN'
-            ? `Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login pertama. Untuk Insurer App (myinsurepath.com/insurerapp), cukup masukkan email ini dan kode yang dikirim ke email. ${welcomeEmail === 'sent'
+            ? `Catat sekarang: kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat pertama masuk. Untuk Insurer App (myinsurepath.com/insurerapp), cukup masukkan email ini dan kode yang dikirim ke email. ${welcomeEmail === 'sent'
               ? 'Email sambutan untuk perusahaan asuransi (berisi tautan atur kata sandi, tanpa kata sandi ini) sudah terkirim.'
-              : 'Email sambutan belum terkirim — pakai menu "Kirim reset kata sandi" di daftar pengguna.'}`
-            : 'Catat sekarang — kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat login pertama.',
+              : 'Email sambutan belum terkirim. Pakai "Kirim reset kata sandi" di daftar pengguna.'}`
+            : 'Catat sekarang: kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat pertama masuk.',
       } : null;
 
       onCreated(
@@ -304,7 +304,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
         icon={<UserPlus size={18} className="text-emerald-600" />}
         title={
           <span className="flex items-center gap-2">
-            Tambah Pengguna Baru
+            Tambah pengguna
             {role && (
               <span className="text-2xs font-black uppercase tracking-widest px-2 py-0.5 rounded-full text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/10">
                 {ROLE_META[role].label}
@@ -312,7 +312,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
             )}
           </span>
         }
-        subtitle="Satu alur untuk semua peran — role → identitas → dokumen → akses → review"
+        subtitle="Pilih peran, isi data, unggah dokumen, lalu atur cara masuknya."
         footer={
           <div className="flex items-center justify-between gap-3">
             <WizardButton
@@ -339,7 +339,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
                 loading={busy}
                 disabled={busy}
               >
-                {mode === 'password' ? 'Buat & Tampilkan Sandi' : 'Buat & Kirim Undangan'}
+                {mode === 'password' ? 'Buat dan tampilkan sandi' : 'Buat dan kirim undangan'}
               </WizardButton>
             )}
           </div>
@@ -410,8 +410,7 @@ const StepRole: React.FC<{
 }> = ({ availableRoles, value, onChange }) => (
   <div>
     <p className="text-xs text-slate-600 dark:text-ds-ink3 mb-4 leading-relaxed">
-      Pilih peran pengguna. Setiap peran punya set dokumen KYC berbeda —
-      langkah berikutnya menyesuaikan otomatis.
+      Pilih peran pengguna. Dokumen yang diminta berbeda untuk tiap peran.
     </p>
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
       {availableRoles.map(r => {
@@ -432,7 +431,7 @@ const StepRole: React.FC<{
     </div>
     {availableRoles.length === 0 && (
       <p className="text-xs text-rose-700 dark:text-rose-300 py-10 text-center">
-        Peran Anda tidak diizinkan membuat pengguna manapun.
+        Peran Anda tidak bisa menambah pengguna.
       </p>
     )}
   </div>
@@ -476,7 +475,7 @@ const StepIdentitas: React.FC<{
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
               >
-                <option value="">— Pilih —</option>
+                <option value="">Pilih</option>
                 {(selectOptions?.[f.key] ?? f.options)?.map(o => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
@@ -512,9 +511,7 @@ const StepDokumen: React.FC<{
   return (
     <div>
       <p className="text-xs text-slate-600 dark:text-ds-ink3 mb-4 leading-relaxed">
-        Dokumen diupload setelah akun berhasil dibuat. Kapasitas 3 MB per file,
-        JPG/PNG/WebP/PDF. Dokumen opsional bisa dilengkapi nanti via menu
-        detail pengguna.
+        Dokumen dikirim setelah akunnya dibuat. Maksimal 3 MB per berkas (JPG, PNG, WebP, atau PDF). Yang opsional bisa menyusul dari detail pengguna.
       </p>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {docs.map(d => (
@@ -535,8 +532,7 @@ const StepDokumen: React.FC<{
         ))}
       </div>
       <p className="mt-4 text-2xs text-slate-500 dark:text-ds-ink3 leading-relaxed bg-slate-50 dark:bg-ds-card2 border border-slate-100 dark:border-ds-border p-3 rounded-xl">
-        <strong>Catatan:</strong> maks {(KYC_FILE_MAX_BYTES / 1024 / 1024).toFixed(0)} MB/file.
-        File tersimpan di bucket privat dan hanya bisa dibuka admin via signed URL.
+        <strong>Catatan:</strong> maks {(KYC_FILE_MAX_BYTES / 1024 / 1024).toFixed(0)} MB per berkas. Hanya admin yang bisa membukanya.
       </p>
     </div>
   );
@@ -568,10 +564,10 @@ const StepAkses: React.FC<{
           <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 flex items-center justify-center">
             <Mail size={16} className="text-emerald-600" />
           </div>
-          <p className="text-sm font-black text-slate-900 dark:text-white">Email Undangan</p>
+          <p className="text-sm font-black text-slate-900 dark:text-white">Email undangan</p>
         </div>
         <p className="text-xs text-slate-600 dark:text-ds-ink3 leading-relaxed">
-          Pengguna menerima email dan menyetel sandinya sendiri. Direkomendasikan.
+          Pengguna menerima email dan membuat sandinya sendiri. Ini yang disarankan.
         </p>
       </button>
       <button
@@ -590,13 +586,13 @@ const StepAkses: React.FC<{
           <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-500/10 flex items-center justify-center">
             <KeyRound size={16} className="text-amber-600" />
           </div>
-          <p className="text-sm font-black text-slate-900 dark:text-white">Kata Sandi Manual</p>
+          <p className="text-sm font-black text-slate-900 dark:text-white">Kata sandi manual</p>
         </div>
         <p className="text-xs text-slate-600 dark:text-ds-ink3 leading-relaxed">
           {permanentPassword
-            ? 'Anda menentukan sandi awal. Ditampilkan sekali, dan berlaku permanen — pengguna langsung login dengannya.'
-            : 'Anda menentukan sandi awal. Ditampilkan sekali, wajib diganti saat login pertama.'}
-          {!canManualPassword && <span className="block mt-1 font-bold text-amber-700 dark:text-amber-400">Hanya MASTER_ADMIN.</span>}
+            ? 'Anda menentukan sandinya. Ditampilkan sekali, dan pengguna langsung masuk dengannya.'
+            : 'Anda menentukan sandi awal. Ditampilkan sekali, dan wajib diganti saat pertama masuk.'}
+          {!canManualPassword && <span className="block mt-1 font-bold text-amber-700 dark:text-amber-400">Hanya untuk Master Admin.</span>}
         </p>
       </button>
     </div>
@@ -604,7 +600,7 @@ const StepAkses: React.FC<{
       <PasswordField
         value={password}
         onChange={setPassword}
-        placeholder="Minimal 10 karakter, 3 dari 4 kelas"
+        placeholder="Minimal 10 karakter, dengan huruf besar, huruf kecil, dan angka atau simbol"
       />
     )}
   </div>
@@ -667,7 +663,7 @@ const StepReview: React.FC<{
                 {d.label}
               </span>
               <span className={`text-2xs font-bold ${has ? 'text-emerald-700 dark:text-emerald-300' : 'text-slate-400 dark:text-ds-ink3'}`}>
-                {has ? 'Siap upload' : d.required ? 'Wajib' : 'Opsional'}
+                {has ? 'Siap diunggah' : d.required ? 'Wajib' : 'Opsional'}
               </span>
             </div>
           );
@@ -675,16 +671,16 @@ const StepReview: React.FC<{
       </div>
 
       <div className="rounded-xl border border-slate-200 dark:border-ds-border bg-white dark:bg-ds-card2 p-4">
-        <p className="text-2xs font-black uppercase tracking-widest text-slate-500 dark:text-ds-ink3 mb-2">Akses Pertama</p>
+        <p className="text-2xs font-black uppercase tracking-widest text-slate-500 dark:text-ds-ink3 mb-2">Cara masuk pertama</p>
         <p className="text-xs font-bold text-slate-900 dark:text-white">
-          {mode === 'password' ? 'Kata Sandi Manual' : 'Email Undangan'}
+          {mode === 'password' ? 'Kata sandi manual' : 'Email undangan'}
         </p>
         <p className="text-2xs text-slate-500 dark:text-ds-ink3 mt-1">
           {mode === 'password'
             ? (role === 'B2B_CLIENT'
-              ? 'Sandi ditampilkan sekali setelah akun dibuat, dan berlaku permanen — pengguna bisa langsung login dengannya.'
-              : `Sandi akan ditampilkan sekali setelah akun dibuat. Pengguna wajib mengganti saat login.`)
-            : 'Pengguna akan menerima email dengan tautan untuk menyetel sandi sendiri.'}
+              ? 'Sandi ditampilkan sekali setelah akun dibuat, dan pengguna langsung masuk dengannya.'
+              : `Sandi ditampilkan sekali setelah akun dibuat. Pengguna wajib menggantinya saat pertama masuk.`)
+            : 'Pengguna menerima email berisi tautan untuk membuat sandinya sendiri.'}
         </p>
         {mode === 'password' && (
           <p className="mt-2 text-2xs font-mono text-slate-500 dark:text-ds-ink3">

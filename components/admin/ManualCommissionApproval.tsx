@@ -64,11 +64,11 @@ export const ManualCommissionApprovalView: React.FC = () => {
         </div>
         <div className="rounded-2xl bg-white dark:bg-ds-card border border-slate-200 dark:border-ds-border p-4 col-span-1 sm:col-span-2">
           <div className="text-2xl font-black text-slate-900 dark:text-white font-mono">{fmtIDR(totalPendingAmount)}</div>
-          <div className="text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3 mt-1">Total Nilai Menunggu</div>
+          <div className="text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3 mt-1">Nilai yang menunggu</div>
         </div>
         <div className="rounded-2xl bg-white dark:bg-ds-card border border-slate-200 dark:border-ds-border p-4">
           <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400">{requests.filter(r => r.status === 'APPLIED').length}</div>
-          <div className="text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3 mt-1">Sudah Terkredit</div>
+          <div className="text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3 mt-1">Sudah masuk saldo</div>
         </div>
       </div>
 
@@ -88,12 +88,12 @@ export const ManualCommissionApprovalView: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="text-center py-10 text-slate-500 dark:text-ds-ink3">Memuat...</div>
+        <div className="text-center py-10 text-slate-500 dark:text-ds-ink3">Memuat…</div>
       ) : list.length === 0 ? (
         <AdminEmptyState
           icon={tab === 'pending' ? CheckCircle2 : Clock}
-          title={tab === 'pending' ? 'Antrean bersih' : 'Belum ada riwayat'}
-          hint={tab === 'pending' ? 'Tidak ada permintaan kredit manual yang menunggu keputusan.' : 'Keputusan yang Anda ambil akan muncul di sini.'}
+          title={tab === 'pending' ? 'Tidak ada yang menunggu' : 'Belum ada riwayat'}
+          hint={tab === 'pending' ? 'Permintaan komisi manual yang baru akan muncul di sini.' : 'Keputusan yang Anda ambil akan muncul di sini.'}
         />
       ) : (
         <div className="space-y-3">
@@ -154,7 +154,7 @@ export const ManualCommissionApprovalView: React.FC = () => {
                     <div className="flex gap-2 shrink-0">
                       <button
                         disabled={isMine}
-                        title={isMine ? 'Four-eyes: tidak boleh menyetujui permintaan sendiri' : undefined}
+                        title={isMine ? 'Permintaan Anda sendiri harus diputuskan orang lain' : undefined}
                         onClick={() => setDecisionTarget({ req: r, approve: false })}
                         className="px-4 py-2 rounded-xl text-sm font-semibold bg-white dark:bg-ds-card border border-rose-200 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 hover:bg-rose-500 hover:text-white hover:border-rose-500 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                       >
@@ -162,7 +162,7 @@ export const ManualCommissionApprovalView: React.FC = () => {
                       </button>
                       <button
                         disabled={isMine}
-                        title={isMine ? 'Four-eyes: tidak boleh menyetujui permintaan sendiri' : undefined}
+                        title={isMine ? 'Permintaan Anda sendiri harus diputuskan orang lain' : undefined}
                         onClick={() => setDecisionTarget({ req: r, approve: true })}
                         className="px-4 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                       >
@@ -184,7 +184,7 @@ export const ManualCommissionApprovalView: React.FC = () => {
           onClose={() => setDecisionTarget(null)}
           onDecided={() => {
             setDecisionTarget(null);
-            toast.success(decisionTarget.approve ? 'Kredit disetujui & telah diterapkan ke wallet mitra.' : 'Permintaan ditolak.');
+            toast.success(decisionTarget.approve ? 'Disetujui, dan sudah masuk ke saldo mitra.' : 'Permintaan ditolak.');
             load();
           }}
         />
@@ -196,8 +196,8 @@ export const ManualCommissionApprovalView: React.FC = () => {
 const StatusPill: React.FC<{ status: string }> = ({ status }) => {
   const meta: Record<string, { label: string; cls: string }> = {
     PENDING:  { label: 'Menunggu',  cls: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300' },
-    APPROVED: { label: 'Approved',  cls: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300' },
-    APPLIED:  { label: 'Terkredit', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
+    APPROVED: { label: 'Disetujui',  cls: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300' },
+    APPLIED:  { label: 'Masuk saldo', cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' },
     REJECTED: { label: 'Ditolak',   cls: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' },
   };
   const m = meta[status] ?? meta.PENDING;
@@ -248,8 +248,8 @@ const DecisionDialog: React.FC<{
       dismissible={!busy}
       size="md"
       icon={approve ? <CheckCircle2 size={18} className="text-emerald-600" /> : <XCircle size={18} className="text-rose-600" />}
-      title={approve ? 'Setujui Kredit?' : 'Tolak Permintaan?'}
-      subtitle={approve ? 'Ini akan langsung memanggil credit_agent_wallet dan menambah koin mitra.' : 'Mitra & requester akan diberi tahu alasan penolakan.'}
+      title={approve ? 'Setujui komisi ini?' : 'Tolak permintaan ini?'}
+      subtitle={approve ? 'Komisi dan koinnya langsung masuk ke saldo mitra.' : 'Mitra dan yang mengajukan akan menerima alasannya.'}
       footer={
         <div className="flex gap-3">
           <button
@@ -266,7 +266,7 @@ const DecisionDialog: React.FC<{
               approve ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'
             }`}
           >
-            {busy ? 'Memproses...' : approve ? 'Ya, Setujui' : 'Ya, Tolak'}
+            {busy ? 'Memproses…' : approve ? 'Ya, setujui' : 'Ya, tolak'}
           </button>
         </div>
       }
@@ -298,18 +298,18 @@ const DecisionDialog: React.FC<{
             </div>
           )}
           <div className="pt-2 mt-2 border-t border-slate-200 dark:border-ds-border">
-            <p className="text-xs text-slate-600 dark:text-ds-ink3 mb-1">Alasan dari requester:</p>
+            <p className="text-xs text-slate-600 dark:text-ds-ink3 mb-1">Alasan yang mengajukan:</p>
             <p className="text-sm text-slate-800 dark:text-ds-ink2 italic">"{req.reason}"</p>
           </div>
         </div>
         <div>
           <label className="block text-2xs font-bold text-slate-600 dark:text-ds-ink3 uppercase tracking-wider mb-1.5">
-            {approve ? 'Catatan (opsional)' : 'Alasan Penolakan *'}
+            {approve ? 'Catatan (opsional)' : 'Alasan penolakan *'}
           </label>
           <textarea
             value={note}
             onChange={e => setNote(e.target.value)}
-            placeholder={approve ? 'Contoh: diverifikasi dengan bukti CRM #1234' : 'Contoh: nominal tidak sesuai bukti polis'}
+            placeholder={approve ? 'Contoh: sudah dicocokkan dengan bukti transfer' : 'Contoh: nominal tidak sesuai bukti polis'}
             rows={3}
             maxLength={1000}
             className="w-full bg-white dark:bg-ds-card2 border border-slate-200 dark:border-ds-border rounded-xl px-3.5 py-2.5 text-sm text-slate-800 dark:text-white placeholder:text-slate-400 focus:outline-none focus:border-emerald-500 resize-none transition-all"
