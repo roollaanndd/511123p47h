@@ -124,7 +124,7 @@ const WebsiteEditorAdmin: React.FC = () => {
     try {
       const url = await uploadSectionImage(file, activeKey);
       if (url) set({ bg_value: url });
-      else setSaveError('Gagal mengunggah gambar. Periksa format dan ukuran file, lalu coba lagi.');
+      else setSaveError('Gagal mengunggah gambar. Periksa jenis dan ukuran gambarnya, lalu coba lagi.');
     } catch {
       setSaveError('Unggahan gambar gagal. Periksa koneksi dan izin penyimpanan.');
     } finally {
@@ -141,7 +141,7 @@ const WebsiteEditorAdmin: React.FC = () => {
     try {
       const url = await uploadSectionImage(file, 'splash-logo');
       if (url) set({ cta_text: url });
-      else setSaveError('Gagal mengunggah logo pembuka. Periksa format dan ukuran file, lalu coba lagi.');
+      else setSaveError('Gagal mengunggah logo pembuka. Periksa jenis dan ukuran gambarnya, lalu coba lagi.');
     } catch {
       setSaveError('Unggahan logo pembuka gagal. Periksa koneksi dan izin penyimpanan.');
     } finally {

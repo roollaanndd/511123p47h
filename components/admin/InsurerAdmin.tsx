@@ -265,7 +265,7 @@ const InsurerModal: React.FC<InsurerModalProps> = ({ initial, onSave, onLogoUpda
     try {
       const url = await uploadInsurerLogo(initial.id, file);
       if (!url) {
-        toast.error('Gagal mengunggah file logo. Periksa format & ukuran gambar.');
+        toast.error('Gagal mengunggah logo. Periksa jenis dan ukuran gambarnya.');
         return;
       }
       // v2.9.15 — lewat gateway, bukan update RLS langsung.

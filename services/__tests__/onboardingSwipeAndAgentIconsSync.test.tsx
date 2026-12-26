@@ -174,7 +174,7 @@ describe('Pillar 2 — Agent Apps Icons ↔ Admin Dashboard PortalIconManager Li
     expect(screen.getByText('Dompet mitra')).toBeTruthy();
     expect(screen.getByText('Perpanjangan polis')).toBeTruthy();
     expect(screen.getByText('Jaringan mitra')).toBeTruthy();
-    expect(screen.getByText('Peringkat / Leaderboard')).toBeTruthy();
-    expect(screen.getAllByText('Sinkron Agent App').length).toBeGreaterThanOrEqual(4);
+    expect(screen.getByText('Peringkat')).toBeTruthy();
+    expect(screen.getAllByText('Dipakai di Apps Mitra').length).toBeGreaterThanOrEqual(4);
   });
 });

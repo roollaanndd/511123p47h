@@ -68,7 +68,7 @@ const PromoBannerAdmin: React.FC = () => {
       if (url) {
         set({ extra_json: { ...form.extra_json, image_url: url } });
       } else {
-        setSaveError('Gagal mengunggah gambar banner. Periksa format dan ukuran file, lalu coba lagi.');
+        setSaveError('Gagal mengunggah gambar banner. Periksa jenis dan ukuran gambarnya, lalu coba lagi.');
       }
     } catch {
       setSaveError('Unggahan gambar banner gagal. Periksa koneksi dan izin penyimpanan.');

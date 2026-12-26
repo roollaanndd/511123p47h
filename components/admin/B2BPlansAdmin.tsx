@@ -325,7 +325,7 @@ const B2BPlansAdmin: React.FC = () => {
                   value={edit.cons}
                   onChange={e => setEdit({ ...edit, cons: e.target.value })}
                   rows={4}
-                  placeholder={'Loading +10% di atas standar\nPremi lebih tinggi'}
+                  placeholder={'Tarif 10% di atas standar\nPremi lebih tinggi'}
                 />
                 <p className="text-2xs text-ds-ink3 mt-1">Tulis batasannya apa adanya, supaya klien memilih yang pas.</p>
               </div>

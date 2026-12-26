@@ -137,7 +137,7 @@ const TierConfigTab: React.FC = () => {
   const handleDelete = async (code: string) => {
     const ok = await confirm({
       title: `Nonaktifkan tier ${code}?`,
-      description: 'Tier ini tidak bisa dihapus jika masih ada agen yang memakainya.',
+      description: 'Tier yang masih dipakai mitra tidak bisa dihapus.',
       confirmLabel: 'Nonaktifkan',
       variant: 'danger',
     });
@@ -159,8 +159,8 @@ const TierConfigTab: React.FC = () => {
 
   const setDefaultTier = async (code: string) => {
     const ok = await updateTier(code, { is_default: true });
-    if (ok) toast.success('Tier default diganti.');
-    else toast.error('Tier default tidak berubah karena server menolak perubahan ini.');
+    if (ok) toast.success('Tier awal diganti.');
+    else toast.error('Tier awal tidak berubah karena server menolaknya.');
     load();
   };
 
@@ -171,7 +171,7 @@ const TierConfigTab: React.FC = () => {
     setEvaluating(false);
     if (res.error) { setEvalSummary(`Gagal: ${res.error}`); return; }
     const d = res.data ?? {};
-    setEvalSummary(`${d.total ?? 0} agen dicek · ${d.applied ?? 0} tier diterapkan otomatis · ${d.queued ?? 0} masuk antrean persetujuan · ${d.unchanged ?? 0} tidak berubah`);
+    setEvalSummary(`${d.total ?? 0} mitra dicek, ${d.applied ?? 0} tier langsung berlaku, ${d.queued ?? 0} menunggu persetujuan, ${d.unchanged ?? 0} tidak berubah`);
   };
 
   if (loading) return (
@@ -184,10 +184,10 @@ const TierConfigTab: React.FC = () => {
     <div className="space-y-6">
       {/* Info banner */}
       <div className="bg-ds-card2 border border-ds-border rounded-2xl p-4 text-[11px] text-ds-ink3 space-y-1">
-        <p className="text-ds-ink font-bold text-xs mb-2">Cara Kerja Tier</p>
-        <p>• <b>Override</b> = % dari <b>komisi</b> downline (bukan dari premi). <b>Koin</b> = tarif koin agen di tier ini, % dari premi (1 koin = Rp1.000). Ini satu-satunya sumber koin SurePath.</p>
-        <p>• Threshold (jumlah polis / total premi) dipakai untuk evaluasi otomatis tier agen.</p>
-        <p>• Tier dengan "Butuh Persetujuan" tidak langsung aktif — masuk antrean di tab Persetujuan Tier.</p>
+        <p className="text-ds-ink font-bold text-xs mb-2">Cara kerja tier</p>
+        <p><b>Bonus jaringan</b> = persen dari <b>komisi</b> mitra di bawahnya, bukan dari premi. <b>Koin</b> = persen dari premi (1 koin = Rp1.000). Koin hanya berasal dari sini.</p>
+        <p>Syarat jumlah polis dan total premi dipakai untuk menilai tier mitra secara otomatis.</p>
+        <p>Tier yang butuh persetujuan tidak langsung berlaku, dan menunggu di bagian Persetujuan tier.</p>
       </div>
 
       {canManage && (
@@ -196,14 +196,14 @@ const TierConfigTab: React.FC = () => {
             onClick={startCreate}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-all"
           >
-            <Plus size={12} /> Tier Baru
+            <Plus size={12} /> Tier baru
           </button>
           <button
             onClick={handleEvaluateAll}
             disabled={evaluating}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink2 hover:bg-ds-card2 transition-all disabled:opacity-50"
           >
-            <Sparkles size={12} /> {evaluating ? 'Mengevaluasi…' : 'Evaluasi Semua Agen'}
+            <Sparkles size={12} /> {evaluating ? 'Menilai…' : 'Nilai semua mitra'}
           </button>
         </div>
       )}
@@ -225,8 +225,8 @@ const TierConfigTab: React.FC = () => {
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     <p className="font-black text-sm text-ds-ink truncate">{tier.name}</p>
-                    {tier.is_default && <span className="text-2xs font-black uppercase tracking-widest text-ds-ink3 bg-ds-card2 px-1.5 py-0.5 rounded">Default</span>}
-                    {tier.requires_approval && <span className="text-2xs font-black uppercase tracking-widest text-amber-800 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">Butuh Persetujuan</span>}
+                    {tier.is_default && <span className="text-2xs font-black uppercase tracking-widest text-ds-ink3 bg-ds-card2 px-1.5 py-0.5 rounded">Tier awal</span>}
+                    {tier.requires_approval && <span className="text-2xs font-black uppercase tracking-widest text-amber-800 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded">Butuh persetujuan</span>}
                     {!tier.is_active && <span className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-300 bg-rose-500/10 px-1.5 py-0.5 rounded">Nonaktif</span>}
                   </div>
                   <p className="text-2xs text-ds-ink3 font-mono">{tier.code} · {tier.min_policies_count ? `≥${tier.min_policies_count} polis` : ''} {tier.min_premium_amount ? `· ≥Rp${(tier.min_premium_amount / 1_000_000).toFixed(0)}jt` : ''}</p>
@@ -240,7 +240,7 @@ const TierConfigTab: React.FC = () => {
                     onClick={() => isEditing ? cancelEdit() : startEdit(tier)}
                     className="px-2.5 py-1.5 rounded-xl text-2xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink2 hover:bg-ds-card2 transition-all"
                   >
-                    {isEditing ? 'Tutup' : 'Edit'}
+                    {isEditing ? 'Tutup' : 'Ubah'}
                   </button>
                   {!tier.is_default && (
                     <button onClick={() => handleDelete(tier.code)} className="w-7 h-7 rounded-lg bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500 hover:text-white flex items-center justify-center transition-all">
@@ -254,8 +254,8 @@ const TierConfigTab: React.FC = () => {
             <div className="grid grid-cols-3 gap-3">
               {[
                 { label: 'Koin (% premi)', value: tier.coin_bonus_rate },
-                { label: 'Override L1', value: tier.l1_override_rate },
-                { label: 'Override L2', value: tier.l2_override_rate },
+                { label: 'Bonus jaringan 1', value: tier.l1_override_rate },
+                { label: 'Bonus jaringan 2', value: tier.l2_override_rate },
               ].map(({ label, value }) => (
                 <div key={label} className="rounded-xl p-2.5 text-center" style={{ background: tier.color + '14', border: `1px solid ${tier.color}22` }}>
                   <p className="font-black text-sm" style={{ color: tier.color }}>{pct(value)}</p>
@@ -287,7 +287,7 @@ const TierConfigTab: React.FC = () => {
 
       {creating && draft && (
         <div className="rounded-[1.5rem] p-5 space-y-4 border border-ds-border bg-ds-card2">
-          <p className="font-black text-sm text-ds-ink">Tier Baru</p>
+          <p className="font-black text-sm text-ds-ink">Tier baru</p>
           <TierEditForm
             draft={draft}
             locked={false}
@@ -335,7 +335,7 @@ const TierEditForm: React.FC<{
         />
       </div>
       <div>
-        <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">Nama Tampilan</label>
+        <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">Nama tier</label>
         <input
           type="text" placeholder="Mitra Gold"
           value={draft.name ?? ''}
@@ -368,7 +368,7 @@ const TierEditForm: React.FC<{
 
     <div className="grid grid-cols-2 gap-3">
       <div>
-        <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">Min. Jumlah Polis</label>
+        <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">Jumlah polis paling sedikit</label>
         <input
           type="number" min={0} placeholder="Tanpa syarat"
           value={draft.min_policies_count ?? ''}
@@ -377,7 +377,7 @@ const TierEditForm: React.FC<{
         />
       </div>
       <div>
-        <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">Min. Total Premi (IDR)</label>
+        <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">Total premi paling sedikit (Rp)</label>
         <input
           type="number" min={0} step={1000000} placeholder="Tanpa syarat"
           value={draft.min_premium_amount ?? ''}
@@ -390,8 +390,8 @@ const TierEditForm: React.FC<{
     <div className="grid grid-cols-3 gap-3">
       {[
         { label: 'Koin (% premi)', field: 'coin_bonus_rate' as const, max: 50 },
-        { label: 'Override L1', field: 'l1_override_rate' as const, max: 10 },
-        { label: 'Override L2', field: 'l2_override_rate' as const, max: 5 },
+        { label: 'Bonus jaringan 1', field: 'l1_override_rate' as const, max: 10 },
+        { label: 'Bonus jaringan 2', field: 'l2_override_rate' as const, max: 5 },
       ].map(({ label, field, max }) => (
         <div key={field}>
           <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1.5">{label}</label>
@@ -411,11 +411,11 @@ const TierEditForm: React.FC<{
     {/* Benefits — generic key/value bag for future perks */}
     <div>
       <div className="flex items-center justify-between mb-1.5">
-        <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3">Benefit Tambahan</label>
+        <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3">Keuntungan tambahan</label>
         <button onClick={onAddBenefit} className="text-2xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 flex items-center gap-1"><Plus size={10} /> Tambah</button>
       </div>
       <div className="space-y-1.5">
-        {draft.benefitsList.length === 0 && <p className="text-2xs text-ds-ink3">Belum ada benefit tambahan (mis. kuota lead, prioritas cair dana).</p>}
+        {draft.benefitsList.length === 0 && <p className="text-2xs text-ds-ink3">Belum ada, misalnya kuota prospek atau pencairan lebih dulu.</p>}
         {draft.benefitsList.map((b, i) => (
           <div key={i} className="flex items-center gap-1.5">
             <input
@@ -440,7 +440,7 @@ const TierEditForm: React.FC<{
     <div>
       <label className="flex items-center gap-2 mb-2 cursor-pointer">
         <input type="checkbox" checked={!!draft.requires_approval} onChange={e => onField('requires_approval', e.target.checked)} className="accent-emerald-500" />
-        <span className="text-2xs font-black uppercase tracking-widest text-ds-ink2">Butuh Persetujuan Level Atas</span>
+        <span className="text-2xs font-black uppercase tracking-widest text-ds-ink2">Butuh persetujuan atasan</span>
       </label>
       {draft.requires_approval && (
         <div className="flex flex-wrap gap-1.5">
@@ -463,7 +463,7 @@ const TierEditForm: React.FC<{
 
     {onMakeDefault && !draft.is_default && (
       <button onClick={onMakeDefault} className="text-2xs font-black uppercase tracking-widest text-ds-ink3 hover:text-ds-ink transition-all">
-        Jadikan Tier Default (agen baru)
+        Jadikan tier awal untuk mitra baru
       </button>
     )}
 
@@ -475,7 +475,7 @@ const TierEditForm: React.FC<{
         disabled={saving}
         className="flex-1 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-all disabled:opacity-50"
       >
-        {saving ? 'Menyimpan…' : 'Simpan Tier'}
+        {saving ? 'Menyimpan…' : 'Simpan tier'}
       </button>
       <button onClick={onCancel} className="px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-ds-card2 text-ds-ink3 hover:bg-ds-card2 transition-all">
         Batal
@@ -512,7 +512,7 @@ const TierRequestsTab: React.FC = () => {
     setActing(id);
     const result = await approveTierRequest(id);
     setActing(null);
-    if (result.success) load(); else toast.error(result.error ?? 'Gagal menyetujui — mungkin role Anda tidak berwenang untuk tier ini.');
+    if (result.success) load(); else toast.error(result.error ?? 'Belum disetujui. Peran Anda mungkin tidak berwenang untuk tier ini.');
   };
 
   const handleReject = async (id: string) => {
@@ -564,7 +564,7 @@ const TierRequestsTab: React.FC = () => {
                   <p className="text-sm font-black text-ds-ink truncate">{r.sp_users?.name ?? r.agent_id}</p>
                   <p className="text-2xs text-ds-ink3">
                     {r.current_tier_code ?? '—'} → <span className="text-emerald-700 dark:text-emerald-400 font-bold">{r.requested_tier_code}</span>
-                    {' · '}{r.source === 'AUTO_ELIGIBLE' ? 'Evaluasi otomatis' : 'Diajukan manual'}
+                    {' · '}{r.source === 'AUTO_ELIGIBLE' ? 'Penilaian otomatis' : 'Diajukan manual'}
                   </p>
                   {r.reason && <p className="text-2xs text-ds-ink3 mt-0.5">"{r.reason}"</p>}
                   <p className="text-2xs text-ds-ink2 mt-0.5">{new Date(r.requested_at).toLocaleString('id-ID')}</p>
@@ -639,7 +639,7 @@ const PromoCodesTab: React.FC = () => {
 
   const handleCreate = async () => {
     if (!form.code.trim()) { setFormError('Kode promo wajib diisi.'); return; }
-    if (form.discount_value <= 0) { setFormError('Nilai diskon harus > 0.'); return; }
+    if (form.discount_value <= 0) { setFormError('Nilai diskon harus lebih dari 0.'); return; }
     if (form.valid_to <= form.valid_from) { setFormError('Tanggal akhir harus setelah tanggal mulai.'); return; }
     setSaving(true);
     const result = await createPromoCode({
@@ -678,22 +678,22 @@ const PromoCodesTab: React.FC = () => {
     <div className="space-y-5">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs font-black text-ds-ink">Kode Promo Nasabah</p>
-          <p className="text-2xs text-ds-ink3">{active.length} aktif · {expired.length} nonaktif/kadaluarsa</p>
+          <p className="text-xs font-black text-ds-ink">Kode promo nasabah</p>
+          <p className="text-2xs text-ds-ink3">{active.length} aktif · {expired.length} tidak aktif</p>
         </div>
         <button
           onClick={() => setShowForm(f => !f)}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-2xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-all"
         >
           {showForm ? <X size={12} /> : <Plus size={12} />}
-          {showForm ? 'Batal' : 'Buat Kode'}
+          {showForm ? 'Batal' : 'Buat kode'}
         </button>
       </div>
 
       {/* Create form */}
       {showForm && (
         <div className="bg-ds-card2 border border-ds-border rounded-2xl p-5 space-y-4">
-          <p className="text-xs font-black text-ds-ink">Kode Promo Baru</p>
+          <p className="text-xs font-black text-ds-ink">Kode promo baru</p>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -706,14 +706,14 @@ const PromoCodesTab: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">Jenis Diskon</label>
+              <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">Jenis diskon</label>
               <select
                 value={form.discount_type}
                 onChange={e => setForm(p => ({ ...p, discount_type: e.target.value as 'PERCENT' | 'FLAT' }))}
                 className="w-full bg-black/30 border border-ds-border rounded-xl px-3 py-2 text-xs text-ds-ink focus:outline-none focus:border-emerald-500/40"
               >
                 <option value="PERCENT">Persen (%)</option>
-                <option value="FLAT">Nominal (IDR)</option>
+                <option value="FLAT">Nominal (Rp)</option>
               </select>
             </div>
           </div>
@@ -721,7 +721,7 @@ const PromoCodesTab: React.FC = () => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">
-                Nilai {form.discount_type === 'PERCENT' ? '(%)' : '(IDR)'}
+                Nilai {form.discount_type === 'PERCENT' ? '(%)' : '(Rp)'}
               </label>
               <input
                 type="number" min={0}
@@ -761,7 +761,7 @@ const PromoCodesTab: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-2">Berlaku untuk Produk</label>
+            <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-2">Berlaku untuk produk</label>
             <div className="flex flex-wrap gap-2">
               {PRODUCT_OPTIONS.map(p => (
                 <button
@@ -782,7 +782,7 @@ const PromoCodesTab: React.FC = () => {
           <div>
             <label className="block text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-1">Deskripsi (opsional)</label>
             <input
-              type="text" placeholder="Promo Lebaran 2026"
+              type="text" placeholder="Promo Lebaran 2027"
               value={form.description}
               onChange={e => setForm(p => ({ ...p, description: e.target.value }))}
               className="w-full bg-black/30 border border-ds-border rounded-xl px-3 py-2 text-xs text-ds-ink focus:outline-none focus:border-emerald-500/40"
@@ -796,7 +796,7 @@ const PromoCodesTab: React.FC = () => {
             disabled={saving}
             className="w-full py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-all disabled:opacity-50"
           >
-            {saving ? 'Menyimpan…' : 'Buat Kode Promo'}
+            {saving ? 'Menyimpan…' : 'Buat kode promo'}
           </button>
         </div>
       )}
@@ -827,11 +827,11 @@ const PromoCodesTab: React.FC = () => {
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-black text-sm text-ds-ink font-mono">{c.code}</p>
-                    {isExpired && <span className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-300 bg-rose-500/10 px-1.5 py-0.5 rounded">Kadaluarsa</span>}
+                    {isExpired && <span className="text-2xs font-black uppercase tracking-widest text-rose-700 dark:text-rose-300 bg-rose-500/10 px-1.5 py-0.5 rounded">Kedaluwarsa</span>}
                     {!isExpired && c.is_active && <span className="text-2xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">Aktif</span>}
                   </div>
                   <p className="text-2xs text-ds-ink3">
-                    {c.discount_type === 'PERCENT' ? `${c.discount_value}% diskon` : `IDR ${c.discount_value.toLocaleString('id-ID')} diskon`}
+                    {c.discount_type === 'PERCENT' ? `${c.discount_value}% diskon` : `Rp ${c.discount_value.toLocaleString('id-ID')} diskon`}
                     {' · '}{c.applicable_products.join(', ')}
                     {' · '}{c.used_count}/{c.usage_limit} digunakan
                     {' · '}{new Date(c.valid_from).toLocaleDateString('id-ID', { day: 'numeric', month: 'short' })} – {new Date(c.valid_to).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}
@@ -869,9 +869,9 @@ const TierPromoConfigAdmin: React.FC = () => {
       {/* Tabs */}
       <div className="flex gap-2 bg-ds-card2 border border-ds-border rounded-2xl p-1">
         {([
-          { id: 'tier' as const, label: 'Tier Mitra' },
-          { id: 'requests' as const, label: 'Persetujuan Tier' },
-          { id: 'promo' as const, label: 'Kode Promo' },
+          { id: 'tier' as const, label: 'Tier mitra' },
+          { id: 'requests' as const, label: 'Persetujuan tier' },
+          { id: 'promo' as const, label: 'Kode promo' },
         ] as const).map(t => (
           <button
             key={t.id}

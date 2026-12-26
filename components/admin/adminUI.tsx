@@ -51,7 +51,7 @@ export const AdminKpiCard: React.FC<{
         </div>
         {onClick && (
           <span className="text-2xs font-bold text-ds-green opacity-0 group-hover:opacity-100 transition-opacity">
-            Buka →
+            Buka
           </span>
         )}
       </div>

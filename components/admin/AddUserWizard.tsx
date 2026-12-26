@@ -271,7 +271,7 @@ const AddUserWizard: React.FC<Props> = ({ open, onClose, callerRole, defaultRole
         note: role === 'B2B_CLIENT'
           ? 'Catat sekarang: kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna bisa langsung masuk dengannya.'
           : role === 'INSURANCE_ADMIN'
-            ? `Catat sekarang: kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat pertama masuk. Untuk Insurer App (myinsurepath.com/insurerapp), cukup masukkan email ini dan kode yang dikirim ke email. ${welcomeEmail === 'sent'
+            ? `Catat sekarang: kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat pertama masuk. Untuk Portal Asuransi (myinsurepath.com/insurerapp), cukup masukkan email ini dan kode yang dikirim ke email. ${welcomeEmail === 'sent'
               ? 'Email sambutan untuk perusahaan asuransi (berisi tautan atur kata sandi, tanpa kata sandi ini) sudah terkirim.'
               : 'Email sambutan belum terkirim. Pakai "Kirim reset kata sandi" di daftar pengguna.'}`
             : 'Catat sekarang: kata sandi tidak disimpan di mana pun dan tidak bisa ditampilkan lagi. Pengguna wajib menggantinya saat pertama masuk.',

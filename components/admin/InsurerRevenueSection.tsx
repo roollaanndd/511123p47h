@@ -188,7 +188,7 @@ const InsurerRevenueSection: React.FC<InsurerRevenueSectionProps> = ({ mode = 'f
         <div className="px-6 py-5 border-b border-ds-border">
           <h3 className="text-sm font-black text-ds-ink">Tarif pendapatan per asuransi</h3>
           <p className="text-xs text-ds-ink3 mt-1 max-w-2xl">
-            Persentase dari premi dasar + perluasan (termasuk loading), sebelum diskon nasabah dan tanpa biaya polis atau materai.
+            Persentase dari premi dasar dan perluasan, sebelum diskon nasabah, tanpa biaya polis dan meterai.
             Perubahan berlaku untuk order mulai tanggal yang diisi; angka order lama tidak berubah.
           </p>
           {!canEdit && (

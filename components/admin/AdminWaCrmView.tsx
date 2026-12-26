@@ -9,7 +9,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  Bot, CheckCircle2, AlertTriangle, RefreshCw, ExternalLink, Send,
+  Bot, CheckCircle2, AlertTriangle, RefreshCw, Send,
   Users, Megaphone, MessageSquare, ClipboardList, Save, Loader2,
   Power, UserPlus, CheckCheck, Radio, ShieldCheck,
 } from 'lucide-react';
@@ -42,9 +42,10 @@ import {
 import { useToast } from '../ui';
 
 type AdminWaTab = 'automation' | 'audience' | 'inbox' | 'logs';
+const NAMA_KEJADIAN: Record<string, string> = Object.fromEntries(WA_AUTOMATION_EVENTS.map((e) => [e.key, e.title]));
+const STATUS_KIRIM: Record<string, string> = { SENT: 'Terkirim', SKIPPED: 'Dilewati', FAILED: 'Gagal' };
 type AudienceSegment = 'AGENTS_ACTIVE' | 'AGENTS_PENDING' | 'CUSTOMERS' | 'B2B_CLIENTS';
 
-const WACRM_FORK_URL = 'https://github.com/roollaanndd/wacrm';
 
 function formatTime(iso?: string): string {
   if (!iso) return '—';
@@ -70,7 +71,6 @@ const AdminWaCrmView: React.FC = () => {
   const [checking, setChecking] = useState(true);
   const [connected, setConnected] = useState(false);
   const [accountName, setAccountName] = useState('');
-  const [scopes, setScopes] = useState<string[]>([]);
   const [connError, setConnError] = useState('');
 
   // Automation rules
@@ -126,7 +126,6 @@ const AdminWaCrmView: React.FC = () => {
       if (res.ok) {
         setConnected(true);
         setAccountName(res.account?.name ?? 'SurePath WA CRM');
-        setScopes(res.scopes ?? []);
       } else {
         setConnected(false);
         setConnError(res.error ?? '');
@@ -409,17 +408,8 @@ const AdminWaCrmView: React.FC = () => {
                 )}
               </div>
               <p className="text-xs text-ds-ink2 mt-1 max-w-2xl">
-                Kendali terpusat notifikasi otomatis SurePath (Pembayaran DOKU, Polis Terbit, Verifikasi Agen, Pencairan Komisi) melalui <span className="font-mono font-semibold">wacrm</span> + broadcast tertarget ke seluruh Agen & Nasabah.
+                Kabar otomatis untuk pembayaran, polis terbit, mitra baru, dan pencairan komisi. Siaran ke mitra, nasabah, dan klien B2B juga dikirim dari sini.
               </p>
-              {connected && scopes.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {scopes.map((s) => (
-                    <span key={s} className="px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-                      {s}
-                    </span>
-                  ))}
-                </div>
-              )}
               {!checking && !connected && connError && (
                 <p className="text-[11px] text-amber-700 dark:text-amber-300 mt-1.5">{connError}</p>
               )}
@@ -427,14 +417,6 @@ const AdminWaCrmView: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0">
-            <a
-              href={WACRM_FORK_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold border border-ds-border bg-ds-card2 text-ds-ink hover:opacity-90"
-            >
-              roollaanndd/wacrm <ExternalLink size={12} />
-            </a>
             <button
               type="button"
               onClick={() => { void checkConnection(); }}
@@ -479,7 +461,7 @@ const AdminWaCrmView: React.FC = () => {
               <div>
                 <h3 className="text-sm font-black text-ds-ink">Aturan kabar otomatis</h3>
                 <p className="text-xs text-ds-ink2 mt-0.5">
-                  Setiap event yang aktif otomatis mengirim WhatsApp via <span className="font-mono">send-whatsapp</span> (prioritas <span className="font-mono">wacrm</span>, fallback Fonnte).
+                  Kabar yang aktif dikirim sendiri saat kejadiannya terjadi.
                 </p>
               </div>
               <div className="flex items-center gap-2">
@@ -529,7 +511,6 @@ const AdminWaCrmView: React.FC = () => {
                             <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/10 text-indigo-700 dark:text-indigo-300">
                               {ev.audience}
                             </span>
-                            <span className="font-mono text-[11px] text-ds-ink3">{ev.key}</span>
                           </div>
                           <p className="text-[11px] text-ds-ink2 mt-0.5">{ev.trigger}</p>
                         </div>
@@ -588,7 +569,7 @@ const AdminWaCrmView: React.FC = () => {
                 <h3 className="text-sm font-black text-ds-ink">Kirim pesan uji</h3>
               </div>
               <p className="text-xs text-ds-ink2">
-                Kirim pesan percobaan lewat jalur server <span className="font-mono">send-whatsapp</span> untuk memastikan koneksi <span className="font-mono">wacrm</span> / Fonnte berjalan normal.
+                Kirim satu pesan percobaan ke nomor Anda.
               </p>
               <form onSubmit={handleSendTest} className="space-y-3">
                 <div>
@@ -634,7 +615,7 @@ const AdminWaCrmView: React.FC = () => {
               <div>
                 <h3 className="text-sm font-black text-ds-ink">Kelompok penerima</h3>
                 <p className="text-xs text-ds-ink2 mt-0.5">
-                  Sinkronkan kontak ke <span className="font-mono">wacrm</span> atau kirim broadcast template Meta langsung ke segmen terpilih.
+                  Salin kontak ke kotak masuk WhatsApp, atau kirim siaran langsung ke kelompok yang dipilih.
                 </p>
               </div>
               <button
@@ -644,7 +625,7 @@ const AdminWaCrmView: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-black bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
               >
                 {syncingAudience ? <Loader2 size={13} className="animate-spin" /> : <UserPlus size={13} />}
-                Sinkron ke wacrm ({Math.min(reachableAudience.length, 100)})
+                Salin kontak ({Math.min(reachableAudience.length, 100)})
               </button>
             </div>
 
@@ -872,7 +853,7 @@ const AdminWaCrmView: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <h3 className="text-sm font-black text-ds-ink">Riwayat kabar otomatis</h3>
-              <p className="text-xs text-ds-ink2">Riwayat 60 pengiriman terakhir dari tabel <span className="font-mono">sp_wa_logs</span>.</p>
+              <p className="text-xs text-ds-ink2">60 kabar terakhir yang dikirim.</p>
             </div>
             <button
               type="button"
@@ -905,7 +886,7 @@ const AdminWaCrmView: React.FC = () => {
                   logs.map((row) => (
                     <tr key={row.id}>
                       <td className="py-2.5 px-3 whitespace-nowrap text-ds-ink2">{formatTime(row.sent_at)}</td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-ds-ink">{row.event_type}</td>
+                      <td className="py-2.5 px-3 text-ds-ink">{NAMA_KEJADIAN[row.event_type] ?? row.event_type}</td>
                       <td className="py-2.5 px-3 font-mono text-ds-ink2">+{row.phone}</td>
                       <td className="py-2.5 px-3">
                         <span
@@ -917,7 +898,7 @@ const AdminWaCrmView: React.FC = () => {
                                 : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
                           }`}
                         >
-                          {row.status}
+                          {STATUS_KIRIM[row.status] ?? row.status}
                         </span>
                       </td>
                       <td className="py-2.5 px-3 text-ds-ink2 max-w-md truncate">{row.message}</td>

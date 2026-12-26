@@ -1502,7 +1502,7 @@ export const AgentManagementView = () => {
     } else {
       setAgents(prev => prev.map(a => a.id === agentId ? { ...a, tier: tierCode } as SpUser : a));
       setPendingTierRequests(prev => { const n = new Map(prev); n.delete(agentId); return n; });
-      toast.success('Tier agen diperbarui');
+      toast.success('Tier mitra diperbarui');
     }
   };
 
@@ -1513,12 +1513,12 @@ export const AgentManagementView = () => {
     if (res.error) { toast.error(res.error); return; }
     if (res.pending) {
       setPendingTierRequests(prev => new Map(prev).set(agentId, String(res.data?.requested_tier ?? '')));
-      toast.success('Tier hasil evaluasi menunggu persetujuan level atas');
+      toast.success('Tier hasil penilaian menunggu persetujuan level atas');
     } else if (res.data?.tier) {
       setAgents(prev => prev.map(a => a.id === agentId ? { ...a, tier: res.data.tier } : a));
       toast.success(`Tier diperbarui ke ${res.data.tier}`);
     } else {
-      toast.success('Tier agen sudah sesuai hasil evaluasi');
+      toast.success('Tier mitra sudah sesuai penilaian');
     }
   };
 
@@ -1541,7 +1541,7 @@ export const AgentManagementView = () => {
     const ok = window.confirm(
       `Setel kata sandi sementara untuk ${a.name}?\n\n` +
       `Kata sandi lamanya langsung tidak berlaku, dan ${a.name} wajib membuat ` +
-      `kata sandi baru saat login berikutnya. Tindakan ini tercatat di jejak aktivitas.`,
+      `kata sandi baru saat masuk berikutnya. Tindakan ini tercatat di jejak aktivitas.`,
     );
     if (!ok) return;
     setPwBusy(a.id + '_temp');
@@ -1634,7 +1634,7 @@ export const AgentManagementView = () => {
         <dl className="grid grid-cols-2 gap-3 text-sm">
           <div><dt className="text-xs text-ds-ink3">Email</dt><dd className="font-semibold break-all">{a.email}</dd></div>
           <div><dt className="text-xs text-ds-ink3">Nomor HP</dt><dd className="font-semibold">{a.phone || '-'}</dd></div>
-          <div><dt className="text-xs text-ds-ink3">Kode agen</dt><dd className="font-semibold font-mono">{a.agent_code ?? '-'}</dd></div>
+          <div><dt className="text-xs text-ds-ink3">Kode mitra</dt><dd className="font-semibold font-mono">{a.agent_code ?? '-'}</dd></div>
           <div><dt className="text-xs text-ds-ink3">No. perjanjian</dt><dd className="font-semibold font-mono">{(a as any).agreement_no ?? 'Belum tercatat'}</dd></div>
         </dl>
         <button type="button" onClick={() => setSelectedAgentId(a.id)}
@@ -1664,7 +1664,7 @@ export const AgentManagementView = () => {
               </select>
               <button type="button" onClick={() => handleEvaluateTier(a.id)} disabled={isSavingTier}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-ds-card2 text-ds-ink2 hover:text-ds-ink disabled:opacity-40">
-                <Sparkles size={13} /> Evaluasi
+                <Sparkles size={13} /> Nilai ulang
               </button>
             </div>
           </section>
@@ -1801,7 +1801,7 @@ export const AgentManagementView = () => {
         onActiveChange={id => setAgentFilter(id as AgentStatusFilter)}
         search={agentQuery}
         onSearchChange={setAgentQuery}
-        searchPlaceholder="Cari nama, kode agen, nomor HP atau NIK"
+        searchPlaceholder="Cari nama, kode mitra, nomor HP, atau NIK"
         onRefresh={() => { void reloadAgents(); }}
         extra={tiers.length > 1 ? (
           <select value={tierFilter} onChange={e => setTierFilter(e.target.value)} aria-label="Saring tier"
@@ -1879,7 +1879,7 @@ export const ClaimsAdminView = () => {
     try {
       // v2.41.0: updateClaimStatus returns false instead of throwing.
       if (!(await updateClaimStatus(id, status))) throw new Error('server menolak perubahan');
-      toast.success(`Klaim → ${STATUS_LABEL[status] ?? status}`);
+      toast.success(`Klaim sekarang ${STATUS_LABEL[status] ?? status}`);
       if (status === 'PAID') {
         setClaims(prev => prev.map(c => c.id === id ? { ...c, amount_approved: c.amount_approved ?? c.amount_estimated } : c));
       }
@@ -2124,7 +2124,7 @@ export const UserManagementView = () => {
       const { error } = await callGateway('admin_update_user', { user_id: u.id, role: newRole });
       setEditRoleId(null);
       if (error) { toast.error(`Peran belum diganti: ${error}`); return; }
-      toast.success(`Role ${u.name} → ${newRole}`);
+      toast.success(`Peran ${u.name} sekarang ${newRole}`);
       load();
     } catch (e: any) {
       toast.error(`Peran belum diganti: ${e?.message ?? e}`);
@@ -2211,7 +2211,7 @@ export const UserManagementView = () => {
     const ok = window.confirm(
       `Setel kata sandi sementara untuk ${u.name}?\n\n` +
       `Kata sandi lamanya langsung tidak berlaku, dan ${u.name} wajib membuat ` +
-      `kata sandi baru saat login berikutnya. Tindakan ini tercatat di jejak aktivitas.`,
+      `kata sandi baru saat masuk berikutnya. Tindakan ini tercatat di jejak aktivitas.`,
     );
     if (!ok) return;
     setPwBusyId(u.id);
@@ -2841,7 +2841,7 @@ const ConfirmDeleteUserModal: React.FC<{
             Tindakan ini tidak bisa dibatalkan.
           </p>
           <p className="mt-1.5 text-xs text-rose-800 dark:text-rose-300 leading-relaxed">
-            Akun login <span className="font-mono font-black">{user.email}</span> ({user.role}) akan dihapus. Polis, komisi, dan pembayarannya tetap tersimpan, tetapi orang ini tidak bisa masuk lagi.
+            Akun <span className="font-mono font-black">{user.email}</span> ({user.role}) akan dihapus. Polis, komisi, dan pembayarannya tetap tersimpan, tetapi orang ini tidak bisa masuk lagi.
           </p>
         </div>
         <div>

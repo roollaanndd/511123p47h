@@ -20,9 +20,8 @@ const PathyAiView: React.FC<{ currentUser: any }> = ({ currentUser }) => (
         <h3 className="text-sm font-black text-ds-ink">Tanya Pathy</h3>
       </div>
       <p className="text-xs text-ds-ink2 leading-relaxed">
-        Tanya kondisi platform ("ringkasan hari ini"), cari order/klaim/pengguna lintas akun,
-        bedah file Excel, atau minta inspeksi foto — Pathy menjawab dari data nyata via tool,
-        read-only. Untuk mengubah data, Pathy menunjukkan menu CMS yang sesuai.
+        Tanya ringkasan hari ini, cari order, klaim, atau pengguna, baca berkas Excel, atau periksa foto.
+        Pathy menjawab dari data SurePath dan tidak mengubah apa pun. Kalau ada yang perlu diubah, Pathy menunjukkan menunya.
       </p>
       <div className="flex flex-wrap gap-1.5 mt-3">
         {['Ringkasan hari ini', 'Klaim yang masih berjalan', 'Cari order', 'Prospek belum dihubungi'].map(q => (

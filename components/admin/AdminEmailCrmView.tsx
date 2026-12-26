@@ -170,7 +170,7 @@ const OverviewTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({ 
           </div>
           {!s.logReady && (
             <p className="mt-3 rounded-xl bg-amber-500/10 p-3 text-xs text-ds-amber">
-              Riwayat email belum aktif di server, jadi kuota dan riwayat belum terhitung. Yang perlu dipasang tim teknis: <span className="font-mono">20261211_email_crm.sql</span>.
+              Riwayat email belum aktif di server, jadi kuota dan riwayat belum terhitung. Tim teknis perlu mengaktifkannya dulu.
             </p>
           )}
         </div>
@@ -577,7 +577,7 @@ const LogTab: React.FC<{ ov: Overview }> = ({ ov }) => {
         <button type="button" className={BTN_GHOST} onClick={() => void load()}><RefreshCw size={13} className={loading ? 'animate-spin' : ''} /> Muat ulang</button>
       </div>
       {error && <p className="text-sm text-ds-red" role="alert">{error}</p>}
-      {!ready && <p className="rounded-xl bg-amber-500/10 p-3 text-xs text-ds-amber">Riwayat email belum aktif di server. Yang perlu dipasang tim teknis: <span className="font-mono">20261211_email_crm.sql</span>.</p>}
+      {!ready && <p className="rounded-xl bg-amber-500/10 p-3 text-xs text-ds-amber">Riwayat email belum aktif di server. Tim teknis perlu mengaktifkannya dulu.</p>}
       {ready && !loading && rows.length === 0 && <p className="py-8 text-center text-sm text-ds-ink3">Belum ada email tercatat.</p>}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs">

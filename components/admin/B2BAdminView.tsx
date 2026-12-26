@@ -190,8 +190,8 @@ const QuoteForm: React.FC<QuoteFormProps> = ({ submissionId, clientId, productTy
       {err && <p role="alert" className="text-xs text-rose-700 dark:text-rose-200 flex items-center gap-1"><AlertTriangle size={12} />{err}</p>}
       <div className="rounded-xl border border-sky-200 bg-sky-50 dark:border-sky-900 dark:bg-sky-950/20 p-3 text-xs text-sky-900 dark:text-sky-100">
         {productType === 'FLEET_MV'
-          ? 'This fleet request contains aggregate unit count and fleet value, not a validated per-vehicle schedule. Enter the premium from the reviewed insurer/underwriter quotation; do not infer a per-unit OJK rate from the aggregate value. Use B2B Unit Order or Bulk Import for server-recalculated per-vehicle pricing.'
-          : 'Enter the premium returned by the insurer/underwriter after reviewing the submitted risk details. This form does not invent a rate or replace insurer underwriting.'}
+          ? 'Pengajuan armada ini hanya berisi jumlah unit dan nilai totalnya. Isi premi sesuai penawaran resmi dari asuransi. Use B2B Unit Order or Bulk Import for server-recalculated per-vehicle pricing.'
+          : 'Isi premi sesuai penawaran resmi dari asuransi setelah mereka meninjau risikonya.'}
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div className="col-span-2">

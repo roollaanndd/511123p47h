@@ -272,7 +272,7 @@ const ActivityLogView: React.FC = () => {
             pageSize={50}
             emptyIcon={!loading ? Activity : undefined}
             emptyTitle={!loading ? 'Tidak ada aktivitas' : undefined}
-            emptyHint="Tidak ada aktivitas pada rentang dan filter ini."
+            emptyHint="Tidak ada aktivitas di rentang waktu dan saringan ini."
             columns={detailColumns()}
           />
 

@@ -89,7 +89,7 @@ export const AccountDeletionQueue: React.FC = () => {
       </div>
 
       {loading ? (
-        <div className="text-center py-10 text-ds-ink3">Memuat...</div>
+        <div className="text-center py-10 text-ds-ink3">Memuat…</div>
       ) : rows.length === 0 ? (
         <AdminEmptyState
           icon={tab === 'PENDING' ? CheckCircle2 : Clock}
@@ -111,7 +111,7 @@ export const AccountDeletionQueue: React.FC = () => {
                       <span className="text-2xs font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-ds-card2 text-ds-ink2">
                         {ROLE_LABEL[r.role] ?? r.role}
                       </span>
-                      <span className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">{r.source === 'WEB' ? 'Web' : 'App'}</span>
+                      <span className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">{r.source === 'WEB' ? 'Web' : 'Aplikasi'}</span>
                     </div>
                     <div className="text-xs text-ds-ink2 break-all">
                       {[r.user?.email, r.user?.phone].filter(Boolean).join(' · ') || '—'}
@@ -199,7 +199,7 @@ const DecisionModal: React.FC<{
       icon={approve ? <CheckCircle2 size={18} className="text-ds-red" /> : <XCircle size={18} className="text-ds-ink2" />}
       title={approve ? 'Hapus akun ini?' : 'Tolak permintaan?'}
       subtitle={approve
-        ? 'Nama, kontak, NIK, alamat, foto dan dokumen dihapus, lalu akun login dihapus. Ini tidak bisa dibatalkan.'
+        ? 'Nama, kontak, NIK, alamat, foto dan dokumen dihapus, lalu akunnya dihapus. Ini tidak bisa dibatalkan.'
         : 'Akun aktif lagi dan pengguna bisa masuk seperti biasa.'}
       footer={
         <div className="flex gap-3">

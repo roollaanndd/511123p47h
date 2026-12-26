@@ -146,7 +146,7 @@ export const PlatformControlCenter: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="space-y-4" role="status" aria-busy="true" aria-label="Memuat kendali aplikasi…">
+      <div className="space-y-4" role="status" aria-busy="true" aria-label="Memuat pengaturan…">
         <div className="adm-concentric-card adm-alpha-border bg-ds-card p-6 space-y-4">
           <AdminSkeleton width="42%" height={18} />
           <AdminSkeleton width="68%" height={11} />
@@ -193,7 +193,7 @@ export const PlatformControlCenter: React.FC = () => {
                   ? 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
                   : 'bg-ds-card2 text-ds-ink3'
               }`}>
-                {form.enabled ? `Siaran Aktif · ${form.targets.length} Portal` : 'Siaran mati'}
+                {form.enabled ? `Siaran tampil di ${form.targets.length} aplikasi` : 'Siaran mati'}
               </span>
             </div>
             <p className="text-xs text-ds-ink3 mt-1 leading-relaxed">
@@ -262,7 +262,7 @@ export const PlatformControlCenter: React.FC = () => {
                 onClick={selectAllTargets}
                 className="text-2xs font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
               >
-                {form.targets.length === ALL_PLATFORM_TARGETS.length ? 'Kosongkan semua' : 'Pilih semua aplikasi'}
+                {form.targets.length === ALL_PLATFORM_TARGETS.length ? 'Kosongkan semua' : 'Pilih semua'}
               </button>
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">

@@ -54,15 +54,15 @@ describe('AdminEmailCrmView', () => {
     expect(screen.getByText('Selalu aktif')).toBeTruthy();
   });
 
-  it('kampanye meminta konfirmasi lewat dry-run sebelum kirim', async () => {
+  it('pengumuman meminta konfirmasi lewat dry-run sebelum kirim', async () => {
     render(<AdminEmailCrmView />);
-    fireEvent.click(await screen.findByRole('tab', { name: /Kampanye/ }));
+    fireEvent.click(await screen.findByRole('tab', { name: /Pengumuman/ }));
     const inputs = await screen.findAllByRole('textbox');
     const [name, subject, heading, intro] = inputs;
     for (const [el, v] of [[name, 'Info Natal'], [subject, 'Jadwal layanan Natal'], [heading, 'Halo {{nama}}'], [intro, 'Layanan tetap berjalan.']] as const) {
       fireEvent.change(el, { target: { value: v } });
     }
-    fireEvent.click(screen.getByText(/Tinjau & kirim/));
+    fireEvent.click(screen.getByText('Periksa lalu kirim'));
     await waitFor(() => expect(calls.some((c) => c.action === 'admin_email_send_campaign' && c.params.dryRun === true)).toBe(true));
     expect(calls.some((c) => c.action === 'admin_email_send_campaign' && c.params.confirm === true)).toBe(false);
     expect(await screen.findByText(/Ya, kirim sekarang/)).toBeTruthy();
