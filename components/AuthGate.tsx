@@ -8,14 +8,15 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { SurePathLogo } from './Navbar';
 import { Language, UserRole } from '../types';
-import { supabase, ensureProfile, fetchMyProfileForLogin } from '../services/supabaseService';
+import { supabase } from '../services/supabaseService';
+import { displayNameFor, isGoogleOnly, loadSignInProfile } from '../services/signInProfile';
 import { callGateway, callPublicGateway } from '../services/db';
 import { initializeGoogleButton, isGoogleSignInConfigured } from '../services/googleAuth';
-import { isNativeShell } from '../services/appViewport';
+import { claimPortalViewportLock, isNativeShell } from '../services/appViewport';
 import { isUntrustedEmail } from '../supabase/functions/_shared/trust';
 import AgentOnboarding from './agent/AgentOnboarding';
 import { PartnerEmailSent, PartnerForgot, PartnerLogin, PartnerReset } from './agent/auth/PartnerViews';
-import { forgetPartner, heldSignup, readPartner, releaseSignup, rememberPartner } from './agent/auth/partnerDevice';
+import { forgetPartner, heldSignup, holdSignup, readPartner, releaseSignup, rememberPartner, type PartnerSignInWay } from './agent/auth/partnerDevice';
 import { OjkBadge, EncryptionBadge } from './ui';
 import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from './shared/LoginSplitShell';
 import { triggerAdminRipple } from './admin/dashboard/ui';
@@ -81,6 +82,13 @@ const AuthGate: React.FC<AuthGateProps> = ({
   // v2.25.0 — akun yang sedang diatur ulang (dari sesi pemulihan) dan tanda sukses.
   const [resetEmail, setResetEmail] = useState<string | null>(null);
   const [resetSaved, setResetSaved] = useState(false);
+  // v2.93.0 — kata sandi mitra ditolak: tawarkan Google dan kode email di
+  // tempat yang sama, untuk semua orang, tanpa menyebut akun mana yang terdaftar.
+  const [rejected, setRejected] = useState(false);
+  // Akun mitra yang emailnya belum diverifikasi, ditemukan saat masuk.
+  const [verify, setVerify] = useState<{ email: string; problem: string | null } | null>(null);
+  // Cara masuk yang baru saja dipakai, untuk layar "Halo lagi" berikutnya.
+  const wayRef = useRef<PartnerSignInWay | null>(null);
 
   // Prevents double-resolution when both direct call and onAuthStateChange fire
   const resolvedRef = useRef(false);
@@ -89,6 +97,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
   // sandi baru, tidak pernah langsung masuk aplikasi.
   const modeRef = useRef<AuthMode>(firstMode);
   useEffect(() => { modeRef.current = mode; }, [mode]);
+  // Layar masuk tidak bisa di-zoom, juga saat dibuka dari tautan reset di alamat situs.
+  useEffect(() => claimPortalViewportLock(), []);
 
   // v2.9.28 — host untuk tombol Google resmi (GIS renderButton). Dipakai
   // hanya pada mode LOGIN/REGISTER — mode CHECK_EMAIL / RESET / dsb. tidak
@@ -122,37 +132,19 @@ const AuthGate: React.FC<AuthGateProps> = ({
         }
         setLoading(true);
         setError(null);
-        resolvedRef.current = false;
+        // Tanpa mengulang dari awal: pendengar sesi mungkin sudah memprosesnya.
         await resolveAndLogin(result.data.user);
       },
+      onChosen: () => { wayRef.current = 'google'; },
       onError: (err) => {
         setError(err.message || t('Login Google gagal. Coba lagi.', 'Google login failed. Please try again.'));
       },
     }, {
-      text: mode === 'REGISTER' ? 'signup' : 'continue_with',
+      text: mode === 'REGISTER' && !isAgentPortal ? 'signup' : 'continue_with',
     });
     return cleanup;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, googleHost]);
-
-  // The account type the signup flow already established for this user, if any.
-  // Email/password registration puts it in the Supabase Auth metadata, so it
-  // survives the email-confirmation round trip (possibly on another device).
-  // Google OAuth and email OTP carry no role — those users must pick one.
-  // v2.9.28: URL-derived intendedRole prop ikut dipertimbangkan sebagai
-  // fallback. Email-signup menyimpan role di user_metadata; Google OAuth
-  // tidak — pengguna yang masuk via Google dari /custapp atau /agapps dulu
-  // selalu diminta memilih role di layar terpisah, meski URL-nya sudah
-  // mengatakan "nasabah" atau "mitra". Sekarang prop yang berasal dari URL
-  // dipakai agar flow Google = satu klik.
-  const intendedRoleOf = (user: any): 'CUSTOMER' | 'AGENT' | null => {
-    const meta = String(user?.user_metadata?.role ?? '').toUpperCase();
-    if (meta === 'AGENT') return 'AGENT';
-    if (meta === 'CUSTOMER') return 'CUSTOMER';
-    if (intendedRole === UserRole.AGENT) return 'AGENT';
-    if (intendedRole === UserRole.CUSTOMER) return 'CUSTOMER';
-    return null;
-  };
 
   const shapeUser = (profile: any, user: any) => ({
     id:           profile.id,
@@ -166,36 +158,19 @@ const AuthGate: React.FC<AuthGateProps> = ({
   });
 
   // ── Build user object from Supabase user ──────────────────────────────────
-  // FIX: this used to call ensureProfile() with no arguments, which CREATES a
-  // profile — and with no role supplied the gateway defaulted it to CUSTOMER.
-  // Any brand-new user who reached AuthGate with a live session (Google OAuth
-  // on the native app, email OTP, or the web OAuth return once the parent's
-  // 10s loading guard expired) was therefore turned into a customer before the
-  // role picker ever had a chance to run. Now the lookup is read-only, and we
-  // only create a profile when the signup flow already told us which kind of
-  // account this is.
+  // The lookup and, for a brand-new account, the profile creation live in
+  // services/signInProfile.ts, shared with App.tsx. The role comes from the
+  // signup metadata (it survives the email round trip) or, for Google and
+  // email codes, from the app that was opened. Without either, nothing is
+  // guessed: the parent shows the role picker.
   const buildUserObj = async (
     user: any,
   ): Promise<{ user: any } | { needsRoleSelection: true } | { transientError: string }> => {
-    const res = await fetchMyProfileForLogin();
-    if (res.profile) return { user: shapeUser(res.profile, user) };
-    if (res.transientError) {
-      return { transientError: res.lastError ?? 'profile lookup failed' };
-    }
-
-    // Server confirmed there is no profile for this account yet.
-    const intended = intendedRoleOf(user);
-    if (!intended) return { needsRoleSelection: true };
-
-    const refCode = localStorage.getItem('SUREPATH_REF') || null;
-    const profile = await ensureProfile({
-      name: user.user_metadata?.name ?? user.email?.split('@')[0] ?? 'Pengguna',
-      role: intended,
-      referral_code: refCode,
-    }).catch(() => null);
-    if (!profile) return { transientError: 'profile creation failed' };
-    if (refCode) localStorage.removeItem('SUREPATH_REF');
-    return { user: shapeUser(profile, user) };
+    const entry = isAgentPortal ? 'AGENT' : isCustomerPortal ? 'CUSTOMER' : null;
+    const res = await loadSignInProfile(user, entry);
+    if (res.kind === 'choose-role') return { needsRoleSelection: true };
+    if (res.kind === 'unavailable') return { transientError: res.reason };
+    return { user: { ...shapeUser(res.profile, user), isNew: res.created } };
   };
 
   // ── Resolve and login — deduplicated via ref ──────────────────────────────
@@ -228,7 +203,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
         // (actions/welcome.ts memakai sp_activity_log). Sengaja tidak ditunggu —
         // kegagalan email tidak boleh menahan atau menggagalkan login.
         void callGateway('send_welcome_email').catch(() => {});
-        if (isAgentPortal && outcome.user.role === UserRole.AGENT) rememberPartner(outcome.user);
+        if (isAgentPortal && outcome.user.role === UserRole.AGENT) {
+          rememberPartner({ ...outcome.user, via: wayRef.current ?? (isGoogleOnly(user) ? 'google' : 'email') });
+        }
         onAuthSuccess(outcome.user);
         return;
       }
@@ -242,7 +219,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
         if (onNeedsRoleSelection) {
           onNeedsRoleSelection({
             id: user.id,
-            name: user.user_metadata?.full_name ?? user.user_metadata?.name ?? user.email?.split('@')[0] ?? 'Pengguna',
+            name: displayNameFor(user),
             email: user.email ?? '',
           });
         } else {
@@ -326,8 +303,10 @@ const AuthGate: React.FC<AuthGateProps> = ({
     e.preventDefault();
     setLoading(true);
     setError(null);
+    setRejected(false);
     onDismissExternalError?.(); // clear stale banner once user retries
     resolvedRef.current = false; // reset for new attempt
+    wayRef.current = 'email';
 
     try {
       // FIX: Add timeout to prevent infinite loading
@@ -344,6 +323,23 @@ const AuthGate: React.FC<AuthGateProps> = ({
 
       if (authErr || !data.user) {
         const msg = authErr?.message ?? '';
+        // Kata sandinya benar, emailnya belum diverifikasi: tuntaskan di sini
+        // dengan kode baru, tanpa mendaftar ulang.
+        if (isAgentPortal && msg.includes('Email not confirmed')) {
+          const address = formData.email.trim().toLowerCase();
+          const problem = await handleResend().catch(() => t('Could not send the code. Check your connection.', 'Kode gagal dikirim. Cek koneksi Anda.'));
+          holdSignup(address);
+          setVerify({ email: address, problem });
+          setMode('CHECK_EMAIL');
+          setLoading(false);
+          return;
+        }
+        if (isAgentPortal && msg.includes('Invalid login credentials')) {
+          setRejected(true);
+          setError(t('The email or password does not match.', 'Email atau kata sandi tidak cocok.'));
+          setLoading(false);
+          return;
+        }
         const friendlyError = msg.includes('Email not confirmed')
           ? t('Please confirm your email first. Check your inbox.', 'Emailnya belum dikonfirmasi. Cek kotak masuk dulu.')
           : msg.includes('Invalid login credentials')
@@ -542,30 +538,34 @@ const AuthGate: React.FC<AuthGateProps> = ({
 
   // ── Apps Mitra: tampilan kertas (v2.81.0) ─────────────────────────────────
   if (isAgentPortal) {
-    const go = (next: AuthMode) => { setError(null); setMode(next); };
+    const go = (next: AuthMode) => { setError(null); setRejected(false); setVerify(null); setMode(next); };
     const base = { lang, t, loading, error };
     const setEmail = (email: string) => setFormData(f => ({ ...f, email }));
-    // Tombolnya digambar Google sendiri ke dalam <div> ini (efek di atas).
+    // Tombolnya digambar Google sendiri ke dalam <div> ini (efek di atas). Akun
+    // Google bisa baru dari layar mana pun, jadi catatannya selalu ikut.
     const google = isGoogleSignInConfigured() ? (
-      <div>
+      <div className="pa__withgoogle">
         <div ref={setGoogleHost} className="pa__google" />
-        {mode === 'REGISTER' && (
-          <p className="pa__note">
-            {t(
-              `By signing up with Google you confirm you are at least ${MIN_ACCOUNT_AGE} and agree to the Terms & Conditions and Privacy Policy.`,
-              `Dengan daftar lewat Google, Anda menyatakan berusia minimal ${MIN_ACCOUNT_AGE} tahun dan menyetujui Syarat & Ketentuan serta Kebijakan Privasi.`,
-            )}
-          </p>
-        )}
+        <p className="pa__note">
+          {t(
+            `By continuing with Google you confirm you are at least ${MIN_ACCOUNT_AGE} and agree to the `,
+            `Dengan melanjutkan lewat Google, Anda berusia minimal ${MIN_ACCOUNT_AGE} tahun dan menyetujui `,
+          )}
+          <a href="/terms" target="_blank" rel="noopener noreferrer">{t('Terms & Conditions', 'Syarat & Ketentuan')}</a>
+          {t(' and ', ' serta ')}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer">{t('Privacy Policy', 'Kebijakan Privasi')}</a>.
+        </p>
       </div>
     ) : undefined;
 
     if (mode === 'REGISTER' || mode === 'CHECK_EMAIL') {
       return (
         <AgentOnboarding
+          key={verify ? 'verify' : 'signup'}
           lang={lang}
           initial={{ email: partner ? '' : formData.email }}
           google={google}
+          verify={verify ?? undefined}
           onBack={(email) => {
             releaseSignup();
             if (email) { setPartner(null); setEmail(email); }
@@ -604,9 +604,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
     }
     return (
       <PartnerLogin
-        {...base} error={error ?? externalError} email={formData.email} password={formData.password} account={partner}
+        {...base} error={error ?? externalError} rejected={rejected} email={formData.email} password={formData.password} account={partner}
         onEmail={setEmail} onPassword={(password) => setFormData(f => ({ ...f, password }))}
-        onSwitch={() => { forgetPartner(); setPartner(null); setError(null); setFormData({ name: '', email: '', password: '' }); }}
+        onSwitch={() => { forgetPartner(); setPartner(null); setError(null); setRejected(false); setFormData({ name: '', email: '', password: '' }); }}
         onSubmit={handleLogin} onForgot={() => go('FORGOT_PASSWORD')} onEmailCode={() => void handleSendEmailOtp()}
         onRegister={() => go('REGISTER')} google={google} corporate={!isNativeShell()}
       />

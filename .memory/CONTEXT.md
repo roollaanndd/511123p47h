@@ -1,5 +1,18 @@
 # SurePath Session Context
-**Updated:** 2026-12-26 (v2.90.0 menu Klaim di Portal B2B)
+**Updated:** 2026-12-26 (v2.94.0 dashboard Admin memakai Meja kerja)
+
+## 26 Des 2026 — v2.94.0 Dashboard Admin: Meja kerja
+
+- Pemilik (25 Des): "Jika sdh selesai, lanjutkan ke admin dashboard". Tahap 1: rangka, Beranda, dan lima menu berkas (order, klaim, penarikan, perubahan polis, B2B). Menu lain masih isi lama di dalam rangka baru.
+- `AdminPortal.tsx` hanya rangka, izin, alamat, dan notifikasi. Aturan giliran di `services/berkasAdmin.ts`, keputusan di `services/adminBerkas.ts`; keduanya diuji. Uang hanya dikirim bila server menjawab `APPROVED` dan masa tunggunya lewat.
+- `PolicyOrdersAdmin`, `ClaimsAdminView`, `WithdrawalsAdminView`, dan `EndorsementsAdminView` tidak dipasang lagi. Filenya dibiarkan karena PR lain masih mengubahnya; hapus setelah PR itu selesai.
+- Pemuatan berkala 10 menit, dan segera saat ada notifikasi baru: server menghitung pembacaan daftar nasabah per jam (`_shared/bulkReadWatch.ts`).
+
+## 26 Des 2026 — v2.93.0 Apps Mitra "Masuk dulu"
+
+- Pemilik memilih "Masuk dulu": daftar = Google atau email + kode, langsung ke Beranda. Sisanya diminta saat dipakai lewat `components/agent/ready/` (`usePartnerReady`). Tabelnya di AGENT_APP_STANDARD §0.0.9.
+- Selama gateway produksi belum memakai aturan order v2.60.0, mitra yang datanya lengkap tetap menunggu operator sebelum order; lembarnya mengatakan itu.
+- Zoom: "Semua harusnya tidak bs di zoom" (26 Des). Semua alamat aplikasi terkunci lewat `APP_PATHS` di `services/appViewport.ts`; situs publik tetap bisa.
 
 ## 26 Des 2026 — v2.90.0 Menu Klaim di Portal B2B
 
@@ -205,7 +218,7 @@
 
 ## 10 Des 2026 — v2.17.1 Apps Mitra rasa aplikasi HP
 
-- Zoom: kunci viewport dulu hanya dari `<html data-sp-app>` (agent.html). Login di `/` lalu pushState ke `/agapps` = index.html = masih bisa di-zoom. Kini `AgentPortal` memanggil `claimPortalViewportLock()`.
+- Zoom: kunci viewport dulu hanya dari `<html data-sp-app>` (agent.html). Login di `/` lalu pushState ke `/agapps` = index.html = masih bisa di-zoom. Kini `AgentPortal` memanggil `claimPortalViewportLock()` (sejak v2.93.0 juga menurut alamat, `APP_PATHS`).
 - Profil dirombak (satu kartu Kinerja, Status Dokumen menggabungkan KTP/foto/rekening). `AgentPartnerCard.tsx` kini tidak dipakai (kandidat hapus).
 - Dock: pil tint di belakang ikon; `DOCK_PARENT` + prop `indicatorId` di `AgDock`.
 - Onboarding bergambar dan ajakan pasang aplikasi ada di PR #458/#459 (thread lain), bukan di PR ini (#460).

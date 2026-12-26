@@ -65,6 +65,7 @@ export const AdminRoutes: React.FC<AppRouteProps> = ({
               setProducts={setProducts}
               userRole={currentUser.role}
               currentUser={currentUser}
+              navigate={navigate}
             />
           </Suspense>
         </PortalErrorBoundary>

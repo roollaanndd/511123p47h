@@ -178,12 +178,6 @@ const AnalyticsDashboard = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <p className="text-2xs font-black uppercase tracking-[0.35em] text-ds-green mb-1">Analytics</p>
-        <h2 className="text-3xl font-black tracking-tight text-ds-ink">Dashboard Analitik</h2>
-      </div>
-
       {/* KPI Row */}
       {loading ? (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">

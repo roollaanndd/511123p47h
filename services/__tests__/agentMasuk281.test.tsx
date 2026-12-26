@@ -1,6 +1,7 @@
-// v2.81.0: layar masuk mitra, daftar 3 langkah, kartu pengenalan di Beranda, dan
-// alamat pada pencairan pertama.
+// v2.81.0: layar masuk mitra, kartu pengenalan di Beranda, dan alamat pada
+// pencairan pertama. v2.93.0: daftar singkat, dan perjanjian sebelum order.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -20,7 +21,7 @@ import {
 } from '../../components/agent/auth/partnerDevice';
 import { PartnerLogin } from '../../components/agent/auth/PartnerViews';
 import AgentOnboarding from '../../components/agent/AgentOnboarding';
-import AgentSignupAgreement from '../../components/agent/AgentSignupAgreement';
+import OrderAgreementSheet from '../../components/agent/ready/OrderAgreementSheet';
 import AgentIntroCard from '../../components/agent/AgentIntroCard';
 import AgentKycSheet from '../../components/agent/AgentKycSheet';
 import { AGREEMENT_CLAUSES, AGREEMENT_CONSENT, AGREEMENT_META, AGREEMENT_SUMMARY } from '../../components/agent/agreementContent';
@@ -130,52 +131,64 @@ describe('Masuk', () => {
   });
 });
 
-describe('Daftar, langkah 1 dan 2', () => {
-  const fill = (over: Partial<Record<'nama' | 'hp' | 'email' | 'sandi', string>> = {}) => {
-    const v = { nama: 'Rina Saputri', hp: '+62 812 3456 7890', email: 'Rina@Contoh.id', sandi: 'jualan2026', ...over };
-    fireEvent.change(screen.getByLabelText('Nama lengkap sesuai KTP'), { target: { value: v.nama } });
-    fireEvent.change(screen.getByLabelText('Nomor WhatsApp'), { target: { value: v.hp } });
+describe('Daftar', () => {
+  const fill = (over: Partial<Record<'email' | 'sandi', string>> = {}) => {
+    const v = { email: 'Rina@Contoh.id', sandi: 'jualan2026', ...over };
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: v.email } });
     fireEvent.change(screen.getByLabelText('Kata sandi'), { target: { value: v.sandi } });
   };
-  const next = () => fireEvent.click(screen.getByRole('button', { name: 'Lanjut' }));
+  const next = () => fireEvent.click(screen.getByRole('button', { name: 'Kirim kode' }));
 
-  it('asks for four things and one tick, the password once', () => {
+  it('asks for an email, a password once, and one tick; the rest waits until it is used', () => {
     render(<AgentOnboarding lang={Language.ID} onBack={vi.fn()} />);
-    expect(document.querySelectorAll('form input:not([type="checkbox"])')).toHaveLength(4);
-    expect(screen.getAllByLabelText('Kata sandi')).toHaveLength(1);
-    expect(screen.queryByLabelText(/KTP$/)?.getAttribute('name')).toBe('name');
-    expect(screen.queryByLabelText(/Alamat/)).toBeNull();
+    expect([...document.querySelectorAll('form input:not([type="checkbox"])')].map(i => i.getAttribute('name'))).toEqual(['username', 'new-password']);
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    for (const later of [/WhatsApp/, /KTP/, /Nama/, /Alamat/]) expect(screen.queryByLabelText(later)).toBeNull();
+  });
+
+  it('says before sending that the email has to be verified first', () => {
+    render(<AgentOnboarding lang={Language.ID} onBack={vi.fn()} />);
+    expect(screen.getByText('Email harus diverifikasi dulu sebelum bisa masuk.')).toBeTruthy();
+  });
+
+  it('starts with Google when it is available, email one tap away', () => {
+    render(<AgentOnboarding lang={Language.ID} onBack={vi.fn()} google={<button type="button">Google</button>} />);
+    expect(screen.getByRole('heading', { name: 'Mulai jualan' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Google' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Lanjut dengan email' }));
+    expect(screen.getByRole('heading', { name: 'Daftar dengan email' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Kembali' }));
+    expect(screen.getByRole('heading', { name: 'Mulai jualan' })).toBeTruthy();
   });
 
   it('sends nothing until every answer and the consent are in', () => {
     render(<AgentOnboarding lang={Language.ID} onBack={vi.fn()} />);
-    fill({ hp: '021 555' });
+    fill({ email: 'rina@' });
     next();
-    expect(screen.getByText(/Pakai nomor HP Indonesia/)).toBeTruthy();
+    expect(screen.getByText(/Periksa alamat emailnya/)).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toMatch(/Centang kotak ini/);
     expect(net.callPublicGateway).not.toHaveBeenCalled();
   });
 
-  it('creates the account through the gateway with consent, referral and one phone shape', async () => {
+  it('creates the account through the gateway with consent and referral, and nothing it did not ask for', async () => {
     localStorage.setItem('SUREPATH_REF', 'SP-REF01');
     net.callPublicGateway.mockResolvedValue({ data: {}, error: null });
     render(<AgentOnboarding lang={Language.ID} onBack={vi.fn()} />);
     fill();
     fireEvent.click(screen.getByRole('checkbox'));
     next();
-    expect(await screen.findByRole('heading', { name: 'Masukkan kode dari email' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { name: 'Cek email Anda dulu' })).toBeTruthy();
     const [action, params] = net.callPublicGateway.mock.calls[0] as [string, { email: string; password: string; data: Record<string, unknown> }];
     expect(action).toBe('register_with_email');
     expect(params).toMatchObject({ email: 'rina@contoh.id', password: 'jualan2026' });
-    expect(params.data).toMatchObject({ name: 'Rina Saputri', phone: '081234567890', role: 'AGENT', referral_code: 'SP-REF01' });
-    expect(Object.keys(params.data).some(k => /consent|tnc|privacy|age/i.test(k))).toBe(true);
-    expect(params.data).not.toHaveProperty('ktp');
+    expect(params.data).toMatchObject({ role: 'AGENT', referral_code: 'SP-REF01' });
+    expect(Object.keys(params.data).some(k => /consent|tnc|terms|privacy|age/i.test(k))).toBe(true);
+    for (const k of ['ktp', 'phone', 'name']) expect(params.data).not.toHaveProperty(k);
     expect(heldSignup()).toBe('rina@contoh.id');
     expect(localStorage.getItem('sp_partner_signup')).not.toContain('jualan2026');
   });
 
-  it('stays on step 1 with the server’s reason when the account is refused', async () => {
+  it('stays on the form with the server’s reason when the account is refused', async () => {
     net.callPublicGateway.mockResolvedValue({ error: 'Terlalu banyak percobaan. Coba lagi nanti.' });
     render(<AgentOnboarding lang={Language.ID} onBack={vi.fn()} />);
     fill();
@@ -185,11 +198,20 @@ describe('Daftar, langkah 1 dan 2', () => {
     expect(heldSignup()).toBeNull();
   });
 
+  it('takes an unverified account straight to its code, and says so when no new code could be sent', () => {
+    const { rerender } = render(<AgentOnboarding lang={Language.ID} onBack={vi.fn()} verify={{ email: 'rina@contoh.id' }} />);
+    expect(screen.getByRole('heading', { name: 'Tinggal verifikasi email' })).toBeTruthy();
+    expect(screen.getByText(/kode yang baru kami kirim/)).toBeTruthy();
+    rerender(<AgentOnboarding lang={Language.ID} onBack={vi.fn()} verify={{ email: 'rina@contoh.id', problem: 'Terlalu banyak permintaan.' }} />);
+    expect(screen.getByText('Terlalu banyak permintaan.')).toBeTruthy();
+    expect(screen.queryByText(/baru kami kirim/)).toBeNull();
+  });
+
   it('comes back to the code after the phone closed the app', () => {
     holdSignup('rina@contoh.id');
     const onBack = vi.fn();
     render(<AgentOnboarding lang={Language.ID} onBack={onBack} />);
-    expect(screen.getByRole('heading', { name: 'Masukkan kode dari email' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Cek email Anda dulu' })).toBeTruthy();
     expect(screen.getByText('rina@contoh.id')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Masuk' }));
     expect(onBack).toHaveBeenCalledWith('rina@contoh.id');
@@ -197,14 +219,18 @@ describe('Daftar, langkah 1 dan 2', () => {
   });
 });
 
-describe('Daftar, langkah 3: perjanjian', () => {
+describe('Sebelum order pertama: perjanjian', () => {
   const rec = { id: 'x', agent_id: 'a1', agreement_no: 'SP-MITRA-1', doc_version: 'v', full_name: 'Rina Saputri', ktp_number: '3174010101900001', accepted_at: '2026-12-25T00:00:00Z' };
-  const open = async (status: object = { agreement: null, required: true, activeVersion: 'v', error: null }) => {
-    api.getMyAgreementStatus.mockResolvedValue(status);
-    const p = { onAcceptTerms: vi.fn().mockResolvedValue('TNC-1'), onDone: vi.fn(), onLogout: vi.fn() };
-    render(<AgentSignupAgreement agent={{ id: 'a1', name: 'Rina Saputri' }} lang={Language.ID} fallback={<p>memuat</p>} {...p} />);
-    await waitFor(() => expect(screen.queryByText('memuat')).toBeNull());
+  const open = (over: Partial<React.ComponentProps<typeof OrderAgreementSheet>> = {}) => {
+    const p = { askPhone: false, termsAccepted: false, onSavePhone: vi.fn().mockResolvedValue(true), onAcceptTerms: vi.fn().mockResolvedValue('TNC-1'), onDone: vi.fn(), onLater: vi.fn(), ...over };
+    render(<OrderAgreementSheet agent={{ id: 'a1', name: 'rina' }} lang={Language.ID} {...p} />);
     return p;
+  };
+  const sign = (over: { ktp?: string; phone?: string } = {}) => {
+    fireEvent.change(screen.getByLabelText('Nama lengkap sesuai KTP'), { target: { value: 'Rina Saputri' } });
+    fireEvent.change(screen.getByLabelText('Nomor KTP'), { target: { value: over.ktp ?? '3174010101900001' } });
+    if (over.phone !== undefined) fireEvent.change(screen.getByLabelText('Nomor WhatsApp'), { target: { value: over.phone } });
+    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box);
   };
   const readAll = () => {
     fireEvent.click(screen.getByRole('button', { name: /Baca perjanjian lengkap/ }));
@@ -219,8 +245,8 @@ describe('Daftar, langkah 3: perjanjian', () => {
   };
   const agreeButton = () => screen.getByRole('button', { name: 'SAYA SETUJU' }) as HTMLButtonElement;
 
-  it('sums up four points, each with the clause it comes from', async () => {
-    await open();
+  it('sums up four points, each with the clause it comes from', () => {
+    open();
     expect(AGREEMENT_SUMMARY).toHaveLength(4);
     for (const p of AGREEMENT_SUMMARY) {
       expect(AGREEMENT_CLAUSES.some(c => c.heading.startsWith(`PASAL ${p.clause} `))).toBe(true);
@@ -230,16 +256,16 @@ describe('Daftar, langkah 3: perjanjian', () => {
     expect(screen.getByText(/Yang mengikat adalah perjanjian lengkapnya/)).toBeTruthy();
   });
 
-  it('prints the whole agreement and the terms word for word', async () => {
-    await open();
+  it('prints the whole agreement and the terms word for word', () => {
+    open();
     const flat = (s: string) => s.replace(/\s+/g, ' ').trim();
     const shown = flat(readAll().textContent ?? '');
     for (const clause of AGREEMENT_CLAUSES) for (const p of clause.body) expect(shown).toContain(flat(p));
     for (const p of TERMS_POINTS.ID) expect(shown).toContain(flat(p));
   });
 
-  it('opens both ticks only after the end has been reached, and ticks neither itself', async () => {
-    await open();
+  it('opens both ticks only after the end has been reached, and ticks neither itself', () => {
+    open();
     const boxes = () => screen.getAllByRole('checkbox') as HTMLInputElement[];
     expect(boxes().map(b => [b.disabled, b.checked])).toEqual([[true, false], [true, false]]);
     const doc = readAll();
@@ -252,8 +278,10 @@ describe('Daftar, langkah 3: perjanjian', () => {
   });
 
   it('needs the name, all 16 digits and both ticks, then records terms before the agreement', async () => {
-    const p = await open();
+    const p = open();
     api.acceptAgreement.mockResolvedValue({ rec, error: null });
+    // Nama profil bisa hanya tebakan dari email, jadi nama penanda tangan tidak diisi dari sana.
+    expect((screen.getByLabelText('Nama lengkap sesuai KTP') as HTMLInputElement).value).toBe('');
     toEnd(readAll());
     fireEvent.change(screen.getByLabelText('Nomor KTP'), { target: { value: '3174 0101 0190 0001' } });
     fireEvent.click(screen.getByLabelText(AGREEMENT_CONSENT.ID));
@@ -265,19 +293,45 @@ describe('Daftar, langkah 3: perjanjian', () => {
     fireEvent.click(agreeButton());
     expect(await screen.findByText('SP-MITRA-1')).toBeTruthy();
     expect(api.acceptAgreement).toHaveBeenCalledWith('Rina Saputri', '3174010101900001');
-    expect(p.onAcceptTerms.mock.invocationCallOrder[0]).toBeLessThan(api.acceptAgreement.mock.invocationCallOrder[0]);
-    expect(screen.getByText(/buat PIN 6 angka/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Lanjut' }));
+    expect((p.onAcceptTerms as ReturnType<typeof vi.fn>).mock.invocationCallOrder[0]).toBeLessThan(api.acceptAgreement.mock.invocationCallOrder[0]);
+    expect(p.onSavePhone).not.toHaveBeenCalled();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Lanjut' }).at(-1)!);
     expect(p.onDone).toHaveBeenCalledTimes(1);
   });
 
+  it('asks for the WhatsApp number on the same sheet only when the profile has none', async () => {
+    const p = open({ askPhone: true });
+    api.acceptAgreement.mockResolvedValue({ rec, error: null });
+    toEnd(readAll());
+    sign({ phone: '021 555' });
+    expect(agreeButton().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Nomor WhatsApp'), { target: { value: '+62 812 3456 7890' } });
+    fireEvent.click(agreeButton());
+    expect(await screen.findByText('SP-MITRA-1')).toBeTruthy();
+    expect(p.onSavePhone).toHaveBeenCalledWith('081234567890');
+  });
+
+  it('signs nothing when the number could not be saved', async () => {
+    const p = open({ askPhone: true, onSavePhone: vi.fn().mockResolvedValue(false) });
+    toEnd(readAll());
+    sign({ phone: '0812 3456 7890' });
+    fireEvent.click(agreeButton());
+    expect((await screen.findByRole('alert')).textContent).toMatch(/Gagal menyimpan/);
+    expect(p.onAcceptTerms).not.toHaveBeenCalled();
+    expect(api.acceptAgreement).not.toHaveBeenCalled();
+  });
+
+  it('does not ask for the terms twice', () => {
+    open({ termsAccepted: true });
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    expect(screen.queryByLabelText(TERMS_TICK.ID)).toBeNull();
+  });
+
   it('records the terms once even when the agreement has to be retried', async () => {
-    const p = await open();
+    const p = open();
     api.acceptAgreement.mockResolvedValueOnce({ rec: null, error: { code: 'X' } }).mockResolvedValueOnce({ rec, error: null });
     toEnd(readAll());
-    fireEvent.change(screen.getByLabelText('Nomor KTP'), { target: { value: '3174010101900001' } });
-    fireEvent.click(screen.getByLabelText(AGREEMENT_CONSENT.ID));
-    fireEvent.click(screen.getByLabelText(TERMS_TICK.ID));
+    sign();
     fireEvent.click(agreeButton());
     expect((await screen.findByRole('alert')).textContent).toMatch(/Gagal menyimpan perjanjian/);
     fireEvent.click(agreeButton());
@@ -285,28 +339,26 @@ describe('Daftar, langkah 3: perjanjian', () => {
     expect(p.onAcceptTerms).toHaveBeenCalledTimes(1);
   });
 
-  it('leaves without agreeing when the partner wants to', async () => {
-    const p = await open();
-    fireEvent.click(screen.getByRole('button', { name: 'Keluar tanpa menyetujui' }));
-    expect(p.onLogout).toHaveBeenCalledTimes(1);
+  it('goes back to the quote without agreeing when the partner wants to', () => {
+    const p = open();
+    const ways = screen.getAllByRole('button', { name: 'Nanti saja' });
+    expect(ways).toHaveLength(2);
+    ways.forEach(w => fireEvent.click(w));
+    expect(p.onLater).toHaveBeenCalledTimes(2);
     expect(p.onAcceptTerms).not.toHaveBeenCalled();
   });
 
-  it('falls back to the terms alone when the agreement is signed, not required, or unknown', async () => {
-    for (const status of [
-      { agreement: rec, required: true, activeVersion: 'v', error: null },
-      { agreement: null, required: false, activeVersion: null, error: null },
-      { agreement: null, required: true, activeVersion: null, error: 'timeout' },
-    ]) {
-      await open(status);
-      expect(screen.queryByText('Perjanjian mitra')).toBeNull();
-      expect((screen.getByRole('button', { name: /Setuju & Lanjutkan/ }) as HTMLButtonElement).disabled).toBe(true);
-      cleanup();
-    }
+  it('Escape closes the full text first, then the sheet', () => {
+    const p = open();
+    fireEvent.keyDown(readAll(), { key: 'Escape' });
+    expect(p.onLater).not.toHaveBeenCalled();
+    expect(screen.queryByRole('region', { name: AGREEMENT_META.title })).toBeNull();
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    expect(p.onLater).toHaveBeenCalledTimes(1);
   });
 
   it('shares one consent path with the gate inside the app', () => {
-    for (const f of ['components/agent/AgentAgreementGate.tsx', 'components/agent/AgentSignupAgreement.tsx']) {
+    for (const f of ['components/agent/AgentAgreementGate.tsx', 'components/agent/ready/OrderAgreementSheet.tsx']) {
       expect(read(f)).toContain('useAgreementConsent({');
       expect(read(f)).not.toMatch(/[^.]acceptAgreement\(/);
     }
@@ -378,12 +430,11 @@ describe('Alamat pada pencairan pertama', () => {
 
 describe('Alur setelah mendaftar', () => {
   const app = read('App.tsx');
-  it('shows step 3 before the PIN check and only to partners', () => {
-    const consent = app.indexOf('if (showTc && currentUser');
-    expect(consent).toBeGreaterThan(0);
-    expect(consent).toBeLessThan(app.indexOf('if (pinChecking && agentUserId) return'));
-    expect(consent).toBeLessThan(app.indexOf('if (pinGate && agentUserId)'));
-    expect(app).toContain('if (currentUser.role !== UserRole.AGENT) return <TermsModal');
+  it('opens Beranda without an agreement or a new PIN in between', () => {
+    expect(app).not.toMatch(/AgentSignupAgreement|getUserTcStatus/);
+    // Pendaftar baru tidak pernah diminta membuat PIN di pintu masuk; yang sudah punya tetap ditanya.
+    expect(app).toContain('if (status.configured && !isAgentPinUnlocked(agentUserId)) setPinGate({ userId: agentUserId });');
+    expect(app).not.toMatch(/mode="setup"|'setup'/);
   });
 
   it('never opens the introduction by itself', () => {

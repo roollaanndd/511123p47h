@@ -1,6 +1,6 @@
 // Mencatat persetujuan Perjanjian Kemitraan dan mengarsipkan PDF-nya. Dipakai
 // dua layar: gerbang perjanjian di dalam aplikasi (AgentAgreementGate) dan
-// langkah 3 pendaftaran (AgentSignupAgreement), supaya aturannya satu.
+// lembar sebelum order pertama (ready/OrderAgreementSheet), supaya aturannya satu.
 import { useState } from 'react';
 import { Language } from '../../types';
 import { acceptAgreement, attachAgreementPdf, getMyAgreement, SpAgentAgreement } from '../../services/supabaseService';

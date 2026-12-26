@@ -90,9 +90,8 @@ Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada
 - **Bar bawah** (`AgDock`, `ui/DockHills.tsx`, `agent-nav.css`): punggung bukit kertas selebar layar. Bukitnya naik di bawah menu yang aktif dan bergeser dengan pegas (pakai `springStep`, langkah tetap 1/60 detik). Semua nama menu selalu terlihat. **Jual** adalah matahari, satu-satunya tombol bulat, dan membuka kamera STNK. Jangan menambah menu keenam; sisanya di lembar Semua fitur.
 - **Layar masuk dan daftar** (`components/agent/auth/`, `agent-auth.css`, kelas `.pa`): langit hijau dengan matahari atau bulan menurut jam, lalu satu lembar putih. `PartnerViews` hanya tampilan; aturan masuk, kode, dan atur ulang tetap di `AuthGate` dan sama untuk semua aplikasi.
 - **Akun yang diingat** (`partnerDevice.ts`): hanya nama depan dan email, tampil tersamar. Tidak pernah kata sandi, KTP, atau nomor HP. Terhapus lewat Ganti akun atau saat akun dihapus.
-- **Daftar 3 langkah**: Akun (nama, WhatsApp, email, sandi satu kali), Kode, Perjanjian. Tiap data ditanya satu kali. KTP hanya di perjanjian. Alamat hanya saat pencairan pertama (`AgentKycSheet`). Pesan salah muncul setelah kolomnya ditinggalkan, bukan selagi mengetik.
-- **Langkah 3** (`AgentSignupAgreement.tsx`): ringkasan empat butir yang menyebut pasalnya, teks lengkap satu layar, dan **dua kotak centang terpisah** (perjanjian, S&K). Keduanya terkunci sampai teksnya dibaca ke akhir dan tidak pernah tercentang dari awal. Ringkasan harus ikut berubah bila pasal 2, 3, 4, atau 9 direvisi. Pencatatannya satu dengan gerbang di dalam aplikasi (`useAgreementConsent.ts`).
-- **PIN 6 angka** tetap wajib setelah langkah 3.
+- **Mendaftar**: sejak v2.93.0 mengikuti §0.0.9. Tiap data ditanya satu kali. KTP hanya di perjanjian. Alamat hanya saat pencairan pertama (`AgentKycSheet`). Pesan salah muncul setelah kolomnya ditinggalkan, bukan selagi mengetik.
+- **Lembar perjanjian** (`ready/OrderAgreementSheet.tsx`): ringkasan empat butir yang menyebut pasalnya, teks lengkap satu layar, dan **dua kotak centang terpisah** (perjanjian, S&K). Keduanya terkunci sampai teksnya dibaca ke akhir dan tidak pernah tercentang dari awal. Ringkasan harus ikut berubah bila pasal 2, 3, 4, atau 9 direvisi. Pencatatannya satu dengan gerbang di dalam aplikasi (`useAgreementConsent.ts`).
 - **Pengenalan aplikasi** tidak terbuka sendiri: kartu "Kenali aplikasi" di Beranda sampai dibuka atau ditutup, dan selalu ada di Profil.
 
 ### 0.0.8 Game (v2.83.0, v2.85.0)
@@ -113,6 +112,25 @@ Game ringan untuk waktu tunggu mitra (permintaan pemilik 24 Des 2026).
 - **Tanpa hadiah.** Tidak ada koin, komisi, taruhan, atau peringkat antar mitra. Yang disimpan di HP hanya angka permainan dan tebakan kata hari ini, per akun, tanpa data klien. Catur: satu permainan lokal dan paling banyak lima dengan rekan.
 - **Menambah game**: satu entri di `game/registry.ts`, satu layar di `game/AgentGame.tsx`, satu alamat di `agentRoutes.ts`, dan satu sampul di `public/art/game`. Kartu dan daftarnya tidak diubah. Kepala bukit, kabar, pilih lawan, dan panel kirim sudah ada di `game/shared.tsx`.
 - Yang bergerak terus hanya transform, dan loop animasinya berhenti saat dijeda. Gambarnya di `public/art/game`: benda di bawah 20 KB, sampul di bawah 26 KB.
+
+### 0.0.9 "Masuk dulu" (v2.93.0)
+
+Pemilik memilih "Masuk dulu" pada 26 Desember 2026: mitra baru sampai di Beranda dulu, datanya diminta saat dipakai.
+
+| Kapan | Yang diminta | Di mana |
+|---|---|---|
+| Mendaftar | Google, atau email, kata sandi, dan kode | `AgentOnboarding.tsx` |
+| Penawaran pertama dikirim | Nama dan nomor WhatsApp | `ready/ContactSheet.tsx` |
+| Order pertama | Perjanjian, KTP, dan nomor HP bila belum ada | `ready/OrderAgreementSheet.tsx` |
+| Dompet pertama dibuka | PIN 6 angka | `AgentPinGate` dengan `onLater` |
+| Pencairan pertama | Foto KTP, selfie, buku tabungan, alamat | `AgentKycSheet.tsx` |
+
+- **Jangan menambah pertanyaan di pendaftaran.** Data baru diminta di layar yang memakainya.
+- **Layar jualan memanggil `usePartnerReady()`**: `beforeOrder(run)` tepat sebelum order dibuat, `whatsAppLink` atau `askContact(run)` sebelum penawaran dikirim. Jangan memeriksa status mitra sendiri di layar. Server tetap penjaga setiap order.
+- **Lembarnya selalu bisa ditunda** dan mengembalikan mitra ke tempat yang sama. Menutup lembar tidak mengirim atau mencatat apa pun. Tombol yang melanjutkan tanpa data menyebut akibatnya ("Kirim tanpa nomor").
+- **Nama di profil bisa hanya tebakan** dari email atau Google, jadi nama penanda tangan perjanjian tidak pernah diisi dari sana.
+- **S&K dan perjanjian** tidak dicatat saat mendaftar. Keduanya dicatat bersama, S&K lalu perjanjian, setelah teksnya dibaca sampai akhir.
+- **Kartu "Lengkapi akun"** hanya di Beranda, Profil, dan layar yang masih terkunci. Tidak punya tombol hijau: ajakan utama Beranda tetap menghitung premi.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
@@ -182,7 +200,7 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 | R8 | Palet Bersih (§0.0) di mode terang: kanvas `#F5F5F5`, kepala layar dan kartu putih, tanpa latar kehijauan; hijau hanya untuk aksi dan keadaan aktif; emas hanya untuk uang; tanpa biru. Nada kategori sun/clay/jade/plum (`--agt-*`) tetap untuk ubin ikon | `services/__tests__/agentBersih.test.tsx`; screenshot layar terang |
 | R9 | Teks antarmuka Bahasa Indonesia; label tidak terpotong ("Perpanja…") | Tinjau di 360 px |
 | R10 | Gerak menghormati `prefers-reduced-motion` dan `prefers-reduced-transparency` | Sudah ditangani di `agent-glass.css` |
-| R11 | Rasa aplikasi: tidak bisa pinch/double-tap zoom di `/agapps` dalam konteks apa pun (termasuk setelah navigasi SPA dari `/`), dan kolom isian minimal 16 px | `claimPortalViewportLock` di `AgentPortal`; uji `pathyService.test.ts` ("locks a portal mounted inside the website document") |
+| R11 | Rasa aplikasi: tidak bisa pinch/double-tap zoom di semua layar aplikasi, termasuk halaman masuk dan setelah navigasi SPA dari `/`, dan kolom isian minimal 16 px | `APP_PATHS` di `services/appViewport.ts`; uji `pathyService.test.ts` ("app viewport lock") dan `tests/agentApp.spec.ts` |
 | R12 | Dock selalu menunjukkan posisi: bukit naik di bawah tab aktif + label tebal; layar dari menu atas menyalakan tab induknya (`DOCK_PARENT`) | Screenshot Klien/Klaim: Beranda menyala |
 | R14 | Dock menyingkir saat gulir turun dan kembali utuh saat gulir naik; tidak menyingkir saat lembar menu atau pintasan terbuka (`useAutoHideNav`, v2.30.0) | `services/__tests__/navAutoHide.test.tsx` |
 | R13 | Radius (§0.2): tombol 12 px, kartu 16 px, lembar dan kartu saldo 24 px, chip penuh. Tidak ada kotak bersudut tajam. Kartu lama 20 px dipindah bertahap di tahap 2–4 | Screenshot 12 layar |

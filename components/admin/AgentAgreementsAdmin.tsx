@@ -62,13 +62,10 @@ const AgentAgreementsAdmin: React.FC = () => {
 
   return (
     <div className="space-y-5 animate-fade-in">
-      <div className="flex items-start justify-between gap-4 flex-wrap">
+      <div className="flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-black tracking-tight text-ds-ink flex items-center gap-2">
-            <ModuleIcon id="documents" size={32} /> Perjanjian Mitra
-          </h2>
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-1">
-            {rows.length} mitra menyetujui · {rows.filter(r => r.pdf_path).length} PDF terarsip · audit legal
+          <p className="text-ds-sm text-ds-ink3">
+            {rows.length} mitra sudah setuju · {rows.filter(r => r.pdf_path).length} PDF tersimpan
           </p>
         </div>
         <button onClick={load}

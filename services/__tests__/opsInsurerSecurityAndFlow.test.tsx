@@ -126,7 +126,8 @@ describe('Operator & Insurer client security and Admin theme alignment contracts
     // v2.87.0: keempat menu insurer memakai isi dan panel berkas yang sama.
     expect(read('components/insurer/meja/IsiAsuransi.tsx')).toMatch(/safeExternalUrl/);
     expect(read('components/insurer/meja/PanelAsuransi.tsx')).toMatch(/safeExternalUrl/);
-    expect(read('components/insurer/meja/PanelAsuransi.tsx')).toMatch(/validatePolicyPdfFile/);
+    expect(read('components/insurer/meja/PanelAsuransi.tsx')).toMatch(/<PilihPdf/);
+    expect(read('components/shared/meja/Isian.tsx')).toMatch(/validatePolicyPdfFile/);
     // Laporan pembayaran keluar lewat satu pintu yang menetralkan formula.
     expect(read('components/insurer/InsurerPayments.tsx')).toMatch(/PolicyReportExportMenu/);
     expect(read('services/policyReportExport.ts')).toMatch(/sanitizeCsvCell/);

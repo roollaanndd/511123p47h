@@ -37,12 +37,12 @@ const TYPE_META: Record<DocType, { label: string; badgeCls: string; icon: React.
 
 const FILTER_TABS: { id: FilterTab; label: string }[] = [
   { id: 'all',            label: 'Semua'             },
-  { id: 'policy',         label: 'Policy Docs'       },
+  { id: 'policy',         label: 'Polis'             },
   { id: 'vehicle',        label: 'Foto Kendaraan'    },
   { id: 'stnk',           label: 'STNK'              },
   { id: 'survey-report',  label: 'Laporan Audit'     },
   { id: 'ktp',            label: 'KTP'               },
-  { id: 'claim',          label: 'Claim Photos'      },
+  { id: 'claim',          label: 'Foto Klaim'        },
   { id: 'agreement',      label: 'Perjanjian'        },
 ];
 
@@ -358,24 +358,16 @@ const DocumentsAdminView: React.FC = () => {
     <div className="space-y-6">
       {/* Header */}
       <div>
-        <div className="flex items-center gap-2 mb-1">
-          <FileImage size={14} className="text-ds-green" />
-          <p className="text-2xs font-black uppercase tracking-[0.35em] text-ds-green">Galeri Dokumen</p>
-        </div>
-        <h2 className="text-3xl font-black tracking-tight leading-none text-ds-ink">
-          Document Gallery
-        </h2>
-
         {/* Stats chips */}
         {!loading && (
-          <div className="flex flex-wrap gap-2 mt-3">
+          <div className="flex flex-wrap gap-2">
             {[
-              { label: 'Policy Docs',        count: counts.policy,  cls: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20'   },
+              { label: 'Polis',              count: counts.policy,  cls: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20'   },
               { label: 'Foto Kendaraan',     count: counts.vehicle, cls: 'bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20' },
               { label: 'STNK',               count: counts.stnk,    cls: 'bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/20' },
               { label: 'Laporan Audit',      count: counts['survey-report'], cls: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20' },
               { label: 'KTP',                count: counts.ktp,     cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20' },
-              { label: 'Claim Photos',       count: counts.claim,   cls: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20'    },
+              { label: 'Foto Klaim',         count: counts.claim,   cls: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20'    },
               { label: 'Perjanjian',         count: counts.agreement, cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
             ].map(chip => (
               <span key={chip.label} className={`text-2xs font-black uppercase tracking-widest px-3 py-1 rounded-full border ${chip.cls}`}>
@@ -429,7 +421,7 @@ const DocumentsAdminView: React.FC = () => {
             <FileImage size={28} className="text-ds-ink2" />
           </div>
           <p className="text-sm font-black text-ds-ink3">
-            {search || filter !== 'all' ? 'Tidak ada dokumen yang cocok' : 'No documents uploaded yet'}
+            {search || filter !== 'all' ? 'Tidak ada dokumen yang cocok' : 'Belum ada dokumen'}
           </p>
           {(search || filter !== 'all') && (
             <button

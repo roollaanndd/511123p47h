@@ -13,6 +13,7 @@
 //     model must not get a second door into either. The fake database throws on
 //     any write verb, so a future tool that inserts fails this suite loudly.
 
+import { readFileSync } from 'node:fs';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import {
   runServiceTool, isServiceTool, serviceToolSchemas, PERIL_KEYS,
@@ -439,10 +440,11 @@ describe('claim handoff', () => {
 
 // ─── App-mode viewport lock ──────────────────────────────────────────────────
 //
-// Since v2.8.10: the app portals (`<html data-sp-app>`) are locked in EVERY
-// context — a plain browser tab included, per the owner's "act like a native
-// app" requirement. The public website keeps the split: locked inside the
-// installed app, free in a browser tab (WCAG 1.4.4).
+// Every app screen is locked in EVERY context — a plain browser tab included,
+// per the owner's "act like a native app" requirement: the portal documents
+// (`<html data-sp-app>`, v2.8.10) and every app address (v2.93.0). The public
+// website keeps the split: locked inside the installed app, free in a browser
+// tab (WCAG 1.4.4).
 
 describe('app viewport lock', () => {
   const stubMedia = (standalone: boolean) => {
@@ -485,6 +487,40 @@ describe('app viewport lock', () => {
     const e = new Event('gesturestart', { cancelable: true, bubbles: true });
     document.dispatchEvent(e);
     expect(e.defaultPrevented).toBe(true);
+  });
+
+  it('locks every app address, sign-in included, from the first paint', async () => {
+    stubMedia(false);
+    const zoomable = () => !/user-scalable=no/.test(document.querySelector('meta[name=viewport]')?.getAttribute('content') ?? '');
+    try {
+      for (const path of ['/login', '/choose-app', '/select-app', '/agapps', '/agentapp', '/custapp', '/admin/keuangan', '/operatorapp', '/marketingapp', '/b2bapps/klaim', '/insurerapp', '/wacrm']) {
+        window.history.replaceState({}, '', path);
+        document.head.innerHTML = '<meta name="viewport" content="width=device-width, initial-scale=1.0">';
+        document.documentElement.className = '';
+        await load(); // terkunci hanya dengan memuat modulnya
+        expect([path, zoomable()]).toEqual([path, false]);
+      }
+    } finally { window.history.replaceState({}, '', '/'); }
+  });
+
+  it('follows the address when the app moves without a reload', async () => {
+    stubMedia(false);
+    const m = await load();
+    const locked = () => document.documentElement.classList.contains('sp-app-locked');
+    try {
+      for (const [path, want] of [['/', false], ['/login', true], ['/products', false], ['/agapps', true], ['/q/abc', false]] as const) {
+        window.history.pushState({}, '', path);
+        m.syncAppViewport();
+        expect([path, locked()]).toEqual([path, want]);
+      }
+      // Bukan sekadar awalan yang sama.
+      expect(m.isAppPath('/administrasi')).toBe(false);
+    } finally { window.history.replaceState({}, '', '/'); m.syncAppViewport(); }
+  });
+
+  it('is told about every move, and by the sign-in screen on any address', () => {
+    expect(readFileSync('App.tsx', 'utf8')).toContain('useEffect(() => { syncAppViewport(); }, [currentPath]);');
+    expect(readFileSync('components/AuthGate.tsx', 'utf8')).toContain('useEffect(() => claimPortalViewportLock(), []);');
   });
 
   it('locks zoom once running as an installed app', async () => {

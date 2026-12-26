@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import '../../src/styles/portal-modernization.css';
 // Harus SETELAH portal-modernization.css: lapisan "Kaca Pagi" menimpa kanvas
@@ -48,11 +48,15 @@ import {
   type AgentStats,
 } from '../../services/supabaseService';
 import AgentAgreementGate from './AgentAgreementGate';
+import AgentPinGate from './AgentPinGate';
+import PartnerReadyProvider, { type TrustSnapshot } from './ready/PartnerReadyProvider';
+import { usePartnerReady, type PartnerContact } from './ready/partnerReady';
+import { cachedPinConfigured, getAgentPinStatus, markAgentPinUnlocked } from '../../services/agentPin';
 import { AgentOnboardingChecklistCard, AgentLockedFeature } from './AgentVerificationPending';
 import AgentActivated from './AgentActivated';
 import {
   buildOnboardingChecklist, markActivationSeen, notePendingSeen, shouldShowActivation,
-  type KeyValueStore,
+  type KeyValueStore, type OnboardingStep,
 } from '../../services/agentOnboardingChecklist';
 import type { AccountTrustProfile } from '../../services/users';
 import AgentHome from './AgentHome';
@@ -114,30 +118,28 @@ const SCREEN_ORDER = ['home', ...GAME_SCREENS, 'clients', 'claims', 'renewals', 
 const SWIPE_TABS = ['home', 'policy', 'commission', 'profile'] as const;
 const SWIPE_EXCLUDE = new Set(['quotes', 'quick', 'wallet', 'profile', ...GAME_SCREENS]);
 
-// Tab yang aksi intinya ditolak server selama akun belum diverifikasi:
-// "Jual" menerbitkan order (create_policy_order) dan "Dompet" memindahkan uang
-// (agent_request_withdrawal). Lihat AgentVerificationPending.tsx untuk sebabnya.
 /** localStorage yang aman dipanggil: null kalau diblokir (mode privat, WebView). */
 function agentStore(): KeyValueStore | null {
   try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }
 }
 
-const LOCKED_WHILE_PENDING: Record<string, string> = {
-  quotes: 'Jual',
-  commission: 'Dompet',
-  wallet: 'Dompet',
-};
-
 /**
- * v2.60.0 — layar yang terkunci untuk mitra yang belum disetujui operator.
- * Mitra dengan data KYC lengkap sudah boleh membuat order (server mengirim
- * `trust_can_order`), jadi hanya Dompet yang tetap terkunci.
+ * Layar yang terkunci selama operator belum menyetujui mitranya: hanya Dompet,
+ * karena isinya memindahkan uang (agent_request_withdrawal). Sejak v2.93.0 layar
+ * Jual selalu terbuka; syarat order diminta tepat sebelum order (ready/).
  */
-function lockedScreens(pending: boolean, canOrder: boolean): Record<string, string> {
-  if (!pending) return {};
-  if (!canOrder) return LOCKED_WHILE_PENDING;
-  return Object.fromEntries(Object.entries(LOCKED_WHILE_PENDING).filter(([id]) => id !== 'quotes'));
-}
+const LOCKED_WHILE_PENDING: Record<string, string> = { commission: 'Dompet', wallet: 'Dompet' };
+const lockedScreens = (pending: boolean): Record<string, string> => (pending ? LOCKED_WHILE_PENDING : {});
+
+/** Kartu "Lengkapi akun": tiap baris membuka lembar yang sama dengan saat dipakai. */
+const PartnerChecklist: React.FC<Omit<React.ComponentProps<typeof AgentOnboardingChecklistCard>, 'onOpenStep'> & { onOpenProfile?: () => void }> = ({ onOpenProfile, ...card }) => {
+  const { complete } = usePartnerReady();
+  const open = (step: OnboardingStep) => {
+    if (step.opens === 'phone' || step.opens === 'agreement') complete(step.opens);
+    else onOpenProfile?.();
+  };
+  return <AgentOnboardingChecklistCard {...card} onOpenStep={open} />;
+};
 
 // Polis tab: order tracking + quote builder toggle
 /** Layar dengan kepala bukit kertas (ui/BukitHero). */
@@ -188,11 +190,9 @@ function segmentGroupOf(screen: string): 'policy' | 'commission' | null {
 
 const PolicyAndQuotes: React.FC<{
   agentId: string; agent: any; clients: SpClient[]; lang: Language; onNavigate: (tab: string) => void;
-  /** Akun belum diverifikasi — jalur pembuatan penawaran disembunyikan di sini juga. */
-  pendingVerification?: boolean;
   /** Order yang dibuka langsung dari notifikasi (mis. e-polis terbit). */
   focusOrderId?: string | null;
-}> = ({ agentId, agent, clients, lang, pendingVerification = false, focusOrderId = null }) => {
+}> = ({ agentId, agent, clients, lang, focusOrderId = null }) => {
   const [showQuoteBuilder, setShowQuoteBuilder] = React.useState(false);
   if (showQuoteBuilder) {
     return (
@@ -212,14 +212,17 @@ const PolicyAndQuotes: React.FC<{
         agentId={agentId}
         lang={lang}
         focusOrderId={focusOrderId}
-        onCreate={pendingVerification ? undefined : () => setShowQuoteBuilder(true)}
+        onCreate={() => setShowQuoteBuilder(true)}
       />
     </div>
   );
 };
 
-const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
+const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
+  // Nama yang baru diisi saat mengirim penawaran langsung dipakai di semua layar.
+  const [savedName, setSavedName] = useState('');
+  const agent = useMemo(() => (savedName ? { ...account, name: savedName } : account), [account, savedName]);
 
   // v2.30.2 — layar dibaca dari alamat (/agapps#klien, dst.), jadi muat ulang
   // tetap di layar yang sama. Lihat agentRoutes.ts.
@@ -245,7 +248,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
     try { localStorage.setItem(onboardingKey('AGENT'), '1'); } catch { /* mode privat */ }
     setIntroPending(false);
   };
-  // Legal agreement gate — null = checking, false = must accept, true = signed
+  // Perjanjian versi aktif: null = belum diketahui, false = belum disetujui.
   const [agreementOk, setAgreementOk] = useState<boolean | null>(null);
   // Akun belum diverifikasi operator → mode terbatas (lihat AgentVerificationPending).
   // Fail-OPEN dengan sengaja: server tetap penjaga setiap aksi berisiko, jadi
@@ -257,6 +260,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const [canOrder, setCanOrder] = useState(true);
   // v2.38.0 — profil untuk daftar langkah mitra baru dan layar "akun aktif".
   const [trustProfile, setTrustProfile] = useState<AccountTrustProfile | null>(null);
+  const [trustRead, setTrustRead] = useState(false);
   const [showActivated, setShowActivated] = useState(false);
   const [tabKey, setTabKey] = useState(0);
   const [screenDir, setScreenDir] = useState<'forward' | 'back'>('forward');
@@ -342,22 +346,50 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // aturan tier — termasuk masa tenggang akun lama — hidup di satu tempat saja.
   // Selama menunggu verifikasi, dibaca ulang saat pindah layar supaya daftar
   // langkah ikut berubah setelah mitra mengunggah KTP di Profil.
+  const trustTurn = useRef(0);
+  const reloadTrust = useCallback(async (): Promise<TrustSnapshot | null> => {
+    const turn = ++trustTurn.current;
+    const trust = await getMyAccountTrust().catch(() => null); // fail-open, lihat catatan pada state di atas
+    if (turn === trustTurn.current) setTrustRead(true);
+    if (!trust) return null;
+    const now = { pending: trust.tier < 2, canOrder: trust.canOrder, profile: trust.profile ?? null };
+    if (turn !== trustTurn.current) return now;
+    setPendingVerification(now.pending);
+    setCanOrder(now.canOrder);
+    setTrustProfile(now.profile);
+    const store = agentStore();
+    if (now.pending) notePendingSeen(store, agent?.id);
+    else if (shouldShowActivation(store, agent?.id, trust.tier)) setShowActivated(true);
+    return now;
+  }, [agent?.id]);
   useEffect(() => {
-    let cancelled = false;
-    getMyAccountTrust()
-      .then(trust => {
-        if (cancelled || !trust) return;
-        setPendingVerification(trust.tier < 2);
-        setCanOrder(trust.canOrder);
-        setTrustProfile(trust.profile ?? null);
-        const store = agentStore();
-        if (trust.tier < 2) notePendingSeen(store, agent?.id);
-        else if (shouldShowActivation(store, agent?.id, trust.tier)) setShowActivated(true);
-      })
-      .catch(() => {}); // fail-open, lihat catatan pada state di atas
-    return () => { cancelled = true; };
+    void reloadTrust();
+    return () => { trustTurn.current += 1; };
+    // Selama menunggu, dibaca ulang setiap pindah layar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [agent?.id, pendingVerification ? activeTab : null]);
+  }, [reloadTrust, pendingVerification ? activeTab : null]);
+
+  const saveContact = useCallback((c: Partial<PartnerContact>) => {
+    if (c.name) setSavedName(c.name);
+    if (c.phone) setTrustProfile(p => ({ ...p, phone: c.phone }));
+  }, []);
+
+  // v2.93.0: PIN dibuat saat Dompet pertama dibuka, atau dari Profil. Akun yang
+  // sudah punya PIN tetap diminta PIN-nya oleh App.tsx, seperti sebelumnya.
+  const [pinSetup, setPinSetup] = useState<'dompet' | 'profil' | null>(null);
+  const inDompet = trustRead && (activeTab === 'commission' || activeTab === 'wallet') && !lockedScreens(pendingVerification)[activeTab];
+  useEffect(() => {
+    if (!inDompet || !agent?.id || agent.role !== 'AGENT') return;
+    let cancelled = false;
+    const known = cachedPinConfigured(agent.id);
+    if (known === false) setPinSetup('dompet');
+    else if (known === null) {
+      getAgentPinStatus(agent.id)
+        .then(s => { if (!cancelled && !s.configured) setPinSetup('dompet'); })
+        .catch(() => { /* tidak tahu: jangan menyuruh membuat PIN yang mungkin sudah ada */ });
+    }
+    return () => { cancelled = true; };
+  }, [inDompet, agent?.id, agent?.role]);
 
   const closeActivated = () => {
     markActivationSeen(agentStore(), agent?.id);
@@ -714,10 +746,12 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const nextTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'left') : null;
   const prevTab = onSwipeTab ? neighbourTab(SWIPE_TABS, activeTab, 'right') : null;
   usePaperIconPlay();
+  // Mitra lama yang sudah aktif, tetapi belum menyetujui versi perjanjian sekarang.
+  const mustSignAgain = agreementOk === false && trustProfile?.tc_accepted === true && !pendingVerification;
   useSwipeNavigation(mainRef, {
     // Screens with inline forms (new quote, bank account / withdrawal amount,
     // profile edit) never swipe away — matches B2B's SWIPE_EXCLUDE.
-    enabled: !SWIPE_EXCLUDE.has(activeTab) && !showNotifications && !accountOpen && !showOnboarding && agreementOk !== false,
+    enabled: !SWIPE_EXCLUDE.has(activeTab) && !showNotifications && !accountOpen && !showOnboarding && !mustSignAgain,
     onSwipeLeft: nextTab ? () => handleTabChange(nextTab) : null,
     onSwipeRight: onSwipeTab
       ? (prevTab ? () => handleTabChange(prevTab) : () => setAccountOpen(true))
@@ -726,13 +760,12 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   });
 
   const renderTab = () => {
-    const lockedLabel = lockedScreens(pendingVerification, canOrder)[activeTab];
+    const lockedLabel = lockedScreens(pendingVerification)[activeTab];
     if (lockedLabel) {
       return (
         <AgentLockedFeature
           lang={lang}
           feature={lockedLabel}
-          reason={activeTab === 'quotes' ? 'kyc_data' : 'operator'}
           onOpenProfile={() => handleTabChange('profile')}
         />
       );
@@ -762,7 +795,6 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             clients={clients}
             lang={lang}
             onNavigate={handleTabChange}
-            pendingVerification={pendingVerification && !canOrder}
             focusOrderId={focusOrderId}
           />
         );
@@ -796,7 +828,6 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             agent={agent}
             clients={clients}
             lang={lang}
-            pendingVerification={pendingVerification && !canOrder}
             onBack={() => handleTabChange('home')}
             onOrderCreated={() => handleTabChange('policy')}
           />
@@ -867,6 +898,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
             darkMode={darkMode}
             onDarkMode={setDarkMode}
             onOpenIntro={() => setShowOnboarding(true)}
+            onCreatePin={() => setPinSetup('profil')}
           />
         );
       default:
@@ -877,7 +909,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   const reduceMotion = useReducedMotion();
 
   // v2.47.0 "Rapi penuh" — apa yang tampil di kiri atas dan di bawah judul.
-  const screenLocked = !!lockedScreens(pendingVerification, canOrder)[activeTab];
+  const screenLocked = !!lockedScreens(pendingVerification)[activeTab];
   const focusMode = AGENT_FOCUS_SCREENS.has(activeTab) && !screenLocked;
   // Game bisa dibuka dari Order terkirim; menutupnya tidak kembali ke formulir order kosong.
   const goBack = () => handleTabChange(activeTab === 'game' ? 'home' : popBack() ?? DOCK_PARENT[activeTab] ?? 'home');
@@ -919,12 +951,14 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         </button>
       </div>
     )}
-    {pendingVerification && (
+    {/* Hanya di Beranda, Profil, dan layar yang masih terkunci: di layar jualan
+        datanya diminta sendiri saat dipakai. */}
+    {pendingVerification && (activeTab === 'home' || activeTab === 'profile' || screenLocked) && (
       <div className="pt-3">
-        <AgentOnboardingChecklistCard
+        <PartnerChecklist
           lang={lang}
           checklist={buildOnboardingChecklist(trustProfile, { agreementOk })}
-          onOpenStep={activeTab === 'profile' ? undefined : () => handleTabChange('profile')}
+          onOpenProfile={() => handleTabChange('profile')}
           canOrder={canOrder}
         />
       </div>
@@ -937,14 +971,20 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
   // Latar kepala bukit memanjang sendiri ke belakang bar (.agb-hero::before).
   const mainTop = topSegments ? '6.85rem' : '4rem';
 
-  // Legal agreement gate blocks all app access until signed
-  if (agreementOk === false) {
+  // Layar penuh hanya untuk mitra lama yang harus menyetujui versi perjanjian baru.
+  // Mitra baru menyetujuinya sebelum order pertama (ready/OrderAgreementSheet).
+  if (mustSignAgain) {
     return <AgentAgreementGate agent={agent} lang={lang} onAccepted={() => setAgreementOk(true)} onLogout={onLogout} />;
   }
 
   const slideOffset = screenDir === 'back' ? -24 : 24;
 
   return (
+    <PartnerReadyProvider
+      agent={agent} lang={lang} agreementOk={agreementOk}
+      trust={{ pending: pendingVerification, canOrder, profile: trustProfile }}
+      onRefresh={reloadTrust} onAgreed={() => setAgreementOk(true)} onContactSaved={saveContact}
+    >
     <OverlayScope className="sp-modern-app sp-agent-premium ag-app font-sans text-ds-ink dark:text-ds-dk-ink">
     <div
       data-screen={activeTab}
@@ -954,7 +994,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       <div aria-hidden className="ag-stage-backdrop" data-screen={activeTab} data-part={dayPart} />
       {/* Cahaya ambient lembut di belakang kartu kaca */}
       <div aria-hidden className="ag-aurora"><i /><i /><i /></div>
-      {showOnboarding && agreementOk && (
+      {showOnboarding && (
         <AgentWelcomeTour
           lang={lang === Language.EN ? 'EN' : 'ID'}
           agentName={agent?.name}
@@ -973,14 +1013,14 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       {/* v2.38.0 — sekali, saat mitra yang tadinya menunggu sudah diverifikasi. */}
       <AgentActivated
         lang={lang}
-        open={showActivated && agreementOk === true && !showOnboarding}
+        open={showActivated && !showOnboarding}
         agentCode={trustProfile?.agent_code ?? agent?.agent_code}
         referralCode={trustProfile?.referral_code}
         onClose={closeActivated}
         onStartQuote={() => handleTabChange('quotes')}
       />
-      {/* Ajakan pasang aplikasi: baru setelah perjanjian dan onboarding selesai. */}
-      {agreementOk && !showOnboarding && !showActivated && <AgentInstallNudge userId={agent?.id} lang={lang} />}
+      {/* Ajakan pasang aplikasi: tidak bersamaan dengan pengenalan atau kabar akun aktif. */}
+      {agreementOk !== null && !showOnboarding && !showActivated && <AgentInstallNudge userId={agent?.id} lang={lang} />}
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}
       <AgTopBar
@@ -1053,7 +1093,7 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
         activeId={activeTab}
         indicatorId={DOCK_PARENT[activeTab]}
         onSelect={handleTabChange}
-        lockedIds={pendingVerification ? Object.keys(lockedScreens(pendingVerification, canOrder)) : undefined}
+        lockedIds={pendingVerification ? Object.keys(lockedScreens(pendingVerification)) : undefined}
         lockedHint={t('awaiting verification', 'menunggu verifikasi')}
         shortcuts={dockShortcuts}
         menu={dockMenu}
@@ -1170,6 +1210,22 @@ const AgentPortal: React.FC<Props> = ({ agent, onLogout, lang }) => {
       <PathyChat lang={lang} hideLauncher currentUser={{ name: agent.name, id: agent.id, role: agent.role }} />
     </div>
     </OverlayScope>
+    {pinSetup && (
+      <AgentPinGate
+        mode="setup"
+        userId={agent?.id ?? ''}
+        email={agent?.email}
+        name={agent?.name}
+        onUnlocked={() => { markAgentPinUnlocked(agent?.id ?? ''); setPinSetup(null); }}
+        onLogout={onLogout}
+        onLater={() => {
+          // Tanpa PIN, Dompet tetap tertutup; dari Profil cukup kembali ke Profil.
+          if (pinSetup === 'dompet') handleTabChange('home');
+          setPinSetup(null);
+        }}
+      />
+    )}
+    </PartnerReadyProvider>
   );
 };
 

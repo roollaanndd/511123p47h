@@ -866,11 +866,6 @@ const TierPromoConfigAdmin: React.FC = () => {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div>
-        <h2 className="font-black text-ds-ink text-lg">Konfigurasi Tier &amp; Promo</h2>
-        <p className="text-ds-ink3 text-xs mt-0.5">Atur tier mitra, persetujuan tier, dan kode promo nasabah</p>
-      </div>
-
       {/* Tabs */}
       <div className="flex gap-2 bg-ds-card2 border border-ds-border rounded-2xl p-1">
         {([

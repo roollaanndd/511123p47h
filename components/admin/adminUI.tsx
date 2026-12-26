@@ -177,16 +177,17 @@ export const AdminErrorBanner: React.FC<{
 
 // ── Page header (for views that opt into the cleaner hierarchy) ──────────────
 
+/** Judul menu sudah ada di kepala halaman (AdminPortal), jadi `title` hanya untuk bagian di dalamnya. */
 export const AdminPageHeader: React.FC<{
-  title: React.ReactNode;
+  title?: React.ReactNode;
   subtitle?: string;
   actions?: React.ReactNode;
 }> = ({ title, subtitle, actions }) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
     <div className="min-w-0">
-      <h2 className="text-2xl font-black uppercase tracking-tight text-ds-ink leading-tight">{title}</h2>
+      {title && <h2 className="text-2xl font-black uppercase tracking-tight text-ds-ink leading-tight">{title}</h2>}
       {subtitle && (
-        <p className="text-2xs font-bold uppercase tracking-widest text-ds-ink3 mt-1">{subtitle}</p>
+        <p className={title ? 'text-2xs font-bold uppercase tracking-widest text-ds-ink3 mt-1' : 'text-ds-sm text-ds-ink3'}>{subtitle}</p>
       )}
     </div>
     {actions && <div className="flex items-center gap-2.5 flex-shrink-0 flex-wrap">{actions}</div>}

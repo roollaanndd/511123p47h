@@ -1,14 +1,15 @@
+// Layar lama Pesanan Polis. Sejak v2.94.0 menu Order polis memakai Meja kerja
+// (components/admin/meja/MenuAdmin.tsx); file ini tidak lagi dipasang.
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Upload, ChevronDown, Download, Link, Circle, Printer, FileText, CheckCircle2, XCircle } from 'lucide-react';
 import { motion, useReducedMotion } from 'motion/react';
 import {
-  getOrderPage, updateOrderStatus, uploadPolicyDocument,
-  addNotification, addCommission, awardCoins,
+  getOrderPage, updateOrderStatus,
   createReviewToken, getAdminNotifications, markAdminNotificationRead,
   getPaymentsByOrderIds,
-  type SpPolicyOrder, type SpAdminNotification, type SpPayment, type SpCommission,
+  type SpPolicyOrder, type SpAdminNotification, type SpPayment,
 } from '../../services/supabaseService';
-import { submitPolicyToInsurer } from '../../services/insurerApiService';
+import { terbitkanOrder } from '../../services/adminBerkas';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { SecureDocLink, SecureDocImage } from '../shared/SecureDoc';
 import { publishAndDownloadQuotation } from '../../services/quotationService';
@@ -181,88 +182,16 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
     if (!file) return;
     setUploading(true);
 
-    const docUrl = await uploadPolicyDocument(file, order.order_number ?? order.id);
-    if (!docUrl) { setUploading(false); toast.error('Upload dokumen polis gagal. Coba lagi.'); return; }
-
-    const policyNumber = order.policy_number
-      ?? `SP-${(order.product_code ?? 'MRKB').replace(/_/g, '-')}-${Date.now().toString(36).toUpperCase()}`;
-
-    const issued = await onStatusChange(order.id, 'ISSUED', {
-      policy_number: policyNumber,
-      policy_document_url: docUrl,
-    });
-    // v2.41.0 — bila server menolak status ISSUED, berhenti di sini: tanpa
-    // baris komisi, koin, notifikasi ke mitra, atau kiriman ke penanggung.
-    if (!issued) { setUploading(false); return; }
-
-    // v2.22.1 — komisi & koin memakai angka yang dikunci server saat order
-    // dibuat (tarif produk dari menu Asuransi − diskon; koin dari tier agen).
-    // Tidak dihitung ulang di sini dan tidak ada tarif koin per produk.
-    const discountRate = Number(order.discount_rate ?? 0);
-    const commissionAmount = Math.max(0, Math.round(Number(order.commission_amount ?? 0)));
-    const coinReward = Math.max(0, Math.floor(Number(order.coin_reward ?? 0)));
-
-    // FIX 2026-10-26 (cross-app audit #4): this used to hardcode
-    // product_type: 'CAR' regardless of the order's real product, corrupting
-    // sp_commissions.product_type for every TRAVEL/PA/MPAR/LIFE issuance and
-    // breaking AgentCommission's per-product breakdown. Derive it from the
-    // order: non-vehicle coverage types map directly, else the vehicle type.
-    const commissionProductType: SpCommission['product_type'] =
-      order.coverage_type === 'TRAVEL' ? 'TRAVEL'
-      : order.coverage_type === 'PA' ? 'PA'
-      : order.coverage_type === 'MPAR' ? 'MPAR'
-      : order.coverage_type === 'LIFE' ? 'LIFE'
-      : (order.vehicle_type ?? 'CAR');
-
-    if (commissionAmount > 0) await addCommission({
-      agent_id: order.agent_id,
-      client_name: order.client_name,
-      product_type: commissionProductType,
-      premium_amount: order.total_premium,
-      commission_amount: commissionAmount,
-      discount_rate: discountRate,
-      coin_reward: coinReward,
-      order_id: order.id,
-      order_number: order.order_number,
-      status: 'PENDING',
-    });
-
-    // Award coins
-    if (coinReward > 0) {
-      await awardCoins(
-        order.agent_id,
-        coinReward,
-        order.id,
-        `Koin dari order ${order.order_number} – ${order.client_name}`
-      );
-    }
-
-    // Notify agent — policy issued
-    await addNotification({
-      agent_id: order.agent_id,
-      type: 'SYSTEM',
-      title: `Polis ${policyNumber} Telah Diterbitkan!`,
-      body: `Order ${order.order_number} untuk ${order.client_name} telah disetujui dan polis dapat diunduh.`,
-      metadata: { link: `policy:order:${order.id}`, order_id: order.id, policy_document_url: docUrl },
-    });
-
-    // Notify agent — commission + coins earned
-    if (commissionAmount > 0 || coinReward > 0) await addNotification({
-      agent_id: order.agent_id,
-      type: 'COMMISSION_EARNED',
-      title: `Komisi & Koin Diperoleh!`,
-      body: `Komisi ${formatIDR(commissionAmount)} + ${coinReward} koin (Rp ${(coinReward * 1000).toLocaleString('id-ID')}) dari order ${order.order_number}.`,
-      metadata: { link: 'wallet' },
-    });
-
-    // Submit to insurer via abstraction layer
-    const submission = await submitPolicyToInsurer(order.id);
-    if (submission.success && submission.method === 'API') {
-      setInsurerMsg({ text: 'Polis berhasil dikirim ke sistem penanggung.', isError: false });
-    } else if (submission.success && submission.method === 'MANUAL') {
-      setInsurerMsg({ text: 'Dokumen perlu dikirim manual ke penanggung. Notifikasi admin telah dibuat.', isError: false });
-    } else {
-      setInsurerMsg({ text: submission.message ?? 'Gagal mengirim ke penanggung.', isError: true });
+    // v2.94.0 — unggah, status ISSUED, komisi, koin, kabar ke mitra, dan kiriman
+    // ke penanggung ada di satu tempat bersama Meja kerja (services/adminBerkas).
+    // Bila server menolak status ISSUED (v2.41.0), semuanya berhenti di situ.
+    try {
+      const hasil = await terbitkanOrder(order, file, { simpan: onStatusChange });
+      setInsurerMsg({ text: [hasil.kirim.pesan, ...hasil.periksa].join(' '), isError: !hasil.kirim.ok || hasil.periksa.length > 0 });
+    } catch (err) {
+      setUploading(false);
+      toast.error(err instanceof Error ? err.message : 'Polis belum terbit. Coba lagi.');
+      return;
     }
 
     setUploading(false);

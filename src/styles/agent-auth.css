@@ -199,6 +199,15 @@ html.dark .pa__check input { accent-color: #9BD774; }
 .pa__right { display: flex; justify-content: flex-end; margin: -0.375rem -0.5rem 0 0; font-size: 0.9375rem; }
 .pa__google { display: grid; place-items: center; min-height: 3rem; margin-top: 1rem; }
 .pa__note { margin: 0.5rem 0 0; font-size: 0.8125rem; text-align: center; color: var(--pa-ink-2); }
+.pa__note a { font-weight: 600; color: var(--pa-ink); text-decoration: underline; text-underline-offset: 2px; }
+.pa__tip { margin: 0; padding: 0.75rem 0.875rem; border-radius: 14px; font-size: 0.9375rem; color: var(--pa-ink-2); background: var(--pa-tint); }
+.pa__tip--gap { margin: 1.125rem 0; }
+.pa__tip strong { font-weight: 700; color: var(--pa-ink); }
+/* Kata sandi ditolak: cara masuk lain di satu kotak. */
+.pa__help { display: grid; gap: 0.625rem; margin-top: 1rem; padding: 1rem 1rem 1.125rem; border-radius: 18px; background: var(--pa-tint); animation: pa-in 0.36s var(--pa-ease) both; }
+.pa__help h2 { margin: 0; font-size: 1rem; font-weight: 700; }
+.pa__help > p { margin: 0; font-size: 0.9375rem; color: var(--pa-ink-2); }
+.pa__help .pa__google { margin-top: 0.25rem; }
 .pa__foot { margin-top: 1rem; font-size: 0.9375rem; text-align: center; color: var(--pa-ink-2); }
 .pa__foot p { margin: 0; padding-block: 0.375rem; }
 .pa :is(button, a, input[type="checkbox"]):focus-visible { outline: 2px solid var(--pa-brand); outline-offset: 2px; }
@@ -225,7 +234,7 @@ html.dark .pa__code form [aria-hidden="true"] > span:not([class*="rose"]):not([c
 /* Gambarnya kertas putih, jadi tidak cocok di lembar gelap. */
 html.dark .pa__art { display: none; }
 
-/* ── Langkah 3: perjanjian ───────────────────────────────────────────────── */
+/* ── Perjanjian sebelum order pertama ───────────────────────────────────────────────── */
 .pa__points { display: grid; gap: 0.75rem; margin: 1.125rem 0 0.875rem; padding: 0; list-style: none; }
 .pa__points li { display: flex; align-items: flex-start; gap: 0.75rem; }
 .pa__points svg { flex: none; }
@@ -267,6 +276,35 @@ html.dark .pa__art { display: none; }
 .pa-doc__end { padding-top: 1.25rem; font-size: 0.8125rem; text-align: center; }
 .pa-doc__foot { flex: none; width: 100%; max-width: 40rem; margin-inline: auto; padding: 0.75rem 1.5rem calc(0.875rem + env(safe-area-inset-bottom, 0px)); }
 
+/* ── Lembar di atas layar yang sedang dipakai (components/agent/ready) ────── */
+.pa.pa-lay { position: fixed; inset: 0; z-index: 60; min-height: 0; justify-content: flex-end; align-items: center; padding: 0; background: none; }
+/* Terang dan kabur dari aturan .sp-scrim di styles.css, sama dengan lembar lain. */
+.pa-lay__scrim { position: absolute; inset: 0; background: rgba(245, 245, 245, 0.72); animation: pa-fade 0.24s ease both; }
+@keyframes pa-fade { from { opacity: 0; } to { opacity: 1; } }
+.pa-lay__sheet {
+  position: relative;
+  width: 100%;
+  max-width: 32rem;
+  max-height: min(94dvh, 52rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.75rem 1.5rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0;
+  background: var(--pa-page);
+  box-shadow: 0 -1px 0 var(--pa-line), 0 -24px 60px -30px rgba(6, 30, 16, 0.45);
+  animation: pa-lay-in 0.4s var(--pa-ease) both;
+}
+@keyframes pa-lay-in { from { transform: translateY(100%); } to { transform: none; } }
+.pa-lay__sheet .pa__title { padding-right: 3rem; font-size: 1.5rem; line-height: 1.2; }
+.pa-lay__close { position: absolute; top: 1.125rem; right: 1.125rem; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; color: var(--pa-ink); background: var(--pa-tint); transition: transform 0.24s var(--pa-spring); }
+.pa-lay__close:active { transform: scale(0.92); }
+.pa__sub { margin: 1.25rem 0 0; font-size: 1rem; font-weight: 700; }
+.pa__sub + .pa__points { margin-top: 0.75rem; }
+@media (min-width: 700px) {
+  .pa.pa-lay { justify-content: center; padding: 1.5rem; }
+  .pa-lay__sheet { border-radius: 28px; animation-name: pa-in; }
+}
+
 @media (max-height: 640px) {
   .pa__sky, .pa[data-compact] .pa__sky { flex-basis: 7rem; min-height: 7rem; }
   .pa__orb, .pa[data-compact] .pa__orb { width: 3.5rem; }
@@ -277,6 +315,7 @@ html.dark .pa__art { display: none; }
 /* Laptop: lembarnya jadi kartu di atas pemandangan penuh. */
 @media (min-width: 900px) {
   .pa { align-items: center; justify-content: center; padding-block: 2.5rem; background: #1B6B3B; }
+  .pa.pa-lay { padding-block: 1.5rem; background: none; }
   .pa.pa-doc { align-items: stretch; justify-content: flex-start; padding-block: 0; background: var(--pa-page); }
   .pa__sky, .pa[data-compact] .pa__sky { position: absolute; inset: 0; z-index: -1; max-height: none; }
   .pa__orb, .pa[data-compact] .pa__orb { top: 8%; width: 8rem; }
@@ -286,7 +325,7 @@ html.dark .pa__art { display: none; }
   .pa__body { padding: 2.25rem 2.25rem 2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pa__orb, .pa__body, .pa__alert, .pa.pa-doc { animation: none; }
+  .pa__orb, .pa__body, .pa__alert, .pa__help, .pa.pa-doc, .pa-lay__scrim, .pa-lay__sheet { animation: none; }
   .pa__spin { animation-duration: 2.4s; }
   .pa__btn, .pa__back, .pa__rules svg { transition: none; }
 }

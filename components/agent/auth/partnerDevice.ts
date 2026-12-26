@@ -1,8 +1,9 @@
 // Dua catatan kecil di HP mitra untuk layar masuk dan daftar (v2.81.0).
 //
-//   akun      nama depan dan email mitra yang terakhir masuk di HP ini, supaya
-//             kunjungan berikutnya cukup kata sandi. Kata sandi, KTP, dan nomor
-//             HP tidak pernah disimpan di sini.
+//   akun      nama depan, email, dan cara masuk (Google atau email) mitra yang
+//             terakhir masuk di HP ini, supaya kunjungan berikutnya langsung
+//             ditawari cara yang benar. Kata sandi, KTP, dan nomor HP tidak
+//             pernah disimpan di sini.
 //   daftar    email yang sedang menunggu kode. Orang membuka aplikasi email
 //             untuk mengambil kode; HP sering menutup aplikasi ini sementara itu.
 //             Berlaku 60 menit, sama dengan masa berlaku kodenya.
@@ -14,10 +15,14 @@ const ACCOUNT_KEY = 'sp_partner_account';
 const SIGNUP_KEY = 'sp_partner_signup';
 export const SIGNUP_TTL_MS = 60 * 60 * 1000;
 
+export type PartnerSignInWay = 'google' | 'email';
+
 export interface PartnerAccount {
   /** Nama depan saja. */
   name: string;
   email: string;
+  /** Cara masuk terakhir. Kosong untuk catatan dari sebelum v2.93.0. */
+  via?: PartnerSignInWay;
 }
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -30,17 +35,21 @@ const readJson = (key: string): Record<string, unknown> | null => {
 };
 const remove = (key: string) => { try { localStorage.removeItem(key); } catch { /* mode privat */ } };
 
-export function rememberPartner(user: { name?: unknown; email?: unknown }): void {
+export function rememberPartner(user: { name?: unknown; email?: unknown; via?: PartnerSignInWay }): void {
   const email = String(user.email ?? '').trim().toLowerCase();
   if (!EMAIL.test(email)) return;
   const name = String(user.name ?? '').trim().split(/\s+/)[0].slice(0, 40);
-  try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ name, email })); } catch { /* mode privat */ }
+  // Tanpa cara masuk yang baru, yang sudah tercatat untuk email ini dipertahankan.
+  const known = readPartner();
+  const via = user.via ?? (known?.email === email ? known.via : undefined);
+  try { localStorage.setItem(ACCOUNT_KEY, JSON.stringify({ name, email, ...(via ? { via } : {}) })); } catch { /* mode privat */ }
 }
 
 export function readPartner(): PartnerAccount | null {
   const v = readJson(ACCOUNT_KEY);
   if (!v || typeof v.email !== 'string' || !EMAIL.test(v.email)) return null;
-  return { email: v.email, name: typeof v.name === 'string' ? v.name.slice(0, 40) : '' };
+  const via = v.via === 'google' || v.via === 'email' ? v.via : undefined;
+  return { email: v.email, name: typeof v.name === 'string' ? v.name.slice(0, 40) : '', ...(via ? { via } : {}) };
 }
 
 export const forgetPartner = (): void => remove(ACCOUNT_KEY);
