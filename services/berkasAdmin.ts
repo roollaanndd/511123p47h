@@ -325,4 +325,7 @@ export function susunBerkasAdmin(d: SumberAdmin, now = Date.now()): BerkasAdmin[
   return semua.map((b) => (b.giliran === 'ins' && telatBerkas(b, now) ? { ...b, perlu: 'kejar' as const, status: 'Hubungi asuransi' } : b)) as BerkasAdmin[];
 }
 
+/** Uang yang menunggu dikirim SurePath: penarikan yang harus diputuskan atau dikirim, dan klaim yang disetujui. */
+export const perluDibayar = (b: Pick<Berkas, 'perlu'>): boolean => b.perlu === 'setujui-tarik' || b.perlu === 'cairkan' || b.perlu === 'bayar-klaim';
+
 export const menungguAdmin = (list: Berkas[], now = Date.now()) => list.filter((b) => kelompokBerkas(b, 'sp', now) === 'anda');

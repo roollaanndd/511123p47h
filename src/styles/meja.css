@@ -712,6 +712,8 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
 .mj-bnama li > i { display: block; height: 8px; border-radius: 4px; background: var(--mj-isi); overflow: hidden; }
 .mj-bnama li > i > i { display: block; height: 100%; border-radius: 4px; background: var(--mj-hijau); }
 .dark .mj-bnama li > i > i { background: #8DC63F; }
+.mj-bnama li[data-nada="merah"] > i > i { background: var(--mj-merah); }
+.mj-bnama li[data-nada="emas"] > i > i { background: #E2A93B; }
 
 /* Formulir di atas kertas. */
 .mj-form { display: grid; gap: 14px; }
@@ -884,6 +886,8 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 /* ── 12. Admin (v2.94.0) ─────────────────────────────────────────────────── */
 /* Menu lama di dalam rangka baru: kepala, menu serumpun di HP, dan kabar
  * bahwa ada permintaan yang sudah menunggu di Beranda. */
+.mj-angka-hal > .mj-b { justify-self: start; width: auto; margin: 0 0 -10px -10px; padding: 0 12px 0 8px; }
+.mj-hal > .mj-rentang { width: min(340px, 100%); }
 .mj-kepala-menu { margin-bottom: 18px; }
 .mj-kepala-menu > .mj-b { justify-self: start; width: auto; margin: 0 0 -6px -10px; padding: 0 12px 0 8px; }
 .mj-kepala-menu > .mj-kepala p { max-width: 62ch; }

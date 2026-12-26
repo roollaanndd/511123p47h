@@ -6,7 +6,7 @@
 // dengan kalimat yang bisa ditampilkan, tidak pernah menjadi daftar kosong atau
 // `false` tanpa sebab. Yang memutus boleh tidaknya tetap server.
 import { callGateway, supabase } from './db';
-import type { SpClaim, SpCommission, SpInsurer, SpPayment, SpPolicyOrder, SpTierChangeRequest } from './dbTypes';
+import type { AdminStats, SpClaim, SpCommission, SpInsurer, SpPayment, SpPolicyOrder, SpTierChangeRequest } from './dbTypes';
 import type { DokumenBerkas } from './berkas';
 import type { SpB2BBatch, SpB2BSubmissionInsurerAssignment } from './b2bBulk';
 import { addCommission } from './commissions';
@@ -124,6 +124,18 @@ export async function muatSumber(kunci: KunciSumber): Promise<Partial<SumberAdmi
     case 'b2b': return muatB2B();
   }
 }
+
+/* ── Tambahan untuk Angka bisnis ─────────────────────────────────────────── */
+
+/** Ringkasan yang hanya bisa dihitung server: komisi, dan premi bagi peran tanpa akses order. */
+export type StatistikAdmin = Pick<AdminStats, 'totalPremiumIssued' | 'totalPremiumPaid' | 'pendingCommissions' | 'activeAgents' | 'topAgents'>;
+/** Melempar bila gagal. getAdminStats() lama mengembalikan nol, sehingga gangguan terbaca sebagai "tidak ada premi". */
+export const mintaStatistik = () => minta<StatistikAdmin>('admin_stats', {}, 'Ringkasan belum bisa dimuat.');
+
+export interface TimMarketing { id: string; name: string; jumlah_agen: number; agen_produktif: number }
+export const mintaTimMarketing = async (): Promise<TimMarketing[]> =>
+  ((await minta<any[] | null>('admin_marketing_overview', {}, 'Tim marketing belum bisa dimuat.')) ?? [])
+    .map((m) => ({ id: m.id, name: m.name ?? 'Tanpa nama', jumlah_agen: Number(m.jumlah_agen) || 0, agen_produktif: Number(m.agen_produktif) || 0 }));
 
 /* ── Order polis ─────────────────────────────────────────────────────────── */
 

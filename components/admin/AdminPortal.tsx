@@ -242,7 +242,7 @@ const AdminPortal = ({
   }, [activeTab]);
 
   // ── Pekerjaan ─────────────────────────────────────────────────────────────
-  const { berkas, punyaSumber, memuat, menyegarkan, gagalUntuk, belum, diperbarui, muat } = useBerkasAdmin(izin);
+  const { berkas, data, punyaSumber, memuat, menyegarkan, gagalUntuk, belum, diperbarui, muat } = useBerkasAdmin(izin);
   const anda = useMemo(() => berkas.filter(b => kelompokBerkas(b, 'sp') === 'anda'), [berkas]);
   const hitung = useCallback((id: string) => {
     if (id === 'dashboard') return anda.length;
@@ -445,10 +445,10 @@ const AdminPortal = ({
     }
     if (angkaBisnis) {
       return (
-        <>
-          {kepala('Angka bisnis', 'Pertumbuhan, premi, komisi, dan kinerja tim.', punyaSumber ? { label: 'Kembali ke pekerjaan', onPilih: () => pilihMenu('dashboard') } : undefined)}
-          <AngkaBisnis userRole={userRole} currentUser={currentUser} onLogout={onLogout} onNavigate={pilihMenu} />
-        </>
+        <AngkaBisnis
+          peran={String(userRole)} data={data} berkas={berkas} memuat={memuat} menyegarkan={menyegarkan} gagal={gagalUntuk('dashboard')} belum={belum} diperbarui={diperbarui}
+          onUlang={muat} onBerkas={(id) => { bukaBerkas(id); scrollPortalToTop(); }} onKembali={punyaSumber ? () => pilihMenu('dashboard') : undefined}
+        />
       );
     }
     return (
