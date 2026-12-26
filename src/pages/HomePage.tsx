@@ -4,7 +4,7 @@ import SiteLayout from './site/SiteLayout';
 import { trackEvent } from '../analytics';
 import PremiumCalcWidget from './site/PremiumCalcWidget';
 import { SitePageProps, useT, PRODUCTS, useWebsiteConfig } from './site/siteKit';
-import { PaperVideo, PaperIkon, PaperStage, SkReveal, JalurLine, AppPhone, PRODUCT_IKON } from './site/kertas';
+import { PaperVideo, PaperIkon, PaperStage, SkReveal, JalurLine, AppPhone, PRODUCT_IKON, PaperHills, PaperLeaves, PaperSun } from './site/kertas';
 
 /* Beranda website marketing (v2.75, "kertas berlapis"). Urutan: hero dengan video
  * di bingkai kertas, untuk siapa, cara beli, kalkulator, produk, Pathy, aplikasi,
@@ -26,15 +26,15 @@ const HomePage: React.FC<SitePageProps> = (props) => {
   const soon = PRODUCTS.filter(p => p.comingSoon);
 
   const audiences = [
-    { href: '/app', ikon: 'diri' as const, title: t('Untuk nasabah', 'For customers'), desc: t('Cek premi, beli polis, dan ajukan klaim dari HP.', 'Check prices, buy a policy, and claim from your phone.') },
-    { href: '/agents', ikon: 'gadget' as const, title: t('Untuk mitra agen', 'For agents'), desc: t('Jual asuransi dari HP. Komisi tercatat di setiap polis.', 'Sell insurance from your phone. Commission recorded on every policy.') },
-    { href: '/b2bapps', ikon: 'toko' as const, title: t('Untuk perusahaan', 'For companies'), desc: t('Kelola asuransi armada kendaraan di satu portal.', 'Manage fleet insurance in one portal.') },
+    { href: '/app', ikon: 'diri' as const, tint: 'linear-gradient(135deg,#E4F4D0,#F3FAEA)', title: t('Untuk nasabah', 'For customers'), desc: t('Cek premi, beli polis, dan ajukan klaim dari HP.', 'Check prices, buy a policy, and claim from your phone.') },
+    { href: '/agents', ikon: 'gadget' as const, tint: 'linear-gradient(135deg,#FFF0C2,#FFF8E2)', title: t('Untuk mitra agen', 'For agents'), desc: t('Jual asuransi dari HP. Komisi tercatat di setiap polis.', 'Sell insurance from your phone. Commission recorded on every policy.') },
+    { href: '/b2bapps', ikon: 'toko' as const, tint: 'linear-gradient(135deg,#D8EEC0,#EEF8E2)', title: t('Untuk perusahaan', 'For companies'), desc: t('Kelola asuransi armada kendaraan di satu portal.', 'Manage fleet insurance in one portal.') },
   ];
 
   const steps = [
-    { scene: 'stnk' as const, title: t('Foto STNK', 'Snap your STNK'), desc: t('Merek, tahun, dan wilayah terisi sendiri. Anda tinggal memeriksa.', 'Make, year, and region fill themselves in. You just check them.') },
+    { scene: 'stnk' as const, title: t('Foto STNK', 'Snap your STNK'), desc: t('Merek, tahun, dan wilayah terisi sendiri. Kamu tinggal cek.', 'Make, year, and region fill themselves in. You just check them.') },
     { scene: 'penawaran' as const, title: t('Pilih penawaran', 'Pick an offer'), desc: t('Bandingkan premi dari asuransi mitra. Semua biaya tampil di depan.', 'Compare premiums from partner insurers. Every cost is shown upfront.') },
-    { scene: 'pasang' as const, title: t('Bayar, polis terbit', 'Pay, get your policy'), desc: t('Polis diterbitkan asuransi mitra dan tersimpan di aplikasi.', 'The partner insurer issues your policy and it lives in the app.') },
+    { scene: 'pasang' as const, title: t('Bayar, polis terbit', 'Pay, get your policy'), desc: t('Polis terbit dari asuransi mitra dan tersimpan di aplikasi.', 'The partner insurer issues your policy and it lives in the app.') },
   ];
 
   const pathy = [
@@ -48,7 +48,9 @@ const HomePage: React.FC<SitePageProps> = (props) => {
     <SiteLayout {...props} active="home">
 
       {/* ═══ Hero ═══ */}
-      <section style={{ paddingTop: 92, paddingBottom: 24 }}>
+      <section className="sk-sky" style={{ paddingTop: 92, paddingBottom: 'clamp(110px, 13vw, 170px)' }}>
+        <PaperLeaves set="hero" />
+        <PaperSun className="hidden lg:block" style={{ width: 230, right: '3%', top: 64 }} />
         <div className="sk-wrap grid items-center gap-6 lg:gap-14 lg:grid-cols-[1.05fr_1fr]">
           <div className="lg:pb-10">
             <span className="sk-eyebrow">{t('Beli asuransi dengan bantuan AI', 'Insurance, with an AI helper')}</span>
@@ -57,7 +59,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
             </h1>
             <p className="sk-lead mt-5 max-w-xl">
               {heroConfig?.subtitle || t(
-                'Foto STNK, premi langsung terhitung. Pathy, asisten AI SurePath, membantu Anda membandingkan penawaran dari asuransi mitra berizin OJK.',
+                'Foto STNK, premi langsung terhitung. Pathy, asisten AI SurePath, bantu kamu memilih perlindungan dari asuransi mitra berizin OJK.',
                 'Snap your STNK and see the premium. Pathy, the SurePath AI helper, compares offers from OJK-licensed partner insurers with you.',
               )}
             </p>
@@ -70,9 +72,9 @@ const HomePage: React.FC<SitePageProps> = (props) => {
               </a>
             </div>
             <ul className="mt-7 flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-2" style={{ listStyle: 'none', padding: 0 }}>
-              {[t('Tarif resmi OJK', 'Official OJK rates'), t('Cek premi tanpa daftar', 'No sign-up to check'), t('Semua biaya di depan', 'Every cost upfront')].map(x => (
+              {[t('Tarif resmi OJK', 'Official OJK rates'), t('Cek premi tanpa daftar', 'No sign-up to check'), t('Rincian biaya sebelum bayar', 'Costs shown before you pay')].map(x => (
                 <li key={x} className="inline-flex items-center gap-2 text-[15px]" style={{ color: '#4A504C' }}>
-                  <span className="grid place-items-center w-5 h-5 rounded-full" style={{ background: '#EEF6E2' }}><Check size={13} color="#187038" strokeWidth={3} /></span>{x}
+                  <span className="grid place-items-center w-5 h-5 rounded-full" style={{ background: '#fff', boxShadow: '0 1px 3px rgba(15,71,36,.15)' }}><Check size={13} color="#187038" strokeWidth={3} /></span>{x}
                 </li>
               ))}
             </ul>
@@ -84,14 +86,15 @@ const HomePage: React.FC<SitePageProps> = (props) => {
             </div>
           </PaperVideo>
         </div>
+        <PaperHills tone="sky" />
       </section>
 
       {/* ═══ Untuk siapa ═══ */}
-      <section style={{ paddingBottom: 72 }}>
+      <section style={{ paddingBottom: 72, marginTop: -40, position: 'relative', zIndex: 3 }}>
         <div className="sk-wrap grid gap-3 sm:grid-cols-3">
           {audiences.map((a, i) => (
             <SkReveal key={a.href} delay={i * 70}>
-              <a href={a.href} onClick={go(a.href)} className="sk-card sk-card__pad h-full flex sm:flex-col gap-4 items-start">
+              <a href={a.href} onClick={go(a.href)} className="sk-card sk-card--tint sk-card__pad h-full flex sm:flex-col gap-4 items-start" style={{ ['--tint' as string]: a.tint } as React.CSSProperties}>
                 <PaperIkon name={a.ikon} size="sm" />
                 <span>
                   <span className="sk-h3 flex items-center gap-1.5">{a.title} <ArrowRight size={16} color="#187038" /></span>
@@ -104,9 +107,11 @@ const HomePage: React.FC<SitePageProps> = (props) => {
       </section>
 
       {/* ═══ Cara beli ═══ */}
-      <section className="sk-section sk-section--alt">
+      <section className="sk-section sk-forest" style={{ paddingTop: 'clamp(110px, 12vw, 170px)', paddingBottom: 'clamp(110px, 12vw, 170px)' }}>
+        <PaperHills tone="forest" top />
+        <PaperLeaves set="dark" />
         <div className="sk-wrap">
-          <SkReveal className="sk-head">
+          <SkReveal className="sk-head sk-on-dark">
             <span className="sk-eyebrow">{t('Cara beli', 'How buying works')}</span>
             <h2 className="sk-h2">{t('Tiga langkah, dari foto sampai polis.', 'Three steps, from photo to policy.')}</h2>
           </SkReveal>
@@ -126,15 +131,17 @@ const HomePage: React.FC<SitePageProps> = (props) => {
           </div>
           <JalurLine className="block w-full h-10 mt-8" />
         </div>
+        <PaperHills tone="sun" />
       </section>
 
       {/* ═══ Kalkulator: kini punya bagian sendiri ═══ */}
-      <section id="hitung" className="sk-section" style={{ scrollMarginTop: 72 }}>
+      <section id="hitung" className="sk-section sk-sun" style={{ scrollMarginTop: 72 }}>
+        <PaperLeaves set="band" />
         <div className="sk-wrap grid gap-10 lg:grid-cols-[0.8fr_1.2fr] items-center">
           <SkReveal>
             <span className="sk-eyebrow">{t('Hitung premi', 'Premium calculator')}</span>
-            <h2 className="sk-h2">{t('Berapa premi mobil Anda? Cek dulu, gratis.', 'What does your car cost to cover? Check, free.')}</h2>
-            <p className="sk-body mt-4">{t('Geser harga mobil, pilih wilayah dan jenis perlindungan. Hasilnya estimasi dari tarif resmi OJK; premi final ditentukan perusahaan asuransi.', 'Slide the car price, pick a region and cover type. The result estimates from official OJK rates; the insurer sets the final premium.')}</p>
+            <h2 className="sk-h2">{t('Berapa premi mobilmu? Cek dulu, gratis.', 'What does your car cost to cover? Check, free.')}</h2>
+            <p className="sk-body mt-4">{t('Geser harga mobil, pilih wilayah dan perlindungan. Hasilnya estimasi dari tarif OJK; premi akhir dari perusahaan asuransi.', 'Slide the car price, pick a region and cover type. The result estimates from official OJK rates; the insurer sets the final premium.')}</p>
             <a href="/kalkulator" onClick={go('/kalkulator')} className="sk-link mt-6">
               {t('Buka kalkulator lengkap', 'Open the full calculator')} <ArrowRight size={16} />
             </a>
@@ -146,8 +153,8 @@ const HomePage: React.FC<SitePageProps> = (props) => {
       </section>
 
       {/* ═══ Produk ═══ */}
-      <section className="sk-section sk-section--alt">
-        <div className="sk-wrap">
+      <section className="sk-section" style={{ position: 'relative', overflow: 'hidden' }}>
+        <div className="sk-wrap" style={{ position: 'relative', zIndex: 2 }}>
           <SkReveal className="sk-head">
             <span className="sk-eyebrow">{t('Produk', 'Products')}</span>
             <h2 className="sk-h2">{t('Mulai dari mobil. Yang lain menyusul.', 'Starting with cars. More on the way.')}</h2>
@@ -168,7 +175,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
               </SkReveal>
             ))}
             <SkReveal delay={80}>
-              <div className="sk-card sk-card__pad h-full">
+              <div className="sk-card sk-card--tint sk-card__pad h-full" style={{ ['--tint' as string]: 'linear-gradient(135deg,#FFF0C2,#FFF9E8)' } as React.CSSProperties}>
                 <p className="sk-h3" style={{ margin: 0 }}>{t('Segera hadir', 'Coming soon')}</p>
                 <p className="sk-small" style={{ margin: '4px 0 0' }}>{t('Daftar minat untuk dikabari saat tersedia.', 'Join the waitlist to hear when it opens.')}</p>
                 <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-1" style={{ listStyle: 'none', padding: 0 }}>
@@ -192,7 +199,8 @@ const HomePage: React.FC<SitePageProps> = (props) => {
       </section>
 
       {/* ═══ Pathy ═══ */}
-      <section className="sk-section">
+      <section className="sk-section sk-leafband">
+        <PaperLeaves set="band" />
         <div className="sk-wrap grid gap-10 lg:grid-cols-2 items-center">
           <SkReveal className="order-2 lg:order-1">
             <PaperVideo name="hero" label={t('Perisai SurePath dari garis cahaya', 'The SurePath shield drawn in light')} className="max-w-[480px] w-full mx-auto" />
@@ -213,12 +221,12 @@ const HomePage: React.FC<SitePageProps> = (props) => {
       </section>
 
       {/* ═══ Aplikasi ═══ */}
-      <section className="sk-section sk-section--alt overflow-hidden">
+      <section className="sk-section overflow-hidden">
         <div className="sk-wrap grid gap-10 lg:grid-cols-[1fr_auto] items-center">
           <SkReveal>
             <span className="sk-eyebrow">{t('Aplikasi', 'Apps')}</span>
             <h2 className="sk-h2">{t('Pasang di HP, tanpa toko aplikasi.', 'Install on your phone, no app store needed.')}</h2>
-            <p className="sk-body mt-4 max-w-lg">{t('SurePath Nasabah dan SurePath Mitra bisa dipasang langsung dari browser. Ringan, terbuka seperti aplikasi biasa, dan selalu versi terbaru.', 'SurePath Nasabah and SurePath Mitra install straight from your browser. Light, opens like any app, always up to date.')}</p>
+            <p className="sk-body mt-4 max-w-lg">{t('SurePath Nasabah dan SurePath Mitra dipasang langsung dari browser. Ringan dan selalu versi terbaru.', 'SurePath Nasabah and SurePath Mitra install straight from your browser. Light, opens like any app, always up to date.')}</p>
             <div className="mt-7 grid gap-3 sm:grid-cols-2 max-w-xl">
               <a href="/custapp" onClick={go('/custapp')} className="sk-card flex items-center gap-4" style={{ padding: 18 }}>
                 <PaperIkon name="diri" size="sm" />
@@ -240,16 +248,16 @@ const HomePage: React.FC<SitePageProps> = (props) => {
       <section className="sk-section">
         <div className="sk-wrap">
           <SkReveal>
-            <div className="sk-card overflow-hidden grid lg:grid-cols-2 items-center">
-              <div className="sk-card__pad lg:p-12">
+            <div className="sk-card sk-forest overflow-hidden grid lg:grid-cols-2 items-center" style={{ boxShadow: 'var(--sk-shadow-3)' }}>
+              <div className="sk-card__pad lg:p-12 sk-on-dark" style={{ position: 'relative', zIndex: 2 }}>
                 <h2 className="sk-h2">{t('Mulai dari cek premi. Sisanya kami bantu.', 'Start with a quote. We help with the rest.')}</h2>
-                <p className="sk-body mt-4">{t('Lanjutkan sendiri di aplikasi, atau bersama mitra agen. Anda yang memutuskan.', 'Carry on in the app, or with a partner agent. You decide.')}</p>
+                <p className="sk-body mt-4">{t('Lanjutkan sendiri di aplikasi, atau bersama mitra agen. Kamu yang memutuskan.', 'Carry on in the app, or with a partner agent. You decide.')}</p>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <a href="#hitung" onClick={toCalc} className="sk-btn sk-btn--primary">{t('Cek premi mobil', 'Check a car premium')} <ArrowRight size={18} /></a>
                   <button onClick={() => { trackEvent('final_cta_click'); onSignIn(); }} className="sk-btn sk-btn--ghost">{t('Masuk atau daftar', 'Sign in or sign up')}</button>
                 </div>
               </div>
-              <PaperStage name="jual" className="rounded-none" />
+              <div className="p-3 lg:p-5" style={{ position: 'relative', zIndex: 2 }}><PaperStage name="jual" /></div>
             </div>
           </SkReveal>
         </div>

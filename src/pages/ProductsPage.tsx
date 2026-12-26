@@ -17,7 +17,7 @@ const ProductsPage: React.FC<SitePageProps> = (props) => {
     <SiteLayout {...props} active="products">
       <PageHero
         eyebrow={t('Produk', 'Products')}
-        title={config?.headline || t('Asuransi yang bisa Anda beli di SurePath.', 'Insurance you can buy on SurePath.')}
+        title={config?.headline || t('Asuransi yang bisa kamu beli di SurePath.', 'Insurance you can buy on SurePath.')}
         lead={config?.subtitle || t('Produk dari perusahaan asuransi mitra berizin OJK dalam satu tempat. Asuransi mobil sudah bisa dibeli online; produk lain segera hadir.', 'Products from OJK-licensed partner insurers in one place. Car insurance can be bought online today; more products are coming soon.')}
         actions={<a href="/kalkulator" onClick={go('/kalkulator')} className="sk-btn sk-btn--primary">{t('Cek premi mobil', 'Check a car premium')} <ArrowRight size={18} /></a>}
         video="bg1"

@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowLeft, ArrowRight, Clock, Calendar } from 'lucide-react';
+import { PaperLeaves } from './site/kertas';
 import SiteLayout from './site/SiteLayout';
 import { SitePageProps } from './site/siteKit';
 
@@ -285,9 +286,10 @@ function ArticleCard({ a, onSelect }: { a: Article; onSelect: () => void }) {
 function BlogListing({ onSelect }: { onBack: () => void; onSelect: (slug: string) => void }) {
   const [featured, ...rest] = ARTICLES;
   return (
-    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#141816', fontFamily: 'Inter, sans-serif', position: 'relative', isolation: 'isolate' }}>
+    <div style={{ minHeight: '100vh', background: 'radial-gradient(60% 420px at 90% 0%, rgba(255,228,140,.5) 0%, rgba(255,228,140,0) 70%), linear-gradient(180deg, #EAF6DA 0px, #F6FBEC 340px, #FFFFFF 640px)', color: '#141816', fontFamily: 'Inter, sans-serif', position: 'relative', isolation: 'isolate', overflow: 'hidden' }}>
 
       <style>{BLOG_CSS}</style>
+      <PaperLeaves set="hero" />
       <div style={{ position: 'relative', zIndex: 10, maxWidth: 1040, margin: '0 auto', padding: '104px 20px 80px' }}>
 
         {/* Header */}

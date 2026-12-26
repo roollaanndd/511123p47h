@@ -26,9 +26,9 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
 
   const VALUES = [
     { title: t('Transparansi', 'Transparency'), desc: t('Tidak ada biaya tersembunyi, tidak ada klausul yang membingungkan.', 'No hidden fees, no confusing clauses.') },
-    { title: t('Humanis', 'Human-Centered'),    desc: t('Di balik teknologi canggih, ada agen nyata yang siap mendampingi.', 'Behind advanced technology, real agents ready to support you.') },
-    { title: t('Inovatif', 'Innovative'),        desc: t('Klaim dibantu AI, proses digital dari awal sampai akhir.', 'AI-assisted claims, digital from start to finish.') },
-    { title: t('Terpercaya', 'Trusted'),         desc: t('Bekerja sama dengan perusahaan asuransi berijin OJK.', 'Partnered with insurers licensed and supervised by OJK.') },
+    { title: t('Humanis', 'Human-Centered'),    desc: t('Di balik teknologi, ada mitra agen yang siap mendampingi.', 'Behind advanced technology, real agents ready to support you.') },
+    { title: t('Inovatif', 'Innovative'),        desc: t('Proses digital dari cek premi sampai klaim.', 'AI-assisted claims, digital from start to finish.') },
+    { title: t('Terpercaya', 'Trusted'),         desc: t('Polis diterbitkan perusahaan asuransi berizin OJK.', 'Partnered with insurers licensed and supervised by OJK.') },
   ];
 
   const FAQS = [
@@ -48,7 +48,7 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
       <PageHero
         eyebrow={t('Tentang kami', 'About us')}
         title={config?.headline || t('Asuransi yang berpihak ke kamu.', "Insurance that's on your side.")}
-        lead={config?.subtitle || t('SurePath adalah platform insurtech Indonesia yang menggabungkan teknologi AI mutakhir dengan sentuhan manusiawi. Didirikan pada 2023, kami hadir untuk menyederhanakan pengalaman asuransi yang selama ini terasa rumit dan tidak transparan.', 'SurePath is an Indonesian insurtech platform combining cutting-edge AI technology with a human touch. Founded in 2023, we simplify an insurance experience that has long felt complex and opaque.')}
+        lead={config?.subtitle || t('SurePath adalah platform teknologi dari PT Ruang Proteksi Indonesia untuk membeli asuransi dengan lebih sederhana: harga jelas, proses digital, dan mitra agen yang siap membantu.', 'SurePath is an Indonesian insurtech platform combining cutting-edge AI technology with a human touch. Founded in 2023, we simplify an insurance experience that has long felt complex and opaque.')}
         video="bg4"
         videoLabel={t('Meja resepsionis kantor dengan logo SurePath', 'An office reception desk with the SurePath logo')}
       />
@@ -64,7 +64,7 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
                 {t('Misi kami', 'Our mission')}
               </p>
               <p className="text-lg leading-relaxed max-w-2xl mx-auto font-medium relative" style={{ color: textMain }}>
-                {t('Menjadikan perlindungan finansial mudah diakses oleh semua orang Indonesia — dengan proses yang transparan, cepat, dan dapat dipercaya penuh.', 'Making financial protection accessible to all Indonesians — with a transparent, fast, and fully trustworthy process.')}
+                {t('Membuat perlindungan asuransi mudah dijangkau semua orang Indonesia, dengan proses yang jelas, cepat, dan bisa dipercaya.', 'Making financial protection accessible to all Indonesians — with a transparent, fast, and fully trustworthy process.')}
               </p>
             </div>
           </Reveal>
