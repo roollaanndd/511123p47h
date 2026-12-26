@@ -1,48 +1,48 @@
   animasi [["agb-lewat","running",150000],["agb-lewat","running",55000],["agb-lewat","running",24000],["agb-lewat","running",11000],["agb-ayun","running",920],["agb-putar","running",652],["agb-putar","running",652]]
-  petak [390,168,1146,"756px 100%","matrix(1, 0, 0, 1, -479.71, 0)"]
+  petak [390,168,1146,"756px 100%","matrix(1, 0, 0, 1, -512.698, 0)"]
 shot v298-beranda-390
 shot v298-baru-390
-  gambar [115,16.699999999999818,16.800000000000182,83.29999999999927]
+  gambar [113,16.69999999999891,16.799999999999272,83.39999999999964]
   berhenti true
-OK v298Gerak 10s
+OK v298Gerak 11s
 shot v298-promo-390
 shot v298-kartu-390
 shot v298-ujung-390
   lebar 390 [ 390, 390 ]
   lama 583.3333333333334 6
 shot v298-nav-akhir
-OK v298Nav 7s
+OK v298Nav 8s
 shot v298-baru-320
 shot v298-beranda-320
 shot v298-kartu-320
   kartu 6
 shot v298-promo-320
-shot v298-lembar-baru
+shot v298-lembar-perpanjangan
 shot v298-ujung-320
   lebar 320 [ 320, 320 ]
 shot v298-baru-gelap
-shot v298-lembar-motor
 shot v298-kartu-gelap
-OK v298Baru 30s
+OK v298Baru 32s
+shot v298-lembar-mobil
 shot v298-beranda-430
 shot v298-promo-430
-shot v298-lembar-perpanjangan
+shot v298-lembar-hujan
 shot v298-ujung-430
   lebar 430 [ 430, 430 ]
-shot v298-lembar-mobil
+shot v298-lembar-baru
 shot v298-beranda-malam
 shot v298-promo-malam
 shot v298-ujung-malam
   lebar malam [ 390, 390 ]
 shot v298-lembar-mudik
+shot v298-lembar-motor
 shot v298-beranda-gelap
-shot v298-lembar-hujan
 shot v298-promo-gelap
-OK v298Poster 35s
+OK v298Poster 37s
 shot v298-ujung-gelap
   lebar gelap [ 390, 390 ]
 shot v298-beranda-tablet
 shot v298-promo-tablet
 shot v298-ujung-tablet
   lebar tablet [ 820, 820 ]
-OK v298Beranda 61s
+OK v298Beranda 66s
