@@ -1,4 +1,4 @@
-// Pengaturan Admin (v2.95.0): salinan data yang terkunci kata sandi dan menu
+// Pengaturan Admin (v2.96.0): salinan data yang terkunci kata sandi dan menu
 // yang tampil untuk tiap peran.
 //
 // Yang dihapus dari versi lama: katalog produk, saklar modul, dan logo. Ketiganya

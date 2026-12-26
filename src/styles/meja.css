@@ -925,7 +925,7 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .mj .mj-centang input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--mj-hijau); }
 @media print { body:has(.sp-admin-root) .mj-lapis { display: none !important; } }
 
-/* ── 13. Menu Admin yang isinya belum pindah (v2.95.0) ───────────────────── */
+/* ── 13. Menu Admin yang isinya belum pindah (v2.96.0) ───────────────────── */
 /* Bagian bersama menu lama (components/admin/adminUI, shared/*) dan lapisan yang
  * membuat isi menu lain memakai kertas, huruf, tombol, dan tabel yang sama.
  * Kelas ganda `.mj-menu.mj-menu` mengalahkan lapisan kaca lama (admin-v4.css). */

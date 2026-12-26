@@ -1,4 +1,4 @@
-// Nama yang dibaca tim SurePath untuk kode yang disimpan database (v2.95.0).
+// Nama yang dibaca tim SurePath untuk kode yang disimpan database (v2.96.0).
 // Satu tempat, supaya peran dan cara bayar disebut sama di setiap menu Admin.
 
 const PERAN: Record<string, string> = {

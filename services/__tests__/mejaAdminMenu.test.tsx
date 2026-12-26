@@ -1,4 +1,4 @@
-// v2.95.0 — halaman Admin yang dibuat ulang: Angka bisnis, Pembayaran, Keamanan,
+// v2.96.0 — halaman Admin yang dibuat ulang: Angka bisnis, Pembayaran, Keamanan,
 // dan Pengaturan. Yang dijaga: kegagalan tidak pernah tampil sebagai angka nol
 // atau daftar kosong, dan salinan data selalu butuh kata sandi yang cocok.
 import React from 'react';

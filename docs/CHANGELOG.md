@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.95.0 - 2026-12-26
+## v2.96.0 - 2026-12-26
 
 ### Admin: Angka bisnis yang bisa ditelusuri, dan semua menu lain satu gaya dengan Meja kerja
 

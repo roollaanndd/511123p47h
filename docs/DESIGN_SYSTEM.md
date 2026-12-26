@@ -486,7 +486,7 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 - Nomor rekening, KTP, dan kontak hanya tampil di dalam berkas yang dibuka, tidak di daftar, pencarian, atau alamat. Tombol "Sembunyikan nominal" menyamarkan semua angka uang di Meja.
 - Menu yang belum memakai Meja mendapat kepala dari `AdminPortal.tsx` (nama, satu kalimat, menu serumpun di HP) dan isi lamanya di bawahnya.
 
-### 18.6 Menu Admin tanpa berkas (v2.95.0)
+### 18.6 Menu Admin tanpa berkas (v2.96.0)
 - Halaman baru memakai `components/shared/meja/Halaman.tsx`: angka ringkas, kotak cari, keping saring, grup, baris, grafik per bulan, batang per nama, kerangka, kosong, dan gagal. Contohnya `AngkaBisnis.tsx` dan `PembayaranAdmin.tsx`.
 - Isi menu lama dibungkus `.mj-form.mj-menu` (meja.css bagian 13) dan memakai `adminUI.tsx`, `shared/DataTable`, `shared/FilterBar`, `shared/AdminModal`, dan `shared/DetailDrawer`. Jangan menulis kartu angka, tabel, atau dialog sendiri di dalam menu.
 - Kode dari database tidak pernah tampil mentah. Terjemahannya satu tempat: `lib/namaAdmin.ts`.

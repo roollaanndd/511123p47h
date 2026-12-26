@@ -1,4 +1,4 @@
-// Keamanan Admin (v2.95.0). Hanya angka yang benar-benar dihitung server: siapa
+// Keamanan Admin (v2.96.0). Hanya angka yang benar-benar dihitung server: siapa
 // yang sedang aktif dan kapan orang terakhir aktif. Hitungan "login gagal" dan
 // "blokir login" dari versi lama dihapus, karena isinya hanya catatan browser
 // yang sedang dipakai, bukan keadaan aplikasi.

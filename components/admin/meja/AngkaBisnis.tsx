@@ -1,4 +1,4 @@
-// Angka bisnis Admin (v2.95.0). Sampai v2.94.0 halaman ini berisi delapan
+// Angka bisnis Admin (v2.96.0). Sampai v2.94.0 halaman ini berisi delapan
 // dashboard peran yang menghitung sendiri-sendiri, sebagian tombolnya tidak
 // membuka apa pun, dan sebagian angkanya selalu kosong. Sekarang satu halaman:
 // dihitung dari baris yang sama dengan Beranda (services/angkaAdmin.ts), dan

@@ -10,7 +10,7 @@ import '../../src/styles/meja.css';
 // The admin CMS previously hand-rolled every KPI card, status badge, empty
 // state and error banner per view (30+ copies with drifting paddings, radii
 // and tone palettes). These primitives standardise that surface on the shared
-// ds-* tokens. Sejak v2.95.0 tampilannya memakai kertas Meja kerja yang sama
+// ds-* tokens. Sejak v2.96.0 tampilannya memakai kertas Meja kerja yang sama
 // (src/styles/meja.css), supaya menu lama dan baru terlihat satu. They are intentionally dependency-free presentational
 // components — no data fetching, no state — so any view can adopt them
 // without coupling to a provider.

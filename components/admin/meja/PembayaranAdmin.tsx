@@ -1,4 +1,4 @@
-// Pembayaran premi Admin (v2.95.0): setiap tagihan yang dibuat untuk nasabah,
+// Pembayaran premi Admin (v2.96.0): setiap tagihan yang dibuat untuk nasabah,
 // yang masih menunggu selalu di atas. Tautan tagihan hanya dibuka bila lolos
 // safeAdminUrl(), dan tiap baris membuka order-nya bila peran ini boleh.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';

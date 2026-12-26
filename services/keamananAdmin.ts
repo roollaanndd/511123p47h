@@ -1,4 +1,4 @@
-// keamananAdmin.ts — hitungan halaman Keamanan dan Pengaturan Admin (v2.95.0).
+// keamananAdmin.ts — hitungan halaman Keamanan dan Pengaturan Admin (v2.96.0).
 // Murni: tanpa jaringan dan tanpa layar, supaya bisa diuji.
 import type { OnlineUsersResult } from './dbTypes';
 

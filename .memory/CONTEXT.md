@@ -1,7 +1,7 @@
 # SurePath Session Context
-**Updated:** 2026-12-26 (v2.95.0 Angka bisnis dan menu Admin lainnya)
+**Updated:** 2026-12-26 (v2.96.0 Angka bisnis dan menu Admin lainnya)
 
-## 26 Des 2026 — v2.95.0 Admin: Angka bisnis dan menu lainnya
+## 26 Des 2026 — v2.96.0 Admin: Angka bisnis dan menu lainnya
 
 - Halaman tanpa berkas di Admin memakai `components/shared/meja/Halaman.tsx`: `AngkaBisnis`, `PembayaranAdmin`, `KeamananAdmin`, `PengaturanAdmin` di `components/admin/meja/`. Hitungannya murni dan diuji (`services/angkaAdmin.ts`, `services/keamananAdmin.ts`).
 - Menu yang isinya belum pindah dibungkus `.mj-form.mj-menu` (meja.css bagian 13) dan memakai `adminUI.tsx` serta `admin/shared/*` yang sudah bergaya kertas. Layar baru jangan menulis kartu, tabel, atau dialog sendiri.
@@ -12,7 +12,7 @@
 
 - Pemilik (25 Des): "Jika sdh selesai, lanjutkan ke admin dashboard". Tahap 1: rangka, Beranda, dan lima menu berkas (order, klaim, penarikan, perubahan polis, B2B). Menu lain masih isi lama di dalam rangka baru.
 - `AdminPortal.tsx` hanya rangka, izin, alamat, dan notifikasi. Aturan giliran di `services/berkasAdmin.ts`, keputusan di `services/adminBerkas.ts`; keduanya diuji. Uang hanya dikirim bila server menjawab `APPROVED` dan masa tunggunya lewat.
-- `PolicyOrdersAdmin` dan `EndorsementsAdminView` tidak dipasang lagi (`ClaimsAdminView` dan `WithdrawalsAdminView` sudah dihapus di v2.95.0). Filenya dibiarkan karena PR lain masih mengubahnya; hapus setelah PR itu selesai.
+- `PolicyOrdersAdmin` dan `EndorsementsAdminView` tidak dipasang lagi (`ClaimsAdminView` dan `WithdrawalsAdminView` sudah dihapus di v2.96.0). Filenya dibiarkan karena PR lain masih mengubahnya; hapus setelah PR itu selesai.
 - Pemuatan berkala 10 menit, dan segera saat ada notifikasi baru: server menghitung pembacaan daftar nasabah per jam (`_shared/bulkReadWatch.ts`).
 
 ## 26 Des 2026 — v2.93.0 Apps Mitra "Masuk dulu"

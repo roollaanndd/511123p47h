@@ -4,7 +4,7 @@
 // backdrop-nya bervariasi dari `bg-slate-900/35` (lembut) sampai `bg-black/80`
 // ("lembaran hitam" — keluhan owner). Modal ini menetapkan standar:
 //
-//   Backdrop: halaman di belakang hanya diburamkan dan tetap terang (v2.95.0)
+//   Backdrop: halaman di belakang hanya diburamkan dan tetap terang (v2.96.0)
 //   Container: `max-w-{sm|md|lg|xl|2xl}`, `max-h-[92dvh]`, scroll contained
 //   Sticky footer: optional, menempel di bawah saat konten scroll
 //

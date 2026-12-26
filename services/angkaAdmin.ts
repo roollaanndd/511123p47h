@@ -1,4 +1,4 @@
-// Angka bisnis Admin (v2.95.0): premi, perjalanan order, tagihan, perpanjangan,
+// Angka bisnis Admin (v2.96.0): premi, perjalanan order, tagihan, perpanjangan,
 // dan uang keluar. Semuanya dihitung dari baris yang sama dengan Beranda
 // (useBerkasAdmin), jadi angka di grafik tidak bisa berbeda dari daftarnya.
 //
