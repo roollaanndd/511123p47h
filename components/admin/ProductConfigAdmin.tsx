@@ -440,7 +440,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto py-8 px-4">
-      <div className="absolute inset-0 bg-slate-900/40 dark:bg-slate-950/55 backdrop-blur-[3px]" onClick={onClose} aria-hidden="true" />
+      <div className="mj-tirai" onClick={onClose} aria-hidden="true" />
       <div className="relative bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl w-full max-w-lg shadow-[0_24px_80px_rgba(28, 28, 28,0.22)]">
         {/* Header */}
         <div className="flex items-center justify-between px-7 py-5 border-b border-ds-border">

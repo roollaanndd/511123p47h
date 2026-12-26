@@ -94,7 +94,7 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 adm-dvh-full z-50 flex justify-end bg-black/50 backdrop-blur-sm transition-opacity duration-200 ${closing ? 'opacity-0' : 'opacity-100'}`}
+      className={`fixed inset-0 adm-dvh-full z-50 flex justify-end transition-opacity duration-200 ${closing ? 'opacity-0' : 'opacity-100'}`}
       role="presentation"
     >
       {/* Clicking the backdrop closes the drawer; the panel itself stops the click. */}
@@ -102,20 +102,21 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
         type="button"
         aria-label="Tutup"
         onClick={onClose}
-        className="absolute inset-0 cursor-default"
+        className="mj-tirai cursor-default"
         tabIndex={-1}
       />
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        className={`relative flex adm-dvh-full w-full max-w-[480px] flex-col bg-ds-card border-l adm-alpha-divider shadow-2xl ${closing ? 'animate-slide-out-right' : 'animate-slide-in-right'}`}
+        data-sisi=""
+        className={`relative flex adm-dvh-full w-full max-w-[480px] flex-col mj-dialog mj-form mj-menu ${closing ? 'animate-slide-out-right' : 'animate-slide-in-right'}`}
       >
         <div className="flex items-start justify-between gap-3 border-b adm-alpha-divider p-5">
           <div className="min-w-0">
-            <h3 className="truncate text-lg font-black tracking-tight text-ds-ink">{title}</h3>
+            <h2 className="truncate">{title}</h2>
             {subtitle && (
-              <p className="mt-0.5 truncate text-2xs font-bold uppercase tracking-widest text-ds-ink3">{subtitle}</p>
+              <p className="mt-0.5 truncate text-sm text-ds-ink3">{subtitle}</p>
             )}
           </div>
           <div className="flex flex-shrink-0 items-center gap-3">
@@ -124,9 +125,9 @@ export const DetailDrawer: React.FC<DetailDrawerProps> = ({
               type="button"
               onClick={onClose}
               aria-label="Tutup panel"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-ds-card2 text-ds-ink3 transition-colors hover:text-ds-ink"
+              className="mj-bulat" data-polos
             >
-              <X size={14} strokeWidth={1.75} />
+              <X size={20} aria-hidden />
             </button>
           </div>
         </div>

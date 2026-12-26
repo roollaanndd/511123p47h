@@ -1008,7 +1008,7 @@ const B2BEditUserModal: React.FC<{
   const labelCls = 'block text-2xs font-black uppercase tracking-wide text-ds-ink3 mb-1';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-3 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Ubah pengguna korporat">
+    <div className="fixed inset-0 z-50 flex items-center justify-center mj-latar p-3" role="dialog" aria-modal="true" aria-label="Ubah pengguna korporat">
       <form
         onSubmit={e => { e.preventDefault(); void onSave(form); }}
         className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-ds-border bg-white dark:bg-ds-card2 p-5 shadow-2xl space-y-3"

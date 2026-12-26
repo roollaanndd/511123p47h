@@ -163,7 +163,7 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
   onClose,
   children,
 }) => (
-  <div className="fixed inset-0 z-50 adm-dvh-full flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+  <div className="fixed inset-0 z-50 adm-dvh-full flex items-center justify-center p-4 mj-latar">
     <div className="bg-ds-card adm-concentric-shell adm-alpha-border-strong w-full max-w-lg adm-dvh-max flex flex-col overflow-hidden shadow-2xl">
       <div className="flex items-center justify-between px-7 pt-6 pb-4 border-b adm-alpha-divider flex-shrink-0">
         <h2 className="text-ds-ink font-black text-sm uppercase tracking-widest">{title}</h2>
@@ -1490,7 +1490,7 @@ const InsurerTokenManagement: React.FC<{ insurers: SpInsurer[] }> = ({ insurers 
 
       {/* Generated link modal */}
       {generatedLink && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onClick={() => setGeneratedLink(null)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 mj-latar" onClick={() => setGeneratedLink(null)}>
           <div className="bg-ds-card border border-ds-border rounded-2xl p-6 max-w-md w-full space-y-4" onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-ds-ink">Akses sudah dibuat</h3>

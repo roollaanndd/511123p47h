@@ -297,7 +297,7 @@ const AIAdminView: React.FC = () => {
 
       {/* Detail modal */}
       {selected && (
-        <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/60 overflow-y-auto py-8 px-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center mj-latar overflow-y-auto py-8 px-4">
           <div className="rounded-2xl bg-ds-card shadow-xl w-full max-w-xl">
             <div className="flex items-center justify-between p-6 border-b border-ds-border">
               <div>

@@ -189,7 +189,7 @@ const B2BPlansAdmin: React.FC = () => {
       )}
 
       {edit && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setEdit(null)}>
+        <div className="fixed inset-0 z-50 mj-latar flex items-center justify-center p-4" onClick={() => setEdit(null)}>
           <div className="bg-white dark:bg-ds-card2 rounded-2xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-ds-border" onClick={e => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-3">
               <div>

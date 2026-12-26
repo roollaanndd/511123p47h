@@ -175,7 +175,7 @@ const PricelistUploadModal: React.FC<PricelistUploadModalProps> = ({ onClose, on
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 mj-latar">
       <div className="bg-ds-card border border-ds-border rounded-[2rem] w-full max-w-2xl max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-7 pt-7 pb-4 border-b border-ds-border">
           <h2 className="text-ds-ink font-black text-sm uppercase tracking-widest">Unggah daftar harga</h2>

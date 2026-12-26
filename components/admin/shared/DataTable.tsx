@@ -10,13 +10,11 @@
 // Deliberately generic over row shape (`T`) and column-driven (`columns`),
 // so each admin view supplies its own columns/cell renderers and keeps its
 // own data fetching — this component owns no gateway calls.
-//
-// Not yet wired into a production view: it ships ready for the
-// module-by-module passes that follow this PR.
 import React, { useMemo, useState } from 'react';
 import { ArrowUp, ChevronLeft, ChevronRight, ChevronsUpDown } from 'lucide-react';
 import { nextSortState, paginate, sortRows, type SortState } from './dataTableUtils';
 import { AdminEmptyState } from '../adminUI';
+import { Kerangka } from '../../shared/meja/Halaman';
 import type { LucideIcon } from 'lucide-react';
 
 export interface DataTableColumn<T> {
@@ -73,13 +71,7 @@ export function DataTable<T>({
 
   const toggleSort = (columnId: string) => setSort(prev => nextSortState(prev, columnId));
 
-  if (loading) {
-    return (
-      <div className="flex justify-center py-16">
-        <div className="w-8 h-8 rounded-full border-4 border-ds-admin-forest/20 border-t-ds-admin-forest animate-spin" />
-      </div>
-    );
-  }
+  if (loading) return <Kerangka baris={6} label="Memuat data" />;
 
   if (rows.length === 0 && emptyTitle && emptyIcon) {
     return <AdminEmptyState icon={emptyIcon} title={emptyTitle} hint={emptyHint} />;
@@ -90,12 +82,12 @@ export function DataTable<T>({
 
   return (
     <div className="space-y-3">
-      <div className="overflow-x-auto rounded-2xl border border-ds-border">
-        <table className="w-full min-w-[480px] text-left">
+      <div className="mj-tabel">
+        <table>
           <thead>
-            <tr className="border-b border-ds-border bg-ds-card2 text-2xs uppercase tracking-wider text-ds-ink3">
+            <tr>
               {selection && (
-                <th className="w-10 py-2.5 pl-4">
+                <th className="w-10">
                   <input
                     type="checkbox"
                     checked={allPageSelected}
@@ -107,24 +99,25 @@ export function DataTable<T>({
               {columns.map(col => (
                 <th
                   key={col.id}
-                  className={`py-2.5 px-3 font-black ${ALIGN_CLASS[col.align ?? 'left']} ${col.className ?? ''}`}
+                  className={`${ALIGN_CLASS[col.align ?? 'left']} ${col.className ?? ''}`}
+                  aria-sort={sort?.columnId === col.id ? (sort.direction === 'asc' ? 'ascending' : 'descending') : undefined}
                 >
                   {col.sortAccessor ? (
                     <button
                       type="button"
                       onClick={() => toggleSort(col.id)}
-                      className="group inline-flex items-center gap-1 transition-colors hover:text-ds-ink"
+                      className="mj-tabel__urut"
                     >
                       {col.header}
                       {sort?.columnId === col.id ? (
                         // Single icon that rotates on direction toggle, rather than
                         // swapping Up/Down icons, so the change actually animates.
                         <ArrowUp
-                          size={11}
+                          size={13}
                           className={`transition-transform duration-150 ease-out ${sort.direction === 'asc' ? 'rotate-0' : 'rotate-180'}`}
                         />
                       ) : (
-                        <ChevronsUpDown size={11} className="opacity-40 transition-opacity duration-150 group-hover:opacity-70" />
+                        <ChevronsUpDown size={13} className="opacity-40" />
                       )}
                     </button>
                   ) : col.header}
@@ -132,17 +125,17 @@ export function DataTable<T>({
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-ds-border">
+          <tbody>
             {pageRows.map(row => {
               const id = rowKey(row);
               return (
                 <tr
                   key={id}
                   onClick={() => onRowClick?.(row)}
-                  className={`text-xs ${onRowClick ? 'cursor-pointer transition-colors hover:bg-ds-card2' : ''}`}
+                  data-buka={onRowClick ? true : undefined}
                 >
                   {selection && (
-                    <td className="py-2.5 pl-4" onClick={e => e.stopPropagation()}>
+                    <td onClick={e => e.stopPropagation()}>
                       <input
                         type="checkbox"
                         checked={selection.selectedIds.has(id)}
@@ -152,7 +145,7 @@ export function DataTable<T>({
                     </td>
                   )}
                   {columns.map(col => (
-                    <td key={col.id} className={`py-2.5 px-3 ${ALIGN_CLASS[col.align ?? 'left']} ${col.className ?? ''}`}>
+                    <td key={col.id} className={`${ALIGN_CLASS[col.align ?? 'left']} ${col.className ?? ''}`}>
                       {col.cell(row)}
                     </td>
                   ))}
@@ -164,29 +157,27 @@ export function DataTable<T>({
       </div>
 
       {info.total > pageSize && (
-        <div className="flex items-center justify-between text-2xs font-bold text-ds-ink3">
-          <span>
-            {info.pageStart + 1}–{info.pageEnd} dari {info.total}
-          </span>
+        <div className="mj-halaman">
+          <span>{info.pageStart + 1} sampai {info.pageEnd} dari {info.total}</span>
           <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => setPage(p => Math.max(1, p - 1))}
               disabled={info.page <= 1}
               aria-label="Halaman sebelumnya"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-ds-card2 text-ds-ink3 transition-colors duration-150 disabled:opacity-30 hover:text-ds-ink hover:bg-ds-border/40"
+              className="mj-bulat"
             >
-              <ChevronLeft size={14} />
+              <ChevronLeft size={18} aria-hidden />
             </button>
-            <span>Hal. {info.page} / {info.pageCount}</span>
+            <span>Halaman {info.page} dari {info.pageCount}</span>
             <button
               type="button"
               onClick={() => setPage(p => Math.min(info.pageCount, p + 1))}
               disabled={info.page >= info.pageCount}
               aria-label="Halaman berikutnya"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-ds-card2 text-ds-ink3 transition-colors duration-150 disabled:opacity-30 hover:text-ds-ink hover:bg-ds-border/40"
+              className="mj-bulat"
             >
-              <ChevronRight size={14} />
+              <ChevronRight size={18} aria-hidden />
             </button>
           </div>
         </div>
