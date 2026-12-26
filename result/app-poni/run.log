@@ -1,0 +1,12 @@
+shot gzp-daftar
+  ukur poni daftar {"layar":[390,844],"gulirY":1089,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+  ukur poni kuis {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+  ukur poni beda {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gzp-kata
+  ukur poni kata {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+  ukur poni tumpuk {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gzp-tegel
+  ukur poni tegel {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gzp-ular
+  ukur poni ular {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+GAGAL gzPoni: locator.waitFor: Timeout 45000ms exceeded. | Call log: |   - waiting for locator('.agr') to be visible | 

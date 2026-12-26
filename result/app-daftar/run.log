@@ -1,24 +1,27 @@
-shot gr-0-beranda
-shot gr-1-daftar
-  ukur daftar {"layar":[390,844],"gulir":501,"isi":null,"papan":null,"bawah":null,"kepala":null,"luber":[],"keluar":0,"kecil":[]}
-shot gr-2-kuis
-  ukur kuis {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+shot gzk-kabar
+shot gz-1-daftar
+  buka Kuis Puncak #game-kuis Kuis Puncak
   tutup Kuis Puncak #game 1
-shot gr-2-beda
-  ukur beda {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+  tegel diam 3 3
+  dijeda sesudahnya 0
+OK gzKabar 12s
+  buka Cari Beda #game-beda Cari Beda
   tutup Cari Beda #game 1
-shot gr-2-kata
-  ukur kata {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+  buka Tebak Kata #game-kata Tebak Kata
   tutup Tebak Kata #game 1
-shot gr-2-tumpuk
-  ukur tumpuk {"layar":[390,844],"gulirY":0,"gulirX":0,"luar":[],"kecil":[],"potong":[]}
+  buka Tumpuk Balok #game-tumpuk Tumpuk Balok
   tutup Tumpuk Balok #game 1
-  gulir daftar 501
-shot gr-3-catur-dari-bawah
-  bar ["rgba(0, 0, 0, 0)","rgb(23, 25, 24)",{"scrolled":"false","heroStage":"true","condensed":"false"},0,""]
-  mundur dari Catur #game 1
-shot gr-3-tumpuk-dari-bawah
-  bar ["rgba(0, 0, 0, 0)","rgb(23, 25, 24)",{"scrolled":"false","heroStage":"true","condensed":"false"},0,""]
-  alamat lama #game daftar 1 Tameng 0
-shot gr-4-alamat-lama
-OK grDaftar 36s
+  buka Tegel Jadul #game-tegel Tegel Jadul
+shot gz-2-tegel
+  tutup Tegel Jadul #game 1
+  buka Ular Kebun #game-ular Ular Kebun
+shot gz-2-ular
+  tutup Ular Kebun #game 1
+  buka Congklak #game-congklak Congklak
+shot gz-2-congklak
+  tutup Congklak #game 1
+  buka Catur #game-catur Catur
+shot gz-2-catur
+  tutup Catur #game 1
+  lanjut? Tegel JadulSusun tegel jatuh, penuhi barisnyaLanjut #game
+OK gzDaftar 32s

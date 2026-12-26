@@ -1,0 +1,4 @@
+1.08 | Pilih lawan | 14px | 253,253,253 di 245,245,245 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
+1.09 | Congklak | 17px | 255,255,255 di 245,245,245 | ag-topbar__title truncate text-[1.0625rem] font-bold leading-tight tracking-[-0.025em] tra
+1.09 | Kura-kura | 16px | 255,255,255 di 245,245,245 | 
+1.08 | Tingkat santai | 13.5px | 254,254,254 di 245,245,245 | 

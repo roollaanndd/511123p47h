@@ -1,0 +1,8 @@
+1.08 | Tingkat 1 | 14px | 253,253,253 di 245,245,245 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
+1.09 | Ular Kebun | 17px | 255,255,255 di 245,245,245 | ag-topbar__title truncate text-[1.0625rem] font-bold leading-tight tracking-[-0.025em] tra
+1.08 | Skor | 13px | 254,254,254 di 245,245,245 | 
+1.09 | 0 | 19px | 255,255,255 di 245,245,245 | 
+1.08 | Buah | 13px | 254,254,254 di 245,245,245 | 
+1.08 | Panjang | 13px | 254,254,254 di 245,245,245 | 
+1.09 | 3 | 19px | 255,255,255 di 245,245,245 | 
+3.35 | Santai | 15px | 255,255,255 di 127,145,135 | ag-press

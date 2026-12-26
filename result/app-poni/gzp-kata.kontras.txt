@@ -1,0 +1,5 @@
+1.08 | Kata hari ke-2 | 14px | 253,253,253 di 245,245,245 | ag-topbar__eyebrow ag-caption truncate leading-tight transition-colors
+1.09 | Tebak Kata | 17px | 255,255,255 di 245,245,245 | ag-topbar__title truncate text-[1.0625rem] font-bold leading-tight tracking-[-0.025em] tra
+1.08 | Tema | 13px | 254,254,254 di 245,245,245 | 
+1.09 | Hewan , 5 huruf | 17px | 255,255,255 di 245,245,245 | 
+1.09 | Huruf hijau sudah di tempatnya, isi sisanya | 14.5px | 255,255,255 di 245,245,245 | 
