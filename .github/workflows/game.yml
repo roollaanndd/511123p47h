@@ -151,7 +151,7 @@ jobs:
           (cd app && npx vite build --config contoh-game/vite.config.ts 2>&1 | tee ../out/contoh/rakit.log && python3 ../tool/contoh/rapikan.py . contoh-game/dist | tee -a ../out/contoh/rakit.log)
           cp -r app/contoh-game/dist out/contoh/web
           (cd out/contoh/web && python3 -m http.server 4173 --bind 127.0.0.1 >/dev/null 2>&1 &)
-          sleep 2; cp tool/contoh/main.mjs main/main.mjs
+          sleep 2; cp tool/contoh/main.mjs main/main.mjs; export ISI="$PWD/tool/contoh/isi.json"
           for a in $(cat tool/contoh/adegan.txt); do (cd main && ADEGAN=$a OUT=../out/contoh HOME=/root timeout 400 node main.mjs > ../out/contoh/run-$a.log 2>&1 || true) & done; wait
           cat out/contoh/run-*.log
       - uses: actions/upload-artifact@v4

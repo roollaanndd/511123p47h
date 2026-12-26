@@ -506,10 +506,10 @@ index a77918e..4ce7582 100644
            <AgButton variant={match?.mode === 'link' && lastByMe && !match.sent ? 'spark' : 'primary'} onClick={again}>{match?.mode === 'bot' ? 'Main lagi, tukar warna' : 'Main lagi'}</AgButton>
 diff --git a/components/agent/game/Congklak.tsx b/components/agent/game/Congklak.tsx
 new file mode 100644
-index 0000000..862d898
+index 0000000..eea1570
 --- /dev/null
 +++ b/components/agent/game/Congklak.tsx
-@@ -0,0 +1,251 @@
+@@ -0,0 +1,250 @@
 +// Layar Congklak lawan komputer. Papannya berdiri: sisi Anda di kanan, lumbung
 +// Anda di bawah. Biji disebar satu per satu searah jarum jam. Aturannya di
 +// congklakAturan.ts, tokoh lawannya di Tokoh.tsx.
@@ -529,7 +529,6 @@ index 0000000..862d898
 +import { RIVALS, Shout, Tokoh, useRival } from './Tokoh';
 +
 +const LEVELS: readonly Level[] = ['santai', 'sedang', 'serius'];
-+const HAND = -1;
 +/** Tengah dan jari-jari tiap tempat dalam persen papan (gambar 1000 x 1600). */
 +const SPOTS: ReadonlyArray<readonly [x: number, y: number, rx: number, ry: number]> = Array.from({ length: PITS }, (_, p) => {
 +  if (p === 7) return [50, 90.94, 25, 3.1] as const;
@@ -1202,7 +1201,7 @@ index 9ac22d1..61bdaa4 100644
      </section>
 diff --git a/components/agent/game/TegelJadul.tsx b/components/agent/game/TegelJadul.tsx
 new file mode 100644
-index 0000000..7931077
+index 0000000..533c15b
 --- /dev/null
 +++ b/components/agent/game/TegelJadul.tsx
 @@ -0,0 +1,232 @@
@@ -1403,13 +1402,13 @@ index 0000000..7931077
 +            {lanes.map(l => <b key={l.x} style={{ left: `${(l.x / COLS) * 100}%`, top: `${(l.from / ROWS) * 100}%`, height: `${((l.to - l.from) / ROWS) * 100}%` }} />)}
 +            {shown.map((c, i) => <Tile key={i} tile={cells.get(i) ?? c} full={clearing?.rows.includes(Math.floor(i / COLS)) ?? false} />)}
 +            {cheer && !over && <span key={cheer.key} className="agj-cheer">{cheer.text}</span>}
-+            {resting && !over && <span className="agj-rest"><Line name="play" size={30} />{board.rows > 0 || board.score > 0 ? 'Ketuk untuk lanjut' : 'Ketuk untuk mulai'}</span>}
++            {resting && !over && <span className="agj-rest"><Line name="play" size={22} />{board.rows > 0 || board.score > 0 ? 'Ketuk untuk lanjut' : 'Ketuk untuk mulai'}</span>}
 +          </div>
 +          <div className="agj-side">
 +            <p><small>Skor</small><b>{id(board.score)}</b></p>
 +            <p><small>Baris</small><b>{board.rows}</b></p>
 +            <div><small>Berikutnya</small>{board.bag.slice(0, 2).map((s, i) => <Preview key={i} shape={s} />)}</div>
-+            <button type="button" className="agj-calm ag-press" aria-pressed={saved.calm} aria-label="Tanpa waktu" onClick={toggleCalm}><Line name="clock" size={20} /><small>{saved.calm ? 'Tanpa waktu' : 'Pakai waktu'}</small></button>
++            <button type="button" className="agj-calm ag-press" aria-pressed={saved.calm} aria-label="Tanpa waktu" onClick={toggleCalm}><Line name="clock" size={20} /><small>Tanpa waktu</small></button>
 +          </div>
 +        </div>
 +      </div>
@@ -1617,7 +1616,7 @@ index 95d4a9f..7ac545b 100644
            <AgButton variant="quiet" onClick={onExit}>Pilih game lain</AgButton>
 diff --git a/components/agent/game/UlarKebun.tsx b/components/agent/game/UlarKebun.tsx
 new file mode 100644
-index 0000000..6a16beb
+index 0000000..a596242
 --- /dev/null
 +++ b/components/agent/game/UlarKebun.tsx
 @@ -0,0 +1,257 @@
@@ -1852,7 +1851,7 @@ index 0000000..6a16beb
 +        >
 +          <canvas ref={canvas} aria-hidden="true" />
 +          {cheer && !over && <span key={cheer.key} className="agj-cheer">{cheer.text}</span>}
-+          {resting && !over && <span className="agj-rest"><Line name="flip" size={28} />{shown.eaten > 0 ? 'Geser atau tekan panah untuk lanjut' : 'Geser atau tekan panah untuk mulai'}</span>}
++          {resting && !over && <span className="agj-rest"><Line name="play" size={22} />{shown.eaten > 0 ? 'Geser jari untuk lanjut' : 'Geser jari untuk mulai'}</span>}
 +        </div>
 +      </div>
 +      <div className="agj-keys agj-keys--ular">
@@ -1879,7 +1878,7 @@ index 0000000..6a16beb
 +
 +export default UlarKebun;
 diff --git a/components/agent/game/beda.ts b/components/agent/game/beda.ts
-index ac8961b..fd015a5 100644
+index ac8961b..336ba68 100644
 --- a/components/agent/game/beda.ts
 +++ b/components/agent/game/beda.ts
 @@ -1,100 +1,179 @@
@@ -2054,7 +2053,7 @@ index ac8961b..fd015a5 100644
 +export function drawPicture(round: number, theme: Theme, random: () => number = Math.random): Picture {
 +  const slots = SCENES[theme];
 +  const mirror = random() < 0.5;
-+  const light = pick(LIGHTS[theme] ?? ['siang'], random);
++  const light = pick<Light>(LIGHTS[theme] ?? ['siang'], random);
 +  const used = new Map<Thing, number>();
 +  // Ronde awal lebih lengang: sebagian tempat dikosongkan.
 +  const empty = new Set(shuffle(slots.map((_, i) => i), random).slice(0, Math.max(0, slots.length - thingsAt(round))));
@@ -2503,10 +2502,10 @@ index 0000000..1ce5a77
 +];
 diff --git a/components/agent/game/naik.ts b/components/agent/game/naik.ts
 new file mode 100644
-index 0000000..e34a330
+index 0000000..396d3db
 --- /dev/null
 +++ b/components/agent/game/naik.ts
-@@ -0,0 +1,106 @@
+@@ -0,0 +1,104 @@
 +// Level dan lencana untuk semua game: aturan. Tiap permainan memberi bintang,
 +// bintang menaikkan level, dan pencapaian tertentu membuka lencana. Bintang bukan
 +// koin: tidak bisa ditukar, tidak bernilai uang, dan hanya tersimpan di HP ini.
@@ -2588,20 +2587,18 @@ index 0000000..e34a330
 +  }
 +}
 +
++const when = (yes: boolean, id: BadgeId): BadgeId[] => (yes ? [id] : []);
 +function earned(e: GameEvent): BadgeId[] {
-+  const got: Array<BadgeId | false> = (() => {
-+    switch (e.game) {
-+      case 'kuis': return [e.top && 'puncak', e.top && e.chances === 3 && 'tegak'];
-+      case 'beda': return [e.round >= 5 && 'jeli', e.round >= 12 && 'elang'];
-+      case 'kata': return [e.won && e.tries <= 2 && 'sekali', e.won && e.length === 10 && 'panjang', e.streak >= 7 && 'pekan', e.level >= 15 && 'tangga'];
-+      case 'tumpuk': return [e.height >= 25 && 'menara', e.height >= 60 && 'bintang'];
-+      case 'tegel': return [e.rows >= 20 && 'lantai', e.most >= 3 && 'tiga', e.rows >= 75 && 'istana'];
-+      case 'ular': return [e.length >= 30 && 'meliuk', e.level >= 10 && 'kebun'];
-+      case 'catur': return [e.result === 'menang' && e.level !== null && ({ santai: 'kura', sedang: 'kancil', serius: 'hantu' } as const)[e.level]];
-+      default: return [e.result === 'menang' && e.level !== null && 'lumbung', e.result === 'menang' && e.level === 'serius' && 'raja'];
-+    }
-+  })();
-+  return got.filter((b): b is BadgeId => b !== false);
++  switch (e.game) {
++    case 'kuis': return [...when(e.top, 'puncak'), ...when(e.top && e.chances === 3, 'tegak')];
++    case 'beda': return [...when(e.round >= 5, 'jeli'), ...when(e.round >= 12, 'elang')];
++    case 'kata': return [...when(e.won && e.tries <= 2, 'sekali'), ...when(e.won && e.length === 10, 'panjang'), ...when(e.streak >= 7, 'pekan'), ...when(e.level >= 15, 'tangga')];
++    case 'tumpuk': return [...when(e.height >= 25, 'menara'), ...when(e.height >= 60, 'bintang')];
++    case 'tegel': return [...when(e.rows >= 20, 'lantai'), ...when(e.most >= 3, 'tiga'), ...when(e.rows >= 75, 'istana')];
++    case 'ular': return [...when(e.length >= 30, 'meliuk'), ...when(e.level >= 10, 'kebun')];
++    case 'catur': return e.result === 'menang' && e.level !== null ? [({ santai: 'kura', sedang: 'kancil', serius: 'hantu' } as const)[e.level]] : [];
++    default: return e.result === 'menang' && e.level !== null ? ['lumbung', ...when(e.level === 'serius', 'raja')] : [];
++  }
 +}
 +
 +export interface Reward { gained: number; before: Rank; after: Rank; badges: BadgeId[] }
@@ -26768,12 +26765,667 @@ AbN~PV
 literal 0
 HcmV?d00001
 
+diff --git a/services/__tests__/agentGame.test.tsx b/services/__tests__/agentGame.test.tsx
+index 5021797..eabf1af 100644
+--- a/services/__tests__/agentGame.test.tsx
++++ b/services/__tests__/agentGame.test.tsx
+@@ -1,7 +1,8 @@
+ // @vitest-environment jsdom
+ // Pintu ke game di Agent App: ikon di Beranda, kartu di Order terkirim, dan
+ // alamat lama. Aturan dan layar tiap game: agentGameRingan.test.tsx (Kuis
+-// Puncak, Cari Beda, Tebak Kata, Tumpuk Balok) dan agentGameBoard.test.tsx (Catur).
++// Puncak, Cari Beda, Tebak Kata, Tumpuk Balok), agentGameBoard.test.tsx (Catur),
++// dan agentGameJadul.test.tsx (Tegel Jadul, Ular Kebun, Congklak, level dan lencana).
+ import { readdirSync, readFileSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+@@ -26,7 +27,7 @@ describe('Pintu ke game', () => {
+ 
+     expect(gamesLine(AGENT_GAMES.slice(0, 1))).toBe(AGENT_GAMES[0].hook.id);
+     expect(gamesLine(AGENT_GAMES.slice(0, 2))).toBe('Kuis Puncak dan Cari Beda');
+-    expect(gamesLine(AGENT_GAMES)).toBe('Kuis Puncak, Cari Beda, dan 3 game lain');
++    expect(gamesLine(AGENT_GAMES)).toBe('Kuis Puncak, Cari Beda, dan 6 game lain');
+     expect(gamesArt(AGENT_GAMES)).toHaveLength(3);
+   });
+ 
+@@ -43,7 +44,7 @@ describe('Pintu ke game', () => {
+   });
+ 
+   it('Tameng Jalan sudah diganti: tidak di daftar, dan alamat lamanya membuka daftar game', () => {
+-    expect(AGENT_GAMES.map(g => g.id)).toEqual(['kuis', 'beda', 'kata', 'tumpuk', 'catur']);
++    expect(AGENT_GAMES.map(g => g.id)).toEqual(['kuis', 'beda', 'kata', 'tumpuk', 'catur', 'tegel', 'ular', 'congklak']);
+     expect(agentScreenFromHash('#game-tameng')).toBe('game');
+     expect(agentScreenFromHash('#game')).toBe('game');
+     expect(isForeignHash('#game-tameng')).toBe(false);
+@@ -51,6 +52,6 @@ describe('Pintu ke game', () => {
+   });
+ 
+   it('gayanya tidak mengunduh dari luar', () => {
+-    for (const file of ['agent-game', 'agent-game-board', 'agent-game-ringan']) expect(read(`src/styles/${file}.css`), file).not.toMatch(/url\(['"]?https?:/);
++    for (const file of ['agent-game', 'agent-game-board', 'agent-game-ringan', 'agent-game-naik', 'agent-game-lawan', 'agent-game-jadul']) expect(read(`src/styles/${file}.css`), file).not.toMatch(/url\(['"]?https?:/);
+   });
+ });
+diff --git a/services/__tests__/agentGameBoard.test.tsx b/services/__tests__/agentGameBoard.test.tsx
+index 16f9312..5b1aa92 100644
+--- a/services/__tests__/agentGameBoard.test.tsx
++++ b/services/__tests__/agentGameBoard.test.tsx
+@@ -12,7 +12,7 @@ import {
+ import {
+   newMatchId, openWhatsApp, readPastedTurn, readTurnHash, receiveTurn, turnHash, turnMessage, turnUrl, type Match, type TurnLink,
+ } from '../../components/agent/game/link';
+-import { dropMatch, loadMatches, saveMatch } from '../../components/agent/game/progress';
++import { dropMatch, loadClock, loadMatches, saveMatch } from '../../components/agent/game/progress';
+ import { AGENT_GAMES, type AgentGameId } from '../../components/agent/game/registry';
+ import AgentGame, { type GameNews, type GameOpening } from '../../components/agent/game/AgentGame';
+ 
+@@ -196,14 +196,17 @@ describe('Layar', () => {
+ 
+   it('Catur: komputer membalas, dan langkah bisa diurungkan', async () => {
+     show('catur');
+-    press(/^Santai/);
++    press(/^Kura-kura/);
+     expect(screen.getByText('Ketuk satu bidak putih untuk mulai')).toBeInTheDocument();
+     fireEvent.click(cell('e2'));
+     expect(screen.getByText('Ketuk salah satu titik untuk jalan')).toBeInTheDocument();
+     fireEvent.click(cell('e2'));
+     move('e2', 'e4');
+     expect(cell('e4')).toHaveAccessibleName('e4, pion putih');
+-    await wait(1500);
++    await wait(900);
++    // Lawan berpikir dulu, jadi langkahnya bisa diikuti.
++    expect(replay(loadMatches(AGENT, 'catur')[0].text)!.moves).toHaveLength(1);
++    await wait(3500);
+     expect(replay(loadMatches(AGENT, 'catur')[0].text)!.moves).toHaveLength(2);
+     press('Urungkan');
+     expect(loadMatches(AGENT, 'catur')[0].text).toBe('');
+@@ -251,6 +254,41 @@ describe('Layar', () => {
+     expect(loadMatches(AGENT, 'catur')[0].text).toBe(chess('e2e4').text);
+   });
+ 
++  it('Catur: waktu habis menjalankan satu langkah, dan permainan dijeda bila tidak ada orang', async () => {
++    saveMatch(AGENT, 'catur', { id: 'lokal006', mode: 'bot', level: 'santai', me: 0, text: chess('e2e4', 'e7e5').text });
++    show('catur');
++    const count = () => replay(loadMatches(AGENT, 'catur')[0].text)!.moves.length;
++    await wait(55_000);
++    expect(count()).toBe(2);
++    await wait(12_000);
++    expect(count()).toBe(4);
++    await wait(80_000);
++    expect(count()).toBe(6);
++    // Dua kali habis tanpa sentuhan: dijeda, bidaknya tidak jalan sendiri terus.
++    await wait(300_000);
++    expect(count()).toBe(6);
++    expect(screen.getByText('Dijeda, ketuk papan untuk lanjut')).toBeInTheDocument();
++  });
++
++  it('Catur: waktu bisa dimatikan dan pilihannya diingat', async () => {
++    saveMatch(AGENT, 'catur', { id: 'lokal007', mode: 'bot', level: 'santai', me: 0, text: chess('e2e4', 'e7e5').text });
++    show('catur');
++    fireEvent.click(screen.getAllByRole('button', { name: /[Ww]aktu/ })[0]);
++    press('Tanpa waktu');
++    press('Kembali ke papan');
++    await wait(400_000);
++    expect(replay(loadMatches(AGENT, 'catur')[0].text)!.moves).toHaveLength(2);
++    expect(loadClock(AGENT)).toBe(0);
++  });
++
++  it('Catur: lawan komputer menyapa, dan tertawa saat dicolek', async () => {
++    show('catur', 'baru');
++    press(/^Kancil/);
++    expect(screen.getByRole('status')).toHaveTextContent('Hati-hati, saya cerdik.');
++    press('Colek Kancil');
++    expect(document.querySelector('[data-mood="tertawa"], [data-mood="kaget"]')).not.toBeNull();
++  });
++
+   it('Catur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya', async () => {
+     saveMatch(AGENT, 'catur', { id: 'lokal005', mode: 'bot', level: 'santai', me: 0, text: chess('e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6').text });
+     const { container } = show('catur');
+@@ -267,7 +305,7 @@ describe('Layar', () => {
+     press('Cara jalan tiap bidak');
+     expect(screen.getAllByRole('listitem')).toHaveLength(6);
+     press('Mengerti');
+-    expect(screen.getByRole('button', { name: /^Sedang/ })).toBeInTheDocument();
++    expect(screen.getByRole('button', { name: /^Kancil/ })).toBeInTheDocument();
+   });
+ 
+   it('kabar pekerjaan tampil di atas papan dan bisa dibuka', () => {
+@@ -319,7 +357,7 @@ describe('Berkas dan pintu', () => {
+   });
+ 
+   it('tidak menyebut nama siapa pun dan tidak memanggil server', () => {
+-    for (const file of ['Catur.tsx', 'GameHub.tsx', 'link.ts', 'shared.tsx', 'progress.ts']) {
++    for (const file of ['Catur.tsx', 'GameHub.tsx', 'link.ts', 'shared.tsx', 'progress.ts', 'Tokoh.tsx', 'MoveClock.tsx']) {
+       const src = read(`components/agent/game/${file}`);
+       expect(src, file).not.toMatch(/fetch\(|supabase|invoke\(|agent\.name|full_name/);
+     }
+diff --git a/services/__tests__/agentGameJadul.test.tsx b/services/__tests__/agentGameJadul.test.tsx
+new file mode 100644
+index 0000000..55875be
+--- /dev/null
++++ b/services/__tests__/agentGameJadul.test.tsx
+@@ -0,0 +1,269 @@
++// @vitest-environment jsdom
++// Tegel Jadul, Ular Kebun, Congklak, lawan yang bereaksi, dan level serta lencana.
++import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
++import { join } from 'node:path';
++import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
++import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
++import '@testing-library/jest-dom/vitest';
++import AgentGame, { type GameNews } from '../../components/agent/game/AgentGame';
++import * as C from '../../components/agent/game/congklakAturan';
++import { BADGES, climb, NOTHING, rankOf, starsFor, type GameEvent } from '../../components/agent/game/naik';
++import { earn, loadClimbed, loadClock, loadCongklak, loadSnake, loadTegel, saveClock, saveCongklak, saveSnake, saveSpot, saveTegel, saveTower } from '../../components/agent/game/progress';
++import { AGENT_GAMES, type AgentGameId } from '../../components/agent/game/registry';
++import * as T from '../../components/agent/game/tegel';
++import * as U from '../../components/agent/game/ularAturan';
++
++const root = join(__dirname, '..', '..');
++const AGENT = 'mitra-a';
++function seeded(seed: number) {
++  let s = seed;
++  return () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
++}
++beforeEach(() => { localStorage.clear(); });
++afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks(); });
++
++describe('Tegel Jadul', () => {
++  const row = (y: number, except: number[] = []) => Array.from({ length: T.COLS }, (_, x) => [x, y] as const).filter(([x]) => !except.includes(x));
++  const grid = (...cells: Array<readonly [number, number]>) => { const g = Array.from({ length: T.COLS * T.ROWS }, () => 0); for (const [x, y] of cells) g[y * T.COLS + x] = 1; return g; };
++
++  it('bentuknya berbeda-beda, dan tiap bentuk punya ubinnya sendiri', () => {
++    expect(new Set(T.SHAPES.map(s => s.tile)).size).toBe(T.SHAPES.length);
++    for (const s of T.SHAPES) { expect(s.cells.length).toBeGreaterThanOrEqual(2); expect(s.cells.length).toBeLessThanOrEqual(5); expect(existsSync(join(root, `public/art/game/ubin-${s.tile}.webp`))).toBe(true); }
++  });
++  it('tegel berhenti di pinggir, berputar utuh, dan mendarat di dasar', () => {
++    let b = T.newBoard(seeded(3));
++    for (let i = 0; i < 20; i += 1) b = T.shift(b, -1, 0) ?? b;
++    expect(Math.min(...T.cellsOf(b.piece).map(c => c[0]))).toBe(0);
++    const size = T.cellsOf(b.piece).length;
++    for (let i = 0; i < 4; i += 1) { b = T.spin(b) ?? b; expect(T.cellsOf(b.piece)).toHaveLength(size); expect(T.fits(b.grid, b.piece)).toBe(true); }
++    expect(Math.max(...T.cellsOf(T.landing(b)).map(c => c[1]))).toBe(T.ROWS - 1);
++  });
++  it('baris yang penuh hilang, yang di atasnya turun, dan tiap sepuluh baris dapat palu', () => {
++    const shape = T.SHAPES.findIndex(s => s.cells.length === 2);
++    const start = T.newBoard(seeded(5));
++    let piece = { shape, turn: 0, x: 0, y: 0 };
++    // Bentuk dua ubin direbahkan di dasar; dua lubang itu yang ia isi.
++    while (new Set(T.cellsOf(piece).map(c => c[1])).size > 1) piece = { ...piece, turn: piece.turn + 1 };
++    piece = T.landing({ ...start, piece });
++    const holes = T.cellsOf(piece).map(c => c[0]);
++    const done = T.settle({ ...start, rows: 9, hammers: 1, piece, grid: grid(...row(T.ROWS - 1, holes), [4, T.ROWS - 2]) }, seeded(1));
++    expect(done.full).toEqual([T.ROWS - 1]);
++    expect(done.board.rows).toBe(10);
++    expect([done.hammer, done.board.hammers, done.over]).toEqual([true, 2, false]);
++    expect(done.board.grid.filter(c => c > 0)).toHaveLength(1);
++    expect(done.board.grid[(T.ROWS - 1) * T.COLS + 4]).toBe(1);
++    expect(done.board.score).toBeGreaterThan(0);
++  });
++  it('palu membongkar dua baris terbawah dan habis dipakai', () => {
++    const b = { ...T.newBoard(seeded(5)), grid: grid(...row(T.ROWS - 1, [0]), ...row(T.ROWS - 2, [1]), [3, T.ROWS - 3]) };
++    const next = T.smash(b)!;
++    expect(next.grid.filter(c => c > 0)).toHaveLength(1);
++    expect(next.hammers).toBe(b.hammers - 1);
++    expect(T.smash(next)).toBeNull();
++  });
++  it('permainan acak selalu berakhir dengan rapi, dan makin cepat tiap tingkat', () => {
++    for (let seed = 1; seed <= 12; seed += 1) {
++      const random = seeded(seed);
++      let b = T.newBoard(random), over = false, n = 0;
++      for (; n < 2000 && !over; n += 1) {
++        for (let i = 0; i < 3; i += 1) b = (random() < 0.5 ? T.spin(b) : T.shift(b, random() < 0.5 ? -1 : 1, 0)) ?? b;
++        const done = T.settle({ ...b, piece: T.landing(b) }, random);
++        over = done.over; b = done.board;
++        expect(b.bag.length).toBeGreaterThanOrEqual(2);
++      }
++      expect(over).toBe(true);
++    }
++    expect(T.fallEvery(1)).toBeGreaterThan(T.fallEvery(5));
++    expect(T.fallEvery(99)).toBeGreaterThanOrEqual(100);
++  });
++});
++
++describe('Ular Kebun', () => {
++  it('jalan terus, menembus pinggir, dan memanjang tiap makan buah', () => {
++    let g = U.newGarden(seeded(4));
++    const long = g.snake.length;
++    for (let i = 0; i < U.COLS * 2; i += 1) { const m = U.crawl(g, g.dir, false, seeded(i + 1)); expect(m.crashed).toBe(false); g = m.garden; if (m.bite) break; }
++    const ahead = U.crawl({ ...g, fruit: { ...g.fruit, at: next(g) } }, g.dir, false, seeded(2));
++    expect(ahead.bite).toBe('buah');
++    expect(ahead.garden.eaten).toBe(g.eaten + 1);
++    let grown = ahead.garden;
++    for (let i = 0; i < 6; i += 1) grown = U.crawl({ ...grown, fruit: { ...grown.fruit, at: 0 } }, grown.dir, false, seeded(3)).garden;
++    expect(grown.snake.length).toBeGreaterThan(long);
++  });
++  const next = (g: U.Garden) => { const [x, y] = U.xy(g.snake[0]); const [dx, dy] = U.DIRS[g.dir]; return ((y + dy + U.ROWS) % U.ROWS) * U.COLS + ((x + dx + U.COLS) % U.COLS); };
++  it('menabrak badan atau batu mengakhiri permainan, berbalik arah tidak bisa', () => {
++    const g = U.newGarden(seeded(6));
++    expect(U.crawl({ ...g, rocks: [next(g)] }, g.dir, false).crashed).toBe(true);
++    expect(U.crawl(g, ((g.dir + 2) % 4) as U.Turn, false).crashed).toBe(false);
++  });
++  it('makin cepat tiap tingkat, dan simpanan yang rusak diabaikan', () => {
++    expect(U.stepEvery(1)).toBeGreaterThan(U.stepEvery(6));
++    expect(U.stepEvery(200)).toBeGreaterThanOrEqual(80);
++    const g = U.newGarden(seeded(8));
++    expect(U.readGarden(JSON.parse(JSON.stringify(g)))).toEqual(g);
++    for (const bad of [null, {}, { ...g, snake: [] }, { ...g, snake: [9999] }, { ...g, dir: 7 }, 'x']) expect(U.readGarden(bad)).toBeNull();
++  });
++  it('gambar buah, batu, dan kepalanya ada', () => {
++    for (const f of [...U.FRUITS, U.BONUS]) expect(existsSync(join(root, `public/art/game/buah-${f}.webp`)), f).toBe(true);
++    expect(existsSync(join(root, 'public/art/game/ular-kepala.webp'))).toBe(true);
++  });
++});
++
++describe('Congklak', () => {
++  it('biji tidak pernah hilang, lumbung lawan dilewati, dan permainan selalu selesai', () => {
++    for (let seed = 1; seed <= 60; seed += 1) {
++      const random = seeded(seed);
++      let t = C.newTable((seed % 2) as C.Side), moves = 0;
++      while (!C.isOver(t)) {
++        const open = C.choices(t), by = t.turn;
++        const sown = C.sow(t, open[Math.floor(random() * open.length)])!;
++        expect(sown.table.pits.reduce((a, b) => a + b, 0)).toBe(C.TOTAL);
++        expect(sown.steps.some(s => s.kind === 'isi' && s.at === C.storeOf(by === 0 ? 1 : 0))).toBe(false);
++        expect(sown.table.turn === by).toBe(sown.again);
++        t = sown.table; moves += 1;
++        expect(moves).toBeLessThan(400);
++      }
++      const pits = C.finish(t);
++      expect(pits[7] + pits[15]).toBe(C.TOTAL);
++    }
++  });
++  it('biji terakhir di lumbung sendiri: jalan lagi. Di lubang sendiri yang kosong: tembak', () => {
++    const pits = Array.from({ length: C.PITS }, () => 0);
++    const again = C.sow({ pits: pits.map((_, i) => (i === 5 ? 2 : i === 9 ? 68 : 0)), turn: 0 }, 5)!;
++    expect([again.again, again.table.turn, again.table.pits[7]]).toEqual([true, 0, 1]);
++    const shot = C.sow({ pits: pits.map((_, i) => (i === 1 ? 1 : i === C.facing(2) ? 6 : i === 9 ? 63 : 0)), turn: 0 }, 1)!;
++    expect([shot.shot, shot.table.pits[7], shot.table.pits[2], shot.table.pits[C.facing(2)], shot.table.turn]).toEqual([7, 7, 0, 0, 1]);
++    expect(C.sow(C.newTable(0), 9)).toBeNull();
++  });
++  it('komputer selalu memilih lubang yang boleh, dan yang serius lebih kuat dari yang santai', () => {
++    let wins = 0;
++    for (let seed = 1; seed <= 6; seed += 1) {
++      const random = seeded(seed);
++      let t = C.newTable((seed % 2) as C.Side);
++      while (!C.isOver(t)) { const pit = C.chooseHole(t, t.turn === 0 ? 'sedang' : 'santai', random); expect(C.canSow(t, pit)).toBe(true); t = C.sow(t, pit)!.table; }
++      if (C.marginOf(C.finish(t)) > 0) wins += 1;
++    }
++    expect(wins).toBeGreaterThanOrEqual(4);
++  });
++});
++
++describe('Level dan lencana', () => {
++  it('bintang selalu menaikkan level, tanpa akhir, dan tanpa nilai uang', () => {
++    expect(rankOf(0)).toMatchObject({ level: 1, title: 'Kaki Bukit', have: 0 });
++    let last = 0;
++    for (let stars = 0; stars < 5000; stars += 7) { const r = rankOf(stars); expect(r.level).toBeGreaterThanOrEqual(last); expect(r.have).toBeLessThan(r.need); last = r.level; }
++    expect(last).toBeGreaterThan(40);
++    const words = readFileSync(join(root, 'components/agent/game/naik.ts'), 'utf8').replace(/^\/\/.*$/gm, '') + readFileSync(join(root, 'components/agent/game/Lencana.tsx'), 'utf8').replace(/<p className="agn-shelf__note">.*<\/p>/, '');
++    expect(words).not.toMatch(/Rp|\bkoin\b|komisi|saldo|voucher/i);
++  });
++  it('tiap game bisa memberi bintang dan lencana, dan gambarnya ada', () => {
++    const best: Record<AgentGameId, GameEvent> = {
++      kuis: { game: 'kuis', right: 12, top: true, chances: 3 }, beda: { game: 'beda', round: 12 },
++      kata: { game: 'kata', won: true, tries: 1, length: 10, daily: true, streak: 7, level: 15 }, tumpuk: { game: 'tumpuk', height: 60 },
++      catur: { game: 'catur', result: 'menang', level: 'serius' }, tegel: { game: 'tegel', rows: 75, most: 3 },
++      ular: { game: 'ular', eaten: 50, length: 54, level: 11 }, congklak: { game: 'congklak', result: 'menang', level: 'serius', margin: 20 },
++    };
++    let c = NOTHING;
++    for (const g of AGENT_GAMES) {
++      expect(starsFor(best[g.id]), g.id).toBeGreaterThan(0);
++      const { next, reward } = climb(c, best[g.id], AGENT_GAMES.length);
++      expect(reward.badges.length, g.id).toBeGreaterThan(0);
++      c = next;
++    }
++    c = climb(c, { game: 'catur', result: 'menang', level: 'santai' }, 8).next;
++    c = climb(c, { game: 'catur', result: 'menang', level: 'sedang' }, 8).next;
++    for (let i = 0; i < 6; i += 1) c = climb(c, best.congklak, 8).next;
++    expect([...c.badges].sort()).toEqual(BADGES.map(b => b.id).sort());
++    expect(new Set(c.badges).size).toBe(c.badges.length);
++    for (const b of BADGES) expect(statSync(join(root, `public/art/game/lencana-${b.id}.webp`)).size, b.id).toBeLessThan(26 * 1024);
++  });
++  it('rekor lama ikut dihitung sekali, tersimpan per akun, dan tahan isi yang rusak', () => {
++    saveTower(AGENT, 30); saveSpot(AGENT, { best: 6, calm: false });
++    const before = loadClimbed(AGENT);
++    expect(before.badges).toEqual(expect.arrayContaining(['menara', 'jeli']));
++    const reward = earn(AGENT, { game: 'tumpuk', height: 10 });
++    expect([reward.gained, loadClimbed(AGENT).stars]).toEqual([2, before.stars + 2]);
++    expect(loadClimbed('mitra-b')).toEqual(NOTHING);
++    localStorage.setItem(`surepath:agent-game:naik:${AGENT}`, '{"version":1,"stars":-4,"played":["x",3,"kuis"],"badges":["puncak","palsu"]}');
++    expect(loadClimbed(AGENT)).toEqual({ stars: 0, played: ['kuis'], badges: ['puncak'] });
++  });
++});
++
++describe('Simpanan di HP', () => {
++  it('permainan yang belum selesai dilanjutkan, yang rusak dimulai baru', () => {
++    const board = T.newBoard(seeded(2)), garden = U.newGarden(seeded(2)), table = C.sow(C.newTable(0), 3)!.table;
++    saveTegel(AGENT, { best: 5, calm: true, board }); saveSnake(AGENT, { best: 6, calm: false, garden }); saveCongklak(AGENT, { wins: 2, level: 'serius', table }); saveClock(AGENT, 30);
++    expect([loadTegel(AGENT), loadSnake(AGENT), loadCongklak(AGENT), loadClock(AGENT)]).toEqual([{ best: 5, calm: true, board }, { best: 6, calm: false, garden }, { wins: 2, level: 'serius', table }, 30]);
++    expect(loadClock('mitra-b')).toBe(60);
++    for (const g of ['tegel', 'ular', 'congklak', 'catur-waktu']) localStorage.setItem(`surepath:agent-game:${g}:${AGENT}`, '{"version":1,"best":"a","board":{"grid":[1]},"garden":[],"table":{"pits":[9]},"level":"x","seconds":7}');
++    expect([loadTegel(AGENT), loadSnake(AGENT), loadCongklak(AGENT), loadClock(AGENT)]).toEqual([{ best: 0, calm: false, board: null }, { best: 0, calm: false, garden: null }, { wins: 0, level: 'santai', table: null }, 60]);
++  });
++});
++
++describe('Layar', () => {
++  const calls = { onExit: vi.fn(), onOpenNews: vi.fn(), onDismissNews: vi.fn(), onOpened: vi.fn(), onOpenGame: vi.fn() };
++  const show = (game: AgentGameId | null, news: GameNews | null = null) => render(<AgentGame agentId={AGENT} game={game} opening={null} news={news} {...calls} />);
++  const press = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
++  const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
++
++  it('Tegel Jadul: mulai dijeda, dijatuhkan, tersimpan, dan berhenti saat ada kabar', async () => {
++    vi.useFakeTimers();
++    const { rerender } = show('tegel');
++    expect(screen.getByText('Ketuk untuk mulai')).toBeInTheDocument();
++    await wait(5000);
++    expect(loadTegel(AGENT).board).toBeNull();
++    press('Jatuhkan'); press('Jatuhkan');
++    await wait(50);
++    const placed = () => loadTegel(AGENT).board!.grid.filter(c => c > 0).length;
++    const first = placed();
++    expect(first).toBeGreaterThanOrEqual(2);
++    rerender(<AgentGame agentId={AGENT} game="tegel" opening={null} news={{ id: 'n1', title: 'Order perlu foto tambahan' }} {...calls} />);
++    await wait(60_000);
++    expect(placed()).toBe(first);
++    expect(screen.getByRole('alert')).toHaveTextContent('Order perlu foto tambahan');
++  });
++
++  it('Congklak: pilih lawan, sebar biji, lalu lawan membalas', async () => {
++    vi.useFakeTimers();
++    vi.spyOn(Math, 'random').mockImplementation(seeded(7));
++    show('congklak');
++    press(/^Kura-kura/);
++    expect(screen.getByText('Pilih satu lubang di sisi kanan')).toBeInTheDocument();
++    press('Lubang Anda ke-1, 5 biji');
++    await wait(90_000);
++    const t = loadCongklak(AGENT).table;
++    expect(t === null || t.pits.reduce((a, b) => a + b, 0) === C.TOTAL).toBe(true);
++    expect(t?.turn ?? 0).toBe(0);
++    expect(screen.getAllByRole('button', { name: /^Lubang/ })).toHaveLength(14);
++  });
++
++  it('Ular Kebun: tetap terbuka tanpa kanvas dan memberi tahu caranya', () => {
++    show('ular');
++    expect(screen.getByText('Geser jari untuk mulai')).toBeInTheDocument();
++    for (const name of ['Kiri', 'Atas', 'Bawah', 'Kanan', 'Santai']) expect(screen.getByRole('button', { name })).toBeEnabled();
++  });
++
++  it('daftar game: level dan semua lencana bisa dilihat', () => {
++    show(null);
++    press(/Kaki Bukit/);
++    expect(screen.getAllByRole('listitem')).toHaveLength(BADGES.length);
++    expect(screen.getByText(/tidak bisa ditukar uang atau koin/)).toBeInTheDocument();
++  });
++});
++
++describe('Berkas', () => {
++  it('gambar baru ada, ringan, dan seluruh folder game tetap kecil', () => {
++    const folder = join(root, 'public/art/game');
++    const names = ['tokoh-kura', 'tokoh-kancil', 'tokoh-hantu', 'bintang', 'papan-congklak', ...[0, 1, 2, 3].map(n => `biji-${n}`), ...AGENT_GAMES.flatMap(g => [`sampul-${g.id}`])];
++    for (const n of names) { const f = join(folder, `${n}.webp`); expect(existsSync(f), n).toBe(true); expect(statSync(f).size, n).toBeLessThan(60 * 1024); }
++    expect(readdirSync(folder).reduce((sum, f) => sum + statSync(join(folder, f)).size, 0)).toBeLessThan(3.5 * 1024 * 1024);
++  });
++  it('tidak memanggil server, tidak menyebut nama siapa pun, dan tidak memakai nama game orang lain', () => {
++    const dir = join(root, 'components/agent/game');
++    for (const f of readdirSync(dir)) {
++      const src = readFileSync(join(dir, f), 'utf8');
++      expect(src, f).not.toMatch(/fetch\(|supabase|invoke\(|agent\.name|full_name/);
++      expect(src, f).not.toMatch(/tetris|nokia/i);
++    }
++  });
++});
+diff --git a/services/__tests__/agentGameRingan.test.tsx b/services/__tests__/agentGameRingan.test.tsx
+index dd1036d..191050b 100644
+--- a/services/__tests__/agentGameRingan.test.tsx
++++ b/services/__tests__/agentGameRingan.test.tsx
+@@ -1,15 +1,15 @@
+ // @vitest-environment jsdom
+ // Empat game ringan di Agent App: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok.
+-import { existsSync, readFileSync, statSync } from 'node:fs';
++import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+ import '@testing-library/jest-dom/vitest';
+ import AgentGame, { type GameNews } from '../../components/agent/game/AgentGame';
+-import { changesAt, DIFFERENCES, drawPicture, spotAt } from '../../components/agent/game/beda';
+-import { dayNumber, judge, keyMarks, practiceWord, refusal, shareText, wordOfDay, WORDS } from '../../components/agent/game/kata';
++import { changesAt, differencesAt, drawPicture, placesAfter, secondsAt, spotAt, THEMES, type Theme } from '../../components/agent/game/beda';
++import { challengeWord, dayNumber, fillRow, FIRST_DAYS, hintsFor, judge, keyMarks, lengthAt, LONGEST, openAt, refusal, settledAt, shareText, SHORTEST, themeOf, wordOfDay, WORDS, wordsOf } from '../../components/agent/game/kata';
+ import { answerQuestion, applyHelp, campBelow, CHANCES, levelAt, nextQuestion, questionOf, remember, stageOf, startClimb, TOP, type Climb } from '../../components/agent/game/kuis';
+-import { loadQuiz, loadSpot, loadTower, loadWord, saveQuiz, saveSpot, saveTower, saveWord } from '../../components/agent/game/progress';
++import { loadClimbed, loadQuiz, loadSpot, loadTower, loadWord, saveQuiz, saveSpot, saveTower, saveWord } from '../../components/agent/game/progress';
+ import type { AgentGameId } from '../../components/agent/game/registry';
+ import { QUESTIONS } from '../../components/agent/game/soalKuis';
+ import { PATHY_OPEN_EVENT } from '../../components/shared/PathyChat';
+@@ -86,52 +86,101 @@ describe('Kuis Puncak', () => {
+ });
+ 
+ describe('Cari Beda', () => {
+-  it('tiap gambar punya tepat lima perbedaan yang bisa diketuk', () => {
+-    for (let round = 1; round <= 9; round += 1) {
+-      for (let seed = 1; seed <= 40; seed += 1) {
+-        const p = drawPicture(round, seeded(seed * 77 + round));
+-        const find = (side: typeof p.top, key: number) => JSON.stringify(side.find(i => i.key === key) ?? null);
+-        const keys = [...new Set([...p.top, ...p.bottom].map(i => i.key))];
+-        const changed = keys.filter(k => find(p.top, k) !== find(p.bottom, k)).sort((a, b) => a - b);
+-        expect(changed, `ronde ${round}`).toEqual(p.spots.map(s => s.key).sort((a, b) => a - b));
+-        expect(changed).toHaveLength(DIFFERENCES);
+-        const found: number[] = [];
+-        for (const s of p.spots) { const hit = spotAt(p.spots, found, s.x, s.y); expect(hit).not.toBeNull(); found.push(hit!.key); }
+-        expect(new Set(found).size).toBe(DIFFERENCES);
+-        for (const i of [...p.top, ...p.bottom]) expect(existsSync(join(root, `public/art/game/beda-${i.art}.webp`)), i.art).toBe(true);
++  const places = Object.keys(THEMES) as Theme[];
++  it('delapan tempat, tiap gambar punya perbedaan yang benar-benar terlihat dan bisa diketuk', () => {
++    expect(places).toHaveLength(8);
++    const art = new Set(readdirSync(join(root, 'public/art/game')));
++    for (const theme of places) {
++      expect(art.has(`beda-latar-${theme}.webp`), theme).toBe(true);
++      for (let round = 1; round <= 12; round += 1) {
++        for (let seed = 1; seed <= 25; seed += 1) {
++          const p = drawPicture(round, theme, seeded(seed * 77 + round));
++          const find = (side: typeof p.top, key: number) => JSON.stringify(side.find(i => i.key === key) ?? null);
++          const keys = [...new Set([...p.top, ...p.bottom].map(i => i.key))];
++          const changed = keys.filter(k => find(p.top, k) !== find(p.bottom, k)).sort((a, b) => a - b);
++          expect(changed, `${theme}, gambar ${round}`).toEqual(p.spots.map(s => s.key).sort((a, b) => a - b));
++          expect(changed.length, `${theme}, gambar ${round}, ${seed}`).toBe(differencesAt(round));
++          const found: number[] = [];
++          for (const s of p.spots) { const hit = spotAt(p.spots, found, s.x, s.y); expect(hit).not.toBeNull(); found.push(hit!.key); }
++          expect(new Set(found).size).toBe(changed.length);
++          for (const i of [...p.top, ...p.bottom]) expect(art.has(`beda-${i.art}.webp`), i.art).toBe(true);
++        }
+       }
+     }
+   });
+-  it('ronde awal hanya memakai perbedaan yang besar', () => {
++  it('tidak pernah habis: gambarnya tidak berulang, dan tempatnya selalu berganti', () => {
++    const random = seeded(11);
++    const seen = new Set<string>();
++    let last: Theme | null = null;
++    for (let turn = 0; turn < 60; turn += 1) {
++      const order = placesAfter(last, random);
++      expect(order[0]).not.toBe(last);
++      expect(new Set(order).size).toBe(places.length);
++      for (const theme of order) { seen.add(JSON.stringify(drawPicture(20, theme, random).top)); last = theme; }
++    }
++    expect(seen.size).toBe(60 * places.length);
++  });
++  it('mulai dari perbedaan yang besar, lalu makin banyak dan makin halus', () => {
+     expect(new Set(changesAt(1))).toEqual(new Set(['hilang', 'warna']));
+-    expect(changesAt(5)).toContain('geser');
++    expect(changesAt(9)).toContain('geser');
++    expect([differencesAt(1), differencesAt(30)]).toEqual([5, 7]);
++    expect(secondsAt(1)).toBeGreaterThan(secondsAt(30));
++    expect(secondsAt(500)).toBeGreaterThanOrEqual(45);
+   });
+ });
+ 
+ describe('Tebak Kata', () => {
+-  it('daftar katanya bersih, dan tiap kata muncul sekali sebelum berulang', () => {
++  it('katanya 3 sampai 10 huruf, bersih, bertema, dan tidak dobel', () => {
+     expect(new Set(WORDS).size).toBe(WORDS.length);
+-    for (const w of WORDS) expect(w).toMatch(/^[A-Z]{5}$/);
+-    expect(new Set(WORDS.map((_, i) => wordOfDay(i + 1))).size).toBe(WORDS.length);
+-    expect(practiceWord(3, seeded(8))).not.toBe(wordOfDay(3));
++    expect(WORDS.length).toBeGreaterThan(1700);
++    for (const w of WORDS) { expect(w).toMatch(/^[A-Z]{3,10}$/); expect(w, w).toMatch(/[AIUEO]/); expect(themeOf(w), w).not.toBe(''); }
++    for (let n = SHORTEST; n <= LONGEST; n += 1) expect(wordsOf(n).length, `${n} huruf`).toBeGreaterThanOrEqual(40);
++    // Kata yang bisa menyinggung orang tidak masuk.
++    for (const w of ['MATI', 'BUNUH', 'MAYAT', 'KAFIR', 'BABI', 'ANJING', 'JANDA']) expect(WORDS).not.toContain(w);
++  });
++  it('kata hari-hari pertama tetap seperti yang sudah dimainkan, lalu panjangnya berganti tiap hari', () => {
++    expect(FIRST_DAYS.slice(0, 2)).toEqual(['DOMBA', 'GAJAH']);
++    FIRST_DAYS.forEach((w, i) => { expect(wordOfDay(i + 1)).toBe(w); expect(WORDS).toContain(w); });
++    const year = Array.from({ length: 365 }, (_, i) => wordOfDay(FIRST_DAYS.length + 1 + i));
++    for (let i = 1; i < year.length; i += 1) expect(year[i].length).not.toBe(year[i - 1].length);
++    expect(new Set(year.map(w => w.length))).toEqual(new Set([3, 4, 5, 6, 7, 8, 9, 10]));
++    expect(new Set(year.slice(0, 300)).size).toBe(300);
+   });
+   it('hari berganti pada tengah malam WIB', () => {
+     expect([Date.UTC(2026, 11, 24, 17), Date.UTC(2026, 11, 25, 16, 59), Date.UTC(2026, 11, 25, 17)].map(dayNumber)).toEqual([1, 1, 2]);
+   });
+-  it('menilai huruf yang sama dua kali dengan benar', () => {
++  it('Tantangan naik dari 3 ke 10 huruf, lalu bergantian tanpa akhir', () => {
++    expect([lengthAt(1), lengthAt(14)]).toEqual([3, 10]);
++    for (let level = 2; level <= 14; level += 1) expect(lengthAt(level) - lengthAt(level - 1)).toBeGreaterThanOrEqual(0);
++    for (let level = 15; level < 400; level += 1) expect(wordsOf(lengthAt(level)).length).toBeGreaterThan(0);
++    const all = wordsOf(3);
++    expect(challengeWord(1, all.slice(1), seeded(2))).toBe(all[0]);
++    // Semua sudah keluar: yang paling lama keluar dipakai lagi.
++    expect(challengeWord(1, [...all.slice(5), ...all.slice(0, 5)], seeded(2))).toBe(all[5]);
++  });
++  it('huruf yang sudah pasti duduk di tempatnya, sisanya diisi dari kiri', () => {
++    expect([openAt('API'), openAt('KABAR'), openAt('GERIMIS'), openAt('PELABUHAN')].map(x => x.length)).toEqual([1, 1, 2, 3]);
++    expect([hintsFor('KABAR'), hintsFor('PELABUHAN')]).toEqual([1, 2]);
++    const settled = settledAt('KABAR', ['KERAS'], [1]);
++    expect([...settled].sort()).toEqual([0, 1, 3]);
++    expect(fillRow('KABAR', settled, 'B').join('')).toBe('KABA');
++    expect(fillRow('KABAR', settled, 'BR').join('')).toBe('KABAR');
++  });
++  it('menilai huruf yang sama dua kali dengan benar, juga di kata pendek dan panjang', () => {
+     expect(judge('KAKAK', 'KABAR')).toEqual(['pas', 'pas', 'tidak', 'pas', 'tidak']);
+     expect(judge('ANGIN', 'NANAS')).toEqual(['ada', 'ada', 'tidak', 'tidak', 'ada']);
++    expect(judge('IPA', 'API')).toEqual(['ada', 'pas', 'ada']);
++    expect(judge('KERETAAPI', 'KERETAAPI')).toEqual(Array(9).fill('pas'));
+     expect(keyMarks(['KERAS'], 'KABAR')).toEqual({ K: 'pas', E: 'tidak', R: 'ada', A: 'pas', S: 'tidak' });
+   });
+   it('menolak dengan alasan yang jelas', () => {
+-    expect(refusal('KAB', 'KABAR', [])).toBe('Lengkapi lima hurufnya');
++    expect(refusal('KAB', 'KABAR', [])).toBe('Lengkapi 5 hurufnya');
+     expect(refusal('KBRTS', 'KABAR', [])).toBe('Kata butuh huruf hidup');
+     expect(refusal('KERAS', 'KABAR', ['KERAS'])).toBe('Kata itu sudah dicoba');
+     expect(refusal('KERAS', 'KABAR', [])).toBeNull();
+   });
+   it('pesan untuk rekan tidak membocorkan katanya', () => {
+-    const word = wordOfDay(4);
+-    expect(shareText(4, ['AAAAA', word], true).toUpperCase()).not.toContain(word);
++    for (const day of [1, 4, 9, 40]) expect(shareText(day, ['AAAAA', wordOfDay(day)], true).toUpperCase()).not.toContain(wordOfDay(day));
+   });
+ });
+ 
+@@ -172,9 +221,13 @@ describe('Simpanan di HP', () => {
+     for (const g of ['kuis', 'beda', 'kata', 'tumpuk']) localStorage.setItem(`surepath:agent-game:${g}:${AGENT}`, '{"version":1,"best":-5,"seen":[3,"x"],"guesses":["<b>",7],"day":"a"}');
+     expect(loadQuiz(AGENT)).toEqual({ best: 0, seen: [] });
+     expect(loadSpot(AGENT)).toEqual({ best: 0, calm: false });
+-    expect(loadWord(AGENT)).toEqual({ day: 0, guesses: [], hinted: false, lastWin: 0, streak: 0 });
++    expect(loadWord(AGENT)).toEqual({ day: 0, guesses: [], hints: [], lastWin: 0, streak: 0, level: 1, seen: [], run: null });
+     expect(loadTower(AGENT)).toBe(0);
+   });
++  it('kata hari ini yang sudah ditebak sebelum pembaruan tetap terbaca', () => {
++    localStorage.setItem(`surepath:agent-game:kata:${AGENT}`, JSON.stringify({ version: 1, day: 2, guesses: ['GARAM', 'GAJAH'], hinted: true, lastWin: 2, streak: 2 }));
++    expect(loadWord(AGENT)).toMatchObject({ day: 2, guesses: ['GARAM', 'GAJAH'], hints: [], lastWin: 2, streak: 2, level: 1 });
++  });
+ });
+ 
+ describe('Layar', () => {
+@@ -213,8 +266,8 @@ describe('Layar', () => {
+     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'performance', 'Date'] });
+     const { container } = show('beda');
+     expect(screen.getByText('Temukan 5 perbedaan')).toBeInTheDocument();
+-    act(() => { vi.advanceTimersByTime(101_000); });
+-    expect(container.querySelectorAll('[data-state="missed"]').length).toBe(2 * DIFFERENCES);
++    act(() => { vi.advanceTimersByTime(secondsAt(1) * 1000 + 1000); });
++    expect(container.querySelectorAll('[data-state="missed"]').length).toBe(2 * differencesAt(1));
+     act(() => { vi.advanceTimersByTime(3000); });
+     press('Main lagi');
+     expect(screen.getByText('Temukan 5 perbedaan')).toBeInTheDocument();
+@@ -227,8 +280,8 @@ describe('Layar', () => {
+     act(() => { vi.advanceTimersByTime(200_000); });
+     expect(container.querySelectorAll('[data-state="missed"]')).toHaveLength(0);
+     fireEvent.pointerDown(screen.getByRole('region', { name: 'Cari Beda' }));
+-    act(() => { vi.advanceTimersByTime(101_000); });
+-    expect(container.querySelectorAll('[data-state="missed"]')).toHaveLength(2 * DIFFERENCES);
++    act(() => { vi.advanceTimersByTime(secondsAt(1) * 1000 + 1000); });
++    expect(container.querySelectorAll('[data-state="missed"]')).toHaveLength(2 * differencesAt(1));
+   });
+ 
+   it('Cari Beda: tanpa waktu, dan pilihannya diingat', () => {
+@@ -240,27 +293,41 @@ describe('Layar', () => {
+     expect(loadSpot(AGENT).calm).toBe(true);
+   });
+ 
+-  it('Tebak Kata: kata hari ini ketemu dan tersimpan', () => {
++  const typeWord = (word: string, settled: ReadonlySet<number>) => { for (let i = 0; i < word.length; i += 1) if (!settled.has(i)) press(word[i]); press('Tebak'); };
++  it('Tebak Kata: kata hari ini ketemu, tersimpan, lalu lanjut ke Tantangan', () => {
+     const word = wordOfDay(dayNumber(Date.now()));
+     show('kata');
+-    for (const c of word.slice(1)) press(c);
+-    press('Tebak');
++    expect(screen.getByText(`${themeOf(word)}, ${word.length} huruf`)).toBeInTheDocument();
++    typeWord(word, new Set(openAt(word)));
+     expect(screen.getByText('Ketemu!')).toBeInTheDocument();
+-    expect(loadWord(AGENT)).toMatchObject({ guesses: [word], streak: 1 });
++    expect(loadWord(AGENT)).toMatchObject({ guesses: [word], streak: 1, level: 1 });
++    expect(screen.getByText('Tebakan Jitu')).toBeInTheDocument();
++    expect(loadClimbed(AGENT)).toMatchObject({ played: ['kata'], badges: ['sekali'] });
+     const open = vi.spyOn(window, 'open').mockReturnValue(null);
+     press('Tantang rekan lewat WhatsApp');
+     expect(decodeURIComponent(String(open.mock.calls[0][0])).toUpperCase()).not.toContain(word);
+-    press('Latihan kata lain');
++    press('Main Tantangan');
++    const run = loadWord(AGENT).run!;
++    expect(run.word).toHaveLength(3);
++    typeWord(run.word, new Set(openAt(run.word)));
++    expect(loadWord(AGENT)).toMatchObject({ level: 2, guesses: [word] });
++    press('Level 2, 4 huruf');
++    expect(loadWord(AGENT).run!.word).toHaveLength(4);
+     expect(screen.getByRole('button', { name: 'Tebak' })).toBeInTheDocument();
+-    expect(loadWord(AGENT).guesses).toEqual([word]);
+   });
+ 
+-  it('Tebak Kata: satu huruf bantuan, sekali', () => {
+-    saveWord(AGENT, { day: dayNumber(Date.now()), guesses: [], hinted: false, lastWin: 0, streak: 0 });
++  it('Tebak Kata: kata yang belum selesai dilanjutkan, dan bantuannya terbatas', () => {
++    const day = dayNumber(Date.now());
++    const word = 'PELABUHAN';
++    expect(WORDS).toContain(word);
++    saveWord(AGENT, { day, guesses: [wordOfDay(day)], hints: [], lastWin: day, streak: 1, level: 12, seen: [word], run: { word, guesses: [], hints: [] } });
+     const { container } = show('kata');
+-    press('Beri satu huruf');
+-    expect(container.querySelector('[data-ghost]')).toHaveTextContent(wordOfDay(dayNumber(Date.now()))[1]);
++    const settled = () => container.querySelectorAll('[data-current] [data-fixed]').length;
++    expect(settled()).toBe(openAt(word).length);
++    press('Beri satu huruf (2)'); press('Beri satu huruf');
++    expect(settled()).toBe(openAt(word).length + 2);
+     expect(screen.getByRole('button', { name: 'Petunjuk sudah dipakai' })).toBeDisabled();
++    expect(loadWord(AGENT).run).toEqual({ word, guesses: [], hints: [1, 2] });
+   });
+ 
+   it('Tumpuk Balok: tetap terbuka tanpa kanvas dan memberi tahu caranya', () => {
+@@ -278,7 +345,7 @@ describe('Layar', () => {
+   });
+ 
+   it('gambarnya ada dan ringan', () => {
+-    for (const name of ['sampul-kuis', 'sampul-beda', 'sampul-kata', 'sampul-tumpuk', 'beda-latar-desa', 'beda-latar-pantai', 'beda-latar-kota', 'beda-pendaki', 'beda-tenda', 'beda-bendera']) {
++    for (const name of ['sampul-kuis', 'sampul-beda', 'sampul-kata', 'sampul-tumpuk', ...Object.keys(THEMES).map(t => `beda-latar-${t}`), 'beda-pendaki', 'beda-tenda', 'beda-bendera']) {
+       const file = join(root, 'public/art/game', `${name}.webp`);
+       expect(existsSync(file), name).toBe(true);
+       expect(statSync(file).size, name).toBeLessThan(26 * 1024);
 diff --git a/src/styles/agent-game-jadul.css b/src/styles/agent-game-jadul.css
 new file mode 100644
-index 0000000..a57e20f
+index 0000000..7cbbce8
 --- /dev/null
 +++ b/src/styles/agent-game-jadul.css
-@@ -0,0 +1,100 @@
+@@ -0,0 +1,102 @@
 +/* ─────────────────────────────────────────────────────────────────────────
 + * Game bergaya jadul: Tegel Jadul, Ular Kebun, dan Congklak.
 + *  1. Yang dipakai bersama: rangka, tombol, pesan.
@@ -26790,12 +27442,13 @@ index 0000000..a57e20f
 +.ag-app .agj-key > small { font-size: 0.8125rem; font-weight: 650; line-height: 1.1; }
 +.ag-app .agj-key:active { box-shadow: 0 1px 0 var(--agk-line); transform: translateY(3px); }
 +.ag-app .agj-key:disabled { opacity: 0.4; }
-+.ag-app .agj-rest { position: absolute; z-index: 4; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.5rem; padding: 1rem; font-size: 1.0625rem; font-weight: 700; line-height: 1.3; text-align: center; color: #FFFFFF; background: rgba(12, 52, 29, 0.72); pointer-events: none; }
++.ag-app .agj-rest { position: absolute; z-index: 4; left: 50%; bottom: 12%; display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: max-content; max-width: 88%; padding: 0.625rem 1.125rem 0.625rem 0.875rem; border-radius: 999px; font-size: 1rem; font-weight: 700; line-height: 1.25; color: #FFFFFF; background: #0F4A2B; box-shadow: var(--agk-e2); transform: translateX(-50%); pointer-events: none; }
++.ag-app .agj-rest > svg { flex: none; }
 +.ag-app .agj-cheer { position: absolute; z-index: 3; top: 26%; left: 50%; padding: 0.4375rem 0.9375rem; border-radius: 999px; font-size: 1.0625rem; font-weight: 700; white-space: nowrap; color: #FFFFFF; background: #187038; box-shadow: var(--agk-e2); pointer-events: none; animation: agr-cheer 1.2s var(--agk-out) both; }
 +
 +/* ── 2. Tegel Jadul ─────────────────────────────────────────────────────── */
-+.ag-app .agj-tegel { --agj-cell: min((100vw - 8.375rem) / 8, 2.75rem, (100svh - var(--agr-top) - var(--agr-low) - 11.75rem) / 14); }
-+.ag-app .agj-tegel__body { display: flex; gap: 0.625rem; }
++.ag-app .agj-tegel { --agj-cell: min((100vw - 8.75rem) / 8, 2.75rem, (100svh - var(--agr-top) - var(--agr-low) - 11.75rem) / 14); }
++.ag-app .agj-tegel__body { display: flex; gap: 1rem; }
 +.ag-app .agj-screen { position: relative; display: grid; grid-template-columns: repeat(8, var(--agj-cell)); grid-auto-rows: var(--agj-cell); overflow: hidden; border-radius: 8px; background: #CBD8B2; box-shadow: 0 0 0 5px #0D4422, 0 0 0 6.5px rgba(16, 60, 33, 0.3); touch-action: none; cursor: pointer; }
 +/* Bekas ubin samar di layar kosong, seperti layar gimbot dulu. */
 +.ag-app .agj-screen > i { position: relative; z-index: 1; background-size: 100% 100%; box-shadow: inset 0 0 0 0.5px rgba(16, 60, 33, 0.09); }
@@ -26808,7 +27461,7 @@ index 0000000..a57e20f
 +.ag-app .agj-next { display: grid; grid-template-columns: repeat(var(--s), 1.0625rem); grid-auto-rows: 1.0625rem; width: fit-content; min-height: 2.125rem; margin-top: 0.4375rem; }
 +.ag-app .agj-next + .agj-next { opacity: 0.6; scale: 0.8; transform-origin: 0 0; }
 +.ag-app .agj-next > i { background-size: 100% 100%; }
-+.ag-app .agj-calm { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 3.25rem; margin-top: auto; border-radius: 14px; color: var(--agj-ink); background: var(--agj-edge); }
++.ag-app .agj-calm { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 3.25rem; margin-top: auto; padding: 0.375rem 0.25rem; border-radius: 14px; text-align: center; color: var(--agj-ink); background: var(--agj-edge); }
 +.ag-app .agj-calm[aria-pressed="true"] { color: #FFFFFF; background: #187038; }
 +.ag-app .agj-keys--tegel { display: grid; grid-template-columns: 1fr 1fr 1fr 1.25fr; grid-template-areas: 'kiri kanan jatuh putar' 'turun turun palu putar'; gap: 0.625rem; }
 +.ag-app .agj-keys--tegel > [data-act="kiri"] { grid-area: kiri; }
@@ -26866,8 +27519,9 @@ index 0000000..a57e20f
 +/* ── 5. Pengurangan gerak ───────────────────────────────────────────────── */
 +@media (max-height: 600px) {
 +  .ag-app .agj-key { min-height: 2.875rem; }
-+  .ag-app .agj-tegel { --agj-cell: min((100vw - 8.375rem) / 8, (100svh - var(--agr-top) - var(--agr-low) - 10.75rem) / 14); }
++  .ag-app .agj-tegel { --agj-cell: min((100vw - 8.75rem) / 8, (100svh - var(--agr-top) - var(--agr-low) - 10.75rem) / 14); }
 +  .ag-app .agj-side { gap: 0.375rem; }
++  .ag-app .agj-keys--tegel .agj-key > small { font-size: 0.75rem; }
 +}
 +@media (prefers-reduced-motion: reduce) {
 +  .ag-app .agj-screen > i[data-full], .ag-app .agj-hole[data-hint]::before { animation: none; }
@@ -26980,10 +27634,10 @@ index 0000000..6585d14
 +}
 diff --git a/src/styles/agent-game-naik.css b/src/styles/agent-game-naik.css
 new file mode 100644
-index 0000000..5d3c52a
+index 0000000..0b14766
 --- /dev/null
 +++ b/src/styles/agent-game-naik.css
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,58 @@
 +/* ─────────────────────────────────────────────────────────────────────────
 + * Level dan lencana di semua game: kartu di daftar game, rak lencana, dan
 + * panel hasil sesudah bermain.
@@ -27006,8 +27660,12 @@ index 0000000..5d3c52a
 +.ag-app .agn-rank__medals { display: grid; justify-items: center; gap: 0.25rem; }
 +.ag-app .agn-rank__medals > span { display: flex; padding-left: 0.875rem; }
 +.ag-app .agn-rank__medals .agn-medal { width: 2.625rem; margin-left: -0.875rem; }
-+.ag-app .agn-rank__medals > small { font-weight: 650; color: var(--agk-choice-ink); }
-+@media (max-width: 359px) { .ag-app .agn-rank__medals .agn-medal:not(:first-child) { display: none; } }
++.ag-app .agn-rank__medals > small { max-width: 5rem; text-align: center; font-weight: 650; color: var(--agk-choice-ink); }
++@media (max-width: 359px) {
++  .ag-app .agn-rank { gap: 0.5rem; }
++  .ag-app .agn-rank__level { width: 3.125rem; height: 3.125rem; }
++  .ag-app .agn-rank__medals .agn-medal:not(:first-child) { display: none; }
++}
 +
 +/* Rak lencana */
 +.ag-app .agn-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.5rem; }
@@ -27039,7 +27697,7 @@ index 0000000..5d3c52a
 +  .ag-app .agn-bar > i { transition: none; }
 +}
 diff --git a/src/styles/agent-game-ringan.css b/src/styles/agent-game-ringan.css
-index 576e7e3..343cbd5 100644
+index 576e7e3..c351b18 100644
 --- a/src/styles/agent-game-ringan.css
 +++ b/src/styles/agent-game-ringan.css
 @@ -74,7 +74,11 @@
@@ -27086,7 +27744,17 @@ index 576e7e3..343cbd5 100644
  .ag-app .agr-kata__grid span[data-mark] { animation: agr-turn 420ms calc(var(--i) * 110ms) var(--agk-out) both; }
  .ag-app .agr-kata__grid span[data-mark="pas"] { color: #FFFFFF; background: #187038; }
  .ag-app .agr-kata__grid span[data-mark="ada"] { border-radius: 999px; color: #3A2A08; background: #F2C14E; }
-@@ -166,7 +175,8 @@ html.dark .ag-app .agm-tile { background: #1C1E1D; }
+@@ -140,6 +149,9 @@ html.dark .ag-app .agm-tile { background: #1C1E1D; }
+ .ag-app .agm-tile:first-child { grid-column: 1 / -1; }
+ .ag-app .agm-tile > img { display: block; width: 100%; height: auto; aspect-ratio: 900 / 554; object-fit: cover; background: #0F4A2B; }
+ .ag-app .agm-tile:first-child > img { aspect-ratio: 1.9; object-position: 50% 10%; }
++/* Yang tersisa sendirian di baris terakhir direbahkan, supaya tidak ada lubang di sebelahnya. */
++.ag-app .agm-tile:last-child:nth-child(even) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
++.ag-app .agm-tile:last-child:nth-child(even) > img { flex: none; width: 48%; }
+ .ag-app .agm-tile > span { display: flex; flex: 1; flex-direction: column; padding: 0.75rem 0.875rem 0.8125rem; }
+ .ag-app .agm-tile b { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.0625rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+ .ag-app .agm-tile:first-child b { font-size: 1.25rem; }
+@@ -166,7 +178,8 @@ html.dark .ag-app .agm-tile { background: #1C1E1D; }
    .ag-app .agr-kuis__line { margin-top: 0.5rem; }
    .ag-app .agr-kuis__helps > button { min-height: 2.875rem; }
    .ag-app .agr-kuis__scene { min-height: 9.75rem; }

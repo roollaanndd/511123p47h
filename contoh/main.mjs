@@ -1,6 +1,11 @@
 // Memainkan halaman contoh di WebKit seukuran iPhone.
 import { webkit, chromium } from 'playwright';
 import { execSync } from 'child_process';
+import { readFileSync } from 'fs';
+const ISI = JSON.parse(readFileSync(process.env.ISI, 'utf8'));
+const K = g => `surepath:agent-game:${g}:contoh`;
+const papan = (text, level = 'sedang') => ({ [K('catur')]: { version: 1, matches: [{ id: 'contoh01', mode: 'bot', level, me: 0, text }] } });
+const JENDELA = '.agg button, .agg b, .agg small, .agg p, .agg h2, [role=dialog] button, [role=dialog] b, [role=dialog] small, [role=dialog] p';
 const OUT = process.env.OUT, A = process.env.ADEGAN, URL_ = 'http://127.0.0.1:4173/';
 const IP = { width: 390, height: 844 };
 const b = await (A === 'chromium' ? chromium : webkit).launch();
@@ -15,12 +20,80 @@ const buka = async (hash = '', { vp = IP, gelap = false, tenang = false, simpan 
 const shot = (p, n) => p.screenshot({ path: `${OUT}/${n}.png` });
 const ukur = async (p, n) => console.log('  ukur', n, JSON.stringify(await p.evaluate(() => {
   const d = document.scrollingElement; const kecil = [...document.querySelectorAll('button:not(:disabled)')].map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && (r.width < 28 || r.height < 40)).map(([e, r]) => `${(e.textContent || e.ariaLabel || '').slice(0, 14)} ${Math.round(r.width)}x${Math.round(r.height)}`);
-  const luar = [...document.querySelectorAll('.agr button, .agr h2, .agr__pic, .agr p')].map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1)).map(([e, r]) => `${(e.textContent || '').slice(0, 14)} ${Math.round(r.left)},${Math.round(r.right)},${Math.round(r.bottom)}`);
-  const potong = [...document.querySelectorAll('.agr button, .agr h2, .agr p, .agm-tile *')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => (e.textContent || '').slice(0, 20));
+  const luar = [...document.querySelectorAll('.agg button, .agg h2, .agg p, .agj-box, .agj-board, .agm-board, .agm-tools')].map(e => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width > 0 && (r.right > innerWidth + 1 || r.left < -1 || r.bottom > innerHeight + 1)).map(([e, r]) => `${(e.textContent || '').slice(0, 14)} ${Math.round(r.left)},${Math.round(r.right)},${Math.round(r.bottom)}`);
+  const potong = [...document.querySelectorAll('.agg button, .agg h2, .agg p, .agg small, .agm-tile *, .agn-rank *, .agt-pick *')].filter(e => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map(e => (e.textContent || '').slice(0, 20));
   const box = s => { const r = document.querySelector(s)?.getBoundingClientRect(); return r ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null; };
   return { gulirY: d.scrollHeight - innerHeight, gulirX: d.scrollWidth - innerWidth, kecil, luar, potong, bukit: box('.agr-kuis__hill'), gambar: box('.agr-beda__pic'), kisi: box('.agr-kata__grid'), kunci: box('.agr-kata__keys') };
 })));
 const adegan = {
+  async caturmain() {
+    // Anda makan menteri lawan: lawannya kaget, lalu berpikir, lalu jalan.
+    let p = await buka('#catur', { simpan: papan('GGEI') }); await shot(p, 'x1-mulai');
+    await p.getByRole('button', { name: /^f3,/ }).click(); await p.waitForTimeout(250); await shot(p, 'x2-pilih'); await p.getByRole('button', { name: /^g5,/ }).click(); await p.waitForTimeout(500); await shot(p, 'x3-makan'); const t = Date.now();
+    for (let i = 0; i < 60; i += 1) { if (await p.getByText('Giliran Anda').count()) break; await p.waitForTimeout(150); } console.log('  komputer berpikir', Date.now() - t + 500); await p.waitForTimeout(400); await shot(p, 'x4-balas');
+    await p.getByRole('button', { name: 'Colek Kancil' }).click(); await p.waitForTimeout(500); await shot(p, 'x5-colek');
+    await p.getByRole('button', { name: /^Waktu/ }).last().click(); await p.waitForTimeout(600); await shot(p, 'x6-waktu'); await ukur(p, 'lembar waktu'); await p.getByRole('button', { name: '30 detik' }).click(); await p.getByRole('button', { name: 'Kembali ke papan' }).click(); await p.waitForTimeout(24000); await shot(p, 'x7-mepet'); await p.waitForTimeout(8000); await shot(p, 'x8-habis'); await p.context().close();
+    // Lawan makan menteri Anda: tertawa.
+    p = await buka('#catur', { simpan: papan('GG2C', 'serius') }); await p.getByRole('button', { name: /^a2,/ }).click(); await p.getByRole('button', { name: /^a3/ }).click();
+    for (let i = 0; i < 60; i += 1) { if (await p.locator('[data-mood="tertawa"]').count()) break; await p.waitForTimeout(150); } await p.waitForTimeout(450); await shot(p, 'x9-tertawa'); await p.context().close();
+    // Skakmat lalu hasil dan lencana.
+    p = await buka('#catur', { simpan: papan('GG276C', 'santai') }); await p.getByRole('button', { name: /^h5,/ }).click(); await p.getByRole('button', { name: /^f7,/ }).click(); await p.waitForTimeout(900); await shot(p, 'x10-menang'); await p.waitForTimeout(2600); await shot(p, 'x11-hasil'); await ukur(p, 'hasil catur');
+    await p.getByRole('button', { name: 'Ganti lawan' }).click(); await p.waitForTimeout(700); await shot(p, 'x12-pilih'); await ukur(p, 'pilih lawan'); console.log('  simpanan', await p.evaluate(() => JSON.stringify([localStorage.getItem('surepath:agent-game:naik:contoh'), localStorage.getItem('surepath:agent-game:catur:contoh')])));
+  },
+  async tegelmain() {
+    const p = await buka('#tegel', { simpan: { [K('tegel')]: ISI.tegel } }); await shot(p, 'j1-lanjut'); await ukur(p, 'tegel');
+    const act = a => p.locator(`.agj-key[data-act="${a}"]`); await act('kiri').click(); await p.waitForTimeout(3200); await shot(p, 'j2-jatuh'); await act('putar').click(); await act('kanan').click(); await act('kanan').click(); await p.waitForTimeout(300); await shot(p, 'j3-geser');
+    await act('palu').click(); await p.waitForTimeout(250); await shot(p, 'j4-palu');
+    const papan_ = p.locator('.agj-screen'); const r = await papan_.boundingBox(); await p.touchscreen.tap(r.x + 100, r.y + 100); await p.waitForTimeout(200);
+    // Bermain sungguhan: memilih tempat terbaik tiap tegel dari keadaan React, lewat tombol.
+    let baris = 0, foto = false; for (let n = 0; n < 60; n += 1) {
+      const rencana = await p.evaluate(() => { let f = document.querySelector('.agj-tegel'); f = f[Object.keys(f).find(x => x.startsWith('__reactFiber'))]; let b; while (f && !b) { let h = f.memoizedState; while (h) { if (h.memoizedState?.grid && h.memoizedState?.piece) { b = h.memoizedState; break; } h = h.next; } f = f.return; } return b ? { grid: b.grid, piece: b.piece, rows: b.rows, score: b.score } : null; });
+      if (!rencana) break; baris = rencana.rows; const lubang = x => { for (let y = 0; y < 14; y += 1) if (rencana.grid[y * 8 + x] > 0) return y; return 14; };
+      const tinggi = Array.from({ length: 8 }, (_, x) => lubang(x)); const ke = tinggi.indexOf(Math.max(...tinggi)); const geser = ke - rencana.piece.x; for (let i = 0; i < Math.min(5, Math.abs(geser)); i += 1) await act(geser < 0 ? 'kiri' : 'kanan').click();
+      await act('jatuh').click(); await p.waitForTimeout(120); if (!foto && await p.locator('[data-full]').count()) { foto = true; await shot(p, 'j5-baris'); } await p.waitForTimeout(330); if (n === 8) await shot(p, 'j6-tengah'); if (await p.locator('[data-over]').count()) break;
+    }
+    console.log('  baris', baris); await p.waitForTimeout(1700); await shot(p, 'j7-selesai'); await ukur(p, 'tegel selesai');
+    if (await p.getByRole('button', { name: 'Main lagi' }).count()) { await p.getByRole('button', { name: 'Main lagi' }).click(); await p.waitForTimeout(900); }
+    await p.getByRole('button', { name: 'Tanpa waktu' }).click(); await p.waitForTimeout(300); await shot(p, 'j8-tanpa'); await p.reload(); await p.waitForTimeout(900); await shot(p, 'j9-muat');
+    const f = await p.evaluate(() => new Promise(ok => { const s = []; const go = n => { s.push(n); if (s.length < 60) requestAnimationFrame(go); else ok(s.slice(1).map((x, i) => x - s[i]).sort((a, b) => a - b)); }; requestAnimationFrame(go); })); console.log('  bingkai', f[30].toFixed(1), f[56].toFixed(1));
+  },
+  async ularmain() {
+    let p = await buka('#ular', { simpan: { [K('ular')]: ISI.ular } }); await shot(p, 'l1-lanjut'); await ukur(p, 'ular'); await p.keyboard.press('ArrowRight'); await p.waitForTimeout(420); await shot(p, 'l2-makan'); await p.waitForTimeout(900); await shot(p, 'l3-tembus');
+    const f = await p.evaluate(() => new Promise(ok => { const s = []; const go = n => { s.push(n); if (s.length < 60) requestAnimationFrame(go); else ok(s.slice(1).map((x, i) => x - s[i]).sort((a, b) => a - b)); }; requestAnimationFrame(go); })); console.log('  bingkai', f[30].toFixed(1), f[56].toFixed(1));
+    for (let i = 0; i < 24; i += 1) { await p.keyboard.press(['ArrowDown', 'ArrowLeft', 'ArrowUp', 'ArrowRight'][i % 4]); await p.waitForTimeout(260); if (await p.locator('[data-over]').count()) break; } await p.waitForTimeout(400); await shot(p, 'l4-tabrak'); await p.waitForTimeout(1500); await shot(p, 'l5-hasil'); await ukur(p, 'ular hasil'); await p.context().close();
+    p = await buka('#ular'); const r = await p.locator('.agj-garden').boundingBox(); const geser = async (dx, dy) => { const x = r.x + r.width / 2, y = r.y + r.height / 2; await p.mouse.move(x, y); await p.mouse.down(); await p.mouse.move(x + dx, y + dy, { steps: 4 }); await p.mouse.up(); };
+    await geser(0, 60); await p.waitForTimeout(700); await geser(-60, 0); await p.waitForTimeout(700); await shot(p, 'l6-geser'); await p.getByRole('button', { name: 'Atas' }).click(); await p.waitForTimeout(500); await p.getByRole('button', { name: 'Santai' }).click(); await p.waitForTimeout(300); await shot(p, 'l7-santai');
+  },
+  async congklakmain() {
+    const p = await buka('#congklak'); await p.waitForTimeout(500); await shot(p, 'o1-pilih'); await p.getByRole('button', { name: /Lihat caranya/ }).click(); await p.waitForTimeout(600); await shot(p, 'o2-cara'); await ukur(p, 'cara main'); await p.getByRole('button', { name: 'Mengerti' }).click(); await p.waitForTimeout(500); await p.getByRole('button', { name: /^Kancil/ }).click(); await p.waitForTimeout(900); await shot(p, 'o3-mulai'); await ukur(p, 'congklak');
+    await p.getByRole('button', { name: /^Lubang Anda ke-3/ }).click(); await p.waitForTimeout(700); await shot(p, 'o4-sebar'); let giliran = 1;
+    for (let i = 0; i < 700; i += 1) {
+      if (await p.getByRole('button', { name: 'Hasil' }).count()) break;
+      const bisa = p.locator('.agj-hole[data-can]'); if (await bisa.count()) { giliran += 1; if (giliran === 5) { await p.getByRole('button', { name: 'Petunjuk' }).click(); await p.waitForTimeout(500); await shot(p, 'o5-petunjuk'); } await bisa.nth(giliran % (await bisa.count())).click({ timeout: 2000 }).catch(() => {}); await p.waitForTimeout(200); await p.locator('.agj-board').dispatchEvent('pointerdown'); }
+      else { await p.waitForTimeout(250); await p.locator('.agj-board').dispatchEvent('pointerdown'); if (i === 40) await shot(p, 'o6-tengah'); }
+    }
+    console.log('  giliran', giliran); await p.waitForTimeout(600); await shot(p, 'o7-selesai'); await p.waitForTimeout(3200); await shot(p, 'o8-hasil'); await ukur(p, 'hasil congklak'); console.log('  biji', await p.locator('.agj-seed').count(), await p.locator('[role=dialog] strong').first().textContent().catch(() => '?'));
+  },
+  async katamain() {
+    const main = async (word, level, n, guesses = []) => { const p = await buka('#kata', { simpan: { [K('kata')]: { version: 1, day: 2, guesses: ['GAJAH'], hints: [], lastWin: 2, streak: 2, level, seen: [word], run: { word, guesses, hints: [] } } } }); await shot(p, `w-${n}-mulai`); await ukur(p, `kata ${n}`); return p; };
+    const isi = async (p, word) => { const kosong = await p.evaluate(() => [...document.querySelectorAll('[data-current] > span')].map(e => !e.dataset.fixed)); for (let i = 0; i < word.length; i += 1) if (kosong[i]) await p.locator('.agr-kata__keys').getByRole('button', { name: word[i], exact: true }).click(); await p.getByRole('button', { name: 'Tebak', exact: true }).click(); await p.waitForTimeout(1300); };
+    let p = await main('API', 1, 3); await isi(p, 'ADU'); await isi(p, 'API'); await shot(p, 'w-3-ketemu'); await ukur(p, 'kata 3 ketemu'); await p.context().close();
+    p = await main('PELABUHAN', 12, 9, ['PENUMPANG']); await p.getByRole('button', { name: /^Beri satu huruf/ }).click(); await p.waitForTimeout(300); await shot(p, 'w-9-bantu'); await p.context().close();
+    p = await main('PERTANYAAN', 14, 10); await isi(p, 'PENGALAMAN'); await shot(p, 'w-10-satu'); await isi(p, 'PERTANYAAN'); await p.waitForTimeout(500); await shot(p, 'w-10-ketemu'); await ukur(p, 'kata 10 ketemu'); await p.getByRole('button', { name: 'Kata hari ini' }).click(); await p.waitForTimeout(500); await shot(p, 'w-hari'); await p.context().close();
+    const q = await buka('#kata', { vp: { width: 320, height: 568 }, simpan: { [K('kata')]: { version: 1, day: 2, guesses: ['GAJAH'], hints: [], lastWin: 2, streak: 2, level: 14, seen: [], run: { word: 'PERTANYAAN', guesses: ['PENGALAMAN'], hints: [] } } } }); await shot(q, 'w-320-10'); await ukur(q, 'kata 10 di 320');
+  },
+  async lencana() {
+    const simpan = { [K('naik')]: { version: 1, stars: 87, played: ['kuis', 'kata', 'catur', 'tegel'], badges: ['puncak', 'jeli', 'kura', 'lantai', 'lumbung', 'sekali'] } };
+    for (const [n, vp, gelap] of [['390', IP, false], ['320', { width: 320, height: 568 }, false], ['gelap', IP, true]]) { const p = await buka('', { vp, gelap, simpan }); await shot(p, `y-${n}-daftar`); await p.locator('.agn-rank').click(); await p.waitForTimeout(700); await shot(p, `y-${n}-lencana`); await ukur(p, `lencana ${n}`); if (n === '390') { await p.locator('.agn-shelf li').last().scrollIntoViewIfNeeded(); await p.waitForTimeout(300); await shot(p, 'y-390-bawah'); } await p.context().close(); }
+    const p = await buka('', { simpan }); await p.screenshot({ path: `${OUT}/y-penuh.png`, fullPage: true });
+  },
+  async bedamain() {
+    // Tiap tempat, siang sampai malam: gambar acak dari ronde 1, 4, 8, 12.
+    const p = await buka('#beda'); const titik = () => p.evaluate(() => { let n = document.querySelector('.agr-beda'); n = n[Object.keys(n).find(x => x.startsWith('__reactFiber'))]; while (n) { let h = n.memoizedState; while (h) { if (h.memoizedState?.spots) return { spots: h.memoizedState.spots, theme: h.memoizedState.theme, light: h.memoizedState.light }; h = h.next; } n = n.return; } return null; });
+    const ketuk = async (x, y, i = 0) => { const r = await p.locator('.agr-beda__pic').nth(i).boundingBox(); await p.touchscreen.tap(r.x + r.width * x / 100, r.y + r.height * y / 100); };
+    for (let r = 1; r <= 20; r += 1) { const s = await titik(); await shot(p, `n-${String(r).padStart(2, '0')}-${s.theme}-${s.light}`); for (const q of s.spots) await ketuk(q.x, q.y, r % 2); await p.waitForTimeout(500); if (r === 1) await shot(p, 'n-ketemu'); await p.waitForTimeout(1750); }
+    await ukur(p, 'beda ronde 21');
+  },
   async kuis() {
     const p = await buka('#kuis'); await shot(p, 'k1-mulai'); await ukur(p, 'kuis');
     const benar = async ok => { const { opsi } = await p.evaluate(() => { const h = document.querySelector('.agr-kuis__ask h2').textContent; const f = document.querySelector('.agr-kuis__answers button'); const k = Object.keys(f).find(x => x.startsWith('__reactFiber')); let n = f[k]; while (n && !n.memoizedState?.queue && n.type?.name !== 'KuisPuncak') n = n.return; const urut = [...document.querySelectorAll('.agr-kuis__answers button')].map(e => { let q = e[Object.keys(e).find(x => x.startsWith('__reactFiber'))]; return Number(String(q.key).split('-').pop()); }); return { h, opsi: urut }; });
