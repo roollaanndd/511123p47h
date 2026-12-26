@@ -1,0 +1,64 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Pantauan
+Website
+Pesan
+WhatsApp
+Email
+Asisten
+Jejak dan keamanan
+Pengaturan
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Email
+
+Isi email otomatis, pengumuman, dan riwayat kirim.
+
+Email otomatis
+
+Ubah isinya, nyalakan atau matikan, kirim pengumuman, dan lihat riwayatnya.
+
+Muat ulang
+Ringkasan
+Template
+Pengumuman
+Riwayat

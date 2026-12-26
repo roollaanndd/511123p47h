@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -66,10 +66,22 @@ Aktif
 
 Menunggu
 
-Semua (11)
-Menunggu (2)
-Aktif (9)
-Dinonaktifkan (0)
+3
+
+Gold
+
+3
+
+Platinum
+
+Semua11
+Menunggu2
+Aktif9
+Dinonaktifkan0
+Semua tier
+Silver
+Gold
+Platinum
 Mitra
 	Status
 	Tier
@@ -91,7 +103,7 @@ Yoga Contoh
 
 SP-AGT-0022 · 081200000010
 
-	Aktif		Belum tercatat	10%
+	Aktif	Gold	Belum tercatat	10%
 
 W
 
@@ -99,7 +111,7 @@ Wulan Contoh
 
 SP-AGT-0023 · 081200000010
 
-	Aktif		Belum tercatat	10%
+	Aktif	Platinum	Belum tercatat	10%
 
 B
 
@@ -115,7 +127,7 @@ Intan Contoh
 
 SP-AGT-0025 · 081200000010
 
-	Aktif		Belum tercatat	10%
+	Aktif	Gold	Belum tercatat	10%
 
 F
 
@@ -123,7 +135,7 @@ Fajar Contoh
 
 SP-AGT-0026 · 081200000010
 
-	Aktif		Belum tercatat	10%
+	Aktif	Platinum	Belum tercatat	10%
 
 T
 
@@ -139,7 +151,7 @@ Yoga Contoh
 
 SP-AGT-0028 · 081200000010
 
-	Menunggu persetujuan		Belum tercatat	10%
+	Menunggu persetujuan	Gold	Belum tercatat	10%
 
 W
 
@@ -147,7 +159,7 @@ Wulan Contoh
 
 SP-AGT-0029 · 081200000010
 
-	Aktif		Belum tercatat	10%
+	Aktif	Platinum	Belum tercatat	10%
 
 R
 

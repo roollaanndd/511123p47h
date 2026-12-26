@@ -1,0 +1,108 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+Produk
+Tier dan promo
+1
+Perusahaan asuransi
+Tarif dan paket
+Tarif OJK
+Tarif armada
+Paket B2B
+Harga kendaraan
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Paket B2B
+
+Paket yang bisa dipilih klien korporat saat memesan.
+
+Tambahan tarif paket dihitung dari premi setelah diskon.
+
+Tambah paket
+1 paket total
+1 aktif
+
+HEMAT
+
+Paket contoh
+
++5%
+
+Perlindungan dasar untuk armada
+
+Derek 24 jam
+Aktif
+Paket baru
+
+Tambahan tarif dihitung dari premi setelah diskon.
+
+Kode *
+Urutan
+Warna aksen kartu
+Ikon kartu
+Gedung
+Perisai
+Perisai centang
+Lembaga
+Payung
+Bintang
+Penghargaan
+Cahaya
+Cepat
+Titik
+Tandai sebagai rekomendasi
+Nama paket *
+Deskripsi singkat
+Tambahan tarif (%) *
+
+Angka positif menambah premi, angka negatif menguranginya. Contoh: 10 berarti +10%.
+
+Manfaat (satu per baris)
+Kelebihan
+
+Maks 12 baris. Ditampilkan di kartu paket klien.
+
+Kekurangan
+
+Tulis batasannya apa adanya, supaya klien memilih yang pas.
+
+Aktif (bisa dipilih klien)
+Batal
+Simpan

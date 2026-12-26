@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -56,6 +56,16 @@ Paket yang bisa dipilih klien korporat saat memesan.
 Tambahan tarif paket dihitung dari premi setelah diskon.
 
 Tambah paket
-0 paket total
-0 aktif
-Belum ada paket. Klik Tambah paket untuk membuat paket pertama.
+1 paket total
+1 aktif
+
+HEMAT
+
+Paket contoh
+
++5%
+
+Perlindungan dasar untuk armada
+
+Derek 24 jam
+Aktif

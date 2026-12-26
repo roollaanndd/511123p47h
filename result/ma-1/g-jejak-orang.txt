@@ -1,0 +1,92 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Pantauan
+Website
+Pesan
+Asisten
+Jejak dan keamanan
+Jejak aktivitas
+Keamanan
+Pengaturan
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Jejak aktivitas
+
+Siapa melakukan apa, untuk keperluan audit.
+
+24 jam
+7 hari
+30 hari
+Semua status
+Berhasil
+Ditolak
+Galat
+
+Per pengguna
+
+raka@contoh.id
+
+ADMIN · 214 aksi
+
+Waktu
+	Aksi
+	YANG DIUBAH	Status
+	Durasi
+	Detail
+	IP
+26 Des, 08.45.45	Mengubah order	
+—
+	Berhasil	120 ms	
+SP-UJI-0001 disetujui
+	—
+26 Des, 06.50.33	Melihat order	
+—
+	Berhasil	120 ms	
+—
+	—
+25 Des, 23.38.33	Membuat salinan data	
+—
+	Ditolak	120 ms	
+—
+	—
+
+Kolom Detail hanya memuat nomor order, email, status, dan jumlah. NIK, foto, dan kata sandi tidak pernah disimpan di sini.

@@ -1,0 +1,134 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Pantauan
+Website
+Pesan
+Asisten
+Jejak dan keamanan
+Pengaturan
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Pengaturan
+
+Salinan data dan menu tiap peran.
+
+Salinan data
+
+Terakhir dibuat 23 Des 2026, 09.14.
+
+Buat salinan
+Tersimpan
+2
+23 Des 2026, 09.14
+3 tabel, 471 KB
+Terkunci
+Unduh
+23 Nov 2026, 09.14
+2 tabel, 441 KB
+Terkunci
+Unduh
+Menu tiap peran
+
+Merapikan menu yang tampil di browser ini saja. Boleh tidaknya membuka data tetap diputuskan server.
+
+Admin
+Staf keuangan
+Manajer keuangan
+Direktur keuangan
+Utama
+Beranda
+Selalu tampil
+Pekerjaan
+Order polis
+Klaim
+Perubahan polis
+Klien korporat
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+Buku komisi
+Tambah komisi manual
+Setujui komisi manual
+Laporan keuangan
+Mitra dan pengguna
+Daftar mitra
+Perjanjian mitra
+Syarat dan ketentuan
+Pengguna dan akses
+Permintaan hapus akun
+Bengkel rekanan
+Produk dan harga
+Produk
+Tier dan promo
+Perusahaan asuransi
+Tarif OJK
+Tarif armada
+Paket B2B
+Harga kendaraan
+Aplikasi
+Angka bisnis
+Konsol operasi
+Isi website
+Ikon portal
+WhatsApp
+Email
+Tanya Pathy
+Asisten admin
+Asisten keuangan
+Percakapan Pathy
+Jejak aktivitas
+Keamanan
+Pengaturan
+Simpan pilihan
+
+Admin melihat 31 dari 39 menu. Master Admin selalu melihat semuanya.
+
+Buat salinan data
+
+Salinan dikunci dengan kata sandi yang Anda buat di sini. Tanpa kata sandi itu, isinya tidak bisa dibuka lagi, juga oleh tim SurePath.
+
+Kata sandi salinan
+Paling sedikit 12 karakter
+Tulis sekali lagi
+Buat salinan

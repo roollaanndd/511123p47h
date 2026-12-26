@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -50,12 +50,12 @@ Perusahaan asuransi
 
 Asuransi rekanan, kontak, dan produknya.
 
-Refresh
-Tambah Perusahaan
+Muat ulang
+Tambah perusahaan
 Perusahaan
 Pendapatan SurePath
-Token Akses
-Link Review
+Akses portal
+Tautan tinjauan
 
 Total
 
@@ -71,22 +71,22 @@ Nonaktif
 
 Asuransi Contoh
 CTH
-Logo Belum Ada
+Belum ada logo
 Aktif
-Edit
+Ubah
 Hapus
-Lihat Produk
+Lihat produk
 Asuransi Teladan
 TLD
-Logo Belum Ada
+Belum ada logo
 Aktif
-Edit
+Ubah
 Hapus
-Lihat Produk
+Lihat produk
 Asuransi Ilustrasi
 ILS
-Logo Belum Ada
+Belum ada logo
 Nonaktif
-Edit
+Ubah
 Hapus
-Lihat Produk
+Lihat produk

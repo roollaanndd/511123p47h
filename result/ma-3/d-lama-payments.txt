@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -45,43 +45,49 @@ Pembayaran premi
 
 Pembayaran premi yang masuk lewat Xendit.
 
-Total Terbayar
-
-Rp 25.510.480
-
-4 transaksi PAID
-
-Invoice Pending
-
-Rp 6.380.160
-
-1 invoice aktif
-
-Kadaluarsa
-
+Menunggu dibayar
+Rp 6,4 jt
+1 tagihan
+Sudah dibayar
+Rp 25,5 jt
+4 pembayaran
+Gagal atau kedaluwarsa
+2
+Tidak jadi dibayar
+Semua
+Menunggu1
+Lunas4
+Gagal atau kedaluwarsa2
+Menunggu dibayar
 1
-
-invoice expired
-
-Semua (7)
-PAID (4)
-PENDING (1)
-EXPIRED (1)
-Tanggal
-	Order #
-	Klien
-	Produk
-	Jumlah
-	Status
-	Metode
-	Bayar Tgl
-	INVOICE
-25 Des 26	SP-UJI-0001	Klien Contoh	Asuransi Mobil All Risk	Rp 6.380.160	PENDING	VIRTUAL_ACCOUNT	25 Des 26	
-Buka
-
-23 Des 26	SP-UJI-0002	Budi Contoh	Asuransi Mobil All Risk	Rp 6.380.160	PAID	VIRTUAL_ACCOUNT	24 Des 26	—
-23 Des 26	SP-UJI-0003	Sari Contoh	Asuransi Mobil All Risk	Rp 6.380.160	PAID	VIRTUAL_ACCOUNT	23 Des 26	—
-22 Des 26	SP-UJI-0004	Andi Contoh	Asuransi Mobil All Risk	Rp 6.380.160	EXPIRED	VIRTUAL_ACCOUNT	22 Des 26	—
-16 Des 26	SP-UJI-0005	Joko Contoh	Asuransi Mobil All Risk	Rp 6.380.160	PAID	VIRTUAL_ACCOUNT	21 Des 26	—
-11 Des 26	SP-UJI-0006	Rama Contoh	Asuransi Mobil All Risk	Rp 6.380.160	FAILED	VIRTUAL_ACCOUNT	20 Des 26	—
-14 Nov 26	SP-UJI-0007	Lestari Contoh	Asuransi Mobil All Risk	Rp 6.370.000	PAID	VIRTUAL_ACCOUNT	19 Des 26	—
+Klien Contoh
+Rp 6.380.160
+SP-UJI-0001, dibuat 26 Desember 2026
+Menunggu dibayar
+Buka tagihan
+Desember 2026
+6
+Budi Contoh
+Rp 6.380.160
+SP-UJI-0002, dibayar 24 Desember 2026, virtual account BCA
+Lunas
+Sari Contoh
+Rp 6.380.160
+SP-UJI-0003, dibayar 23 Desember 2026, virtual account BCA
+Lunas
+Andi Contoh
+Rp 6.380.160
+SP-UJI-0004, dibuat 22 Desember 2026
+Kedaluwarsa
+Joko Contoh
+Rp 6.380.160
+SP-UJI-0005, dibayar 21 Desember 2026, virtual account BCA
+Lunas
+Rama Contoh
+Rp 6.380.160
+SP-UJI-0006, dibuat 11 Desember 2026
+Gagal
+Lestari Contoh
+Rp 6.370.000
+SP-UJI-0007, dibayar 19 Desember 2026, virtual account BCA
+Lunas

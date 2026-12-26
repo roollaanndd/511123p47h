@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -50,16 +50,18 @@ Catat komisi dan koin untuk polis yang dibuat di luar aplikasi.
 
 Permintaan baru cair setelah disetujui Master Admin.
 
-Ajukan Kredit Manual
-0
+Ajukan komisi manual
+1
 Menunggu
 0
-Dipotong
+Diproses
 0
-Terkredit
+Masuk saldo
 0
 Ditolak
-
-Belum ada permintaan
-
-Ajuan kredit manual yang Anda buat akan muncul di sini beserta statusnya.
+Tanggal	Mitra	Referensi	Komisi	Koin	Status
+25 Des 2026, 09.14	
+Tari Contoh
+SP-AGT-0021
+	SP-UJI-0005	Rp 250.000	0	
+Menunggu persetujuan

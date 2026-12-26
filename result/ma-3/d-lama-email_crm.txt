@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -53,12 +53,12 @@ Email
 
 Isi email otomatis, pengumuman, dan riwayat kirim.
 
-Email CRM
+Email otomatis
 
-Atur semua email otomatis SurePath yang dikirim lewat Resend: ubah isi, nyalakan atau matikan, kirim pengumuman, dan pantau riwayatnya.
+Ubah isinya, nyalakan atau matikan, kirim pengumuman, dan lihat riwayatnya.
 
 Muat ulang
 Ringkasan
 Template
-Kampanye
+Pengumuman
 Riwayat

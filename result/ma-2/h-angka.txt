@@ -1,170 +1,138 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 Cari
 3
 R
 Kembali ke pekerjaan
 Angka bisnis
 
-Pertumbuhan, premi, komisi, dan kinerja tim.
+Dihitung dari data yang sama dengan Beranda.
 
-Ringkasan
-Operasional
-Keuangan
-Penagihan
-Dukungan
-Onboarding agen
-Marketing
-Insurer
-Command Center
-
-Pengawasan menyeluruh & keamanan
-
-Rentang data
 30 hari
 90 hari
 1 tahun
-SELAMAT PAGI, RAKA
+Premi terbit
+Rp 6,4 jt
+Turun 91% dari 30 hari sebelumnya
+Polis terbit
+1
+19 di 30 hari sebelumnya
+Order masuk
+6
+1 ditolak atau batal
+Belum dibayar nasabah
+Rp 40,5 jt
+4 tagihan
+Premi terbit 12 bulan terakhir
 
-Premi diterbitkan · seluruh platform
+Pilih satu bulan untuk melihat polisnya.
 
-Rp 26.420.160
+Rp 6.380.160
+Desember 2026, 1 polis
 
-401%
-vs 30 hari sebelumnya
-· diperbarui 04.22
-Tren premi 6 bulan
-Jul – Des
+Jan
+Feb
+Mar
+Apr
+Mei
+Jun
+Jul
+Agu
+Sep
+Okt
+Nov
+Des
+Polis Desember 2026
+1
+Toyota Avanza 1.3 E CVT 2023
+Rp 6.380.160
+Joko Contoh · POL-CONTOH-0005
+Asuransi Contoh
+Perjalanan order
 
-Perlu keputusan
+Dari masuk sampai polis terbit biasanya 2 hari.
 
-3
+Masuk
+6
+Disetujui
+2 (33%)
+Dibayar
+2 (33%)
+Polis terbit
+1 (17%)
+Tagihan nasabah
 
-Pesanan menunggu review
+4 tagihan, dikelompokkan menurut jatuh temponya.
 
-Penarikan mitra
+Lewat jatuh tempo, 0
+Rp 0
+Jatuh tempo dalam 7 hari, 0
+Rp 0
+Masih lebih dari 7 hari, 4
+Rp 40,5 jt
+Tagihan yang paling mendesak
+Armada 6 unit
+Rp 21.340.000
+PT Contoh Armada · SP-B2B-UJI-02
+24 hari lagi
+Toyota Avanza 1.3 E CVT 2023
+Rp 6.380.160
+Andi Contoh · SP-UJI-0004
+26 hari lagi
+Toyota Avanza 1.3 E CVT 2023
+Rp 6.380.160
+Sari Contoh · SP-UJI-0003
+27 hari lagi
+Toyota Avanza 1.3 E CVT 2023
+Rp 6.380.160
+Klien Contoh · SP-UJI-0001
+30 hari lagi
+Premi per produk
 
-2
-
-Total Rp 34,7 jt
-
-Total pesanan
-
-128
-
-Seluruh status
-
-Mitra aktif
-
-46
-
-1 tier menunggu
-
-Komisi tertunda
-
-Rp 18,3 jt
-
-Perlu review
-
-Klaim menunggu
-
-2
-
-4 klaim total
-
-Premi & komposisi produk
-
-30 hari terakhir, seluruh platform
+Polis terbit dalam 30 hari terakhir
 
 Asuransi Mobil All Risk
-5
-Antrean prioritas
+Rp 6,4 jt
+Premi per asuransi
 
-Yang paling lama menunggu di seluruh platform
+Polis terbit dalam 30 hari terakhir
 
-Pesanan SP-UJI-0004
-Polis
-Andi Contoh · Asuransi Mobil All Risk
-· Rp 6,4 jt
-4 hari
-Pesanan SP-UJI-0002
-Polis
-Budi Contoh · Asuransi Mobil All Risk
-· Rp 6,4 jt
-2 hari
-Klaim CLM-UJI-02
-Klaim
-PT Contoh Armada
-1 hari
-Klaim CLM-UJI-01
-Klaim
-Joko Contoh
-1 hari
-Penarikan Wulan Contoh
-Penarikan
-Menunggu LL2
-· Rp 31,5 jt
-1 hari
-Mitra terbaik
-
-Berdasarkan premi yang dihasilkan
-
-1
-T
-Tari Contoh
-21 pesanan
-Rp 92 jt
-2
-Y
-Yoga Contoh
-18 pesanan
-Rp 79 jt
-3
-W
-Wulan Contoh
-15 pesanan
-Rp 66 jt
-4
-B
-Bagas Contoh
-12 pesanan
-Rp 53 jt
-5
-I
+Asuransi Contoh
+Rp 6,4 jt
+Mitra dengan premi terbesar
 Intan Contoh
-9 pesanan
-Rp 40 jt
-Keamanan platform
+Rp 6,4 jt
+1 polis terbit
+Polis yang segera habis
+Tidak ada yang habis
 
-Sesi aktif
+Belum ada polis yang berakhir dalam 60 hari ke depan.
 
-14
-
-Login gagal 24 jam
-
-0
-
-Online per peran
-
-Tidak ada aktivitas langsung.
-
-Login terakhir 1 jam lalu.
-
-Aktivitas terbaru
-Order baru
-2 jam lalu
-Klaim baru
-14 jam lalu
-Mitra baru mendaftar
-1 hr lalu
-Order armada baru
-2 hr lalu
-Pembayaran diterima
-2 hr lalu
+Uang keluar
+Perlu dibayar sekarang
+Rp 230,1 jt
+4 berkas di Beranda
+Klaim dibayar
+Rp 2,1 jt
+1 klaim, 30 hari
+Penarikan cair
+Rp 2,1 jt
+1 penarikan, 30 hari
+Komisi belum cair
+Rp 18,3 jt
+Hak mitra
+Tim marketing
+2
+Nita Contoh
+64% aktif menjual
+14 mitra dibina
+Doni Contoh
+36% aktif menjual
+11 mitra dibina
 9+
 Beranda
 Order

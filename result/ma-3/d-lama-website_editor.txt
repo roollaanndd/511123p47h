@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -53,31 +53,31 @@ Isi website
 
 Teks dan gambar di website publik.
 
-Sections
+Bagian
 
-Promo Banner
+Banner promo
 
 Banner situs dan Promosi di Apps Mitra
 
-Splash Screen
+Layar pembuka
 
-Loading / welcome screen awal
+Tampil saat aplikasi dibuka
 
-Onboarding Apps
+Tur perkenalan
 
-Tur perkenalan aplikasi nasabah & agen
+Untuk nasabah dan mitra baru
 
-Hero
+Bagian utama
 
-Headline utama & CTA pertama
+Judul besar dan tombol pertama
 
-Ticker
+Teks berjalan
 
-Strip teks berjalan
+Baris teks yang bergerak
 
 Produk
 
-Grid kartu produk asuransi
+Kartu produk asuransi
 
 Cara Kerja
 
@@ -85,7 +85,7 @@ Langkah-langkah penggunaan
 
 Statistik
 
-Bar angka kepercayaan
+Angka-angka SurePath
 
 Testimoni
 
@@ -93,22 +93,22 @@ Ulasan dari pelanggan
 
 Tentang
 
-Seksi cerita perusahaan
+Cerita perusahaan
 
-Footer
+Kaki halaman
 
-Bagian bawah halaman
+Bagian paling bawah
 
-Hero
-Visible
+Bagian utama
+Tampil
 Konten
-Background
-Headline
-Subtitle / Deskripsi
-Teks CTA Utama
-Teks CTA Sekunder
-Simpan Perubahan
-Reset ke Default
-Live · Tersimpan di Supabase
+Latar
+Judul
+Penjelasan
+Tulisan tombol pertama
+Tulisan tombol kedua
+Simpan
+Kembalikan bawaan
+Sudah tayang
 
-Perubahan disimpan ke Supabase dan langsung aktif di website setelah pengunjung refresh. Kosongkan field untuk kembali ke konten default.
+Perubahan langsung tayang di website. Kosongkan kolomnya untuk memakai isi bawaan.

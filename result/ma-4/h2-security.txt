@@ -1,0 +1,58 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+Cari
+3
+R
+Keamanan
+
+Siapa yang sedang aktif, dan kapan orang terakhir aktif.
+
+Jejak aktivitas
+Keamanan
+Sedang aktif
+14
+5 menit terakhir
+Aktif sehari ini
+14
+24 jam terakhir
+Terakhir ada yang aktif
+29 menit lalu
+Kapan orang terakhir aktif
+
+Setiap orang dihitung sekali, di jam terakhir aplikasinya dibuka.
+
+4 orang
+Hari ini, 08.00 sampai 10.00
+
+10
+12
+14
+16
+18
+20
+22
+00
+02
+04
+06
+08
+Periksa lebih jauh
+Jejak aktivitas
+Siapa melakukan apa, untuk keperluan audit.
+Pengguna dan akses
+Akun, peran, dan akses ke tiap aplikasi.
+Permintaan hapus akun
+Diproses paling lama 30 hari.
+
+Percobaan masuk yang gagal tercatat di log Supabase Auth, bukan di halaman ini.
+
+9+
+Beranda
+Order
+Klaim
+Mitra
+Lainnya

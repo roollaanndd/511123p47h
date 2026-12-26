@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 SurePath
 Admin
 Beranda
@@ -51,26 +51,41 @@ Raka Contoh
 Master Admin
 Keamanan
 
-Pemeriksaan keamanan dan sesi pengguna.
+Siapa yang sedang aktif, dan kapan orang terakhir aktif.
 
-0
-
-Login Gagal (24 jam)
-
+Sedang aktif
 14
+5 menit terakhir
+Aktif sehari ini
+14
+24 jam terakhir
+Terakhir ada yang aktif
+30 menit lalu
+Kapan orang terakhir aktif
 
-Sesi Aktif (5 mnt)
+Setiap orang dihitung sekali, di jam terakhir aplikasinya dibuka.
 
-Aktivitas Sesi Per Jam (24j)
+4 orang
+Hari ini, 08.00 sampai 10.00
 
-Berdasarkan data sp_user_sessions nyata
+10
+12
+14
+16
+18
+20
+22
+00
+02
+04
+06
+08
+Periksa lebih jauh
+Jejak aktivitas
+Siapa melakukan apa, untuk keperluan audit.
+Pengguna dan akses
+Akun, peran, dan akses ke tiap aplikasi.
+Permintaan hapus akun
+Diproses paling lama 30 hari.
 
-00:00
-12:00
-23:00
-Blokir Login
-Real Data
-
-Tidak ada blokir aktif
-
-Login terakhir: 26/12/2026, 03.09.46
+Percobaan masuk yang gagal tercatat di log Supabase Auth, bukan di halaman ini.

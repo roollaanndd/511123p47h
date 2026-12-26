@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 SurePath
 Admin
 Beranda
@@ -53,22 +53,29 @@ Jejak aktivitas
 
 Siapa melakukan apa, untuk keperluan audit.
 
-24 Jam
-7 Hari
-30 Hari
+24 jam
+7 hari
+30 hari
 
-Pengguna Aktif
+Pengguna aktif
 
-0
+3
 
-Total Aksi
+Total aksi
 
-0
+325
 
 Ditolak
 
-0
+2
 
-Belum ada aktivitas tercatat
+Pengguna
+	Peran
+	Aksi
+	Ditolak
+	Paling sering
+	Terakhir
 
-Jejak ditulis oleh data-gateway. Kalau kosong padahal aplikasi dipakai, kemungkinan besar gateway versi terbaru belum ter-deploy.
+raka@contoh.id	Admin	214	0	Mengubah order	26 Des, 08.45.50
+nita@contoh.id	Marketing	63	2	Melihat mitra	26 Des, 01.33.50
+tari@contoh.id	Mitra	48	0	Membuat order	25 Des, 18.21.50

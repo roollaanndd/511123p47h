@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -57,16 +57,16 @@ Semua
 Authorized
 Umum
 Lainnya
-Cari bengkel / kota / brand
+Cari bengkel, kota, atau merek
 Urutkan
 Nama bengkel
 Kota
 Provinsi
-Brand
+Merek
 Kategori
 Asuransi
 Menaik
 0 bengkel ditemukan
-NAMA BENGKEL	ASURANSI	KATEGORI	LOKASI	BRAND	KONTAK
+NAMA BENGKEL	ASURANSI	KATEGORI	LOKASI	MEREK	KONTAK
 
-Tidak ada bengkel yang cocok dengan filter ini.
+Tidak ada bengkel yang cocok dengan saringan ini.

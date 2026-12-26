@@ -1,0 +1,541 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+Cari
+3
+R
+Ikon portal
+
+Ikon yang dipakai di semua portal.
+
+Isi website
+Ikon portal
+Berlaku di semua aplikasi
+Ikon SurePath.
+
+Ikon yang Anda ganti di sini langsung berubah di Apps Mitra, aplikasi nasabah, dan dashboard Admin.
+
+Total ikon
+
+55
+
+Ikon bawaan
+
+55
+
+Ikon pengganti
+
+0
+
+55 ikon ditampilkan
+Semua ikon
+Navigasi
+Relasi
+Operasional
+Keuangan
+Produk dan konten
+Asisten dan sistem
+Produk Asuransi
+Aplikasi Mitra
+Koleksi ikon
+
+Pilih "Ganti ikon" untuk memakai gambar sendiri.
+
+Semua
+Gambar siap pakai
+
+Gambar bergaya coretan tangan SurePath. Pilih "Pakai" untuk memasangnya di ikon yang sesuai.
+
+12 gambar
+
+Beranda
+
+dashboard
+
+Pakai
+
+Pengguna
+
+users
+
+Pakai
+
+Mitra
+
+agents
+
+Pakai
+
+Polis
+
+policy
+
+Pakai
+
+Klaim
+
+claims
+
+Pakai
+
+Produk
+
+product
+
+Pakai
+
+Mitra
+
+b2b
+
+Pakai
+
+Pengaturan
+
+settings
+
+Pakai
+
+Pencarian
+
+ops_console
+
+Pakai
+
+Notifikasi
+
+notifications
+
+Pakai
+
+Kendaraan
+
+car_protection
+
+Pakai
+
+Perjalanan
+
+travel_safe
+
+Pakai
+Navigasi
+Bawaan
+Beranda
+
+home
+
+Dipakai di Apps Mitra
+Ganti ikon
+Navigasi
+Bawaan
+Beranda admin
+
+dashboard
+
+Ganti ikon
+Navigasi
+Bawaan
+Polis
+
+policy
+
+Dipakai di Apps Mitra
+Ganti ikon
+Navigasi
+Bawaan
+Buat penawaran
+
+quotes
+
+Dipakai di Apps Mitra
+Ganti ikon
+Navigasi
+Bawaan
+Profil
+
+profile
+
+Dipakai di Apps Mitra
+Ganti ikon
+Navigasi
+Bawaan
+Notifikasi
+
+notifications
+
+Dipakai di Apps Mitra
+Ganti ikon
+Relasi
+Bawaan
+Klien
+
+clients
+
+Dipakai di Apps Mitra
+Ganti ikon
+Relasi
+Bawaan
+Pengguna
+
+users
+
+Ganti ikon
+Relasi
+Bawaan
+Mitra
+
+agents
+
+Ganti ikon
+Relasi
+Bawaan
+Perusahaan asuransi
+
+insurers
+
+Ganti ikon
+Relasi
+Bawaan
+Klien korporat
+
+b2b
+
+Ganti ikon
+Relasi
+Bawaan
+Kelola akun
+
+user_mgmt
+
+Ganti ikon
+Operasional
+Bawaan
+Klaim
+
+claims
+
+Dipakai di Apps Mitra
+Ganti ikon
+Operasional
+Bawaan
+Antrean klaim
+
+claims_admin
+
+Ganti ikon
+Operasional
+Bawaan
+Persetujuan
+
+approvals
+
+Ganti ikon
+Operasional
+Bawaan
+Pembayaran
+
+payments
+
+Ganti ikon
+Operasional
+Bawaan
+Tarik dana
+
+withdraw
+
+Dipakai di Apps Mitra
+Ganti ikon
+Operasional
+Bawaan
+Penarikan admin
+
+withdrawals
+
+Ganti ikon
+Operasional
+Bawaan
+Transaksi
+
+transactions
+
+Ganti ikon
+Operasional
+Bawaan
+Jejak aktivitas
+
+activity_log
+
+Ganti ikon
+Keuangan
+Bawaan
+Komisi
+
+commission
+
+Dipakai di Apps Mitra
+Ganti ikon
+Keuangan
+Bawaan
+Buku komisi
+
+commission_ledger
+
+Ganti ikon
+Keuangan
+Bawaan
+Keuangan
+
+financial
+
+Ganti ikon
+Keuangan
+Bawaan
+Analitik
+
+analytics
+
+Ganti ikon
+Keuangan
+Bawaan
+Laporan
+
+reports
+
+Ganti ikon
+Keuangan
+Bawaan
+Data polis
+
+inventory
+
+Ganti ikon
+Produk dan konten
+Bawaan
+Dokumen
+
+documents
+
+Dipakai di Apps Mitra
+Ganti ikon
+Produk dan konten
+Bawaan
+Produk
+
+product_config
+
+Ganti ikon
+Produk dan konten
+Bawaan
+Pesanan polis
+
+policy_orders
+
+Dipakai di Apps Mitra
+Ganti ikon
+Produk dan konten
+Bawaan
+Perubahan polis
+
+endorsements
+
+Dipakai di Apps Mitra
+Ganti ikon
+Produk dan konten
+Bawaan
+Database kendaraan
+
+vehicle_pricelist
+
+Ganti ikon
+Produk dan konten
+Bawaan
+Tarif OJK
+
+ojk_rates
+
+Dipakai di Apps Mitra
+Ganti ikon
+Produk dan konten
+Bawaan
+Editor website
+
+website_editor
+
+Ganti ikon
+Produk dan konten
+Bawaan
+Tier dan promo
+
+tier_promo
+
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Pathy
+
+pathy
+
+Dipakai di Apps Mitra
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Asisten admin
+
+ai_admin
+
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Asisten keuangan
+
+ai_finance
+
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Percakapan Pathy
+
+pathy_logs
+
+Ganti ikon
+Asisten dan sistem
+Bawaan
+WhatsApp
+
+wa_crm
+
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Email
+
+email_crm
+
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Konsol operasi
+
+ops_console
+
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Keamanan
+
+security
+
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Pengaturan
+
+settings
+
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Sistem
+
+system
+
+Ganti ikon
+Produk Asuransi
+Bawaan
+Katalog produk
+
+product
+
+Ganti ikon
+Produk Asuransi
+Bawaan
+Perlindungan kendaraan
+
+car_protection
+
+Dipakai di Apps Mitra
+Ganti ikon
+Produk Asuransi
+Bawaan
+Perlindungan motor
+
+moto_protection
+
+Dipakai di Apps Mitra
+Ganti ikon
+Produk Asuransi
+Bawaan
+Perlindungan perjalanan
+
+travel_safe
+
+Dipakai di Apps Mitra
+Ganti ikon
+Produk Asuransi
+Bawaan
+Perlindungan diri
+
+personal_safety
+
+Dipakai di Apps Mitra
+Ganti ikon
+Produk Asuransi
+Bawaan
+Perlindungan barang
+
+item_shield
+
+Dipakai di Apps Mitra
+Ganti ikon
+Produk Asuransi
+Bawaan
+Kesehatan keluarga
+
+family_health
+
+Ganti ikon
+Aplikasi Mitra
+Bawaan
+Dompet mitra
+
+wallet
+
+Dipakai di Apps Mitra
+Ganti ikon
+Aplikasi Mitra
+Bawaan
+Perpanjangan polis
+
+renewals
+
+Dipakai di Apps Mitra
+Ganti ikon
+Aplikasi Mitra
+Bawaan
+Jaringan mitra
+
+network
+
+Dipakai di Apps Mitra
+Ganti ikon
+Aplikasi Mitra
+Bawaan
+Peringkat
+
+leaderboard
+
+Dipakai di Apps Mitra
+Ganti ikon
+
+Ikon pengganti dipakai sampai Anda mengembalikannya ke ikon bawaan.
+
+9+
+Beranda
+Order
+Klaim
+Mitra
+Lainnya

@@ -1,5 +1,5 @@
 
-> surepath---neural-insurtech@2.92.0 dev
+> surepath---neural-insurtech@2.96.0 dev
 > tsx server.ts --host 127.0.0.1
 
 ⚠ GROQ_API_KEY not set — AI Gateway will use fallback mode
@@ -58,6 +58,30 @@ Neural Backend running on port 3000
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
@@ -66,6 +90,18 @@ Neural Backend running on port 3000
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
+[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
@@ -86,14 +122,6 @@ Neural Backend running on port 3000
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
-[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
-[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
-[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
-[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
-[33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
-[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
-[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
-[33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /index.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GSC_VERIFY% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m
 [33m[1m(!) %VITE_GA4_ID% is not defined in env variables found in /admin.html. Is the variable mistyped?[22m[39m

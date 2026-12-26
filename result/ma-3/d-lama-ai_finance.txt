@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 SurePath
 Admin
 Beranda
@@ -63,10 +63,10 @@ Periode
 30 hari
 60 hari
 90 hari
-Jalankan Analisis
+Jalankan analisis
 
-Siap Menganalisis
+Belum ada analisis
 
-Klik "Jalankan Analisis" untuk mendapatkan laporan keuangan mendalam dari AI Finance Agent
+Pilih periodenya, lalu "Jalankan analisis". Pathy merangkum premi, komisi, dan klaim di periode itu.
 
-Jalankan Analisis
+Jalankan analisis

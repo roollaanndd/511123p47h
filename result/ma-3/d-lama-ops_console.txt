@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -34,7 +34,7 @@ Produk dan harga
 1
 Aplikasi
 Pantauan
-Analitik
+Angka bisnis
 Konsol operasi
 Website
 Pesan
@@ -51,33 +51,33 @@ Raka Contoh
 Master Admin
 Konsol operasi
 
-Pekerjaan harian semua tim.
+Perjalanan order, siaran, dan kendali aplikasi.
 
-Antrean Operasi
-Siaran & Kendali Platform
+Perjalanan order
+Siaran dan kendali
 Muat ulang
-Corong
+Dari order sampai polis
 
-Order dibuat → invoice terbit → dibayar → polis terbit.
+Berapa order yang sampai ke tiap tahap. Order yang batal tidak dihitung.
 
 8
 Order dibuat
 −2
 6
-Invoice terbit
+Ditagih
 −2
 4
 Dibayar
 4
 Polis terbit
-Antrean bertindak
+Yang perlu dikerjakan
 4 pekerjaan
 
-Diurutkan berdasarkan umur — yang paling lama terlantar di atas.
+Yang paling lama menunggu ada di atas.
 
-UMUR	TINDAKAN	ORDER	NASABAH	PREMI	DIBUAT
+MENUNGGU	TINDAKAN	ORDER	NASABAH	PREMI	DIBUAT
 4 hari	Perlu ditinjau
-Buka Antrean Polis
+Buka menu Order polis
 	SP-UJI-0004	Andi Contoh
 Asuransi Mobil All Risk
 	Rp 6.380.160	22 Des 2026
@@ -87,12 +87,12 @@ Terbitkan polis
 Asuransi Mobil All Risk
 	Rp 6.380.160	23 Des 2026
 2 hari	Perlu ditinjau
-Buka Antrean Polis
+Buka menu Order polis
 	SP-UJI-0002	Budi Contoh
 Asuransi Mobil All Risk
-	Rp 6.380.160	23 Des 2026
+	Rp 6.380.160	24 Des 2026
 0 hari	Perlu ditinjau
-Buka Antrean Polis
+Buka menu Order polis
 	SP-UJI-0001	Klien Contoh
 Asuransi Mobil All Risk
-	Rp 6.380.160	25 Des 2026
+	Rp 6.380.160	26 Des 2026

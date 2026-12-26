@@ -1,0 +1,64 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+Cari
+3
+R
+Konsol operasi
+
+Perjalanan order, siaran, dan kendali aplikasi.
+
+Angka bisnis
+Konsol operasi
+Perjalanan order
+Siaran dan kendali
+Muat ulang
+Dari order sampai polis
+
+Berapa order yang sampai ke tiap tahap. Order yang batal tidak dihitung.
+
+8
+Order dibuat
+−2
+6
+Ditagih
+−2
+4
+Dibayar
+4
+Polis terbit
+Yang perlu dikerjakan
+4 pekerjaan
+
+Yang paling lama menunggu ada di atas.
+
+MENUNGGU	TINDAKAN	ORDER	NASABAH	PREMI	DIBUAT
+4 hari	Perlu ditinjau
+Buka menu Order polis
+	SP-UJI-0004	Andi Contoh
+Asuransi Mobil All Risk
+	Rp 6.380.160	22 Des 2026
+3 hari	Polis belum terbit
+Terbitkan polis
+	SP-UJI-0003	Sari Contoh
+Asuransi Mobil All Risk
+	Rp 6.380.160	23 Des 2026
+2 hari	Perlu ditinjau
+Buka menu Order polis
+	SP-UJI-0002	Budi Contoh
+Asuransi Mobil All Risk
+	Rp 6.380.160	24 Des 2026
+0 hari	Perlu ditinjau
+Buka menu Order polis
+	SP-UJI-0001	Klien Contoh
+Asuransi Mobil All Risk
+	Rp 6.380.160	26 Des 2026
+9+
+Beranda
+Order
+Klaim
+Mitra
+Lainnya

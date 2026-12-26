@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 Cari
 3
 R
@@ -11,68 +11,71 @@ Laporan keuangan
 
 Pemasukan, komisi, dan laporan per periode.
 
-Ikhtisar
-Laporan Periode
-Pendapatan Asuransi
-Bulan Ini
-Bulan Lalu
+Ringkasan
+Per periode
+Pendapatan dari asuransi
+Bulan ini
+Bulan lalu
 Semua
 
-GWP (Premi Bruto)
+Premi terbit
 
-Rp 0
+Rp 26.420.160
 
-Polis ISSUED
+Polis yang sudah terbit
 
-Net Premium Terbayar
+Premi dibayar nasabah
 
-Rp 0
+Rp 6.380.160
 
-Pembayaran PAID
+Pembayaran yang masuk
 
-Total Komisi
+Total komisi
 
-Rp 0
+Rp 1.597.000
 
 Semua status
 
-Komisi Pending
+Komisi belum dibayar
 
-Rp 0
+Rp 640.000
 
-0% dari total
+40.1% dari total
 
-Koin Beredar
+Koin beredar
 
-0
+420
 
-Earned − Redeemed
+Didapat dikurangi ditukar
 
-Nilai Koin
+Nilai koin
 
-Rp 0
+Rp 420.000
 
 × Rp 1.000 / koin
 
-Diskon Diberikan
+Diskon ke nasabah
 
-Rp 0
+Rp 600.000
 
-Polis ISSUED
+Polis yang sudah terbit
 
-Mitra Aktif
+Mitra aktif
 
-0
+46
 
-Role AGENT
+Semua mitra terdaftar
 
-Order Terbaru — Status ISSUED
+Polis terbaru yang terbit
 
-Maksimal 50 order terbaru untuk periode yang dipilih
+50 polis terbaru di periode yang dipilih
 
-Ekspor CSV (0)
-ORDER#	KLIEN	PRODUK	PREMI	DISKON	NET	KOMISI	KOIN	TGL
-Tidak ada data untuk periode ini.
+Unduh CSV (4)
+NO. ORDER	KLIEN	PRODUK	PREMI	DISKON	SETELAH DISKON	KOMISI	KOIN	TANGGAL
+SP-UJI-0005	Joko Contoh	Asuransi Mobil All Risk	Rp 6.380.160	Rp 150.000	Rp 6.230.160	Rp 957.024	120	16 Des 26
+SP-UJI-0007	Lestari Contoh	Asuransi Mobil All Risk	Rp 6.370.000	Rp 150.000	Rp 6.220.000	Rp 955.500	120	14 Nov 26
+SP-UJI-0008	Galih Contoh	Asuransi Mobil All Risk	Rp 6.680.000	Rp 150.000	Rp 6.530.000	Rp 1.002.000	120	25 Okt 26
+SP-UJI-0009	Nadia Contoh	Asuransi Mobil All Risk	Rp 6.990.000	Rp 150.000	Rp 6.840.000	Rp 1.048.500	120	05 Okt 26
 9+
 Beranda
 Order

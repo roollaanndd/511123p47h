@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 Cari
 3
 R
@@ -13,28 +13,24 @@ Akun, peran, dan akses ke tiap aplikasi.
 
 Pengguna dan akses
 Permintaan hapus akun
-Kelola Akun
-Partner Aktif
+Semua akun
+Mitra teratas
 
 11 pengguna terdaftar
 
-Refresh
-Tambah Pengguna
-All
-MASTER ADMIN
-ADMIN
-FINANCE
-INSURANCE ADMIN
-AGENT
-CUSTOMER
-B2B CLIENT
-NAMA	ROLE	APPS	STATUS	MEMBER SEJAK	T&C	AKSI
+Muat ulang
+Tambah pengguna
+Semua
+Mitra
+Klien B2B
+Master Admin
+NAMA	PERAN	APLIKASI	STATUS	TERDAFTAR	PERJANJIAN	AKSI
 
 T
 Tari Contoh
 tari@contoh.id
 	
-AGENT
+Mitra
 	
 AGENT
 	Aktif	6 Des 2026	–	
@@ -45,7 +41,7 @@ Y
 Yoga Contoh
 yoga@contoh.id
 	
-AGENT
+Mitra
 	
 AGENT
 	Aktif	27 Nov 2026	–	
@@ -56,7 +52,7 @@ W
 Wulan Contoh
 wulan@contoh.id
 	
-AGENT
+Mitra
 	
 AGENT
 	Aktif	18 Nov 2026	–	
@@ -67,7 +63,7 @@ B
 Bagas Contoh
 bagas@contoh.id
 	
-AGENT
+Mitra
 	
 AGENT
 	Aktif	9 Nov 2026	–	
@@ -78,7 +74,7 @@ I
 Intan Contoh
 intan@contoh.id
 	
-AGENT
+Mitra
 	
 AGENT
 	Aktif	31 Okt 2026	–	
@@ -89,7 +85,7 @@ F
 Fajar Contoh
 fajar@contoh.id
 	
-AGENT
+Mitra
 	
 AGENT
 	Aktif	22 Okt 2026	–	
@@ -100,7 +96,7 @@ T
 Tari Contoh
 tari@contoh.id
 	
-AGENT
+Mitra
 	
 AGENT
 	Aktif	13 Okt 2026	–	
@@ -111,7 +107,7 @@ Y
 Yoga Contoh
 yoga@contoh.id
 	
-AGENT
+Mitra
 	
 AGENT
 	Aktif	4 Okt 2026	–	
@@ -122,7 +118,7 @@ W
 Wulan Contoh
 wulan@contoh.id
 	
-AGENT
+Mitra
 	
 AGENT
 	Aktif	25 Sep 2026	–	
@@ -133,7 +129,7 @@ R
 Raka Contoh
 raka@contoh.id
 	
-MASTER ADMIN
+Master Admin
 	
 MASTER_ADMIN
 	Aktif	2 Jan 2026	–	
@@ -144,7 +140,7 @@ D
 Dina Contoh
 dina@contoh.id
 	
-B2B CLIENT
+Klien B2B
 	
 B2B_CLIENT
 	Aktif	2 Mar 2026	–	

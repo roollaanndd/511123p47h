@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.21
+Rahasia SurePath · 26 Des 2026, 09.14
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.21
+Rahasia SurePath · 26 Des 2026, 09.14
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.21
+Rahasia SurePath · 26 Des 2026, 09.14
 SurePath
 Admin
 Beranda
@@ -50,13 +50,162 @@ Produk
 
 Produk, komisi, dan koin.
 
-0 produk · 0 aktif · 0 nonaktif
+3 produk · 2 aktif · 1 nonaktif
 
-Tambah Produk
-Semua (0)
-Aktif (0)
-Nonaktif (0)
+Tambah produk
+Semua (3)
+Aktif (2)
+Nonaktif (1)
 
-Tidak ada produk ditemukan.
+Mobil All Risk
 
-Tambah Produk Pertama
+MRKB4-COMP
+
+Aktif
+Mobil
+Komprehensif
+
+Posisi tarif OJK
+
+Bawah
+Tengah
+Atas
+
+Tengah: premi standar
+
+Komisi dasar
+
+%
+0.0%
+20.0%
+25.0%
+
+Diskon paling tinggi
+
+%
+0.0%
+10.0%
+20.0%
+
+Pembagiannya
+
+Mitra mendapat komisi
+20.0% dari premi
+Diskon paling tinggi ke nasabah
+10.0%
+Jika diskon maks
+Mitra tetap dapat 10.0%
+Koin mitra
+Mengikuti tier mitra (menu Tier dan promo)
+✓ Bagian perusahaan
+80.0%
+
+Contoh untuk premi Rp 5.000.000
+
+Komisi Rp 1.000.000
+
+Catatan internal
+
+Simpan
+
+Mobil TLO
+
+MRKB4-TLO
+
+Aktif
+Mobil
+TLO
+
+Posisi tarif OJK
+
+Bawah
+Tengah
+Atas
+
+Tengah: premi standar
+
+Komisi dasar
+
+%
+0.0%
+15.0%
+25.0%
+
+Diskon paling tinggi
+
+%
+0.0%
+7.5%
+15.0%
+
+Pembagiannya
+
+Mitra mendapat komisi
+15.0% dari premi
+Diskon paling tinggi ke nasabah
+7.5%
+Jika diskon maks
+Mitra tetap dapat 7.5%
+Koin mitra
+Mengikuti tier mitra (menu Tier dan promo)
+✓ Bagian perusahaan
+85.0%
+
+Contoh untuk premi Rp 5.000.000
+
+Komisi Rp 750.000
+
+Catatan internal
+
+Simpan
+
+Motor TLO
+
+MRKB2-TLO
+
+Nonaktif
+Motor
+TLO
+
+Posisi tarif OJK
+
+Bawah
+Tengah
+Atas
+
+Tengah: premi standar
+
+Komisi dasar
+
+%
+0.0%
+10.0%
+25.0%
+
+Diskon paling tinggi
+
+%
+0.0%
+5.0%
+10.0%
+
+Pembagiannya
+
+Mitra mendapat komisi
+10.0% dari premi
+Diskon paling tinggi ke nasabah
+5.0%
+Jika diskon maks
+Mitra tetap dapat 5.0%
+Koin mitra
+Mengikuti tier mitra (menu Tier dan promo)
+✓ Bagian perusahaan
+90.0%
+
+Contoh untuk premi Rp 5.000.000
+
+Komisi Rp 500.000
+
+Catatan internal
+
+Simpan

@@ -1,0 +1,252 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.14
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.14
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.14
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Daftar mitra
+1
+Perjanjian mitra
+Syarat dan ketentuan
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Daftar mitra
+
+Kelola mitra, tier, dan akses akunnya.
+
+1 permintaan menunggu keputusan Anda.
+Buka di Beranda
+Tambah pengguna
+Mitra (Agent)
+
+Pilih peran, isi data, unggah dokumen, lalu atur cara masuknya.
+
+1
+Peran
+2
+Identitas
+3
+Dokumen
+4
+Akses
+5
+Periksa
+
+Pilih peran pengguna. Dokumen yang diminta berbeda untuk tiap peran.
+
+Mitra (Agent)
+
+Menjual polis, dapat komisi ke rekening. Perlu KTP + rekening.
+
+/agapps
+
+Klien B2B (Korporat)
+
+Multifinance, logistik, dsb. Ajukan polis flotila.
+
+/b2bapps
+
+Operator
+
+Proses polis harian. Tidak akses keuangan.
+
+/operatorapp
+
+Insurance Admin
+
+Mewakili penanggung. Kelola polis insurer-nya.
+
+/insurerapp
+
+Finance L1
+
+Approve penarikan ≤ batas. Review pembayaran.
+
+/admin
+
+Finance L2
+
+Approve penarikan 10jt-25jt. Eskalasi dari L1.
+
+/admin
+
+Finance L3
+
+Approve penarikan ≥25jt. Final authority keuangan.
+
+/admin
+
+Admin
+
+Akses CMS tanpa setting sensitif. Buat master/role lain.
+
+/admin
+
+Master Admin
+
+Akses penuh platform. Hanya Master Admin yang bisa membuat.
+
+/admin
+
+Batal
+Lanjut
+Impor massal
+Tambah mitra
+
+11
+
+Total mitra
+
+9
+
+Aktif
+
+2
+
+Menunggu
+
+3
+
+Gold
+
+3
+
+Platinum
+
+Semua11
+Menunggu2
+Aktif9
+Dinonaktifkan0
+Semua tier
+Silver
+Gold
+Platinum
+Mitra
+	Status
+	Tier
+	Perjanjian
+	Tarif cadangan
+
+
+T
+
+Tari Contoh
+
+SP-AGT-0021 · 081200000010
+
+	Aktif		Belum tercatat	10%
+
+Y
+
+Yoga Contoh
+
+SP-AGT-0022 · 081200000010
+
+	Aktif	Gold	Belum tercatat	10%
+
+W
+
+Wulan Contoh
+
+SP-AGT-0023 · 081200000010
+
+	Aktif	Platinum	Belum tercatat	10%
+
+B
+
+Bagas Contoh
+
+SP-AGT-0024 · 081200000010
+
+	Menunggu persetujuan		Belum tercatat	10%
+
+I
+
+Intan Contoh
+
+SP-AGT-0025 · 081200000010
+
+	Aktif	Gold	Belum tercatat	10%
+
+F
+
+Fajar Contoh
+
+SP-AGT-0026 · 081200000010
+
+	Aktif	Platinum	Belum tercatat	10%
+
+T
+
+Tari Contoh
+
+SP-AGT-0027 · 081200000010
+
+	Aktif		Belum tercatat	10%
+
+Y
+
+Yoga Contoh
+
+SP-AGT-0028 · 081200000010
+
+	Menunggu persetujuan	Gold	Belum tercatat	10%
+
+W
+
+Wulan Contoh
+
+SP-AGT-0029 · 081200000010
+
+	Aktif	Platinum	Belum tercatat	10%
+
+R
+
+Raka Contoh
+
+Belum ada kode · 081200000009
+
+	Aktif		Belum tercatat	10%
+
+D
+
+Dina Contoh
+
+Belum ada kode · 081200000000
+
+	Aktif		Belum tercatat	10%

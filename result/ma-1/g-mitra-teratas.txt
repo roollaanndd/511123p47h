@@ -1,0 +1,149 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Pengguna dan akses
+Permintaan hapus akun
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Pengguna dan akses
+
+Akun, peran, dan akses ke tiap aplikasi.
+
+Semua akun
+Mitra teratas
+
+11 pengguna terdaftar
+
+Muat ulang
+Tambah pengguna
+Mitra dengan penjualan terbanyak
+
+11 terdaftar · 6 pernah menjual. Angkanya dari komisi yang tercatat.
+
+MITRA	PERAN	NOMOR HP	PREMI TERJUAL	KOMISI	STATUS
+
+T
+
+Tari Contoh
+
+tari@contoh.id
+
+	Mitra	081200000010	Rp 6.380.160	Rp 957.024	Pernah menjual
+
+Y
+
+Yoga Contoh
+
+yoga@contoh.id
+
+	Mitra	081200000010	Rp 6.380.160	Rp 957.024	Pernah menjual
+
+W
+
+Wulan Contoh
+
+wulan@contoh.id
+
+	Mitra	081200000010	Rp 6.380.160	Rp 957.024	Pernah menjual
+
+B
+
+Bagas Contoh
+
+bagas@contoh.id
+
+	Mitra	081200000010	Rp 6.380.160	Rp 957.024	Pernah menjual
+
+I
+
+Intan Contoh
+
+intan@contoh.id
+
+	Mitra	081200000010	Rp 6.380.160	Rp 957.024	Pernah menjual
+
+F
+
+Fajar Contoh
+
+fajar@contoh.id
+
+	Mitra	081200000010	Rp 6.380.160	Rp 957.024	Pernah menjual
+
+T
+
+Tari Contoh
+
+tari@contoh.id
+
+	Mitra	081200000010	Rp 0	Rp 0	Terdaftar
+
+Y
+
+Yoga Contoh
+
+yoga@contoh.id
+
+	Mitra	081200000010	Rp 0	Rp 0	Terdaftar
+
+W
+
+Wulan Contoh
+
+wulan@contoh.id
+
+	Mitra	081200000010	Rp 0	Rp 0	Terdaftar
+
+R
+
+Raka Contoh
+
+raka@contoh.id
+
+	Master Admin	081200000009	Rp 0	Rp 0	Terdaftar
+
+D
+
+Dina Contoh
+
+dina@contoh.id
+
+	Klien B2B	081200000000	Rp 0	Rp 0	Terdaftar

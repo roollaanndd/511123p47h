@@ -1,0 +1,222 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+Cari
+3
+R
+Pengguna dan akses
+
+Akun, peran, dan akses ke tiap aplikasi.
+
+Pengguna dan akses
+Permintaan hapus akun
+Semua akun
+Mitra teratas
+
+11 pengguna terdaftar
+
+Muat ulang
+Tambah pengguna
+Semua
+Mitra
+Klien B2B
+Master Admin
+NAMA	PERAN	APLIKASI	STATUS	TERDAFTAR	PERJANJIAN	AKSI
+
+T
+Tari Contoh
+tari@contoh.id
+	
+Mitra
+	
+AGENT
+	Aktif	6 Des 2026	–	
+Nonaktifkan
+
+
+Y
+Yoga Contoh
+yoga@contoh.id
+	
+Mitra
+	
+AGENT
+	Aktif	27 Nov 2026	–	
+Nonaktifkan
+
+
+W
+Wulan Contoh
+wulan@contoh.id
+	
+Mitra
+	
+AGENT
+	Aktif	18 Nov 2026	–	
+Nonaktifkan
+
+
+B
+Bagas Contoh
+bagas@contoh.id
+	
+Mitra
+	
+AGENT
+	Aktif	9 Nov 2026	–	
+Nonaktifkan
+
+
+I
+Intan Contoh
+intan@contoh.id
+	
+Mitra
+	
+AGENT
+	Aktif	31 Okt 2026	–	
+Nonaktifkan
+
+
+F
+Fajar Contoh
+fajar@contoh.id
+	
+Mitra
+	
+AGENT
+	Aktif	22 Okt 2026	–	
+Nonaktifkan
+
+
+T
+Tari Contoh
+tari@contoh.id
+	
+Mitra
+	
+AGENT
+	Aktif	13 Okt 2026	–	
+Nonaktifkan
+
+
+Y
+Yoga Contoh
+yoga@contoh.id
+	
+Mitra
+	
+AGENT
+	Aktif	4 Okt 2026	–	
+Nonaktifkan
+
+
+W
+Wulan Contoh
+wulan@contoh.id
+	
+Mitra
+	
+AGENT
+	Aktif	25 Sep 2026	–	
+Nonaktifkan
+
+
+R
+Raka Contoh
+raka@contoh.id
+	
+Master Admin
+	
+MASTER_ADMIN
+	Aktif	2 Jan 2026	–	
+Nonaktifkan
+
+
+D
+Dina Contoh
+dina@contoh.id
+	
+Klien B2B
+	
+B2B_CLIENT
+	Aktif	2 Mar 2026	–	
+Nonaktifkan
+Tambah pengguna
+Admin
+
+Pilih peran, isi data, unggah dokumen, lalu atur cara masuknya.
+
+1
+2
+3
+4
+5
+
+Pilih peran pengguna. Dokumen yang diminta berbeda untuk tiap peran.
+
+Mitra (Agent)
+
+Menjual polis, dapat komisi ke rekening. Perlu KTP + rekening.
+
+/agapps
+
+Klien B2B (Korporat)
+
+Multifinance, logistik, dsb. Ajukan polis flotila.
+
+/b2bapps
+
+Operator
+
+Proses polis harian. Tidak akses keuangan.
+
+/operatorapp
+
+Insurance Admin
+
+Mewakili penanggung. Kelola polis insurer-nya.
+
+/insurerapp
+
+Finance L1
+
+Approve penarikan ≤ batas. Review pembayaran.
+
+/admin
+
+Finance L2
+
+Approve penarikan 10jt-25jt. Eskalasi dari L1.
+
+/admin
+
+Finance L3
+
+Approve penarikan ≥25jt. Final authority keuangan.
+
+/admin
+
+Admin
+
+Akses CMS tanpa setting sensitif. Buat master/role lain.
+
+/admin
+
+Master Admin
+
+Akses penuh platform. Hanya Master Admin yang bisa membuat.
+
+/admin
+
+Batal
+Lanjut
+9+
+Beranda
+Order
+Klaim
+Mitra
+Lainnya

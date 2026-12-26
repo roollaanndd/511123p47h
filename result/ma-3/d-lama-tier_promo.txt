@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.14
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.14
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.14
 SurePath
 Admin
 Beranda
@@ -52,17 +52,75 @@ Syarat tier mitra, permintaan naik tier, dan kode promo.
 
 1 permintaan menunggu keputusan Anda.
 Buka di Beranda
-Tier Mitra
-Persetujuan Tier
-Kode Promo
+Tier mitra
+Persetujuan tier
+Kode promo
 
-Cara Kerja Tier
+Cara kerja tier
 
-• Override = % dari komisi downline (bukan dari premi). Koin = tarif koin agen di tier ini, % dari premi (1 koin = Rp1.000). Ini satu-satunya sumber koin SurePath.
+Bonus jaringan = persen dari komisi mitra di bawahnya, bukan dari premi. Koin = persen dari premi (1 koin = Rp1.000). Koin hanya berasal dari sini.
 
-• Threshold (jumlah polis / total premi) dipakai untuk evaluasi otomatis tier agen.
+Syarat jumlah polis dan total premi dipakai untuk menilai tier mitra secara otomatis.
 
-• Tier dengan "Butuh Persetujuan" tidak langsung aktif — masuk antrean di tab Persetujuan Tier.
+Tier yang butuh persetujuan tidak langsung berlaku, dan menunggu di bagian Persetujuan tier.
 
-Tier Baru
-Evaluasi Semua Agen
+Tier baru
+Nilai semua mitra
+
+Silver
+
+Tier awal
+
+SILVER ·
+
+Ubah
+
+0.0%
+
+Koin (% premi)
+
+2.0%
+
+Bonus jaringan 1
+
+1.0%
+
+Bonus jaringan 2
+
+Gold
+
+GOLD · ≥10 polis · ≥Rp50jt
+
+Ubah
+
+5.0%
+
+Koin (% premi)
+
+2.0%
+
+Bonus jaringan 1
+
+1.0%
+
+Bonus jaringan 2
+
+Platinum
+
+Butuh persetujuan
+
+PLATINUM · ≥30 polis · ≥Rp150jt
+
+Ubah
+
+10.0%
+
+Koin (% premi)
+
+2.0%
+
+Bonus jaringan 1
+
+1.0%
+
+Bonus jaringan 2

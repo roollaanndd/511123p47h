@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -53,90 +53,82 @@ WhatsApp
 
 Kabar otomatis lewat WhatsApp dan kotak masuk bersama.
 
-WA CRM & Otomasi Notifikasi
+Kabar WhatsApp
 Terhubung · SurePath WA CRM
 
-Kendali terpusat notifikasi otomatis SurePath (Pembayaran DOKU, Polis Terbit, Verifikasi Agen, Pencairan Komisi) melalui wacrm + broadcast tertarget ke seluruh Agen & Nasabah.
+Kabar otomatis untuk pembayaran, polis terbit, mitra baru, dan pencairan komisi. Siaran ke mitra, nasabah, dan klien B2B juga dikirim dari sini.
 
-roollaanndd/wacrm
-Uji Koneksi
-Otomasi Event
-Sinkron & Broadcast Agen/Nasabah
-Shared Inbox
-Log Pengiriman
-Aturan Otomasi Notifikasi WA
+Uji koneksi
+Kabar otomatis
+Siaran
+Kotak masuk
+Riwayat kirim
+Aturan kabar otomatis
 
-Setiap event yang aktif otomatis mengirim WhatsApp via send-whatsapp (prioritas wacrm, fallback Fonnte).
+Kabar yang aktif dikirim sendiri saat kejadiannya terjadi.
 
-Otomasi Global: AKTIF
-Simpan Aturan
-Pembayaran Premi Diterima
-Agen & Nasabah
-PAYMENT_CONFIRMED
+Semua kabar: aktif
+Simpan aturan
+Pembayaran diterima
+Mitra dan nasabah
 
-Otomatis saat webhook DOKU mengonfirmasi pelunasan premi
+Saat pembayaran premi dikonfirmasi
 
 Aktif
-Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
-Bahasa Template
-Polis Disetujui & Terbit
-Agen & Nasabah
-POLICY_ISSUED
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Polis terbit
+Mitra dan nasabah
 
-Otomatis saat Admin/Asuransi mengubah order ke APPROVED atau ISSUED
-
-Aktif
-Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
-Bahasa Template
-Pengajuan Ditolak / Revisi
-Agen
-ORDER_REJECTED
-
-Otomatis saat pengajuan polis ditolak beserta catatan underwriting
+Saat order disetujui atau polisnya terbit
 
 Aktif
-Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
-Bahasa Template
-Akun Agen Diverifikasi
-Agen
-AGENT_VERIFIED
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Pengajuan ditolak
+Mitra
 
-Otomatis saat Admin/Operator menyetujui pendaftaran Mitra/Agen baru
-
-Aktif
-Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
-Bahasa Template
-Pencairan Komisi Disetujui
-Agen
-WITHDRAWAL_APPROVED
-
-Otomatis saat penarikan dana agen mencapai final APPROVED oleh Finance
+Saat pengajuan polis ditolak, beserta alasannya
 
 Aktif
-Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
-Bahasa Template
-Pengingat Perpanjangan Polis
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Mitra disetujui
+Mitra
+
+Saat mitra baru disetujui
+
+Aktif
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Penarikan disetujui
+Mitra
+
+Saat penarikan saldo mitra selesai disetujui
+
+Aktif
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Pengingat perpanjangan
 Nasabah
-RENEWAL_REMINDER
 
-Digunakan untuk reminder H-30 / H-7 jatuh tempo polis aktif
-
-Aktif
-Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
-Bahasa Template
-Follow-Up Review Asuransi
-PIC Asuransi
-INSURER_FOLLOWUP
-
-Follow-up otomatis untuk pengajuan yang belum direspon asuransi >24 jam
+30 dan 7 hari sebelum polis berakhir
 
 Aktif
-Nama Template Meta (opsional — kosongkan untuk kirim teks langsung)
-Bahasa Template
-Uji Kirim Notifikasi WA
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Pengingat untuk asuransi
+Asuransi
 
-Kirim pesan percobaan lewat jalur server send-whatsapp untuk memastikan koneksi wacrm / Fonnte berjalan normal.
+Saat asuransi belum menjawab lebih dari 24 jam
 
-Nomor WhatsApp Tujuan
-Pesan Uji
-Kirim Tes WA Sekarang
+Aktif
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Kirim pesan uji
+
+Kirim satu pesan percobaan ke nomor Anda.
+
+Nomor WhatsApp tujuan
+Isi pesan
+Kirim pesan uji

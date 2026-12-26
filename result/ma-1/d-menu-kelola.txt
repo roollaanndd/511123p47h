@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -46,107 +46,26 @@ Kelola klien korporat
 
 Pengguna, pengajuan asuransi jiwa, dan jejak order klien B2B.
 
-Overview
-B2B Submissions
-Bulk Batches
-3
-Life Applications
-Pengguna Korporat
-Aktivitas
-Buka →
-
-1
-
-Perlu Review
-
-Submissions SUBMITTED/REVIEWING
-
-Buka →
-
-1
-
-Open Quotes
-
-Menunggu keputusan klien
-
-Buka →
-
-2
-
-Await Payment
-
-Bulk batches SUBMITTED/INVOICED
-
-Buka →
-
-1
-
-Await Issuance
-
-PAID, polis induk belum terbit
-
-Buka →
-
-0
-
-Life Pending
-
-SUBMITTED/UNDERWRITING
-
-Rp 346.020.000
-
-Premi (YTD)
-
-7 batch issued
-
-Klien Korporat
-
-1
-
-Dengan aktivitas
-
-Unit Armada
-
-129
-
-Semua batch
-
-Submission Diterima
-
-0
-
-Status ACCEPTED
-
-Asuransi Aktif
-
-3
-
-Dapat ditugaskan
-
-4 item butuh tindakan
-
-Review submission
-
-1
-
-Buka tab B2B →
-
-Tunggu pembayaran
-
-2
-
-Buka tab Bulk Batches →
-
-Terbitkan polis induk
-
-1
-
-Buka tab Bulk Batches →
-
-Navigasi cepat
+Pengguna
+Order armada3
+Pengajuan
+Asuransi jiwa
+Jejak order
 
 Pengguna
-Submissions
-Bulk Batches
-Life Apps
-Aktivitas
+
+Daftarkan perusahaan beserta penanggung jawab dan dokumennya (NIB, NPWP, KTP).
+
+Tambah pengguna
+Yang sudah terdaftar
+PC
+
+PT Contoh Armada
+
+Dina Contoh · dina@contoh.id · 081200000000
+
+Aktif
+Ubah
+Nonaktifkan
+Hapus
+Buat sandi baru

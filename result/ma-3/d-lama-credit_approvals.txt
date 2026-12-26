@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -48,15 +48,24 @@ Setujui komisi manual
 
 Permintaan komisi manual yang menunggu Master Admin.
 
-0
+1
 Menunggu
-Rp 0
-Total Nilai Menunggu
+Rp 250.000
+Nilai yang menunggu
 0
-Sudah Terkredit
-Menunggu (0)
+Sudah masuk saldo
+Menunggu (1)
 Riwayat (0)
+Tari Contoh
+· SP-AGT-0021
+Menunggu
+Rp 250.000
+0 koin
+SP-UJI-0005
 
-Antrean bersih
+Komisi belum tercatat saat polis terbit
 
-Tidak ada permintaan kredit manual yang menunggu keputusan.
+Diajukan 25 Des 2026, 09.14
+oleh Finance Contoh
+Tolak
+Setujui

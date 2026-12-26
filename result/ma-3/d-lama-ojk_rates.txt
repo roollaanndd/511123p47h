@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -55,5 +55,5 @@ Tarif acuan resmi OJK (SEOJK).
 
 SEOJK No. 6/SEOJK.05/2017 · 0 versi tersimpan
 
-+ Versi Baru
-Belum ada rate set. Klik "+ Versi Baru".
+Versi baru
+Belum ada versi tarif. Pilih "Versi baru" untuk mulai.

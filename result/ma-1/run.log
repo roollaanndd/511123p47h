@@ -1,30 +1,66 @@
 shot d-beranda
 shot d-beranda-penuh
 shot d-menu-order
+shot g-angka-90
 shot d-berkas-order
 shot d-menu-klaim
 shot d-berkas-terbit
+shot g-angka-tahun
 shot d-menu-tarik
 shot d-berkas-klaim
+shot g-tambah-mitra
 shot d-menu-endorsemen
 shot d-berkas-bayar-klaim
 shot d-menu-b2b
+shot g-tambah-pengguna
 shot d-berkas-tarik
 shot d-menu-kelola
 shot d-berkas-cair
+shot g-mitra-teratas
 shot d-menu-angka
 shot d-berkas-endorsemen
+shot g-tambah-produk
 shot d-x
 shot d-cari
 shot d-berkas-tier
 shot d-cari-kata
+shot g-ubah-tier
 shot d-kabar
 shot d-berkas-mitra
 shot d-akun
+shot g-tambah-asuransi
 shot d-berkas-batch
 shot d-asuransi
 shot d-berkas-ajuan
 shot d-lipat
+shot g-tambah-harga
 shot d-berkas-kejar
+shot g-tambah-paket
 shot d-berkas-pilih
   aksi get_active_b2b_fleet_rate_config,get_my_profile,admin_list_orders,admin_list_claims,admin_list_withdrawals,admin_list_tier_requests,admin_list_pending_agents,admin_b2b_bulk_list_batches,admin_list_notifications,admin_b2b_list_submission_insurers,list_active_insurers
+shot g-salinan
+shot g-b2b-pengguna
+GAGAL b2b-order locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /^Order armada/ }).visible().first()
+
+GAGAL b2b-ajuan locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /^Pengajuan/ }).visible().first()
+
+GAGAL b2b-jejak locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /^Jejak order/ }).visible().first()
+
+shot g-email-template
+shot g-jejak-orang
+shot gh-kelola
+GAGAL jejak locator.click: Timeout 6000ms exceeded.
+Call log:
+  - waiting for getByRole('button', { name: /^Jejak order/ }).visible().first()
+
+shot gh-tambah-pengguna
+shot gh-tambah-mitra
+shot gh-salinan
+shot gh-angka-full
+shot gh-angka-penuh

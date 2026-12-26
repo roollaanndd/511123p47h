@@ -1,0 +1,145 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.15
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Kembali ke pekerjaan
+Kelola klien korporat
+
+Pengguna, pengajuan asuransi jiwa, dan jejak order klien B2B.
+
+Pengguna
+Order armada3
+Pengajuan
+Asuransi jiwa
+Jejak order
+Tambah pengguna
+Klien B2B (Korporat)
+
+Pilih peran, isi data, unggah dokumen, lalu atur cara masuknya.
+
+1
+Peran
+2
+Identitas
+3
+Dokumen
+4
+Akses
+5
+Periksa
+
+Pilih peran pengguna. Dokumen yang diminta berbeda untuk tiap peran.
+
+Mitra (Agent)
+
+Menjual polis, dapat komisi ke rekening. Perlu KTP + rekening.
+
+/agapps
+
+Klien B2B (Korporat)
+
+Multifinance, logistik, dsb. Ajukan polis flotila.
+
+/b2bapps
+
+Operator
+
+Proses polis harian. Tidak akses keuangan.
+
+/operatorapp
+
+Insurance Admin
+
+Mewakili penanggung. Kelola polis insurer-nya.
+
+/insurerapp
+
+Finance L1
+
+Approve penarikan ≤ batas. Review pembayaran.
+
+/admin
+
+Finance L2
+
+Approve penarikan 10jt-25jt. Eskalasi dari L1.
+
+/admin
+
+Finance L3
+
+Approve penarikan ≥25jt. Final authority keuangan.
+
+/admin
+
+Admin
+
+Akses CMS tanpa setting sensitif. Buat master/role lain.
+
+/admin
+
+Master Admin
+
+Akses penuh platform. Hanya Master Admin yang bisa membuat.
+
+/admin
+
+Batal
+Lanjut
+
+Pengguna
+
+Daftarkan perusahaan beserta penanggung jawab dan dokumennya (NIB, NPWP, KTP).
+
+Tambah pengguna
+Yang sudah terdaftar
+PC
+
+PT Contoh Armada
+
+Dina Contoh · dina@contoh.id · 081200000000
+
+Aktif
+Ubah
+Nonaktifkan
+Hapus
+Buat sandi baru

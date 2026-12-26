@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -55,11 +55,11 @@ Tanya Pathy
 
 Coba dan atur asisten Pathy.
 
-Pathy AI · Asisten Operasional
+Tanya Pathy
 
-Tanya kondisi platform ("ringkasan hari ini"), cari order/klaim/pengguna lintas akun, bedah file Excel, atau minta inspeksi foto — Pathy menjawab dari data nyata via tool, read-only. Untuk mengubah data, Pathy akan mengarahkan ke menu CMS yang sesuai.
+Tanya ringkasan hari ini, cari order, klaim, atau pengguna, baca berkas Excel, atau periksa foto. Pathy menjawab dari data SurePath dan tidak mengubah apa pun. Kalau ada yang perlu diubah, Pathy menunjukkan menunya.
 
-Ringkasan platform hari ini
+Ringkasan hari ini
 Klaim yang masih berjalan
 Cari order
 Prospek belum dihubungi

@@ -1,0 +1,181 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.14
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.14
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.14
+SurePath
+Admin
+Beranda
+15
+Pekerjaan
+Order polis
+3
+Klaim
+3
+Perubahan polis
+1
+Klien korporat
+3
+Prospek kontak
+Dokumen
+Keuangan
+Pembayaran premi
+Penarikan mitra
+3
+Komisi
+Laporan keuangan
+Mitra dan pengguna
+Mitra
+1
+Pengguna
+Bengkel rekanan
+Produk dan harga
+1
+Aplikasi
+Pantauan
+Angka bisnis
+Konsol operasi
+Website
+Pesan
+Asisten
+Jejak dan keamanan
+Pengaturan
+Portal Asuransi
+Keluar
+Cari nomor order, nama, pelat, atau menu
+Ctrl K
+3
+R
+Raka Contoh
+Master Admin
+Kembali ke pekerjaan
+Angka bisnis
+
+Dihitung dari data yang sama dengan Beranda.
+
+30 hari
+90 hari
+1 tahun
+Premi terbit
+Rp 124,1 jt
+Naik 81% dari 90 hari sebelumnya
+Polis terbit
+31
+20 di 90 hari sebelumnya
+Order masuk
+9
+1 ditolak atau batal
+Belum dibayar nasabah
+Rp 40,5 jt
+4 tagihan
+Premi terbit 12 bulan terakhir
+
+Pilih satu bulan untuk melihat polisnya.
+
+Rp 6.380.160
+Desember 2026, 1 polis
+
+Jan
+Feb
+Mar
+Apr
+Mei
+Jun
+Jul
+Agu
+Sep
+Okt
+Nov
+Des
+Polis Desember 2026
+1
+Toyota Avanza 1.3 E CVT 2023
+Rp 6.380.160
+Joko Contoh · POL-CONTOH-0005
+Asuransi Contoh
+Perjalanan order
+
+Dari masuk sampai polis terbit biasanya 2 hari.
+
+Masuk
+9
+Disetujui
+5 (56%)
+Dibayar
+5 (56%)
+Polis terbit
+4 (44%)
+Tagihan nasabah
+
+4 tagihan, dikelompokkan menurut jatuh temponya.
+
+Lewat jatuh tempo, 0
+Rp 0
+Jatuh tempo dalam 7 hari, 0
+Rp 0
+Masih lebih dari 7 hari, 4
+Rp 40,5 jt
+Tagihan yang paling mendesak
+Armada 6 unit
+Rp 21.340.000
+PT Contoh Armada · SP-B2B-UJI-02
+24 hari lagi
+Toyota Avanza 1.3 E CVT 2023
+Rp 6.380.160
+Andi Contoh · SP-UJI-0004
+26 hari lagi
+Toyota Avanza 1.3 E CVT 2023
+Rp 6.380.160
+Sari Contoh · SP-UJI-0003
+27 hari lagi
+Toyota Avanza 1.3 E CVT 2023
+Rp 6.380.160
+Klien Contoh · SP-UJI-0001
+30 hari lagi
+Premi per produk
+
+Polis terbit dalam 90 hari terakhir
+
+Armada korporat
+Rp 97,7 jt
+Asuransi Mobil All Risk
+Rp 26,4 jt
+Premi per asuransi
+
+Polis terbit dalam 90 hari terakhir
+
+Asuransi Contoh
+Rp 117,4 jt
+Asuransi Teladan
+Rp 6,7 jt
+Mitra dengan premi terbesar
+Intan Contoh
+Rp 6,4 jt
+1 polis terbit
+Polis yang segera habis
+Tidak ada yang habis
+
+Belum ada polis yang berakhir dalam 60 hari ke depan.
+
+Uang keluar
+Perlu dibayar sekarang
+Rp 230,1 jt
+4 berkas di Beranda
+Klaim dibayar
+Rp 2,1 jt
+1 klaim, 90 hari
+Penarikan cair
+Rp 2,1 jt
+1 penarikan, 90 hari
+Komisi belum cair
+Rp 18,3 jt
+Hak mitra
+Tim marketing
+2
+Nita Contoh
+64% aktif menjual
+14 mitra dibina
+Doni Contoh
+36% aktif menjual
+11 mitra dibina

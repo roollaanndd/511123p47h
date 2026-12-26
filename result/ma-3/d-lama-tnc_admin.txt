@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -49,7 +49,17 @@ Syarat dan ketentuan
 
 Isi perjanjian yang ditandatangani mitra saat bergabung.
 
-0 versi tersimpan
+1 versi tersimpan
 
-+ Versi Baru
-Belum ada dokumen. Pilih "+ Versi Baru" untuk mulai.
+Versi baru
+2026-01 · aktif
+Simpan draf
+Salin jadi draf
+
+Versi aktif, diterbitkan 27/10/2026, 09.14.38.
+
+Nomor versi
+
+Judul
+
+Isi

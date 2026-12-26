@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -53,522 +53,522 @@ Ikon portal
 
 Ikon yang dipakai di semua portal.
 
-SurePath Visual Lab
-Icon Manager.
+Berlaku di semua aplikasi
+Ikon SurePath.
 
-Satu bahasa visual untuk seluruh SurePath — seluruh menu Agent App, Customer App, dan Dashboard Admin tersinkronisasi otomatis. Unggah ikon kustom di sini untuk memperbarui semua aplikasi seketika.
+Ikon yang Anda ganti di sini langsung berubah di Apps Mitra, aplikasi nasabah, dan dashboard Admin.
 
 Total ikon
 
 55
 
-Ikon Kristal
+Ikon bawaan
 
 55
 
-Ikon kustom
+Ikon pengganti
 
 0
 
 55 ikon ditampilkan
-✦ Semua ikon
+Semua ikon
 Navigasi
 Relasi
 Operasional
 Keuangan
-Produk & Konten
-AI & Sistem
+Produk dan konten
+Asisten dan sistem
 Produk Asuransi
 Aplikasi Mitra
 Koleksi ikon
 
-Setiap ikon memakai gambar Kristal SurePath. Unggah gambar sendiri untuk menimpa.
+Pilih "Ganti ikon" untuk memakai gambar sendiri.
 
 Semua
-PNG Sketch Library
+Gambar siap pakai
 
-Aset PNG bergaya hand-drawn SurePath. Pilih “Terapkan” untuk menyimpan ilustrasi ke ikon portal terkait.
+Gambar bergaya coretan tangan SurePath. Pilih "Pakai" untuk memasangnya di ikon yang sesuai.
 
-12 PNG assets
+12 gambar
 
-Dashboard
+Beranda
 
 dashboard
 
-Terapkan PNG
+Pakai
 
 Pengguna
 
 users
 
-Terapkan PNG
+Pakai
 
-Agen
+Mitra
 
 agents
 
-Terapkan PNG
+Pakai
 
 Polis
 
 policy
 
-Terapkan PNG
+Pakai
 
 Klaim
 
 claims
 
-Terapkan PNG
+Pakai
 
 Produk
 
 product
 
-Terapkan PNG
+Pakai
 
 Mitra
 
 b2b
 
-Terapkan PNG
+Pakai
 
 Pengaturan
 
 settings
 
-Terapkan PNG
+Pakai
 
 Pencarian
 
 ops_console
 
-Terapkan PNG
+Pakai
 
 Notifikasi
 
 notifications
 
-Terapkan PNG
+Pakai
 
 Kendaraan
 
 car_protection
 
-Terapkan PNG
+Pakai
 
 Perjalanan
 
 travel_safe
 
-Terapkan PNG
+Pakai
 Navigasi
-KRISTAL
+Bawaan
 Beranda
 
 home
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Navigasi
-KRISTAL
-Dashboard
+Bawaan
+Beranda admin
 
 dashboard
 
-Upload ikon
+Ganti ikon
 Navigasi
-KRISTAL
+Bawaan
 Polis
 
 policy
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Navigasi
-KRISTAL
+Bawaan
 Buat penawaran
 
 quotes
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Navigasi
-KRISTAL
+Bawaan
 Profil
 
 profile
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Navigasi
-KRISTAL
+Bawaan
 Notifikasi
 
 notifications
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Relasi
-KRISTAL
+Bawaan
 Klien
 
 clients
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Relasi
-KRISTAL
+Bawaan
 Pengguna
 
 users
 
-Upload ikon
+Ganti ikon
 Relasi
-KRISTAL
-Mitra / Agen
+Bawaan
+Mitra
 
 agents
 
-Upload ikon
+Ganti ikon
 Relasi
-KRISTAL
+Bawaan
 Perusahaan asuransi
 
 insurers
 
-Upload ikon
+Ganti ikon
 Relasi
-KRISTAL
-B2B / Corporate
+Bawaan
+Klien korporat
 
 b2b
 
-Upload ikon
+Ganti ikon
 Relasi
-KRISTAL
+Bawaan
 Kelola akun
 
 user_mgmt
 
-Upload ikon
+Ganti ikon
 Operasional
-KRISTAL
+Bawaan
 Klaim
 
 claims
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Operasional
-KRISTAL
+Bawaan
 Antrean klaim
 
 claims_admin
 
-Upload ikon
+Ganti ikon
 Operasional
-KRISTAL
+Bawaan
 Persetujuan
 
 approvals
 
-Upload ikon
+Ganti ikon
 Operasional
-KRISTAL
+Bawaan
 Pembayaran
 
 payments
 
-Upload ikon
+Ganti ikon
 Operasional
-KRISTAL
+Bawaan
 Tarik dana
 
 withdraw
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Operasional
-KRISTAL
+Bawaan
 Penarikan admin
 
 withdrawals
 
-Upload ikon
+Ganti ikon
 Operasional
-KRISTAL
+Bawaan
 Transaksi
 
 transactions
 
-Upload ikon
+Ganti ikon
 Operasional
-KRISTAL
+Bawaan
 Jejak aktivitas
 
 activity_log
 
-Upload ikon
+Ganti ikon
 Keuangan
-KRISTAL
+Bawaan
 Komisi
 
 commission
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Keuangan
-KRISTAL
-Buku besar komisi
+Bawaan
+Buku komisi
 
 commission_ledger
 
-Upload ikon
+Ganti ikon
 Keuangan
-KRISTAL
+Bawaan
 Keuangan
 
 financial
 
-Upload ikon
+Ganti ikon
 Keuangan
-KRISTAL
+Bawaan
 Analitik
 
 analytics
 
-Upload ikon
+Ganti ikon
 Keuangan
-KRISTAL
+Bawaan
 Laporan
 
 reports
 
-Upload ikon
+Ganti ikon
 Keuangan
-KRISTAL
+Bawaan
 Data polis
 
 inventory
 
-Upload ikon
-Produk & Konten
-KRISTAL
+Ganti ikon
+Produk dan konten
+Bawaan
 Dokumen
 
 documents
 
-Sinkron Agent App
-Upload ikon
-Produk & Konten
-KRISTAL
+Dipakai di Apps Mitra
+Ganti ikon
+Produk dan konten
+Bawaan
 Produk
 
 product_config
 
-Upload ikon
-Produk & Konten
-KRISTAL
+Ganti ikon
+Produk dan konten
+Bawaan
 Pesanan polis
 
 policy_orders
 
-Sinkron Agent App
-Upload ikon
-Produk & Konten
-KRISTAL
-Endorsement
+Dipakai di Apps Mitra
+Ganti ikon
+Produk dan konten
+Bawaan
+Perubahan polis
 
 endorsements
 
-Sinkron Agent App
-Upload ikon
-Produk & Konten
-KRISTAL
+Dipakai di Apps Mitra
+Ganti ikon
+Produk dan konten
+Bawaan
 Database kendaraan
 
 vehicle_pricelist
 
-Upload ikon
-Produk & Konten
-KRISTAL
-Rate OJK
+Ganti ikon
+Produk dan konten
+Bawaan
+Tarif OJK
 
 ojk_rates
 
-Sinkron Agent App
-Upload ikon
-Produk & Konten
-KRISTAL
+Dipakai di Apps Mitra
+Ganti ikon
+Produk dan konten
+Bawaan
 Editor website
 
 website_editor
 
-Upload ikon
-Produk & Konten
-KRISTAL
+Ganti ikon
+Produk dan konten
+Bawaan
 Tier dan promo
 
 tier_promo
 
-Upload ikon
-AI & Sistem
-KRISTAL
-Pathy AI
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Pathy
 
 pathy
 
-Sinkron Agent App
-Upload ikon
-AI & Sistem
-KRISTAL
-AI Admin
+Dipakai di Apps Mitra
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Asisten admin
 
 ai_admin
 
-Upload ikon
-AI & Sistem
-KRISTAL
-AI Finance
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Asisten keuangan
 
 ai_finance
 
-Upload ikon
-AI & Sistem
-KRISTAL
+Ganti ikon
+Asisten dan sistem
+Bawaan
 Percakapan Pathy
 
 pathy_logs
 
-Upload ikon
-AI & Sistem
-KRISTAL
-WA CRM & Otomasi
+Ganti ikon
+Asisten dan sistem
+Bawaan
+WhatsApp
 
 wa_crm
 
-Upload ikon
-AI & Sistem
-KRISTAL
-Email CRM
+Ganti ikon
+Asisten dan sistem
+Bawaan
+Email
 
 email_crm
 
-Upload ikon
-AI & Sistem
-KRISTAL
+Ganti ikon
+Asisten dan sistem
+Bawaan
 Konsol operasi
 
 ops_console
 
-Upload ikon
-AI & Sistem
-KRISTAL
+Ganti ikon
+Asisten dan sistem
+Bawaan
 Keamanan
 
 security
 
-Upload ikon
-AI & Sistem
-KRISTAL
+Ganti ikon
+Asisten dan sistem
+Bawaan
 Pengaturan
 
 settings
 
-Upload ikon
-AI & Sistem
-KRISTAL
+Ganti ikon
+Asisten dan sistem
+Bawaan
 Sistem
 
 system
 
-Upload ikon
+Ganti ikon
 Produk Asuransi
-KRISTAL
+Bawaan
 Katalog produk
 
 product
 
-Upload ikon
+Ganti ikon
 Produk Asuransi
-KRISTAL
+Bawaan
 Perlindungan kendaraan
 
 car_protection
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Produk Asuransi
-KRISTAL
+Bawaan
 Perlindungan motor
 
 moto_protection
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Produk Asuransi
-KRISTAL
+Bawaan
 Perlindungan perjalanan
 
 travel_safe
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Produk Asuransi
-KRISTAL
+Bawaan
 Perlindungan diri
 
 personal_safety
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Produk Asuransi
-KRISTAL
+Bawaan
 Perlindungan barang
 
 item_shield
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Produk Asuransi
-KRISTAL
+Bawaan
 Kesehatan keluarga
 
 family_health
 
-Upload ikon
+Ganti ikon
 Aplikasi Mitra
-KRISTAL
+Bawaan
 Dompet mitra
 
 wallet
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Aplikasi Mitra
-KRISTAL
+Bawaan
 Perpanjangan polis
 
 renewals
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Aplikasi Mitra
-KRISTAL
+Bawaan
 Jaringan mitra
 
 network
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 Aplikasi Mitra
-KRISTAL
-Peringkat / Leaderboard
+Bawaan
+Peringkat
 
 leaderboard
 
-Sinkron Agent App
-Upload ikon
+Dipakai di Apps Mitra
+Ganti ikon
 
-Perubahan tersimpan dan digunakan di portal. Ikon kustom menjadi prioritas sampai dikembalikan ke ikon Kristal SurePath.
+Ikon pengganti dipakai sampai Anda mengembalikannya ke ikon bawaan.

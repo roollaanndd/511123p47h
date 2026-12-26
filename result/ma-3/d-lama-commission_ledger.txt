@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -49,10 +49,10 @@ Buku komisi
 Komisi mitra per polis.
 
 Bayar semua yang menunggu (2)
-Semua (6)
-Pending (2)
-Dibayar (2)
-Batal (0)
+Semua6
+Menunggu2
+Dibayar2
+Batal0
 
 Menampilkan 6 dari 6 komisi
 
@@ -60,11 +60,11 @@ Total: Rp 5.742.144
 
 Tari Contoh
 
-Pending
+Menunggu
 
 Klien Contoh
 
-25 Des 26
+-26 Des 26
 
 Premi
 
@@ -81,7 +81,7 @@ Yoga Contoh
 
 Budi Contoh
 
-23 Des 26
+-24 Des 26
 
 Premi
 
@@ -97,7 +97,7 @@ Dibayar
 
 Sari Contoh
 
-23 Des 26
+-23 Des 26
 
 Premi
 
@@ -109,11 +109,11 @@ Rp 957.024
 
 Bagas Contoh
 
-Pending
+Menunggu
 
 Andi Contoh
 
-22 Des 26
+-22 Des 26
 
 Premi
 
@@ -130,7 +130,7 @@ Intan Contoh
 
 Joko Contoh
 
-16 Des 26
+-16 Des 26
 
 Premi
 
@@ -146,7 +146,7 @@ Dibayar
 
 Rama Contoh
 
-11 Des 26
+-11 Des 26
 
 Premi
 

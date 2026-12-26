@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -50,10 +50,10 @@ Harga kendaraan
 
 Harga acuan mobil dan motor.
 
-Refresh
-Sinkronisasi dari Database Bawaan
-Upload Pricelist
-Tambah Override
+Muat ulang
+Ambil harga bawaan
+Unggah daftar harga
+Tambah harga
 Selesai: 180 ditambahkan, 0 sudah ada.
 
 Total
@@ -64,6 +64,6 @@ Aktif
 
 0
 
-Belum ada data override. Pilih "Tambah Override" atau "Sinkronisasi dari Database Bawaan".
+Belum ada harga khusus. Pilih "Tambah harga" atau "Ambil harga bawaan".
 
-Override ini digunakan untuk menyesuaikan nilai pertanggungan kendaraan di luar database OJK standar. Data pasar aktif akan diprioritaskan saat agen memilih kendaraan dalam wizard.
+Harga di sini dipakai lebih dulu daripada harga bawaan saat mitra memilih kendaraan.

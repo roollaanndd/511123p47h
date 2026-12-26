@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -55,8 +55,8 @@ Tarif pickup, truk, alat berat, diskon, dan biaya admin untuk order armada.
 
 0 versi tersimpan
 
-+ Versi Baru
+Versi baru
 
 Tarif TLO mobil penumpang dan motor diatur di menu Tarif OJK. Halaman ini hanya untuk order armada: pickup, truk, alat berat, diskon, dan biaya admin.
 
-Belum ada rate set. Pilih "+ Versi Baru" untuk mulai.
+Belum ada versi tarif. Pilih "Versi baru" untuk mulai.

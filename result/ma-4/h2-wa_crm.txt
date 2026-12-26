@@ -1,0 +1,100 @@
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+ra***@c*** · ID 000000
+Rahasia SurePath · 26 Des 2026, 09.16
+Cari
+3
+R
+WhatsApp
+
+Kabar otomatis lewat WhatsApp dan kotak masuk bersama.
+
+WhatsApp
+Email
+Kabar WhatsApp
+Terhubung · SurePath WA CRM
+
+Kabar otomatis untuk pembayaran, polis terbit, mitra baru, dan pencairan komisi. Siaran ke mitra, nasabah, dan klien B2B juga dikirim dari sini.
+
+Uji koneksi
+Kabar otomatis
+Siaran
+Kotak masuk
+Riwayat kirim
+Aturan kabar otomatis
+
+Kabar yang aktif dikirim sendiri saat kejadiannya terjadi.
+
+Semua kabar: aktif
+Simpan aturan
+Pembayaran diterima
+Mitra dan nasabah
+
+Saat pembayaran premi dikonfirmasi
+
+Aktif
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Polis terbit
+Mitra dan nasabah
+
+Saat order disetujui atau polisnya terbit
+
+Aktif
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Pengajuan ditolak
+Mitra
+
+Saat pengajuan polis ditolak, beserta alasannya
+
+Aktif
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Mitra disetujui
+Mitra
+
+Saat mitra baru disetujui
+
+Aktif
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Penarikan disetujui
+Mitra
+
+Saat penarikan saldo mitra selesai disetujui
+
+Aktif
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Pengingat perpanjangan
+Nasabah
+
+30 dan 7 hari sebelum polis berakhir
+
+Aktif
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Pengingat untuk asuransi
+Asuransi
+
+Saat asuransi belum menjawab lebih dari 24 jam
+
+Aktif
+Nama template Meta (opsional, kosongkan untuk mengirim teks langsung)
+Bahasa template
+Kirim pesan uji
+
+Kirim satu pesan percobaan ke nomor Anda.
+
+Nomor WhatsApp tujuan
+Isi pesan
+Kirim pesan uji
+9+
+Beranda
+Order
+Klaim
+Mitra
+Lainnya

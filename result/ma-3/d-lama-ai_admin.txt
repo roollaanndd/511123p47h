@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.23
+Rahasia SurePath · 26 Des 2026, 09.16
 SurePath
 Admin
 Beranda
@@ -57,8 +57,8 @@ Tanya jawab untuk pekerjaan admin.
 
 Pathy membaca tiap pengajuan polis dan memberi saran. Keputusannya tetap di Anda.
 
-Sorot rekomendasi
-Analisis Semua (3)
+Sorot saran
+Analisis semua (3)
 
 3
 
@@ -66,11 +66,11 @@ Antrean
 
 0
 
-Teranalisis
+Sudah dianalisis
 
 0
 
-Siap Diproses
+Siap diputuskan
 
 Klien Contoh
 

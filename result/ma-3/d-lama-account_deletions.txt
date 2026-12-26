@@ -1,9 +1,9 @@
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 ra***@c*** · ID 000000
-Rahasia SurePath · 26 Des 2026, 04.22
+Rahasia SurePath · 26 Des 2026, 09.15
 SurePath
 Admin
 Beranda
@@ -50,7 +50,13 @@ Diproses paling lama 30 hari.
 Menunggu
 Selesai
 Ditolak
+Klien Contoh
+Nasabah
+Aplikasi
+klien@contoh.id · 081200000000
+Diminta 24 Des 2026 · tenggat 23 Jan 2027
 
-Tidak ada permintaan
+Alasan pengguna: Tidak dipakai lagi
 
-Permintaan hapus akun baru akan muncul di sini.
+Tolak
+Setujui hapus
