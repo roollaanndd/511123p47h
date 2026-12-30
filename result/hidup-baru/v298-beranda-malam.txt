@@ -40,18 +40,18 @@ Kalkulator
 Kutipan PDF
 Game
 Promosi
-Asuransi motor
-Asuransi motor, cukup foto STNK
+Mobil baru
+Baru ambil mobil? Urus polisnya sekalian
 Bagikan poster
 Asuransi mobil
 Bagikan poster
-Musim hujan
+Asuransi motor
+Bagikan poster
+Siap mudik
 Bagikan poster
 Perpanjangan polis
 Bagikan poster
-Mobil baru
-Bagikan poster
-Siap mudik
+Musim hujan
 Bagikan poster
 
 Tip Pathy hari ini
@@ -68,15 +68,15 @@ Kinerja Anda
 Komisi terbaru
 Semua
 Mobil
-23 Des
+27 Des
 +Rp 1.752.300
 Dibayar
 Mobil
-18 Des
+22 Des
 +Rp 1.580.040
 Menunggu
 Mobil
-24 Des
+28 Des
 +Rp 1.470.150
 Menunggu
 Cara kerja komisi
