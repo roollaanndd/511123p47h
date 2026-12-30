@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.102.0 - 2026-12-31
+## v2.103.0 - 2026-12-31
 
 ### Beli mobil: STNK dulu, mobil baru cukup BAST, NPWP untuk perusahaan, foto dinilai lebih lengkap
 
@@ -11,6 +11,19 @@
 - **Penilaian foto.** Peringkat A sampai E dari skor (tanpa mengubah poin atau batas 80), daftar kondisi awal kendaraan (penyok, baret, lecet) untuk asuransi, baca antar foto kini mencakup sisi kiri, dan foto yang persis sama di order lain dicari dengan sidik SHA-256 sehingga tetap tertangkap walau hash visual gagal.
 - **Berkas yang gagal diunggah terlihat.** Layar order terkirim menyebut berkas yang belum terunggah dan apa yang perlu dilakukan.
 - Tidak ada tabel atau kolom database baru. NPWP disimpan sebagai dokumen OTHER dengan jenis NPWP.
+
+## v2.102.0 - 2026-12-31
+
+### Apps Mitra: layar depan dan layar masuk baru dengan foto asli
+
+Permintaan pemilik 31 Des 2026 ("tampilan login terlalu polos").
+
+- **Layar depan** (`AgentCover.tsx`) di HP: foto mobil di jalan pegunungan saat senja sepenuh layar, satu kalimat, dan dua tombol. HP baru mendahulukan "Daftar jadi mitra"; tiga layar pengenalan pindah ke tombol "Cara kerjanya". HP yang pernah dipakai mendahulukan "Masuk", dan mitra yang diingat disapa dengan namanya.
+- **Yang interaktif**: saat dibuka, cahaya hijau berjalan di pagar jalan sampai lampu mobilnya menyala. Menekan Masuk membuat lampunya berkedip, kameranya mendekat, dan formulirnya naik di atas foto yang sama. Foto bisa digeser dan mobilnya berkedip bila disentuh. Kata sandi ditolak menyalakan lampu hazard, di samping pesan yang sama seperti sebelumnya.
+- **Satu foto untuk semua layar sebelum masuk** (`auth/PartnerStage.tsx`): masuk, daftar, lupa kata sandi, dan kode email. Malam hari fotonya menggelap. Laptop melihat fotonya sepenuh layar dengan kartu formulir di sampingnya.
+- **Langsung ke formulir** seperti sebelumnya untuk tautan email, pesan galat, pendaftaran yang menunggu kode, HP miring, dan layar lebar.
+- **Aset**: satu foto berlisensi bebas (Unsplash), 41 KB atau 107 KB menurut layarnya. Lambang mobil dihapus dan pelatnya bertulisan SUREPATH. Sumbernya di `public/art/LICENSE.md`.
+- **Uji**: `agentLayarDepan`, `agentRevampFondasi`, `tests/agentScreens.spec.ts` (enam ukuran HP). Cara masuk, pendaftaran, pemeriksaan keamanan, persetujuan, log pendaftaran, server, dan database tidak berubah.
 
 ## v2.101.0 - 2026-12-30
 

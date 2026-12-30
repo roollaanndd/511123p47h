@@ -110,7 +110,7 @@ export interface UwInput {
   /** ISO date (YYYY-MM-DD) of the BSTK, brand-new cars only. */
   bstkDate?: string | null;
   /**
-   * v2.102.0 — apakah kendaraan sudah punya STNK. Mobil baru yang sudah ber-STNK
+   * v2.103.0 — apakah kendaraan sudah punya STNK. Mobil baru yang sudah ber-STNK
    * tetap wajib foto survei (aturan pemilik, 30 Des 2026); hanya mobil baru
    * yang belum punya STNK yang cukup dengan BAST/BSTK. `undefined` = perilaku
    * lama (tidak diketahui).
@@ -169,7 +169,7 @@ export function makeMatches(inputMake: string, ruleMake: string): boolean {
 
 /**
  * Working days (Mon–Fri) after `from` up to and including `to`. Negative when `to` is before `from`.
- * v2.102.0 — "hari ini" dihitung menurut tanggal Jakarta (UTC+7), sama dengan
+ * v2.103.0 — "hari ini" dihitung menurut tanggal Jakarta (UTC+7), sama dengan
  * pemilih tanggal di aplikasi. Sebelumnya tanggal UTC dipakai, jadi BSTK hari ini
  * yang diisi antara 00.00 dan 07.00 WIB terbaca "di masa depan".
  */

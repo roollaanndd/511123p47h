@@ -180,7 +180,7 @@
 ## 24 Des 2026 — v2.74.0 pengenalan Apps Mitra, kertas berlapis
 
 - Pemilik memilih arah A "Kertas berlapis" dari tiga arah. Set 6 adegan di `public/art/kertas/`, dibuat dengan `scripts/art/kertas/kertas.py` (Blender), dipasang lewat `components/agent/ui/PaperScene.tsx`.
-- `AgentWelcome` tampil sebelum masuk hanya di HP yang belum pernah dipakai mitra (`welcomeState.ts`, kunci `SP_AGENT_WELCOME_SEEN`). Tur setelah masuk (`AgentWelcomeTour`) melewati dua langkah pertama bagi yang sudah melihatnya.
+- Sebelum masuk, HP melihat layar depan berfoto (`AgentCover`, v2.102.0), lalu formulirnya di atas foto yang sama. `AgentWelcome` dibuka dari sana lewat "Cara kerjanya", hanya di HP yang belum pernah dipakai mitra (`welcomeState.ts`, kunci `SP_AGENT_WELCOME_SEEN`). Tur setelah masuk (`AgentWelcomeTour`) melewati dua langkah pertama bagi yang sudah melihatnya.
 
 ## 24 Des 2026 — v2.73.0 Apps Mitra bersih (Tahap 1 dari 4)
 

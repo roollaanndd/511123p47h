@@ -1,6 +1,6 @@
 # Lisensi aset visual SurePath
 
-Terakhir diperbarui: 26 Desember 2026. Aturan pemakaian: `docs/DESIGN_SYSTEM.md` §13.
+Terakhir diperbarui: 31 Desember 2026. Aturan pemakaian: `docs/DESIGN_SYSTEM.md` §13.
 
 ## Karya asli SurePath
 
@@ -50,8 +50,11 @@ Sudah ada di repo sebelum catatan ini dibuat. Pemilik perlu memastikan asalnya. 
 | `promo/perpanjangan-bukit.webp`, `promo/perpanjangan-bukit-kecil.webp`, `promo/jalan-bukit.webp` | https://unsplash.com/photos/a-winding-road-in-the-middle-of-a-lush-green-forest--5fL5uvvIDQ (foto Damir Babacic, terbit 14 Mei 2021) | Unsplash License, ringkasan di `public/art/licenses/unsplash.txt` | 26 Des 2026 | Claude (v2.98.0) |
 | `promo/baru-putih.webp`, `promo/baru-putih-kecil.webp` | https://unsplash.com/photos/white-car-with-silver-headlight-SsSfNNxkVSU (foto WWW PROD, terbit 29 Nov 2020) | Unsplash License, ringkasan di `public/art/licenses/unsplash.txt` | 26 Des 2026 | Claude (v2.98.0) |
 | `promo/baru-biru.webp`, `promo/baru-biru-kecil.webp` | https://unsplash.com/photos/a-close-up-of-a-sports-car-08j_mdpe92w (foto Winston Tjia, terbit 16 Okt 2022) | Unsplash License, ringkasan di `public/art/licenses/unsplash.txt` | 26 Des 2026 | Claude (v2.98.0) |
+| `masuk/jalan-senja-1500.webp`, `masuk/jalan-senja-900.webp` | https://unsplash.com/photos/a-car-driving-down-a-road-with-the-sun-behind-it-owC6qAyw80c (foto Daniel J. Schwarz, terbit 14 Des 2022) | Unsplash License, ringkasan di `public/art/licenses/unsplash.txt` | 31 Des 2026 | Claude (v2.102.0) |
 
 Foto `promo/` dipotong dan dikecilkan. Pelat nomor, lambang mobil, dan papan iklan yang sempat terlihat diburamkan. Tidak ada wajah yang bisa dikenali.
+
+Foto `masuk/` diwarnai ulang (emas dan hijau tua). Lambang mobilnya dihapus dan pelatnya diganti tulisan SUREPATH, jadi tidak ada merek mobil atau pelat asli yang terlihat.
 
 ## Logo pihak ketiga
 

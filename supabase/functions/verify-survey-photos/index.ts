@@ -227,7 +227,7 @@ async function evaluate(
   const readsPromise = Promise.all(prepared.map((p) => (cfg
     ? cachedRead(db, photoReadCacheKey(p.slot, p.sha), () => callVision(cfg, buildPhotoPrompt(p.slot), [p.dataUrl], VISION_MAX_TOKENS.photo), normalizePhotoRead)
     : Promise.resolve(null))));
-  // v2.102.0 — kelompok kedua (kiri + depan + belakang) bila foto kiri ada,
+  // v2.103.0 — kelompok kedua (kiri + depan + belakang) bila foto kiri ada,
   // supaya keempat sisi dibandingkan; kelompok pertama dan kuncinya tetap.
   const setPromise: Promise<SetRead | null> = (async () => {
     const groups = setReadGroups(prepared);
@@ -248,7 +248,7 @@ async function evaluate(
     .neq('source_type', EXACT_HASH_SOURCE)
     .order('created_at', { ascending: false })
     .limit(5000);
-  // v2.102.0 — berkas yang persis sama di order lain, dicari dengan SHA-256.
+  // v2.103.0 — berkas yang persis sama di order lain, dicari dengan SHA-256.
   // Tetap jalan walau hash visual (pustaka gambar) gagal di server.
   const exactList = prepared.map((p) => exactHashFromSha(p.sha)).filter((h): h is bigint => h !== null);
   const { data: exactRows } = exactList.length > 0
@@ -354,7 +354,7 @@ function publicResult(result: ScoreResult) {
     missing_slots: result.missingSlots,
     unread_slots: result.unreadSlots,
     deductions: result.deductions,
-    // v2.102.0 — peringkat A sampai E dan kondisi awal kendaraan (kerusakan
+    // v2.103.0 — peringkat A sampai E dan kondisi awal kendaraan (kerusakan
     // yang terlihat), dihitung dari skor dan potongan di atas.
     rating: ratingFor(result.status, result.score, result.deductions.some((d) => d.hard))?.rating ?? null,
     rating_version: RATING_VERSION,
@@ -554,7 +554,7 @@ Deno.serve(async (req) => {
   } catch (e) {
     console.error('verify-survey-photos hash persist failed:', e);
   }
-  // v2.102.0 — sidik berkas persis (SHA), disimpan terpisah supaya hash visual
+  // v2.103.0 — sidik berkas persis (SHA), disimpan terpisah supaya hash visual
   // di atas tetap tersimpan walau nilai 'SURVEY_SHA' belum diizinkan database
   // (migrasi 20261231010000). Gagalnya dicatat, tidak menghentikan penilaian.
   try {

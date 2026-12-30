@@ -1,26 +1,13 @@
-// Rangka layar masuk dan daftar mitra (v2.81.0): langit kertas di atas, lembar
-// putih bergelombang di bawah. Bahan yang sama dengan Beranda: matahari pagi
-// sampai sore, bulan di malam hari, dan bukit yang sama.
+// Rangka layar masuk dan daftar mitra: satu foto jalan senja di atas
+// (PartnerStage, v2.102.0), lembar putih berisi formulirnya di bawah.
 //
 // Hanya tampilan. Aturan masuk, daftar, dan kode tetap di AuthGate,
 // AgentOnboarding, dan EmailCodeEntry.
 import React, { forwardRef, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import '../../../src/styles/agent-auth.css';
-import { useDayPart } from '../ui/BukitHero';
 import AgIcon from '../ui/AgIcon';
 import { OverlayPortal } from '../../ui/OverlayPortal';
-
-const SKY_TOP = '#0F4724';
-
-/** Bilah status HP ikut hijau selama layar ini tampil. */
-function useSkyStatusBar() {
-  useLayoutEffect(() => {
-    const metas = [...document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')];
-    const before = metas.map(m => m.content);
-    metas.forEach(m => { m.content = SKY_TOP; });
-    return () => { metas.forEach((m, i) => { m.content = before[i]; }); };
-  }, []);
-}
+import { PartnerStageHost, useStage, type StageLamp } from './PartnerStage';
 
 /**
  * Layar baru mulai dari atas, juga bila yang sebelumnya tergulir, dan pembaca
@@ -35,8 +22,8 @@ function useFreshStart(screen: string) {
   return title;
 }
 
-export const PartnerShell: React.FC<{
-  /** Ganti nilainya untuk memainkan gerak masuk lembar lagi. */
+interface ShellProps {
+  /** Ganti nilainya untuk memainkan gerak masuk isi lembar lagi. */
   screen: string;
   title: string;
   lead?: React.ReactNode;
@@ -45,33 +32,43 @@ export const PartnerShell: React.FC<{
   stepLabel?: string;
   onBack?: () => void;
   backLabel?: string;
-  /** Langit lebih pendek untuk layar yang isinya panjang. */
+  /** Foto lebih pendek untuk layar yang isinya panjang. */
   compact?: boolean;
+  /** Lampu mobil di foto: menunggu server atau ditolak. */
+  lamp?: Extract<StageLamp, 'idle' | 'busy' | 'bad'>;
   children: React.ReactNode;
-}> = ({ screen, title, lead, step, stepLabel, onBack, backLabel = 'Kembali', compact, children }) => {
-  const night = useDayPart() === 'malam';
-  useSkyStatusBar();
+}
+
+const ShellScreen: React.FC<ShellProps> = ({
+  screen, title, lead, step, stepLabel, onBack, backLabel = 'Kembali', compact, lamp = 'idle', children,
+}) => {
+  const stage = useStage();
   const titleRef = useFreshStart(screen);
+  const view = useRef<HTMLDivElement>(null);
+  const [first] = useState(() => stage?.isFirstSheet() ?? false);
+  useLayoutEffect(() => {
+    stage?.pose('sheet');
+    const el = view.current;
+    if (!stage || !el) return undefined;
+    const measure = () => stage.band(el.offsetHeight);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(measure);
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [stage]);
+  useEffect(() => { stage?.sheetShown(); }, [stage]);
+  useEffect(() => { stage?.lamp(lamp); }, [stage, lamp]);
   return (
-    <main className="pa" data-screen={screen} data-compact={compact || undefined}>
-      <div className="pa__sky" aria-hidden="true">
-        <img className="pa__orb" src={`/art/bukit/${night ? 'bulan' : 'matahari'}.webp`} alt="" width={320} height={320} decoding="async" draggable={false} />
-        <img
-          className="pa__hills" src="/art/bukit/bukit-780.webp"
-          srcSet="/art/bukit/bukit-780.webp 780w, /art/bukit/bukit-1170.webp 1170w" sizes="100vw"
-          alt="" width={1170} height={504} decoding="async" draggable={false}
-        />
-      </div>
+    <main className="pa pa--foto" data-screen={screen} data-compact={compact || undefined} data-first={first || undefined}>
+      <div ref={view} className="pa__view" aria-hidden="true" onClick={e => stage?.touch(e.clientX, e.clientY)} />
       <div className="pa__top">
         {onBack && (
           <button type="button" className="pa__back" onClick={onBack} aria-label={backLabel}><AgIcon name="back" size={20} strokeWidth={2.2} /></button>
         )}
-        <p className="pa__brand"><img src="/logo-sm.png" alt="" width={26} height={26} />SurePath Mitra</p>
+        <PartnerBrand />
       </div>
       <div className="pa__sheet">
-        <svg className="pa__edge" viewBox="0 0 390 32" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-          <path d="M0 16C70 -2 140 0 200 12S330 30 390 10V33H0z" />
-        </svg>
         <div className="pa__body" key={screen}>
           {step && (
             <div className="pa__steps" role="img" aria-label={stepLabel}>
@@ -86,6 +83,15 @@ export const PartnerShell: React.FC<{
     </main>
   );
 };
+
+/** Dibuka dari /agapps, panggungnya sudah ada; dari tautan email, dipasang di sini. */
+export const PartnerShell: React.FC<ShellProps> = (props) => (
+  useStage() ? <ShellScreen {...props} /> : <PartnerStageHost><ShellScreen {...props} /></PartnerStageHost>
+);
+
+export const PartnerBrand: React.FC = () => (
+  <p className="pa__brand"><img src="/logo-sm.png" alt="" width={34} height={34} />SurePath Mitra</p>
+);
 
 /**
  * Lembar putih di atas layar yang sedang dipakai, latarnya kabur (v2.93.0).
