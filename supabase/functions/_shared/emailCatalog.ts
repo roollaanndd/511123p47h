@@ -12,14 +12,18 @@
 //     disisipkan, hanya `**tebal**` yang diubah menjadi <strong>;
 //   - nilai variabel selalu di-escape; subjek dibersihkan dari CR/LF;
 //   - tombol hanya dirender bila URL-nya https://;
-//   - template `locked` (kode OTP/keamanan) tidak bisa dimatikan.
+//   - template `locked` (kode OTP/keamanan) tidak bisa dimatikan;
+//   - tampilannya dari emailDesigns.ts (jenis email ke desain) dan
+//     emailLayout.ts (susunan kartu). Template baru cukup didaftarkan di sini
+//     dan di DESIGN_BY_TEMPLATE; kalau lupa, desainnya mengikuti kata di subjek.
 //
 // Nada penulisan: hangat, jelas, tidak berlebihan. Satu hal utama per email,
 // kalimat pendek, "Anda" (bukan "kamu"), tanpa emoji dan tanpa seruan berlebih.
 
 import {
-  renderEmail, paragraphBlock, buttonBlock, calloutBlock, tokenBlock, dataTableBlock,
+  renderEmail, paragraphBlock, buttonBlock, calloutBlock, tokenBlock, dataTableBlock, linkHtml, plainEmail,
 } from './emailLayout.ts';
+import { isDesignKey, pickDesign, type EmailDesignKey } from './emailDesigns.ts';
 
 // Salinan lokal (bukan impor dari email.ts) supaya modul ini bebas Deno dan
 // lolos tsc/vitest di sisi Node.
@@ -77,8 +81,6 @@ export interface EmailTemplateDef {
   rows?: Array<{ label: string; var: string; emphasis?: boolean }>;
   /** Email singkat berisi kode tidak memakai salam penutup. */
   signoff?: boolean;
-  /** Ilustrasi header (file di public/email/). */
-  hero?: 'approval' | 'policy';
   /** Tautan kedua (mis. masuk ke portal) — variabel URL dan label tombol sekunder. */
   secondaryUrlVar?: string;
   secondaryLabel?: string;
@@ -87,14 +89,13 @@ export interface EmailTemplateDef {
   defaults: EmailTemplateText;
 }
 
-export type EmailTemplateOverride = Partial<EmailTemplateText> & { enabled?: boolean };
+export type EmailTemplateOverride = Partial<EmailTemplateText> & {
+  enabled?: boolean;
+  /** Desain pilihan Admin; '' atau kosong = otomatis (emailDesigns.ts). */
+  design?: EmailDesignKey | '';
+};
 
 const APP = 'https://myinsurepath.com';
-
-const HERO_FILES: Record<'approval' | 'policy', { src: string; alt: string }> = {
-  approval: { src: `${APP}/email/hero-approval.png`, alt: 'Pengajuan polis menunggu persetujuan' },
-  policy: { src: `${APP}/email/hero-policy.png`, alt: 'Polis Anda sudah terbit' },
-};
 
 const v = (key: string, label: string, sample: string): EmailVarDef => ({ key, label, sample });
 
@@ -358,7 +359,6 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
       v('portal_url', 'Tautan masuk portal insurer', `${APP}/insurerapp`),
     ],
     ctaUrlVar: 'review_url',
-    hero: 'approval',
     secondaryUrlVar: 'portal_url',
     secondaryLabel: 'Masuk ke Portal Insurer',
     rows: [
@@ -389,7 +389,6 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
       v('premi', 'Total premi', 'Rp 4.850.000'), v('portal_url', 'Tautan masuk Portal Asuransi', `${APP}/insurerapp`),
     ],
     ctaUrlVar: 'portal_url',
-    hero: 'approval',
     rows: [
       { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' }, { label: 'Plat', var: 'plat' },
       { label: 'Produk', var: 'produk' }, { label: 'Total premi', var: 'premi', emphasis: true },
@@ -609,7 +608,6 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
       v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('app_url', 'Tautan aplikasi', APP),
     ],
     ctaUrlVar: 'app_url',
-    hero: 'policy',
     rows: [{ label: 'No. polis', var: 'no_polis', emphasis: true }, { label: 'No. order', var: 'no_order' }, { label: 'Plat', var: 'plat' }, { label: 'Produk', var: 'produk' }],
     defaults: {
       subject: 'Polis terbit',
@@ -784,6 +782,7 @@ export function sanitizeOverride(input: unknown): EmailTemplateOverride {
   if (!input || typeof input !== 'object') return out;
   const src = input as Record<string, unknown>;
   if (typeof src.enabled === 'boolean') out.enabled = src.enabled;
+  if (src.design === '' || isDesignKey(src.design)) out.design = src.design;
   const clean = (s: unknown, max: number) =>
     String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/\r\n?/g, '\n').trim().slice(0, max);
   for (const k of TEXT_KEYS) {
@@ -856,7 +855,12 @@ export const CODE_LEAD = 'Membuka email ini di perangkat lain? Masukkan kode ber
 
 const isHttps = (u: string) => /^https:\/\/[^\s"'<>]+$/i.test(u);
 
-export interface RenderedEmail { subject: string; html: string; text: string }
+export interface RenderedEmail { subject: string; html: string; text: string; design: EmailDesignKey }
+
+/** Desain yang dipakai sebuah template untuk isi ini. Subjek dibaca sebelum nama nasabah ditambahkan. */
+export function catalogDesign(def: EmailTemplateDef, override: EmailTemplateOverride | undefined, vars: Record<string, string>): EmailDesignKey {
+  return pickDesign(def.key, plain(mergeText(def, override).subject, vars), override?.design);
+}
 
 export function renderCatalogEmail(
   def: EmailTemplateDef,
@@ -866,19 +870,20 @@ export function renderCatalogEmail(
   const t = mergeText(def, override);
   const val = (k: string) => String(vars[k] ?? '');
 
+  const design = catalogDesign(def, override, vars);
+
   const blocks: string[] = [];
-  if (def.tokenVar) blocks.push(tokenBlock(escapeHtml(val(def.tokenVar))));
+  if (def.tokenVar) blocks.push(tokenBlock(escapeHtml(val(def.tokenVar)), design));
   if (def.rows?.length) {
     const rows = def.rows
       .map((r) => ({ label: escapeHtml(r.label), value: escapeHtml(val(r.var)), emphasis: r.emphasis }))
       .filter((r) => r.value !== '');
-    if (rows.length) blocks.push(dataTableBlock(rows));
+    if (rows.length) blocks.push(dataTableBlock(rows, design));
   }
   for (const p of t.body) {
     // Kosong? Diperiksa dari teks mentah (bukan dengan membuang tag dari HTML).
-    if (plain(p, vars).replace(/\*\*/g, '').trim()) blocks.push(paragraphBlock(rich(p, vars)));
+    if (plain(p, vars).replace(/\*\*/g, '').trim()) blocks.push(paragraphBlock(rich(p, vars), design));
   }
-  if (t.callout) blocks.push(calloutBlock(rich(t.callout, vars)));
   const ctaUrl = def.ctaUrlVar ? val(def.ctaUrlVar) : '';
   const hasCta = Boolean(t.ctaLabel && ctaUrl && isHttps(ctaUrl));
   if (hasCta) blocks.push(buttonBlock(escapeHtml(ctaUrl), rich(t.ctaLabel, vars)));
@@ -888,57 +893,56 @@ export function renderCatalogEmail(
   const hasCode = hasCta && /^\d{6,10}$/.test(code);
   if (hasCode) {
     blocks.push(paragraphBlock(CODE_LEAD));
-    blocks.push(tokenBlock(code));
+    blocks.push(tokenBlock(code, design));
   }
   const secUrl = def.secondaryUrlVar ? val(def.secondaryUrlVar) : '';
   const hasSecondary = Boolean(def.secondaryLabel && secUrl && isHttps(secUrl));
   if (hasSecondary) {
-    blocks.push(paragraphBlock(`Atau <a href="${escapeHtml(secUrl)}" style="color:#187038;font-weight:700;text-decoration:underline;">${escapeHtml(def.secondaryLabel as string)}</a> untuk mengelola semua pengajuan Anda.`));
+    blocks.push(paragraphBlock(`Atau ${linkHtml(escapeHtml(secUrl), escapeHtml(def.secondaryLabel as string))} untuk mengelola semua pengajuan Anda.`));
   }
+  if (t.callout) blocks.push(calloutBlock(rich(t.callout, vars), design));
 
   const unsubUrl = def.unsubscribeUrlVar ? val(def.unsubscribeUrlVar) : '';
   const hasUnsub = Boolean(unsubUrl && isHttps(unsubUrl));
   if (hasUnsub) {
-    blocks.push(paragraphBlock(`Tidak ingin menerima pengumuman dan penawaran lagi? <a href="${escapeHtml(unsubUrl)}" style="color:#187038;font-weight:700;text-decoration:underline;">Berhenti berlangganan</a>. Email tentang polis, tagihan, dan klaim Anda tetap dikirim.`));
+    blocks.push(paragraphBlock(`Tidak ingin menerima pengumuman dan penawaran lagi? ${linkHtml(escapeHtml(unsubUrl), 'Berhenti berlangganan')}. Email tentang polis, tagihan, dan klaim Anda tetap dikirim.`));
   }
 
   const subject = def.submission ? submissionSubject(plain(t.subject, withoutIdNumbers(vars)), vars) : plain(t.subject, vars);
-  const html = renderEmail({
-    title: escapeHtml(subject),
-    preheader: rich(t.preheader, vars),
-    eyebrow: rich(t.eyebrow, vars),
-    heading: rich(t.heading, vars),
-    intro: rich(t.intro, vars),
-    blocks,
-    note: t.note ? rich(t.note, vars) : undefined,
-    signoff: def.signoff,
-    hero: def.hero ? HERO_FILES[def.hero] : undefined,
-    // Maskot Pathy hadir di semua email otomatis non-keamanan (email OTP/kode tetap minimalis).
-    mascot: def.locked
-      ? undefined
-      : {
-          src: /welcome|issued|paid|approved|confirmed/i.test(def.key)
-            ? 'https://myinsurepath.com/art/mascot/pathy-celebrate.png'
-            : 'https://myinsurepath.com/art/mascot/pathy-wave.png',
-          alt: 'Pathy SurePath',
-        },
-  });
-
   const lines = [
     plain(t.heading, vars), '', plain(t.intro, vars), '',
     ...(def.tokenVar ? [`Kode: ${val(def.tokenVar)}`, ''] : []),
     ...(def.rows ?? []).filter((r) => val(r.var)).map((r) => `${r.label}: ${val(r.var)}`),
     ...(def.rows?.length ? [''] : []),
     ...t.body.map((p) => plain(p, vars).replace(/\*\*/g, '')).filter(Boolean).flatMap((p) => [p, '']),
-    ...(t.callout ? [plain(t.callout, vars).replace(/\*\*/g, ''), ''] : []),
     ...(hasCta ? [`${plain(t.ctaLabel, vars)}: ${ctaUrl}`, ''] : []),
     ...(hasCode ? [CODE_LEAD, `Kode: ${code}`, ''] : []),
     ...(hasSecondary ? [`${def.secondaryLabel}: ${secUrl}`, ''] : []),
+    ...(t.callout ? [plain(t.callout, vars).replace(/\*\*/g, ''), ''] : []),
     ...(t.note ? [plain(t.note, vars)] : []),
     ...(hasUnsub ? ['', `Berhenti berlangganan pengumuman dan penawaran: ${unsubUrl}`] : []),
     '', 'Salam hangat,', 'Tim SurePath', 'PT Ruang Proteksi Indonesia · myinsurepath.com',
   ];
-  return { subject, html, text: lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
+  const text = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+  let html: string;
+  try {
+    html = renderEmail({
+      title: escapeHtml(subject),
+      preheader: rich(t.preheader, vars),
+      eyebrow: rich(t.eyebrow, vars),
+      heading: rich(t.heading, vars),
+      intro: rich(t.intro, vars),
+      blocks,
+      note: t.note ? rich(t.note, vars) : undefined,
+      signoff: def.signoff,
+      design,
+    });
+  } catch {
+    // Kode masuk dan kabar polis tidak boleh tertahan karena tampilannya.
+    html = plainEmail(text);
+  }
+  return { subject, html, text, design };
 }
 
 /** Variabel contoh untuk pratinjau dan email uji. */

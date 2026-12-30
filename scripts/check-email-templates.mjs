@@ -8,6 +8,9 @@
 // memastikan setiap template membawa variabel yang WAJIB ada sebelum dikirim
 // ke API.
 //
+// HTML-nya dibuat scripts/build-email-templates.ts dari desain bersama
+// (_shared/emailLayout.ts). Jangan ubah berkas .html-nya langsung.
+//
 // Pemakaian:
 //   node scripts/check-email-templates.mjs           # ringkasan manusia
 //   node scripts/check-email-templates.mjs --json    # dipakai workflow
@@ -18,6 +21,7 @@
 //     template disalin dari halaman web);
 //   - tidak ada gradient/background-image (aturan desain repo: bukan AI-slop,
 //     dan banyak klien email tidak merendernya);
+//   - gambar hanya dari https://myinsurepath.com/email/ (tanpa pelacak);
 //   - ukuran di bawah batas API (20 KB) supaya PATCH tidak ditolak.
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -92,8 +96,12 @@ function validate(tpl) {
   if (/linear-gradient|radial-gradient|background-image/i.test(html)) {
     problems.push(`${tpl.file}: memakai gradient/background-image (dilarang)`);
   }
-  if (/<img\b/i.test(html)) problems.push(`${tpl.file}: memuat gambar eksternal (bisa diblokir klien email)`);
-  if (!html.includes('#187038')) problems.push(`${tpl.file}: warna merek #187038 tidak ada`);
+  for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
+    if (!/\ssrc="https:\/\/myinsurepath\.com\/email\/[a-z0-9-]+\.(png|jpg)"/.test(tag)) {
+      problems.push(`${tpl.file}: memuat gambar dari luar myinsurepath.com/email`);
+    }
+  }
+  if (!/<img\b[^>]*\ssrc="https:\/\/myinsurepath\.com\/email\/kartu-/.test(html)) problems.push(`${tpl.file}: tidak memakai desain kartu bersama`);
   if (bytes > MAX_BYTES) problems.push(`${tpl.file}: ${bytes} byte > ${MAX_BYTES}`);
 
   return problems;

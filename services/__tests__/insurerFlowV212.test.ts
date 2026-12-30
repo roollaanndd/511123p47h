@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { EMAIL_CATALOG_BY_KEY, renderCatalogEmail, sampleVars } from '../../supabase/functions/_shared/emailCatalog';
+import { EMAIL_DESIGNS } from '../../supabase/functions/_shared/emailDesigns';
 import { insurerStage } from '../insurerWorkflow';
 import { BATAS_JAM, susunBerkasAsuransi, telatBerkas, urutkanBerkas } from '../berkas';
 import type { InsurerOrder } from '../insurerService';
@@ -19,8 +20,8 @@ describe('email insurer-review', () => {
     expect(out.subject).toBe('Pengajuan siap ditinjau: Dorman Siregar · B 1234 XYZ · ORD-2026-0142');
   });
   it('memuat ilustrasi dari domain sendiri dengan latar cadangan', () => {
-    expect(out.html).toMatch(/<img src="https:\/\/myinsurepath\.com\/email\/hero-approval\.png"/);
-    expect(out.html).toContain('bgcolor="#187038"');
+    expect(out.html).toMatch(/<img [^>]*src="https:\/\/myinsurepath\.com\/email\/kartu-pengajuan-\d+\.jpg"/);
+    expect(out.html).toContain(`bgcolor="${EMAIL_DESIGNS.pengajuan.frame}"`);
     expect(out.html).not.toMatch(/gradient/i);
   });
   it('memuat tautan review langsung dan tautan masuk portal', () => {
@@ -38,7 +39,7 @@ describe('email insurer-review', () => {
   });
   it('polis terbit memakai ilustrasi polis', () => {
     const o = renderCatalogEmail(EMAIL_CATALOG_BY_KEY['policy-issued'], undefined, sampleVars(EMAIL_CATALOG_BY_KEY['policy-issued']));
-    expect(o.html).toContain('hero-policy.png');
+    expect(o.html).toContain('/email/kartu-polis-');
   });
 });
 
@@ -119,7 +120,7 @@ describe('sinkronisasi alur', () => {
   it('nasabah bisa mengunduh e-polis', () => {
     expect(read('components/customer/OrderDetailSheet.tsx')).toContain('policy_document_url');
   });
-  it('file ilustrasi email tersedia', () => {
+  it('ilustrasi email lama tetap ada, karena email yang sudah terkirim masih memakainya', () => {
     expect(readFileSync(join(process.cwd(), 'public/email/hero-approval.png')).length).toBeGreaterThan(1000);
     expect(readFileSync(join(process.cwd(), 'public/email/hero-policy.png')).length).toBeGreaterThan(1000);
   });
