@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import {
   OONA_BINDER_PRESETS,
   evaluateUnderwriting,
+  workingDaysBetween,
   type UwInput,
 } from '../../supabase/functions/_shared/underwriting';
 import {
@@ -136,7 +137,7 @@ describe('nasabah perusahaan: NPWP pengganti KTP', () => {
   it('wizard hanya menawarkan perusahaan bila server mendukungnya', () => {
     const src = read('components/agent/VehicleUnderwritingWizard.tsx');
     expect(src).toContain('getOrderCapabilities()');
-    expect(src).toContain('onHolderTypeChange={companyHolderSupported ?');
+    expect(src).toContain('<HolderTypeSwitch value={holderType}');
     expect(src).toContain("identityKind: companyHolder ? 'NPWP' : 'KTP'");
   });
 });
@@ -230,3 +231,19 @@ describe('duplikat berkas persis tanpa pustaka gambar', () => {
     expect(src).toContain("source_type: EXACT_HASH_SOURCE");
   });
 });
+
+describe('v2.102.0 — BSTK hari ini menurut tanggal Jakarta', () => {
+  it('BSTK hari ini (WIB) tidak terbaca di masa depan pada 00.00 sampai 07.00 WIB', () => {
+    // 31 Des 2026 02.00 WIB = 30 Des 2026 19.00 UTC.
+    const asOf = new Date('2026-12-30T19:00:00Z');
+    expect(workingDaysBetween('2026-12-31', asOf)).toBe(0);
+    expect(evaluateUnderwriting(OONA_BINDER_PRESETS.COMPREHENSIVE, {
+      year: 2026, sumInsured: 250_000_000, isBrandNew: true, bstkDate: '2026-12-31', hasStnk: false, asOf,
+    } as any).survey).toBe('NON_SURVEY');
+  });
+  it('tanggal setelah hari ini (WIB) tetap ditolak sebagai masa depan', () => {
+    const asOf = new Date('2026-12-30T19:00:00Z');
+    expect(workingDaysBetween('2027-01-01', asOf)).toBe(-1);
+  });
+});
+

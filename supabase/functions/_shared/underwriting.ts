@@ -167,12 +167,18 @@ export function makeMatches(inputMake: string, ruleMake: string): boolean {
   return a === b || a.startsWith(b) || b.startsWith(a);
 }
 
-/** Working days (Mon–Fri) after `from` up to and including `to`. Negative when `to` is before `from`. */
+/**
+ * Working days (Mon–Fri) after `from` up to and including `to`. Negative when `to` is before `from`.
+ * v2.102.0 — "hari ini" dihitung menurut tanggal Jakarta (UTC+7), sama dengan
+ * pemilih tanggal di aplikasi. Sebelumnya tanggal UTC dipakai, jadi BSTK hari ini
+ * yang diisi antara 00.00 dan 07.00 WIB terbaca "di masa depan".
+ */
 export function workingDaysBetween(fromIso: string, to: Date): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fromIso);
   if (!m) return NaN;
   const start = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  const end = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());
+  const jkt = new Date(to.getTime() + 7 * 3_600_000);
+  const end = Date.UTC(jkt.getUTCFullYear(), jkt.getUTCMonth(), jkt.getUTCDate());
   if (end < start) return -1;
   let days = 0;
   for (let t = start + 86400000; t <= end; t += 86400000) {

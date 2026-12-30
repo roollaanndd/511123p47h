@@ -262,7 +262,7 @@ test('mobil baru tanpa STNK: BAST saja, lalu nasabah perusahaan dengan NPWP', as
   await next2.click();
 
   await expect(page.getByText('Mobil baru tanpa STNK: cukup BAST atau BSTK').first()).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Foto mobil tidak perlu')).toBeVisible();
+  await expect(page.getByText('Foto mobil tidak perlu', { exact: true })).toBeVisible();
   const pdf = Buffer.from('%PDF-1.4\n% contoh BAST\n%%EOF\n');
   await page.locator('input[type="file"][accept="image/*,application/pdf"]').first()
     .setInputFiles({ name: 'bast-contoh.pdf', mimeType: 'application/pdf', buffer: pdf });

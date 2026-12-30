@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { IdCard, Loader2, X, CheckCircle, AlertTriangle, RefreshCw, Building2, User } from 'lucide-react';
 import { extractKtpOcr, type KtpOcrResult } from '../../../services/ktpOcr';
@@ -14,8 +14,8 @@ import { OCCUPATION_OPTIONS, type HolderType, type KycErrors } from '../../../su
  *
  * v2.102.0 — pemegang polis perusahaan (PT, CV, koperasi, yayasan): NPWP badan
  * menggantikan KTP, tanpa tanggal lahir dan pekerjaan. Fotonya diarsipkan
- * sebagai dokumen NPWP. Pilihan ini hanya tampil bila server mendukungnya
- * (onHolderTypeChange diisi).
+ * sebagai dokumen NPWP. Pilihannya (HolderTypeSwitch) dipasang wizard di atas
+ * nama, hanya bila server mendukungnya.
  */
 export interface KycFormState {
   email: string;
@@ -51,8 +51,7 @@ interface Props {
   maxBirthDate: string;
   /** Jenis pemegang polis; bawaan perorangan. */
   holderType?: HolderType;
-  /** Diisi bila server mendukung pemegang polis perusahaan; tanpa ini pilihan tidak tampil. */
-  onHolderTypeChange?: (t: HolderType) => void;
+  /** NPWP badan, dipakai bila holderType perusahaan. */
   npwp?: string;
   onNpwpChange?: (npwp: string) => void;
 }
@@ -71,7 +70,7 @@ const readAsDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
 const PolicyholderKycFields: React.FC<Props> = ({
   nik, onNikChange, form, onChange, addressRequired, errors,
   ktpPreview, onKtpPicked, onKtpRemove, inputCls, maxBirthDate,
-  holderType = 'PERSONAL', onHolderTypeChange, npwp = '', onNpwpChange,
+  holderType = 'PERSONAL', npwp = '', onNpwpChange,
 }) => {
   const company = holderType === 'COMPANY';
   const reduceMotion = useReducedMotion();
@@ -117,31 +116,15 @@ const PolicyholderKycFields: React.FC<Props> = ({
     }
   };
 
+  // Catatan baca foto KTP tidak berlaku lagi bila jenis pemegang polis berganti.
+  useEffect(() => { setOcrNote(null); }, [holderType]);
+
   const occupationOptions = form.occupation && !OCCUPATION_OPTIONS.includes(form.occupation)
     ? [form.occupation, ...OCCUPATION_OPTIONS]
     : OCCUPATION_OPTIONS;
 
   return (
     <div className="space-y-4">
-      {onHolderTypeChange && (
-        <div className="ag-segbar" role="group" aria-label="Jenis pemegang polis">
-          {([
-            { type: 'PERSONAL' as HolderType, label: 'Perorangan', icon: User },
-            { type: 'COMPANY' as HolderType, label: 'Perusahaan (PT/CV)', icon: Building2 },
-          ]).map(({ type, label, icon: Icon }) => (
-            <button
-              key={type}
-              type="button"
-              aria-pressed={holderType === type}
-              onClick={() => { if (holderType !== type) { onHolderTypeChange(type); setOcrNote(null); } }}
-              className="ag-segbar__item ag-press flex items-center justify-center gap-2"
-            >
-              <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
 
       {/* Foto KTP (perorangan, dibaca Pathy) atau NPWP (perusahaan), diarsipkan bersama order */}
       <div className="rounded-xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/70 dark:bg-white/[0.02] p-3">
@@ -357,3 +340,30 @@ const PolicyholderKycFields: React.FC<Props> = ({
 };
 
 export default PolicyholderKycFields;
+
+/**
+ * v2.102.0 — pilihan Perorangan / Perusahaan (PT/CV). Diletakkan paling atas di
+ * data pemegang polis, sebelum nama, supaya label "Nama perusahaan" dan NPWP
+ * sudah jelas sejak isian pertama.
+ */
+export function HolderTypeSwitch({ value, onChange }: { value: HolderType; onChange: (t: HolderType) => void }) {
+  return (
+    <div className="ag-segbar" role="group" aria-label="Jenis pemegang polis">
+      {([
+        { type: 'PERSONAL' as HolderType, label: 'Perorangan', icon: User },
+        { type: 'COMPANY' as HolderType, label: 'Perusahaan (PT/CV)', icon: Building2 },
+      ]).map(({ type, label, icon: Icon }) => (
+        <button
+          key={type}
+          type="button"
+          aria-pressed={value === type}
+          onClick={() => { if (value !== type) onChange(type); }}
+          className="ag-segbar__item ag-press flex items-center justify-center gap-2"
+        >
+          <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}

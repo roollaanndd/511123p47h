@@ -28,7 +28,7 @@ import { attachOrderDocuments } from '../../services/orderDocuments';
 import { getOrderCapabilities } from '../../services/orders';
 import { effectivePriorInsurer, priorPolicySkipsPhotos, resolvePriorPolicyWaiver } from '../../services/priorPolicyWaiver';
 import type { KtpOcrResult } from '../../services/ktpOcr';
-import PolicyholderKycFields, { EMPTY_KYC_FORM, type KycFormState } from './purchase/PolicyholderKycFields';
+import PolicyholderKycFields, { EMPTY_KYC_FORM, HolderTypeSwitch, type KycFormState } from './purchase/PolicyholderKycFields';
 import PolicyTermsCard, { EMPTY_DECLARATIONS, formatDateId, type DeclarationState } from './purchase/PolicyTermsCard';
 import SppaHandoffPanel from './purchase/SppaHandoffPanel';
 import {
@@ -1842,9 +1842,19 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           const banner = isCarNew && brandNewNoStnk && nonSurvey
             ? { tone: 'brand', title: 'Mobil baru tanpa STNK: cukup BAST atau BSTK', body: `BAST/BSTK masih dalam batas ${maxDays ?? 7} hari kerja asuransi ini, jadi 5 foto mobil tidak perlu. Order diperiksa admin bersama salinan BAST/BSTK sebelum pembayaran dibuka.` }
             : isCarNew && brandNewNoStnk
-              ? { tone: 'amber', title: 'Asuransi ini tetap minta 5 foto mobil', body: maxDays != null
-                  ? `BAST/BSTK sudah lewat ${maxDays} hari kerja atau tanggalnya belum diisi, jadi foto mobil wajib walau belum ada STNK.`
-                  : 'Asuransi ini belum menerima mobil baru tanpa survei. Unggah 5 foto mobil dan lampirkan BAST/BSTK.' }
+              ? (() => {
+                  // Alasan diambil dari temuan underwriting, bukan ditebak.
+                  const codes = new Set((selectedEvaluation?.findings ?? []).map((f) => f.code));
+                  if (codes.has('BSTK_FUTURE') || codes.has('BSTK_INVALID')) {
+                    return { tone: 'amber', title: 'Periksa tanggal BSTK', body: 'Tanggal BSTK tidak boleh setelah hari ini. Perbaiki tanggalnya di langkah 1 supaya BAST/BSTK saja cukup.' };
+                  }
+                  if (maxDays == null) {
+                    return { tone: 'amber', title: 'Asuransi ini tetap minta 5 foto mobil', body: 'Asuransi ini belum menerima mobil baru tanpa survei. Unggah 5 foto mobil dan lampirkan BAST/BSTK.' };
+                  }
+                  return { tone: 'amber', title: 'Asuransi ini tetap minta 5 foto mobil', body: codes.has('BSTK_MISSING')
+                    ? `Tanggal BSTK belum diisi. Isi di langkah 1 bila serah terima masih dalam ${maxDays} hari kerja, atau unggah 5 foto mobil.`
+                    : `BAST/BSTK sudah lewat ${maxDays} hari kerja, jadi foto mobil wajib walau belum ada STNK.` };
+                })()
               : isCarNew
                 ? { tone: 'brand', title: 'Mobil baru yang sudah punya STNK', body: 'Karena STNK sudah ada, 5 foto mobil tetap wajib dan dinilai Pathy. BAST/BSTK boleh dilampirkan.' }
                 : uwRefer
@@ -1951,7 +1961,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               <div className="flex flex-wrap items-start justify-between gap-x-3 [&>div:first-child]:min-w-[9rem] [&>div:first-child]:flex-1">
                 <SectionHeading
                   title="Identitas kendaraan"
-                  hint={`${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim() + '. Sesuai STNK.'}
+                  hint={`${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`.trim() + (brandNewNoStnk ? '. Sesuai BAST/BSTK.' : '. Sesuai STNK.')}
                 />
                 <div className="mb-3 flex shrink-0 items-center gap-1.5">
                   {identityComplete && identityEditing && (
@@ -2094,7 +2104,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         </StepInfoDrawer>
 
         {/* v2.49.0 — copy polis periode sebelumnya menggantikan survei foto (diatur admin per produk) */}
-        {priorPolicyAllowed && (
+        {/* v2.102.0 — mobil baru tanpa STNK belum punya polis sebelumnya. */}
+        {priorPolicyAllowed && !brandNewNoStnk && (
           <SectionCard className="space-y-2">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
@@ -2213,6 +2224,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               ? 'Opsional karena copy polis sebelumnya sudah dilampirkan. Bila diunggah, foto tetap dinilai seperti biasa.'
               : nonSurvey && brandNewNoStnk
               ? 'Tidak perlu untuk mobil baru tanpa STNK. Bila diunggah, kelima sisi tetap dinilai.'
+              : brandNewNoStnk
+              ? 'Wajib untuk mobil baru ini karena BAST/BSTK saja belum cukup: depan, kiri, kanan, belakang, dan interior.'
               : vehicleType === 'CAR' && uwProfile.isBrandNew
               ? 'Wajib untuk mobil baru yang sudah punya STNK: depan, kiri, kanan, belakang, dan interior.'
               : 'Wajib untuk mobil bekas: depan, kiri, kanan, belakang, dan interior. Ambil dengan kamera, atau pilih dari galeri bila foto diambil dalam 5 hari terakhir.'}
@@ -2517,6 +2530,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             )}
           </div>
 
+          {companyHolderSupported && (
+            <HolderTypeSwitch value={holderType} onChange={(t) => { setHolderType(t); handleKtpRemove(); }} />
+          )}
+
           {/* Instant 1-Tap CRM Quick-Fill Pills (shown automatically when CRM has matching clients) */}
           {suggestedClients.length > 0 && !selectedClient && (
             <div className="space-y-1.5">
@@ -2591,7 +2608,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             inputCls={inputCls}
             maxBirthDate={addDaysISO(todayISO, -17 * 365)}
             holderType={companyHolder ? 'COMPANY' : 'PERSONAL'}
-            onHolderTypeChange={companyHolderSupported ? (t) => { setHolderType(t); handleKtpRemove(); } : undefined}
             npwp={npwp}
             onNpwpChange={setNpwp}
           />
@@ -3093,6 +3109,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         ? (bstkFile
           ? 'BSTK terlampir, jadi foto survei opsional.'
           : 'Mobil baru tanpa survei foto: unggah BSTK dari dealer untuk melanjutkan.')
+        : brandNewNoStnk
+        ? 'Lengkapi nomor rangka dan mesin dari BAST/BSTK, lalu foto 5 sisi kendaraan.'
         : 'Cocokkan data dengan STNK, lalu foto 5 sisi kendaraan untuk dinilai Pathy.',
       nextLabel: bstkRequired && !bstkFile
         ? 'Unggah BSTK dulu'
