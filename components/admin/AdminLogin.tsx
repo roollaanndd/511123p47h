@@ -1,16 +1,19 @@
+// AdminLogin.tsx — layar masuk Admin CMS (/admin).
+//
+// v2.105.0: hutan berkabut dan jam besar, seperti layar kunci komputer
+// (MistArt.tsx, portal-masuk.css). Layar ini terbuka untuk umum, jadi sengaja
+// tidak menyebut isi portalnya: jangan menambah daftar fitur di sini. Aturan
+// masuk, batas percobaan, dan pemeriksaan peran tidak berubah.
 import React, { useState, useEffect, useRef } from 'react';
-import {
-  Lock, Mail, ArrowRight, AlertCircle, Eye, EyeOff,
-  BarChart3, ShieldCheck, SlidersHorizontal, ShieldAlert, MailCheck,
-} from 'lucide-react';
 import { supabase } from '../../services/supabaseService';
 import { callPublicGateway } from '../../services/db';
 import { googleAuthErrorMessage, initializeGoogleButton, isGoogleSignInConfigured } from '../../services/googleAuth';
 import { checkRateLimit, recordFailedAttempt, clearRateLimit } from '../../services/authService';
 import { UserRole } from '../../types';
-import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from '../shared/LoginSplitShell';
 import EmailCodeEntry from '../shared/EmailCodeEntry';
-import { triggerAdminRipple } from './dashboard/ui';
+import { PortalStage, PortalTop, type SceneMood } from '../shared/masuk/PortalStage';
+import { EMAIL_INPUT, PortalButton, PortalError, PortalField, PortalPassword } from '../shared/masuk/fields';
+import { JakartaClock, MistArt } from '../shared/masuk/MistArt';
 
 const ADMIN_ROLES = [
   UserRole.MASTER_ADMIN,
@@ -29,13 +32,12 @@ interface AdminLoginProps {
 const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
   const [email, setEmail]               = useState('');
   const [password, setPassword]         = useState('');
-  const [showPass, setShowPass]         = useState(false);
-  const [capsLockOn, setCapsLockOn]     = useState(false);
   const [loading, setLoading]           = useState(false);
   const [error, setError]               = useState<string | null>(null);
   // v2.18.3 — "Lupa kata sandi?" untuk staf internal. Dulu halaman ini tidak
   // punya jalan pemulihan sama sekali; tautannya kini dikirim lewat Resend.
   const [forgot, setForgot]             = useState<'off' | 'form' | 'sent'>('off');
+  const [accepted, setAccepted]         = useState(false);
 
   const authorizeAdminSession = async (authUser: any, session: any, attemptedEmail?: string) => {
     const normalEmail = String(authUser?.email ?? attemptedEmail ?? '').trim().toLowerCase();
@@ -79,6 +81,7 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
       }
 
       clearRateLimit(normalEmail);
+      setAccepted(true);
       // v2.18.3 — kata sandi yang disetel admin (mode manual / sandi
       // sementara) diketahui orang lain. Sebelumnya halaman ini melewatkan
       // bendera must_change_password; kini pengguna dibawa ke formulir ganti
@@ -136,8 +139,9 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
       onError: (err) => setError(googleAuthErrorMessage(err)),
     });
     return cleanup;
+    // Formulirnya dipasang ulang setelah "Lupa kata sandi?", jadi tombolnya juga.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [forgot === 'off']);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -191,237 +195,70 @@ const AdminLogin: React.FC<AdminLoginProps> = ({ onLoginSuccess, onBack }) => {
     return e3 ?? null;
   };
 
-  const handleCapsCheck = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    setCapsLockOn(Boolean(e.getModifierState?.('CapsLock')));
-  };
+  const show = (next: 'off' | 'form' | 'sent') => { setForgot(next); setError(null); };
+  const mood: SceneMood = accepted ? 'done' : loading ? 'busy' : error ? 'bad' : 'idle';
 
   return (
-    <LoginSplitShell
-      eyebrow="Khusus akun administrator"
-      portalTitle="Admin Portal"
-      portalSubtitle="Masuk dengan akun administrator yang terdaftar di SurePath."
-      heroHeadline={
-        <>
-          Operasional dan keuangan
-          <br />
-          <span className="text-ds-admin-lime">SurePath.</span>
-        </>
-      }
-      heroDescription="Order dan premi, komisi mitra, produk dan tarif OJK, serta log audit setiap perubahan."
-      features={[
-        {
-          icon: <BarChart3 size={17} />,
-          title: 'Premi dan pencairan komisi',
-          desc: 'Laporan premi, pengajuan tarik dana mitra, dan persetujuan bertingkat sesuai nominal.',
-        },
-        {
-          icon: <SlidersHorizontal size={17} />,
-          title: 'Produk dan tarif OJK',
-          desc: 'Tarif, tier mitra, promo, dan aturan underwriting per asuransi.',
-        },
-        {
-          icon: <ShieldCheck size={17} />,
-          title: 'Hak akses per peran dan log audit',
-          desc: 'Perubahan sensitif diperiksa di server dan tercatat di log audit.',
-        },
-      ]}
-      sessionLabel="Admin Session"
-      brandMark={<img loading="lazy" src="/logo-sm.png" alt="SurePath" className="w-8 h-9 object-contain" />}
-      brandFooter={`SurePath Admin CMS · PT Ruang Proteksi Indonesia · ${new Date().getFullYear()}`}
-      onBack={onBack}
-      cardFooter={
-        <p className="inline-flex items-center gap-2 text-2xs font-bold uppercase tracking-[0.14em] text-slate-400">
-          <ShieldCheck size={12} className="text-ds-admin-forest" />
-          SurePath Admin · {new Date().getFullYear()}
-        </p>
-      }
-    >
-      <div className="space-y-5">
-        {error && (
-          <div
-            key={error}
-            role="alert"
-            className="adm-shake p-3.5 rounded-2xl flex items-start gap-2.5 bg-rose-50 border border-rose-200/80"
-          >
-            <AlertCircle className="shrink-0 mt-0.5 text-rose-500" size={15} />
-            <p className="text-xs font-semibold text-rose-700 leading-relaxed">{error}</p>
-          </div>
-        )}
+    <PortalStage scene="kabut" mood={mood} art={<MistArt />}>
+      <PortalTop name="SurePath" onBack={onBack} />
+      <main className="pm__lock" data-view={forgot}>
+        <JakartaClock />
+        <div key={forgot} className="pm__view">
+          <h1 className="pm__title">
+            {forgot === 'off' ? 'Admin Portal' : forgot === 'form' ? 'Buat kata sandi baru' : 'Cek email Anda'}
+          </h1>
+          {error && <PortalError>{error}</PortalError>}
 
-        {forgot === 'sent' ? (
-          <div className="space-y-4" role="status">
-            <div className="p-4 rounded-2xl flex items-start gap-2.5 bg-emerald-50 border border-emerald-200/80">
-              <MailCheck className="shrink-0 mt-0.5 text-emerald-600" size={16} />
-              <p className="text-xs font-semibold text-emerald-800 leading-relaxed">
-                Jika <span className="font-mono">{email.trim().toLowerCase()}</span> terdaftar, tautan dan kode untuk membuat
+          {forgot === 'sent' ? (
+            <div className="pm__form" role="status">
+              <p className="pm__text">
+                Jika <strong>{email.trim().toLowerCase()}</strong> terdaftar, tautan dan kode untuk membuat
                 kata sandi baru sudah kami kirim dari security@myinsurepath.com. Cek juga folder Spam atau Promosi.
               </p>
-            </div>
-            {/* v2.22.0 — kode cadangan: email dibuka di perangkat lain */}
-            <EmailCodeEntry
-              email={email.trim().toLowerCase()}
-              type="recovery"
-              onResend={resendForgot}
-              onChangeEmail={() => { setForgot('form'); setError(null); }}
-              onVerified={() => { window.location.assign('/?reset=1'); }}
-            />
-            <button
-              type="button"
-              onClick={() => { setForgot('off'); setError(null); }}
-              className="adm-press w-full h-11 rounded-2xl border border-slate-200 text-xs font-bold text-slate-600 hover:border-ds-admin-forest hover:text-ds-admin-forest"
-            >
-              Kembali ke halaman masuk
-            </button>
-          </div>
-        ) : forgot === 'form' ? (
-          <form className="space-y-4" onSubmit={handleForgot}>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Masukkan email akun Anda. Kami kirim tautan untuk membuat kata sandi baru.
-            </p>
-            <div>
-              <label
-                htmlFor="admin-forgot-email"
-                className="block text-2xs font-black uppercase tracking-[0.16em] text-slate-500 mb-1.5"
-              >
-                Email
-              </label>
-              <div className="relative">
-                <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-ds-admin-forest" size={15} />
-                <input
-                  id="admin-forgot-email"
-                  type="email"
-                  required
-                  autoComplete="username"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="nama@perusahaan.co.id"
-                  className={`${LOGIN_INPUT_CLS} pl-10 pr-4 font-mono text-xs`}
-                />
-              </div>
-            </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="adm-press w-full h-12 flex justify-center items-center gap-2.5 rounded-2xl font-bold text-xs uppercase tracking-[0.16em] disabled:opacity-45 hover:brightness-110"
-              style={LOGIN_CTA_STYLE}
-            >
-              {loading
-                ? <><div className="w-4 h-4 rounded-full border-2 border-white/25 border-t-white animate-spin" /> Mengirim…</>
-                : <>Kirim tautan <ArrowRight size={15} /></>}
-            </button>
-            <button
-              type="button"
-              onClick={() => { setForgot('off'); setError(null); }}
-              className="w-full text-xs font-bold text-slate-500 hover:text-ds-admin-forest"
-            >
-              Kembali ke halaman masuk
-            </button>
-          </form>
-        ) : (
-        <>
-        <form className="space-y-4" onSubmit={handleLogin}>
-          <div>
-            <label
-              htmlFor="admin-login-email"
-              className="block text-2xs font-black uppercase tracking-[0.16em] text-slate-500 mb-1.5"
-            >
-              Email
-            </label>
-            <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-ds-admin-forest" size={15} />
-              <input
-                id="admin-login-email"
-                type="email"
-                required
-                autoComplete="username"
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="admin@surepath.id"
-                className={`${LOGIN_INPUT_CLS} pl-10 pr-4 font-mono text-xs`}
+              {/* v2.22.0 — kode cadangan: email dibuka di perangkat lain */}
+              <EmailCodeEntry
+                email={email.trim().toLowerCase()}
+                type="recovery"
+                look="portal"
+                onResend={resendForgot}
+                onChangeEmail={() => show('form')}
+                onVerified={() => { window.location.assign('/?reset=1'); }}
               />
+              <button type="button" className="pm-link" onClick={() => show('off')}>Kembali ke halaman masuk</button>
             </div>
-          </div>
-
-          <div>
-            <label
-              htmlFor="admin-login-password"
-              className="block text-2xs font-black uppercase tracking-[0.16em] text-slate-500 mb-1.5"
-            >
-              Password
-            </label>
-            <div className="relative">
-              <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none text-ds-admin-forest" size={15} />
-              <input
-                id="admin-login-password"
-                type={showPass ? 'text' : 'password'}
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                onKeyUp={handleCapsCheck}
-                onKeyDown={handleCapsCheck}
-                placeholder="••••••••••••"
-                className={`${LOGIN_INPUT_CLS} pl-10 pr-11 font-mono text-xs`}
+          ) : forgot === 'form' ? (
+            <form className="pm__form" onSubmit={handleForgot}>
+              <p className="pm__text">Tulis email akun Anda. Kami kirim tautan untuk membuat kata sandi baru.</p>
+              <PortalField
+                id="admin-forgot-email" label="Email" {...EMAIL_INPUT} required autoComplete="username"
+                value={email} onChange={e => setEmail(e.target.value)}
               />
-              <button
-                type="button"
-                onClick={() => setShowPass(!showPass)}
-                aria-label={showPass ? 'Hide password' : 'Show password'}
-                aria-pressed={showPass}
-                className="adm-press absolute right-3.5 top-1/2 -translate-y-1/2 p-1 rounded-lg text-slate-400 hover:text-ds-admin-forest transition-colors"
-              >
-                {showPass ? <EyeOff size={15} /> : <Eye size={15} />}
-              </button>
-            </div>
-            {capsLockOn && (
-              <p className="mt-1.5 inline-flex items-center gap-1.5 text-2xs font-bold text-amber-700">
-                <ShieldAlert size={12} /> Caps Lock sedang aktif
-              </p>
-            )}
-            <div className="mt-2 text-right">
-              <button
-                type="button"
-                onClick={() => { setForgot('form'); setError(null); }}
-                className="text-2xs font-bold text-ds-admin-forest hover:underline"
-              >
-                Lupa kata sandi?
-              </button>
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            onClick={(e) => triggerAdminRipple(e)}
-            className="adm-ripple adm-press w-full h-12 flex justify-center items-center gap-2.5 rounded-2xl font-bold text-xs uppercase tracking-[0.16em] disabled:opacity-45 hover:brightness-110"
-            style={{
-              ...LOGIN_CTA_STYLE,
-              boxShadow: loading ? 'none' : LOGIN_CTA_STYLE.boxShadow,
-              ['--adm-ripple-color' as string]: 'rgba(255, 255, 255, 0.30)',
-            }}
-          >
-            {loading
-              ? <><div className="w-4 h-4 rounded-full border-2 border-white/25 border-t-white animate-spin" /> Memverifikasi…</>
-              : <>Masuk ke Dashboard <ArrowRight size={15} /></>
-            }
-          </button>
-        </form>
-
-        {isGoogleSignInConfigured() && (
-          <>
-            <div className="sp-login-divider"><span>atau</span></div>
-            {/* v2.9.28 — tombol Google resmi (GIS renderButton) langsung di halaman */}
-            <div
-              ref={googleButtonRef}
-              className="w-full h-12 flex items-center justify-center"
-              aria-label="Lanjutkan dengan Google"
-            />
-          </>
-        )}
-        </>
-        )}
-      </div>
-    </LoginSplitShell>
+              <PortalButton busy={loading} busyLabel="Mengirim…" disabled={loading}>Kirim tautan</PortalButton>
+              <button type="button" className="pm-link" onClick={() => show('off')}>Kembali ke halaman masuk</button>
+            </form>
+          ) : (
+            <>
+              <form className="pm__form" onSubmit={handleLogin}>
+                <div className="pm__group">
+                  <PortalField
+                    id="admin-login-email" label="Email" {...EMAIL_INPUT} required autoComplete="username"
+                    value={email} onChange={e => setEmail(e.target.value)}
+                  />
+                  <PortalPassword
+                    id="admin-login-password" label="Kata sandi" required
+                    value={password} onChange={e => setPassword(e.target.value)}
+                  />
+                </div>
+                <PortalButton busy={loading} busyLabel="Memeriksa…" disabled={loading}>Masuk</PortalButton>
+              </form>
+              {/* v2.9.28 — tombol Google resmi (GIS renderButton) langsung di halaman */}
+              {isGoogleSignInConfigured() && <div ref={googleButtonRef} className="pm__google" aria-label="Lanjutkan dengan Google" />}
+              <button type="button" className="pm-link" onClick={() => show('form')}>Lupa kata sandi?</button>
+            </>
+          )}
+        </div>
+      </main>
+    </PortalStage>
   );
 };
 

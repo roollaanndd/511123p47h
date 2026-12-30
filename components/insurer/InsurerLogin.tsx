@@ -12,13 +12,16 @@
 // ditautkan ke insurer juga bisa memakai email-nya di sini. Ada juga jalan
 // "Minta akses" untuk tim asuransi yang emailnya belum terdaftar, supaya
 // mereka tidak berhenti di layar "cek email" tanpa pernah menerima kode.
+//
+// v2.105.0: berkas pengajuan di atas meja kayu, dan formulirnya selembar kertas
+// di sampingnya (DeskArt.tsx, portal-masuk.css). Cara masuknya tidak berubah.
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, AlertCircle, ShieldCheck, Clock, Mail, FileCheck2, KeyRound, ChevronLeft, Building2, User, CheckCircle2 } from 'lucide-react';
 import { submitContactLead } from '../../services/website';
 import { getInsurerDashboard, requestInsurerLoginCode, verifyInsurerLoginCode } from '../../services/insurerService';
-import LoginSplitShell, { LOGIN_CTA_STYLE, LOGIN_INPUT_CLS } from '../shared/LoginSplitShell';
 import CodeDigits, { CodeDigitsHandle } from '../shared/CodeDigits';
-import { SurePathLogo } from '../Navbar';
+import { PortalStage, PortalTop, type SceneMood } from '../shared/masuk/PortalStage';
+import { EMAIL_INPUT, PortalButton, PortalError, PortalField } from '../shared/masuk/fields';
+import DeskArt from '../shared/masuk/DeskArt';
 
 interface InsurerLoginProps {
   initialToken?: string;
@@ -48,6 +51,7 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, initialEmail,
   const [token, setToken] = useState(initialToken ?? '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [accepted, setAccepted] = useState(false);
   const [cooldown, setCooldown] = useState(0);
   const codeRef = useRef<CodeDigitsHandle>(null);
   const [codeErrorKey, setCodeErrorKey] = useState(0);
@@ -109,8 +113,10 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, initialEmail,
     setLoading(true); setError(null);
     try {
       const { token: sessionToken } = await verifyInsurerLoginCode(email, c);
+      setAccepted(true);
       await finish(sessionToken);
     } catch (err) {
+      setAccepted(false);
       setError((err as Error)?.message || 'Kode salah atau sudah kedaluwarsa.');
       setCodeErrorKey(k => k + 1);
       window.setTimeout(() => { setCode(''); codeRef.current?.focus(); }, 380);
@@ -137,276 +143,125 @@ const InsurerLogin: React.FC<InsurerLoginProps> = ({ initialToken, initialEmail,
     setStep('access_sent');
   };
 
-  const goEmail = () => { setStep('email'); setError(null); };
+  const go = (next: Step) => { setStep(next); setError(null); };
+  const goEmail = () => go('email');
 
   const title = step === 'code' ? 'Cek email Anda'
     : step === 'token' ? 'Masuk dengan link'
     : step === 'access' ? 'Minta akses'
     : step === 'access_sent' ? 'Permintaan terkirim'
     : 'Insurer Portal';
-  const subtitle = step === 'access' ? 'Belum terdaftar? Kirim data Anda, tim SurePath yang mendaftarkan.'
-    : step === 'access_sent' ? 'Kami akan mengabari lewat email kantor Anda.'
-    : step === 'code' ? 'Kode sekali pakai sudah kami kirim ke email Anda.'
-    : 'Masuk dengan email kantor yang terdaftar di SurePath.';
+  const mood: SceneMood = accepted ? 'done' : loading ? 'busy' : error ? 'bad' : 'idle';
 
   return (
-    <LoginSplitShell
-      eyebrow="Mitra asuransi SurePath"
-      portalTitle={title}
-      portalSubtitle={subtitle}
-      heroHeadline={<>Pintu masuk<br /><span style={{ color: '#8DC63F' }}>mitra asuransi.</span></>}
-      heroDescription="Tinjau pengajuan polis individual dan armada B2B dari mitra SurePath, putuskan, lalu unggah polisnya. Klaim dan pembayaran premi ada di portal yang sama."
-      features={[
-        { icon: <ShieldCheck size={17} />, title: 'Pengajuan ter-triase', desc: 'Dokumen dan foto survei dinilai lebih dulu sebelum masuk antrean underwriting.' },
-        { icon: <FileCheck2 size={17} />, title: 'Individual & armada B2B', desc: 'Putuskan, unggah polis PDF, dan terbitkan polis induk dari satu portal.' },
-        { icon: <Clock size={17} />, title: 'Tanpa password', desc: 'Masuk dengan kode sekali pakai yang dikirim ke email terdaftar.' },
-      ]}
-      brandMark={<SurePathLogo className="w-7 h-7 object-contain" />}
-      onBack={step === 'email' ? onBack : goEmail}
-    >
-      <div className="space-y-4">
-        {notice && step === 'email' && (
-          <div role="status" className="flex items-start gap-2.5 rounded-xl border border-[#187038]/20 bg-[#187038]/5 px-3.5 py-3">
-            <ShieldCheck size={16} className="mt-0.5 shrink-0 text-[#187038]" />
-            <p className="text-sm font-medium leading-snug text-neutral-800">{notice}</p>
-          </div>
-        )}
-        {error && (
-          <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-3.5 py-3">
-            <AlertCircle size={16} className="mt-0.5 shrink-0 text-red-600" />
-            <p className="text-sm font-medium leading-snug text-red-700">{error}</p>
-          </div>
-        )}
+    <PortalStage scene="meja" mood={mood} art={<DeskArt mood={mood} />}>
+      <PortalTop name="SurePath Asuransi" onBack={step === 'email' ? onBack : goEmail} />
 
-        {step === 'email' && (
-          <form onSubmit={e => { e.preventDefault(); void sendCode(); }} className="space-y-4" noValidate>
-            <div>
-              <label htmlFor="insurer-email" className="mb-1.5 block text-[13px] font-semibold text-neutral-700">Email kantor</label>
-              <div className="relative">
-                <Mail size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
-                <input
-                  id="insurer-email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="nama@asuransi.co.id"
-                  className={`${LOGIN_INPUT_CLS} pl-11 pr-4`}
-                  disabled={loading}
-                  autoFocus
-                />
+      <main className="pm__paper">
+        <div key={step} className="pm__sheet">
+          <h1 className="pm__title">{title}</h1>
+          {/* Di HP kolom keputusannya tertutup formulir, jadi capnya turun di sini. */}
+          {accepted && <span className="pm__stamp" aria-hidden="true">DISETUJUI</span>}
+          {notice && step === 'email' && <p role="status" className="pm-notice">{notice}</p>}
+          {error && <PortalError>{error}</PortalError>}
+
+          {step === 'email' && (
+            <form onSubmit={e => { e.preventDefault(); void sendCode(); }} className="pm__form" noValidate>
+              <p className="pm__text">Kami kirim kode 6 angka ke email yang terdaftar di SurePath. Tidak perlu kata sandi.</p>
+              <PortalField
+                id="insurer-email" label="Email kantor" {...EMAIL_INPUT} autoComplete="email" autoFocus
+                value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@asuransi.co.id" disabled={loading}
+              />
+              <PortalButton busy={loading} busyLabel="Mengirim…" disabled={loading || !email.trim()}>Kirim kode</PortalButton>
+              <div className="pm__links">
+                <button type="button" className="pm-link" onClick={() => go('token')}>Punya link undangan?</button>
+                <button type="button" className="pm-link" onClick={() => go('access')}>Belum punya akses?</button>
               </div>
-            </div>
-            <button
-              type="submit"
-              disabled={loading || !email.trim()}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold disabled:opacity-50"
-              style={LOGIN_CTA_STYLE}
-            >
-              {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Kirim kode <ArrowRight size={16} /></>}
-            </button>
-            <p className="text-[13px] leading-relaxed text-neutral-500">
-              Pakai email PIC atau admin yang terdaftar untuk perusahaan Anda, atau email akun Admin Perusahaan Asuransi dari tim SurePath.
-            </p>
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <button
-                type="button"
-                onClick={() => { setStep('token'); setError(null); }}
-                className="rounded-lg py-2 font-medium text-neutral-500 hover:text-neutral-900"
-              >
-                Punya link undangan?
-              </button>
-              <button
-                type="button"
-                onClick={() => { setStep('access'); setError(null); }}
-                className="rounded-lg py-2 font-semibold text-[#187038] hover:text-[#0B5E2E]"
-              >
-                Belum punya akses?
-              </button>
-            </div>
-          </form>
-        )}
+            </form>
+          )}
 
-        {step === 'code' && (
-          <form onSubmit={e => { e.preventDefault(); void verifyCode(); }} className="space-y-4" noValidate>
-            <p className="text-[15px] leading-relaxed text-neutral-600">
-              Kode 6 digit dikirim ke <span className="font-semibold text-neutral-900 break-all">{email}</span> bila email ini terdaftar.
-            </p>
-            <p className="text-[13px] leading-relaxed text-neutral-500">
-              Belum masuk dalam 2 menit? Cek folder Spam. Kalau tetap tidak ada, email ini mungkin belum terdaftar.{' '}
-              <button type="button" onClick={() => { setStep('access'); setError(null); }} className="font-semibold text-[#187038] underline-offset-2 hover:underline">
-                Minta akses
-              </button>
-            </p>
-            <CodeDigits
-              ref={codeRef}
-              id="insurer-code"
-              label="Kode 6 digit"
-              value={code}
-              onChange={v => {
-                setCode(v);
-                if (error && v.length > 0) setError(null);
-                if (v.length === 6 && !loading) void verifyCode(v);
-              }}
-              length={6}
-              invalid={!!error}
-              errorKey={codeErrorKey}
-              disabled={loading}
-              checking={loading && code.length === 6}
-              oneTimeCode
-              tone="login"
-            />
-            <button
-              type="submit"
-              disabled={loading || code.length !== 6}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold disabled:opacity-50"
-              style={LOGIN_CTA_STYLE}
-            >
-              {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Masuk <ArrowRight size={16} /></>}
-            </button>
-            <div className="flex items-center justify-between text-sm">
-              <button type="button" onClick={() => { setStep('email'); setError(null); }} className="inline-flex items-center gap-1 rounded-lg py-2 font-medium text-neutral-500 hover:text-neutral-900">
-                <ChevronLeft size={15} /> Ganti email
-              </button>
-              <button
-                type="button"
-                onClick={() => void sendCode()}
-                disabled={loading || cooldown > 0}
-                className="rounded-lg py-2 font-semibold text-[#187038] disabled:text-neutral-400"
-              >
-                {cooldown > 0 ? `Kirim ulang (${cooldown})` : 'Kirim ulang kode'}
-              </button>
-            </div>
-          </form>
-        )}
+          {step === 'code' && (
+            <form onSubmit={e => { e.preventDefault(); void verifyCode(); }} className="pm__form" noValidate>
+              <p className="pm__text">Kode 6 digit dikirim ke <strong>{email}</strong> bila email ini terdaftar.</p>
+              <CodeDigits
+                ref={codeRef}
+                id="insurer-code"
+                label="Kode 6 digit"
+                value={code}
+                onChange={v => {
+                  setCode(v);
+                  if (error && v.length > 0) setError(null);
+                  if (v.length === 6 && !loading) void verifyCode(v);
+                }}
+                length={6}
+                invalid={!!error}
+                errorKey={codeErrorKey}
+                disabled={loading}
+                checking={loading && code.length === 6}
+                success={accepted}
+                oneTimeCode
+                tone="login"
+              />
+              <PortalButton busy={loading} busyLabel={accepted ? 'Membuka portal…' : 'Memeriksa…'} disabled={loading || code.length !== 6}>Masuk</PortalButton>
+              <div className="pm__links">
+                <button type="button" className="pm-link" onClick={goEmail}>Ganti email</button>
+                <button type="button" className="pm-link" onClick={() => void sendCode()} disabled={loading || cooldown > 0}>
+                  {cooldown > 0 ? `Kirim ulang (${cooldown})` : 'Kirim ulang kode'}
+                </button>
+              </div>
+              <p className="pm__hint">
+                Belum masuk dalam 2 menit? Cek folder Spam. Kalau tetap tidak ada, email ini mungkin belum terdaftar.{' '}
+                <button type="button" className="pm-link" onClick={() => go('access')}>Minta akses</button>
+              </p>
+            </form>
+          )}
 
-        {step === 'token' && (
-          <form onSubmit={e => { e.preventDefault(); void loginWithToken(); }} className="space-y-4" noValidate>
-            <div className="relative">
-              <KeyRound size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
-              <input
-                id="insurer-login-token"
-                aria-label="Link atau token undangan"
-                type="text"
-                autoComplete="off"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={token}
-                onChange={e => setToken(e.target.value)}
-                placeholder="Tempel link dari email undangan"
-                className={`${LOGIN_INPUT_CLS} pl-11 pr-4 font-mono text-sm`}
-                disabled={loading}
+          {step === 'token' && (
+            <form onSubmit={e => { e.preventDefault(); void loginWithToken(); }} className="pm__form" noValidate>
+              <PortalField
+                id="insurer-login-token" label="Link atau token undangan" type="text" autoComplete="off" autoCapitalize="none" spellCheck={false}
+                value={token} onChange={e => setToken(e.target.value)} placeholder="Tempel link dari email undangan" disabled={loading}
               />
-            </div>
-            <button
-              type="submit"
-              disabled={loading || !token.trim()}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold disabled:opacity-50"
-              style={LOGIN_CTA_STYLE}
-            >
-              {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Masuk <ArrowRight size={16} /></>}
-            </button>
-            <button type="button" onClick={goEmail} className="w-full rounded-xl py-2.5 text-sm font-medium text-neutral-500 hover:text-neutral-900">
-              Masuk dengan email
-            </button>
-          </form>
-        )}
+              <PortalButton busy={loading} busyLabel="Memeriksa…" disabled={loading || !token.trim()}>Masuk</PortalButton>
+              <button type="button" className="pm-link" onClick={goEmail}>Masuk dengan email</button>
+            </form>
+          )}
 
-        {step === 'access' && (
-          <form onSubmit={e => { e.preventDefault(); void requestAccess(); }} className="space-y-3.5" noValidate>
-            <p className="text-[15px] leading-relaxed text-neutral-600">
-              Tim SurePath akan mendaftarkan email Anda untuk perusahaan asuransi Anda, lalu mengabari lewat email.
-            </p>
-            <div className="relative">
-              <Building2 size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
-              <input
-                aria-label="Nama perusahaan asuransi"
-                value={access.company}
-                onChange={e => setAccess(a => ({ ...a, company: e.target.value }))}
-                placeholder="Nama perusahaan asuransi"
-                maxLength={120}
-                className={`${LOGIN_INPUT_CLS} pl-11 pr-4`}
-                disabled={loading}
+          {step === 'access' && (
+            <form onSubmit={e => { e.preventDefault(); void requestAccess(); }} className="pm__form" noValidate>
+              <p className="pm__text">Tim SurePath mendaftarkan email Anda untuk perusahaan asuransi Anda, lalu mengabari lewat email.</p>
+              <PortalField
+                id="insurer-access-company" label="Nama perusahaan asuransi" autoComplete="organization" maxLength={120} disabled={loading}
+                value={access.company} onChange={e => setAccess(a => ({ ...a, company: e.target.value }))}
               />
-            </div>
-            <div className="relative">
-              <User size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
-              <input
-                aria-label="Nama Anda"
-                autoComplete="name"
-                value={access.name}
-                onChange={e => setAccess(a => ({ ...a, name: e.target.value }))}
-                placeholder="Nama Anda"
-                maxLength={120}
-                className={`${LOGIN_INPUT_CLS} pl-11 pr-4`}
-                disabled={loading}
+              <PortalField
+                id="insurer-access-name" label="Nama Anda" autoComplete="name" maxLength={120} disabled={loading}
+                value={access.name} onChange={e => setAccess(a => ({ ...a, name: e.target.value }))}
               />
-            </div>
-            <div className="relative">
-              <Mail size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-neutral-400" />
-              <input
-                aria-label="Email kantor untuk akses"
-                type="email"
-                inputMode="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                spellCheck={false}
-                value={email}
-                onChange={e => setEmail(e.target.value)}
-                placeholder="nama@asuransi.co.id"
-                className={`${LOGIN_INPUT_CLS} pl-11 pr-4`}
-                disabled={loading}
+              <PortalField
+                id="insurer-access-email" label="Email kantor" {...EMAIL_INPUT} autoComplete="email" disabled={loading}
+                value={email} onChange={e => setEmail(e.target.value)} placeholder="nama@asuransi.co.id"
               />
-            </div>
-            <input
-              aria-label="Nomor telepon (opsional)"
-              type="tel"
-              inputMode="tel"
-              autoComplete="tel"
-              value={access.phone}
-              onChange={e => setAccess(a => ({ ...a, phone: e.target.value }))}
-              placeholder="Nomor telepon (opsional)"
-              maxLength={32}
-              className={`${LOGIN_INPUT_CLS} px-4`}
-              disabled={loading}
-            />
-            <button
-              type="submit"
-              disabled={loading}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold disabled:opacity-50"
-              style={LOGIN_CTA_STYLE}
-            >
-              {loading ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" /> : <>Kirim permintaan <ArrowRight size={16} /></>}
-            </button>
-            <button type="button" onClick={goEmail} className="w-full rounded-xl py-2.5 text-sm font-medium text-neutral-500 hover:text-neutral-900">
-              Kembali ke masuk
-            </button>
-          </form>
-        )}
+              <PortalField
+                id="insurer-access-phone" label="Nomor telepon (opsional)" type="tel" inputMode="tel" autoComplete="tel" maxLength={32} disabled={loading}
+                value={access.phone} onChange={e => setAccess(a => ({ ...a, phone: e.target.value }))}
+              />
+              <PortalButton busy={loading} busyLabel="Mengirim…" disabled={loading}>Kirim permintaan</PortalButton>
+              <button type="button" className="pm-link" onClick={goEmail}>Kembali ke masuk</button>
+            </form>
+          )}
 
-        {step === 'access_sent' && (
-          <div className="space-y-4 text-center">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#8CC63F]/15 text-[#187038]">
-              <CheckCircle2 size={28} />
+          {step === 'access_sent' && (
+            <div className="pm__form">
+              <p className="pm__text">Terima kasih. Tim SurePath memeriksa dan mengabari <strong>{email}</strong> setelah aksesnya aktif.</p>
+              <PortalButton type="button" onClick={goEmail}>Kembali ke masuk</PortalButton>
             </div>
-            <p className="text-[15px] leading-relaxed text-neutral-600">
-              Terima kasih. Tim SurePath akan memeriksa dan mengabari <span className="font-semibold text-neutral-900 break-all">{email}</span> setelah akses aktif.
-            </p>
-            <button
-              type="button"
-              onClick={goEmail}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-semibold"
-              style={LOGIN_CTA_STYLE}
-            >
-              Kembali ke masuk
-            </button>
-          </div>
-        )}
-      </div>
-    </LoginSplitShell>
+          )}
+        </div>
+      </main>
+
+      <p className="pm__promise pm__promise--desk">Berkas diperiksa dulu sebelum sampai di meja Anda.</p>
+    </PortalStage>
   );
 };
 
