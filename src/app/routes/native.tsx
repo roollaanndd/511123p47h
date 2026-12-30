@@ -3,6 +3,7 @@ import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPorta
 import type { AppRouteProps } from '../routeHelpers';
 import { isNativeShell } from '../../../services/appViewport';
 import Button from '../../../components/ui/Button';
+import { isCustomerPortalOpen } from '../../../services/customerPortal';
 
 const PublicAppChooser = lazy(() => import('../../../components/PublicAppChooser'));
 
@@ -43,11 +44,15 @@ export function nativeRouteDecision(
   pathname: string,
   user: { role?: string | null } | null | undefined,
   portalPath: string,
+  customerOpen: boolean = isCustomerPortalOpen(),
 ): NativeRouteDecision {
   if (NATIVE_LEGAL_PATHS.includes(pathname)) return { kind: 'pass' };
 
   if (!user) {
     if (CONSUMER_LOGIN_PATHS.includes(pathname)) return { kind: 'pass' };
+    // Portal nasabah ditutup sementara: tinggal satu aplikasi, jadi tidak ada
+    // yang perlu dipilih. /custapp sendiri menampilkan keterangannya.
+    if (!customerOpen) return { kind: 'redirect', to: '/agapps' };
     if (pathname === '/choose-app' || pathname === '/login') return { kind: 'chooser' };
     return { kind: 'redirect', to: '/choose-app' };
   }

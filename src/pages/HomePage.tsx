@@ -4,6 +4,7 @@ import SiteLayout from './site/SiteLayout';
 import { trackEvent } from '../analytics';
 import PremiumCalcWidget from './site/PremiumCalcWidget';
 import { SitePageProps, useT, PRODUCTS, useWebsiteConfig } from './site/siteKit';
+import { isCustomerPortalOpen } from '../../services/customerPortal';
 import { PaperVideo, PaperIkon, PaperStage, SkReveal, JalurLine, AppPhone, PRODUCT_IKON } from './site/kertas';
 
 /* Beranda website marketing (v2.75, "kertas berlapis"). Urutan: hero dengan video
@@ -12,6 +13,7 @@ import { PaperVideo, PaperIkon, PaperStage, SkReveal, JalurLine, AppPhone, PRODU
 
 const HomePage: React.FC<SitePageProps> = (props) => {
   const { onSignIn, navigate, lang } = props;
+  const customerOpen = isCustomerPortalOpen();
   const t = useT(lang);
   const heroConfig = useWebsiteConfig('hero');
 
@@ -26,7 +28,9 @@ const HomePage: React.FC<SitePageProps> = (props) => {
   const soon = PRODUCTS.filter(p => p.comingSoon);
 
   const audiences = [
-    { href: '/app', ikon: 'diri' as const, title: t('Untuk nasabah', 'For customers'), desc: t('Cek premi, beli polis, dan ajukan klaim dari HP.', 'Check prices, buy a policy, and claim from your phone.') },
+    customerOpen
+      ? { href: '/custapp', ikon: 'diri' as const, title: t('Untuk nasabah', 'For customers'), desc: t('Cek premi, beli polis, dan ajukan klaim dari HP.', 'Check prices, buy a policy, and claim from your phone.') }
+      : { href: '/kalkulator', ikon: 'diri' as const, title: t('Untuk nasabah', 'For customers'), desc: t('Cek premi mobil, lalu lanjutkan bersama tim atau mitra kami.', 'Check a car premium, then carry on with our team or a partner.') },
     { href: '/agents', ikon: 'gadget' as const, title: t('Untuk mitra agen', 'For agents'), desc: t('Jual asuransi dari HP. Komisi tercatat di setiap polis.', 'Sell insurance from your phone. Commission recorded on every policy.') },
     { href: '/b2bapps', ikon: 'toko' as const, title: t('Untuk perusahaan', 'For companies'), desc: t('Kelola asuransi armada kendaraan di satu portal.', 'Manage fleet insurance in one portal.') },
   ];
@@ -218,12 +222,14 @@ const HomePage: React.FC<SitePageProps> = (props) => {
           <SkReveal>
             <span className="sk-eyebrow">{t('Aplikasi', 'Apps')}</span>
             <h2 className="sk-h2">{t('Pasang di HP, tanpa toko aplikasi.', 'Install on your phone, no app store needed.')}</h2>
-            <p className="sk-body mt-4 max-w-lg">{t('SurePath Nasabah dan SurePath Mitra bisa dipasang langsung dari browser. Ringan, terbuka seperti aplikasi biasa, dan selalu versi terbaru.', 'SurePath Nasabah and SurePath Mitra install straight from your browser. Light, opens like any app, always up to date.')}</p>
+            <p className="sk-body mt-4 max-w-lg">{customerOpen
+              ? t('SurePath Nasabah dan SurePath Mitra bisa dipasang langsung dari browser. Ringan, terbuka seperti aplikasi biasa, dan selalu versi terbaru.', 'SurePath Nasabah and SurePath Mitra install straight from your browser. Light, opens like any app, always up to date.')
+              : t('SurePath Mitra bisa dipasang langsung dari browser. Ringan, terbuka seperti aplikasi biasa, dan selalu versi terbaru.', 'SurePath Mitra installs straight from your browser. Light, opens like any app, always up to date.')}</p>
             <div className="mt-7 grid gap-3 sm:grid-cols-2 max-w-xl">
-              <a href="/custapp" onClick={go('/custapp')} className="sk-card flex items-center gap-4" style={{ padding: 18 }}>
+              {customerOpen && <a href="/custapp" onClick={go('/custapp')} className="sk-card flex items-center gap-4" style={{ padding: 18 }}>
                 <PaperIkon name="diri" size="sm" />
                 <span><span className="sk-h3 block" style={{ fontSize: 16 }}>SurePath Nasabah</span><span className="sk-small">{t('Buka dan pasang', 'Open and install')}</span></span>
-              </a>
+              </a>}
               <a href="/agapps" onClick={go('/agapps')} className="sk-card flex items-center gap-4" style={{ padding: 18 }}>
                 <PaperIkon name="gadget" size="sm" />
                 <span><span className="sk-h3 block" style={{ fontSize: 16 }}>SurePath Mitra</span><span className="sk-small">{t('Buka dan pasang', 'Open and install')}</span></span>
@@ -243,7 +249,9 @@ const HomePage: React.FC<SitePageProps> = (props) => {
             <div className="sk-card overflow-hidden grid lg:grid-cols-2 items-center">
               <div className="sk-card__pad lg:p-12">
                 <h2 className="sk-h2">{t('Mulai dari cek premi. Sisanya kami bantu.', 'Start with a quote. We help with the rest.')}</h2>
-                <p className="sk-body mt-4">{t('Lanjutkan sendiri di aplikasi, atau bersama mitra agen. Anda yang memutuskan.', 'Carry on in the app, or with a partner agent. You decide.')}</p>
+                <p className="sk-body mt-4">{customerOpen
+                  ? t('Lanjutkan sendiri di aplikasi, atau bersama mitra agen. Anda yang memutuskan.', 'Carry on in the app, or with a partner agent. You decide.')
+                  : t('Lanjutkan bersama tim atau mitra agen kami. Anda yang memutuskan.', 'Carry on with our team or a partner agent. You decide.')}</p>
                 <div className="mt-7 flex flex-wrap gap-3">
                   <a href="#hitung" onClick={toCalc} className="sk-btn sk-btn--primary">{t('Cek premi mobil', 'Check a car premium')} <ArrowRight size={18} /></a>
                   <button onClick={() => { trackEvent('final_cta_click'); onSignIn(); }} className="sk-btn sk-btn--ghost">{t('Masuk atau daftar', 'Sign in or sign up')}</button>

@@ -4,7 +4,8 @@
 // Set PLAYWRIGHT_GATEWAY_URL to a local/staging Supabase Edge Function URL.
 // Production testing requires UNSAFE_E2E_AGAINST_PROD=1.
 
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+import { isCustomerPortalOpen } from '../services/customerPortal';
 
 const PROD_BASE_URL = 'https://myinsurepath.com';
 const PROD_GATEWAY_URL = 'https://uyjgeteelnswphyzkjwi.supabase.co/functions/v1/data-gateway';
@@ -160,12 +161,32 @@ test.describe('UI smoke tests', () => {
   test('login entry shows the app chooser', async ({ page }) => {
     await page.goto(`${BASE_URL}/login`);
     await expect(page.getByRole('heading', { name: /pilih aplikasi/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole('link', { name: /^Mitra/ })).toBeVisible();
     await expect(page.getByRole('link', { name: /^Nasabah/ })).toBeVisible();
   });
 
+  // Portal nasabah bisa ditutup sementara (services/customerPortal.ts): saat itu
+  // /custapp menampilkan keterangan, dan formulir masuk nasabah hanya ada di
+  // /hapus-akun. Uji ini mengikuti setelannya, jadi tidak perlu diubah saat dibuka.
+  const openCustomerForm = async (page: Page) => {
+    if (isCustomerPortalOpen()) { await page.goto(`${BASE_URL}/custapp`); return; }
+    await page.goto(`${BASE_URL}/hapus-akun`);
+    await page.getByRole('button', { name: /masuk sebagai nasabah/i }).click();
+  };
+
   test('login page renders form fields', async ({ page }) => {
-    await page.goto(`${BASE_URL}/custapp`);
+    await openCustomerForm(page);
     await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 10_000 });
+  });
+
+  test('closed customer portal explains itself and offers no form', async ({ page }) => {
+    test.skip(isCustomerPortalOpen(), 'portal nasabah sedang terbuka');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`${BASE_URL}/custapp`);
+    await expect(page.getByRole('heading', { name: /aplikasi nasabah ditutup sementara/i })).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('input')).toHaveCount(0);
+    const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: window.innerWidth }));
+    expect(widths.document).toBeLessThanOrEqual(widths.viewport);
   });
 
   test('operator app shows an accessible login gate', async ({ page }) => {
@@ -181,7 +202,7 @@ test.describe('UI smoke tests', () => {
 
   test('mobile login controls are accessible and do not overflow', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto(`${BASE_URL}/custapp`);
+    await openCustomerForm(page);
     await expect(page.locator('input[type="email"]').first()).toHaveAttribute('aria-label', /Email address|Alamat email/i);
     await expect(page.locator('input[type="password"]').first()).toHaveAttribute('aria-label', /Password|Kata sandi/i);
     await expect(page.getByRole('button', { name: /show password|tampilkan kata sandi/i })).toBeVisible();
