@@ -1,5 +1,7 @@
 # Apps Mitra — Bahasa Desain "Kaca Pagi" (v2.9.0)
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §19.
+
 Panduan ini mengikat setiap layar di `components/agent/`. Tujuannya satu:
 layar mana pun yang dibuka mitra terasa bagian dari app yang sama.
 

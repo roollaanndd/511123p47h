@@ -1,206 +1,305 @@
-# SurePath Clear — Design System v3
+# Panduan desain SurePath
 
-**Status:** Revisi 2 sesuai arahan owner (logo tetap, tanpa biru, latar putih, warna dari logo). Review akhir oleh Roland.
-**Versi:** 3.0 draft · 10 Des 2026 · mulai berlaku di app v2.10.0
-**Token:** `src/styles/sp-clear.css` (sumber kebenaran) · Tailwind `brand-*` di `tailwind.config.cjs`
-**Penerapan pertama:** Agent app (`/agapps`) dan Pathy
-**Menggantikan:** `docs/DESIGN_SYSTEM_v1_2026-06.md` dan bagian warna di `design.md` §2 untuk portal yang sudah dimigrasi
+**Satu sumber untuk semua tampilan SurePath.** Kalau dokumen lain berbeda dengan ini, panduan ini yang berlaku. Dua bab punya dokumen rinci sendiri yang ikut berlaku: Apps Mitra (§19) dan email (§23).
 
----
+| | |
+|---|---|
+| Versi panduan | 4.0, 31 Desember 2026 |
+| Dicocokkan dengan | kode di `main`, v2.104.0 |
+| Berlaku untuk | Apps Mitra, dashboard B2B, asuransi, Admin, Operator, layar masuk, website, email, kartu ucapan, PDF, dan deck |
+| Pemilik keputusan | Roland. Keputusannya dicatat di §11 |
+| Riwayat | v3 (Des 2026) ada di riwayat git berkas ini. v1 (Jun 2026) diarsipkan, lihat §28 |
 
-## 0. Mengapa berubah
+## 0. Cara memakai panduan ini
 
-Identitas lama memakai hijau emerald di semua tempat: kanopi hijau, latar mint, ubin hijau, tombol hijau. Akibatnya layar terasa berat, latar terlihat kehijauan, dan warna kehilangan makna.
+1. Baca §1 sampai §11. Itu berlaku di mana pun.
+2. Buka bab permukaan yang Anda kerjakan di tabel di bawah. Tokennya sudah ada di berkas CSS yang disebut, jadi jangan menulis hex baru di komponen.
+3. Sebelum mengirim, jalankan daftar cek §12.3.
+4. Kalau tampilannya berubah, perbarui bab ini di PR yang sama (§27).
 
-**Arah baru — "Clear" (disetujui owner 10 Des 2026):**
-- **Logo tidak diganti.**
-- **Latar putih bersih**, tanpa nuansa hijau.
-- **Warna diambil dari logo**, dipakai hemat di elemen kecil: tombol, ikon aktif, chip, progres.
-- **Kaca putih** untuk lapisan mengambang: top bar, dock, sheet, kartu.
-- **Tidak ada biru** sebagai warna aplikasi.
+| Permukaan | Alamat | Gaya | Berkas gaya | Mode gelap | Bab |
+|---|---|---|---|---|---|
+| Apps Mitra | `/agapps` | Bersih dan Bukit bertingkat | `agent-clean.css`, `agent-bukit.css` | Ya | §19 |
+| Portal B2B | `/b2bapps` | Meja kerja | `meja.css` | Ya | §18 |
+| Portal Asuransi | `/insurerapp` | Meja kerja | `meja.css` | Ya | §18 |
+| Admin | `/admin` | Meja kerja | `meja.css` | Tidak, selalu terang | §18.5 |
+| Operator | `/operatorapp` | SurePath Clear, belum pindah ke Meja kerja | `portal-clear.css` | Ya | §20 |
+| Layar masuk | semua alamat di atas | Satu layar khas per portal. Mitra sudah tayang, B2B, asuransi, dan Admin menyusul | `agent-foto.css`, `agent-auth.css` untuk mitra | Per portal | §21 |
+| Website | `/` | Kertas putih | `site-kertas.css`, `site-pasang.css` | Tidak dirancang | §22 |
+| Email | | Kartu kertas, sepuluh desain | `emailDesigns.ts`, `emailLayout.ts` | Tidak | §23 |
+| Kartu ucapan | | Adegan kertas yang bergerak | Blender | Tidak | §24 |
+| PDF dan deck | | Kertas putih, hijau logo | `services/*Pdf.ts` | Tidak | §25 |
+| Portal nasabah | `/custapp` | Ditutup sementara (v2.100.1) | | | `PORTAL_NASABAH.md` |
+
+Berkas gaya ada di `src/styles/` kecuali disebut lain. Token dasar ada di `styles.css` (`--ds-*`) dan `src/styles/sp-clear.css` (`--spc-*`).
+
+**Arti label.** *Tayang* berarti ada di `main` pada versi yang disebut. *Usulan* berarti pernah ditunjukkan tetapi belum disetujui pemilik: jangan dibangun dan jangan ditulis seolah sudah ada.
 
 ## 1. Prinsip
 
-1. **Putih dulu, hijau logo untuk aksi.** Sebagian besar layar adalah putih + charcoal. Hijau hutan logo dipakai untuk aksi utama dan keadaan aktif.
-2. **Hijau tidak pernah jadi latar besar.** Tint hijau hanya boleh di elemen kecil (chip, badge, baris terpilih), tidak di kartu, seksi, atau kanvas.
-3. **Kaca harus bisa dibaca.** Kaca putih ≥ 78% opak dengan garis tepi netral tipis supaya tetap terlihat di atas putih. Ada fallback tanpa blur dan dukungan `prefers-reduced-transparency`.
-4. **Angka adalah pahlawan.** Komisi, saldo, dan jumlah polis ditampilkan besar dengan `tabular-nums`, tanpa dekorasi.
-5. **Satu bahasa bentuk.** Satu gaya kartu, satu gaya baris, ikon garis monokrom 1.75.
-6. **Gerak bermakna.** Gerak menandai perubahan keadaan, tidak untuk hiasan. Semua gerak menghormati `prefers-reduced-motion`.
-7. **Pathy informatif.** Pathy dibuka dengan ringkasan dari data pengguna dan aksi sekali ketuk. Pengguna tidak harus mengetik untuk mulai.
+1. **Kertas berlapis adalah bahan kita.** Ilustrasi, ikon, kepala layar, email, dan kartu ucapan dipotong dari lembar kertas yang ditumpuk dan disinari satu matahari. Itu yang membuat SurePath dikenali tanpa membaca namanya (§3).
+2. **Latar bersih, warna di tempat yang bercerita.** Kanvas putih atau abu netral, tanpa nuansa hijau atau mint. Bidang hijau besar hanya di kepala layar, layar masuk, dan ilustrasi.
+3. **Hijau berarti bisa dipilih atau sedang aktif.** Emas berarti uang yang menunggu. Merah berarti ada yang salah, dan selalu disertai kata.
+4. **Satu tombol hijau penuh per layar.** Aksi lain lebih tenang.
+5. **Tidak ramai.** Satu tugas per layar, satu gambar per layar, satu sorotan per daftar. Layar beli tidak memuat apa pun yang tidak membantu orang membeli.
+6. **Angka jujur.** Yang gagal dimuat disebut gagal, bukan ditulis nol. Yang tidak terbaca dibiarkan kosong. Tidak ada angka contoh di layar sungguhan.
+7. **Terasa di jari.** Tombol turun saat ditekan dan kembali dengan pegas. Kerangka muat meniru bentuk layar aslinya.
+8. **Tidak tampak generik.** Hindari gradien ungu, kartu ikon tiga kolom yang seragam, foto stok orang tersenyum, slogan kosong, dan hiasan tanpa arti. Kalau satu layar bisa dipakai perusahaan lain hanya dengan mengganti logonya, layar itu belum selesai.
+9. **Tetap ringan.** Yang bergerak hanya `transform` dan `opacity`. Gambar di bawah batas ukuran di §13.
 
 ## 2. Warna
 
 ### 2.1 Dari logo
 
-| Peran | Hex | Asal di logo | Pakai untuk |
+| Peran | Hex | Di logo | Dipakai untuk |
 |---|---|---|---|
-| **Hijau Hutan** (`brand-700`) | `#187038` | perisai | Tombol utama, aksen, ikon aktif, tautan. Kontras 6.4:1 di putih |
-| **Hijau Daun** (`brand-400`) | `#7DB843` | "Path" | Sorotan kecil: progres, titik aktif, aksen di mode gelap |
-| **Charcoal** (`ink-700`) | `#404040` | "Sure" | Teks sekunder kuat. Teks utama memakai `ink-900` `#1C1C1C` |
+| **Hijau Hutan** (`brand-700`) | `#187038` | perisai | Tombol utama, tautan, ikon aktif. Kontras 6,4:1 di putih |
+| **Hijau Daun** | `#8DC63F` di logo, `#7DB843` di antarmuka (`brand-400`) | daun | Sorotan kecil, progres, garis jalan. Bukan warna teks di latar terang |
+| **Charcoal** | `#404040` | tulisan "Sure" | Asal semua abu-abu dan warna teks |
+
+Logo tidak diubah, tidak diwarnai ulang, dan tidak diganti maskot. Berkasnya: `/logo-sm.png` (perisai, untuk aplikasi), `/logo-full.png` (perisai dan tulisan, untuk halaman klien), `/logo.png` (website). Di website dan aplikasi, namanya ditulis sebagai teks: **Sure** berwarna tinta, **Path** hijau hutan.
 
 ### 2.2 Skala brand (Tailwind `brand-*`, mendukung alpha)
 
 `#F2F8EE` 50 · `#E1F0D6` 100 · `#C3E2AC` 200 · `#9FCF78` 300 · `#7DB843` 400 · `#4E9A3A` 500 · `#2B8040` 600 · **`#187038` 700** · `#135A2D` 800 · `#0F4724` 900
 
-### 2.3 Netral (ink, selaras charcoal logo)
+### 2.3 Netral
 
-`#FFFFFF` 0 (kanvas) · `#F6F6F6` 50 (permukaan sekunder) · `#EFEFEF` 100 · `#E3E3E3` 200 · `#A3A3A3` 400 (ikon nonaktif) · `#737373` 500 (teks tersier, minimum teks kecil 4.7:1) · `#525252` 600 (teks sekunder) · `#404040` 700 · `#1C1C1C` 900 (teks utama)
+Skala dasar (`--spc-ink-*`): `#FFFFFF` · `#F6F6F6` 50 · `#EFEFEF` 100 · `#E3E3E3` 200 · `#CFCFCF` 300 · `#A3A3A3` 400 · `#737373` 500 · `#525252` 600 · `#404040` 700 · `#1C1C1C` 900.
+
+Permukaan baru memakai pasangan ini, yang sama di Apps Mitra (`--agc-*`) dan Meja kerja (`--mj-*`):
+
+| Peran | Terang | Gelap Apps Mitra | Gelap Meja kerja |
+|---|---|---|---|
+| Kanvas | `#F5F5F5` | `#121315` | `#121412` |
+| Kartu | `#FFFFFF` | `#181A1D` | `#1C1F1D` |
+| Isian | `#F2F2F2` | `#202327` | `#292D2A` |
+| Teks utama | `#171918` | `#F0F2F4` | `#F1F3F1` |
+| Teks kedua | `#4A4E4C` | | `#C6CBC7` |
+| Teks kecil | `#666A68` | | `#A0A7A2` |
 
 ### 2.4 Status
 
-| Peran | Terang | Gelap |
+| Peran | Meja kerja | Dasar (`--spc-*`, `--ds-*`) | Aturan |
+|---|---|---|---|
+| Selesai | `#3B6414` di `#EFF5E7` | `#2B8040` | Centang dan kata |
+| Menunggu, uang belum cair | `#8A5C0C` di `#FDF3DC` | `#C97A00` | Emas hanya untuk uang dan penantian |
+| Salah, ditolak | `#BE2F2F` di `#FBEBE9` | `#E5484D` | Selalu ada alasan dan langkah berikutnya |
+| Informasi | | jade `#14776B` di `#EEF8F6` | Bukan biru |
+
+Status tidak pernah dibedakan lewat warna saja.
+
+### 2.5 Peran, bukan nilai
+
+Komponen memakai peran (`--spc-surface`, `--mj-kartu`, `--ag-brand-700`), bukan hex. Mode gelap cukup mengganti nilai perannya.
+
+| Awalan | Berkas | Dipakai di |
 |---|---|---|
-| Sukses | brand-600 `#2B8040` | brand-400 |
-| Peringatan | `#C97A00` | `#F5B544` |
-| Bahaya | `#E5484D` | `#FF6B6F` |
+| `--ds-*` | `styles.css` | Komponen bersama `components/ui`, kelas Tailwind `ds-*` |
+| `--spc-*`, `brand-*` | `sp-clear.css` | Dasar semua portal, Pathy |
+| `--ag-*`, `--agt-*` | `agent-terrace.css` §0 | Apps Mitra: skala huruf, sudut, nada kategori |
+| `--agc-*` | `agent-clean.css` | Apps Mitra: latar, garis, dan teks mode terang. Menang atas `--ag-*` |
+| `--agk-*` | `agent-bukit.css` | Apps Mitra: bayangan, tekan, kerangka, gerak |
+| `--mj-*` | `meja.css` | B2B, asuransi, Admin |
+| `--sk-*` | `site-kertas.css` | Website |
+| `--pa-*` | `agent-auth.css` | Layar masuk mitra |
 
-Status tidak pernah dibedakan lewat warna saja. Selalu ada ikon atau teks.
+Awalan lama yang masih hidup tetapi tidak dipakai untuk layar baru: `--sp-brand-*`, `--b2b-*`, `--icy-*`, `--ds-admin-*`.
 
-### 2.5 Peran semantik
+### 2.6 Tanpa biru
 
-Komponen memakai peran, bukan nilai mentah: `--spc-canvas` (putih), `--spc-surface`, `--spc-surface-2`, `--spc-text`/`-2`/`-3`, `--spc-border`, `--spc-accent`, `--spc-accent-tint`, `--spc-leaf`, `--spc-primary`/`--spc-on-primary`, `--spc-focus`. Mode gelap cukup mengganti nilai peran di `.dark`; di sana primary berubah jadi hijau daun dengan teks gelap.
+- Tidak ada biru sebagai warna antarmuka. Informasi memakai jade. Penjaga `blue-hex` menolak biru Tailwind.
+- Pengecualian yang sudah tayang: nada `LANGIT` di beberapa ikon kertas (jaringan, kalkulator, riwayat, percakapan, bagikan), foto asli yang memang memuat langit atau mobil biru, dan logo perusahaan asuransi yang tetap warna aslinya. Jangan memperluasnya ke tombol, teks, latar, atau grafik.
+- Warna di luar hijau boleh di dalam ilustrasi, email, dan kartu ucapan, karena di sana warna membedakan jenis kabarnya (§23, §24).
 
-## 3. Kaca
+## 3. Kertas berlapis
 
-| Token | Terang | Gelap |
-|---|---|---|
-| `--spc-glass` | putih 78% | `#1C1C1C` 70% |
-| `--spc-glass-strong` | putih 90% | `#1C1C1C` 88% |
-| `--spc-glass-edge` | hitam 6% | putih 8% |
-| `--spc-blur` | `blur(24px) saturate(180%)` | sama |
+Pemilik memilih "A, kertas berlapis" pada 24 Desember 2026. Sejak itu bahan ini dipakai di semua permukaan.
 
-- **Tidak ada atmosfer berwarna.** Kanvas putih polos (owner). Kaca terasa sebagai kaca karena blur di atas konten yang lewat di bawahnya: top bar, dock, sheet.
-- **Kartu** = kaca + garis tepi netral + bayangan netral lembut. Tidak ada bayangan berwarna.
-- Untuk sheet atau modal di atas kaca, pakai `glass-strong`. Lapisan kaca maksimal 2.
+**Cirinya**
+- Tiap bentuk adalah lembar kertas yang tepinya sedikit membulat, ditumpuk dari terang di belakang ke gelap di depan, atau sebaliknya untuk langit malam.
+- Satu cahaya hangat dari kiri atas. Bayangannya jatuh lembut ke kanan bawah.
+- Bendanya sederhana dan khas: jalan, bukit, mobil putih tanpa merek, payung, perisai, amplop, koin. Tidak ada orang berwajah.
+- Tidak ada tulisan di dalam gambar, kecuali "Rp" di koin, pelat contoh, dan logo SurePath di kepala email. Tulisan harus bisa diterjemahkan dan dibaca pembaca layar.
+
+**Dibuat dari kode, bukan dari stok.** Semua adegan dirender Blender dari `scripts/art/kertas/kertas.py` dan turunannya, jadi bahan dan cahayanya sama. Daftar pembuatnya di §13.2.
+
+**Kertas di antarmuka**
+- Kartu putih dengan garis rambut dan bayangan berlapis, bukan kotak berborder tebal.
+- Panel aksi di Meja kerja berdiri di atas dua lembar hijau (`--mj-lembar-1`, `--mj-lembar-2`).
+- Kepala bukit hanya di layar utama. Layar lain memakai bar biasa.
+
+**Di balik lembar dan dialog.** Beri lapisan latarnya kelas `sp-scrim`. Hasilnya terang dan hanya diburamkan: Apps Mitra `rgb(250 250 250 / .58)` dengan kabur 10 px, Meja kerja putih 50% dengan kabur 9 px. Tidak pernah hitam di mode terang. Kabur paling tinggi 12 px, karena HP kelas menengah tersendat di atas itu.
+
+**Kaca.** Hanya untuk bar atas dan dock yang mengambang (`--spc-glass` putih 78%, `--spc-glass-strong` putih 90%, kabur 24 px). Selalu ada cadangan padat untuk `prefers-reduced-transparency`. Gaya kaca es di §17 tidak dipakai untuk layar baru.
 
 ## 4. Tipografi
 
-Satu keluarga: **Inter**. Sora tidak dipakai lagi di portal yang sudah dimigrasi. Angka memakai `font-variant-numeric: tabular-nums`.
+| Keluarga | Dipakai untuk |
+|---|---|
+| **Inter** | Semua teks antarmuka, angka tabel, formulir |
+| **Sora** 700 | Judul besar dan angka utama: kepala layar Apps Mitra, judul Meja kerja, website, layar masuk |
+| **JetBrains Mono** | Nomor polis, nomor order, pelat, kode |
 
-| Gaya | Ukuran / tinggi baris | Berat | Tracking |
+Ketiganya disimpan sendiri di `/fonts/` (lisensi OFL) dan dimuat dari sana di website, Apps Mitra, B2B, dan asuransi. Cangkang Admin dan Operator masih mengambilnya dari Google Fonts (utang, `design.md` §15). Jangan menambah keluarga huruf keempat.
+
+| Permukaan | Skala |
+|---|---|
+| Apps Mitra | 28/34 angka utama · 20/26 judul layar · 16/22 judul kartu · 14/20 isi · 12/16 keterangan |
+| Meja kerja | Judul Sora · isi 15/1,45 · keterangan 13 · tombol 15/600 |
+| Website | h1 38 sampai 68 px · h2 28 sampai 44 px · pembuka 17 sampai 20 px · isi 16/1,65 · keterangan 14 |
+| Dasar `--spc-*` | 36/40 · 30/36 · 24/30 · 20/26 · 17/24 · 15/22 · 13/18 · 11/14 |
+
+- Batas bawah **11 px** (`text-2xs`), dan teks 12 px ke bawah berat minimal 500.
+- Angka uang memakai angka tabular (`ag-num` atau `tabular-nums`), bukan huruf mono.
+- Huruf kalimat di mana-mana. Tidak ada label HURUF BESAR SEMUA.
+- Aturan rinci dan contohnya di §16.3.
+
+## 5. Ruang, sudut, bayangan
+
+- **Ruang:** 8 di dalam kelompok, 16 di dalam kartu dan tepi layar HP, 24 antarbagian (§16.5). Langkah 4, 12, 20, 32, dan 40 tersedia untuk bagian yang memang rapat atau lapang.
+- **Website** lebih lapang: 72 px antarbagian di HP, 112 px di komputer, lebar isi paling besar 1160 px.
+
+| Bentuk | Apps Mitra | Meja kerja | Website |
 |---|---|---|---|
-| Display (angka utama) | 36/40 | 700 | −0.03em |
-| Title 1 | 30/36 | 700 | −0.025em |
-| Title 2 | 24/30 | 700 | −0.02em |
-| Title 3 | 20/26 | 600 | −0.015em |
-| Headline | 17/24 | 600 | −0.01em |
-| Body | 15/22 | 400–500 | 0 |
-| Footnote | 13/18 | 500 | 0 |
-| Caption | 11/14 | 600 | +0.02em (huruf kapital opsional) |
+| Tombol | 12 | 14, kecil 12 | 14, kecil 12 |
+| Kartu | 16 sampai 22 | 20 sampai 22 | 24 |
+| Lembar bawah | 28 | 24 sampai 26 | |
+| Keping dan lencana | penuh | penuh | penuh |
 
-Batas bawah tetap **11px** (`text-2xs`). Pakai huruf kalimat (sentence case) di mana-mana. Huruf kapital semua hanya untuk caption pendek.
-
-## 5. Ruang, radius, elevasi
-
-- **Ruang:** kelipatan 4 → 4 · 8 · 12 · 16 · 20 · 24 · 32 · 40. Gutter layar ponsel 16, jarak antar-seksi 24–32.
-- **Radius:** 8 (chip kecil) · 12 (input, tombol kecil) · 16 (tombol, baris) · 20 (kartu) · 28 (sheet, kartu hero) · pill (dock, segmented, badge).
-- **Elevasi:** `e1` untuk baris dan chip yang terangkat, `e2` untuk kartu kaca, `e3` untuk dock, sheet, dan menu. Bayangan selalu netral, tidak berwarna.
+- Sudut dalam = sudut luar dikurangi padding, minimal 8 (§16.1).
+- **Bayangan tiga tingkat**: `e1` kartu, `e2` yang melayang, `e3` lembar. Pakai tokennya (`--agk-e1` sampai `-e3`, `--mj-e1`, `--mj-e2`, `--sk-shadow-1` sampai `-3`). Jangan menulis `box-shadow` baru di layar.
+- **Garis** 0,5 sampai 1 px. Di daftar, garisnya menjorok mengikuti teks.
 
 ## 6. Gerak
 
-| Token | Nilai | Pakai |
+| Kejadian | Gerak | Lama |
 |---|---|---|
-| `--spc-dur-fast` | 120ms | tekan, hover |
-| `--spc-dur` | 200ms | ganti keadaan |
-| `--spc-dur-slow` | 320ms | transisi layar, sheet |
-| `--spc-ease` | `cubic-bezier(.2,.8,.2,1)` | standar |
-| `--spc-ease-spring` | `cubic-bezier(.34,1.4,.64,1)` | ikon aktif, pop |
+| Ditekan | Skala 0,96 sampai 0,97 | 90 ms turun |
+| Dilepas | Kembali dengan pegas `cubic-bezier(.34, 1.4, .64, 1)`; website `cubic-bezier(.22, 1, .36, 1)` | 320 sampai 420 ms |
+| Lembar dan dialog | Naik dari tombolnya, keluar `cubic-bezier(.22, 1, .36, 1)` | 200 sampai 320 ms |
+| Daftar masuk | Berurutan 25 sampai 45 ms per baris, berhenti di baris ke-8 | paling lama 240 ms |
+| Pindah halaman website | View Transitions, navigasi diam di tempat | 260 ms |
+| Memuat | Kilau lewat di atas kerangka | 1,5 detik |
 
-- Efek tekan: skala 0.97, tanpa ripple berwarna.
-- Ganti layar: fade + geser 8px sesuai arah.
-- Dengan `prefers-reduced-motion`, hanya opacity yang berubah.
-- Situs publik (v2.70.0): pindah halaman memakai View Transitions (`services/pageTransition.ts`, gaya `::view-transition-*` di `styles.css`), navbar memakai `view-transition-name: sp-site-nav` supaya diam. Halaman situs yang sedang diunduh menampilkan `SitePageSkeleton`, bukan pemuat portal penuh.
-- Apps Mitra (v2.30.2): bagian layar masuk dengan `ag-rise` (`--i` untuk urutan); wadah daftar memakai `ag-stagger` sehingga baris muncul berurutan 40ms per baris, berhenti di baris ke-8. Angka uang utama memakai `AgCountUp`. Cincin progres memakai `ag-ring-progress` dengan `--ring-circ`. Tombol tidak diberi `transition-all`; pakai `transition` atau tidak sama sekali.
+- Tombol tidak diberi `transition-all`. `linear` hanya untuk pemutar.
+- Gerak tanpa henti hanya di kepala Beranda mitra dan di game, dan berhenti saat tidak terlihat.
+- Navigasi bawah memakai `useAutoHideNav` dan `.nav-autohide`: menyingkir setelah gulir turun 28 px, kembali saat naik 10 px, dan tidak menyingkir saat kolom isian aktif. Jangan membuat logika gulir sendiri.
+- `prefers-reduced-motion` mematikan semua gerak kecuali perubahan warna dan opacity.
 
 ## 7. Ikonografi
 
-- Lucide / `AgIcon`, garis **1.75**, ukuran 20 (aksi), 22 (dock), 16 (inline).
-- Ikon monokrom mengikuti warna teks. Ikon aktif berada di kapsul hijau hutan dengan ikon putih.
-- **Tidak ada** ubin ikon multi-warna. Ubin layanan memakai kapsul `--spc-surface-2` dengan ikon ink.
-- Pengecualian Apps Mitra: lapisan Terrace (v2.15.0, permintaan owner) memakai ubin bernada kategori (`AgTile tone=`). Ikon di dalamnya tetap satu warna dari keluarga `AgIcon`.
-- Apps Mitra hanya memakai `AgIcon` (keluarga "Jalur"). Ikon baru digambar di grid 24 dengan garis 1.75; `coin` dan `medal` ditambahkan di v2.30.2. Medali peringkat memakai kelas `ag-medal--1/2/3`, bukan emoji.
+Tiga keluarga, masing-masing punya tempatnya.
+
+| Keluarga | Komponen | Dipakai untuk |
+|---|---|---|
+| **Kertas** | `PaperIcon`, `ikonKertas()` di portal, `PaperIkon` di website | Menu, ubin fitur, produk, keadaan kosong |
+| **Kristal** | `KristalIcon`, `KristalTile`, `ModuleIcon` (§17.3) | Ikon garis di bar, menu bawah Operator, dan cadangan bila ikon kertas tidak ada |
+| **Lucide** | `lucide-react`, garis 1,75 | Kontrol polos: panah, tutup, cari, salin |
+
+- Urutan yang menang: gambar yang diunggah Admin, lalu ikon kertas, lalu ikon garis.
+- Ikon kertas terdiri dari empat lembar: terang, tengah, gelap, dan aksen putih atau emas. Nadanya: Hutan, Surya, Bata, Jade, Ungu, Langit. Lembarnya sudah berwarna, jadi jangan ditaruh di atas kapsul berwarna.
+- Geraknya hanya saat disentuh (`agent-icons.css`), dan tidak berulang sendiri.
+- Ikon baru digambar di grid 32 untuk kertas atau grid 24 untuk garis, lalu dilihat di ukuran 16, 24, dan 48 px sebelum digabung.
+- Ikon tanpa teks wajib punya `aria-label`. Tidak ada emoji di antarmuka.
 
 ## 8. Komponen inti
 
-| Komponen | Spesifikasi |
-|---|---|
-| **Tombol utama** | Hijau hutan `--spc-primary`, teks putih, tinggi 48 (ponsel) / 40 (desktop), radius 16, berat 600 |
-| **Tombol sekunder** | Putih/kaca + garis `--spc-border-strong`, teks charcoal |
-| **Tombol tinted** | `--spc-accent-tint` + teks hijau hutan, untuk aksi kontekstual ("Bantu follow-up", "Lihat semua") |
-| **Tombol bahaya** | Teks bahaya di tint bahaya; isian penuh hanya untuk konfirmasi akhir |
-| **Kartu** | Putih/kaca, radius 20, garis tepi netral, padding 16–20 |
-| **Kartu angka (hero)** | Kaca kuat radius 28; caption → angka Display → baris ringkas → chip status → 2 tombol |
-| **Baris daftar** | Tinggi ≥ 56, ikon dalam kapsul netral 36–44, judul 15/600, sub 13 tersier |
-| **Chip / segmented** | Pill; terpilih = isian hijau hutan |
-| **Input** | Tinggi 48, radius 12, putih, fokus = garis hijau + `--spc-focus` |
-| **Ubin ikon** | Kapsul netral `surface-2` dengan ikon charcoal. Tidak ada ubin multi-warna |
-| **Dock bawah** | Pill kaca kuat, 5 tujuan; aktif = kapsul hijau hutan dengan ikon + label putih; "Buat" = lingkaran hijau kecil |
-| **Top bar** | Putih bening di puncak, menjadi kaca saat scroll; judul besar menyusut |
-| **Sheet** | Kaca kuat, radius atas 28, scrim hitam 40%. Apps Mitra (v2.73.0): lapisan latar diberi kelas `sp-scrim`, hasilnya terang dan kabur 10 px, bukan hitam (`docs/design/AGENT_APP_STANDARD.md` §0.0) |
+Pakai yang sudah ada. Menyalin komponen bersama ke portal lain dengan nama baru tidak diterima saat review.
 
-Pola navigasi seluler v2.9.32 (mengecil saat scroll, swipe, tahan untuk pintasan, push drawer) tetap berlaku.
+| Kebutuhan | Bersama (`components/ui`) | Apps Mitra (`components/agent/ui`) | Meja kerja (`components/shared/meja`) |
+|---|---|---|---|
+| Tombol | `Button`, `IconButton` | `AgButton`, kelas `ag-press` | `Tombol` (`utama`, `bahaya`, `polos`) |
+| Lembar | `OverlayPortal` | `AgBottomSheet` | `Lembar` |
+| Kepastian | `ConfirmDialog` | `AgBottomSheet` | Langkah kepastian di panel yang sama |
+| Daftar | | `AgRow`, `AgSection` | `Grup`, `Baris`, `Meja` |
+| Tab dan keping | `UnderlineTabs` | `AgSegmentedTabs`, `AgChip` | `SaringKeping` |
+| Angka | | `AgAmount`, `AgCountUp` | `AngkaRingkas` |
+| Kosong | `EmptyState` | `AgEmpty` | `Kosong` |
+| Gagal | `EmptyState` dengan pose `oops` | `AgLoadError` | `GagalSegar`, `Galat` |
+| Memuat | `Skeleton` | `AgHomeSkeleton`, `AgScreenSkeleton`, dan lainnya | `Kerangka`, `.mj-skel` |
+| Rangka layar | | `AgTopBar`, `AgDock`, `useFocusBar` | `PortalFrame`, `Halaman` |
 
-Sejak v2.30.0 setiap navigasi bawah memakai `useAutoHideNav` (`components/shared/nav/hooks.ts`) dan kelas `.nav-autohide` + `data-nav-hidden`: di bawah 1024 px menyingkir setelah gulir turun ±28 px, kembali saat gulir naik ±10 px, di puncak, di ujung halaman, saat pindah menu, dan saat tab mendapat fokus keyboard. Tidak menyingkir saat kolom isian fokus atau lembar menu terbuka. Indikator menu aktif adalah satu elemen bersama (`layoutId`) yang bergeser antar tab. Navigasi bawah baru wajib memakai keduanya, bukan logika scroll sendiri.
+**Ukuran tombol**: minimal 44 px untuk disentuh, 48 px untuk aksi utama di HP, 52 px di website. Label satu baris, paling banyak tiga kata, dimulai dengan kata kerja.
+
+### 8.1 Keadaan yang wajib ada
+
+Setiap layar yang memuat data punya semuanya, dalam urutan ini:
+
+1. **Memuat**: kerangka berbentuk layar aslinya. Bukan pemutar di tengah layar kosong.
+2. **Gagal**: apa yang gagal, tombol coba lagi, dan data terakhir tetap tampil dengan jamnya bila ada.
+3. **Kosong**: satu gambar, satu kalimat tentang apa yang akan muncul di sini, paling banyak satu tombol.
+4. **Berisi**.
+5. **Berhasil**: apa yang terjadi, siapa yang diberi tahu, dan tugas berikutnya.
+6. **Tidak punya akses**: katakan terus terang dan beri jalan kembali.
+
+### 8.2 Formulir
+
+- Label selalu terlihat di atas kolom. Contoh isian bukan pengganti label.
+- Pesan salah muncul di bawah kolomnya setelah kolom itu ditinggalkan, bukan selagi mengetik, dan menyebut cara memperbaikinya.
+- Kolom isian minimal 16 px di HP supaya layar tidak membesar sendiri.
+- Isian tidak hilang saat gagal terkirim atau lembarnya tertutup.
+- Foto dan kamera didahulukan daripada mengetik: STNK dibaca dulu, orangnya tinggal memeriksa.
+- Kotak persetujuan tidak pernah tercentang dari awal.
 
 ## 9. Pathy
 
-**Identitas:** orb **"Leaf"**, gradien conic dari hijau-hijau logo. Orb berputar pelan saat Pathy berpikir. Ini satu-satunya gradien di sistem, dan hanya boleh dipakai di permukaan Pathy.
+Pathy punya dua wujud, dan tidak ditukar:
 
-**Layar pembuka informatif (PathyInsights).** Pengguna tidak perlu mengetik pertanyaan untuk mulai. Begitu dibuka, Pathy menampilkan:
+- **Maskot**: perisai hijau dengan tunas dua daun, untuk sambutan, keadaan kosong, dan email tertentu (§13.1).
+- **Orb "Leaf"**: lingkaran bergradien hijau logo (`PathyOrb`), tanda asisten AI. Berputar pelan saat berpikir, dan hanya dipakai di permukaan Pathy.
 
-1. **Sapaan + tanggal.** Agen melihat "Briefing pagi", nasabah melihat "Ringkasan polismu".
-2. **Tiga angka dari data sendiri.**
-   - Agen: pipeline terbuka, polis aktif, dan peringkat.
-   - Nasabah: polis aktif, jatuh tempo ≤ 30 hari, dan menunggu bayar.
-3. **Perlu perhatian.** Setiap baris punya satu tombol aksi yang mengirim permintaan siap-pakai ke Pathy, misalnya "Bantu follow-up", "Tulis pengingat", atau "Siapkan perpanjangan". Kalau tidak ada yang mendesak, tampil "Semua beres".
-4. **Mau mulai dari mana?** Empat kartu aksi besar, masing-masing dengan ikon, judul, dan satu kalimat tentang apa yang akan Pathy kerjakan.
+**Layar pembukanya informatif.** Pengguna tidak perlu mengetik untuk mulai: ada sapaan dan tanggal, angka dari datanya sendiri, hal yang perlu perhatian dengan satu tombol per baris, lalu beberapa kartu aksi. Kalau tidak ada yang mendesak, tampil "Semua beres". Hanya hitungan dan tanggal; angka uang tetap di Dompet.
 
-Aturan kepercayaan: hanya hitungan dan tanggal yang ditampilkan. Angka uang tetap di halaman Komisi/Ledger.
+**Percakapan.** Pesan pengguna di gelembung hijau hutan rata kanan. Jawaban Pathy berupa teks biasa yang diawali orb kecil. Hasil terstruktur tampil sebagai kartu putih.
 
-**Percakapan.** Pesan pengguna tampil sebagai gelembung charcoal rata kanan. Jawaban Pathy tanpa gelembung (teks langsung, diawali orb kecil). Hasil terstruktur tampil sebagai kartu putih. Status berpikir berupa orb berputar + "Pathy sedang mengecek…".
-
-**Composer.** Pill kaca berisi lampiran, kamera, teks, mic, dan tombol kirim hijau. Chip ketukan cepat baru muncul setelah percakapan dimulai.
+**Tempatnya.** Di Apps Mitra, Pathy ada di bar atas, bukan tombol mengambang. Pathy menjelaskan dan menyiapkan; keputusan tetap di tangan asuransi, dan layar mengatakan itu.
 
 ## 10. Aksesibilitas
 
-- Kontras teks ≥ 4.5:1 (normal) dan ≥ 3:1 (≥ 18px/600). `--spc-text-3` lolos 4.6:1 di atas kaca terang.
-- Target sentuh ≥ 44×44. Fokus keyboard selalu terlihat (`--spc-focus`).
-- Kaca punya fallback solid. Status tidak hanya dibedakan lewat warna: selalu ada ikon atau teks.
+- Kontras teks minimal 4,5:1, dan 3:1 untuk teks besar dan komponen. Teks putih di atas foto selalu punya lapisan gelap di belakangnya. Warna langit baru di kepala bukit ditambahkan ke uji `agentBukit`.
+- Target sentuh minimal 44 x 44 px, dengan jarak 8 px antartombol.
+- Cincin fokus selalu terlihat. `styles.css` memasangnya kembali bila ada yang menghapusnya.
+- Semua yang bisa dipilih adalah `button` atau `a`. Tab, daftar, dan lembar bisa dijalankan dengan papan ketik, dan fokus kembali ke tombol asal saat lembar ditutup.
+- Gambar yang bermakna punya `alt`. Gambar hiasan `alt=""`.
+- Hormati `prefers-reduced-motion` dan `prefers-reduced-transparency`.
+- Layar aplikasi dikunci dari cubit-perbesar atas permintaan pemilik (`APP_PATHS` di `services/appViewport.ts`). Website publik tetap bisa diperbesar. Karena itu teks aplikasi tidak boleh kecil sejak awal.
 
-## 11. Migrasi
+## 11. Keputusan pemilik
 
-| Tahap | Cakupan | Status |
-|---|---|---|
-| 1 | Token + dokumen ini | Direvisi sesuai arahan owner 10 Des 2026 |
-| 2 | Agent app: shell, beranda, dock, semua layar | v2.10.0 (PR) |
-| 3 | Pathy, komponen bersama yang juga dipakai Customer app | v2.10.0 (PR) |
-| 4 | Customer app | menunggu persetujuan |
-| 5 | B2B, Operator, Insurer, Admin | menunggu persetujuan |
+Yang tertulis di sini mengalahkan tips, selera, dan skill desain mana pun. Tambahkan baris baru di atas, jangan menghapus yang lama.
 
-Selama migrasi, portal lain tetap memakai `--sp-brand-*` lama.
+| Tanggal | Keputusan |
+|---|---|
+| 31 Des 2026 | Layar masuk memakai foto asli yang interaktif. Tiap portal punya layarnya sendiri, dan yang untuk laptop dirancang untuk laptop |
+| 31 Des 2026 | Semua email memakai desain kartu menurut jenis kabarnya, dan desainnya tersimpan untuk email berikutnya |
+| 30 Des 2026 | Portal nasabah ditutup sementara |
+| 30 Des 2026 | Website menawarkan pemasangan aplikasi dengan jelas di HP |
+| 30 Des 2026 | Subjek email pengajuan menyebut nama tertanggung, pelat, dan nomor order. Nomor KTP dan NPWP tidak pernah ada di subjek |
+| 26 Des 2026 | Gambar promosi memakai foto asli berlisensi bebas, bukan aset buatan sendiri, tanpa merek mobil |
+| 26 Des 2026 | Semua layar aplikasi tidak bisa dicubit-perbesar |
+| 25 Des 2026 | Dashboard B2B dan asuransi memakai "A. Meja kerja", lalu Admin mengikuti |
+| 25 Des 2026 | Nama dan pencapaian mitra lain tersamar di Peringkat |
+| 24 Des 2026 | "A, kertas berlapis". Latar bersih tanpa kehijauan. Latar di balik lembar terang dan hanya diburamkan. Bayangan lembut, tekan yang terasa, kerangka muat |
+| 24 Des 2026 | Website ditata ulang: ikon ilustratif, kartu yang rapi, tidak tampak generik, cepat |
+| 23 Des 2026 | Satu keluarga ikon buatan sendiri di semua portal (Kristal) |
+| 12 Des 2026 | Aturan polish §12 berlaku untuk semua aplikasi |
+| 10 Des 2026 | Logo tetap. Tanpa biru. Latar putih. Warna diambil dari logo. Pathy informatif tanpa harus mengetik |
 
-**Keputusan owner (10 Des 2026):**
-- Logo tetap.
-- Aplikasi tidak memakai biru.
-- Warna diambil dari logo.
-- Latar putih tanpa nuansa hijau.
-- Pathy harus informatif tanpa harus mengetik.
-
-**Keputusan owner (12 Des 2026):** semua apps memakai aturan polish di §12. Abu-abu harus netral (tidak kebiruan), dan nama warna biru Tailwind dialihkan ke jade di tingkat config.
+**Usulan yang belum disetujui:** versi website yang lebih berwarna (PR #606) dan kartu ucapan untuk mitra kerja perusahaan (PR #631). Jangan memakai warnanya sebagai acuan.
 
 ## 12. Aturan polish (wajib sebelum rilis)
 
-Sumber: tips UI yang owner kirim 12 Des 2026, diadaptasi ke SurePath. Bila tips bertentangan dengan aturan brand (§11), **aturan brand menang**. Kolom "Dijaga oleh" menunjukkan di mana aturan ditegakkan otomatis; sisanya dicek manual memakai daftar di §12.3.
+Sumber: tips UI yang pemilik kirim 12 Des 2026, diadaptasi ke SurePath. Bila tips bertentangan dengan keputusan pemilik (§11), **keputusan pemilik yang menang**. Kolom "Dijaga oleh" menunjukkan di mana aturan ditegakkan otomatis; sisanya dicek manual memakai daftar di §12.3.
 
 ### 12.1 Aturan
 
 | # | Aturan | Di SurePath | Dijaga oleh |
 |---|---|---|---|
 | 1 | Bayangan lembut dan menyebar | Dua lapis: dekat sangat tipis + jauh lebar dengan spread negatif. Warna `rgb(28 28 28 / ≤0.22)`, bukan hitam pekat. Skala `shadow-sm…2xl` sudah dilunakkan di config. | `tailwind.config.cjs`, guard `heavy-shadow` |
-| 2 | Radius dalam = radius luar − padding | Kartu 20 dengan padding 8 → elemen di dalamnya 12. Kartu 20 dengan padding 16 → 4 (atau tanpa radius). Jangan radius sama di dalam dan di luar. | review |
+| 2 | Radius dalam = radius luar − padding, minimal 8 | Kartu 20 dengan padding 8 → elemen di dalamnya 12. Kartu 20 dengan padding 16 → 8. Jangan radius sama di dalam dan di luar. | review |
 | 3 | Tidak ada warna murni; abu-abu ditint | Abu-abu ditint ke **charcoal logo** (netral, `#404040` = `neutral-700`), **bukan** ke biru. Tidak ada `#000`, `#00F`, `#0F0`. `slate/gray/zinc` dialihkan ke `neutral`. | config, guard `blue` |
-| 4 | Satu set ikon | Lucide saja, garis 1.75, ukuran 16/20/22 (lihat §7). **Tidak ada emoji di UI.** Emoji hanya boleh di isi pesan WhatsApp/teks yang dikirim pengguna. | guard `emoji` (ratchet) |
+| 4 | Ikon dari keluarga kita | Kertas untuk menu dan ubin, Kristal untuk ikon garis, Lucide hanya untuk kontrol polos (lihat §7). **Tidak ada emoji di UI.** Emoji hanya boleh di isi pesan WhatsApp/teks yang dikirim pengguna. | guard `emoji` (ratchet) |
 | 5 | Format angka | Rupiah lewat `formatIDR()` / `formatIDRCompact()` dari `src/i18n.ts`: `Rp 1.234.567`, tanpa desimal. Persen dan desimal pakai koma Indonesia (`2,5%`). Angka dalam tabel dan KPI pakai `tabular-nums`. Jangan `toLocaleString()` tanpa locale. | guard `bare-toLocaleString` |
 | 6 | Sedikit garis rata (alignment lines) | Dalam satu kartu, teks rata kiri pada satu garis. Angka rata kanan pada satu garis. Hindari campuran tengah/kiri/kanan. | review |
 | 7 | Meta tag dan gambar pratinjau | Setiap `*.html` punya `title`, `description`, `og:title`, `og:description`, `og:image` 1200×630 (`/og-banner.png`), `twitter:card`, `theme-color`. | guard `html-meta` |
@@ -224,11 +323,11 @@ Sumber: tips UI yang owner kirim 12 Des 2026, diadaptasi ke SurePath. Bila tips 
 
 | Kelas/Hex lama | Sekarang | Alasan |
 |---|---|---|
-| `blue-*`, `sky-*`, `cyan-*`, `sp-blue-*` | `jade-*` (hijau-toska) | Owner: tanpa biru. Info/status netral memakai jade. |
+| `blue-*`, `sky-*`, `cyan-*`, `sp-blue-*` | `jade-*` (hijau-toska) | Tanpa biru (§11). Info/status netral memakai jade. |
 | `indigo-*`, `violet-*` | `plum-*` | Kategori grafik tetap terbedakan tanpa biru. |
 | `slate-*`, `gray-*`, `zinc-*` | `neutral-*` | Abu-abu kebiruan → abu netral sesuai charcoal logo. |
 | `--ds-primary` `#00C16A` | `#187038` (hijau hutan logo) | `#00C16A` tidak ada di logo; teks putih kini kontras 6.4:1. |
-| `--ds-surface-2` `#F3FAF6`, border `#E0EEE5` | `#F6F6F6`, `#E8E8E8` | Owner: latar putih tanpa nuansa hijau. |
+| `--ds-surface-2` `#F3FAF6`, border `#E0EEE5` | `#F6F6F6`, `#E8E8E8` | Latar putih tanpa nuansa hijau (§11). |
 | Dark mode `#1A1D29` dkk. | `#141414 / #1C1C1C / #262626` | Gelap netral, tidak kebiruan. |
 
 Kode **baru** memakai nama aslinya (`jade-600`, `neutral-500`), bukan nama lama yang dialihkan. Guard `blue` menolak bertambahnya pemakaian nama lama.
@@ -236,18 +335,17 @@ Kode **baru** memakai nama aslinya (`jade-600`, `neutral-500`), bukan nama lama 
 ### 12.3 Daftar cek sebelum PR UI
 
 1. `npm run lint` lolos (termasuk `check-design-polish`).
-2. Buka layar yang diubah di 360px dan 1280px: tidak ada scroll samping, tombol satu baris, teks ≥ 11px.
+2. Buka layar yang diubah di 360px dan 1280px (portal juga di 860px): tidak ada scroll samping, tombol satu baris, teks ≥ 11px. Bila layarnya punya mode gelap, lihat keduanya.
 3. Tab dari atas ke bawah: cincin fokus terlihat di setiap elemen.
 4. Angka uang pakai `formatIDR`, kode pakai `font-mono`.
-5. Empty state memakai `EmptyState` + maskot (lihat §13), bukan teks polos.
+5. Keadaan memuat, gagal, kosong, dan berhasil ada semuanya (§8.1). Kosong memakai `EmptyState`, `AgEmpty`, atau `Kosong` menurut portalnya, bukan teks polos.
 6. Tidak ada emoji, tidak ada biru, tidak ada hex baru di komponen.
 7. Tombol: tekan, fokus, memuat dan nonaktif terasa sesuai §14 (coba dengan mouse dan keyboard).
 8. Data yang ditampilkan menu itu lolos aturan keamanan `docs/SECURITY_POLICY.md` §0 (hanya kolom yang perlu, milik pemanggil).
+9. Kalimatnya sudah dibaca ulang dengan §26.
+10. Panduan ini ikut berubah di PR yang sama (§27).
 
-
----
-
-## 13. Maskot, ilustrasi dan aset
+## 13. Maskot, ilustrasi, foto, dan aset
 
 ### 13.1 Pathy, maskot SurePath
 
@@ -277,31 +375,52 @@ Aturan:
 
 1. Satu maskot per layar, paling besar 160px. Jangan di dalam tabel atau baris daftar.
 2. Maskot menemani teks, tidak menggantikannya. Judul dan aksi tetap ada.
-3. `AgentEmpty` (portal Agen, Operator, Insurer) sudah memakai `EmptyState`, jadi semua empty state di sana otomatis bermaskot.
+3. Apps Mitra dan Meja kerja memakai adegan atau ikon kertas untuk keadaan kosong, bukan maskot. Maskot dipakai di Operator, tabel Admin yang lama, sambutan, dan email.
 4. Jangan menambah pose dengan menggambar manual di komponen. Tambah pose di generator (13.3), lalu daftarkan di `MASCOT_POSES`.
 
-### 13.2 Ilustrasi portal
+### 13.2 Ilustrasi kertas dan pembuatnya
 
-| Set | Lokasi | Generator |
+| Set | Lokasi | Pembuat |
 |---|---|---|
-| Hero Customer, Operator, Admin | `/art/brand/*-hero.svg` (320×200) | `scripts/art/build-brand-art.mjs` |
-| Hero dan onboarding Agen, produk, pola terasering | `/art/agent/*.svg`, `/art/terrace-pattern.svg` | `scripts/art/build-agent-art.mjs` |
-| Hero Agen, B2B, Insurer (SVG + PNG @2x) | `/art/{agent,b2b,insurer}-hero.*` | sebelum generator; asal PNG belum tercatat (lihat lisensi) |
+| Adegan pengenalan dan layar kosong | `/art/kertas/` | `scripts/art/kertas/kertas.py` |
+| Kepala bukit, matahari, bulan, koin, lencana | `/art/bukit/` | `scripts/art/kertas/bukit.py` |
+| Jalan yang bergerak di kepala Beranda | `/art/melaju/` | `scripts/art/kertas/melaju.py` |
+| Ikon kertas untuk website | `/art/situs/ikon-*` | `scripts/art/kertas/situs.py`, lalu `ikon_webp.py` |
+| Kepala email | `/email/kartu-*` | `scripts/art/email/adegan.py` |
+| Game | `/art/game/` | `scripts/art/game/*.py` |
+| Maskot dan hero lama | `/art/mascot/`, `/art/brand/` | `scripts/art/build-brand-art.mjs` |
+| Set SVG lama Apps Mitra | `/art/agent/`, `/art/terrace-pattern.svg` | `scripts/art/build-agent-art.mjs` |
 
-Gaya: bentuk datar dengan gradien lembut 3 stop, warna hanya dari logo (forest, leaf, charcoal) ditambah jade dan amber sebagai aksen. Tanpa biru, tanpa outline hitam tebal, tanpa teks di dalam gambar (teks harus bisa diterjemahkan dan dibaca screen reader).
+- Adegan baru memakai bahan, cahaya, dan mobil dari `kertas.py`. Jangan mencampur gaya lain.
+- Satu gambar per layar, dan warnanya menyatu dengan kanvas di belakangnya.
+- Ukuran: gambar kepala layar dan benda di bawah 20 KB, sampul game di bawah 26 KB. Gambar di bawah lipatan dimuat belakangan.
+- Berkas gambar disimpan browser setahun. Gambar yang berubah mendapat nama baru, tidak menimpa yang lama.
 
 ### 13.3 Membuat atau mengubah aset
 
 ```bash
-node scripts/art/build-brand-art.mjs   # maskot Pathy + hero portal
-node scripts/art/build-agent-art.mjs   # aset portal Agen
+node scripts/art/build-brand-art.mjs               # maskot Pathy dan hero lama
+python scripts/art/kertas/kertas.py stnk pre       # satu adegan, pratinjau cepat
+python scripts/art/kertas/kertas.py                # semua adegan, kualitas akhir
 ```
 
-SVG hasil generator di-commit. Ubah generator, bukan file SVG-nya, supaya semua pose tetap konsisten. Logo insurer di `public/insurer-logos/` diambil dari situs resmi masing-masing insurer dan hanya untuk menunjukkan kemitraan; jangan buat logo tiruan.
+Skrip Python memerlukan Blender sebagai modul (`bpy`) dan dijalankan di luar CI; petunjuknya ada di awal tiap berkas. Yang diubah skripnya, bukan gambar jadinya. Logo perusahaan asuransi di `public/insurer-logos/` milik mereka: warnanya tidak diubah, dan tidak dibuat tiruannya.
 
-### 13.4 Lisensi
+### 13.4 Foto
 
-Setiap aset di `public/art/` tercatat di `public/art/LICENSE.md`. Aset baru dari luar hanya boleh masuk kalau lisensinya gratis untuk penggunaan komersial dan dicatat di file itu (nama, sumber, lisensi, tanggal). Tanpa catatan lisensi, aset tidak di-merge.
+Foto dipakai di layar masuk, Promosi di Apps Mitra, poster yang dibagikan mitra, dan sampul penawaran. Website memakai video di dalam bingkai kertas (§22). Tempat lain memakai ilustrasi kertas.
+
+1. Foto sungguhan berlisensi bebas untuk komersial, bukan gambar buatan sendiri yang dibuat menyerupai foto.
+2. Tanpa merek mobil, pelat asli, atau wajah yang bisa dikenali. Lambang dihapus, pelat diburamkan atau diganti tulisan SUREPATH.
+3. Pilih foto yang bercerita: jalan, cahaya, cuaca, perjalanan. Bukan orang bersalaman atau tersenyum ke kamera.
+4. Tulisan di atas foto selalu punya lapisan gelap di belakangnya.
+5. Fotonya boleh diwarnai ulang agar menyatu dengan emas dan hijau tua kita, tetapi isinya tidak diubah menjadi kejadian yang tidak pernah ada.
+6. WebP dalam dua ukuran. Foto layar masuk di bawah 130 KB.
+7. Fotonya disimpan di repo, tidak diambil dari situs lain saat halaman dibuka. Sumber, nama pemotret, dan tanggalnya dicatat di `public/art/LICENSE.md` di PR yang sama.
+
+### 13.5 Lisensi
+
+Setiap aset di `public/art/` tercatat di `public/art/LICENSE.md`. Aset dari luar hanya boleh masuk kalau lisensinya bebas untuk penggunaan komersial dan dicatat di sana (nama, sumber, lisensi, tanggal). Tanpa catatan lisensi, aset tidak digabung.
 
 ## 14. Mikro interaksi tombol (v2.21.0)
 
@@ -309,12 +428,12 @@ Setiap tombol di semua apps memberi umpan balik yang tenang dan konsisten. Lapis
 
 | Keadaan | Perilaku | Cara |
 |---|---|---|
-| Diam | Warna sesuai varian, radius dan bayangan lembut (§12) | `Button` dari `components/ui` atau kelas ds |
+| Diam | Warna sesuai varian, radius dan bayangan lembut (§12) | `Button` dari `components/ui`, `AgButton`, atau `Tombol` (§8) |
 | Hover (perangkat ber-mouse) | Warna sedikit lebih gelap atau tint, 180ms | `hover:bg-ds-green-dk` dan sejenisnya; tombol utama boleh `sp-btn-lift` untuk bayangan hijau lembut |
 | Tekan | Skala 0.97, 90ms, tanpa ripple berwarna | Global lewat properti `scale`; tombol yang sudah punya `active:scale-*` memakai nilainya sendiri, tidak dobel |
 | Fokus keyboard | Cincin fokus hijau, tidak pernah dihapus | Aturan `:focus-visible` global; jangan `outline-none` tanpa `focus-visible:ring-*` |
 | Memuat | Spinner di dalam tombol, label tetap, tombol nonaktif, `aria-busy="true"`, kursor progress | `<Button loading>` |
-| Berhasil | Ikon centang singkat atau label berubah sekitar 1,5 detik, lalu kembali; untuk hal penting pakai toast | Ikon dari lucide (§7), tanpa emoji |
+| Berhasil | Ikon centang singkat atau label berubah sekitar 1,5 detik, lalu kembali; untuk hal penting tampilkan kabar (§8.1) | Tanpa emoji |
 | Nonaktif | Opacity 40%, kursor not-allowed, tidak menyusut saat ditekan | atribut `disabled` atau `aria-disabled="true"` |
 
 Aturan:
@@ -344,14 +463,14 @@ Urutan menu samping mengikuti seberapa sering dipakai, grup paling atas untuk pe
 
 ## 16. Standar Craft UI, Motion, Tipografi & Dark Mode (Aturan Tetap)
 
-Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (terutama seluruh menu **Agent Apps** dan seluruh portal ke depan).
+Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath. Nilai warnanya mengikuti token yang tayang di §2.
 
 ### 16.1 Lima Aturan UI Craft
 
-1. **Bayangan lebih lembut (Softer shadows):** Gunakan bayangan tipis yang menyebar lembut (`0 2px 10px rgba(15, 31, 23, 0.05)`, `0 10px 28px rgba(15, 31, 23, 0.08)`), bukan noda gelap pekat (selalu jaga alpha ≤ `0.22`).
+1. **Bayangan lebih lembut (Softer shadows):** Gunakan bayangan tipis yang menyebar lembut lewat token (`--agk-e1`, `--mj-e1`, `--sk-shadow-2`), bukan noda gelap pekat (selalu jaga alpha ≤ `0.22`).
 2. **Sudut serasi (Matching corners):** Radius elemen di dalam kartu selalu mengikuti rumus `innerRadius = max(8px, outerRadius - padding)`. Contoh: kartu `rounded-[24px]` dengan padding `12px` memakai elemen dalam `rounded-[12px]`; kartu `rounded-[20px]` dengan padding `8px` memakai `rounded-[12px]`.
-3. **Tanpa warna murni (No pure colors):** Hindari `#000000` murni dan abu-abu steril tanpa tint. Gunakan abu-abu bertint hangat/emerald lembut (`#132219`, `#4A5D52`, `#6B7D72`, `#F4F7F5`) dan tetap patuhi larangan warna biru SurePath (§2 & §12).
-4. **Satu set ikon (One icon set):** Ikon modul, menu dan fitur memakai keluarga **Kristal** (§17.3) di semua portal: `KristalIcon`/`ModuleIcon`/`AgIcon`. `lucide-react` hanya untuk kontrol polos (chevron, tutup, cari, spinner, tema) dengan `strokeWidth={1.75}` / `2` dan ukuran seragam per konteks. Nol emoji di seluruh UI.
+3. **Tanpa warna murni (No pure colors):** Hindari `#000000` murni. Teks memakai tinta hampir hitam (`#171918`, `#4A4E4C`, `#666A68`) dan latar abu netral (`#F5F5F5`), tanpa rona hijau atau biru (§2, §11).
+4. **Ikon dari keluarga kita (One icon set):** Menu, ubin dan fitur memakai ikon **kertas**, ikon garis memakai **Kristal** (§7, §17.3). `lucide-react` hanya untuk kontrol polos (chevron, tutup, cari, spinner, tema) dengan `strokeWidth={1.75}` / `2` dan ukuran seragam per konteks. Nol emoji di seluruh UI.
 5. **Format angka rapi (Format your numbers):** Selalu pakai `tabular-nums`, pemisah ribuan (`id-ID` / `en-US`), dua angka desimal bila nominal pecahan ditampilkan, serta ukuran lebih kecil dan warna lebih tenang untuk prefix mata uang (`Rp`) dan angka desimal/sen (`,00`).
 
 ### 16.2 Lima Aturan Motion
@@ -359,7 +478,7 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 1. **Jangan pernah pakai `linear` untuk gerak UI:** Selalu gunakan kurva ease-out dengan awal cepat dan berhenti halus: `cubic-bezier(0.22, 1, 0.36, 1)` (hanya spinner putar yang boleh `linear`).
 2. **Jangan jatuhkan semua item sekaligus (Staggered lists):** Daftar kartu, baris riwayat, dan menu item masuk berurutan dengan jeda `25–45ms` per item (maksimal total stagger ~`240ms`) agar mata mengikuti hirarki secara alami.
 3. **Tombol wajib punya sensasi tekan (Tactile press):** Saat ditekan, tombol menyusut ringan (`scale(0.97)`) lalu memantul halus kembali (`spring` / ease-out `180ms`).
-4. **Durasi singkat (`200–300ms`):** Transisi halaman, sheet, popover, dan accordion berlangsung `200–300ms` — tidak pernah 1 detik penuh.
+4. **Durasi singkat (`200–300ms`):** Transisi halaman, sheet, popover, dan accordion berlangsung `200–300ms`, tidak pernah 1 detik penuh.
 5. **Buka dari titik sentuh (Contextual origin):** Menu dropdown, popover, action sheet, dan panel cepat tumbuh keluar dari tombol yang ditekan (`transform-origin` mengarah ke tombol pemicu, mis. `origin-bottom-center` untuk dock bawah, `origin-top-right` untuk tombol pojok kanan atas).
 
 ### 16.3 Lima Aturan Tipografi
@@ -372,20 +491,21 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
    - *(Metadata/chip mikro tetap mengikuti lantai minimum `11px–12px` dari §12 bila benar-benar diperlukan.)*
 2. **Hanya dua bobot utama:** `font-normal` (`400`) untuk teks bacaan dan `font-bold` (`700`) untuk judul & angka fokus (hindari mencampur 4–5 bobot berbeda dalam satu kartu).
 3. **Line height terkontrol:** `leading-[1.5]` (`1.5`) untuk teks bacaan/paragraf, dan lebih rapat `leading-[1.15]`–`leading-[1.25]` untuk judul `20px` & `28px`.
-4. **Abu-abu untuk detail sekunder:** Metadata, tanggal, dan sublabel memakai abu-abu bertint yang lebih ringan (`#566A5E` / `var(--ag-muted)`) namun tetap mudah dibaca (kontras ≥ 4.5:1).
-5. **Rata kiri untuk paragraf (Align left):** Paragraf penjelasan, deskripsi kartu, dan catatan selalu `text-left` — hindari paragraf multi-baris `text-center` yang melelahkan dibaca (kecuali judul/ikon pendek 1 baris pada empty state atau splash).
+4. **Abu-abu untuk detail sekunder:** Metadata, tanggal, dan sublabel memakai abu-abu yang lebih ringan (`#666A68`: `--agc-ink-3`, `--mj-ink3`) namun tetap mudah dibaca (kontras ≥ 4.5:1).
+5. **Rata kiri untuk paragraf (Align left):** Paragraf penjelasan, deskripsi kartu, dan catatan selalu `text-left`: hindari paragraf multi-baris `text-center` yang melelahkan dibaca (kecuali judul/ikon pendek 1 baris pada empty state atau splash).
 
 ### 16.4 Lima Aturan Dark Mode
 
-1. **Hindari hitam murni (`#000000`):** Pakai abu-abu gelap bertint (`#111513`, `#161B18`) agar lebih lembut dan kedalaman tetap terjaga.
-2. **Elevasi lewat permukaan lebih terang:** Di mode gelap, bayangan hampir tak terlihat — semakin tinggi kartu/popover, semakin terang permukaannya (`#161B18` → `#1E2521` → `#262F2A`).
-3. **Lembutkan teks:** Gunakan off-white (`#ECF2EE`) untuk judul dan abu-abu lembut (`#A6B5AC`) untuk teks bacaan, bukan putih `#FFFFFF` menyilaukan.
+1. **Hindari hitam murni (`#000000`):** Pakai abu-abu gelap netral (Apps Mitra `#121315`, Meja kerja `#121412`) agar lebih lembut dan kedalaman tetap terjaga.
+2. **Elevasi lewat permukaan lebih terang:** Di mode gelap, bayangan hampir tak terlihat: semakin tinggi kartu/popover, semakin terang permukaannya (`#121412` → `#1C1F1D` → `#292D2A`).
+3. **Lembutkan teks:** Gunakan off-white (`#F1F3F1`) untuk judul dan abu-abu lembut (`#C6CBC7`) untuk teks bacaan, bukan putih `#FFFFFF` menyilaukan.
 4. **Desaturasi warna brand:** Kurangi saturasi hijau/aksen di permukaan gelap agar tidak bergetar di mata.
 5. **Verifikasi kontras:** Minimal `4.5:1` untuk teks isi dan `3:1` untuk teks besar / komponen UI.
+6. **Admin selalu terang, website dirancang untuk terang.** Admin memaksa mode terang selama terbuka dan mengembalikan pilihan pengguna saat ditutup. Satu-satunya pemilik tema adalah `components/shared/theme.ts` (kunci `sp_dark_mode`).
 
 ### 16.5 Lima Aturan Spasi (Spacing)
 
-1. **Satu skala spasi (`8, 16, 24`):** Gunakan hanya kelipatan `8px`, `16px`, dan `24px` (`gap-2`, `gap-4`, `gap-6`, `p-4`, `p-6`) — hindari angka acak seperti `13px`, `18px`, atau `22px`.
+1. **Satu skala spasi (`8, 16, 24`):** Utamakan `8px`, `16px`, dan `24px` (`gap-2`, `gap-4`, `gap-6`, `p-4`, `p-6`). Langkah lain dari §5 hanya bila benar-benar perlu; hindari angka acak seperti `13px`, `18px`, atau `22px`.
 2. **Kelompokkan elemen (Proximity):** Jarak `8px` di dalam satu kelompok elemen terkait, dan `24px` antar kelompok/seksi yang berbeda.
 3. **Satu garis margin:** Seluruh elemen pada layar mulai di garis kiri yang sama (`px-4` / `16px` di seluler) agar mata memindai lurus tanpa zig-zag.
 4. **Padding seragam di kartu:** Ruang dalam kartu sama di keempat sisinya (`p-4` / `16px` atau `p-6` / `24px`).
@@ -394,63 +514,45 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 ### 16.6 Tata Letak Responsif (Mobile, Tablet, Web)
 
 1. **Mobile:** 4 kolom, margin tepi `16px`, satu fokus tugas per layar, navigasi utama di bagian bawah (bottom dock) dalam jangkauan ibu jari.
-2. **Tablet:** Jangan sekadar meregangkan tampilan ponsel — gunakan grid 8 kolom, tampilkan daftar dan detail berdampingan (master-detail), dan pindahkan navigasi ke side rail.
+2. **Tablet:** Jangan sekadar meregangkan tampilan ponsel: gunakan grid 8 kolom, tampilkan daftar dan detail berdampingan (Meja kerja melakukannya mulai lebar wadah 860px), dan pindahkan navigasi ke side rail.
 3. **Web (Desktop):** Grid 12 kolom, sidebar penuh, dan batasi lebar maksimum konten (`max-w-6xl` / panjang baris bacaan tetap nyaman) agar teks tidak melebar tak terkendali.
-4. **Breakpoint berbasis konten, bukan merek perangkat:** Geser lebar jendela — titik di mana tata letak mulai patah/sempit itulah breakpoint yang dipakai.
+4. **Breakpoint berbasis konten, bukan merek perangkat:** Geser lebar jendela: titik di mana tata letak mulai patah/sempit itulah breakpoint yang dipakai.
 
+## 17. Kaca Es, ikon Kristal, stepper, dan kerangka (sebagian sudah digantikan)
 
+Kaca es (v2.57.0, 23 Des 2026) pernah menjadi gaya portal B2B dan asuransi. Sejak v2.86.0 kedua portal memakai Meja kerja (§18). **Jangan memakai kaca es untuk layar baru.** Yang masih dipakai dari bab ini: ikon Kristal, stepper, dan kerangka formulir.
 
-## 17. Kaca Es (Icy Glass) — Portal B2B dan Portal Asuransi (v2.57.0)
-
-> Sejak v2.86.0 rangka dan Beranda kedua portal memakai Meja kerja (§18). Bagian ini berlaku untuk menu yang belum pindah; di dalam `.mj` tokennya menjadi kertas putih polos.
-
-**Keputusan owner (23 Des 2026):** UI portal B2B, menu order B2B dan portal asuransi dibuat lebih modern: kaca penuh yang berkilau (glossy) di atas latar es bening yang transparan dan blur, tetap sesuai DNA SurePath, dengan ikon khusus, transisi halus, skeleton loading dan stepper. Ini pengecualian sadar dari §3 ("tidak ada atmosfer berwarna") **khusus untuk dua portal ini**; Agent, Customer, Operator dan Admin tetap memakai kanvas putih §3.
-
-**Sumber:** `src/styles/sp-icy-glass.css` (token dan kelas `.icy-*`), komponen di `components/shared/glass/`. Cakupan dipasang dengan kelas `sp-icy-glass` di akar `B2BPortal` (`.sp-b2b-root`) dan `InsurerPortal` (`.sp-insurer-premium`). Di luar cakupan itu kelas `.icy-*` tidak punya efek.
+Sumber: `src/styles/sp-icy-glass.css` (kelas `.icy-*`) dan `components/shared/glass/`. Kelas `sp-icy-glass` masih menempel di akar `B2BPortal` dan `InsurerPortal` untuk formulir lama; di dalam `.mj` tokennya menjadi kertas putih polos.
 
 ### 17.1 Latar es (`IcyBackdrop`)
-- Putih beku netral (`#FFFFFF` → `#F5F7F4`) dengan cahaya tipis dari hijau logo (brand-100 62%, brand-200 34%) di dua sudut, satu kilau putih, bidang kristal miring tipis dan butiran beku 4,5%. **Tidak ada biru.**
-- Dua cahaya bergeser sangat pelan (38–46 detik). Dengan `prefers-reduced-motion` latar diam; dengan `prefers-reduced-transparency` latar menjadi putih polos.
+Tidak dipasang lagi di rangka portal. Dibiarkan sampai formulir lama selesai dipindah.
 
 ### 17.2 Kaca
-| Token | Terang | Gelap |
-|---|---|---|
-| `--icy-glass` / `-top` | putih 66% → 86% (gradien atas ke bawah) | `#1E201E` 62% → 72% |
-| `--icy-glass-strong` / `-top` | putih 84% → 96% | `#1E201E` 86% → 92% |
-| `--icy-edge` | putih 78% (tepi kilau) | putih 9% |
-| `--icy-hairline` | ink 7% (tepi netral agar terbaca di putih) | putih 6% |
-| `--icy-blur` | `blur(22px) saturate(175%)` | sama |
+Kolom isian selalu putih pekat, juga di dalam panel kaca. Jangan memakai `filter` di animasi wadah: `filter` dan opacity di bawah 1 yang menetap pada leluhur memutus `backdrop-filter` di dalamnya. Tanpa dukungan `backdrop-filter`, kacanya menjadi permukaan padat.
 
-- Kartu = isi gradien + tepi kilau + garis rambut netral + bayangan netral lembut + sorot dalam 1px di atas (glossy). Bayangan tidak pernah berwarna kecuali tombol/ubin hijau aktif.
-- Di Portal B2B token `--b2b-glass*`, sidebar, topbar dan skeleton diarahkan ke token es; `B2BGlass` membaca `--b2b-glass-fill`. Kartu `bg-white` berbentuk kartu (rounded-2xl/3xl, atau rounded-xl berborder) ikut menjadi kaca; **kolom isian tetap putih pekat**.
-- Di Portal Asuransi `--ds-card`/`--ds-card2` menjadi transparan dan kartu `bg-ds-card` berbentuk kartu menjadi kaca; hero `--ds-admin-hero`, header, tab bar dan rail samping memakai kaca es.
-- **Jangan pakai `filter` (mis. `blur()`) di animasi wadah**: `filter` dan `opacity < 1` yang menetap pada leluhur memutus `backdrop-filter` kartu kaca di dalamnya. Transisi memakai geser + skala + opacity saja.
-- Fallback: tanpa dukungan `backdrop-filter` atau dengan `prefers-reduced-transparency`, kaca menjadi permukaan solid.
-
-### 17.3 Ikon Kristal (`GlassIcons`, `KristalIcon`) — satu set untuk semua portal (v2.62.0)
-- Digambar sendiri di grid 24, garis 1.75, ujung membulat, satu bidang faset `currentColor` 14%. Satu warna, mengikuti teks. Tanda tangan props sama dengan Lucide sehingga dipakai langsung di `B2BNavItem`, `PortalTabBar` dan `PortalSideRail`.
-- **Sejak v2.62.0 berlaku di semua portal**, khususnya Agent App, Admin, Portal B2B dan Portal Asuransi. `KRISTAL_BY_ID` memetakan setiap ID Icon Manager dan id menu Admin ke satu gambar menurut arti. Dua tampilan: `KristalIcon` (garis) dan `KristalTile` (ubin hijau logo berkilau #2B8040 → #187038, aktif; mode gelap daun #9FCF78 → #7DB843; varian `soft` untuk item tidak aktif). Ubin menggantikan pelat ilustrasi lama sebagai cadangan `ManagedPortalIcon`/`PathyNavIcon`.
-- Agent App: `AgIcon` menggambar ikon modul dari Kristal (`AG_KRISTAL`); ikon kontrol tetap gambar Jalur. Admin: mode "line" memakai Kristal, Lucide hanya cadangan.
-- Gerak hover: ikon membesar 8% dan faset berkilau sekali (220–700ms, ease-out §16.2), mati dengan `prefers-reduced-motion`. Sumber dan lisensi rujukan di `docs/ICON_SYSTEM_AUDIT.md`.
-- Ikon menu sidebar B2B duduk di `GlassIconTile` (kapsul kaca 28px; aktif = gradien hijau hutan dengan ikon putih, sesuai §7). Ikon unggahan admin (`ManagedPortalIcon`) tetap menang di tab bar asuransi.
+### 17.3 Ikon Kristal (`GlassIcons`, `KristalIcon`)
+- Digambar sendiri di grid 24, garis 1.75, ujung membulat, satu bidang faset `currentColor` 14%. Satu warna, mengikuti teks. Tanda tangan props sama dengan Lucide, jadi bisa langsung menggantikannya.
+- `KRISTAL_BY_ID` memetakan setiap ID Icon Manager dan id menu Admin ke satu gambar menurut arti. Dua tampilan: `KristalIcon` (garis) dan `KristalTile` (ubin hijau logo).
+- Sejak v2.80.0 (Apps Mitra) dan v2.86.0 (portal), menu dan ubin memakai ikon kertas (§7). Kristal tetap dipakai untuk ikon garis di bar dan tab, dan sebagai cadangan.
+- Gerak hover: ikon membesar 8% dan fasetnya berkilau sekali, mati dengan `prefers-reduced-motion`. Sumber dan lisensi rujukan di `docs/ICON_SYSTEM_AUDIT.md`.
 - Ikon baru masuk ke `GLASS_ICONS` (dibuat dengan `make()`), dipetakan di `KRISTAL_BY_ID` bila mewakili ID Icon Manager, dan diuji di `services/__tests__/icyGlassPortals.test.tsx` dan `services/__tests__/kristalIcons.test.tsx`.
 
 ### 17.4 Stepper (`GlassStepper`)
-- `<ol>` dengan `aria-current="step"`; titik bernomor 32px (28px di ponsel), selesai = centang hijau di tint brand-50, aktif = gradien hijau dengan cincin daun, berhenti = silang merah + teks. Rel penghubung terisi lewat `scaleX` (tanpa animasi saat reduced-motion).
-- Langkah selesai bisa dipilih untuk kembali bila layar memberi `onStepSelect`; langkah depan tidak bisa dilompati.
-- Di ponsel label disembunyikan dan diganti satu baris "Langkah N dari M · nama" (kecuali `labelsAlways` untuk 3–4 langkah pendek).
-- Dipakai di: Order Unit dan Kalkulator & Penawaran B2B (`StepFlowShell appearance="glass"`), Impor Massal, Pengajuan Lain, dan detail order Portal Asuransi (Diajukan → Keputusan → Unggah e-polis → Terbit, tahap dari `services/insurerWorkflow.ts`). Agent app tetap memakai stepper bar §6.
+- `<ol>` dengan `aria-current="step"`; selesai = centang, aktif = lingkaran hijau, berhenti = silang merah dan teks. Langkah selesai bisa dipilih untuk kembali, langkah depan tidak bisa dilompati.
+- Di ponsel labelnya diganti satu baris "Langkah N dari M · nama".
+- Dipakai di Impor Massal, Pengajuan Lain, dan Order Unit B2B (`StepFlowShell appearance="glass"`). Layar baru di Meja kerja memakai `.mj-jalur--form`; Apps Mitra memakai `steps` di `useFocusBar`.
 
-### 17.5 Skeleton (`GlassSkeleton`)
-- Bidang beku netral dengan kilau putih yang lewat (1,5 detik), bentuk mengikuti isi asli: `GlassSkeletonDashboard`, `GlassSkeletonList`, `GlassSkeletonForm`, `GlassSkeletonCard`. Satu `role="status"` per preset dengan teks "Memuat …"; bentuknya `aria-hidden`.
-- Skeleton B2B lama (`.b2b-skel`) mendapat kilau yang sama di dalam cakupan; skeleton formulir B2B memuat bentuk stepper.
+### 17.5 Kerangka (`GlassSkeleton`)
+Bentuknya mengikuti isi asli, satu `role="status"` per kerangka dengan teks "Memuat …", dan bentuknya `aria-hidden`. Meja kerja memakai `Kerangka` dan `.mj-skel`.
 
 ### 17.6 Transisi
-- Ganti halaman: opacity + geser 10–12px + skala 0.995 → 1, 260ms `cubic-bezier(.2,.8,.2,1)`. Ganti langkah wizard: geser 18px sesuai arah + skala, 260ms. Hover kartu `.icy-lift`: naik 2px. Semua kembali ke opacity saja dengan `prefers-reduced-motion`.
+Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti langkah: geser 18px sesuai arah, 260ms. Dengan `prefers-reduced-motion` tinggal opacity.
 
-## 18. Meja kerja — Portal B2B, Portal Asuransi, dan Admin (v2.86.0)
+## 18. Meja kerja: Portal B2B, Portal Asuransi, dan Admin (v2.86.0)
 
-**Keputusan owner (25 Des 2026):** "A. Meja kerja", sejalan dengan gaya kertas berlapis Agent App. Menggantikan latar es dan sidebar kaca di §17 untuk rangka dan Beranda.
+**Keputusan pemilik (25 Des 2026):** "A. Meja kerja", sejalan dengan gaya kertas berlapis Apps Mitra. Menggantikan latar es dan sidebar kaca di §17.
+
+**Yang sama di ketiga dashboard:** rangka, daftar dan berkas, satu aksi utama per panel, ikon kertas di menu, dan token `--mj-*`. **Yang boleh berbeda:** isi menu, angka di kepala bukit, dan pihak yang disebut "Anda". Admin selalu terang; B2B dan asuransi punya mode gelap.
 
 **Sumber:** `components/shared/meja/` (rangka, Beranda, pencarian, notifikasi, lembar), `src/styles/meja.css` (awalan `.mj-`), aturan di `services/berkas.ts`.
 
@@ -491,3 +593,222 @@ Aturan tetap berikut berlaku untuk seluruh layar, menu, dan prototipe SurePath (
 - Isi menu lama dibungkus `.mj-form.mj-menu` (meja.css bagian 13) dan memakai `adminUI.tsx`, `shared/DataTable`, `shared/FilterBar`, `shared/AdminModal`, dan `shared/DetailDrawer`. Jangan menulis kartu angka, tabel, atau dialog sendiri di dalam menu.
 - Kode dari database tidak pernah tampil mentah. Terjemahannya satu tempat: `lib/namaAdmin.ts`.
 - Angka hanya ditampilkan bila sumbernya server. Yang gagal dimuat disebut gagal, tidak ditulis nol.
+
+## 19. Apps Mitra (`/agapps`)
+
+**Tayang.** Bab rinci: [`design/AGENT_APP_STANDARD.md`](design/AGENT_APP_STANDARD.md). Baca §0.0 sampai §0.0.11 di sana sebelum mengubah layar di `components/agent/`. Yang di bawah ini ringkasannya.
+
+| Bagian | Wujudnya | Sumber |
+|---|---|---|
+| Latar | Kanvas `#F5F5F5`, kartu putih, tanpa kehijauan | `agent-clean.css` |
+| Kepala bukit | Hanya Beranda, Dompet, Komisi, dan Profil. Satu angka atau nama besar di langit hijau tua | `ui/BukitHero.tsx`, `AgHeroScene` |
+| Bar bawah | Punggung bukit yang naik di bawah menu aktif. Lima menu: Beranda, Polis, Jual, Dompet, Profil. Jual adalah matahari emas dan membuka kamera STNK | `AgDock`, `ui/DockHills.tsx`, `agent-nav.css` |
+| Bar atas | Pathy, notifikasi, akun. Di alur jual berganti menjadi judul, langkah, dan tombol kembali | `AgTopBar`, `useFocusBar` |
+| Kartu Foto STNK | Hijau mengilap, seluruh bingkainya tombol kamera. Pengecualian yang disengaja | `StnkScanHero` |
+| Promosi | Foto asli dengan lapisan gelap di balik tulisannya | `AgentPromoBanner.tsx`, `services/promoPoster.ts` |
+| Game | Satu ikon di menu Beranda, kertas yang sama, tanpa hadiah uang | `components/agent/game/` |
+
+**Yang khas di sini**
+- Hari ini dulu: hal yang butuh tindakan muncul sebelum fitur umum, masing-masing satu tombol.
+- Emas `#8A5C0C` hanya untuk uang yang menunggu. Komisi yang siap ditarik putih di langit.
+- Peringkat tidak menampilkan nama, tier, atau nominal mitra lain.
+- Klaim selalu menjawab "giliran siapa".
+- Data diri diminta saat dipakai, bukan saat mendaftar.
+
+**Urutan impor gayanya penting** (`AgentPortal.tsx`): `portal-modernization`, `agent-glass`, `nav-patterns`, `agent-terrace`, `agent-dna`, `agent-light`, `agent-clean`, `agent-bukit`, `agent-nav`, `agent-icons`. Yang belakangan menang. Gaya baru masuk ke `agent-bukit.css` atau berkas fiturnya sendiri, bukan ke berkas yang lebih awal.
+
+## 20. Operator dan aplikasi internal lain
+
+**Operator (`/operatorapp`), tayang tetapi belum memakai gaya baru.** Masih memakai kulit putih SurePath Clear v2.10.1: kelas `sp-modern-app sp-operator-premium`, `portal-modernization.css` lalu `portal-clear.css`, kepala `PortalHeader`, dan menu bawah `PortalTabBar` dengan enam menu (Beranda, Polis, Klaim, Tarik, Agen, Profil).
+
+- Memperbaiki layar yang ada: pakai token `--ds-*` dan komponen `components/ui`.
+- Membuat layar besar yang baru: tanyakan dulu ke pemilik apakah Operator ikut pindah ke Meja kerja. Jangan memindahkan satu layar saja, supaya tidak ada dua gaya di satu aplikasi.
+
+**CRM pemasaran (`/marketingapp`) dan aplikasi penagihan (`/wacrm`)** memakai token dasar. Belum ada desain khusus.
+
+**Halaman untuk klien** (`/q/:kode`, `/sppa/:token`, `/polis/:token`, `/payment/*`): putih, logo lengkap di atas, satu kolom, satu tombol. Orang membukanya dari WhatsApp di HP, jadi tidak ada menu, ajakan memasang, atau hiasan.
+
+**Tanda air** (`ScreenWatermark`) ada di Portal Asuransi dan Admin supaya tangkapan layar bisa ditelusuri. Jangan dilepas demi kebersihan tampilan.
+
+## 21. Layar masuk
+
+Satu aturan untuk semua: **satu gambar yang bercerita tentang pekerjaan orang yang masuk, satu kalimat, satu formulir.** Tiap portal punya layarnya sendiri dan tidak saling meniru.
+
+**Sama di semua portal**
+- Aturan masuk, kode email, dan atur ulang kata sandi tidak diubah oleh desain. Layar hanya kulitnya.
+- Formulirnya kertas putih dengan label di atas kolom. Tombol utama hijau hutan.
+- Pesan salah berupa kalimat di dekat formulir. Animasi hanya hiasan dan tidak pernah menjadi satu-satunya tanda.
+- Tanpa daftar fitur, lencana, dan slogan. Orang datang untuk masuk.
+- Foto mengikuti §13.4, dan gerak berhenti dengan `prefers-reduced-motion`.
+- Bekerja dengan papan ketik: fokus di kolom pertama, Enter mengirim.
+
+### 21.1 Apps Mitra: "Jalan senja" (tayang, v2.102.0)
+
+Foto mobil di jalan pegunungan saat matahari terbenam memenuhi layar HP. Saat dibuka, cahaya hijau berjalan di pagar jalan sampai lampu mobilnya menyala. Menekan Masuk membuat lampunya berkedip, kameranya mendekat, dan formulirnya naik sebagai lembar putih di atas foto yang sama. Kata sandi yang ditolak menyalakan lampu hazard, bersama pesannya. Malam hari fotonya menggelap. Laptop melihat fotonya sepenuh layar dengan kartu formulir di sampingnya.
+
+Berkas: `AgentCover.tsx`, `auth/PartnerStage.tsx`, `auth/PartnerShell.tsx`, `agent-foto.css`, `agent-auth.css`. Aturan rinci di AGENT_APP_STANDARD §0.0.11.
+
+<!-- LOGIN-PORTAL:MULAI
+Tempat untuk layar masuk B2B, asuransi, dan Admin yang baru.
+PR yang menayangkannya mengisi §21.2 sampai §21.4 dan mengganti labelnya menjadi "tayang, vX.Y.Z".
+Isi tiap bagian: cerita fotonya, susunan di laptop, susunan di HP, apa yang bergerak dan kapan,
+mode gelap, berkasnya, dan sumber fotonya di public/art/LICENSE.md.
+-->
+
+### 21.2 Portal B2B (sedang dibuat)
+
+> **Tempat isian.** Layar barunya belum ada di `main`. Yang tayang sekarang: `B2BLogin.tsx`, panel merek hijau di kiri dan kartu formulir di kanan.
+
+### 21.3 Portal Asuransi (sedang dibuat)
+
+> **Tempat isian.** Layar barunya belum ada di `main`. Yang tayang sekarang: `InsurerLogin.tsx` di atas `LoginSplitShell`.
+
+### 21.4 Admin (sedang dibuat)
+
+> **Tempat isian.** Layar barunya belum ada di `main`. Yang tayang sekarang: `AdminLogin.tsx` di atas `LoginSplitShell`. Admin selalu terang setelah masuk.
+
+<!-- LOGIN-PORTAL:SELESAI -->
+
+### 21.5 Operator, penagihan, dan masuk umum (tayang)
+
+`LoginSplitShell` (latar putih, panel charcoal di kiri pada laptop, tombol hijau hutan) dipakai Operator dan formulir masuk umum. Aplikasi penagihan memakai `WacrmLogin`. Keduanya belum diminta untuk diubah.
+
+## 22. Website (`/`)
+
+**Tayang v2.84.0**, dengan ajakan memasang aplikasi sejak v2.101.0. Sumber: `src/styles/site-kertas.css` (`--sk-*`), komponen di `src/pages/site/kertas.tsx`, rangka di `SiteLayout.tsx`.
+
+| Bagian | Aturan |
+|---|---|
+| Latar | Putih dan `#F6F7F6` bergantian. Garis hijau (`JalurLine`) menyambung antarbagian |
+| Judul | Sora 700, rapat, satu gagasan. Contoh yang tayang: "Beli asuransi nggak ribet." |
+| Pembuka halaman | `PageHero`: label kecil, judul, satu paragraf, paling banyak dua tombol, dan satu gambar |
+| Video | `PaperVideo`: video di dalam bingkai kertas berlapis. Gambar diamnya tampil dulu; videonya diunduh setelah halaman tenang, 480 px di HP dan 720 px di layar besar, dan tidak diputar saat hemat data atau gerak dikurangi |
+| Ikon | `PaperIkon` hasil render, bukan ikon garis |
+| Kartu | Putih, sudut 24, garis rambut, bayangan dua lapis |
+| Aplikasi | `AppPhone` berisi tangkapan layar asli dengan data contoh |
+| Muncul saat digulir | `SkReveal`: naik 18 px sekali. Isi tetap terbaca bila skrip gagal |
+| Memuat halaman | `SitePageSkeleton`, bukan pemuat portal |
+| Bahasa | Indonesia dan Inggris berdampingan lewat `t('Indonesia', 'English')`. Tidak ada teks yang hanya satu bahasa |
+
+- **Ajakan memasang** (`src/pages/site/pasang/`, `services/ajakanPasang.ts`): lembar yang terbuka sendiri di HP, selalu punya jalan keluar yang jelas, dan muncul lagi setelah 1, 3, lalu 7 hari. Tidak muncul di tautan klien, halaman hukum, komputer, dan halaman pertama pengunjung dari mesin pencari.
+- **Isi halaman jujur**: hanya produk yang benar bisa dibeli yang punya tombol beli. Yang lain tertulis "Segera hadir". Tanpa testimoni, angka, atau penghargaan karangan.
+- **Kecepatan**: gambar terbesar di layar pertama dimuat lebih dulu, sisanya belakangan. Hurufnya dari `/fonts/`, bukan dari luar.
+
+**Usulan, belum disetujui:** versi yang lebih berwarna (PR #606). Pemilik merasa latar putih polos terlalu sepi, tetapi belum memilih warnanya.
+
+## 23. Email
+
+**Ada di `main` sejak v2.104.0.** Bab rinci, termasuk cara menambah email dan ilustrasi: [`EMAIL_DESIGN.md`](EMAIL_DESIGN.md). Desain sebuah email baru sampai ke penerima setelah edge function pengirimnya dipasang.
+
+Satu susunan untuk semua: bingkai kertas berwarna, adegan di atas, label kecil, judul, lalu lembar putih berisi rincian dan satu tombol hijau hutan. Yang berbeda hanya ilustrasi dan warnanya.
+
+| Desain | Untuk | Bingkai | Aksen |
+|---|---|---|---|
+| `polis` | Disetujui, polis terbit | `#124624` | `#187038` |
+| `sambutan` | Pengguna baru, undangan | `#9A3D17` | `#9A3D17` |
+| `pengajuan` | Pengajuan yang perlu ditinjau | `#0C4A40` | `#0F6B5B` |
+| `perbaikan` | Ditolak, perlu dilengkapi | `#63402A` | `#8A4B1F` |
+| `pembayaran` | Premi masuk, komisi cair | `#43490F` | `#6B5A00` |
+| `pengingat` | Jatuh tempo | `#4F1F38` | `#93304F` |
+| `klaim` | Kabar klaim | `#2C4A43` | `#22665A` |
+| `keamanan` | Kode, PIN, kata sandi | `#0B3326` | `#0F4D38` |
+| `kabar` | Pengumuman | `#7A2440` | `#9B2D4E` |
+| `laporan` | Laporan harian Admin | `#2B3A33` | `#B0521A` |
+
+- Sumber warnanya `supabase/functions/_shared/emailDesigns.ts`. Jangan menulis HTML email sendiri.
+- Kode dan penolakan memakai kartu yang tenang, tanpa Pathy.
+- Semua hal penting berupa teks, jadi email tetap lengkap saat gambarnya diblokir. Versi teks selalu ikut.
+- Setiap email pengajuan menyebut nama tertanggung, pelat, dan nomor order di subjeknya. Nomor KTP dan NPWP tidak pernah.
+- Pengirimnya SurePath, bukan nama orang.
+
+## 24. Kartu ucapan
+
+Kartu tahun baru dan penutup tahun memakai adegan kertas yang sama, tetapi bergerak dan hanya dipakai sekali. Berkas kerjanya disimpan pemilik di luar repo; gambar jadinya di `/email/`.
+
+- **Ukuran**: GIF 720 x 872 di dalam email, di bawah 2 MB, dengan satu gambar diam bila geraknya tidak didukung. Bingkai pertamanya sudah lengkap, karena sebagian aplikasi email tidak memutar GIF.
+- **Kartu bernama untuk dibagikan**: JPG 1080 x 1920, dan semua isinya tetap utuh saat dipotong 4:5.
+- **Ceritanya** satu, dari dunia kita: jalan, mobil, bukit, matahari, malam. Bukan kembang api dan pita yang bisa dipakai siapa pun.
+- **Kalimatnya** seperti orang yang kenal penerimanya: pendek, hangat, spesifik. Dua orang tidak menerima kalimat yang sama bila namanya tercantum.
+- **Pengirimnya** SurePath untuk mitra. Kartu untuk perusahaan yang bekerja sama dikirim atas nama pemilik, bahasanya sedikit lebih resmi, dan memakai nama resmi perusahaannya.
+- Tidak ada yang dikirim sebelum pemilik melihat contohnya dan mengatakan ya.
+
+## 25. PDF, deck, dan dokumen
+
+### 25.1 PDF dari aplikasi (tayang)
+
+| Dokumen | Berkas di `services/` | Wujudnya |
+|---|---|---|
+| Penawaran | `quotationSlipPdf.ts` | Tiga halaman: sampul hijau tua dengan QR, rincian di kertas putih, lalu premi dan pembayaran. Susunannya tidak diubah tanpa persetujuan pemilik |
+| SPPA | `sppaPdf.ts` | Kepala hijau hutan dengan garis daun di bawahnya, nomor order dan halaman di kanan |
+| Perjanjian, laporan foto, tagihan B2B, jadwal armada | `agreementPdf.ts`, `surveyReportPdf.ts`, `b2bInvoicePdf.ts`, `pdfService.ts` | Kertas putih, masih memakai emerald lama |
+
+- Acuan warna untuk PDF baru atau yang sedang diubah: `sppaPdf.ts`, yaitu hijau `#187038`, daun `#8DC63F`, tinta `#1C1C1C`. Yang berbeda dicatat sebagai utang di `design.md` §15.
+- Angka uang rata kanan, satu komponen satu baris, dan totalnya paling jelas. Nama perusahaan asuransi penerbit selalu tertulis.
+- Nomor dokumen dan nomor halaman ada di setiap halaman.
+
+### 25.2 Deck dan dokumen panjang
+
+- **Satu gagasan per halaman**, judulnya kalimat yang menyatakan isinya. Pembaca awam harus paham dari judul saja.
+- Paling banyak sepuluh halaman isi, di luar pembuka dan penutup, kecuali pemilik meminta lain.
+- Huruf isi minimal 13 pt di dokumen dan 18 pt di deck. Halaman tidak dibiarkan setengah kosong.
+- Satu dunia gambar dari awal sampai akhir: kertas berlapis kita, bukan campuran foto stok dan ikon.
+- Dua bahasa berarti Indonesia lebih dulu, dan keduanya mudah dibedakan serta sama mudahnya dibaca.
+- Angka punya sumber. Tangkapan layar memakai data contoh. Nama klien hanya bila sudah diizinkan.
+- PT Ruang Proteksi Indonesia **bekerja sama dengan perusahaan asuransi berizin OJK**. Jangan menulis SurePath sendiri berizin.
+- Berkasnya bisa diedit: teks tetap teks, bukan gambar.
+
+## 26. Suara tulisan
+
+Tulis seperti orang yang paham dan tidak terburu-buru menjelaskan ke orang yang ia hormati.
+
+| Lakukan | Hindari |
+|---|---|
+| "Pilih", "buka", "lihat" | "Ketuk", "klik", "silakan" |
+| "Anda" di semua layar dan email | Campuran "Anda", "kamu", dan "-mu" |
+| "Mobil Anda belum bisa diajukan. Foto kanan belum ada." | "Terjadi kesalahan. Silakan coba lagi." |
+| "15 hal menunggu Anda" | "Selamat datang di dashboard" |
+| "Perusahaan asuransi menerbitkan polisnya" | "Polis Anda langsung disetujui" |
+| "Rp 1.250.000", "Rp 1,8 jt", "2,5%", "5 Desember 2026", "14.30 WIB" | "Rp1250000", "2.5%", "05/12/26" |
+| Kalimat pendek dengan satu maksud | Slogan, kata sifat berderet, tanda seru |
+
+- **Istilah**: mitra (bukan agen, di Apps Mitra dan kepada mereka), nasabah atau nama orangnya, perusahaan asuransi, polis, pengajuan, perpanjangan, premi, komisi. Istilah teknis dan nama vendor tidak tampil: "Pembayaran premi", bukan "Pembayaran Xendit".
+- **Status dari database** diterjemahkan di satu tempat (`lib/namaAdmin.ts` untuk Admin), tidak pernah tampil mentah.
+- **Tombol** menyebut hasilnya: "Kirim tautan pembayaran", bukan "Lanjut" atau "OK".
+- **Pesan gagal** menyebut apa yang terjadi, apakah isiannya aman, dan langkah berikutnya.
+- **Kabar baik** secukupnya. Satu kalimat, tanpa seruan.
+- **Janji**: premi mengikuti tarif OJK, harga akhir dan keputusan klaim di perusahaan asuransi. Jangan menulis "pasti", "termurah", atau "dijamin".
+- **Cegah tulisan generik**: tanpa tanda pisah panjang, tanpa "bukan sekadar X, tetapi Y", tanpa deretan tiga kata sifat, tanpa "solusi", "revolusioner", "seamless". Baca keras-keras; kalau tidak ada orang yang akan mengucapkannya, tulis ulang.
+- **Data orang** hanya sebanyak yang perlu dilihat. Nomor KTP, rekening, dan kontak tidak ada di daftar, subjek email, atau alamat halaman.
+
+## 27. Merawat panduan ini
+
+**Aturannya satu: setiap rilis yang mengubah tampilan memperbarui panduan ini di PR yang sama.** PR yang mengubah warna, huruf, ikon, susunan, gerak, atau kalimat baku tanpa menyentuh panduan ini belum selesai.
+
+1. Ubah bab permukaannya. Kalau aturannya berlaku di semua tempat, ubah §1 sampai §16 dan hapus versi lamanya, jangan ditumpuk.
+2. Tulis versi yang tayang, dan berkas tempat aturannya hidup.
+3. Keputusan pemilik masuk ke §11 dengan tanggalnya.
+4. Yang belum disetujui diberi label *Usulan*. Setelah tayang, labelnya diganti.
+5. Naikkan baris "Dicocokkan dengan" di kepala panduan setelah nilainya diperiksa ke kode.
+6. Nomor bab tidak diubah. Komentar kode dan uji menunjuk ke §4, §6, §7, §9, dan §12 sampai §18. Bab baru ditambah di belakang.
+7. Uji `agentCraftMotionType.test.tsx` membaca judul §16 dan skala `14, 16, 20, 28` serta `8, 16, 24`. Kalau judulnya memang harus berubah, ubah ujinya di PR yang sama.
+8. Repo ini publik. Jangan menulis celah keamanan, data orang, hubungan dengan klien atau perusahaan asuransi, tarif komisi, atau isi log di sini.
+
+Utang desain yang sudah diketahui dicatat di [`design.md`](../design.md) §15, bukan di sini.
+
+## 28. Dokumen desain lama
+
+Disimpan sebagai sejarah keputusan. Jangan dipakai untuk pekerjaan baru.
+
+| Dokumen | Digantikan oleh |
+|---|---|
+| `DESIGN_SYSTEM_v1_2026-06.md` | Panduan ini |
+| `SUREPATH_MASTER_UI_SYSTEM.md` | §2 dan §8 |
+| `AGENT_UI_KIT.md` ("Kaca Pagi") | §19 |
+| `design/AGENT_VISUAL_REFRESH.md` ("Terrace") | §19 |
+| `design/LIVING_TERRACE.md` | §3, §18, §19 |
+| `design/DASHBOARD_VISUAL_REFRESH.md` | §18 |
+| `CROSS_PORTAL_VISUAL_MODERNIZATION.md` | §18 dan §20 |
+| `UI_REDESIGN_2026-10.md`, `ADMIN_PORTAL_2.0_PLAN.md` | §18.5 dan §18.6 |
+| `UI_UX_AUDIT_2026-10-13.md`, `PORTAL_NAVIGATION_AUDIT_2026-10-16.md` | §15 dan §18 |
+| `UI_UX_REDESIGN_AGENT_FIRST_2026.md`, `APP_REVAMP_EXECUTION.md` | §19 dan `CHANGELOG.md` |
+| `OPERATOR_APP_REDESIGN.md` | §20 |

@@ -1,5 +1,12 @@
 # SurePath Session Context
-**Updated:** 2026-12-30 (v2.100.0 Order mitra dari pengajuan sampai e-polis)
+**Updated:** 2026-12-31 (panduan desain v4, dicocokkan dengan v2.104.0)
+
+## Desain: satu sumber
+
+- `docs/DESIGN_SYSTEM.md` v4 memuat semua permukaan. Baca §0 sampai §11, lalu bab yang disentuh. Keputusan pemilik ada di §11, dokumen lama di §28 adalah arsip.
+- Setiap rilis yang mengubah tampilan memperbarui panduan itu di PR yang sama (§27). Yang belum disetujui pemilik ditulis sebagai *Usulan*.
+- Layar masuk B2B, asuransi, dan Admin punya tempat isian di §21.2 sampai §21.4. PR yang menayangkannya mengisinya.
+- Sejak v2.100.1: portal nasabah ditutup sementara (`docs/PORTAL_NASABAH.md`). v2.101.0: ajakan memasang di website. v2.102.0: layar masuk mitra dengan foto. v2.104.0: email sepuluh desain (`docs/EMAIL_DESIGN.md`).
 
 ## 30 Des 2026 — v2.100.0 Order, keputusan asuransi, dan perbaikan
 
