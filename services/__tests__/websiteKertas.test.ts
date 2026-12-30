@@ -19,9 +19,11 @@ describe('Website pemasaran kertas berlapis (v2.84.0)', () => {
     }
   });
 
-  it('memasang dari website membuka aplikasi Nasabah', () => {
-    const manifest = JSON.parse(read('public/manifest.webmanifest'));
-    expect(manifest.start_url).toBe('/custapp?source=pwa');
+  it('memasang dari website memasang SurePath Mitra (v2.101.0)', () => {
+    const html = read('index.html');
+    expect(html).toContain('id="sp-manifest"');
+    expect(html).toContain("'/manifest-agent.webmanifest'");
+    expect(JSON.parse(read('public/manifest-agent.webmanifest')).start_url).toBe('/agapps');
   });
 
   it('memuat huruf dari server sendiri, bukan Google Fonts', () => {

@@ -1,6 +1,8 @@
 import React from 'react';
-import { ArrowRight, Check, Info } from 'lucide-react';
+import { ArrowRight, Check, Info, MessageCircle } from 'lucide-react';
 import { Language } from '../../types';
+import { SUREPATH_WHATSAPP } from '../../constants';
+import { isCustomerPortalOpen } from '../../services/customerPortal';
 import { PRODUCT_CONTENT, Loc } from './productInfoContent';
 import { Mascot } from '../../components/ui/Mascot';
 import SiteLayout from './site/SiteLayout';
@@ -36,6 +38,19 @@ const ProductInfoPage: React.FC<Props> = (props) => {
   const { name, tagline, description, features, coverageItems, startingPrice, highlights, comingSoon, segments, disclaimer } = product;
   const ctaLabel = comingSoon ? (isEN ? 'Join the waitlist' : 'Daftar minat') : (isEN ? 'Buy now' : 'Beli sekarang');
   const ikon = PRODUCT_IKON[productId] || 'mobil';
+  // Selama portal nasabah ditutup sementara, tidak ada akun untuk membeli atau
+  // mendaftar minat sendiri, jadi tombolnya langsung ke tim di WhatsApp.
+  const selfServe = isCustomerPortalOpen();
+  const waText = comingSoon
+    ? (isEN ? `Hi SurePath, please let me know when ${L(name)} is available.` : `Halo SurePath, tolong kabari saya saat ${L(name)} sudah tersedia.`)
+    : (isEN ? `Hi SurePath, I would like to buy ${L(name)}.` : `Halo SurePath, saya ingin membeli ${L(name)}.`);
+  const cta = (openLabel: string, className = '') => (selfServe
+    ? <button onClick={onSignIn} className={`sk-btn sk-btn--primary ${className}`}>{openLabel} <ArrowRight size={18} /></button>
+    : (
+      <a href={`https://wa.me/${SUREPATH_WHATSAPP}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer" className={`sk-btn sk-btn--primary ${className}`}>
+        <MessageCircle size={18} aria-hidden /> {comingSoon ? (isEN ? 'Join the waitlist on WhatsApp' : 'Daftar minat lewat WhatsApp') : (isEN ? 'Buy with our team' : 'Beli lewat WhatsApp')}
+      </a>
+    ));
 
   return (
     <SiteLayout {...props} active="products">
@@ -45,7 +60,7 @@ const ProductInfoPage: React.FC<Props> = (props) => {
         lead={L(description)}
         actions={
           <>
-            <button onClick={onSignIn} className="sk-btn sk-btn--primary">{ctaLabel} <ArrowRight size={18} /></button>
+            {cta(ctaLabel)}
             {!comingSoon && <a href="/kalkulator" onClick={e => { e.preventDefault(); navigate('/kalkulator'); }} className="sk-btn sk-btn--ghost">{isEN ? 'Check the premium' : 'Cek premi dulu'}</a>}
           </>
         }
@@ -136,10 +151,12 @@ const ProductInfoPage: React.FC<Props> = (props) => {
                 <p className="sk-body mt-2">
                   {comingSoon
                     ? (isEN ? 'Leave your details and our team will reach out once the product is available. Free, with no obligation to buy.' : 'Tinggalkan data Anda dan tim kami akan menghubungi begitu produk tersedia. Gratis, tanpa kewajiban membeli.')
+                    : !selfServe
+                      ? (isEN ? 'Our team helps you compare premiums from partner insurers. The insurer issues your policy once it is approved.' : 'Tim kami membantu membandingkan premi dari asuransi mitra. Polis diterbitkan perusahaan asuransi setelah disetujui.')
                     : (isEN ? 'Sign up, compare premiums from partner insurers, and pay online. The insurer issues your policy once it is approved.' : 'Daftar, bandingkan premi dari asuransi mitra, lalu bayar online. Polis diterbitkan perusahaan asuransi setelah disetujui.')}
                 </p>
               </div>
-              <button onClick={onSignIn} className="sk-btn sk-btn--primary self-start sm:self-center">{comingSoon ? ctaLabel : (isEN ? 'Get started' : 'Mulai sekarang')} <ArrowRight size={18} /></button>
+              {cta(comingSoon ? ctaLabel : (isEN ? 'Get started' : 'Mulai sekarang'), 'self-start sm:self-center')}
             </div>
           </SkReveal>
 

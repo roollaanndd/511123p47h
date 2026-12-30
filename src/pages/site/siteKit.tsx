@@ -524,7 +524,7 @@ export const PWAPopup: React.FC<{ onDismiss: () => void; onInstall: () => void }
 );
 
 // ─── Chrome context — exposes the PWA install handler to nested sections ───────
-export const SiteChromeContext = createContext<{ onInstall: () => void; installed: boolean }>({ onInstall: () => {}, installed: false });
+export const SiteChromeContext = createContext<{ onInstall: (dari?: string) => void; installed: boolean }>({ onInstall: () => {}, installed: false });
 export const useSiteChrome = () => useContext(SiteChromeContext);
 
 // ─── 3D tilt hook — attach to any card for mouse-tracking perspective ─────────

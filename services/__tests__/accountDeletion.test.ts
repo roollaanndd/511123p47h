@@ -341,10 +341,11 @@ describe('nativeRouteDecision — app toko hanya Nasabah dan Mitra', () => {
   it('belum masuk: halaman login nasabah/mitra terbuka, sisanya ke pemilih app', () => {
     expect(nativeRouteDecision('/custapp', null, '')).toEqual({ kind: 'pass' });
     expect(nativeRouteDecision('/agapps', null, '')).toEqual({ kind: 'pass' });
-    expect(nativeRouteDecision('/login', null, '')).toEqual({ kind: 'chooser' });
-    expect(nativeRouteDecision('/choose-app', null, '')).toEqual({ kind: 'chooser' });
+    // `true` = portal nasabah terbuka; keadaan tertutup diuji di portalNasabah.test.tsx.
+    expect(nativeRouteDecision('/login', null, '', true)).toEqual({ kind: 'chooser' });
+    expect(nativeRouteDecision('/choose-app', null, '', true)).toEqual({ kind: 'chooser' });
     for (const p of ['/', '/admin', '/operatorapp', '/b2bapps', '/insurerapp', '/financing', '/products', '/marketingapp']) {
-      expect(nativeRouteDecision(p, null, ''), p).toEqual({ kind: 'redirect', to: '/choose-app' });
+      expect(nativeRouteDecision(p, null, '', true), p).toEqual({ kind: 'redirect', to: '/choose-app' });
     }
   });
 
