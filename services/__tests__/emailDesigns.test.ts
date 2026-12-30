@@ -171,8 +171,9 @@ describe('email di luar katalog', () => {
     const all = resendTemplates();
     expect(all.map((t) => t.alias)).toEqual(EMAIL_DESIGN_KEYS.map((k) => `surepath-${k}`));
     for (const t of all) {
-      const used = new Set([...t.html.matchAll(/\{\{\{([A-Z_]+)\}\}\}/g)].map((m) => m[1]));
+      const used = new Set([...(t.html + t.text).matchAll(/\{\{\{([A-Z_]+)\}\}\}/g)].map((m) => m[1]));
       expect([...used].sort()).toEqual(t.variables.map((x) => x.key).sort());
+      expect(t.text).not.toContain('{{{RINCIAN}}}');
     }
   });
   it('surat manual: desain dari subjek, isi di-escape, tautan wajib https', () => {

@@ -50,7 +50,7 @@ Paragraf yang ditulis `**1. Judul.** isi` tampil sebagai langkah bernomor. `**te
 
 ## Email yang dikirim manual lewat Resend
 
-Resend punya satu template per desain, dengan alias `surepath-polis`, `surepath-sambutan`, dan seterusnya. Isian: `PRATINJAU`, `LABEL`, `JUDUL`, `PEMBUKA`, `RINCIAN`, `ISI`, `TOMBOL`, `TAUTAN`, `CATATAN`. Teks biasa ditulis langsung (`<br><br>` untuk paragraf baru, tanda `<` dan `&` dari data orang harus di-escape). `RINCIAN` diisi HTML dari `dataTableBlock`, atau dikosongkan. Pengirimnya SurePath dengan alamat umum.
+Resend punya satu template per desain, dengan alias `surepath-polis`, `surepath-sambutan`, dan seterusnya. Isian: `PRATINJAU`, `LABEL`, `JUDUL`, `PEMBUKA`, `RINCIAN`, `RINCIAN_TEKS`, `ISI`, `TOMBOL`, `TAUTAN`, `CATATAN`. Teks biasa ditulis langsung, satu paragraf per isian; tanda `<` dan `&` dari data orang harus di-escape. `RINCIAN` diisi HTML dari `dataTableBlock` dan `RINCIAN_TEKS` isi yang sama sebagai teks, atau keduanya dikosongkan. Pengirimnya SurePath dengan alamat umum.
 
 Setelah susunan kartu berubah, buat ulang isinya dan perbarui template di Resend:
 

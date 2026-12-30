@@ -89,13 +89,22 @@ export function authTemplates(): Record<string, string> {
 }
 
 export interface ResendTemplate {
-  name: string; alias: string; subject: string; html: string;
+  name: string; alias: string; subject: string; html: string; text: string;
   variables: Array<{ key: string; type: 'string'; fallbackValue: string }>;
 }
 
 /**
+ * Versi teks template Resend. Ditulis sendiri karena versi otomatis Resend
+ * menampilkan tag HTML milik RINCIAN apa adanya.
+ */
+const RESEND_TEXT = [
+  '{{{JUDUL}}}', '{{{PEMBUKA}}}', '{{{RINCIAN_TEKS}}}', '{{{ISI}}}', '{{{TOMBOL}}}: {{{TAUTAN}}}', '{{{CATATAN}}}',
+  'Salam hangat,\nTim SurePath\nPT Ruang Proteksi Indonesia · myinsurepath.com',
+].join('\n\n');
+
+/**
  * Template Resend per desain. Isinya variabel: teks biasa untuk judul dan
- * kalimat, HTML dari `dataTableBlock` untuk RINCIAN.
+ * kalimat, HTML dari `dataTableBlock` untuk RINCIAN dan teksnya di RINCIAN_TEKS.
  */
 export function resendTemplates(): ResendTemplate[] {
   return EMAIL_DESIGN_KEYS.map((key) => {
@@ -108,18 +117,18 @@ export function resendTemplates(): ResendTemplate[] {
     const v = (name: string, fallbackValue: string) => ({ key: name, type: 'string' as const, fallbackValue });
     return {
       name: `SurePath ${d.name}`, alias: `surepath-${key}`, subject: `SurePath: ${d.name}`,
-      html: compact(html),
+      html: compact(html), text: RESEND_TEXT,
       variables: [
         v('PRATINJAU', 'Kabar dari SurePath'), v('LABEL', d.name), v('JUDUL', 'Halo'), v('PEMBUKA', 'Ada kabar dari SurePath untuk Anda.'),
-        v('RINCIAN', ' '), v('ISI', ' '), v('TOMBOL', 'Buka SurePath'), v('TAUTAN', 'https://myinsurepath.com'),
-        v('CATATAN', ' '), v('ALAMAT_GAMBAR', EMAIL_ASSET_BASE),
+        v('RINCIAN', ' '), v('RINCIAN_TEKS', ' '), v('ISI', ' '), v('TOMBOL', 'Buka SurePath'), v('TAUTAN', 'https://myinsurepath.com'),
+        v('CATATAN', 'Anda menerima email ini dari tim SurePath.'), v('ALAMAT_GAMBAR', EMAIL_ASSET_BASE),
       ],
     };
   });
 }
 
 /** Spasi antartag dibuang; isi teks tidak berubah. */
-export const compact = (html: string): string => html.replace(/>\s*\n\s*</g, '><').replace(/\n\s*/g, ' ');
+export const compact = (html: string): string => html.replace(/>\s*\n\s*</g, '><').replace(/\s+/g, ' ').replace(/\}\}\} </g, '}}}<');
 
 export interface Letter {
   subjek: string; desain?: string; pratinjau?: string; label: string; judul: string; pembuka: string;
