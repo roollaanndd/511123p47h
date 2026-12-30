@@ -11,9 +11,9 @@ import { safeError } from '../../_shared/errorMap.ts';
 import { stripAgentContactFromClient } from '../../_shared/clientContact.ts';
 import { dispatchOrderResubmittedEmails } from '../../_shared/emailNotify.ts';
 import { readConsentRecord, requiresSppaConsent, sppaContentHash } from '../../_shared/sppaConsent.ts';
-import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
+import { escapeTelegramHtml, stripAgentEarnings } from '../../_shared/fieldFilter.ts';
 import {
-  applyChanges, cleanReason, currentValues, maskContacts, readChanges, readInsurerRequest, readRevisions,
+  applyChanges, cleanReason, currentValues, maskContacts, maskName, readChanges, readInsurerRequest, readRevisions,
   reasonOf, revisionNeeded, slotLabel, MAX_REVISIONS, REVISION_LABEL, type OrderRevision, type RevisionField,
 } from '../../_shared/orderRevision.ts';
 import { findClientIdByEmail } from './clientLink.ts';
@@ -22,13 +22,16 @@ import { writeOrder, type OrderRow } from './orderWrite.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Dokumen order yang diunggah setelah keputusan. */
-async function newDocuments(db: GatewayContext['db'], order: OrderRow, since: string | null): Promise<Array<{ doc_type: string; slot: string | null }>> {
-  let q = db.from('sp_documents').select('doc_type, meta, created_at')
+const STAFF_ROLES = new Set(['MASTER_ADMIN', 'ADMIN', 'OPERATOR']);
+
+/** Dokumen yang diunggah pengaju atau SurePath setelah keputusan. */
+async function newDocuments(db: GatewayContext['db'], order: OrderRow, ownerIds: readonly string[], since: string | null): Promise<Array<{ doc_type: string; slot: string | null }>> {
+  let q = db.from('sp_documents').select('doc_type, meta, created_at, uploaded_by, uploaded_by_role')
     .eq('entity_type', 'policy_order').eq('entity_id', String(order.order_number ?? order.id));
   if (since) q = q.gt('created_at', since);
   const { data } = await q.limit(100);
-  return ((data ?? []) as Array<{ doc_type: string; meta?: Record<string, unknown> | null }>)
+  return ((data ?? []) as Array<{ doc_type: string; meta?: Record<string, unknown> | null; uploaded_by?: string | null; uploaded_by_role?: string | null }>)
+    .filter((d) => ownerIds.includes(String(d.uploaded_by)) || STAFF_ROLES.has(String(d.uploaded_by_role)))
     // Laporan audit dibuat sistem, bukan kiriman mitra.
     .filter((d) => d.doc_type !== 'SURVEY_AUDIT_REPORT')
     .map((d) => ({ doc_type: d.doc_type, slot: typeof d.meta?.slot === 'string' ? d.meta.slot : null }));
@@ -43,7 +46,8 @@ export async function handleOrderRevisionAction(action: string, ctx: GatewayCont
   if (!(await checkRateLimit(`resubmit-order:${caller.ownerId}`, 30))) {
     return json({ error: 'Terlalu banyak percobaan. Coba lagi dalam 1 jam.' }, 429);
   }
-  const note = cleanReason(params.note, 1000);
+  // Catatan sampai ke asuransi, yang hanya boleh tahu kode mitra.
+  const note = maskName(maskContacts(cleanReason(params.note, 1000)), caller.spUser.role === 'AGENT' ? caller.spUser.name : '');
 
   const written = await writeOrder(db, orderId, async (order) => {
     // Order orang lain dijawab sama dengan order yang tidak ada.
@@ -75,7 +79,7 @@ export async function handleOrderRevisionAction(action: string, ctx: GatewayCont
     }
 
     const decidedAt = after === 'REJECTED_BY_SUREPATH' ? order.reviewed_at ?? null : order.insurer_decision_at ?? order.reviewed_at ?? null;
-    const docs = await newDocuments(db, order, decidedAt);
+    const docs = await newDocuments(db, order, caller.ownerIds, decidedAt);
     const request = after === 'REQUEST_INFO' ? readInsurerRequest(order.vehicle_details) : null;
     const missing = (request?.slots ?? []).filter((s) => !docs.some((d) => d.slot === s));
     if (missing.length > 0) {
@@ -136,11 +140,13 @@ export async function handleOrderRevisionAction(action: string, ctx: GatewayCont
   }
 
   const order = written.after;
+  // Tautan review yang dikirim sebelum perbaikan menunjuk ke isi lama: tidak berlaku lagi.
+  await db.from('sp_review_tokens').update({ expires_at: new Date().toISOString() }).eq('order_id', orderId).is('actioned_at', null);
   const revision = readRevisions(order.vehicle_details).slice(-1)[0];
   const summary = [
     revision.changed.length ? `Diperbaiki: ${revision.changed.join(', ')}.` : '',
     revision.documents ? `${revision.documents} foto atau dokumen baru.` : '',
-    revision.note ? maskContacts(revision.note) : '',
+    revision.note,
   ].filter(Boolean).join(' ');
   db.from('sp_admin_notifications').insert({
     type: 'ORDER_RESUBMITTED',
@@ -150,7 +156,7 @@ export async function handleOrderRevisionAction(action: string, ctx: GatewayCont
     read: false,
     metadata: { order_id: orderId, revision: revision.no, status: order.status },
   }).then(() => {}, () => {});
-  sendTelegram(`Order diperbaiki mitra - SurePath\n\nOrder: ${order.order_number ?? orderId}\nNasabah: ${order.client_name ?? '-'}\nStatus: Pending, menunggu keputusan`);
+  sendTelegram(`Order diperbaiki mitra - SurePath\n\nOrder: ${escapeTelegramHtml(order.order_number ?? orderId)}\nNasabah: ${escapeTelegramHtml(order.client_name ?? '-')}\nStatus: Pending, menunggu keputusan`);
   logActivity(order.insurer_id ?? null, orderId, 'ORDER_RESUBMITTED', { revision: revision.no, after: revision.after });
   // Ditolak SurePath berarti SurePath meninjau dulu; selain itu asuransi langsung dikabari.
   dispatchOrderResubmittedEmails({ orderId, toInsurer: revision.after !== 'REJECTED_BY_SUREPATH' });

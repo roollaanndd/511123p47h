@@ -61,12 +61,12 @@ describe('fixFileProblem', () => {
 describe('resubmitOrder', () => {
   it('mengirim perubahan dan catatan, lalu memberi tahu bila SPPA perlu disetujui lagi', async () => {
     api.callGateway.mockResolvedValue({ data: { order: { id: 'o1' }, sppa_needed: true } });
-    expect(await resubmitOrder('o1', { chassis: 'ABC12' }, 'sudah')).toEqual({ ok: true, order: { id: 'o1' }, sppaNeeded: true });
+    expect(await resubmitOrder('o1', { chassis: 'ABC12' }, 'sudah')).toMatchObject({ ok: true, order: { id: 'o1' }, sppaNeeded: true });
     expect(api.callGateway).toHaveBeenCalledWith('resubmit_order', { order_id: 'o1', changes: { chassis: 'ABC12' }, note: 'sudah' });
   });
 
   it('pesan server yang jelas diteruskan, pesan teknis tidak', async () => {
-    const pesan = async (res: Record<string, unknown>) => { api.callGateway.mockResolvedValue(res); const r = await resubmitOrder('o1', {}, ''); return r.ok ? '' : r.error; };
+    const pesan = async (res: Record<string, unknown>) => { api.callGateway.mockResolvedValue(res); return (await resubmitOrder('o1', {}, '')).error; };
     expect(await pesan({ error: 'NIK harus 16 digit sesuai KTP.', code: 'INVALID_CHANGES', fields: { nik: 'x' } })).toBe('NIK harus 16 digit sesuai KTP.');
     expect(await pesan({ error: 'Unknown action: resubmit_order', status: 400 })).toMatch(/belum aktif di server/);
     for (const error of ['Gateway error 502: {}', 'Failed to fetch', 'Load failed', 'Request timeout (15s). Server mungkin sedang sibuk. Coba lagi.', '']) {

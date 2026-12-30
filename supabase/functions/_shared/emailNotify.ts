@@ -118,8 +118,8 @@ export async function sendCatalogEmail(o: CatalogSendOptions): Promise<CatalogSe
   if (!bypass) {
     if (crm.paused) return { ok: false, skipped: 'paused' };
     if (stored?.enabled === false) return { ok: false, skipped: 'disabled' };
-    if (!def.flow.startsWith('insurer') && !def.operational && (await sentToday(o.db)) >= crm.dailyCap) {
-      // Kode login, email insurer dan kabar order tetap lewat; yang ditahan hanya yang bisa menunggu.
+    if (!def.flow.startsWith('insurer') && !def.submission && (await sentToday(o.db)) >= crm.dailyCap) {
+      // Kode login, email insurer dan kabar pengajuan (ke Admin, mitra, nasabah) tetap lewat; yang ditahan hanya yang bisa menunggu.
       await logRow(o.db, {
         template_key: o.key, flow: def.flow, to_email: to, subject: def.defaults.subject,
         status: 'SKIPPED', error: 'Batas kirim harian tercapai', campaign: o.campaign ?? null,

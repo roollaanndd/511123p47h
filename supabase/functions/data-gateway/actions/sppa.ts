@@ -47,6 +47,7 @@ const ORDER_SELECT = Array.from(new Set([
 /** Status yang masih boleh menerima persetujuan SPPA. */
 const CONSENTABLE_STATUS = new Set(['SUBMITTED', 'UNDER_REVIEW', 'APPROVED']);
 
+const CONTENT_CHANGED = { error: 'Isi SPPA baru saja berubah. Muat ulang lalu baca lagi sebelum menyetujui.', code: 'SPPA_CONTENT_CHANGED' };
 const INVALID_LINK = 'Tautan SPPA tidak valid atau sudah kedaluwarsa. Minta tautan baru ke agen Anda.';
 
 // deno-lint-ignore no-explicit-any
@@ -146,7 +147,7 @@ function publicOrder(order: Row): Row {
  * permintaan bersamaan tidak saling menimpa jsonb. Satu kali coba ulang.
  */
 // deno-lint-ignore no-explicit-any
-async function writeVehicleDetails(db: any, order: Row, mutate: (vd: Row) => Row): Promise<{ ok: boolean; vd?: Row; error?: unknown }> {
+async function writeVehicleDetails(db: any, order: Row, mutate: (vd: Row) => Row, contentHash?: string): Promise<{ ok: boolean; vd?: Row; error?: unknown; changed?: boolean }> {
   let current = order;
   for (let attempt = 0; attempt < 2; attempt++) {
     const next = mutate({ ...obj(current.vehicle_details) });
@@ -159,8 +160,10 @@ async function writeVehicleDetails(db: any, order: Row, mutate: (vd: Row) => Row
     if (error) return { ok: false, error };
     if (data) return { ok: true, vd: next };
     const { data: fresh, error: freshErr } = await db.from('sp_policy_orders')
-      .select('id, updated_at, vehicle_details').eq('id', current.id).maybeSingle();
+      .select(ORDER_SELECT).eq('id', current.id).maybeSingle();
     if (freshErr || !fresh) return { ok: false, error: freshErr };
+    // Persetujuan hanya berlaku untuk isi yang dilihat penyetujunya.
+    if (contentHash && (await sppaContentHash(fresh)) !== contentHash) return { ok: false, changed: true };
     current = { ...current, ...fresh };
   }
   return { ok: false };
@@ -305,8 +308,9 @@ export async function handleSppaAction(action: string, ctx: GatewayContext): Pro
             ...(prev && prev.method === 'AGENT_ATTESTED' && !cur.sppa_agent_attestation ? { sppa_agent_attestation: prev } : {}),
             sppa_consent: consent,
           };
-        });
+        }, contentHash);
         if (!written.ok) {
+          if (written.changed) return json(CONTENT_CHANGED, 409);
           if (written.error) { const e = safeError(written.error); return json(e.body, e.status); }
           return json({ error: 'Persetujuan belum tersimpan. Coba lagi.' }, 409);
         }
@@ -398,8 +402,9 @@ export async function handleSppaAction(action: string, ctx: GatewayContext): Pro
         ...cur,
         sppa_consent: rec,
         sppa_agent_attestation: rec,
-      }));
+      }), contentHash);
       if (!written.ok) {
+        if (written.changed) return json(CONTENT_CHANGED, 409);
         if (written.error) { const e = safeError(written.error); return json(e.body, e.status); }
         return json({ error: 'Atestasi belum tersimpan. Coba lagi.' }, 409);
       }

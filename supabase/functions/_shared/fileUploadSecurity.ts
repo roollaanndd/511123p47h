@@ -108,15 +108,19 @@ const orientationSegment = (value: number): Uint8Array => new Uint8Array([
   0x00, 0x00, 0x00, 0x00,
 ]);
 
+/** Foto biasa punya puluhan potongan. Ribuan potongan kecil hanya menghabiskan memori server. */
+const MAX_PARTS = 4000;
+
 function rebuildJpeg(bytes: Uint8Array): Uint8Array | null {
   const tables: Uint8Array[] = [];
   let orientation = 1;
   let frame = false;
   let quantization = false;
   let scans = 0;
+  let seen = 0;
   let i = 2;
   while (i < bytes.length) {
-    if (bytes[i] !== 0xff) return null;
+    if (bytes[i] !== 0xff || ++seen > MAX_PARTS) return null;
     while (i < bytes.length && bytes[i] === 0xff) i++;
     const marker = bytes[i++];
     if (marker === 0xd9) {
@@ -138,6 +142,7 @@ function rebuildJpeg(bytes: Uint8Array): Uint8Array | null {
       frame = true;
       tables.push(segment());
     } else if (marker === 0xdb || marker === 0xc4 || marker === 0xdd) {
+      if (payload.length === 0) return null;
       if (marker === 0xdb) quantization = true;
       tables.push(segment());
     } else if (marker === 0xe1) {
@@ -182,7 +187,9 @@ function rebuildPng(bytes: Uint8Array): Uint8Array | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const parts = [bytes.subarray(0, 8)];
   let data = false;
+  let seen = 0;
   for (let i = 8; i + 12 <= bytes.length;) {
+    if (++seen > MAX_PARTS) return null;
     const length = view.getUint32(i);
     const end = i + 12 + length;
     if (end > bytes.length) return null;
@@ -201,13 +208,15 @@ function rebuildPng(bytes: Uint8Array): Uint8Array | null {
 
 const WEBP_CHUNKS = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ICCP']);
 
-function rebuildWebp(bytes: Uint8Array): Uint8Array | null {
+function rebuildWebp(bytes: Uint8Array, canvas: { width: number; height: number }): Uint8Array | null {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const total = 8 + view.getUint32(4, true);
   if (total > bytes.length) return null;
   const parts: Uint8Array[] = [];
   let pixels = false;
+  let seen = 0;
   for (let i = 12; i + 8 <= total;) {
+    if (++seen > MAX_PARTS) return null;
     const type = ascii(bytes, i, 4);
     const length = view.getUint32(i + 4, true);
     const end = i + 8 + length;
@@ -218,7 +227,15 @@ function rebuildWebp(bytes: Uint8Array): Uint8Array | null {
       chunk.set(bytes.subarray(i, end));
       // Tanda EXIF, XMP, dan animasi dimatikan karena potongannya dibuang.
       if (type === 'VP8X') chunk[8] &= 0x30;
-      if (type === 'VP8 ' || type === 'VP8L') pixels = true;
+      if (type === 'VP8 ' || type === 'VP8L') {
+        // Ukuran yang diperiksa ada di kepala berkas; isinya harus sama besar.
+        const lead = new Uint8Array(30);
+        lead.set(bytes.subarray(0, 12));
+        lead.set(bytes.subarray(i, Math.min(end, i + 18)), 12);
+        const frame = webpDimensions(lead);
+        if (pixels || !frame || frame.width !== canvas.width || frame.height !== canvas.height) return null;
+        pixels = true;
+      }
       parts.push(chunk);
     }
     i = end + (length % 2);
@@ -250,7 +267,7 @@ export async function normalizeRasterImage(
 
   let bytes: Uint8Array | null = null;
   try {
-    bytes = mime === 'image/jpeg' ? rebuildJpeg(input) : mime === 'image/png' ? rebuildPng(input) : rebuildWebp(input);
+    bytes = mime === 'image/jpeg' ? rebuildJpeg(input) : mime === 'image/png' ? rebuildPng(input) : rebuildWebp(input, dimensions);
   } catch {
     return null; // Panjang potongan menunjuk ke luar berkas.
   }

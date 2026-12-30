@@ -106,9 +106,16 @@ export async function attachFixFiles(orderNumber: string, files: FixFiles): Prom
   return { done: sent.map((s) => s.key), failed };
 }
 
-export type ResubmitResult =
-  | { ok: true; order: SpPolicyOrder; sppaNeeded: boolean }
-  | { ok: false; error: string; code: string | null; fields: RevisionErrors; slots: string[] };
+export interface ResubmitResult {
+  ok: boolean;
+  order: SpPolicyOrder | null;
+  sppaNeeded: boolean;
+  /** Kosong bila berhasil. */
+  error: string;
+  code: string | null;
+  fields: RevisionErrors;
+  slots: string[];
+}
 
 const GAGAL_KIRIM = 'Perbaikan belum terkirim. Periksa koneksi internet, lalu coba lagi.';
 
@@ -117,11 +124,11 @@ export async function resubmitOrder(orderId: string, changes: Partial<Record<Rev
   const res = await callGateway('resubmit_order', { order_id: orderId, changes, note }) as {
     data?: { order?: SpPolicyOrder; sppa_needed?: boolean }; error?: string; code?: string; fields?: RevisionErrors; slots?: string[];
   };
-  if (res.data?.order) return { ok: true, order: res.data.order, sppaNeeded: Boolean(res.data.sppa_needed) };
+  if (res.data?.order) return { ok: true, order: res.data.order, sppaNeeded: Boolean(res.data.sppa_needed), error: '', code: null, fields: {}, slots: [] };
   const raw = typeof res.error === 'string' ? res.error : '';
   // Server versi lama belum mengenal aksi ini; jangan tampilkan pesan teknisnya.
   const error = /unknown action|forbidden: admin/i.test(raw)
     ? 'Kirim ulang belum aktif di server SurePath. Coba lagi beberapa saat lagi.'
     : !raw || /^gateway error|request timeout|failed to fetch|network|load failed/i.test(raw) ? GAGAL_KIRIM : raw;
-  return { ok: false, error, code: res.code ?? null, fields: res.fields ?? {}, slots: res.slots ?? [] };
+  return { ok: false, order: null, sppaNeeded: false, error, code: res.code ?? null, fields: res.fields ?? {}, slots: res.slots ?? [] };
 }

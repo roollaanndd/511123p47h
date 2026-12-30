@@ -145,7 +145,8 @@ Deno.serve(async (req) => {
         status:          status,
         payment_method:  paymentMethod ?? null,
         payment_channel: paymentMethod ?? null,
-        paid_amount:     paidAmount ?? null,
+        // Kolomnya angka: nominal berbentuk { value, currency } dibaca dulu.
+        paid_amount:     Number.isFinite(parsePaid(paidAmount)) ? parsePaid(paidAmount) : null,
         paid_at:         paidAt ? new Date(paidAt).toISOString() : null,
         payer_email:     null,
         xendit_payload:  { external_id, status, paymentMethod, paidAmount, paidAt },
@@ -221,6 +222,7 @@ Deno.serve(async (req) => {
           .select('token, review_url')
           .eq('order_id', payment.order_id)
           .is('insurer_action', null)
+          .is('actioned_at', null)
           .gt('expires_at', new Date().toISOString())
           .limit(1)
           .maybeSingle();

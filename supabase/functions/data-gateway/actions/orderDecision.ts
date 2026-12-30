@@ -7,6 +7,7 @@
 // dikabari (hanya Admin SurePath dan akun yang mengajukan).
 import type { ActionResult, GatewayContext } from './types.ts';
 import { safeError } from '../../_shared/errorMap.ts';
+import { escapeTelegramHtml } from '../../_shared/fieldFilter.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { cleanReason, reasonOk, REASON_REQUIRED, sanitizeInsurerRequest } from '../../_shared/orderRevision.ts';
 import { writeOrder } from './orderWrite.ts';
@@ -88,7 +89,7 @@ export async function applyInsurerDecision(ctx: GatewayContext, input: DecisionI
     read: false,
     metadata: { order_id: orderId, action, notes, insurer_id: order.insurer_id },
   }).then(() => {}, () => {});
-  sendTelegram(`Keputusan asuransi - SurePath\n\nOrder: ${no}\nNasabah: ${order.client_name ?? '-'}\nKeputusan: ${action}\nCatatan: ${notes || '-'}`);
+  sendTelegram(`Keputusan asuransi - SurePath\n\nOrder: ${escapeTelegramHtml(no)}\nNasabah: ${escapeTelegramHtml(order.client_name ?? '-')}\nKeputusan: ${action}\nCatatan: ${escapeTelegramHtml(notes || '-')}`);
 
   // ── Kabar: akun yang mengajukan ─────────────────────────────────────────
   //

@@ -28,7 +28,7 @@ const kirim = () => screen.getByRole('button', { name: 'Kirim ulang order' }) as
 beforeEach(() => {
   vi.clearAllMocks();
   api.attachFixFiles.mockImplementation(async (_no: string, files: object) => ({ done: Object.keys(files), failed: [] }));
-  api.resubmitOrder.mockResolvedValue({ ok: true, order: order({ status: 'SUBMITTED' }), sppaNeeded: false });
+  api.resubmitOrder.mockResolvedValue({ ok: true, order: order({ status: 'SUBMITTED' }), sppaNeeded: false, error: '', code: null, fields: {}, slots: [] });
 });
 
 describe('order yang ditolak', () => {

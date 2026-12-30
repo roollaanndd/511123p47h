@@ -32,6 +32,16 @@ describe('subjek email pengajuan', () => {
     expect(submissionSubject('Pengajuan DORMAN SIREGAR', { nasabah: 'Dorman Siregar', plat: '', no_order: 'ORD-7' })).toBe('Pengajuan DORMAN SIREGAR: ORD-7');
   });
 
+  it('NIK atau NPWP yang diketik di kolom nama tidak ikut ke subjek', () => {
+    for (const nomor of ['3174010101900001', '3174 0101 0190 0001', '01.234.567.8-901.000']) {
+      for (const def of PENGAJUAN) {
+        const { subject } = renderCatalogEmail(def, { subject: 'Pengajuan {{nasabah}}' }, { ...sampleVars(def), nasabah: `Budi ${nomor}`, plat: 'B 1234 XYZ', no_order: 'ORD-7' });
+        expect(subject.replace(/\D/g, ''), subject).toBe('12347');
+        expect(subject).toContain('Budi');
+      }
+    }
+  });
+
   it('baris baru di nama tidak bisa menambah kepala email', () => {
     expect(submissionSubject('Ditolak', { nasabah: 'Budi\r\nBcc: x@contoh.id', plat: '', no_order: 'ORD-7' })).not.toMatch(/[\r\n]/);
   });

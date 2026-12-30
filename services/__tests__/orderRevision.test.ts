@@ -2,7 +2,7 @@
 // Pending, dan apa yang boleh dilihat asuransi dari perbaikannya.
 import { describe, expect, it } from 'vitest';
 import {
-  applyChanges, currentValues, isResubmitted, maskContacts, normalizePlate, readChanges, readInsurerRequest, reasonOf, reasonOk,
+  applyChanges, currentValues, isResubmitted, maskContacts, maskName, normalizePlate, readChanges, readInsurerRequest, reasonOf, reasonOk,
   revisableFields, revisionNeeded, revisionsForInsurer, sanitizeInsurerRequest,
 } from '../../supabase/functions/_shared/orderRevision';
 
@@ -55,6 +55,26 @@ describe('yang boleh diperbaiki', () => {
     expect(readChanges(order(), { plate: 'bukan pelat' }, NOW).errors.plate).toBeTruthy();
   });
 
+  it('pelat yang baru terbit mengikuti wilayah yang dipilih saat order dibuat', () => {
+    const baru = (vd: Record<string, unknown>) => order({ vehicle_details: { make: 'Toyota', chassis: 'MHF123', ...vd } });
+    expect(readChanges(baru({ plate: '', plateCode: 'B' }), { plate: 'B 1 ABC' }, NOW).changes).toEqual({ plate: 'B 1 ABC' });
+    expect(readChanges(baru({ plate: 'B' }), { plate: 'B 1 ABC' }, NOW).changes).toEqual({ plate: 'B 1 ABC' });
+    expect(readChanges(baru({ plate: '', plateCode: 'B' }), { plate: 'D 1 ABC' }, NOW).errors.plate).toMatch(/buat order baru/);
+    expect(readChanges(baru({ plate: '' }), { plate: 'D 1 ABC' }, NOW).errors.plate).toMatch(/belum tercatat/);
+  });
+
+  it('satu nomor HP saja, dan isian bebas tidak membawa kontak', () => {
+    expect(readChanges(order(), { phone: '0812 0000 0002' }, NOW).errors).toEqual({});
+    expect(readChanges(order(), { phone: '081200000002 / 081200000003' }, NOW).errors.phone).toBeTruthy();
+    expect(readChanges(order(), { color: 'Hitam 0812-0000-0003', occupation: 'Dokter a@b.id' }, NOW).errors).toMatchObject({ color: expect.any(String), occupation: expect.any(String) });
+    expect(readChanges(order(), { color: 'Hitam metalik' }, NOW).changes).toEqual({ color: 'Hitam metalik' });
+  });
+
+  it('order yang polisnya pernah terbit tidak dibuka lagi', () => {
+    expect(revisionNeeded(order({ policy_number: 'P-1' }))).toBeNull();
+    expect(revisionNeeded(order({ issued_at: '2026-12-01T00:00:00Z' }))).toBeNull();
+  });
+
   it('isian yang sama atau dikosongkan bukan perubahan', () => {
     expect(readChanges(order(), { name: 'Budi  Santoso ', nik: '', email: 'budi@contoh.id' }, NOW)).toEqual({ changes: {}, errors: {} });
   });
@@ -90,7 +110,16 @@ describe('permintaan dan jejak untuk asuransi', () => {
   it('kontak di catatan mitra disamarkan, nomor rangka tidak', () => {
     expect(maskContacts('Hubungi saya di 0812-3456-7890 atau rina@contoh.id')).toBe('Hubungi saya di [kontak disamarkan] atau [kontak disamarkan]');
     expect(maskContacts('+62 812 3456 7890')).toBe('[kontak disamarkan]');
+    expect(maskContacts('WA (0812) 3456 / 7890')).toBe('WA ([kontak disamarkan]');
+    expect(maskContacts('0 8 1 2 3 4 5 6 7 8 9 0')).toBe('[kontak disamarkan]');
     expect(maskContacts('Rangka MHFM1BA3J8K012345, tahun 2021')).toBe('Rangka MHFM1BA3J8K012345, tahun 2021');
+  });
+
+  it('nama mitra di catatannya disamarkan, kata lain tidak', () => {
+    expect(maskName('Foto baru. Salam, RINA  wati', 'Rina Wati')).toBe('Foto baru. Salam, [nama mitra]');
+    expect(maskName('Rinawati sudah tanda tangan', 'Rina Wati')).toBe('Rinawati sudah tanda tangan');
+    expect(maskName('Ali datang', 'Al')).toBe('Ali datang');
+    expect(maskName('a.b (c)', 'A.B (C)')).toBe('[nama mitra]');
   });
 
   it('alasan yang ditulis SurePath tidak ikut ke asuransi', () => {

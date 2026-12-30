@@ -98,6 +98,19 @@ describe('sinkronisasi alur', () => {
       expect(read(`supabase/functions/${f}/index.ts`)).toContain('dispatchInsurerReviewEmail(');
     }
   });
+  it('tautan review yang sudah dijawab tidak dihitung menunggu, apa pun jawabannya', () => {
+    for (const f of ['xendit-webhook/index.ts', 'doku-webhook/index.ts', 'insurer-reminder-cron/index.ts', 'daily-report/index.ts', 'data-gateway/actions/orders.ts']) {
+      const src = read(`supabase/functions/${f}`);
+      const menunggu = src.split(".is('insurer_action', null)").slice(1);
+      expect(menunggu.length, f).toBeGreaterThan(0);
+      for (const lanjut of menunggu) expect(lanjut.trimStart().startsWith(".is('actioned_at', null)"), f).toBe(true);
+    }
+  });
+  it('pengingat permintaan data memakai nomor pengaju order', () => {
+    const src = read('supabase/functions/insurer-reminder-cron/index.ts');
+    expect(src).toContain("submitter?.role === 'CUSTOMER'");
+    expect(src).not.toMatch(/phone: String\(order\.client_phone\)/);
+  });
   it('keputusan dan unggah e-polis insurer mengabari nasabah dan agen', () => {
     const src = read('supabase/functions/data-gateway/actions/insurers.ts');
     expect((src.match(/dispatchOrderOutcomeEmails\(/g) ?? []).length).toBe(3);

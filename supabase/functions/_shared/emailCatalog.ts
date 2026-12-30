@@ -60,10 +60,9 @@ export interface EmailTemplateDef {
    * nama tertanggung, plat (bila ada) dan nomor order ditambahkan saat dirender,
    * juga pada subjek yang diubah admin (keputusan pemilik 30 Des 2026).
    * Nomor KTP/NPWP tidak pernah masuk subjek karena subjek tampil di layar kunci.
+   * Batas kirim harian tidak menahannya; Admin tetap bisa mematikannya.
    */
   submission?: boolean;
-  /** Kabar kerja order: tidak ditahan batas kirim harian, tetap bisa dimatikan admin. */
-  operational?: boolean;
   vars: EmailVarDef[];
   /** Variabel yang dirender sebagai kode besar. */
   tokenVar?: string;
@@ -440,7 +439,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'admin-new-order',
     name: 'Pengajuan baru masuk · Admin SurePath',
     description: 'Kabar ke Admin SurePath begitu ada order baru, dan apakah asuransinya sudah dikabari.',
-    audience: 'Admin', category: 'Polis', flow: 'notifications', locked: false, submission: true, operational: true,
+    audience: 'Admin', category: 'Polis', flow: 'notifications', locked: false, submission: true,
     trigger: 'Order baru dikirim mitra atau nasabah.',
     vars: [
       v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE, v('nasabah', 'Nama nasabah', 'Budi Santoso'),
@@ -469,7 +468,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'admin-order-update',
     name: 'Perkembangan order · Admin SurePath',
     description: 'Kabar ke Admin SurePath saat asuransi memutuskan, e-polis terbit, atau mitra mengirim ulang.',
-    audience: 'Admin', category: 'Polis', flow: 'notifications', locked: false, submission: true, operational: true,
+    audience: 'Admin', category: 'Polis', flow: 'notifications', locked: false, submission: true,
     trigger: 'Asuransi menyetujui, menolak, meminta tambahan, mengunggah e-polis, atau mitra mengirim ulang.',
     vars: [
       v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE, v('nasabah', 'Nama nasabah', 'Budi Santoso'),
@@ -494,7 +493,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'agent-order-fix',
     name: 'Order perlu diperbaiki · Mitra',
     description: 'Alasan penolakan atau permintaan asuransi, dan ajakan memperbaiki order yang sama.',
-    audience: 'Agen', category: 'Polis', flow: 'policies', locked: false, submission: true, operational: true,
+    audience: 'Agen', category: 'Polis', flow: 'policies', locked: false, submission: true,
     trigger: 'Order ditolak, atau asuransi meminta foto, dokumen atau penjelasan.',
     vars: [
       NAME, v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE,
@@ -649,7 +648,7 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'agent-order-update',
     name: 'Perubahan status order · Mitra',
     description: 'Pembaruan status order untuk agen yang menangani nasabah.',
-    audience: 'Agen', category: 'Polis', flow: 'policies', locked: false, submission: true, operational: true,
+    audience: 'Agen', category: 'Polis', flow: 'policies', locked: false, submission: true,
     trigger: 'Status order berubah menjadi Disetujui atau polisnya terbit.',
     vars: [
       NAME, v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE,
@@ -824,13 +823,20 @@ function plain(text: string, vars: Record<string, string>): string {
 const squash = (s: string) => s.replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim();
 const words = (s: string) => ` ${squash(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
 
+/** NIK dan NPWP (13 angka atau lebih) yang terlanjur diketik di nama atau pelat tidak masuk subjek. */
+const withoutIdNumbers = (vars: Record<string, string>): Record<string, string> => ({
+  ...vars,
+  ...Object.fromEntries(['nasabah', 'plat'].map((k) => [k, squash(String(vars[k] ?? '').replace(/\d(?:[\s.\/-]{0,3}\d){12,}/g, ' '))])),
+});
+
 /**
  * Satu aturan subjek untuk semua email pengajuan:
  *   {kabar}: {nama tertanggung} · {plat} · {nomor order}
  * Kabarnya di depan supaya tetap terbaca di daftar email HP. Bagian yang sudah
  * ada di teksnya (subjek ubahan admin) tidak diulang.
  */
-export function submissionSubject(text: string, vars: Record<string, string>): string {
+export function submissionSubject(text: string, rawVars: Record<string, string>): string {
+  const vars = withoutIdNumbers(rawVars);
   const base = squash(text).replace(/[\s:·,.-]+$/, '');
   const refs = [vars.nasabah, vars.plat, vars.no_order]
     .map((x) => squash(String(x ?? '')).slice(0, 60).trim())
@@ -896,7 +902,7 @@ export function renderCatalogEmail(
     blocks.push(paragraphBlock(`Tidak ingin menerima pengumuman dan penawaran lagi? <a href="${escapeHtml(unsubUrl)}" style="color:#187038;font-weight:700;text-decoration:underline;">Berhenti berlangganan</a>. Email tentang polis, tagihan, dan klaim Anda tetap dikirim.`));
   }
 
-  const subject = def.submission ? submissionSubject(plain(t.subject, vars), vars) : plain(t.subject, vars);
+  const subject = def.submission ? submissionSubject(plain(t.subject, withoutIdNumbers(vars)), vars) : plain(t.subject, vars);
   const html = renderEmail({
     title: escapeHtml(subject),
     preheader: rich(t.preheader, vars),

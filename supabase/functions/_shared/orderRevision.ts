@@ -80,12 +80,23 @@ export const reasonOk = (raw: unknown): boolean => cleanReason(raw).length >= MI
 
 /**
  * Catatan mitra diteruskan ke asuransi, yang hanya boleh tahu kode mitra. Email
- * dan nomor HP di dalamnya disamarkan supaya kontak mitra tidak ikut terkirim.
+ * dan nomor HP di dalamnya disamarkan supaya kontak mitra tidak ikut terkirim,
+ * juga bila angkanya dipisah spasi, titik, garis, atau tanda kurung.
  */
 export function maskContacts(text: string): string {
   return text
     .replace(/[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}/g, '[kontak disamarkan]')
-    .replace(/(^|\D)(?:\+?62|0)[\s.-]?8(?:[\s.-]?\d){7,11}/g, '$1[kontak disamarkan]');
+    .replace(/(^|\D)(?:\+?62|0)[\s().\/_-]{0,4}8(?:[\s().\/_-]{0,4}\d){7,11}/g, '$1[kontak disamarkan]');
+}
+/** Isian bebas yang tidak boleh dipakai menitipkan nomor HP atau email. */
+export const hasContact = (text: string): boolean => maskContacts(text) !== text;
+
+/** Nama mitra pengaju di dalam catatannya sendiri ikut disamarkan. */
+export function maskName(text: string, name: unknown): string {
+  const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean);
+  if (parts.join('').length < 4) return text;
+  const pattern = parts.map((p) => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+  return text.replace(new RegExp(`(^|[^\\p{L}])${pattern}(?![\\p{L}])`, 'giu'), '$1[nama mitra]');
 }
 
 // ── Kolom yang boleh diperbaiki ──────────────────────────────────────────
@@ -115,6 +126,8 @@ export interface RevisableOrder {
   reviewer_notes?: string | null;
   reviewed_at?: string | null;
   updated_at?: string | null;
+  policy_number?: string | null;
+  issued_at?: string | null;
   vehicle_type?: string | null;
   client_name?: string | null;
   client_phone?: string | null;
@@ -191,17 +204,23 @@ export function readChanges(order: RevisableOrder, raw: unknown, now: Date = new
     if (!allowed.has(f) || !(f in src)) continue;
     const next = normalizeField(f, src[f]);
     if (!next || next === normalizeField(f, before[f])) continue;
-    const bad = fieldError(f, next, before[f], now);
+    const bad = fieldError(f, next, before[f], now, regionOf(vdOf(order).plateCode));
     if (bad) errors[f] = bad; else changes[f] = next;
   }
   return { changes, errors };
 }
 
-function fieldError(f: RevisionField, v: string, before: string, now: Date): string | null {
+const regionOf = (raw: unknown): string => (/^[A-Z]{1,2}$/.test(str(raw).toUpperCase()) ? str(raw).toUpperCase() : '');
+
+function fieldError(f: RevisionField, v: string, before: string, now: Date, plateCode: string): string | null {
   switch (f) {
     case 'name': return v.length < 2 ? 'Isi nama lengkap sesuai KTP.' : null;
     case 'nik': return isValidNik(v) ? null : 'NIK harus 16 digit sesuai KTP.';
-    case 'phone': return v.replace(/\D/g, '').length < 9 ? 'Isi nomor HP yang aktif.' : null;
+    case 'phone': return /^\+?[\d\s().-]+$/.test(v) && /^\d{9,15}$/.test(v.replace(/\D/g, '')) ? null : 'Isi satu nomor HP yang aktif.';
+    case 'occupation':
+    case 'address':
+    case 'city':
+    case 'color': return hasContact(v) ? 'Isi tanpa nomor HP atau email.' : null;
     case 'email': return isValidEmail(v) ? null : 'Isi email yang valid.';
     case 'birth_date': {
       const today = jakartaTodayISO(now);
@@ -210,8 +229,10 @@ function fieldError(f: RevisionField, v: string, before: string, now: Date): str
     case 'postal_code': return /^\d{5}$/.test(v) ? null : 'Kode pos 5 digit.';
     case 'plate': {
       if (!normalizePlate(v)) return 'Tulis pelat seperti B 1234 XYZ.';
-      const old = normalizePlate(before);
-      return old && old.split(' ')[0] !== v.split(' ')[0]
+      // Wilayah lama dari pelatnya, atau dari huruf depan yang dipilih saat pelatnya belum ada.
+      const region = normalizePlate(before).split(' ')[0] || regionOf(before) || plateCode;
+      if (!region) return 'Wilayah pelat order ini belum tercatat. Untuk mengisinya, buat order baru.';
+      return region !== v.split(' ')[0]
         ? 'Huruf depan pelat menentukan wilayah dan premi. Untuk mengubahnya, buat order baru.' : null;
     }
     case 'chassis': return /^[A-Z0-9*-]{5,25}$/.test(v) ? null : 'Nomor rangka 5 sampai 25 huruf dan angka.';
@@ -275,6 +296,8 @@ export const lastRevision = (vd: unknown): OrderRevision | null => readRevisions
  *   REQUEST_INFO: asuransi meminta foto, dokumen atau penjelasan.
  */
 export function revisionNeeded(o: RevisableOrder): RevisionTrigger | null {
+  // Polis yang pernah terbit tidak dibuka lagi lewat perbaikan.
+  if (str(o.policy_number) || o.issued_at) return null;
   const status = String(o.status ?? '').toUpperCase();
   const decision = String(o.insurer_decision ?? '').toUpperCase();
   if (status === 'REJECTED') return decision === 'DECLINED' || decision === 'REJECTED' ? 'DECLINED' : 'REJECTED_BY_SUREPATH';

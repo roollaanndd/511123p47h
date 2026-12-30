@@ -12,7 +12,7 @@ import { reasonOk, REASON_REQUIRED } from '../../_shared/orderRevision.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { clampLimit } from '../../_shared/pagination.ts';
 import { issuePolicyLink, checkPolicyLink, consentFingerprintSecret } from '../../_shared/policyLinkServer.ts';
-import { stripSppaServerFields, fingerprintHash } from '../../_shared/sppaConsent.ts';
+import { stripSppaServerFields, fingerprintHash, reconsentMissing, RECONSENT_ERROR } from '../../_shared/sppaConsent.ts';
 import { policyObjectPath, maskName } from '../../_shared/policyLink.ts';
 import { toInsurerOrders } from '../../_shared/insurerView.ts';
 
@@ -20,7 +20,7 @@ import { toInsurerOrders } from '../../_shared/insurerView.ts';
 import { safeError } from '../../_shared/errorMap.ts';
 import { agentKycDataComplete } from '../../_shared/trust.ts';
 import { photoRejected, hasPhotoOverride } from '../../_shared/photoGuard.ts';
-import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
+import { escapeTelegramHtml, stripAgentEarnings } from '../../_shared/fieldFilter.ts';
 import { stripAgentContactFromClient } from '../../_shared/clientContact.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
@@ -76,7 +76,7 @@ function isInsurerScopedAdmin(caller: GatewayContext['caller']): boolean {
 }
 
 export async function handleOrdersAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
-  const { db, params, caller, sendTelegram } = ctx;
+  const { db, params, caller, sendTelegram, checkRateLimit } = ctx;
 
   switch (action) {
     case 'get_my_orders': {
@@ -144,6 +144,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .select('id, token, expires_at, insurer_action')
           .eq('order_id', orderId)
           .is('insurer_action', null)
+          .is('actioned_at', null)
           .gt('expires_at', new Date().toISOString())
           .order('created_at', { ascending: false })
           .limit(1);
@@ -313,6 +314,12 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .eq('id', String(params.order_id))
           .maybeSingle();
 
+        // Polis yang sudah terbit dan order yang dibatalkan tidak dibuka lagi dengan penolakan.
+        if (s === 'REJECTED' && ['ISSUED', 'CANCELLED'].includes(String(current?.status))) {
+          return json({ error: 'Order ini sudah selesai, jadi tidak bisa ditolak.', code: 'ORDER_CLOSED' }, 409);
+        }
+        if (s === 'ISSUED' && current && reconsentMissing(current.vehicle_details)) return json(RECONSENT_ERROR, 409);
+
         // v2.63.0 — foto survei DITOLAK mengunci persetujuan, kecuali admin
         // menulis alasan dengan awalan yang tetap (lihat _shared/photoGuard.ts).
         if (s === 'APPROVED' && photoRejected(current as any) && !hasPhotoOverride(params.reviewer_notes)) {
@@ -452,6 +459,10 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         // Required fields.
         if (!p.client_name || !p.product_code || !p.product_name || !p.coverage_type || !p.status) {
           return json({ error: 'client_name, product_code, product_name, coverage_type, status required' }, 400);
+        }
+        // Setiap order mengirim email ke Admin dan asuransi.
+        if (!caller.isAdmin && !(await checkRateLimit(`create-order:${caller.ownerId}`, 60))) {
+          return json({ error: 'Terlalu banyak order dalam satu jam. Coba lagi nanti.' }, 429);
         }
 
         // Audit v2.7.14 (P1-A): coverage_type dibersihkan SEBELUM dipakai di
@@ -1102,8 +1113,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         sendTelegram(
           `Order Polis Baru - SurePath\n\n` +
           `No. Order: ${order.order_number ?? order.id}\n` +
-          `Nasabah: ${order.client_name ?? '-'}\n` +
-          `Produk: ${order.product_name ?? '-'}\n` +
+          `Nasabah: ${escapeTelegramHtml(order.client_name ?? '-')}\n` +
+          `Produk: ${escapeTelegramHtml(order.product_name ?? '-')}\n` +
           `Premi: ${premiumStr}\n` +
           `Status: ${order.status ?? '-'}\n` +
           `Waktu: ${orderTime} WIB\n\n` +

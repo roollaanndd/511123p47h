@@ -72,6 +72,7 @@ Deno.serve(async (req) => {
     const { data: pendingTokens, error: tkErr } = await db.from('sp_review_tokens')
       .select('id, token, order_id, created_at, expires_at, reminder_count, last_reminded_at, review_url')
       .is('insurer_action', null)
+      .is('actioned_at', null)
       .gt('expires_at', now.toISOString())
       .lt('reminder_count', 3)
       .order('created_at', { ascending: false })
@@ -188,7 +189,7 @@ Deno.serve(async (req) => {
     // ── 2. Notify customers/agents with UNDER_REVIEW (REQUEST_INFO) > 48h ────
     const fortyEightHoursAgo = new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString();
     const { data: overdueOrders, error: odErr } = await db.from('sp_policy_orders')
-      .select('id, order_number, client_name, client_phone, agent_id, insurer_decision_notes, reviewed_at')
+      .select('id, order_number, client_name, client_phone, agent_id, client_id, insurer_decision_notes, reviewed_at')
       .eq('status', 'UNDER_REVIEW')
       .eq('insurer_decision', 'REQUEST_INFO')
       .lt('reviewed_at', fortyEightHoursAgo);
@@ -198,6 +199,15 @@ Deno.serve(async (req) => {
     }
 
     if (overdueOrders && overdueOrders.length > 0) {
+      // Catatan asuransi hanya untuk pengajunya: mitra bila ordernya dari mitra,
+      // nasabah hanya bila ia mengajukan sendiri.
+      const submitterIds = [...new Set(overdueOrders.map((o: any) => o.agent_id).filter(Boolean))];
+      const { data: submitters } = submitterIds.length
+        ? await db.from('sp_users').select('id, name, phone, role').in('id', submitterIds)
+        : { data: [] };
+      const submitterMap: Record<string, any> = {};
+      for (const u of (submitters ?? [])) submitterMap[u.id] = u;
+
       for (const order of overdueOrders) {
         // Check if we already sent a reminder notification for this order
         const { data: existing } = await db.from('sp_notifications')
@@ -215,17 +225,22 @@ Deno.serve(async (req) => {
             title: 'Lengkapi Info dari Insurer',
             body: `${order.order_number}: insurer meminta info tambahan. Mohon segera lengkapi agar polis bisa diproses. Catatan: ${order.insurer_decision_notes ?? '-'}`,
             read: false,
-            metadata: { order_id: order.id, reminder: true },
+            metadata: { order_id: order.id, reminder: true, link: `policy:order:${order.id}` },
           });
           results.customer_notifications++;
         }
 
-        if (order.client_phone) {
+        const submitter = submitterMap[order.agent_id];
+        const byClient = !order.agent_id || order.agent_id === order.client_id || submitter?.role === 'CUSTOMER';
+        const to = byClient
+          ? { phone: order.client_phone, name: order.client_name ?? 'Nasabah' }
+          : { phone: submitter?.phone, name: submitter?.name ?? 'Mitra SurePath' };
+        if (to.phone) {
           dispatchAutomatedWhatsApp({
-            phone: String(order.client_phone),
-            contact_name: String(order.client_name ?? 'Nasabah SurePath'),
+            phone: String(to.phone),
+            contact_name: String(to.name),
             event_type: 'ORDER_REJECTED',
-            message: `📌 *Kelengkapan Data Pengajuan Polis*\n\nHalo ${order.client_name ?? 'Nasabah'}, pihak asuransi meminta kelengkapan data untuk order *${order.order_number ?? order.id}*.\nCatatan: ${order.insurer_decision_notes ?? 'Mohon cek aplikasi SurePath atau hubungi agen Anda.'}\n\nPT Ruang Proteksi Indonesia`,
+            message: `📌 *Kelengkapan Data Pengajuan Polis*\n\nHalo ${to.name}, pihak asuransi meminta kelengkapan data untuk order *${order.order_number ?? order.id}* atas nama ${order.client_name ?? '-'}.\nCatatan: ${order.insurer_decision_notes ?? 'Mohon cek aplikasi SurePath.'}\n\nPT Ruang Proteksi Indonesia`,
           });
         }
       }

@@ -13,6 +13,7 @@ import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
 import { ownQuoteByAssignment } from '../../_shared/insurerBatchView.ts';
 import { issuePolicyLink } from '../../_shared/policyLinkServer.ts';
+import { reconsentMissing, RECONSENT_ERROR } from '../../_shared/sppaConsent.ts';
 import {
   INSURER_CLAIM_BATCH_SELECT, INSURER_CLAIM_POLICY_SELECT, INSURER_CLAIM_SELECT, INSURER_CLAIM_UNIT_SELECT, INSURER_DECIDABLE_STATUSES, claimBelongsToInsurer,
   claimPhotoPath, claimPhotoUrls, decideInsurerClaim, insurerClaimNotice, neutralClaimPhotoPath, toInsurerClaim,
@@ -30,6 +31,18 @@ async function sha256Hex(s: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+/**
+ * Tautan review menyimpan APPROVED atau REJECTED saja (aturan kolomnya di
+ * database). Permintaan data memakai tautannya tanpa isi kolom itu: waktu
+ * `actioned_at` dan catatannya yang tersimpan.
+ */
+const storedTokenAction = (action: string): string | null =>
+  action === 'DECLINED' ? 'REJECTED' : action === 'APPROVED' ? 'APPROVED' : null;
+function reviewTokenAction(t: { insurer_action?: string | null; actioned_at?: string | null }): string | null {
+  if (t.insurer_action === 'REJECTED') return 'DECLINED';
+  return t.insurer_action ?? (t.actioned_at ? 'REQUEST_INFO' : null);
+}
+
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // Validasi token insurer: hash-first, fallback plaintext bila kolom hash belum
@@ -287,6 +300,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         for (const o of (orders ?? [])) orderMap[o.id] = o;
         const enriched = (data ?? []).map((t: any) => ({
           ...t,
+          insurer_action: reviewTokenAction(t),
           order_number: orderMap[t.order_id]?.order_number ?? null,
           client_name: orderMap[t.order_id]?.client_name ?? null,
           product_name: orderMap[t.order_id]?.product_name ?? null,
@@ -695,7 +709,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         // ids, agent commission, referral). They get the underwriting data and
         // the agent code only.
         const [insurerOrder] = await toInsurerOrders(db, [order as Record<string, unknown>]);
-        return json({ data: { token: rt, order: insurerOrder, insurer } });
+        return json({ data: { token: { ...rt, insurer_action: reviewTokenAction(rt) }, order: insurerOrder, insurer } });
       }
 
     case 'submit_insurer_decision': {
@@ -704,18 +718,18 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         const decision = readDecision(params.action, params.notes);
         if ('stop' in decision) return decision.stop;
         const { data: rt, error: rtErr } = await db.from('sp_review_tokens')
-          .select('id, order_id, expires_at, insurer_action')
+          .select('id, order_id, expires_at, insurer_action, actioned_at')
           .eq('token', token)
           .maybeSingle();
         if (rtErr) { const _err = safeError(rtErr); return json(_err.body, _err.status); }
         if (!rt) return json({ error: 'Invalid token' }, 404);
         if (new Date(rt.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
-        if (rt.insurer_action) return json({ error: 'Token already acted on', existing_action: rt.insurer_action }, 409);
+        if (rt.insurer_action || rt.actioned_at) return json({ error: 'Token already acted on', existing_action: reviewTokenAction(rt) }, 409);
         // Token diklaim dulu (sekali pakai), lalu order ditulis. Bila order
         // ternyata tidak bisa diputuskan, tokennya dilepas lagi.
         const { data: claimed, error: claimErr } = await db.from('sp_review_tokens').update({
-          insurer_action: decision.action, insurer_notes: decision.notes, actioned_at: new Date().toISOString(),
-        }).eq('id', rt.id).is('insurer_action', null).select('id').maybeSingle();
+          insurer_action: storedTokenAction(decision.action), insurer_notes: decision.notes, actioned_at: new Date().toISOString(),
+        }).eq('id', rt.id).is('actioned_at', null).select('id').maybeSingle();
         if (claimErr) { const _err = safeError(claimErr); return json(_err.body, _err.status); }
         if (!claimed) return json({ error: 'Token already acted on' }, 409);
         const done = await applyInsurerDecision(ctx, {
@@ -1372,7 +1386,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           return json({ error: 'Terlalu banyak unggahan polis dalam satu jam. Coba lagi nanti.' }, 429);
         }
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
-          .select('id, order_number, insurer_id, status')
+          .select('id, order_number, insurer_id, status, vehicle_details')
           .eq('id', orderId)
           .eq('insurer_id', authToken.insurer_id)
           .maybeSingle();
@@ -1381,6 +1395,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (order.status !== 'APPROVED' && order.status !== 'ISSUED') {
           return json({ error: `Order belum disetujui (status: ${order.status}). Polis hanya dapat diterbitkan untuk order APPROVED.` }, 409);
         }
+        if (reconsentMissing(order.vehicle_details)) return json(RECONSENT_ERROR, 409);
         const ext = (fileName.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 10) || 'pdf';
         if (ext !== 'pdf') return json({ error: 'Dokumen polis harus berformat PDF.' }, 400);
         const path = `${order.order_number}/policy-${crypto.randomUUID()}.${ext}`;
@@ -1408,7 +1423,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
           // v2.35.0: created_at/payment_due_at/payment_status dipakai di bawah
           // (jatuh tempo tagihan agen); sebelumnya tidak di-select sehingga
           // jatuh tempo selalu dihitung dari waktu unggah.
-          .select('id, order_number, insurer_id, status, client_name, client_phone, agent_id, client_id, created_at, payment_due_at, payment_status')
+          .select('id, order_number, insurer_id, status, client_name, client_phone, agent_id, client_id, created_at, payment_due_at, payment_status, vehicle_details')
           .eq('id', orderId)
           .eq('insurer_id', authToken.insurer_id)
           .maybeSingle();
@@ -1421,6 +1436,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (order.status !== 'APPROVED' && order.status !== 'ISSUED') {
           return json({ error: `Order belum disetujui (status: ${order.status}). Polis hanya dapat diterbitkan untuk order APPROVED.` }, 409);
         }
+        if (reconsentMissing(order.vehicle_details)) return json(RECONSENT_ERROR, 409);
         // The document URL is used directly in customer/agent document viewers.
         // Reject non-https schemes (javascript:, data:) and anything that is not
         // a policy-documents object URL.

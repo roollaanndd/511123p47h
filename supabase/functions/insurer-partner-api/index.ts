@@ -26,6 +26,7 @@ import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
 import { toInsurerOrders } from '../_shared/insurerView.ts';
 import { dispatchOrderOutcomeEmails } from '../_shared/emailNotify.ts';
 import { cleanReason, reasonOk, REASON_REQUIRED, sanitizeInsurerRequest } from '../_shared/orderRevision.ts';
+import { reconsentMissing, RECONSENT_ERROR } from '../_shared/sppaConsent.ts';
 
 const HOURLY_LIMIT = 240;
 
@@ -367,7 +368,7 @@ Deno.serve(async (req) => {
 
     const { data: order } = await db
       .from('sp_policy_orders')
-      .select('id, order_number, insurer_id, agent_id, client_name, client_phone, status')
+      .select('id, order_number, insurer_id, agent_id, client_name, client_phone, status, vehicle_details')
       .eq('id', orderId)
       .eq('insurer_id', insurerId)
       .maybeSingle();
@@ -379,6 +380,7 @@ Deno.serve(async (req) => {
     if (!ISSUABLE.includes(String(order.status))) {
       return json({ error: `Order status ${order.status} cannot be issued` }, 409);
     }
+    if (reconsentMissing(order.vehicle_details)) return json(RECONSENT_ERROR, 409);
 
     const nowIso = new Date().toISOString();
     const { data: updated, error: updErr } = await db

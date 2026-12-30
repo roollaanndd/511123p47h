@@ -8,6 +8,7 @@ import { writeOrder } from './orderWrite.ts';
 import type { GatewayContext, ActionResult } from './types.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
+import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
 import { matchesFileSignature, normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
@@ -245,7 +246,7 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
         if (!orderNumber) return json({ error: 'order_number required' }, 400);
 
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
-          .select('id, order_number, agent_id, client_id, vehicle_details, vehicle_image_url')
+          .select('id, order_number, agent_id, client_id, status, vehicle_details, vehicle_image_url')
           .eq('order_number', orderNumber)
           .maybeSingle();
         if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
@@ -254,6 +255,10 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
         const isOwner = caller.ownerIds.includes(String(order.agent_id))
           || (order.client_id != null && caller.ownerIds.includes(String(order.client_id)));
         if (!isOwner && !caller.isAdmin) return json({ error: 'Forbidden: bukan pemilik order ini' }, 403);
+        // Asuransi menyetujui berdasarkan dokumen yang sudah dilihatnya.
+        if (!caller.isAdmin && ['APPROVED', 'ISSUED', 'CANCELLED'].includes(String(order.status))) {
+          return json({ error: 'Order ini sudah diputuskan. Kirim dokumen tambahannya ke tim SurePath.', code: 'ORDER_DECIDED' }, 409);
+        }
 
         const rawDocs = Array.isArray(params.docs) ? (params.docs as DocInput[]) : [];
         if (rawDocs.length === 0) return json({ error: 'docs required' }, 400);
@@ -350,10 +355,12 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
           const _err = safeError(written.error); return json(_err.body, _err.status);
         }
 
+        // Nasabah order mitra tidak menerima permintaan asuransi dan jejak perbaikannya.
+        const [seen] = caller.isAdmin ? [written.after] : stripAgentEarnings([written.after], caller.ownerIds);
         return json({
           data: {
             attached: rows.length,
-            vehicle_details: written.after.vehicle_details,
+            vehicle_details: seen.vehicle_details,
             vehicle_image_url: written.after.vehicle_image_url ?? null,
           },
         });
