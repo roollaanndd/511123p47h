@@ -5,6 +5,7 @@ import { RevampedPortalLoader } from '../../src/routes/RevampedPortalLoader';
 import { RevampedAppEntryScreen } from '../../src/routes/RevampedSplashScreen';
 import { Language } from '../../types';
 import { EMAIL_CATALOG_BY_KEY, renderCatalogEmail, sampleVars } from '../../supabase/functions/_shared/emailCatalog';
+import { pathyArt } from '../../supabase/functions/_shared/emailDesigns';
 
 describe('Pathy animated mascot across ecosystem & automailer', () => {
   it('Mascot renders SVG with eager loading, breathing shadow, and dash speed lines', () => {
@@ -47,8 +48,8 @@ describe('Pathy animated mascot across ecosystem & automailer', () => {
       const def = EMAIL_CATALOG_BY_KEY[key];
       return renderCatalogEmail(def, undefined, sampleVars(def)).html;
     };
-    expect(html('welcome-customer')).toContain('https://myinsurepath.com/email/pathy-senang.png');
-    expect(html('insurer-new-order')).toContain('https://myinsurepath.com/email/pathy-sapa.png');
+    expect(html('welcome-customer')).toContain(pathyArt('senang'));
+    expect(html('insurer-new-order')).toContain(pathyArt('sapa'));
     for (const key of ['pin-reset', 'insurer-login-code', 'password-reset', 'login-magic-link', 'order-rejected', 'agent-order-fix']) {
       expect(html(key), key).not.toContain('/email/pathy-');
     }

@@ -41,12 +41,12 @@ describe('template email Auth', () => {
     expect(html).not.toMatch(/linear-gradient|radial-gradient|background-image/i);
     expect(html).not.toMatch(/<script\b/i);
     // Hanya ilustrasi dan Pathy dari domain SurePath sendiri.
-    for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) expect(tag).toMatch(/\ssrc="https:\/\/myinsurepath\.com\/email\/[a-z0-9-]+\.(png|jpg)"/);
+    for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) expect(tag).toMatch(/\ssrc="https:\/\/surepath-two\.vercel\.app\/email\/[a-z0-9-]+\.(png|jpg)"/);
   });
 
   it.each(TEMPLATES)('%s memakai desain kartu bersama dan ukuran wajar', (file) => {
     const html = read(file);
-    expect(html).toMatch(/<img\b[^>]*\ssrc="https:\/\/myinsurepath\.com\/email\/kartu-/);
+    expect(html).toMatch(/<img\b[^>]*\ssrc="https:\/\/surepath-two\.vercel\.app\/email\/kartu-/);
     expect(Buffer.byteLength(html, 'utf8')).toBeLessThan(20_000);
   });
 

@@ -1,5 +1,11 @@
 # SurePath - Changelog
 
+## v2.104.1 - 2026-12-31
+
+### Email: gambar kartu dimuat dari alamat produksi di Vercel
+
+- Gambar desain email kini diambil dari situs yang sama lewat alamat produksinya di Vercel, supaya aplikasi email seperti Gmail bisa memuatnya. Tautan dan tombol tetap ke myinsurepath.com.
+
 ## v2.104.0 - 2026-12-31
 
 ### Email: satu desain kartu untuk tiap jenis kabar, isinya bisa diganti

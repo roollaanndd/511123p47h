@@ -142,7 +142,7 @@ describe('aman', () => {
     for (const key of EMAIL_DESIGN_KEYS) {
       const html = renderEmail({ design: key, title: 'x', preheader: 'x', eyebrow: 'x', heading: 'x', intro: 'x' });
       expect(html).not.toMatch(/<script|gradient|background-image|url\(|width="1"/i);
-      for (const [, src] of html.matchAll(/\ssrc="([^"]*)"/g)) expect(src).toMatch(/^https:\/\/myinsurepath\.com\/email\/[a-z0-9-]+\.(png|jpg)$/);
+      for (const [, src] of html.matchAll(/\ssrc="([^"]*)"/g)) expect(src).toMatch(/^https:\/\/surepath-two\.vercel\.app\/email\/[a-z0-9-]+\.(png|jpg)$/);
     }
   });
   it('cadangan tanpa desain tetap membawa isi dan meng-escape', () => {
