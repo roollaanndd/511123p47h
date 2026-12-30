@@ -8,13 +8,12 @@ import {
   setujuiPenarikan, terbitkanOrder, teruskanPengajuan, tolakPenarikan, tugaskanBatch, type KontakAsuransi,
 } from '../../../services/adminBerkas';
 import {
-  JENIS_ENDORSEMEN, bolehSetujuiPenarikan, tahapPenarikan, terjadwal, tingkatPenyetuju,
+  ALASAN_TOLAK_ORDER, JENIS_ENDORSEMEN, bolehSetujuiPenarikan, isiPerbaikan, orderMitra, perluPerbaikan, riwayatPerbaikan, tahapPenarikan, terjadwal, tingkatPenyetuju,
   type EndorsemenAdmin, type KlaimAdmin, type MitraBaru, type OrderAdmin, type PenarikanAdmin, type PengajuanAdmin,
 } from '../../../services/berkasAdmin';
 import { overrideNote, photoApprovalGuard } from '../../../services/approvalGuards';
 import { coverageLabel } from '../../../services/sppaPdf';
 import { CLAIM_REASON_TEMPLATES } from '../../../services/insurerClaims';
-import { ORDER_DECISION_TEMPLATES } from '../../../services/insurerOrderQueue';
 import { safeWhatsAppLink } from '../../../services/opsInsurerSecurity';
 import type { SpInsurer, SpTierChangeRequest } from '../../../services/dbTypes';
 import type { SpB2BBatch } from '../../../services/b2bBulk';
@@ -22,6 +21,7 @@ import type { Berkas } from '../../../services/berkas';
 import { Data, Galat, Kertas, PanelMenunggu, Tombol, useMeja } from '../../shared/meja/Meja';
 import { Catatan, PilihPdf, pesan } from '../../shared/meja/Isian';
 import { rupiah, tanggal, tanggalJam } from '../../shared/meja/format';
+import { MAX_REVISIONS, isResubmitted, reasonOf, reasonOk } from '../../../supabase/functions/_shared/orderRevision';
 
 /** Peran yang sedang masuk dan pintu ke menu lain, dipakai semua panel Admin. */
 export interface KonteksAdmin { peran: string; bukaMenu: (id: string) => void; bolehMenu: (id: string) => boolean }
@@ -53,7 +53,24 @@ function useKirim() {
 
 /* ── Order polis ─────────────────────────────────────────────────────────── */
 
-const penerima = (o: OrderAdmin) => (o.agent_id && o.agent_id !== o.client_id ? 'Mitra dan nasabah' : 'Nasabah');
+const penerima = (o: OrderAdmin) => (orderMitra(o) ? 'Mitra dan nasabah' : 'Nasabah');
+/** Penolakan hanya dikirim ke yang mengajukan: nasabah mitra baru dikabari saat disetujui. */
+const pengirim = (o: OrderAdmin) => (orderMitra(o) ? 'Mitra' : 'Nasabah');
+
+/** Yang diperbaiki terakhir, dibaca sebelum memutuskan lagi. Riwayat lengkapnya di tab Riwayat. */
+const PerbaikanTerakhir: React.FC<{ o: OrderAdmin }> = ({ o }) => {
+  const semua = riwayatPerbaikan(o);
+  const c = semua[0];
+  if (!c) return null;
+  return (
+    <>
+      <p>Pending, sudah diperbaiki {pengirim(o).toLowerCase()} {tanggalJam(c.pada)}.{semua.length > 1 ? ` Ini perbaikan ke-${c.no}, yang sebelumnya ada di tab Riwayat.` : ''}</p>
+      <blockquote><small>{c.pemutus} {c.ditolak ? 'menolak karena' : 'meminta'}</small>{[c.diminta, c.alasan].filter(Boolean).join('\n') || 'Alasannya tidak tercatat.'}</blockquote>
+      <blockquote><small>Yang diperbaiki</small>{isiPerbaikan(c)}</blockquote>
+      {c.catatan && <blockquote><small>Catatan {pengirim(o).toLowerCase()}</small>{c.catatan}</blockquote>}
+    </>
+  );
+};
 
 const TinjauOrder: React.FC<{ b: Berkas<OrderAdmin> }> = ({ b }) => {
   const { uang, muatUlang } = useMeja();
@@ -70,13 +87,14 @@ const TinjauOrder: React.FC<{ b: Berkas<OrderAdmin> }> = ({ b }) => {
       return { judul: 'Order disetujui', isi: `${penerima(o)} sudah menerima kabarnya. Langkah berikutnya juga di berkas ini: unggah polisnya.` };
     }
     await putuskanOrder(o.id, 'REJECTED', catatan.trim());
-    return { judul: 'Order ditolak', isi: `${penerima(o)} sudah menerima alasan Anda.` };
+    return { judul: 'Order ditolak', isi: `${pengirim(o)} sudah menerima alasan Anda.${orderMitra(o) ? ' Setelah diperbaiki, order ini kembali ke sini sebagai Pending.' : ''}` };
   }, 'Keputusan belum tersimpan. Periksa koneksi Anda, lalu coba lagi.');
 
   if (!cara) {
     const rinci = [coverageLabel(o.coverage_type), o.sum_insured ? `nilai pertanggungan ${uang(o.sum_insured)}` : '', o.insurer_name].filter((x) => x && x !== '-').join(', ');
     return (
-      <Kertas lapis judul={`Putuskan order ${o.client_name || b.nomor}`}>
+      <Kertas lapis judul={`${isResubmitted(o) ? 'Putuskan lagi' : 'Putuskan'} order ${o.client_name || b.nomor}`}>
+        {isResubmitted(o) && <PerbaikanTerakhir o={o} />}
         <p>{rinci ? `${rinci}. ` : ''}Data, dokumen dan pemeriksaan fotonya ada di bawah.</p>
         {foto.blocked && <Galat>Foto surveinya ditolak saat diperiksa{foto.score !== null ? ` (nilai ${foto.score})` : ''}. Lihat tab Pemeriksaan sebelum memutuskan.</Galat>}
         <Galat>{galat}</Galat>
@@ -91,13 +109,13 @@ const TinjauOrder: React.FC<{ b: Berkas<OrderAdmin> }> = ({ b }) => {
     );
   }
   const setuju = cara === 'setuju';
-  const kurang = setuju ? foto.blocked && !(periksaFoto && catatan.trim().length >= 10) : catatan.trim().length < 5;
+  const kurang = setuju ? foto.blocked && !(periksaFoto && catatan.trim().length >= 10) : !reasonOk(catatan);
   return (
     <Kertas lapis judul={setuju ? 'Setujui order ini?' : 'Tolak order ini?'}>
-      <p>{setuju ? `Premi ${uang(o.total_premium)}. ${penerima(o)} langsung menerima kabarnya.` : `${penerima(o)} membaca alasan yang sama.`}</p>
+      <p>{setuju ? `Premi ${uang(o.total_premium)}. ${penerima(o)} langsung menerima kabarnya.` : orderMitra(o) ? 'Mitra membaca kalimat yang sama, lalu bisa memperbaiki order ini dan mengirimnya lagi.' : 'Nasabah membaca kalimat yang sama.'}</p>
       <Catatan
-        label={!setuju ? 'Alasan penolakan' : foto.blocked ? 'Alasan tetap disetujui' : 'Catatan (boleh dikosongkan)'} pilihan={setuju ? [] : ORDER_DECISION_TEMPLATES.DECLINED}
-        nilai={catatan} onUbah={setCatatan} contoh={!setuju ? 'Contoh: umur kendaraan di atas batas' : foto.blocked ? 'Paling sedikit 10 huruf, misalnya: foto ulang sudah diterima lewat email' : 'Catatan persetujuan'}
+        label={!setuju ? 'Alasan penolakan' : foto.blocked ? 'Alasan tetap disetujui' : 'Catatan (boleh dikosongkan)'} pilihan={setuju ? [] : ALASAN_TOLAK_ORDER}
+        nilai={catatan} onUbah={setCatatan} contoh={!setuju ? 'Paling sedikit 5 huruf, misalnya: foto nomor rangka buram' : foto.blocked ? 'Paling sedikit 10 huruf, misalnya: foto ulang sudah diterima lewat email' : 'Catatan persetujuan'}
       />
       {setuju && foto.blocked && (
         <label className="mj-centang"><input type="checkbox" checked={periksaFoto} onChange={(e) => setPeriksaFoto(e.target.checked)} /><span>Saya sudah memeriksa fotonya sendiri dan tetap menyetujui order ini.</span></label>
@@ -135,6 +153,33 @@ const TerbitkanPolis: React.FC<{ b: Berkas<OrderAdmin> }> = ({ b }) => {
       <Galat>{galat}</Galat>
       <div className="mj-aksi"><Tombol jenis="utama" onClick={() => void kirim()} disabled={!file} sibuk={sibuk}>Terbitkan polis</Tombol></div>
     </Kertas>
+  );
+};
+
+const HABIS = `Mitra sudah ${MAX_REVISIONS} kali mengirim ulang, jadi tidak bisa mengirim lagi dari aplikasi. Hubungi mitranya.`;
+
+/** Order yang ditolak: siapa yang bisa bergerak berikutnya, dan alasan yang mereka baca. */
+const OrderDitolak: React.FC<{ o: OrderAdmin }> = ({ o }) => {
+  const p = perluPerbaikan(o);
+  if (!p) return null;
+  const mitra = p.pihak === 'mitra';
+  return (
+    <Kertas judul={mitra && !p.habis ? 'Ditolak, sekarang giliran mitra' : 'Ditolak'}>
+      <p>{p.pemutus} menolak order ini{p.sejak ? ` pada ${tanggalJam(p.sejak)}` : ''}. {!mitra ? 'Nasabah bisa mengajukan order baru dari aplikasinya.' : p.habis ? HABIS : 'Mitra bisa memperbaikinya lalu mengirim ulang, dan order ini kembali ke sini sebagai Pending.'}</p>
+      <blockquote><small>Alasan yang dibaca {p.pihak}</small>{p.alasan || 'Alasannya tidak tercatat.'}</blockquote>
+    </Kertas>
+  );
+};
+
+/** Asuransi meminta tambahan: gilirannya di pengirim order, lengkap dengan yang diminta. */
+const OrderDiminta: React.FC<{ b: Berkas<OrderAdmin> }> = ({ b }) => {
+  const p = perluPerbaikan(b.sumber);
+  if (!p) return null;
+  return (
+    <PanelMenunggu b={b} isi={`${p.pemutus} meminta tambahan.`}>
+      <blockquote><small>Yang diminta</small>{[p.diminta, p.alasan].filter(Boolean).join('\n') || 'Rinciannya tidak tercatat.'}</blockquote>
+      {p.pihak === 'mitra' && p.habis && <p>{HABIS}</p>}
+    </PanelMenunggu>
   );
 };
 
@@ -549,7 +594,7 @@ const KejarAsuransi: React.FC<{ b: Berkas }> = ({ b }) => {
 
 const alasanSelesai = (b: Berkas): string | null => {
   switch (b.jenis) {
-    case 'order': { const o = b.sumber as OrderAdmin; return o.insurer_decision === 'DECLINED' ? o.insurer_decision_notes ?? o.reviewer_notes ?? null : o.reviewer_notes ?? null; }
+    case 'order': return reasonOf(b.sumber as OrderAdmin) || null;
     case 'klaim': return (b.sumber as KlaimAdmin).adjuster_notes ?? null;
     case 'penarikan': { const w = b.sumber as PenarikanAdmin; return w.rejection_reason ?? w.failure_reason ?? null; }
     case 'endorsemen': return (b.sumber as EndorsemenAdmin).reviewer_notes ?? null;
@@ -560,7 +605,6 @@ const alasanSelesai = (b: Berkas): string | null => {
 };
 
 const MENUNGGU: Partial<Record<Berkas['jenis'], (b: Berkas) => string>> = {
-  order: () => 'Asuransi meminta dokumen tambahan.',
   klaim: () => 'Permintaan dokumen sudah terkirim.',
   mitra: () => 'Pendaftarannya masuk, tetapi perjanjiannya belum ditandatangani.',
   batch: (b) => (b.giliran === 'ins' ? 'Asuransi sedang menyiapkan polisnya.' : 'Ordernya belum dibayar.'),
@@ -584,6 +628,9 @@ export const PanelAdmin: React.FC<{ b: Berkas }> = ({ b }) => {
     case 'kejar': return <KejarAsuransi b={b} />;
     default: break;
   }
+  // Order yang ditolak atau diminta tambahan: gilirannya di pengirim order.
+  const perbaikan = b.jenis === 'order' ? perluPerbaikan(b.sumber as OrderAdmin) : null;
+  if (perbaikan) return perbaikan.ditolak ? <OrderDitolak o={b.sumber as OrderAdmin} /> : <OrderDiminta b={b as Berkas<OrderAdmin>} />;
   const alasan = alasanSelesai(b);
   if (b.batal) return <Kertas judul={b.status}>{alasan ? <blockquote>{alasan}</blockquote> : <p>Tidak ada yang perlu dikerjakan di berkas ini.</p>}</Kertas>;
 
@@ -624,7 +671,7 @@ export const PanelAdmin: React.FC<{ b: Berkas }> = ({ b }) => {
     return <Kertas judul={b.status}>{alasan ? <blockquote><small>Catatan</small>{alasan}</blockquote> : <p>Tidak ada yang perlu dikerjakan di berkas ini.</p>}</Kertas>;
   }
 
-  const catatan = b.jenis === 'order' ? (b.sumber as OrderAdmin).insurer_decision_notes : b.jenis === 'klaim' ? (b.sumber as KlaimAdmin).adjuster_notes : null;
+  const catatan = b.jenis === 'klaim' ? (b.sumber as KlaimAdmin).adjuster_notes : null;
   return (
     <PanelMenunggu b={b} isi={MENUNGGU[b.jenis]?.(b) ?? 'Belum ada yang perlu Anda kerjakan.'}>
       {catatan && <blockquote><small>Yang diminta</small>{catatan}</blockquote>}

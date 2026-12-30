@@ -2,6 +2,8 @@
 // daftar kerja tidak punya umur antrean, jadi admin tidak tahu mana yang
 // mendesak). Murni, tanpa React, supaya mudah diuji.
 
+import { lastRevision } from '../supabase/functions/_shared/orderRevision';
+
 export const QUEUE_WARN_HOURS = 12;
 export const QUEUE_SLA_HOURS = 24;
 
@@ -12,6 +14,8 @@ export interface QueueOrderLike {
   created_at?: string | null;
   reviewed_at?: string | null;
   updated_at?: string | null;
+  insurer_decision?: string | null;
+  vehicle_details?: unknown;
 }
 
 const WAITING_REVIEW = new Set(['SUBMITTED', 'UNDER_REVIEW']);
@@ -19,7 +23,8 @@ const WAITING_REVIEW = new Set(['SUBMITTED', 'UNDER_REVIEW']);
 /** Sejak kapan order menunggu tindakan admin, atau null bila tidak menunggu. */
 export function waitingSince(o: QueueOrderLike): string | null {
   const s = String(o.status ?? '');
-  if (WAITING_REVIEW.has(s)) return o.created_at ?? null;
+  // Order yang diperbaiki mitra menunggu lagi sejak dikirim ulang.
+  if (WAITING_REVIEW.has(s)) return lastRevision(o.vehicle_details)?.at ?? o.created_at ?? null;
   // Disetujui, menunggu dokumen polis diterbitkan.
   if (s === 'APPROVED') return o.reviewed_at ?? o.updated_at ?? o.created_at ?? null;
   return null;

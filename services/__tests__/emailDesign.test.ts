@@ -25,7 +25,8 @@ const EMAIL_FILES = ['daily-report/index.ts'];
 const CATALOG_SENDERS = [
   'data-gateway/actions/agentPin.ts',
   'data-gateway/actions/insurerLogin.ts',
-  'data-gateway/actions/orders.ts',
+  // Semua kabar order: pengajuan baru, review asuransi, keputusan, polis terbit.
+  '_shared/emailNotify.ts',
   'data-gateway/actions/signupEmail.ts',
   'data-gateway/actions/welcome.ts',
   'insurer-reminder-cron/index.ts',

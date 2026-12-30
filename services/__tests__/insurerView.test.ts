@@ -217,6 +217,21 @@ describe('sumber edge function', () => {
   });
 });
 
+describe('isian bebas tidak membawa kontak mitra', () => {
+  it('kolom bebas di order dan nama sudut foto disaring', () => {
+    const vd = sanitizeVehicleDetailsForInsurer({
+      make: 'Toyota', chassis: 'MHFM1BA3J8K012345', color: 'Hitam 0812-3456-7890',
+      insured: { name: 'Budi', phone: '081299990001', occupation: 'Dokter rina@mail.com', address: 'Jl. Melati 8 No 12' },
+    }) as { color: string; chassis: string; insured: Record<string, string> };
+    expect(JSON.stringify(vd)).not.toMatch(/7890|rina@/);
+    expect(vd.chassis).toBe('MHFM1BA3J8K012345');
+    // Kontak nasabah pada kolomnya sendiri tetap sampai: asuransi membutuhkannya.
+    expect(vd.insured).toMatchObject({ phone: '081299990001', address: 'Jl. Melati 8 No 12' });
+    expect(sanitizeDocumentMetaForInsurer({ slot: 'front_left' })).toEqual({ slot: 'front_left' });
+    expect(JSON.stringify(sanitizeDocumentMetaForInsurer({ slot: 'hubungi 081234567890' }) ?? null)).not.toContain('0812');
+  });
+});
+
 describe('kontak agen bukan kontak nasabah', () => {
   const agent = { name: 'Rina Agen', phone: '+62 812-3456-7890', email: 'Rina@Mail.com', ktp: '3171012345678901' };
 

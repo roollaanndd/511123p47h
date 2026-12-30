@@ -11,6 +11,7 @@ import {
   validatePolicyPdfFile,
   MAX_POLICY_PDF_BYTES,
 } from '../opsInsurerSecurity';
+import { cleanReason } from '../../supabase/functions/_shared/orderRevision';
 import { Language } from '../../types';
 
 // ── 1. Unit tests for services/opsInsurerSecurity.ts ────────────────────────
@@ -86,7 +87,9 @@ describe('data-gateway server hardening for Insurer & Operator actions', () => {
     );
     expect(block).toMatch(/findInsurerAuthToken/);
     expect(block).toMatch(/checkRateLimit/);
-    expect(block).toMatch(/\.slice\(0,\s*2000\)/);
+    // Alasan diperiksa dan dipotong di satu tempat untuk semua jalur keputusan.
+    expect(block).toMatch(/readDecision\(params\.action, params\.notes\)/);
+    expect(cleanReason('x'.repeat(5000))).toHaveLength(2000);
   });
 
   it('insurer_upload_policy uses findInsurerAuthToken, rate limiting, and clamped policyNumber', () => {

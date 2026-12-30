@@ -20,6 +20,7 @@
 
 import { sharePhotoDetail, type ForensicPhotoInput } from './surveyPhotoForensics.ts';
 import { stripAgentContactFromClient } from './clientContact.ts';
+import { maskContacts, readInsurerRequest, revisionsForInsurer } from './orderRevision.ts';
 
 /** Kolom order yang tidak pernah keluar ke asuransi, apa pun jalurnya. */
 export const INSURER_HIDDEN_ORDER_FIELDS = [
@@ -98,6 +99,12 @@ function pick(src: Record<string, unknown>, keys: readonly string[]): Record<str
   return out;
 }
 
+/** Isian bebas tidak boleh menjadi jalan menitipkan kontak mitra. */
+function maskTexts(src: Record<string, unknown>, keys: readonly string[]): Record<string, unknown> {
+  for (const k of keys) if (typeof src[k] === 'string') src[k] = maskContacts(src[k] as string);
+  return src;
+}
+
 /**
  * Data kendaraan untuk asuransi: identitas kendaraan + parameter underwriting
  * yang memang menentukan tarif. Laporan AI internal, temuan fraud dan catatan
@@ -105,7 +112,7 @@ function pick(src: Record<string, unknown>, keys: readonly string[]): Record<str
  */
 export function sanitizeVehicleDetailsForInsurer(vd: unknown): Record<string, unknown> | null {
   if (!isPlainObject(vd)) return null;
-  const out = pick(vd, VEHICLE_KEYS);
+  const out = maskTexts(pick(vd, VEHICLE_KEYS), ['color', 'variant', 'usage']);
   if (isPlainObject(vd.uw)) out.uw = pick(vd.uw, UW_KEYS);
   if (isPlainObject(vd.photo_verification)) {
     const pv = pick(vd.photo_verification, PHOTO_VERIFICATION_KEYS);
@@ -117,7 +124,7 @@ export function sanitizeVehicleDetailsForInsurer(vd: unknown): Record<string, un
     }
     out.photo_verification = pv;
   }
-  if (isPlainObject(vd.insured)) out.insured = pick(vd.insured, INSURED_KEYS);
+  if (isPlainObject(vd.insured)) out.insured = maskTexts(pick(vd.insured, INSURED_KEYS), ['occupation', 'address', 'city']);
   if (isPlainObject(vd.declarations)) {
     const d: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(vd.declarations)) {
@@ -128,6 +135,12 @@ export function sanitizeVehicleDetailsForInsurer(vd: unknown): Record<string, un
   for (const k of ['sppa_consent', 'sppa_agent_attestation'] as const) {
     if (isPlainObject(vd[k])) out[k] = pick(vd[k] as Record<string, unknown>, CONSENT_KEYS);
   }
+  // Permintaan asuransi yang terakhir dan jejak perbaikan mitra (kontak di
+  // dalam catatan mitra sudah disamarkan, lihat _shared/orderRevision.ts).
+  const request = readInsurerRequest(vd);
+  if (request) out.insurer_request = request;
+  const revisions = revisionsForInsurer(vd);
+  if (revisions.length > 0) out.revisions = revisions;
   return out;
 }
 
@@ -136,7 +149,8 @@ const INSURER_DOC_KINDS = new Set(['BSTK', 'PRIOR_POLICY']);
 
 /** Metadata dokumen untuk asuransi: slot foto, dan jenis dokumen pelengkap bila dikenal. */
 export function sanitizeDocumentMetaForInsurer(meta: unknown): { slot: string | null; kind?: string } {
-  const slot = isPlainObject(meta) && typeof meta.slot === 'string' ? meta.slot.slice(0, 40) : null;
+  // Nama sudut foto dari aplikasi: huruf, boleh diakhiri nomor urut pendek.
+  const slot = isPlainObject(meta) && typeof meta.slot === 'string' && /^[a-z][a-z_-]{0,23}\d{0,2}$/i.test(meta.slot) ? meta.slot : null;
   const kind = isPlainObject(meta) && typeof meta.kind === 'string' && INSURER_DOC_KINDS.has(meta.kind) ? meta.kind : null;
   return kind ? { slot, kind } : { slot };
 }

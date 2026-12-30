@@ -87,6 +87,7 @@ Deno.serve(async (req) => {
       db.from('sp_review_tokens')
         .select('id', { count: 'exact', head: true })
         .is('insurer_action', null)
+        .is('actioned_at', null)
         .gt('expires_at', nowISO)
         .lt('created_at', twentyFourHoursAgoISO),
     ]);

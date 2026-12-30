@@ -32,7 +32,7 @@ import InsurerPortal from '../../components/insurer/InsurerPortal';
 import B2BDashboard from '../../components/b2b/B2BDashboard';
 import { alamatTanpaToken, bacaAlamatAsuransi, tulisAlamatAsuransi } from '../../components/insurer/insurerRoutes';
 import { susunBerkasAsuransi, susunBerkasB2B } from '../berkas';
-import type { InsurerB2BSubmissionAssignment, InsurerOrder } from '../insurerService';
+import { listInsurerOrderDocuments, type InsurerB2BSubmissionAssignment, type InsurerOrder, type InsurerOrderDocument } from '../insurerService';
 import type { SpB2BQuote, SpB2BSubmission } from '../supabaseService';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
@@ -138,6 +138,104 @@ describe('Portal Asuransi: keputusan di dalam berkas', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Kirim penawaran' }));
     await waitFor(() => expect(kirimTawaran).toHaveBeenCalledWith('tok', id(7), expect.objectContaining({ decision: 'QUOTE', premiumAmount: 125_000_000 })));
     expect(await screen.findByText(/Penawaran Rp.*terkirim/)).toBeTruthy();
+  });
+});
+
+describe('Portal Asuransi: minta tambahan, dan order yang kembali setelah diperbaiki', () => {
+  const mobil = { make: 'Toyota', model: 'Avanza', year: 2024 };
+  const mitra = { agent_code: 'SP-7KQ2', order_source: 'MITRA' } as const;
+
+  it('memilih jenis dan bagian yang difoto, lalu menulis catatannya', async () => {
+    kirimKeputusan.mockResolvedValue({});
+    render(<Asuransi orders={[order(1, { ...mitra, vehicle_details: mobil })]} awal={`order-${id(1)}`} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Minta tambahan' }));
+    const kirim = screen.getByRole('button', { name: 'Kirim permintaan' }) as HTMLButtonElement;
+    expect(kirim.disabled).toBe(true);
+    expect(screen.queryByLabelText('Catatan untuk mitra')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Foto ulang' }));
+    expect(screen.getByRole('button', { name: 'Foto ulang' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(screen.getByRole('button', { name: 'Nomor rangka' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Depan' }));
+    fireEvent.change(screen.getByLabelText('Catatan untuk mitra'), { target: { value: 'abc' } });
+    expect(kirim.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Catatan untuk mitra'), { target: { value: 'Pelatnya belum terbaca' } });
+    fireEvent.click(kirim);
+    expect((await screen.findByText('Permintaan terkirim')).parentElement?.textContent).toContain('Hanya mitra dan SurePath');
+    expect(kirimKeputusan).toHaveBeenCalledWith('tok', id(1), 'REQUEST_INFO', 'Pelatnya belum terbaca', { kind: 'RETAKE_PHOTO', slots: ['front', 'chassis'] });
+  });
+
+  it('permintaan dokumen tidak menanyakan bagian foto', async () => {
+    kirimKeputusan.mockResolvedValue({});
+    render(<Asuransi orders={[order(1, { ...mitra, vehicle_details: mobil })]} awal={`order-${id(1)}`} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Minta tambahan' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Foto tambahan' }));
+    expect(screen.getByRole('button', { name: 'Depan' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Dokumen' }));
+    expect(screen.queryByRole('button', { name: 'Depan' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Mohon lengkapi foto STNK yang masih berlaku.' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Kirim permintaan' }));
+    await screen.findByText('Permintaan terkirim');
+    expect(kirimKeputusan).toHaveBeenCalledWith('tok', id(1), 'REQUEST_INFO', 'Mohon lengkapi foto STNK yang masih berlaku.', { kind: 'DOCUMENT', slots: [] });
+  });
+
+  it('selagi menunggu, jenis, bagian dan catatannya tetap terbaca', () => {
+    render(<Asuransi
+      awal={`order-${id(1)}`}
+      orders={[order(1, {
+        ...mitra, status: 'UNDER_REVIEW', insurer_decision: 'REQUEST_INFO', insurer_decision_notes: 'Pelatnya belum terbaca', insurer_decision_at: jamLalu(1),
+        vehicle_details: { ...mobil, insurer_request: { kind: 'RETAKE_PHOTO', slots: ['front', 'chassis'], at: jamLalu(1) } },
+      })]}
+    />);
+    const panel = screen.getByRole('region', { name: 'Sekarang giliran mitra' });
+    expect(panel.textContent).toContain('Foto ulang: Depan, Nomor rangka');
+    expect(panel.textContent).toContain('Pelatnya belum terbaca');
+    expect(within(panel).getByRole('button', { name: 'Putuskan sekarang' })).toBeTruthy();
+  });
+
+  it('order yang diperbaiki menunjukkan alasannya, yang berubah, dokumen barunya dan riwayatnya', async () => {
+    const dok = (n: number, slot: string, created_at: string) => ({
+      id: `dok-${n}`, doc_type: 'SURVEY_PHOTO', bucket: 'b', path: 'p', mime_type: 'image/jpeg', size_bytes: 1, meta: { slot }, created_at, signed_url: `https://contoh.test/${n}.jpg`,
+    }) as InsurerOrderDocument;
+    vi.mocked(listInsurerOrderDocuments).mockResolvedValueOnce({ documents: [dok(1, 'back', jamLalu(80)), dok(2, 'front', jamLalu(3))], policySignedUrl: null });
+    render(<Asuransi
+      awal={`order-${id(41)}`}
+      orders={[order(41, {
+        ...mitra, created_at: jamLalu(90), status: 'SUBMITTED',
+        vehicle_details: {
+          ...mobil,
+          revisions: [{ no: 1, at: jamLalu(2), after: 'DECLINED', reason: 'Foto depan buram', decided_at: jamLalu(20), changed: ['Nomor rangka'], documents: 1, note: 'Sudah difoto ulang' }],
+        },
+      })]}
+    />);
+    expect(document.querySelector('.mj-brs')?.textContent).toContain('Sudah diperbaiki');
+    const panel = screen.getByRole('region', { name: 'Order Klien 41 sudah diperbaiki' });
+    for (const isi of ['Alasan Anda menolak', 'Foto depan buram', 'Nomor rangka', '1 foto atau dokumen', 'Catatan mitra', 'Sudah difoto ulang']) expect(panel.textContent).toContain(isi);
+    fireEvent.click(screen.getByRole('tab', { name: 'Dokumen' }));
+    await screen.findByText('Foto survei depan');
+    const baris = Array.from(document.querySelectorAll('.mj-dok li')).map((li) => li.textContent ?? '');
+    expect(baris[0]).toContain('Foto survei depan');
+    expect(baris[0]).toContain('Baru, dikirim');
+    expect(baris[1]).toContain('Foto survei belakang');
+    expect(baris[1]).not.toContain('Baru, dikirim');
+    fireEvent.click(screen.getByRole('tab', { name: 'Riwayat' }));
+    expect(Array.from(document.querySelectorAll('.mj-wkt li')).map((li) => li.textContent)).toEqual([
+      expect.stringContaining('Mitra SP-7KQ2Memperbaiki order dan mengirimnya lagi. Data: Nomor rangka. Kiriman baru: 1 foto atau dokumen. Catatan: Sudah difoto ulang'),
+      expect.stringContaining('AndaMenolak order. Foto depan buram'),
+      expect.stringContaining('Mitra SP-7KQ2Order dikirim.'),
+    ]);
+  });
+
+  it('menolak memberi tahu bahwa order bisa diperbaiki, bukan bahwa keputusannya tidak bisa ditarik', async () => {
+    kirimKeputusan.mockResolvedValue({});
+    render(<Asuransi orders={[order(1, mitra)]} awal={`order-${id(1)}`} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Tolak' }));
+    const panel = screen.getByRole('region', { name: 'Tolak order ini?' });
+    expect(panel.textContent).toContain('bisa memperbaiki order ini dan mengirimnya lagi');
+    expect(panel.textContent).not.toContain('tidak bisa ditarik');
+    fireEvent.change(screen.getByLabelText('Alasan penolakan'), { target: { value: 'Umur kendaraan di atas batas' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ya, tolak order' }));
+    expect((await screen.findByText('Order ditolak')).parentElement?.textContent).toContain('hanya sampai ke mitra dan SurePath');
+    expect(kirimKeputusan).toHaveBeenCalledWith('tok', id(1), 'DECLINED', 'Umur kendaraan di atas batas');
   });
 });
 

@@ -9,6 +9,7 @@ import { fromCustomerOrder } from '../../services/quotationSlipAdapter';
 import { useToast, useConfirmDialog } from '../ui';
 import ModuleIcon from '../shared/ModuleIcon';
 import { SecureDocLink } from '../shared/SecureDoc';
+import { reasonOf, revisionNeeded } from '../../supabase/functions/_shared/orderRevision';
 
 interface Props {
   order: SpPolicyOrder;
@@ -28,6 +29,9 @@ const policyStatusMap: Record<string, { label: string; cls: string }> = {
 };
 
 const STATUS_FLOW = ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'ISSUED'];
+
+/** Order yang dibuat mitra untuk nasabah ini; order sendiri menyimpan akun yang sama di kedua kolom. */
+const boughtThroughPartner = (o: SpPolicyOrder): boolean => Boolean(o.agent_id && o.client_id && o.agent_id !== o.client_id);
 
 const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, onResubmit }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
@@ -51,8 +55,16 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
     }
   };
 
-  const meta = policyStatusMap[order.status] ?? { label: order.status, cls: 'bg-ds-card2 text-ds-ink3' };
-  const isTerminal = order.status === 'REJECTED' || order.status === 'CANCELLED';
+  // Ditolak atau diminta tambahan: pada order lewat mitra, mitranya yang memperbaiki
+  // dan mengirim ulang, jadi nasabah tidak diminta melakukan apa pun.
+  const revision = revisionNeeded(order);
+  const partnerFixing = revision !== null && boughtThroughPartner(order);
+  const reason = partnerFixing ? '' : reasonOf(order);
+
+  const meta = partnerFixing
+    ? { label: t('Being corrected', 'Sedang diperbaiki'), cls: 'bg-ds-amber-lt text-ds-amber' }
+    : policyStatusMap[order.status] ?? { label: order.status, cls: 'bg-ds-card2 text-ds-ink3' };
+  const isTerminal = (order.status === 'REJECTED' && !partnerFixing) || order.status === 'CANCELLED';
   const canCancel = order.status === 'SUBMITTED' || order.status === 'UNDER_REVIEW';
   const resubmitPage = order.vehicle_type === 'CAR' ? 'buy-car' : 'products';
 
@@ -92,7 +104,7 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
   };
 
   const renderTimeline = () => {
-    if (order.status === 'REJECTED' || order.status === 'CANCELLED') {
+    if (isTerminal) {
       const isRejected = order.status === 'REJECTED';
       return (
         <div className="space-y-2">
@@ -121,7 +133,8 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
       );
     }
 
-    const currentIdx = STATUS_FLOW.indexOf(order.status);
+    // Selama diperbaiki mitra, pengajuannya masih di tahap peninjauan.
+    const currentIdx = STATUS_FLOW.indexOf(partnerFixing ? 'UNDER_REVIEW' : order.status);
     return (
       <div className="space-y-2">
         {STATUS_FLOW.map((s, i) => {
@@ -133,7 +146,7 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
                 {done ? <CheckCircle size={12} className="text-ds-on-green" /> : <Circle size={10} className="text-ds-ink3" />}
               </div>
               <span className={`text-xs font-bold ${current ? 'text-ds-green' : done ? 'text-ds-ink' : 'text-ds-ink3'}`}>
-                {policyStatusMap[s]?.label ?? s}
+                {current && partnerFixing ? meta.label : policyStatusMap[s]?.label ?? s}
               </span>
               {current && (
                 <span className="text-2xs font-black text-ds-green bg-ds-green-tint px-1.5 py-0.5 rounded-full uppercase tracking-widest">
@@ -177,8 +190,23 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
           <div className="sp-glass rounded-2xl p-4">
             <p className="text-[10px] font-black uppercase tracking-widest text-ds-ink3 mb-3">{t('Status', 'Status')}</p>
             {renderTimeline()}
-            {order.reviewer_notes && (
-              <p className="mt-3 text-xs text-ds-ink3 italic bg-ds-card2 rounded-xl px-3 py-2 leading-relaxed">{order.reviewer_notes}</p>
+            {partnerFixing && (
+              <p className="mt-3 text-xs text-ds-ink2 bg-ds-card2 rounded-xl px-3 py-2 leading-relaxed">
+                {t(
+                  'Your partner is correcting this submission and will send it again. You do not need to do anything.',
+                  'Mitra Anda sedang memperbaiki pengajuan ini, lalu mengirimnya lagi. Anda tidak perlu melakukan apa pun.',
+                )}
+              </p>
+            )}
+            {reason && (
+              <div className="mt-3 text-xs bg-ds-card2 rounded-xl px-3 py-2 leading-relaxed">
+                {revision && (
+                  <p className="font-bold text-ds-ink">
+                    {revision === 'REQUEST_INFO' ? t('What the insurer needs', 'Yang diminta asuransi') : t('Why it was declined', 'Alasan penolakan')}
+                  </p>
+                )}
+                <p className="text-ds-ink2 whitespace-pre-line break-words">{reason}</p>
+              </div>
             )}
           </div>
 
@@ -333,13 +361,15 @@ const OrderDetailSheet: React.FC<Props> = ({ order, lang, onClose, onCancelled, 
                 >
                   {cancelling ? t('Cancelling...', 'Membatalkan...') : t('Cancel Submission', 'Batalkan Pengajuan')}
                 </button>
-                <button
-                  onClick={handleResubmit}
-                  disabled={cancelling}
-                  className="w-full py-3 rounded-2xl bg-ds-green text-ds-on-green font-black text-sm shadow-ds-green active:scale-95 transition-transform disabled:opacity-50"
-                >
-                  {t('Modify & Resubmit', 'Ubah & Ajukan Ulang')}
-                </button>
+                {!partnerFixing && (
+                  <button
+                    onClick={handleResubmit}
+                    disabled={cancelling}
+                    className="w-full py-3 rounded-2xl bg-ds-green text-ds-on-green font-black text-sm shadow-ds-green active:scale-95 transition-transform disabled:opacity-50"
+                  >
+                    {t('Modify & Resubmit', 'Ubah & Ajukan Ulang')}
+                  </button>
+                )}
               </>
             )}
             {isTerminal && (
