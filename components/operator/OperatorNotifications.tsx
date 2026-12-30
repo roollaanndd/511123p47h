@@ -16,6 +16,8 @@ interface Props {
 
 const ICON_MAP: Record<string, string> = {
   NEW_ORDER:                  'policy_orders',
+  ORDER_RESUBMITTED:          'policy_orders',
+  ORDER_SAVE_FAILED:          'settings',
   NEW_CLAIM:                  'claims_admin',
   NEW_WITHDRAWAL:             'withdrawals',
   NEW_AGENT:                  'agents',
@@ -39,6 +41,8 @@ const ICON_MAP: Record<string, string> = {
 
 const COLOR_MAP: Record<string, string> = {
   NEW_ORDER:                  'bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400',
+  ORDER_RESUBMITTED:          'bg-amber-50 text-amber-700 dark:bg-amber-950/30 dark:text-amber-400',
+  ORDER_SAVE_FAILED:          'bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400',
   NEW_CLAIM:                  'bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400',
   NEW_WITHDRAWAL:             'bg-amber-50 text-ds-amber dark:bg-amber-950/30 dark:text-amber-400',
   NEW_AGENT:                  'bg-emerald-50 text-ds-green dark:bg-emerald-950/30 dark:text-emerald-400',
@@ -101,11 +105,14 @@ const OperatorNotifications: React.FC<Props> = ({ onClose, onNavigate }) => {
     }
     const type = String(n.type ?? '');
     if (type.startsWith('B2B_')) onNavigate('orders:b2b');
+    // Order lunas yang diperbaiki kembali ke tab Ditinjau, bukan tab Baru.
+    else if (type === 'ORDER_RESUBMITTED') onNavigate(n.metadata?.status === 'UNDER_REVIEW' ? 'orders:UNDER_REVIEW' : 'orders:SUBMITTED');
     else if (
       type === 'NEW_ORDER'
       || type === 'NEW_PAYMENT'
       || type === 'POLICY_ISSUED'
       || type.startsWith('INSURER_')
+      || type === 'ORDER_SAVE_FAILED'
     ) onNavigate('orders');
     else if (type === 'NEW_CLAIM') onNavigate('claims');
     else if (type === 'NEW_WITHDRAWAL') onNavigate('withdrawals');

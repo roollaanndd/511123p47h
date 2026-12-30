@@ -225,6 +225,8 @@ export async function handleSppaAction(action: string, ctx: GatewayContext): Pro
           content_hash: contentHash,
           terms_version: PURCHASE_TERMS_VERSION,
           consent: publicConsent(rec, contentHash),
+          // Datanya diperbaiki setelah disetujui (resubmit_order): minta setuju lagi.
+          consent_needed: !rec && CONSENTABLE_STATUS.has(String(order.status)),
           payment_state: await paymentState(db, order),
           agent_contact: agentContact,
           link_expires_at: verdict.expiresAt,

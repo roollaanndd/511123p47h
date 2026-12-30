@@ -176,8 +176,11 @@ describe('SurePath Insurer Partner API & Operations Orchestrator Phase 1', () =>
   it('insurer-reminder-cron dispatches automated WhatsApp SLA follow-ups to insurer PICs and customers', () => {
     const cron = read('supabase/functions/insurer-reminder-cron/index.ts');
     expect(cron).toContain('dispatchAutomatedWhatsApp');
-    expect(cron).toContain('contact_whatsapp');
-    expect(cron).toContain('pic_phone');
+    // Alamat dan nomor asuransi dibaca di satu tempat untuk semua kabar order.
+    expect(cron).toContain('insurerContact(db, id)');
+    const parties = read('supabase/functions/_shared/orderParties.ts');
+    expect(parties).toContain('contact_whatsapp');
+    expect(parties).toContain('pic_phone');
     expect(cron).toContain("event_type: 'INSURER_FOLLOWUP'");
     expect(cron).toContain('wa_followups_sent');
   });

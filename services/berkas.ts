@@ -16,6 +16,7 @@ import { insurerStage } from './insurerWorkflow';
 import { orderSourceOf } from './insurerOrderQueue';
 import { agentCodeSearchText } from './insurerAgentCode';
 import { B2B_CLAIM_TYPES, jawabanTerakhir, type B2BClaimView } from '../supabase/functions/_shared/b2bClaim';
+import { isResubmitted, lastRevision } from '../supabase/functions/_shared/orderRevision';
 
 export type JenisBerkas = 'batch' | 'pengajuan' | 'order' | 'klaim' | 'penarikan' | 'tier' | 'endorsemen' | 'mitra';
 /** Pihak yang sedang memegang giliran. */
@@ -453,10 +454,27 @@ export function berkasOrder(o: InsurerOrder): Berkas<InsurerOrder> {
       return { ...dasar, tahap: 1, giliran: null, perlu: null, batal: true, status: o.status === 'CANCELLED' ? 'Dibatalkan' : 'Ditolak', sejak: o.insurer_decision_at ?? o.created_at };
     case 'INFO':
       return { ...dasar, tahap: 1, giliran: pengirim, perlu: null, status: `Menunggu ${pengirim}`, sejak: o.insurer_decision_at ?? o.created_at };
-    default:
-      return { ...dasar, tahap: 1, giliran: 'ins', perlu: 'putus', status: 'Putuskan', sejak: o.created_at };
+    default: {
+      // Kembali setelah diperbaiki: lama menunggu dihitung dari kiriman ulangnya.
+      const ulang = isResubmitted(o) ? lastRevision(o.vehicle_details) : null;
+      return ulang
+        ? { ...dasar, tahap: 1, giliran: 'ins', perlu: 'putus', status: 'Putuskan ulang', baru: 'Sudah diperbaiki', sejak: ulang.at }
+        : { ...dasar, tahap: 1, giliran: 'ins', perlu: 'putus', status: 'Putuskan', sejak: o.created_at };
+    }
   }
 }
+
+/**
+ * Batas waktu dokumen order yang disebut baru: keputusan yang dijawab oleh
+ * perbaikan terakhir, atau permintaan yang masih terbuka. Null = tidak ada yang
+ * ditandai, mis. order pertama kali masuk atau sudah diputuskan.
+ */
+export function batasDokumenBaru(o: InsurerOrder): string | null {
+  if (isResubmitted(o)) return lastRevision(o.vehicle_details)?.decided_at ?? null;
+  return insurerStage(o) === 'INFO' ? o.insurer_decision_at ?? null : null;
+}
+export const dokumenBaru = (dibuat: string | null | undefined, batas: string | null): boolean =>
+  waktu(batas) > 0 && waktu(dibuat) > waktu(batas);
 
 export function berkasTugas(a: InsurerB2BSubmissionAssignment): Berkas<InsurerB2BSubmissionAssignment> {
   const s = a.submission;

@@ -24,6 +24,8 @@ import { createPolicyShareLink, buildPolicyShareMessage, buildPolicyWhatsAppUrl 
 import {
   buildSppaShareMessage, buildSppaWhatsAppUrl, consentStatusLabel, createSppaLink, readConsentRecord, requiresSppaConsent,
 } from '../../services/sppaConsent';
+import { OrderAddFiles, OrderFixPanel, orderFixState } from './AgentOrderFix';
+import { reasonOf, revisionNeeded } from '../../supabase/functions/_shared/orderRevision';
 
 /** Order SPPA wizard yang belum punya persetujuan nasabah/atestasi agen. */
 function awaitingSppa(order: { vehicle_details?: unknown }): boolean {
@@ -50,6 +52,15 @@ type OrderStatusView = { en: string; id: string; color: string; Icon: React.Comp
 export function orderStatusView(status: string): OrderStatusView {
   const m = getStatusMeta(status);
   return { en: m.labelEn, id: m.label, color: m.badgeClass, Icon: m.Icon ?? CircleHelp };
+}
+
+/** Status satu order: yang harus diperbaiki mitra dan yang Pending setelah
+ *  dikirim ulang memakai katanya sendiri, sisanya status biasa. */
+export function orderView(order: SpPolicyOrder): OrderStatusView {
+  const { needed, pending, label } = orderFixState(order);
+  if (!label) return orderStatusView(order.status);
+  const base = getStatusMeta(needed && needed !== 'REQUEST_INFO' ? 'REJECTED' : 'SUBMITTED');
+  return { ...label, color: base.badgeClass, Icon: pending ? base.Icon ?? CircleHelp : AlertTriangle };
 }
 
 // v2.35.0: stepper 4 langkah diganti linimasa bertanggal dari gateway
@@ -338,7 +349,9 @@ const OrderSheet: React.FC<{
     return () => { window.clearInterval(id); document.removeEventListener('visibilitychange', onVisible); };
   }, [orderId, timelineFinal, fetchTimeline]);
 
-  const meta = order ? orderStatusView(order.status) : null;
+  const meta = order ? orderView(order) : null;
+  const fix = order ? orderFixState(order) : null;
+  const paidOrder = order ? computeOrderBillingState(order, payment).isPaid : false;
   const v    = order?.vehicle_details ?? {};
   const safeInvoiceHref = safeAgentUrl(payment?.invoice_url);
 
@@ -381,6 +394,15 @@ const OrderSheet: React.FC<{
               )}
             </div>
           </div>
+
+          <OrderFixPanel
+            key={`${order.id}:${fix?.needed ?? ''}`}
+            order={order}
+            lang={lang}
+            onRefresh={() => { onStale?.(); void fetchTimeline(); }}
+            onSendSppa={fix?.pending && paidOrder && awaitingSppa(order) ? onPay : undefined}
+            sendingSppa={paying}
+          />
 
           <OrderTimelineView
             timeline={timeline}
@@ -443,12 +465,14 @@ const OrderSheet: React.FC<{
             return null;
           })()}
 
-          {order.reviewer_notes && (
+          {!fix?.needed && !fix?.pending && reasonOf(order) && (
             <div className="p-4 bg-brand-50 dark:bg-brand-500/10 rounded-2xl">
-              <p className="text-xs font-semibold text-brand-700 dark:text-brand-300 mb-1">{t('Admin Notes', 'Catatan Admin')}</p>
-              <p className="text-sm text-ds-ink">{order.reviewer_notes}</p>
+              <p className="text-xs font-semibold text-brand-700 dark:text-brand-300 mb-1">{t('Notes', 'Catatan')}</p>
+              <p className="text-sm text-ds-ink whitespace-pre-line break-words">{reasonOf(order)}</p>
             </div>
           )}
+
+          <OrderAddFiles key={`berkas:${order.id}`} order={order} lang={lang} onRefresh={() => onStale?.()} />
 
           {/* Payment & 30-Day Agent Billing section (visible across SUBMITTED, UNDER_REVIEW, APPROVED, ISSUED) */}
           {(() => {
@@ -574,7 +598,7 @@ const OrderSheet: React.FC<{
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
-type OrderFilter = 'ALL' | 'SUBMITTED' | 'UNDER_REVIEW' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
+type OrderFilter = 'ALL' | 'FIX' | 'SUBMITTED' | 'UNDER_REVIEW' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
 
 const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null, onCreate }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
@@ -636,6 +660,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
         orderNumber: order.order_number ?? order.id,
         vehicle: [vd.make, vd.model].filter(Boolean).join(' ') || null,
         url: link.url,
+        paid: computeOrderBillingState(order, payments[order.id]).isPaid,
       });
       const wa = buildSppaWhatsAppUrl(vd.insured?.phone || order.client_phone, message)
         ?? `https://wa.me/?text=${encodeURIComponent(message)}`;
@@ -720,19 +745,25 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
     return () => { cancelled = true; };
   }, [focusOrderId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const toFix = useMemo(() => orders.filter(o => revisionNeeded(o)), [orders]);
+
   const filterOptions: Array<AgTabOption<OrderFilter>> = useMemo(() => [
     { id: 'ALL',          label: t('All', 'Semua'),            count: orders.length },
+    ...(toFix.length > 0 ? [{ id: 'FIX' as const, label: t('To fix', 'Perlu diperbaiki'), count: toFix.length }] : []),
     { id: 'SUBMITTED',    label: t('Pending', 'Menunggu'),     count: orders.filter(o => o.status === 'SUBMITTED').length },
     { id: 'UNDER_REVIEW', label: t('Review', 'Review'),        count: orders.filter(o => o.status === 'UNDER_REVIEW').length },
     { id: 'ISSUED',       label: t('Issued', 'Terbit'),        count: orders.filter(o => o.status === 'ISSUED').length },
     { id: 'REJECTED',     label: t('Rejected', 'Ditolak'),     count: orders.filter(o => o.status === 'REJECTED').length },
     { id: 'CANCELLED',    label: t('Cancelled', 'Dibatalkan'), count: orders.filter(o => o.status === 'CANCELLED').length },
-  ], [orders, lang]);
+  ], [orders, toFix, lang]);
+
+  // Order terakhir yang perlu diperbaiki sudah dikirim ulang: saringannya ikut hilang.
+  useEffect(() => { if (filter === 'FIX' && !loading && toFix.length === 0) setFilter('ALL'); }, [filter, loading, toFix.length]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return orders.filter(o => {
-      if (filter !== 'ALL' && o.status !== filter) return false;
+      if (filter === 'FIX' ? !revisionNeeded(o) : filter !== 'ALL' && o.status !== filter) return false;
       if (!q) return true;
       return (
         (o.client_name ?? '').toLowerCase().includes(q) ||
@@ -770,6 +801,24 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
           <h2 className="ag-title">{orders.length > 0 ? t(`${orders.length} orders`, `${orders.length} order`) : t('Your orders', 'Order Anda')}</h2>
           {onCreate && <AgButton size="sm" icon="plus" onClick={onCreate}>{t('New quote', 'Buat penawaran')}</AgButton>}
         </div>
+      )}
+
+      {/* Order yang ditolak atau diminta melengkapi: gilirannya di mitra. */}
+      {!loading && toFix.length > 0 && filter !== 'FIX' && (
+        <button
+          type="button"
+          onClick={() => { if (toFix.length === 1) setSelected(toFix[0]); else setFilter('FIX'); }}
+          className="ag-press mb-4 flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left dark:border-rose-500/30 dark:bg-rose-500/10"
+        >
+          <AlertTriangle size={18} className="shrink-0 text-rose-700 dark:text-rose-300" aria-hidden />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-bold text-rose-900 dark:text-rose-200">
+              {toFix.length === 1 ? t(`${toFix[0].client_name}: this order needs you`, `Order ${toFix[0].client_name} perlu Anda perbaiki`) : t(`${toFix.length} orders need you`, `${toFix.length} order perlu Anda perbaiki`)}
+            </span>
+            <span className="block text-xs text-ds-ink2">{t('Read the reason, fix it, then resubmit.', 'Baca alasannya, perbaiki, lalu kirim ulang.')}</span>
+          </span>
+          <ChevronRight size={16} className="shrink-0 text-rose-700 dark:text-rose-300" aria-hidden />
+        </button>
       )}
 
       {/* 30-Day Agent Outstanding Billing Banner */}
@@ -875,7 +924,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
       ) : (
         <div className="space-y-3">
           {visible.map(order => {
-            const meta = orderStatusView(order.status);
+            const meta = orderView(order);
             const vehicleIconId = order.vehicle_type === 'MOTORCYCLE' ? 'product' : 'car_protection';
             return (
               <button

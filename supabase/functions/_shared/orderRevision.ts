@@ -295,10 +295,15 @@ export function reasonOf(o: RevisableOrder): string {
   return cleanReason(o.reviewer_notes).replace(/^Insurer (APPROVED|REQUEST_INFO|DECLINED):\s*/, '');
 }
 
-/** Jejak perbaikan untuk asuransi: tanpa kontak dan tanpa kunci lain. */
+/**
+ * Jejak perbaikan untuk asuransi: tanpa kontak dan tanpa kunci lain. Alasan
+ * yang ditulis SurePath tidak ikut, karena itu catatan internal.
+ */
 export function revisionsForInsurer(vd: unknown): Array<Record<string, unknown>> {
   return readRevisions(vd).map((r) => ({
-    no: r.no, at: r.at, after: r.after, reason: maskContacts(cleanReason(r.reason)), decided_at: r.decided_at ?? null,
+    no: r.no, at: r.at, after: r.after, decided_at: r.decided_at ?? null,
+    reason: r.after === 'REJECTED_BY_SUREPATH' ? '' : maskContacts(cleanReason(r.reason)),
+    request: isObj(r.request) ? sanitizeInsurerRequest(r.request, String(r.request.at ?? r.decided_at ?? '')) : null,
     changed: Array.isArray(r.changed) ? r.changed.map(String) : [], documents: Number(r.documents) || 0,
     note: maskContacts(cleanReason(r.note)),
   }));

@@ -19,7 +19,7 @@ import { safeDocumentHref } from '../../../services/safeDocUrl';
 import type { SpPayment, SpTierChangeRequest } from '../../../services/dbTypes';
 import type { Berkas } from '../../../services/berkas';
 import {
-  JENIS_ENDORSEMEN, type EndorsemenAdmin, type KlaimAdmin, type MitraBaru, type OrderAdmin, type PenarikanAdmin, type PengajuanAdmin,
+  JENIS_ENDORSEMEN, isiPerbaikan, kalimatPermintaan, orderMitra as dariMitra, riwayatPerbaikan, type EndorsemenAdmin, type KlaimAdmin, type MitraBaru, type OrderAdmin, type PenarikanAdmin, type PengajuanAdmin,
 } from '../../../services/berkasAdmin';
 import { Data, Galat, PihakTerlibat, Riwayat, Seksi, Tombol, useMeja, type KejadianBerkas, type TabBerkas } from '../../shared/meja/Meja';
 import { DataOrder } from '../../shared/meja/DataOrder';
@@ -30,6 +30,7 @@ import { barisPengajuan } from '../../b2b/meja/labelPengajuan';
 import { UnitBatch } from '../../b2b/meja/UnitBatch';
 import { useToast } from '../../ui/Toast';
 import SurveyPhotoVerificationPanel from '../SurveyPhotoVerificationPanel';
+import { lastRevision, readInsurerRequest } from '../../../supabase/functions/_shared/orderRevision';
 import { namaTier } from './PanelAdmin';
 
 type Kejadian = { pada?: string | null; siapa: string; apa: string };
@@ -99,8 +100,6 @@ function useMitra(id: string | null | undefined): ProfilMitra | null {
   }, [id]);
   return profil;
 }
-const dariMitra = (o: OrderAdmin) => !!o.agent_id && o.agent_id !== o.client_id;
-
 const IsiOrder: React.FC<{ o: OrderAdmin }> = ({ o }) => {
   const mitra = useMitra(dariMitra(o) ? o.agent_id : null);
   const nama = [mitra?.name, mitra?.agent_code].filter(Boolean).join(', ');
@@ -110,7 +109,8 @@ const IsiOrder: React.FC<{ o: OrderAdmin }> = ({ o }) => {
       <Seksi judul="Asuransi">
         <Data baris={[
           ['Penanggung', o.insurer_name ?? 'Belum ditentukan'],
-          o.insurer_decision ? ['Keputusan', o.insurer_decision === 'APPROVED' ? 'Menyetujui' : o.insurer_decision === 'DECLINED' ? 'Menolak' : 'Meminta dokumen'] : null,
+          o.insurer_decision ? ['Keputusan', o.insurer_decision === 'APPROVED' ? 'Menyetujui' : o.insurer_decision === 'DECLINED' ? 'Menolak' : 'Meminta tambahan'] : null,
+          o.insurer_decision === 'REQUEST_INFO' ? ['Diminta', kalimatPermintaan(readInsurerRequest(o.vehicle_details))] : null,
           o.insurer_decision_notes ? ['Catatan', o.insurer_decision_notes] : null,
         ]} />
       </Seksi>
@@ -190,7 +190,8 @@ const DokumenOrder: React.FC<{ o: OrderAdmin }> = ({ o }) => {
         )}
       </div>
       <DokPrivat
-        kunci={`${o.id}:${o.policy_document_url ?? ''}`} kosong="Belum ada dokumen untuk order ini."
+        // Kiriman ulang membawa foto baru, jadi daftarnya dimuat lagi.
+        kunci={`${o.id}:${o.policy_document_url ?? ''}:${lastRevision(o.vehicle_details)?.at ?? ''}`} kosong="Belum ada dokumen untuk order ini."
         ambil={async () => {
           const daftar = o.order_number ? await listAdminOrderDocuments(o.order_number) : [];
           return [
@@ -209,12 +210,26 @@ const DokumenOrder: React.FC<{ o: OrderAdmin }> = ({ o }) => {
   );
 };
 
-const PUTUSAN: Record<string, string> = { APPROVED: 'Menyetujui order.', REQUEST_INFO: 'Meminta dokumen.', DECLINED: 'Menolak order.' };
+const PUTUSAN: Record<string, string> = { APPROVED: 'Menyetujui order.', REQUEST_INFO: 'Meminta tambahan.', DECLINED: 'Menolak order.' };
+/** "Meminta tambahan. Foto ulang: Depan. Pelatnya belum terbaca" */
+const kalimatPutusan = (putusan: string | null | undefined, diminta: string | null, alasan: string | null | undefined) =>
+  [PUTUSAN[putusan ?? ''], diminta ? `${diminta}.` : '', alasan].filter(Boolean).join(' ');
+/** Keputusan asuransi juga ditulis server ke catatan peninjau; kejadiannya cukup sekali, atas nama asuransinya. */
+const CATATAN_ASURANSI = /^Insurer (APPROVED|REQUEST_INFO|DECLINED):/;
+/** Setiap putaran menjadi dua kejadian: keputusan yang dijawab, lalu kiriman ulangnya. */
+const kejadianPerbaikan = (o: OrderAdmin): Kejadian[] => riwayatPerbaikan(o).flatMap((c): Kejadian[] => [
+  { pada: c.diputus, siapa: c.pemutus, apa: kalimatPutusan(c.ditolak ? 'DECLINED' : 'REQUEST_INFO', c.diminta, c.alasan) },
+  { pada: c.pada, siapa: dariMitra(o) ? 'Mitra' : 'Nasabah', apa: `Memperbaiki dan mengirim ulang (ke-${c.no}). ${isiPerbaikan(c)}${c.catatan ? ` Catatan: ${c.catatan}` : ''}` },
+]);
 const riwayatOrder = (o: OrderAdmin) => urutKejadian([
   { pada: o.created_at, siapa: dariMitra(o) ? 'Mitra' : 'Nasabah', apa: 'Order dikirim.' },
   { pada: (o as { paid_at?: string | null }).paid_at, siapa: 'Nasabah', apa: 'Premi dibayar.' },
-  { pada: o.reviewed_at, siapa: 'SurePath', apa: `${o.status === 'UNDER_REVIEW' ? 'Mulai meninjau order.' : o.status === 'REJECTED' ? 'Menolak order.' : 'Menyetujui order.'} ${o.reviewer_notes ?? ''}` },
-  { pada: o.insurer_decision ? o.insurer_decision_at : null, siapa: o.insurer_name ?? 'Asuransi', apa: `${PUTUSAN[o.insurer_decision ?? ''] ?? ''} ${o.insurer_decision_notes ?? ''}` },
+  ...kejadianPerbaikan(o),
+  { pada: CATATAN_ASURANSI.test(o.reviewer_notes ?? '') ? null : o.reviewed_at, siapa: 'SurePath', apa: `${o.status === 'UNDER_REVIEW' ? 'Mulai meninjau order.' : o.status === 'REJECTED' ? 'Menolak order.' : 'Menyetujui order.'} ${o.reviewer_notes ?? ''}` },
+  {
+    pada: o.insurer_decision ? o.insurer_decision_at : null, siapa: o.insurer_name ?? 'Asuransi',
+    apa: kalimatPutusan(o.insurer_decision, o.insurer_decision === 'REQUEST_INFO' ? kalimatPermintaan(readInsurerRequest(o.vehicle_details)) : null, o.insurer_decision_notes),
+  },
   { pada: o.issued_at, siapa: 'SurePath', apa: `Polis ${o.policy_number ?? ''} terbit.`.replace('  ', ' ') },
 ]);
 

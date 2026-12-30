@@ -61,19 +61,33 @@ describe('buildOrderTimeline', () => {
     expect(t.steps.some((s) => s.state === 'current')).toBe(false);
   });
 
-  it('a rejected order closes the remaining steps', () => {
+  it.each(['DECLINED', 'REJECTED'])('an order the insurer rejected (%s) stays open so the partner can fix it', (insurer_decision) => {
     const t = buildOrderTimeline({
       ...base,
       status: 'REJECTED',
-      insurer_decision: 'REJECTED',
+      insurer_decision,
       insurer_decision_at: '2026-12-02T00:00:00Z',
       events: [{ at: '2026-12-02T00:00:01Z', from: 'UNDER_REVIEW', to: 'REJECTED' }],
     });
     expect(t.steps.map((s) => `${s.key}:${s.state}`)).toEqual([
-      'SUBMITTED:done', 'REVIEWED:skipped', 'INSURER:failed', 'PAID:skipped', 'ISSUED:skipped', 'CLOSED:failed',
+      'SUBMITTED:done', 'REVIEWED:done', 'INSURER:failed', 'PAID:pending', 'ISSUED:pending',
     ]);
-    expect(t.steps.at(-1)).toMatchObject({ label: 'Ditolak', at: '2026-12-02T00:00:01Z' });
-    expect(t.isFinal).toBe(true);
+    expect(t.steps.find((s) => s.key === 'INSURER')).toMatchObject({ detail: 'Ditolak, perlu diperbaiki', at: '2026-12-02T00:00:00Z' });
+    expect(t.isFinal).toBe(false);
+  });
+
+  it('an order SurePath rejected marks the SurePath step, not the insurer', () => {
+    const t = buildOrderTimeline({
+      ...base, status: 'REJECTED', reviewed_at: '2026-12-02T00:00:00Z',
+      events: [{ at: '2026-12-02T00:00:01Z', from: 'SUBMITTED', to: 'REJECTED' }],
+    });
+    expect(t.steps.find((s) => s.key === 'REVIEWED')).toMatchObject({ state: 'failed', detail: 'Ditolak, perlu diperbaiki' });
+    expect(t.steps.find((s) => s.key === 'INSURER')?.state).toBe('pending');
+  });
+
+  it('an insurer request shows on the insurer step while the order waits', () => {
+    const t = buildOrderTimeline({ ...base, status: 'UNDER_REVIEW', reviewed_at: 'x', insurer_decision: 'REQUEST_INFO', insurer_decision_at: '2026-12-02T00:00:00Z' });
+    expect(t.steps.find((s) => s.key === 'INSURER')).toMatchObject({ state: 'current', detail: 'Meminta tambahan' });
   });
 
   it('a cancelled order shows the reason', () => {
@@ -88,6 +102,7 @@ describe('helpers', () => {
     expect(isFinalOrder({ status: 'ISSUED', payment_status: 'WAIVED' })).toBe(true);
     expect(isFinalOrder({ status: 'ISSUED', payment_status: 'UNPAID' })).toBe(false);
     expect(isFinalOrder({ status: 'CANCELLED' })).toBe(true);
+    expect(isFinalOrder({ status: 'REJECTED' })).toBe(false);
     expect(isFinalOrder({ status: 'APPROVED', paid_at: '2026-12-01' })).toBe(false);
   });
 

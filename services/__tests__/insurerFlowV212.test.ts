@@ -15,8 +15,8 @@ describe('email insurer-review', () => {
   const vars = { ...sampleVars(def), nasabah: 'Dorman Siregar' };
   const out = renderCatalogEmail(def, undefined, vars);
 
-  it('subjek memuat nama nasabah', () => {
-    expect(out.subject).toBe('Pengajuan baru: an. Dorman Siregar butuh approval');
+  it('subjek memuat nama nasabah, pelat, dan nomor order', () => {
+    expect(out.subject).toBe('Pengajuan siap ditinjau: Dorman Siregar · B 1234 XYZ · ORD-2026-0142');
   });
   it('memuat ilustrasi dari domain sendiri dengan latar cadangan', () => {
     expect(out.html).toMatch(/<img src="https:\/\/myinsurepath\.com\/email\/hero-approval\.png"/);
