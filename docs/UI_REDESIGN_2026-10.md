@@ -1,5 +1,7 @@
 # Spesifikasi Redesign UI/UX — Admin CMS & Agent App SurePath
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §18.5 dan §18.6.
+
 **Versi** 1.0 · **28 Okt 2026** · **Status** usulan review
 **Lingkup** Admin CMS (gelombang 1), lalu Agent App. **Non-goal:** perubahan kode, backend, skema data, auth.
 **Bukti:** pembacaan kode `surepath-app`; tiap klaim punya rujukan baris.

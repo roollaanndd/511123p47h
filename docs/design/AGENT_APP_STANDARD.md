@@ -1,6 +1,8 @@
 # Standar Desain Apps Mitra (Agent) — Persyaratan Minimum
 
-Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A), v2.73.0 (Bersih, §0.0), v2.75.0 (Bukit bertingkat, §0.0.1), dan v2.76.0 (satu langkah, §0.0.2). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
+Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A), v2.73.0 (Bersih, §0.0), v2.75.0 (Bukit bertingkat, §0.0.1), dan v2.76.0 (satu langkah, §0.0.2). Aturan terbaru ada di §0.0 sampai §0.0.11, dan mengalahkan §0 ke bawah.
+
+**Ini bab rinci untuk Apps Mitra dari [`docs/DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §19.** Aturan umum (warna, huruf, ikon, tulisan, foto, aksesibilitas) ada di sana. Yang ditulis di sini khusus untuk `/agapps`. Kalau keduanya berbeda, cocokkan dengan kode lalu perbaiki yang salah di PR yang sama. `AGENT_VISUAL_REFRESH.md`, `LIVING_TERRACE.md`, dan `AGENT_UI_KIT.md` adalah arsip.
 
 Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro (Desember 2026). Yang diambil adalah **pola informasi**, bukan warna, ilustrasi, atau aset merek mereka.
 

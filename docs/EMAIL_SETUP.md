@@ -1,15 +1,16 @@
 # Email @myinsurepath.com — gratis (Rp 0)
 
+> **Keadaan 31 Desember 2026.** Resend sudah aktif: domainnya terverifikasi, dan dipakai untuk **mengirim** email aplikasi maupun **menerima** email di `halo@` dan alamat lain di domain ini. Bagian A tinggal catatan kalau harus menyiapkan ulang. Bagian B (Cloudflare Email Routing) **tidak dipakai**; menjalankannya mengganti MX dan menghentikan email masuk ke Resend. Email Auth dari Supabase dijelaskan di bagian C.
+
 Dua bagian yang berbeda:
 
 | Kebutuhan | Solusi | Biaya |
 |---|---|---|
 | Aplikasi **mengirim** email (kode login, OTP, reset PIN, notifikasi polis, laporan harian, email Supabase Auth) | **Resend** paket gratis | Rp 0 — 3.000 email/bulan, maks 100/hari |
-| Tim **menerima** email di `halo@`, `cs@`, `roland@`… dan **membalas** sebagai alamat itu | **Cloudflare Email Routing** → Gmail, lalu Gmail "Kirim email sebagai" | Rp 0 |
+| Tim **menerima** email di `halo@` dan alamat lain | **Resend**, kotak masuk di dasbornya (sejak Des 2026; dulu direncanakan lewat Cloudflare, lihat bagian B) | Rp 0, ikut kuota yang sama |
 
-Kode sudah siap: semua edge function memakai `_shared/email.ts`, pengirim per alur
+Semua edge function memakai `_shared/email.ts`, dan pengirim per alur
 sudah diatur (`security@`, `policies@`, `notifications@`, `welcome@`, default `noreply@`).
-Yang belum ada hanya kunci API Resend dan verifikasi domain.
 
 ## A. Mengirim dari aplikasi (Resend) — ±10 menit
 
@@ -36,7 +37,9 @@ Batas gratis: 100 email/hari. Bila suatu hari terlampaui, pengiriman berhenti
 sampai besok (tidak ada tagihan otomatis). Naik ke Pro ($20/bulan) baru perlu
 bila volume harian rutin di atas 100.
 
-## B. Menerima & membalas (Cloudflare + Gmail)
+## B. Menerima & membalas (Cloudflare + Gmail), tidak dipakai
+
+Pilihan awal, disimpan untuk rujukan. Email masuk sekarang diterima Resend.
 
 1. Cloudflare → `myinsurepath.com` → **Email → Email Routing → Enable**. Cloudflare
    menambah record MX/SPF sendiri.

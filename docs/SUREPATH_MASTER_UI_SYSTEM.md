@@ -1,5 +1,7 @@
 # SurePath Master UI/UX System
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §2 dan §8.
+
 Status: approved implementation guideline  
 Reference: user-supplied UNPIX Mobile screen composition, adapted for SurePath (do not copy UNPIX branding/assets).
 
