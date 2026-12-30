@@ -16,9 +16,9 @@ jobs:
       matrix:
         include:
           - version: hidup-baru
-            ref: 053b2d6108e21d4a2262ce113739f7e0d4f7bd4b
+            ref: 7ecb05cd37bc53978b1fa6d1a81b8f1b9e3d1d1e
             patch: hidup.patch
-            only: v298Demo
+            only: v298Demo,v298Beranda,v298Poster
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
