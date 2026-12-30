@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import LembarPasang from '../../src/pages/site/pasang/LembarPasang';
 import type { JalurPasang } from '../ajakanPasang';
 
@@ -31,8 +31,8 @@ describe('LembarPasang', () => {
   it('menutup bila pemasangan ditolak di jendela browser', async () => {
     const { onTutup } = buka('langsung', 'awal', vi.fn().mockResolvedValue('dismissed'));
     fireEvent.click(screen.getByRole('button', { name: 'Pasang sekarang' }));
-    await jeda();
-    expect(onTutup).toHaveBeenCalledOnce();
+    // Lembar menutup lewat timer setelah jawabannya datang: tunggu hasilnya, bukan lama waktunya.
+    await waitFor(() => expect(onTutup).toHaveBeenCalledOnce());
   });
 
   it.each([
