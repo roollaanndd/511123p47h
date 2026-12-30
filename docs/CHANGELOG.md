@@ -1,5 +1,13 @@
 # SurePath - Changelog
 
+## v2.100.1 - 2026-12-31
+
+### Statistik kunjungan menyimpan bentuk halaman saja
+
+- Halaman dengan alamat pribadi (review, e-polis, SPPA, penawaran) dicatat sebagai `/review/:id` dan sejenisnya, sama seperti yang dikirim ke analitik sejak Desember. Isi setelah `?` dan `#` tidak ikut disimpan.
+- Halaman biasa dan artikel blog tetap tercatat dengan alamat lengkapnya, jadi daftar halaman teratas di Admin tidak berubah.
+- **Uji**: `pageViewPrivacy`.
+
 ## v2.100.0 - 2026-12-30
 
 ### Order mitra dari pengajuan sampai e-polis: tersimpan, bisa diperbaiki, dan semua pihak mendapat kabar
