@@ -11,14 +11,17 @@ import { BATAS_BERKAS, jalankan, kodeGalat, PERAN_BUKU, Tolak, type Konteks } fr
 
 const EMBER = 'accounting-documents';
 /** Batas per orang per jam. Membaca longgar; yang mengubah atau mengunggah ketat. */
-const BATAS: Record<string, number> = { import_statement: 40, upload_ticket: 80, request_create: 120, request_decide: 200, run_checks: 30, rematch: 60, add_bank_account: 10, close_period: 20, document_url: 200 };
+const BATAS: Record<string, number> = { import_statement: 40, statement_url: 100, confirm_statement: 60, set_person: 30, match: 1500, audit: 200, upload_ticket: 80, request_create: 120, request_decide: 200, run_checks: 30, rematch: 60, add_bank_account: 10, close_period: 20, document_url: 200 };
 
+const TIPE: Record<string, string> = { pdf: 'application/pdf', csv: 'text/csv', jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
 const hex = (b: ArrayBuffer) => Array.from(new Uint8Array(b)).map((x) => x.toString(16).padStart(2, '0')).join('');
+/** Hanya cara masuk yang membuktikan orangnya. Mendaftarkan kode autentikator atau menyegarkan token bukan masuk ulang. */
+const CARA_MASUK = new Set(['password', 'oauth', 'otp', 'magiclink', 'sso/saml', 'webauthn', 'passkey']);
 /** Kapan orangnya terakhir membuktikan diri. Token sudah diperiksa Supabase Auth sebelum ini dibaca. */
 function umurMasuk(token: string): number {
   try {
-    const isi = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { amr?: Array<{ timestamp?: number }> };
-    const waktu = Math.max(...(isi.amr ?? []).map((a) => Number(a.timestamp) || 0), 0);
+    const isi = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { amr?: Array<{ method?: string; timestamp?: number }> };
+    const waktu = Math.max(...(isi.amr ?? []).filter((a) => CARA_MASUK.has(String(a.method))).map((a) => Number(a.timestamp) || 0), 0);
     return waktu ? Math.floor(Date.now() / 1000) - waktu : Infinity;
   } catch { return Infinity; }
 }
@@ -59,9 +62,15 @@ Deno.serve(async (req) => {
       },
       // Selalu diunduh, tidak pernah dibuka di asal yang sama: isi berkas tidak bisa menjalankan apa pun di SurePath.
       tautan: async (path, detik) => { const { data, error } = await db.storage.from(EMBER).createSignedUrl(path, detik, { download: true }); if (error || !data) throw new Tolak('ACC_NOT_FOUND', 404); return data.signedUrl; },
-      pindah: async (dari, ke) => { const { error } = await db.storage.from(EMBER).move(dari, ke); if (error) throw new Tolak('ACC_FILE_INVALID'); },
+      // Namanya berasal dari sidik isinya, jadi menimpa berkas bernama sama berarti menulis isi yang sama.
+      simpan: async (path, isi, jenis) => { const { error } = await db.storage.from(EMBER).upload(path, isi, { contentType: TIPE[jenis], upsert: true }); if (error) throw new Tolak('ACC_FILE_INVALID'); },
+      hapus: async (path) => { const { error } = await db.storage.from(EMBER).remove([path]); if (error) console.error('accounting-api', 'unggahan sementara tidak terhapus'); },
     },
-    sidik: async (x) => hex(await crypto.subtle.digest('SHA-256', typeof x === 'string' ? new TextEncoder().encode(x) : x)),
+    sidik: async (x) => hex(await crypto.subtle.digest('SHA-256', x)),
+    sidikRahasia: async (teks) => {
+      const kc = await crypto.subtle.importKey('raw', new TextEncoder().encode(kunci), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+      return hex(await crypto.subtle.sign('HMAC', kc, new TextEncoder().encode(teks)));
+    },
     uuid: () => crypto.randomUUID(),
   };
   try {

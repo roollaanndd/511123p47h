@@ -149,3 +149,4 @@
 .ku-periode .mj-bulat { width: 40px; height: 40px; }
 .ku-periode .mj-bulat:disabled { opacity: .35; cursor: default; }
 @container mj (max-width: 559px) { .mj-saring-alat:has(.ku-periode) { flex-wrap: wrap; } .mj-saring-alat:has(.ku-periode) .mj-srg { flex: 1 1 100%; } .ku-periode { width: 100%; justify-content: space-between; } }
+.ku-hitung{display:inline-grid;place-items:center;min-width:1.35rem;height:1.35rem;margin-left:.45rem;padding:0 .4rem;border-radius:999px;background:var(--mj-emas-l);color:var(--mj-emas);font-size:.78rem;font-weight:700;font-variant-numeric:tabular-nums}

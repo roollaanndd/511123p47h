@@ -2,16 +2,16 @@
 // menunggu keputusan, dan hasil pemeriksaan harian.
 import React, { useMemo, useState } from 'react';
 import { AlertTriangle, Check } from 'lucide-react';
-import { jalankanCek, mintaKejadian, mintaRingkasan, selesaikanKejadian } from '../../../services/akuntansi/api';
-import type { Bagian, HasilCek, Kejadian, Ringkasan } from '../../../services/akuntansi/tipe';
+import { buatPermintaan, jalankanCek, mintaKejadian, mintaRingkasan, mintaSaldo } from '../../../services/akuntansi/api';
+import type { Bagian, HasilCek, Kejadian, Ringkasan, SaldoAkun } from '../../../services/akuntansi/tipe';
 import { CEK, NAMA_KEJADIAN, sebabKejadian } from '../../../services/akuntansi/kalimat';
-import { geserBulan, namaBulan, namaTanggal, tanggalPendek } from '../../../services/akuntansi/periode';
+import { geserBulan, hariIniWib, namaBulan, namaTanggal, tanggalPendek } from '../../../services/akuntansi/periode';
 import { AngkaRingkas, Baris, GagalSegar, Grup, Kosong } from '../../shared/meja/Halaman';
 import { kapan } from '../../shared/meja/format';
 import Lembar from '../../shared/meja/Lembar';
 import { Tombol } from '../../shared/meja/Meja';
 import { AlatAdmin } from '../meja/BerandaAdmin';
-import { BelumAda, PenyediaMasukUlang, useMuat, useTindakan, useUang } from './bersama';
+import { barisKirim, barisKosong, BelumAda, EditorJurnal, IsianUang, kunciBaru, PenyediaMasukUlang, useMuat, useTindakan, useUang } from './bersama';
 
 /** Uang di semua rekening, dibagi menurut pemiliknya. */
 const UangSiapa: React.FC<{ kas: number; titipan: number }> = ({ kas, titipan }) => {
@@ -84,24 +84,40 @@ export const DaftarCek: React.FC<{ hasil: HasilCek[]; semua?: boolean }> = ({ ha
   );
 };
 
-const LembarKejadian: React.FC<{ buka: boolean; onTutup: () => void; bolehSetuju: boolean; onBerubah: () => void }> = ({ buka, onTutup, bolehSetuju, onBerubah }) => {
-  const m = useMuat<Kejadian[]>(() => (buka ? mintaKejadian() : Promise.resolve([])), buka ? 'buka' : 'tutup');
+type Jalan = 'ISI_KOMISI' | 'BALIK_POLIS' | 'JURNAL_KHUSUS' | 'TANPA_JURNAL';
+const NAMA_JALAN: Record<Jalan, string> = { ISI_KOMISI: 'Isi komisinya', BALIK_POLIS: 'Balik jurnal polis ini', JURNAL_KHUSUS: 'Tulis jurnalnya sendiri', TANPA_JURNAL: 'Tandai sudah diurus' };
+/** Kejadian yang tidak bisa diputuskan mesin: orang memilih jalannya, orang lain menyetujuinya. */
+const UrusKejadian: React.FC<{ k: Kejadian; akun: SaldoAkun[]; onSelesai: () => void }> = ({ k, akun, onSelesai }) => {
   const { sibuk, lakukan } = useTindakan();
+  const jalan: Jalan[] = [...(k.event_type === 'COMMISSION_DUE' ? ['ISI_KOMISI' as const] : []), ...(k.event_type === 'POLICY_CANCELLED' ? ['BALIK_POLIS' as const] : []), 'JURNAL_KHUSUS', 'TANPA_JURNAL'];
+  const [pilih, setPilih] = useState<Jalan>(jalan[0]), [komisi, setKomisi] = useState<number | null>(null), [tambahan, setTambahan] = useState<number | null>(null), [baris, setBaris] = useState(barisKosong), [alasan, setAlasan] = useState(''), [kunci] = useState(kunciBaru);
+  const siap = alasan.trim().length >= 5 && (pilih === 'ISI_KOMISI' ? !!komisi : pilih === 'JURNAL_KHUSUS' ? barisKirim(baris).length >= 2 : true);
+  const payload = { event_id: k.id, action: pilih, ...(pilih === 'ISI_KOMISI' ? { commission: komisi ?? 0, additional: tambahan ?? 0 } : {}), ...(pilih === 'JURNAL_KHUSUS' ? { lines: barisKirim(baris) } : {}) };
+  return (
+    <div className="ku-form">
+      <fieldset className="mj-isian"><legend>Yang ingin Anda lakukan</legend><div className="mj-keping">{jalan.map((j) => <button key={j} type="button" aria-pressed={pilih === j} onClick={() => setPilih(j)}>{NAMA_JALAN[j]}</button>)}</div></fieldset>
+      {pilih === 'ISI_KOMISI' && <div className="ku-form__dua"><IsianUang label="Komisi" nilai={komisi} onUbah={setKomisi} ket="Sesuai perhitungan asuransi" /><IsianUang label="Pendapatan tambahan" nilai={tambahan} onUbah={setTambahan} ket="Kosongkan bila tidak ada" /></div>}
+      {pilih === 'BALIK_POLIS' && <p>Pendapatan dan utang premi polis ini dibalik. Bila preminya sudah disetor, nilainya menjadi pengurang setoran berikutnya ke asuransi itu.</p>}
+      {pilih === 'JURNAL_KHUSUS' && <EditorJurnal akun={akun} baris={baris} onUbah={setBaris} />}
+      <label className="mj-isian">Keterangan<textarea rows={2} maxLength={300} value={alasan} onChange={(e) => setAlasan(e.target.value)} placeholder={pilih === 'TANPA_JURNAL' ? 'Contoh: sudah masuk saldo awal' : 'Contoh: sesuai surat dari asuransi'} /></label>
+      <Tombol kecil sibuk={sibuk === k.id} disabled={!siap} onClick={async () => { if (await lakukan(k.id, () => buatPermintaan({ kind: 'KEJADIAN', date: hariIniWib(), memo: alasan.trim(), payload, client_key: kunci }), 'Dikirim untuk disetujui')) onSelesai(); }}>Kirim untuk disetujui</Tombol>
+    </div>
+  );
+};
+
+const LembarKejadian: React.FC<{ buka: boolean; onTutup: () => void; bolehUrus: boolean; onBerubah: () => void }> = ({ buka, onTutup, bolehUrus, onBerubah }) => {
+  const m = useMuat(async () => { if (!buka) return { list: [], akun: [] }; const h = hariIniWib(); const [list, akun] = await Promise.all([mintaKejadian(), mintaSaldo(h, h)]); return { list, akun: akun.filter((a) => a.active && a.section !== 'KAS' && !['2130', '2140', '2150', '2160'].includes(a.code)) }; }, buka ? 'buka' : 'tutup');
   const [pilih, setPilih] = useState<string | null>(null);
-  const [alasan, setAlasan] = useState('');
   return (
     <Lembar buka={buka} onTutup={onTutup} judul="Transaksi yang belum dibukukan" labelTutup="Tutup">
-      {!m.data ? <BelumAda m={m} label="Memuat transaksi" baris={3} /> : !m.data.length ? <Kosong ikon="check" judul="Semua sudah dibukukan" /> : m.data.map((k) => (
+      {!m.data ? <BelumAda m={m} label="Memuat transaksi" baris={3} /> : !m.data.list.length ? <Kosong ikon="check" judul="Semua sudah dibukukan" /> : m.data.list.map((k) => (
         <div key={k.id} className="mj-kertas" data-tenang="">
           <h3>{NAMA_KEJADIAN[k.event_type] ?? 'Transaksi'}{k.order_number ? `, ${k.order_number}` : ''}</h3>
           <p>{sebabKejadian(k)}</p>
-          <small>{namaTanggal(k.event_date)}</small>
-          {bolehSetuju && k.status !== 'MENUNGGU' && (pilih === k.id ? (
-            <div className="ku-form">
-              <label className="mj-isian">Apa yang sudah Anda lakukan?<textarea rows={2} maxLength={300} value={alasan} onChange={(e) => setAlasan(e.target.value)} placeholder="Contoh: jurnal polis ini sudah dibalik tanggal 5 Januari" /></label>
-              <Tombol kecil sibuk={sibuk === k.id} disabled={alasan.trim().length < 10} onClick={async () => { if (await lakukan(k.id, () => selesaikanKejadian(k.id, alasan), 'Ditandai selesai') === null) return; setPilih(null); setAlasan(''); void m.ulang(); onBerubah(); }}>Simpan</Tombol>
-            </div>
-          ) : <div className="mj-aksi"><Tombol kecil onClick={() => { setPilih(k.id); setAlasan(''); }}>Tandai sudah diurus</Tombol></div>)}
+          <small>{[k.label, namaTanggal(k.event_date)].filter(Boolean).join(', ')}</small>
+          {k.pending ? <p>Sudah diurus, menunggu persetujuan.</p> : bolehUrus && (pilih === k.id
+            ? <UrusKejadian k={k} akun={m.data!.akun} onSelesai={() => { setPilih(null); void m.ulang(); onBerubah(); }} />
+            : <div className="mj-aksi"><Tombol kecil onClick={() => setPilih(k.id)}>Urus</Tombol></div>)}
         </div>
       ))}
     </Lembar>
@@ -120,6 +136,7 @@ const Isi: React.FC<{ onMenu: (id: string) => void }> = ({ onMenu }) => {
   const tugas = [
     r.todo.overdue.count > 0 && { id: 'telat', ikon: 'bank' as const, judul: `${r.todo.overdue.count} premi lewat tenggat setor`, ket: 'Premi nasabah harus segera sampai ke asuransi.', kanan: uang.ringkas(r.todo.overdue.amount), nada: 'merah' as const, status: 'Terlambat', ke: () => onMenu('acc_insurer') },
     r.todo.requests > 0 && { id: 'setuju', ikon: 'check' as const, judul: `${r.todo.requests} permintaan menunggu persetujuan`, ket: 'Beban, setoran, dan jurnal yang dicatat tim.', ke: () => onMenu('acc_requests') },
+    (r.todo.statements ?? 0) > 0 && r.level >= 3 && { id: 'berkas', ikon: 'document' as const, judul: `${r.todo.statements} berkas mutasi perlu Anda pastikan`, ket: 'Buka berkas aslinya, lalu bandingkan dengan yang tersimpan.', ke: () => onMenu('acc_bank') },
     r.todo.bank_lines > 0 && { id: 'mutasi', ikon: 'wallet' as const, judul: `${r.todo.bank_lines} mutasi bank belum selesai`, ket: 'Pathy sudah mencarikan pasangannya.', ke: () => onMenu('acc_bank') },
     r.todo.events > 0 && { id: 'kejadian', ikon: 'policy' as const, judul: `${r.todo.events} transaksi belum bisa dibukukan`, ket: 'Ada data yang kurang di ordernya.', ke: () => setKejadian(true) },
   ].filter((x) => !!x);
@@ -148,7 +165,7 @@ const Isi: React.FC<{ onMenu: (id: string) => void }> = ({ onMenu }) => {
           </section>
         </div>
       </div>
-      <LembarKejadian buka={kejadian} onTutup={() => setKejadian(false)} bolehSetuju={r.role !== 'FINANCE'} onBerubah={() => void m.ulang()} />
+      <LembarKejadian buka={kejadian} onTutup={() => setKejadian(false)} bolehUrus={r.level >= 2} onBerubah={() => void m.ulang()} />
     </div>
   );
 };

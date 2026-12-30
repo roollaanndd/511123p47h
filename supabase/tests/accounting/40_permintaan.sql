@@ -2,7 +2,7 @@
 do $$
 declare
   m uuid := '00000000-0000-4000-8000-000000000001'; a uuid := '00000000-0000-4000-8000-000000000002'; f uuid := '00000000-0000-4000-8000-000000000003'; g uuid := '00000000-0000-4000-8000-000000000004'; o uuid := '00000000-0000-4000-8000-000000000005';
-  dok text := 'dokumen/contoh-bukti-0001.pdf';
+  dok text := 'dokumen/' || repeat('ab', 32) || '.pdf';
   h date := public.sp_acc_today(); q uuid; x text; r jsonb; j uuid; ins uuid := '00000000-0000-4000-9000-000000000001'; ids jsonb; v numeric; w numeric;
 begin
   perform t.gagal(format($q$select public.sp_acc_api_request(%L,'BEBAN',%L,'Sewa','{"account":"6210","amount":1000}','kunci-0001')$q$, o, h), 'ACC_FORBIDDEN');

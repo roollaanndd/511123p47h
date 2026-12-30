@@ -16,7 +16,7 @@ type Sisi = 'premi' | 'komisi';
 const BuatSetoran: React.FC<{ sisi: Sisi; polis: Umur[]; komisi: Map<string, number>; aturan?: AturanAsuransi; onSelesai: () => void }> = ({ sisi, polis, komisi, aturan, onSelesai }) => {
   const uang = useUang();
   const { sibuk, lakukan } = useTindakan();
-  const bisaPotong = sisi === 'premi' && polis.every((p) => komisi.has(p.order_id));
+  const bisaPotong = sisi === 'premi' && polis.every((p) => komisi.has(p.order_id) || p.amount < 0);
   const [potong, setPotong] = useState(bisaPotong && aturan?.commission_mode === 'DIPOTONG');
   const total = polis.reduce((n, p) => n + p.amount, 0);
   const totalKomisi = sisi === 'komisi' ? total : potong ? polis.reduce((n, p) => n + (komisi.get(p.order_id) ?? 0), 0) : 0;
@@ -52,7 +52,7 @@ const Isi: React.FC = () => {
   const [buka, setBuka] = useState<Umur[] | null>(null);
   const [penuh, setPenuh] = useState<Set<string>>(new Set());
   const m = useMuat(async () => { const [premi, komisi, atur] = await Promise.all([mintaUmur('UTANG_PREMI'), mintaUmur('PIUTANG_KOMISI'), mintaPengaturan()]); return { premi, komisi, aturan: new Map(atur.insurers.map((a) => [a.insurer_id, a])) }; }, 'setoran');
-  const list = useMemo(() => (m.data ? m.data[sisi].filter((u) => u.amount > 0) : []), [m.data, sisi]);
+  const list = useMemo(() => (m.data ? m.data[sisi].filter((u) => u.amount !== 0) : []), [m.data, sisi]);
   const grup = useMemo(() => umurPerAsuransi(list), [list]);
   const komisi = useMemo(() => new Map((m.data?.komisi ?? []).map((k) => [k.order_id, k.amount])), [m.data]);
   if (!m.data) return <div className="mj-wadah mj-hal"><BelumAda m={m} angka label="Memuat setoran" /></div>;
@@ -70,7 +70,7 @@ const Isi: React.FC = () => {
       <div className="mj-saring-alat ku-alat"><div className="mj-srg" role="group" aria-label="Yang ditampilkan">{([['premi', 'Premi ke asuransi'], ['komisi', 'Komisi dari asuransi']] as Array<[Sisi, string]>).map(([id, l]) => <button key={id} type="button" aria-pressed={sisi === id} onClick={() => ganti(id)}>{l}</button>)}</div><div className="mj-kepala__alat"><AlatAdmin menyegarkan={m.memuat} diperbarui={m.pada} onUlang={() => void m.ulang()} /></div></div>
       {grup.map((g) => {
         const isi = list.filter((u) => u.insurer_id === g.insurer_id), bebas = isi.filter((u) => !u.pending), dipilih = bebas.filter((u) => pilih.has(u.order_id));
-        const tampil = penuh.has(g.insurer_id) ? isi : isi.slice(0, 6), lewat = bebas.filter((u) => u.overdue), usul = lewat.length ? lewat : bebas;
+        const tampil = penuh.has(g.insurer_id) ? isi : isi.slice(0, 6), lewat = bebas.filter((u) => u.overdue), usul = lewat.length ? [...lewat, ...bebas.filter((u) => u.amount < 0)] : bebas;
         const tandai = (l: Umur[]) => setPilih((s) => new Set([...[...s].filter((x) => !isi.some((u) => u.order_id === x)), ...l.map((u) => u.order_id)]));
         const hari = m.data!.aturan.get(g.insurer_id)?.[sisi === 'premi' ? 'remit_days' : 'commission_days'];
         return (
@@ -90,7 +90,7 @@ const Isi: React.FC = () => {
               {tampil.map((u) => (
                 <label key={u.order_id} className="ku-centang">
                   <input type="checkbox" disabled={u.pending} checked={pilih.has(u.order_id)} onChange={() => setPilih((s) => { const n = new Set(s); if (!n.delete(u.order_id)) n.add(u.order_id); return n; })} />
-                  <span>{u.client_name ?? u.order_number}<small>{[u.order_number, `terbit ${tanggalPendek(u.since)}`].filter(Boolean).join(', ')}{u.pending ? ', menunggu persetujuan' : ''}{u.overdue && <span className="mj-telat">, lewat {u.days - (hari ?? 0)} hari</span>}</small></span><strong>{uang.penuh(u.amount)}</strong>
+                  <span>{u.client_name ?? u.order_number}<small>{[u.order_number, u.amount < 0 ? 'polis batal, mengurangi setoran' : `terbit ${tanggalPendek(u.since)}`].filter(Boolean).join(', ')}{u.pending ? ', menunggu persetujuan' : ''}{u.overdue && <span className="mj-telat">, lewat {u.days - (hari ?? 0)} hari</span>}</small></span><strong>{uang.penuh(u.amount)}</strong>
                 </label>
               ))}
               {isi.length > tampil.length && <Tombol kecil jenis="polos" onClick={() => setPenuh((s) => new Set([...s, g.insurer_id]))}>Tampilkan {isi.length - tampil.length} polis lainnya</Tombol>}

@@ -4,7 +4,7 @@
 
 create table if not exists public.sp_acc_check_runs (
   id uuid primary key default gen_random_uuid(),
-  no bigint generated always as identity unique,
+  no bigint not null unique,   -- diisi berurutan di bawah kunci, jadi nomor yang hilang berarti baris yang dihapus
   at timestamptz not null default now(),
   ok boolean not null,
   results jsonb not null,
@@ -167,6 +167,7 @@ create or replace function public.sp_acc_run_checks(p_actor uuid default null) r
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare r jsonb := '[]'::jsonb; a numeric; b numeric; n bigint; v jsonb; s public.sp_acc_settings%rowtype; v_ok boolean; v_head text; v_count bigint; v_bad jsonb; v_ahead text; v_acount bigint;
 begin
+  perform public.sp_acc_lock();
   select * into s from public.sp_acc_settings;
   select coalesce(sum(debit),0), coalesce(sum(credit),0) into a, b from public.sp_acc_lines;
   select count(*) into n from (select journal_id from public.sp_acc_lines group by 1 having sum(debit) <> sum(credit)) x;
@@ -238,7 +239,7 @@ begin
 
   select coalesce(jsonb_agg(x.v->>'key' order by x.v->>'key'), '[]'::jsonb), count(*) = 0 into v_bad, v_ok from jsonb_array_elements(r) x(v) where not (x.v->>'ok')::boolean;
   select coalesce(jsonb_agg(x.v->>'key' order by x.v->>'key'), '[]'::jsonb) into v from (select results from public.sp_acc_check_runs order by no desc limit 1) q, jsonb_array_elements(q.results) x(v) where not (x.v->>'ok')::boolean;
-  insert into public.sp_acc_check_runs(ok, results, ledger_head, journal_count, audit_head, audit_count, actor) values (v_ok, r, v_head, v_count, v_ahead, v_acount, p_actor);
+  insert into public.sp_acc_check_runs(no, ok, results, ledger_head, journal_count, audit_head, audit_count, actor) values ((select coalesce(max(no),0)+1 from public.sp_acc_check_runs), v_ok, r, v_head, v_count, v_ahead, v_acount, p_actor);
   -- Beri tahu admin hanya bila daftar masalahnya bertambah atau berganti, bukan setiap hari dengan isi yang sama.
   if not v_ok and v_bad is distinct from coalesce(v,'[]'::jsonb) then
     insert into public.sp_admin_notifications(type, title, body, metadata) values ('SYSTEM', 'Pemeriksaan keuangan menemukan selisih',
@@ -293,8 +294,10 @@ begin
       'current', case when q.status <> 'MENUNGGU' then null when q.kind = 'SETELAN' then (select to_jsonb(s) - 'id' - 'updated_by' - 'updated_at' from public.sp_acc_settings s) when q.kind = 'ATURAN_ASURANSI' then (select to_jsonb(t) - 'updated_by' - 'updated_at' from public.sp_acc_insurer_terms t where t.insurer_id::text = q.payload->>'insurer_id')
         when q.kind = 'BATAL_MUTASI' then (select jsonb_build_object('file_name', t.file_name, 'period_from', t.period_from, 'period_to', t.period_to, 'lines', t.new_count, 'bank', k.name) from public.sp_acc_statements t join public.sp_acc_bank_accounts k on k.id = t.bank_account_id where t.id::text = q.payload->>'statement_id')
         when q.kind = 'KEJADIAN' then (select jsonb_build_object('event_type', e.event_type, 'issue', e.issue, 'event_date', e.event_date) from public.sp_acc_events e where e.id::text = q.payload->>'event_id') end,
+      -- Bukti yang sama persis dipakai permintaan lain: bisa sah (faktur lalu pembayarannya), bisa juga dibayar dua kali.
+      'document_reused', (select count(*) from public.sp_acc_requests z where z.document_path = q.document_path and z.id <> q.id and z.status in ('MENUNGGU','SELESAI')),
       'has_document', q.document_path is not null, 'created_by_name', coalesce((select name from public.sp_users where id = q.created_by), 'Tidak dikenal'),
-      'approvals', (select coalesce(jsonb_agg(jsonb_build_object('actor', a.actor, 'name', coalesce(u.name,'Tidak dikenal'), 'role', a.actor_role, 'decision', a.decision, 'note', a.note, 'at', a.at) order by a.at), '[]'::jsonb) from public.sp_acc_approvals a left join public.sp_users u on u.id = a.actor where a.request_id = q.id)) o
+      'approvals', (select coalesce(jsonb_agg(jsonb_build_object('actor', a.actor, 'name', coalesce(u.name,'Tidak dikenal'), 'role', a.actor_role, 'counts', public.sp_acc_level(a.actor) >= 3, 'senior', public.sp_acc_level(a.actor) = 4, 'decision', a.decision, 'note', a.note, 'at', a.at) order by a.at), '[]'::jsonb) from public.sp_acc_approvals a left join public.sp_users u on u.id = a.actor where a.request_id = q.id)) o
     from public.sp_acc_requests q where p_status is null or q.status = p_status order by (q.status = 'MENUNGGU') desc, q.created_at desc limit 200) x);
 end $$;
 

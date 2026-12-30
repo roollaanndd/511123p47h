@@ -2,7 +2,7 @@
 // peran, masuk ulang, dan batas; di sini hanya kalimat galat yang bisa dibaca orang.
 import { ensureFreshSession, supabase } from '../db';
 import type {
-  ArusKas, AturanAsuransi, BarisBulanan, BukuBesar, ButirTerbuka, HasilCek, JenisPermintaan, Jurnal, Kejadian, MutasiBaris, PerNama, Permintaan, Pratinjau, Ringkasan, SaldoAkun, Umur,
+  ArusKas, AturanAsuransi, BarisBulanan, BerkasMutasi, BukuBesar, ButirTerbuka, HasilCek, Jejak, JenisPermintaan, Jurnal, Kejadian, MutasiBaris, OrangBuku, PerNama, Permintaan, Pratinjau, Ringkasan, SaldoAkun, Umur,
 } from './tipe';
 import type { HasilMutasi } from '../../supabase/functions/_shared/accounting/mutasi';
 
@@ -13,13 +13,17 @@ export class GalatKeuangan extends Error {
 const KALIMAT: Record<string, string> = {
   REAUTH_REQUIRED: 'Masukkan kata sandi Anda lagi untuk langkah ini.',
   ACC_FORBIDDEN: 'Akun Anda tidak boleh melakukan langkah ini.',
+  ACC_NOT_APPOINTED: 'Akun Anda belum ditunjuk untuk pembukuan. Minta Master Admin menambahkan Anda di Pengaturan pembukuan.',
   ACC_SELF_APPROVAL: 'Permintaan yang Anda buat harus disetujui orang lain.',
   ACC_CHANGED: 'Isinya berubah sejak Anda membukanya. Muat ulang, lalu periksa lagi.',
   ACC_STATE: 'Ini sudah diproses orang lain. Muat ulang untuk melihat keadaan terbaru.',
   ACC_ALREADY_DECIDED: 'Anda sudah memutuskan permintaan ini.',
-  ACC_NO_APPROVER: 'Belum ada orang lain yang bisa menyetujui permintaan ini. Tambahkan penyetuju di Pengguna dan akses.',
+  ACC_NO_APPROVER: 'Belum ada orang lain yang bisa menyetujui permintaan ini. Master Admin bisa menunjuk penyetuju di Pengaturan pembukuan.',
   ACC_REASON_REQUIRED: 'Tulis alasannya dulu.',
   ACC_UNBALANCED: 'Jumlah debit dan kredit belum sama.',
+  ACC_DETAIL_REQUIRED: 'Utang premi dan piutang komisi harus menyebut asuransinya dan nomor ordernya.',
+  ACC_DOCUMENT_REQUIRED: 'Mulai Rp1 juta, buktinya wajib dilampirkan.',
+  ACC_OVER_BALANCE: 'Nilainya lebih besar dari utang yang tercatat.',
   ACC_LINES_INVALID: 'Isi setiap baris dengan satu akun dan satu nilai, di debit atau di kredit.',
   ACC_ACCOUNT_LOCKED: 'Akun ini bergerak otomatis, jadi tidak bisa diisi lewat jurnal manual.',
   ACC_ACCOUNT_INVALID: 'Pilih akun yang sesuai.',
@@ -28,7 +32,7 @@ const KALIMAT: Record<string, string> = {
   ACC_DATE_INVALID: 'Tanggalnya di luar masa pembukuan.',
   ACC_BEFORE_BOOKS: 'Tanggalnya sebelum pembukuan dimulai.',
   ACC_PERIOD_CLOSED: 'Bulan itu sudah ditutup.',
-  ACC_ORDER_PENDING: 'Sudah ada permintaan lain untuk polis ini.',
+  ACC_ORDER_PENDING: 'Sudah ada permintaan lain untuk hal ini yang menunggu persetujuan.',
   ACC_ORDER_NOT_OPEN: 'Ada polis yang sudah disetor. Muat ulang daftarnya.',
   ACC_ALREADY_REVERSED: 'Jurnal ini sudah pernah dibalik.',
   ACC_REVERSE_AT_SOURCE: 'Jurnal ini mengikuti dompet mitra atau mutasi bank. Koreksi di sumbernya.',
@@ -36,15 +40,20 @@ const KALIMAT: Record<string, string> = {
   ACC_ALREADY_MATCHED: 'Mutasi ini sudah dicocokkan.',
   ACC_ITEM_NOT_OPEN: 'Catatan itu sudah dicocokkan dengan mutasi lain.',
   ACC_DIRECTION: 'Uang masuk dan uang keluar tidak bisa dipasangkan.',
-  ACC_NEEDS_REQUEST: 'Nilainya di atas batas biaya kecil. Catat lewat permintaan supaya disetujui orang lain.',
+  ACC_NEEDS_REQUEST: 'Nilainya melewati batas biaya kecil. Catat di Catat dan setujui, lalu cocokkan mutasinya ke sana.',
+  ACC_FEE_NEEDS_APPROVER: 'Potongannya lebih besar dari biasanya, jadi harus dicocokkan oleh penyetuju.',
   ACC_STATEMENT_DUPLICATE: 'Mutasi ini sudah pernah diunggah.',
   ACC_STATEMENT_BALANCE: 'Saldo di berkas ini tidak cocok dengan isinya, jadi tidak disimpan.',
-  ACC_STATEMENT_GAP: 'Ada hari yang terlewat. Unggah dulu mutasi yang menyambung dari unggahan terakhir.',
+  ACC_STATEMENT_GAP: 'Ada hari yang terlewat. Unggah mutasi yang menyambung dari unggahan terakhir.',
+  ACC_OPEN_FIRST: 'Buka berkas aslinya dulu, lalu pastikan isinya.',
+  ACC_NOT_LAST: 'Hanya berkas terakhir yang bisa dibatalkan.',
+  ACC_UNDO_FIRST: 'Batalkan dulu pencocokan mutasi dari berkas ini.',
   ACC_STATEMENT_OLDER: 'Mutasi ini lebih lama dari unggahan pertama rekening ini.',
   ACC_STATEMENT_CONFLICT: 'Isi hari yang sama berbeda dengan mutasi yang sudah tersimpan. Periksa berkasnya.',
   ACC_BANK_MISMATCH: 'Nomor rekening di berkas ini bukan rekening yang dipilih.',
   ACC_BANK_EXISTS: 'Rekening ini sudah terdaftar.',
   ACC_FILE_INVALID: 'Berkas ini bukan PDF atau CSV yang bisa dibaca.',
+  ACC_FILE_CHANGED: 'Berkas ini tidak lagi sama dengan saat diunggah. Jangan dipakai, dan beri tahu Master Admin.',
   ACC_FILE_TOO_LARGE: 'Berkas paling besar 10 MB.',
   ACC_OPENING_EXISTS: 'Saldo awal sudah dibukukan. Balik dulu bila ingin menggantinya.',
   ACC_BOOKS_STARTED: 'Tanggal mulai tidak bisa diubah setelah ada jurnal.',
@@ -87,13 +96,12 @@ const rentang = (from: string, to: string) => ({ from, to });
 export const mintaRingkasan = () => panggil<Ringkasan>('overview');
 export const jalankanCek = () => panggil<{ ok: boolean; results: HasilCek[] }>('run_checks', {}, 60_000);
 export const mintaKejadian = () => panggil<Kejadian[]>('events');
-export const selesaikanKejadian = (id: string, reason: string) => panggil<null>('resolve_event', { id, reason });
 
 export const mintaSaldo = (from: string, to: string) => panggil<SaldoAkun[]>('balances', rentang(from, to));
 export const mintaBulanan = (from: string, to: string) => panggil<BarisBulanan[]>('monthly', rentang(from, to));
 export const mintaArusKas = (from: string, to: string) => panggil<ArusKas>('cashflow', rentang(from, to));
 export const mintaPer = (from: string, to: string, dim: 'ASURANSI' | 'PRODUK' | 'MITRA') => panggil<PerNama[]>('by', { ...rentang(from, to), dim });
-export const mintaUmur = (what: 'UTANG_PREMI' | 'PIUTANG_KOMISI') => panggil<Umur[]>('aging', { what });
+export const mintaUmur = (what: 'UTANG_PREMI' | 'PIUTANG_KOMISI', at?: string) => panggil<Umur[]>('aging', { what, at });
 export const mintaBukuBesar = (code: string, from: string, to: string, limit = 200, offset = 0) => panggil<BukuBesar>('ledger', { code, ...rentang(from, to), limit, offset });
 export const mintaJurnal = (p: { from: string; to: string; kind?: string; search?: string; limit?: number; offset?: number }) => panggil<{ total: number; rows: Jurnal[] }>('journals', p);
 export const catatUnduhan = (laporan: string, from: string, to: string, bentuk: 'XLSX' | 'PDF') => panggil<null>('log_export', { laporan, ...rentang(from, to), bentuk }).catch(() => null);
@@ -106,6 +114,9 @@ export const batalkanPermintaan = (id: string) => panggil<null>('request_cancel'
 export const bukaBukti = (id: string) => panggil<{ url: string }>('document_url', { request_id: id });
 
 export const mintaMutasi = (p: { bank?: string; status: 'TERBUKA' | 'SELESAI'; limit?: number; offset?: number }) => panggil<{ total: number; rows: MutasiBaris[] }>('bank_lines', p);
+export const mintaBerkas = (bank?: string) => panggil<BerkasMutasi[]>('statements', { bank });
+export const bukaBerkas = (id: string) => panggil<{ url: string }>('statement_url', { id });
+export const pastikanBerkas = (id: string) => panggil<null>('confirm_statement', { id });
 export const mintaButir = () => panggil<ButirTerbuka[]>('open_items');
 export const cocokkanMutasi = (line: string, aksi: string, items: Array<{ id: string; amount: number }> = [], score?: number) => panggil<{ id: string }>('match', { line, aksi, items, score });
 export const batalkanCocok = (line: string, reason: string) => panggil<null>('undo_match', { line, reason });
@@ -119,12 +130,13 @@ async function unggah(purpose: 'MUTASI' | 'BUKTI', file: File): Promise<string> 
   return t.path;
 }
 export const unggahBukti = (file: File) => unggah('BUKTI', file);
-export async function simpanMutasi(bank: string, file: File, terbaca: HasilMutasi): Promise<{ lines: number; new: number; skipped: number; suggested: number }> {
+export async function simpanMutasi(bank: string, file: File, terbaca: HasilMutasi, rentangnya?: { from: string; to: string }): Promise<{ id: string; lines: number; new: number; skipped: number; suggested: number }> {
   const path = await unggah('MUTASI', file);
-  return panggil('import_statement', { bank, path, file_name: file.name, statement: terbaca }, 60_000);
+  return panggil('import_statement', { bank, path, file_name: file.name, statement: rentangnya ? { ...terbaca, ...rentangnya } : terbaca, ...rentangnya }, 60_000);
 }
 
-export const mintaPengaturan = () => panggil<{ insurers: AturanAsuransi[]; periods: Array<{ month: string; status: string; changed_at: string; by: string | null }>; audit: Array<{ no: number; at: string; name: string | null; action: string; entity: string; target: string | null }> }>('settings');
-export const simpanAturanAsuransi = (a: Omit<AturanAsuransi, 'insurer_name'>) => panggil<null>('set_insurer_terms', { ...a });
+export const mintaPengaturan = () => panggil<{ insurers: AturanAsuransi[]; periods: Array<{ month: string; status: string; changed_at: string; by: string | null }>; people: OrangBuku[] }>('settings');
+export const mintaJejak = (limit = 50, offset = 0) => panggil<{ total: number; rows: Jejak[] }>('audit', { limit, offset });
+export const aturOrang = (user_id: string, level: OrangBuku['level'], active: boolean) => panggil<null>('set_person', { user_id, level, active });
 export const tambahRekening = (p: { name: string; bank_code: string; number: string; purpose: 'TITIPAN' | 'OPERASIONAL' }) => panggil<{ id: string }>('add_bank_account', p);
 export const tutupBulan = (month: string, reason?: string) => panggil<{ closed: boolean; blockers?: Record<string, unknown> }>('close_period', { month, reason });

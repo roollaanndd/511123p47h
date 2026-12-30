@@ -54,4 +54,10 @@ describe('pencocokan', () => {
     expect(satu(b('1', 1_000_000, 'BUDI', '2027-06-10'), [x('p', 1_000_000, { nama: ['Budi'] })]).suggestion).toBeNull();
     expect(satu(b('1', 1_000_000, 'BUDI', '2027-01-01'), [x('p', 1_000_000, { nama: ['Budi'] })]).suggestion).toBeNull();
   });
+  it('seribu mutasi terhadap dua ribu catatan tetap selesai dalam hitungan detik', () => {
+    const catatan = Array.from({ length: 2000 }, (_, i) => x(`p${i}`, 1_000_000 + i * 1000, { nama: [`Nasabah Contoh ${i}`] }));
+    const mulai = performance.now();
+    const h = cocokkan(Array.from({ length: 1000 }, (_, i) => b(`${i}`, 1_000_000 + i * 1000, `TRSF NASABAH CONTOH ${i}`)), catatan, opsi);
+    expect(h).toHaveLength(1000); expect(performance.now() - mulai).toBeLessThan(8000);
+  }, 20_000);
 });

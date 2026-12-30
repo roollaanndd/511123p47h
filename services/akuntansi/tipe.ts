@@ -18,25 +18,33 @@ export interface Jurnal {
 }
 export interface BukuBesar { opening: number; total: number; rows: Array<{ n: number; journal_id: string; journal_no: string; date: string; memo: string; kind: string; debit: number; credit: number; balance: number }> }
 
-export type JenisPermintaan = 'JURNAL' | 'SALDO_AWAL' | 'BEBAN' | 'BAYAR' | 'PENDAPATAN_LAIN' | 'SETORAN' | 'KOMISI_MASUK' | 'PEMBALIK' | 'BUKA_PERIODE' | 'SETELAN';
+export type JenisPermintaan = 'JURNAL' | 'SALDO_AWAL' | 'BEBAN' | 'BAYAR' | 'PENDAPATAN_LAIN' | 'SETORAN' | 'KOMISI_MASUK' | 'PEMBALIK' | 'BUKA_PERIODE' | 'SETELAN' | 'ATURAN_ASURANSI' | 'KEJADIAN' | 'BATAL_MUTASI';
 export interface BarisSusunan { a: string; d?: number; c?: number }
 export interface Permintaan {
   id: string; no: number; kind: JenisPermintaan; status: 'MENUNGGU' | 'DITOLAK' | 'DIBATALKAN' | 'SELESAI'; event_date: string; memo: string; amount: number; payload: Record<string, unknown>; lines: BarisSusunan[]; content_hash: string;
   need_approvals: number; need_senior: boolean; has_document: boolean; created_by: string; created_by_name: string; created_at: string; decided_at: string | null; journal_id: string | null;
-  approvals: Array<{ actor: string; name: string; role: string; decision: 'SETUJU' | 'TOLAK'; note: string | null; at: string }>;
+  /** Nilai yang berlaku sekarang, untuk dibandingkan dengan yang diminta. */
+  current?: Record<string, unknown> | null; insurer_name?: string | null; order_count?: number | null; document_reused?: number;
+  approvals: Array<{ actor: string; name: string; role: string; counts?: boolean; senior?: boolean; decision: 'SETUJU' | 'TOLAK'; note: string | null; at: string }>;
 }
-export interface Pratinjau { lines: BarisSusunan[]; amount: number; need_approvals: number; need_senior: boolean }
+export interface Pratinjau { lines: BarisSusunan[]; amount: number; need_approvals: number; need_senior: boolean; need_document?: boolean }
 
-export interface Rekening { id: string; name: string; bank_code: string; last4: string; purpose: 'TITIPAN' | 'OPERASIONAL'; account_code: string; active: boolean; balance: number | null; until: string | null; open_lines: number }
+export interface Rekening { id: string; name: string; bank_code: string; last4: string; purpose: 'TITIPAN' | 'OPERASIONAL'; account_code: string; active: boolean; balance: number | null; until: string | null; next_from?: string | null; unconfirmed?: number; open_lines: number }
+export interface BerkasMutasi {
+  id: string; bank_account_id: string; file_name: string; format: string; period_from: string; period_to: string; opening: number; closing: number; line_count: number; new_count: number; booked: number; last: boolean;
+  uploaded_by: string; uploaded_by_name: string | null; uploaded_at: string; confirmed_by_name: string | null; confirmed_at: string | null; voided_at: string | null;
+}
+export interface OrangBuku { user_id: string; name: string; role: string; level: 'LIHAT' | 'BUAT' | 'SETUJU' | 'SENIOR' | null; active: boolean; effective: number }
+export interface Jejak { no: number; at: string; name: string | null; action: string; target: string | null }
 export interface MutasiBaris { id: string; bank_account_id: string; date: string; description: string; reference: string | null; amount: number; category: Kelompok; suggestion: Saran | null; status: 'BARU' | 'SARAN' | 'DITAHAN' | 'COCOK' }
 export interface ButirTerbuka { id: string; akun: string; arah: 'MASUK' | 'KELUAR'; nilai: number; tanggal: string; memo: string; nomor: string | null; nama: string[]; asuransi: string | null; mitra?: boolean }
-export interface Kejadian { id: string; event_type: string; event_date: string; status: string; issue: string | null; label: string | null; amount: number | null; order_number: string | null }
+export interface Kejadian { id: string; event_type: string; event_date: string; status: string; issue: string | null; label: string | null; amount: number | null; order_number: string | null; pending?: boolean }
 
 export interface HasilCek { key: string; ok: boolean; level: 'KRITIS' | 'PERLU_DILIHAT'; diff?: number | null; count?: number | null; ref?: string | null }
-export interface Setelan { books_start: string; second_approval_from: number; direct_bank_limit: number; clearing_alert_days: number; ai_grouping: boolean; updated_at: string }
+export interface Setelan { books_start: string; second_approval_from: number; direct_bank_limit: number; direct_bank_monthly: number; clearing_alert_days: number; ai_grouping: boolean; updated_at: string }
 export interface AturanAsuransi { insurer_id: string; insurer_name: string; premium_to: 'SUREPATH' | 'INSURER'; commission_mode: 'DIPOTONG' | 'TERPISAH'; remit_days: number | null; commission_days: number | null; pph23_rate: number; vat_rate: number }
 export interface Ringkasan {
-  role: string; me: string; today: string; settings: Setelan; balances: Record<string, number>; cash: number; client_money: number; banks: Rekening[];
-  todo: { requests: number; bank_lines: number; events: number; overdue: { count: number; amount: number } };
+  role: string; level: number; me: string; today: string; settings: Setelan; balances: Record<string, number>; cash: number; client_money: number; banks: Rekening[];
+  todo: { requests: number; bank_lines: number; events: number; statements?: number; overdue: { count: number; amount: number } };
   months: BarisBulanan[]; last_check: { at: string; ok: boolean; results: HasilCek[] } | null; closed_until: string | null;
 }

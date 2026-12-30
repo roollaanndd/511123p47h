@@ -6,7 +6,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 
 const api = vi.hoisted(() => ({
   mintaPermintaan: vi.fn(), mintaRingkasan: vi.fn(), mintaSaldo: vi.fn(), putuskanPermintaan: vi.fn(), mintaMutasi: vi.fn(), mintaButir: vi.fn(), cocokkanMutasi: vi.fn(),
-  mintaUmur: vi.fn(), mintaPengaturan: vi.fn(), pratinjauPermintaan: vi.fn(), buatPermintaan: vi.fn(),
+  mintaUmur: vi.fn(), mintaPengaturan: vi.fn(), pratinjauPermintaan: vi.fn(), buatPermintaan: vi.fn(), mintaBerkas: vi.fn(), bukaBerkas: vi.fn(), pastikanBerkas: vi.fn(), aturOrang: vi.fn(), mintaJejak: vi.fn(),
 }));
 const auth = vi.hoisted(() => ({ getUser: vi.fn(), signInWithPassword: vi.fn() }));
 vi.mock('../akuntansi/api', async (asli) => ({ ...(await asli<typeof import('../akuntansi/api')>()), ...api }));
@@ -17,10 +17,11 @@ import CatatSetujui from '../../components/admin/keuangan/CatatSetujui';
 import MutasiBank from '../../components/admin/keuangan/MutasiBank';
 import SetoranAsuransi from '../../components/admin/keuangan/SetoranAsuransi';
 import RingkasanKeuangan from '../../components/admin/keuangan/RingkasanKeuangan';
+import PengaturanPembukuan from '../../components/admin/keuangan/PengaturanPembukuan';
 import { GalatKeuangan } from '../akuntansi/api';
 
 const SAYA = 'saya', HASH = 'b'.repeat(64);
-const ringkasan = (p = {}) => ({ role: 'MASTER_ADMIN', me: SAYA, today: '2027-03-10', settings: {}, balances: { '1210': 500_000, '2120': -900_000 }, cash: 1_000_000, client_money: 900_000, todo: { requests: 0, bank_lines: 0, events: 0, overdue: { count: 0, amount: 0 } },
+const ringkasan = (p = {}) => ({ role: 'MASTER_ADMIN', level: 4, me: SAYA, today: '2027-03-10', settings: { direct_bank_limit: 100_000, direct_bank_monthly: 1_000_000, books_start: '2027-01-01' }, balances: { '1210': 500_000, '2120': -900_000 }, cash: 1_000_000, client_money: 900_000, todo: { requests: 0, bank_lines: 0, events: 0, overdue: { count: 0, amount: 0 } },
   banks: [{ id: 'bank', name: 'Titipan', bank_code: 'CTH', last4: '4821', purpose: 'TITIPAN', account_code: '1111', active: true, balance: 1_000_000, until: '2027-03-09', open_lines: 2 }],
   months: [{ month: '2027-02', section: 'PENDAPATAN_USAHA', net: -400_000 }, { month: '2027-03', section: 'PENDAPATAN_USAHA', net: -100_000 }, { month: '2027-03', section: 'BEBAN_OPERASIONAL', net: 150_000 }], last_check: null, closed_until: null, ...p });
 const permintaan = (p = {}) => ({ id: 'r1', no: 1, kind: 'BEBAN', status: 'MENUNGGU', event_date: '2027-03-01', memo: 'Sewa kantor', amount: 5_000_000, payload: {}, lines: [{ a: '6210', d: 5_000_000 }, { a: '1190', c: 5_000_000 }], content_hash: HASH, need_approvals: 1, need_senior: false, has_document: false, created_by: 'lain', created_by_name: 'Tono', created_at: '2027-03-01T02:00:00Z', decided_at: null, journal_id: null, approvals: [], ...p });
@@ -49,7 +50,7 @@ describe('Catat dan setujui', () => {
     expect(screen.queryByRole('button', { name: /Setujui/ })).toBeNull();
   });
   it('staf keuangan melihat, tetapi tidak menyetujui', async () => {
-    api.mintaRingkasan.mockResolvedValue(ringkasan({ role: 'FINANCE' })); api.mintaPermintaan.mockResolvedValue([permintaan()]);
+    api.mintaRingkasan.mockResolvedValue(ringkasan({ role: 'FINANCE', level: 2 })); api.mintaPermintaan.mockResolvedValue([permintaan()]);
     pasang(<CatatSetujui />);
     fireEvent.click(await screen.findByRole('button', { name: /Sewa kantor/ }));
     await screen.findByRole('dialog', { name: 'Sewa kantor' });
@@ -95,11 +96,44 @@ describe('Mutasi bank', () => {
   });
 });
 
+describe('Berkas mutasi', () => {
+  const berkas = (p = {}) => ({ id: 's1', bank_account_id: 'bank', file_name: 'mutasi.pdf', format: 'BCA_PDF', period_from: '2027-03-01', period_to: '2027-03-09', opening: 1, closing: 2, line_count: 3, uploaded_at: '2027-03-09T02:00:00Z', uploaded_by: 'lain', uploaded_by_name: 'Tono', confirmed_at: null, confirmed_by: null, confirmed_by_name: null, voided_at: null, last: true, booked: false, ...p });
+  const buka = async (b: unknown, r = {}) => { api.mintaRingkasan.mockResolvedValue(ringkasan(r)); api.mintaMutasi.mockResolvedValue({ total: 0, rows: [] }); api.mintaButir.mockResolvedValue([]); api.mintaBerkas.mockResolvedValue([b]); pasang(<MutasiBank onMenu={() => {}} />); fireEvent.click(await screen.findByRole('button', { name: /^Berkas/ })); return await screen.findByRole('dialog', { name: 'Berkas mutasi' }); };
+  it('baru bisa dipastikan setelah berkas aslinya dibuka', async () => {
+    const jendela = vi.spyOn(window, 'open').mockReturnValue(null); api.bukaBerkas.mockResolvedValue({ url: 'https://contoh.test/x' }); api.pastikanBerkas.mockResolvedValue({ id: 's1' });
+    const l = await buka(berkas()), pasti = () => within(l).getByRole('button', { name: 'Isinya sama' }) as HTMLButtonElement;
+    await within(l).findByText('mutasi.pdf'); expect(pasti().disabled).toBe(true);
+    fireEvent.click(within(l).getByRole('button', { name: /Unduh berkas aslinya/ }));
+    await waitFor(() => expect(pasti().disabled).toBe(false)); expect(jendela).toHaveBeenCalledWith('https://contoh.test/x', '_blank', 'noopener,noreferrer');
+    fireEvent.click(pasti()); await waitFor(() => expect(api.pastikanBerkas).toHaveBeenCalledWith('s1'));
+  });
+  it.each([['pengunggahnya sendiri', { uploaded_by: SAYA }, {}], ['pencatat biasa', {}, { role: 'FINANCE', level: 2 }], ['yang sudah dipastikan', { confirmed_at: '2027-03-10T02:00:00Z', confirmed_by_name: 'Lina' }, {}]] as const)('tidak menawarkan pemastian: %s', async (_n, b, r) => {
+    const l = await buka(berkas(b), r); await within(l).findByText('mutasi.pdf'); expect(within(l).queryByRole('button', { name: 'Isinya sama' })).toBeNull();
+  });
+});
+
+describe('Pengaturan pembukuan', () => {
+  const pengaturan = { insurers: [{ insurer_id: 'ins', insurer_name: 'Asuransi Contoh', premium_to: null, commission_mode: null, remit_days: null, commission_days: null, pph23_rate: 0, vat_rate: 0 }], periods: [{ month: '2027-01-01', status: 'DITUTUP' }], people: [{ user_id: 'u2', name: 'Tono', role: 'FINANCE', level: 'BUAT', active: true, effective: 2 }, { user_id: SAYA, name: 'Pemilik', role: 'MASTER_ADMIN', level: null, active: true, effective: 4 }] };
+  beforeEach(() => { api.mintaPengaturan.mockResolvedValue(pengaturan); });
+  it('peran FINANCE tidak pernah ditawari hak menyetujui', async () => {
+    api.aturOrang.mockResolvedValue({}); pasang(<PengaturanPembukuan />);
+    fireEvent.click(await screen.findByRole('button', { name: /Tono/ }));
+    const l = await screen.findByRole('dialog', { name: 'Tono' }), keping = within(l).getByRole('group', { name: 'Yang boleh dilakukan' });
+    expect(within(keping).getAllByRole('button')).toHaveLength(2);
+    fireEvent.click(within(l).getByRole('button', { name: 'Cabut aksesnya' })); await waitFor(() => expect(api.aturOrang).toHaveBeenCalledWith('u2', 'BUAT', false));
+  });
+  it('hanya Master Admin yang mengubah daftar orangnya, dan jejak hanya untuk penyetuju', async () => {
+    api.mintaRingkasan.mockResolvedValue(ringkasan({ role: 'FINANCE', level: 2 })); pasang(<PengaturanPembukuan />);
+    await screen.findByText('Yang boleh menyentuh buku');
+    expect(screen.queryByRole('button', { name: /Tono/ })).toBeNull(); expect(screen.queryByText('Jejak')).toBeNull();
+  });
+});
+
 describe('Setoran dan komisi', () => {
   it('memilih yang lewat tenggat, melihat hitungannya, baru mengirim', async () => {
     const u = (n: number, overdue: boolean) => ({ order_id: `o${n}`, order_number: `ORD-${n}`, client_name: `Nasabah ${n}`, policy_number: null, insurer_id: 'ins', insurer_name: 'Asuransi Contoh', amount: 1_000_000, since: '2027-02-01', days: overdue ? 30 : 2, due: null, overdue, pending: false });
     api.mintaUmur.mockImplementation(async (w: string) => (w === 'UTANG_PREMI' ? [u(1, true), u(2, false)] : []));
-    api.mintaPengaturan.mockResolvedValue({ insurers: [{ insurer_id: 'ins', insurer_name: 'Asuransi Contoh', premium_to: 'SUREPATH', commission_mode: 'TERPISAH', remit_days: 14, commission_days: 30, pph23_rate: 0, vat_rate: 0 }], periods: [], audit: [] });
+    api.mintaPengaturan.mockResolvedValue({ insurers: [{ insurer_id: 'ins', insurer_name: 'Asuransi Contoh', premium_to: 'SUREPATH', commission_mode: 'TERPISAH', remit_days: 14, commission_days: 30, pph23_rate: 0, vat_rate: 0 }], periods: [], people: [] });
     api.pratinjauPermintaan.mockResolvedValue({ lines: [], amount: 1_000_000, need_approvals: 2, need_senior: true }); api.buatPermintaan.mockResolvedValue({ id: 'r' });
     pasang(<SetoranAsuransi />);
     fireEvent.click(await screen.findByRole('button', { name: 'Pilih 1 yang lewat tenggat' }));

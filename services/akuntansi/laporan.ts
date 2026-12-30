@@ -31,24 +31,28 @@ export function labaRugi(kini: SaldoAkun[], lalu?: SaldoAkun[]): LabaRugi {
   return { pendapatan, langsung, operasional, lain, bebanLain, pajak, ...a, ...(z ? { kotorLalu: z.kotor, usahaLalu: z.usaha, bersihLalu: z.bersih } : {}) };
 }
 
-export interface Neraca { aset: BagianLaporan[]; kewajiban: BagianLaporan[]; ekuitas: BagianLaporan; totalAset: number; totalKewajiban: number; totalEkuitas: number; seimbang: boolean }
+interface JumlahNeraca { totalAset: number; totalKewajiban: number; totalEkuitas: number }
+export interface Neraca extends JumlahNeraca { aset: BagianLaporan[]; kewajiban: BagianLaporan[]; ekuitas: BagianLaporan; seimbang: boolean; lalu?: JumlahNeraca }
 /**
  * `akun` harus dari 1 Januari tahun itu sampai tanggal neraca: saldo awalnya
  * berisi laba tahun-tahun lalu, gerakannya laba tahun berjalan. Jadi tidak
  * perlu jurnal penutup tahunan, dan neraca selalu ikut jurnal terakhir.
+ * `dulu`: hal yang sama untuk tanggal pembandingnya.
  */
-export function neraca(akun: SaldoAkun[]): Neraca {
-  const aset = [bagian('Kas dan uang dalam perjalanan', akun, ['KAS'], akhir), bagian('Piutang', akun, ['PIUTANG'], akhir), bagian('Aset lancar lain', akun, ['ASET_LAIN'], akhir), bagian('Aset tetap', akun, ['ASET_TETAP'], akhir)].filter((b) => b.baris.length);
-  const kewajiban = [bagian('Uang titipan nasabah dan asuransi', akun, ['TITIPAN'], akhir), bagian('Utang ke mitra', akun, ['UTANG_MITRA'], akhir), bagian('Utang pajak', akun, ['UTANG_PAJAK'], akhir), bagian('Utang lain', akun, ['UTANG_LAIN'], akhir), bagian('Pinjaman', akun, ['UTANG_PANJANG'], akhir)].filter((b) => b.baris.length);
-  const ekuitas = bagian('Modal dan laba', akun, ['EKUITAS'], akhir);
-  const labaRugiAkun = akun.filter((a) => a.kind === 'PENDAPATAN' || a.kind === 'BEBAN');
-  const lalu = sen(-labaRugiAkun.reduce((n, a) => n + a.opening, 0)), kini = sen(labaRugiAkun.reduce((n, a) => n + a.credit - a.debit, 0));
-  if (lalu) ekuitas.baris.push({ nama: 'Laba tahun-tahun lalu', nilai: lalu });
-  if (kini) ekuitas.baris.push({ nama: 'Laba tahun berjalan', nilai: kini });
-  ekuitas.jumlah = sen(ekuitas.jumlah + lalu + kini);
-  const jml = (b: BagianLaporan[]) => sen(b.reduce((n, x) => n + x.jumlah, 0));
-  const totalAset = jml(aset), totalKewajiban = jml(kewajiban);
-  return { aset, kewajiban, ekuitas, totalAset, totalKewajiban, totalEkuitas: ekuitas.jumlah, seimbang: totalAset === sen(totalKewajiban + ekuitas.jumlah) };
+export function neraca(akun: SaldoAkun[], dulu?: SaldoAkun[]): Neraca {
+  const b = (judul: string, pilih: Bagian[]) => bagian(judul, akun, pilih, akhir, dulu);
+  const aset = [b('Kas dan uang dalam perjalanan', ['KAS']), b('Piutang', ['PIUTANG']), b('Aset lancar lain', ['ASET_LAIN']), b('Aset tetap', ['ASET_TETAP'])].filter((x) => x.baris.length);
+  const kewajiban = [b('Uang titipan nasabah dan asuransi', ['TITIPAN']), b('Utang ke mitra', ['UTANG_MITRA']), b('Utang pajak', ['UTANG_PAJAK']), b('Utang lain', ['UTANG_LAIN']), b('Pinjaman', ['UTANG_PANJANG'])].filter((x) => x.baris.length);
+  const ekuitas = b('Modal dan laba', ['EKUITAS']);
+  const laba = (l?: SaldoAkun[]) => { const x = (l ?? []).filter((a) => a.kind === 'PENDAPATAN' || a.kind === 'BEBAN'); return { lama: sen(-x.reduce((n, a) => n + a.opening, 0)), jalan: sen(x.reduce((n, a) => n + a.credit - a.debit, 0)) }; };
+  const kini = laba(akun), lalu = laba(dulu);
+  const tambah = (nama: string, nilai: number, sebelum: number) => { if (nilai || (dulu && sebelum)) ekuitas.baris.push({ nama, nilai, ...(dulu ? { lalu: sebelum } : {}) }); };
+  tambah('Laba tahun-tahun lalu', kini.lama, lalu.lama); tambah('Laba tahun berjalan', kini.jalan, lalu.jalan);
+  ekuitas.jumlah = sen(ekuitas.jumlah + kini.lama + kini.jalan);
+  if (dulu) ekuitas.jumlahLalu = sen((ekuitas.jumlahLalu ?? 0) + lalu.lama + lalu.jalan);
+  const jml = (l: BagianLaporan[], k: 'jumlah' | 'jumlahLalu') => sen(l.reduce((n, x) => n + (x[k] ?? 0), 0));
+  const totalAset = jml(aset, 'jumlah'), totalKewajiban = jml(kewajiban, 'jumlah');
+  return { aset, kewajiban, ekuitas, totalAset, totalKewajiban, totalEkuitas: ekuitas.jumlah, seimbang: totalAset === sen(totalKewajiban + ekuitas.jumlah), ...(dulu ? { lalu: { totalAset: jml(aset, 'jumlahLalu'), totalKewajiban: jml(kewajiban, 'jumlahLalu'), totalEkuitas: ekuitas.jumlahLalu ?? 0 } } : {}) };
 }
 
 export interface LaporanKas { titipan: BagianLaporan; operasi: BagianLaporan; investasi: BagianLaporan; pendanaan: BagianLaporan; awal: number; akhir: number; cocok: boolean }

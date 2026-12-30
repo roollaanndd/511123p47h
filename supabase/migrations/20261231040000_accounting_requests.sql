@@ -20,7 +20,7 @@ create table if not exists public.sp_acc_requests (
   content_hash text not null,
   need_approvals smallint not null check (need_approvals in (1,2)),
   need_senior boolean not null,
-  document_path text check (document_path is null or document_path ~ '^dokumen/[a-z0-9/_-]{8,120}\.(pdf|jpg|png|webp)$'),
+  document_path text check (document_path is null or document_path ~ '^dokumen/[a-f0-9]{64}\.(pdf|jpg|png|webp)$'),
   client_key text not null check (client_key ~ '^[A-Za-z0-9-]{8,64}$'),
   created_by uuid not null,
   created_at timestamptz not null default now(),

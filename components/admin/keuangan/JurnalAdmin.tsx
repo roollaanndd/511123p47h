@@ -1,7 +1,8 @@
 // Jurnal: semua yang pernah dibukukan, terbaru di atas. Tidak ada tombol ubah
 // atau hapus, karena databasenya memang tidak mengizinkan. Yang keliru dibalik.
 import React, { useDeferredValue, useState } from 'react';
-import { buatPermintaan, mintaJurnal } from '../../../services/akuntansi/api';
+import { FileSpreadsheet } from 'lucide-react';
+import { buatPermintaan, catatUnduhan, mintaJurnal } from '../../../services/akuntansi/api';
 import type { Jurnal } from '../../../services/akuntansi/tipe';
 import { NAMA_JURNAL } from '../../../services/akuntansi/kalimat';
 import { hariIniWib, namaTanggal, tanggalPendek } from '../../../services/akuntansi/periode';
@@ -39,10 +40,21 @@ const Isi: React.FC = () => {
   const [saring, setSaring] = useState<Saring>('SEMUA'), [kata, setKata] = useState(''), [batas, setBatas] = useState(LANGKAH), [buka, setBuka] = useState<Jurnal | null>(null);
   const cari = useDeferredValue(kata.trim());
   const m = useMuat(() => mintaJurnal({ from: p.rentang.from, to: p.rentang.to, kind: saring === 'SEMUA' ? undefined : saring, search: cari || undefined, limit: batas }), [p.rentang.from, p.rentang.to, saring, cari, batas].join('|'));
+  const { sibuk, lakukan } = useTindakan();
+  /** Semua jurnal di periode ini, tiap baris akunnya, untuk akuntan. Diambil halaman demi halaman. */
+  const unduh = () => lakukan('unduh', async () => {
+    const { from, to } = p.rentang, semua: Jurnal[] = []; let total = 1;
+    while (semua.length < total) { const h = await mintaJurnal({ from, to, limit: 500, offset: semua.length }); total = h.total; if (!h.rows.length) break; semua.push(...h.rows); }
+    if (new Set(semua.map((j) => j.id)).size !== total) throw new Error('Jurnalnya bertambah saat diunduh. Coba lagi.');
+    const e = await import('../../../services/akuntansi/ekspor');
+    await e.unduhExcel({ judul: 'Jurnal', waktu: `${namaTanggal(from)} sampai ${namaTanggal(to)}`, slug: `jurnal-${from}-${to}`, kolom: ['Nomor', 'Tanggal buku', 'Tanggal kejadian', 'Keterangan', 'Asal', 'Dicatat oleh', 'Disetujui oleh', 'Kode akun', 'Akun', 'Debit', 'Kredit'],
+      baris: semua.reverse().flatMap((j) => j.lines.map((l) => ({ gaya: 'isi' as const, sel: [j.journal_no, j.entry_date, j.event_date, j.memo, NAMA_JURNAL[j.kind], j.created_by ?? 'Sistem', j.approved_by.join(', '), l.code, l.name, l.debit || undefined, l.credit || undefined] }))) });
+    void catatUnduhan('jurnal', from, to, 'XLSX'); return true;
+  }, 'Jurnal terunduh');
   const hari = m.data ? [...new Set(m.data.rows.map((j) => j.entry_date))] : [];
   return (
     <div className="mj-wadah mj-hal">
-      <PilihPeriode p={p} />
+      <div className="mj-saring-alat ku-alat"><PilihPeriode p={p} /><div className="mj-kepala__alat"><Tombol kecil sibuk={sibuk === 'unduh'} disabled={!m.data?.rows.length} onClick={() => void unduh()}><FileSpreadsheet size={16} aria-hidden />Unduh Excel</Tombol></div></div>
       <div className="mj-hal__saring"><KotakCari nilai={kata} onUbah={setKata} petunjuk="Cari nomor jurnal atau keterangan" labelHapus="Hapus kata pencarian" />
         <SaringKeping<Saring> label="Asal jurnal" nilai={saring} semua="SEMUA" onPilih={setSaring} pilihan={[{ id: 'SEMUA', label: 'Semua' }, { id: 'OTOMATIS', label: 'Otomatis' }, { id: 'BANK', label: 'Mutasi bank' }, { id: 'MANUAL', label: 'Dicatat orang' }, { id: 'PEMBALIK', label: 'Pembalik' }]} /></div>
       {m.gagal && m.data && <GagalSegar isi={m.gagal} label="Coba lagi" onUlang={() => void m.ulang()} />}

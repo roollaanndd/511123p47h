@@ -5,7 +5,7 @@ import { ArrowRight, FileUp } from 'lucide-react';
 import { batalkanCocok, cariUlang, cocokkanMutasi, mintaButir, mintaMutasi, mintaRingkasan, simpanMutasi } from '../../../services/akuntansi/api';
 import type { ButirTerbuka, MutasiBaris, Rekening } from '../../../services/akuntansi/tipe';
 import { NAMA_KELOMPOK } from '../../../services/akuntansi/kalimat';
-import { namaTanggal, tanggalPendek } from '../../../services/akuntansi/periode';
+import { hariIniWib, namaTanggal, tanggalPendek } from '../../../services/akuntansi/periode';
 import { bacaBerkasMutasi } from '../../../services/akuntansi/bacaBerkas';
 import { SKOR_YAKIN } from '../../../supabase/functions/_shared/accounting/cocok';
 import type { HasilMutasi } from '../../../supabase/functions/_shared/accounting/mutasi';
@@ -14,6 +14,7 @@ import Lembar from '../../shared/meja/Lembar';
 import { Data, Tombol } from '../../shared/meja/Meja';
 import { PaperIcon } from '../../shared/meja/ikon';
 import { AlatAdmin } from '../meja/BerandaAdmin';
+import BerkasMutasi from './BerkasMutasi';
 import { BelumAda, kalimat, PenyediaMasukUlang, useMuat, useTindakan, useUang } from './bersama';
 
 const TINDAKAN: Record<string, string> = { BIAYA_BANK: 'Catat sebagai biaya bank', BUNGA: 'Catat sebagai bunga bank', PAJAK_BUNGA: 'Catat sebagai pajak bunga', PINDAH: 'Pindah antar rekening sendiri', TAHAN: 'Simpan sebagai belum dikenali' };
@@ -28,11 +29,12 @@ const Unggah: React.FC<{ rekening: Rekening[]; onSelesai: () => void }> = ({ rek
   const [galat, setGalat] = useState('');
   const [sandi, setSandi] = useState<{ nilai: string; perlu: boolean }>({ nilai: '', perlu: false });
   const [membaca, setMembaca] = useState(false);
+  const [rentang, setRentang] = useState({ from: '', to: '' });
   const baca = async (f: File, kata = '') => {
     setBerkas(f); setIsi(null); setGalat(''); setMembaca(true);
     try {
       const h = await bacaBerkasMutasi(f, kata);
-      setIsi(h); setSandi({ nilai: '', perlu: false });
+      setIsi(h); setSandi({ nilai: '', perlu: false }); setRentang({ from: h.from, to: h.to });
       // Pilih rekening yang cocok dengan empat angka terakhir di berkasnya.
       const kena = h.accountDigits && rekening.find((r) => h.accountDigits!.endsWith(r.last4));
       if (kena) setBank(kena.id);
@@ -42,10 +44,13 @@ const Unggah: React.FC<{ rekening: Rekening[]; onSelesai: () => void }> = ({ rek
     setMembaca(false);
   };
   const pilihan = rekening.find((r) => r.id === bank);
+  // Sebagian CSV tidak menulis periodenya. Pengunggah menyebutnya, supaya hari tanpa transaksi pun tidak dianggap hilang.
+  const tanyaRentang = !!isi && !isi.rentangTertulis, dari = isi && !tanyaRentang ? isi.from : rentang.from, sampai = isi && !tanyaRentang ? isi.to : rentang.to;
+  const lubang = !!isi && !!pilihan?.next_from && dari > pilihan.next_from, rentangSalah = !!isi && (!dari || !sampai || dari > isi.from || sampai < isi.to);
   const beda = !!isi?.accountDigits && !!pilihan && !isi.accountDigits.endsWith(pilihan.last4);
   return (
     <div className="ku-form">
-      <label className="mj-isian">Rekening<select value={bank} onChange={(e) => setBank(e.target.value)}>{rekening.map((r) => <option key={r.id} value={r.id}>{r.name}, {r.bank_code} berakhiran {r.last4}</option>)}</select></label>
+      <label className="mj-isian">Rekening<select value={bank} onChange={(e) => setBank(e.target.value)}>{rekening.map((r) => <option key={r.id} value={r.id}>{r.name}, {r.bank_code} berakhiran {r.last4}</option>)}</select>{pilihan?.next_from && <small>Unggahan berikutnya mulai {namaTanggal(pilihan.next_from)}.</small>}</label>
       <label className="mj-jatuh">
         <FileUp size={24} aria-hidden />
         <span>{membaca ? 'Membaca berkas' : berkas?.name ?? 'Pilih atau seret mutasi dari bank'}</span>
@@ -61,9 +66,11 @@ const Unggah: React.FC<{ rekening: Rekening[]; onSelesai: () => void }> = ({ rek
       {galat && <div className="mj-galat" role="alert">{galat}</div>}
       {isi && (
         <>
-          <Data baris={[['Periode', `${namaTanggal(isi.from)} sampai ${namaTanggal(isi.to)}`], ['Transaksi', String(isi.lines.length)], ['Saldo awal', uang.penuh(isi.opening)], ['Saldo akhir', uang.penuh(isi.closing)], ['Pemeriksaan', 'Saldo awal dan semua transaksi sama dengan saldo akhir']]} />
+          <Data baris={[!tanyaRentang && ['Periode', `${namaTanggal(isi.from)} sampai ${namaTanggal(isi.to)}`], ['Transaksi', String(isi.lines.length)], ['Saldo awal', uang.penuh(isi.opening)], ['Saldo akhir', uang.penuh(isi.closing)], ['Pemeriksaan', 'Saldo awal dan semua transaksi sama dengan saldo akhir']]} />
+          {tanyaRentang && <div className="ku-form__dua"><label className="mj-isian">Diunduh dari tanggal<input type="date" value={rentang.from} max={isi.from} onChange={(e) => setRentang({ ...rentang, from: e.target.value })} /><small>Berkas ini tidak menulis periodenya</small></label><label className="mj-isian">Sampai tanggal<input type="date" value={rentang.to} min={isi.to} max={hariIniWib()} onChange={(e) => setRentang({ ...rentang, to: e.target.value })} /></label></div>}
           {beda && <div className="mj-galat" role="alert">Nomor rekening di berkas ini bukan rekening yang dipilih.</div>}
-          <Tombol jenis="utama" sibuk={sibuk === 'simpan'} disabled={!bank || beda} onClick={async () => { const h = await lakukan('simpan', () => simpanMutasi(bank, berkas!, isi), (x) => `${x.new} transaksi tersimpan, ${x.suggested} sudah ada pasangannya`); if (h) onSelesai(); }}>Simpan dan cari pasangannya</Tombol>
+          {lubang && !beda && <div className="mj-galat" role="alert">Ada hari yang terlewat. Unduh mutasi mulai {namaTanggal(pilihan!.next_from!)}.</div>}
+          <Tombol jenis="utama" sibuk={sibuk === 'simpan'} disabled={!bank || beda || lubang || rentangSalah} onClick={async () => { const h = await lakukan('simpan', () => simpanMutasi(bank, berkas!, isi, tanyaRentang ? rentang : undefined), (x) => `${x.new} transaksi tersimpan, ${x.suggested} sudah ada pasangannya`); if (h) onSelesai(); }}>Simpan dan cari pasangannya</Tombol>
         </>
       )}
     </div>
@@ -75,7 +82,7 @@ const namaButir = (b: ButirTerbuka) => b.nama[0] ?? b.asuransi ?? b.nomor ?? b.m
 const sebutButir = (b: ButirTerbuka) => (b.memo.toLowerCase().includes(namaButir(b).toLowerCase()) ? b.memo : `${b.memo}, ${namaButir(b)}`);
 
 /** Memilih sendiri pasangannya, atau mencatat baris ini sebagai hal lain. */
-const Rincian: React.FC<{ l: MutasiBaris; butir: ButirTerbuka[]; sibuk: string; onCocok: (l: MutasiBaris, aksi: string, items?: Array<{ id: string; amount: number }>) => void }> = ({ l, butir, sibuk, onCocok }) => {
+const Rincian: React.FC<{ l: MutasiBaris; butir: ButirTerbuka[]; sibuk: string; batas: number; onCocok: (l: MutasiBaris, aksi: string, items?: Array<{ id: string; amount: number }>) => void }> = ({ l, butir, sibuk, batas, onCocok }) => {
   const uang = useUang();
   const arah = l.amount > 0 ? 'MASUK' : 'KELUAR', nilai = Math.abs(l.amount);
   const [cari, setCari] = useState('');
@@ -85,7 +92,7 @@ const Rincian: React.FC<{ l: MutasiBaris; butir: ButirTerbuka[]; sibuk: string; 
   const tampil = layak.filter((b) => !kata || [b.memo, b.nomor, b.asuransi, ...b.nama].some((x) => x?.toLowerCase().includes(kata)) || String(b.nilai).includes(kata.replace(/\D/g, '') || '~')).slice(0, 30);
   const jumlah = layak.filter((b) => pilih.has(b.id)).reduce((n, b) => n + b.nilai, 0);
   const selisih = arah === 'MASUK' ? jumlah - nilai : nilai - jumlah;
-  const lain = arah === 'MASUK' ? ['BUNGA', 'PINDAH', 'TAHAN'] : ['BIAYA_BANK', 'PAJAK_BUNGA', 'PINDAH', 'TAHAN'];
+  const besar = nilai > batas, lain = [...(besar ? [] : arah === 'MASUK' ? ['BUNGA'] : ['BIAYA_BANK', 'PAJAK_BUNGA']), 'PINDAH', 'TAHAN'];
   return (
     <>
       <Data baris={[['Keterangan bank', l.description], ['Tanggal', namaTanggal(l.date)], [l.amount > 0 ? 'Uang masuk' : 'Uang keluar', uang.penuh(nilai)], ['Kelompok', NAMA_KELOMPOK[l.category]]]} />
@@ -104,6 +111,7 @@ const Rincian: React.FC<{ l: MutasiBaris; butir: ButirTerbuka[]; sibuk: string; 
       <Tombol jenis="utama" sibuk={sibuk === l.id} disabled={!pilih.size || selisih < 0} onClick={() => onCocok(l, 'PASANGKAN', layak.filter((b) => pilih.has(b.id)).map((b) => ({ id: b.id, amount: b.nilai })))}>Cocokkan yang dipilih</Tombol>
       <h3>Atau catat sebagai</h3>
       <div className="mj-aksi">{lain.filter((a) => !(a === 'TAHAN' && l.status === 'DITAHAN')).map((a) => <Tombol key={a} kecil disabled={!!sibuk} onClick={() => onCocok(l, a)}>{TINDAKAN[a]}</Tombol>)}</div>
+      {besar && <p>{arah === 'MASUK' ? 'Bunga' : 'Biaya bank'} di atas {uang.penuh(batas)} dicatat dulu di Catat dan setujui, supaya disetujui orang lain.</p>}
     </>
   );
 };
@@ -130,17 +138,17 @@ const Isi: React.FC<{ onMenu: (id: string) => void }> = ({ onMenu }) => {
   const [bank, setBank] = useState('');
   const m = useMuat(async () => {
     const [ringkasan, mutasi, butir] = await Promise.all([mintaRingkasan(), mintaMutasi({ status: 'TERBUKA', limit: 500 }), mintaButir()]);
-    return { rekening: ringkasan.banks.filter((b) => b.active), peran: ringkasan.role, mutasi, butir };
+    return { rekening: ringkasan.banks.filter((b) => b.active), tingkat: ringkasan.level, saya: ringkasan.me, batas: ringkasan.settings.direct_bank_limit, mutasi, butir };
   }, 'mutasi');
   const { sibuk, lakukan } = useTindakan();
   const uang = useUang();
   const [unggah, setUnggah] = useState(false);
   const [buka, setBuka] = useState<MutasiBaris | null>(null);
-  const [selesai, setSelesai] = useState(false);
+  const [selesai, setSelesai] = useState(false), [arsip, setArsip] = useState(false);
   const [semua, setSemua] = useState(false);
   const peta = useMemo(() => new Map((m.data?.butir ?? []).map((b) => [b.id, b])), [m.data]);
   if (!m.data) return <div className="mj-wadah mj-hal"><BelumAda m={m} angka label="Memuat mutasi bank" /></div>;
-  const { rekening, mutasi, butir, peran } = m.data;
+  const { rekening, mutasi, butir, tingkat, saya, batas } = m.data, belumPasti = rekening.reduce((n, r) => n + (r.unconfirmed ?? 0), 0);
   if (!rekening.length) return <div className="mj-wadah mj-hal"><Grup><Kosong ikon="bank" judul="Belum ada rekening bank" isi="Daftarkan rekening SurePath dulu. Yang disimpan hanya empat angka terakhirnya." tombol={{ label: 'Buka pengaturan pembukuan', onPilih: () => onMenu('acc_settings'), utama: true }} /></Grup></div>;
   const baris = mutasi.rows.filter((l) => !bank || l.bank_account_id === bank);
   const lengkap = (l: MutasiBaris) => !!l.suggestion && (l.suggestion.aksi !== 'PASANGKAN' || l.suggestion.butir.every((b) => peta.has(b.id)));
@@ -161,19 +169,20 @@ const Isi: React.FC<{ onMenu: (id: string) => void }> = ({ onMenu }) => {
       <AngkaRingkas label="Rekening" angka={rekening.map((r) => ({ id: r.id, label: `${r.name}, ${r.bank_code} ${r.last4}`, nilai: r.balance === null ? 'Belum ada mutasi' : uang.ringkas(r.balance), ket: r.until ? `Sampai ${namaTanggal(r.until)}${r.open_lines ? `, ${r.open_lines} belum selesai` : ''}` : 'Unggah mutasi pertamanya', aktif: bank === r.id, onPilih: () => setBank((v) => (v === r.id ? '' : r.id)) }))} />
       <div className="mj-saring-alat ku-alat">
         <Tombol jenis="utama" onClick={() => setUnggah(true)}><FileUp size={18} aria-hidden />Unggah mutasi</Tombol>
-        <div className="mj-kepala__alat"><Tombol onClick={() => setSelesai(true)}>Yang sudah selesai</Tombol><AlatAdmin menyegarkan={m.memuat} diperbarui={m.pada} onUlang={() => void m.ulang()} /></div>
+        <div className="mj-kepala__alat"><Tombol onClick={() => setArsip(true)}>Berkas{belumPasti > 0 && <span className="ku-hitung" aria-label={`, ${belumPasti} belum dipastikan`}>{belumPasti}</span>}</Tombol><Tombol onClick={() => setSelesai(true)}>Yang sudah selesai</Tombol><AlatAdmin menyegarkan={m.memuat} diperbarui={m.pada} onUlang={() => void m.ulang()} /></div>
       </div>
       {yakin.length > 0 && <Grup judul="Pathy yakin" hitung={yakin.length} alat={yakin.length > 1 && <Tombol kecil disabled={!!sibuk} onClick={() => setSemua(true)}>Setujui semuanya<ArrowRight size={16} aria-hidden /></Tombol>}>{daftar(yakin)}</Grup>}
       {ragu.length > 0 && <Grup judul="Perlu Anda pastikan" hitung={ragu.length}>{daftar(ragu)}</Grup>}
       {kosong.length > 0 && <Grup judul="Belum ada pasangannya" hitung={kosong.length} alat={<Tombol kecil jenis="polos" sibuk={sibuk === 'ulang'} disabled={!!sibuk} onClick={async () => { if (await lakukan('ulang', cariUlang, 'Pathy sudah mencari lagi')) void m.ulang(); }}>Cari lagi</Tombol>}>{daftar(kosong)}</Grup>}
       {!baris.length && <Grup><Kosong ikon="check" judul="Semua mutasi sudah dibukukan" isi="Unggah mutasi berikutnya kapan saja. Berkas yang sama tidak akan tercatat dua kali." /></Grup>}
       <Lembar buka={unggah} onTutup={() => setUnggah(false)} judul="Unggah mutasi" labelTutup="Tutup">{unggah && <Unggah rekening={rekening} onSelesai={() => { setUnggah(false); void m.ulang(); }} />}</Lembar>
-      <Lembar buka={!!buka} onTutup={() => setBuka(null)} judul="Cari pasangannya" labelTutup="Tutup">{buka && <Rincian key={buka.id} l={buka} butir={butir} sibuk={sibuk} onCocok={(l, a, i) => void cocok(l, a, i)} />}</Lembar>
+      <Lembar buka={!!buka} onTutup={() => setBuka(null)} judul="Cari pasangannya" labelTutup="Tutup">{buka && <Rincian key={buka.id} l={buka} butir={butir} sibuk={sibuk} batas={batas} onCocok={(l, a, i) => void cocok(l, a, i)} />}</Lembar>
       <Lembar buka={semua} onTutup={() => setSemua(false)} judul={`Setujui ${yakin.length} mutasi?`} labelTutup="Batal" kaki={<Tombol jenis="utama" sibuk={sibuk === 'semua'} onClick={() => void setujuSemua()}>Ya, bukukan {yakin.length} mutasi</Tombol>}>
         <div className="ku-pathy"><PaperIcon name="check" size={40} /><p>Nilai dan buktinya cocok untuk semuanya. Yang keliru masih bisa dibatalkan, dan pembatalannya ikut tercatat.</p></div>
         <Data baris={[['Uang masuk', uang.penuh(yakin.filter((l) => l.amount > 0).reduce((n, l) => n + l.amount, 0))], ['Uang keluar', uang.penuh(-yakin.filter((l) => l.amount < 0).reduce((n, l) => n + l.amount, 0))]]} />
       </Lembar>
-      <Selesai buka={selesai} onTutup={() => setSelesai(false)} bolehBatal={peran !== 'FINANCE'} onBerubah={() => void m.ulang()} />
+      <Selesai buka={selesai} onTutup={() => setSelesai(false)} bolehBatal={tingkat >= 3} onBerubah={() => void m.ulang()} />
+      <BerkasMutasi buka={arsip} onTutup={() => setArsip(false)} rekening={rekening} saya={saya} tingkat={tingkat} onBerubah={() => void m.ulang()} />
     </div>
   );
 };

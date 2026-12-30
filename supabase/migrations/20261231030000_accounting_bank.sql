@@ -12,7 +12,7 @@ create table if not exists public.sp_acc_bank_accounts (
   name text not null check (length(btrim(name)) between 3 and 80),
   bank_code text not null check (bank_code ~ '^[A-Z]{3,12}$'),
   last4 text not null check (last4 ~ '^[0-9]{4}$'),
-  number_hash text not null unique check (number_hash ~ '^[a-f0-9]{64}$'),
+  number_hash text not null unique check (number_hash ~ '^[a-f0-9]{64}$'),   -- berkunci rahasia server, tidak bisa ditebak balik dari database saja
   -- TITIPAN: khusus uang premi nasabah. OPERASIONAL: uang SurePath sendiri.
   purpose text not null check (purpose in ('TITIPAN','OPERASIONAL')),
   account_code text not null unique references public.sp_acc_accounts(code) on delete restrict,
@@ -133,7 +133,7 @@ declare v_code text; v_id uuid;
 begin
   perform public.sp_acc_require(p_actor, 'ATUR');
   perform public.sp_acc_lock();
-  if exists (select 1 from public.sp_acc_bank_accounts where number_hash = p_number_hash) then raise exception 'ACC_BANK_EXISTS'; end if;
+  if exists (select 1 from public.sp_acc_bank_accounts where number_hash = p_number_hash or (bank_code = p_bank_code and last4 = p_last4)) then raise exception 'ACC_BANK_EXISTS'; end if;
   select lpad((coalesce(max(code::int), 1110) + 1)::text, 4, '0') into v_code from public.sp_acc_accounts where code between '1111' and '1129';
   if v_code > '1129' then raise exception 'ACC_BANK_LIMIT'; end if;
   insert into public.sp_acc_accounts(code, name, kind, section, allow_manual, note) values (v_code, format('Bank %s, %s %s', btrim(p_name), p_bank_code, p_last4), 'ASET', 'KAS', false, 'Bergerak hanya dari mutasi bank.');

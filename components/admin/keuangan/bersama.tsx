@@ -1,7 +1,7 @@
 // Potongan yang dipakai semua layar pembukuan: memuat data, masuk ulang untuk
 // langkah penting, pilihan periode, dan susunan jurnal.
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import { supabase } from '../../../services/db';
 import { GalatKeuangan } from '../../../services/akuntansi/api';
 import type { BarisSusunan, SaldoAkun } from '../../../services/akuntansi/tipe';
@@ -35,7 +35,7 @@ export function useMuat<T>(ambil: () => Promise<T>, kunci: string): Muatan<T> {
     } catch (e) { if (n === nomor.current) setGagal(kalimat(e)); }
     if (n === nomor.current) setMemuat(false);
   }, [kunci]);
-  useEffect(() => { void ulang(); return () => { nomor.current++; }; }, [ulang]);
+  useEffect(() => { const n = nomor; void ulang(); return () => { n.current++; }; }, [ulang]);
   return { data: isi?.kunci === kunci ? isi.data : null, memuat, gagal, pada: isi?.pada ?? null, ulang };
 }
 export const BelumAda: React.FC<{ m: Pick<Muatan<unknown>, 'gagal' | 'memuat' | 'ulang'>; label: string; angka?: boolean; baris?: number }> = ({ m, label, angka, baris }) => (
@@ -157,3 +157,32 @@ export const IsianUang: React.FC<{ label: string; nilai: number | null; onUbah: 
   </label>
 );
 export const kunciBaru = () => crypto.randomUUID();
+
+/** Baris jurnal yang ditulis orang. `ins` dan `ref` hanya untuk utang premi dan piutang komisi, supaya umurnya terbaca per order. */
+export interface BarisTulis { a: string; d: number | null; c: number | null; ins?: string; ref?: string }
+export const barisKosong = (): BarisTulis[] => [{ a: '', d: null, c: null }, { a: '', d: null, c: null }];
+const PER_ORDER = new Set(['2120', '1210']);
+export const barisKirim = (b: BarisTulis[]) => b.filter((x) => x.a && (x.d || x.c)).map((x) => ({ a: x.a, ...(x.d ? { d: x.d } : {}), ...(x.c ? { c: x.c } : {}), ...(PER_ORDER.has(x.a) && x.ins ? { insurer_id: x.ins } : {}), ...(PER_ORDER.has(x.a) && x.ref?.trim() ? { ref: x.ref.trim() } : {}) }));
+export const EditorJurnal: React.FC<{ akun: SaldoAkun[]; baris: BarisTulis[]; onUbah: (b: BarisTulis[]) => void; asuransi?: Array<{ id: string; nama: string }>; batas?: number }> = ({ akun, baris, onUbah, asuransi, batas = 20 }) => {
+  const uang = useUang();
+  const ubah = (i: number, x: Partial<BarisTulis>) => onUbah(baris.map((b, n) => (n === i ? { ...b, ...x } : b)));
+  const n = (k: 'd' | 'c') => baris.reduce((a, b) => a + (b[k] ?? 0), 0), beda = n('d') - n('c');
+  return (
+    <>
+      {baris.map((b, i) => (
+        <div key={i} className="ku-form">
+          <label className="mj-isian">Akun {i + 1}<select value={b.a} onChange={(e) => ubah(i, { a: e.target.value })}><option value="">Pilih akun</option>{akun.map((a) => <option key={a.code} value={a.code}>{a.code} {a.name}</option>)}</select></label>
+          {asuransi && PER_ORDER.has(b.a) && (
+            <div className="ku-form__dua">
+              <label className="mj-isian">Asuransi<select value={b.ins ?? ''} onChange={(e) => ubah(i, { ins: e.target.value })}><option value="">Pilih asuransi</option>{asuransi.map((a) => <option key={a.id} value={a.id}>{a.nama}</option>)}</select></label>
+              <label className="mj-isian">Nomor polis atau order<input value={b.ref ?? ''} maxLength={60} onChange={(e) => ubah(i, { ref: e.target.value })} /></label>
+            </div>
+          )}
+          <div className="ku-form__dua"><IsianUang label="Debit" nilai={b.d} onUbah={(x) => ubah(i, { d: x, ...(x ? { c: null } : {}) })} /><IsianUang label="Kredit" nilai={b.c} onUbah={(x) => ubah(i, { c: x, ...(x ? { d: null } : {}) })} /></div>
+        </div>
+      ))}
+      {baris.length < batas && <Tombol kecil onClick={() => onUbah([...baris, { a: '', d: null, c: null }])}><Plus size={16} aria-hidden />Tambah baris</Tombol>}
+      {beda !== 0 && <p aria-live="polite">{beda > 0 ? 'Debit' : 'Kredit'} masih lebih {uang.penuh(Math.abs(beda))}.</p>}
+    </>
+  );
+};

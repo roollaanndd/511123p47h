@@ -14,7 +14,7 @@ export async function bacaBerkasMutasi(file: File, sandi = ''): Promise<HasilMut
     if (!/\.csv$/i.test(file.name) || byte.slice(0, 2000).some((b) => b === 0)) throw new Error('Berkas ini bukan PDF atau CSV yang bisa dibaca.');
     return bacaMutasi(bacaCsv(new TextDecoder().decode(byte)));
   } catch (e) {
-    if (e instanceof GalatMutasi) throw new Error(`${KALIMAT_MUTASI[e.kode]}${e.baris ? ` Periksa sekitar baris ${e.baris}.` : ''}`);
+    if (e instanceof GalatMutasi) throw new Error(`${KALIMAT_MUTASI[e.kode]}${e.baris ? ` Periksa sekitar baris ${e.baris}.` : ''}`, { cause: e });
     throw e;
   }
 }

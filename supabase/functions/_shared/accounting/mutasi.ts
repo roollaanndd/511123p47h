@@ -9,6 +9,8 @@ export interface BarisMutasi { date: string; desc: string; ref?: string; amount:
 export interface HasilMutasi {
   bank: string | null; format: string; accountDigits: string | null;
   from: string; to: string; opening: number; closing: number; lines: BarisMutasi[];
+  /** Periodenya tertulis di berkas. Bila tidak, from dan to hanya tanggal baris pertama dan terakhir. */
+  rentangTertulis: boolean;
 }
 export type KodeMutasi = 'KOSONG' | 'KOLOM_TIDAK_DIKENAL' | 'TANGGAL_TIDAK_TERBACA' | 'ANGKA_TIDAK_TERBACA' | 'TAHUN_TIDAK_ADA' | 'SALDO_TIDAK_ADA' | 'TIDAK_SEIMBANG' | 'TERLALU_BANYAK';
 export class GalatMutasi extends Error {
@@ -16,6 +18,8 @@ export class GalatMutasi extends Error {
 }
 
 const BATAS_BARIS = 5000;
+/** Sel dan baris dipotong sebelum disentuh pola apa pun, supaya berkas jahat tidak bisa membuat pencarian teks berputar lama. */
+const BATAS_SEL = 600, BATAS_KOLOM = 40, BATAS_TEKS = 2000;
 const BANK: Array<[string, RegExp]> = [
   ['BCA', /\b(BANK CENTRAL ASIA|KLIKBCA|BCA)\b/i], ['MANDIRI', /\b(BANK MANDIRI|LIVIN|MANDIRI)\b/i], ['BRI', /\b(BANK RAKYAT INDONESIA|BRIMO|BRI)\b/i],
   ['BNI', /\b(BANK NEGARA INDONESIA|BNI)\b/i], ['CIMB', /\bCIMB\b/i], ['PERMATA', /\bPERMATA\b/i], ['DANAMON', /\bDANAMON\b/i], ['BSI', /\b(BANK SYARIAH INDONESIA|BSI)\b/i], ['OCBC', /\bOCBC\b/i],
@@ -118,25 +122,24 @@ const bulatSen = (n: number) => Math.round(n * 100) / 100;
 
 /** Tabel sel (dari CSV, atau PDF yang sudah disusun per kolom) menjadi mutasi yang terbukti seimbang. */
 export function bacaMutasi(tabel: string[][], petunjuk: { format?: string } = {}): HasilMutasi {
-  const isi = tabel.map((b) => b.map((s) => String(s ?? '').replace(/\u00a0/g, ' ').trim())).filter((b) => b.some(Boolean));
+  if (tabel.length > BATAS_BARIS * 3) throw new GalatMutasi('TERLALU_BANYAK');
+  const isi = tabel.map((b) => b.slice(0, BATAS_KOLOM).map((s) => String(s ?? '').slice(0, BATAS_SEL * 4).replace(/\s+/g, ' ').trim().slice(0, BATAS_SEL))).filter((b) => b.some(Boolean));
   if (!isi.length) throw new GalatMutasi('KOSONG');
-  if (isi.length > BATAS_BARIS * 3) throw new GalatMutasi('TERLALU_BANYAK');
 
   let mulai = -1, kolom: Map<Kolom, number> | null = null;
   for (let i = 0; i < Math.min(isi.length, 120) && !kolom; i++) { kolom = kepalaKolom(isi[i]); if (kolom) mulai = i; }
   if (!kolom) throw new GalatMutasi('KOLOM_TIDAK_DIKENAL');
 
-  const atas = isi.slice(0, mulai).map((b) => b.join(' ')).join('\n');
-  const semua = isi.map((b) => b.join(' '));
+  const kepala = isi.slice(0, mulai).map((b) => b.join(' ').slice(0, BATAS_TEKS)), atas = kepala.join('\n').slice(0, BATAS_TEKS * 10);
   const bank = BANK.find(([, re]) => re.test(atas))?.[0] ?? null;
   const rek = /(?:no(?:mor)?\.?\s*rek(?:ening)?|account\s*(?:no|number)?|rekening)\s*\.?\s*:?\s*([\d][\d\s.-]{6,24}\d)/i.exec(atas)?.[1].replace(/\D/g, '') ?? null;
-  const periode = periodeMutasi(semua.slice(0, mulai).find((s) => /periode|period/i.test(s)) ?? '') ?? periodeMutasi(atas);
+  const periode = periodeMutasi(kepala.find((s) => /periode|period/i.test(s)) ?? '') ?? periodeMutasi(atas);
 
   const sel = (b: string[], k: Kolom) => { const i = kolom!.get(k); return i === undefined ? '' : b[i] ?? ''; };
   const lines: BarisMutasi[] = [];
   let opening: number | null = null, closing: number | null = null, selesai = false;
   for (let i = mulai + 1; i < isi.length; i++) {
-    const b = isi[i], teks = b.join(' ').trim();
+    const b = isi[i], teks = b.join(' ').slice(0, BATAS_TEKS).trim();
     if (kepalaKolom(b)) continue; // kepala tabel berulang di tiap halaman PDF
     const ringkas = /^(saldo awal|opening balance|saldo akhir|closing balance|ending balance)\b/i.exec(teks) ?? /^(saldo awal|opening balance|saldo akhir|closing balance|ending balance)\b/i.exec(sel(b, 'desc'));
     if (ringkas) {
@@ -198,6 +201,7 @@ export function bacaMutasi(tabel: string[][], petunjuk: { format?: string } = {}
     from: periode && periode.from <= (pertama?.date ?? periode.from) ? periode.from : pertama!.date,
     to: periode && periode.to >= (terakhir?.date ?? periode.to) ? periode.to : terakhir!.date,
     opening: bulatSen(opening), closing: bulatSen(closing), lines,
+    rentangTertulis: !!periode && periode.from <= (pertama?.date ?? periode.from) && periode.to >= (terakhir?.date ?? periode.to),
   };
 }
 

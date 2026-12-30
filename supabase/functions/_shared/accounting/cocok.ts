@@ -13,7 +13,7 @@ export interface OpsiCocok { batasBiaya: number; rekeningLain?: Array<{ last4: s
 /** Skor mulai ini boleh disetujui sekaligus. Di bawahnya dibuka satu per satu. */
 export const SKOR_YAKIN = 90;
 export const SKOR_SARAN = 60;
-const BIAYA_PER_BUTIR = 10_000;
+const BIAYA_PER_BUTIR = 10_000, BIAYA_KELUAR = 35_000;
 
 const POLA: Array<[Kelompok, RegExp]> = [
   ['PAJAK_BUNGA', /\b(PAJAK|PPH|TAX)\b.*\b(BUNGA|GIRO|INTEREST)\b/], ['BUNGA', /\b(BUNGA|JASA GIRO|INTEREST)\b/],
@@ -24,12 +24,13 @@ const POLA: Array<[Kelompok, RegExp]> = [
 ];
 const rapi = (s: string) => ` ${s.toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim()} `;
 const UMUM = new Set(['PT', 'CV', 'TBK', 'ASURANSI', 'INDONESIA', 'BANK', 'BAPAK', 'IBU', 'DAN', 'UMUM', 'PERSERO', 'TRSF', 'TRANSFER']);
-const kataNama = (n: string) => rapi(n).trim().split(' ').filter((k) => k.length >= 3 && !UMUM.has(k));
+const kataNama = (n: string) => rapi(n.slice(0, 120)).trim().split(' ').filter((k) => k.length >= 3 && !UMUM.has(k));
 /** Semua kata nama ada = 2, sebagian = 1. Bank sering memotong nama yang panjang. */
-function adaNama(desc: string, nama: string[] = []): 0 | 1 | 2 {
+function adaNama(desc: string, nama: string[] = [], simpan?: Map<string, string[]>): 0 | 1 | 2 {
   let hasil: 0 | 1 | 2 = 0;
   for (const n of nama) {
-    const k = kataNama(n);
+    let k = simpan?.get(n);
+    if (!k) { k = kataNama(n); simpan?.set(n, k); }
     if (!k.length) continue;
     const kena = k.filter((x) => desc.includes(` ${x} `) || (x.length >= 5 && desc.includes(` ${x.slice(0, 5)}`))).length;
     if (kena === k.length) return 2;
@@ -53,7 +54,7 @@ interface Calon { baris: BarisBank; butir: Butir[]; skor: number; alasan: string
 
 export function cocokkan(baris: BarisBank[], butir: Butir[], opsi: OpsiCocok): HasilCocok[] {
   const kel = new Map(baris.map((l) => [l.id, kelompokkan(l, opsi)]));
-  const calon: Calon[] = [];
+  const calon: Calon[] = [], kata = new Map<string, string[]>();
   for (const l of baris) {
     const k = kel.get(l.id)!;
     if (k === 'BIAYA_BANK' || k === 'BUNGA' || k === 'PAJAK_BUNGA') continue;
@@ -64,14 +65,14 @@ export function cocokkan(baris: BarisBank[], butir: Butir[], opsi: OpsiCocok): H
     for (const b of layak) {
       if (b.akun === '1130' && k === 'PENYEDIA' && arah === 'MASUK') continue;
       const selisih = arah === 'MASUK' ? b.nilai - nilai : nilai - b.nilai;
-      if (sen(selisih) < 0 || selisih > (sen(selisih) === 0 ? 0 : Math.min(opsi.batasBiaya, 10_000))) continue;
+      if (sen(selisih) < 0 || selisih > (sen(selisih) === 0 ? 0 : BIAYA_PER_BUTIR)) continue;
       const alasan: string[] = []; let skor = 0;
       if (sen(selisih) === 0) { skor += 45; alasan.push('Nilainya sama persis'); } else { skor += 25; alasan.push(arah === 'MASUK' ? 'Nilainya sama setelah dipotong biaya' : 'Nilainya sama ditambah biaya transfer'); }
       const jarak = Math.abs(hari(l.date, b.tanggal));
       if (jarak === 0) { skor += 15; alasan.push('Tanggalnya sama'); } else if (jarak <= 3) { skor += 10; alasan.push(`Berjarak ${jarak} hari`); } else if (jarak > 14) skor -= 10;
       const nomor = b.nomor ? rapi(b.nomor).trim() : '';
       if (nomor && d.includes(` ${nomor} `)) { skor += 40; alasan.push('Nomornya tertulis di keterangan'); }
-      const nama = adaNama(d, [...(b.nama ?? []), ...(b.asuransi ? [b.asuransi] : [])]);
+      const nama = adaNama(d, [...(b.nama ?? []), ...(b.asuransi ? [b.asuransi] : [])], kata);
       if (nama === 2) { skor += 30; alasan.push('Namanya tertulis di keterangan'); } else if (nama === 1) { skor += 15; alasan.push('Sebagian namanya tertulis di keterangan'); }
       if (b.akun === '1130' && k === 'PENYEDIA') { skor += 25; alasan.push('Lewat penyedia pembayaran'); }
       if (b.akun === '1180' && k === 'PINDAH') skor += 20;
@@ -79,22 +80,29 @@ export function cocokkan(baris: BarisBank[], butir: Butir[], opsi: OpsiCocok): H
     }
 
     // 2. Satu mutasi untuk beberapa catatan: pencairan gabungan penyedia, atau setoran ke satu asuransi.
-    const grup: Array<{ isi: Butir[]; sebab: string; dasar: number }> = [];
+    const grup: Array<{ isi: Butir[]; total: number; sebab: string; dasar: number }> = [];
+    const jumlah = (x: Butir[]) => x.reduce((n, b) => n + b.nilai, 0);
     if (k === 'PENYEDIA' && arah === 'MASUK') {
       const penyedia = layak.filter((b) => b.akun === '1130' && hari(l.date, b.tanggal) >= 0 && hari(l.date, b.tanggal) <= 7).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
-      for (let i = 0; i < penyedia.length; i++) for (let j = i + 1; j <= Math.min(penyedia.length, i + 200); j++) grup.push({ isi: penyedia.slice(i, j), sebab: 'pembayaran nasabah lewat penyedia', dasar: 80 });
+      for (let i = 0; i < penyedia.length; i++) {
+        let total = 0;
+        for (let j = i; j < Math.min(penyedia.length, i + 200); j++) {
+          total += penyedia[j].nilai;
+          const lebih = total - nilai;
+          if (sen(lebih) >= 0 && lebih <= BIAYA_PER_BUTIR * (j - i + 1)) grup.push({ isi: penyedia.slice(i, j + 1), total, sebab: 'pembayaran nasabah lewat penyedia', dasar: 80 });
+        }
+      }
     }
     if (arah === 'KELUAR' || k === 'ASURANSI') {
       const perAsuransi = new Map<string, Butir[]>();
-      for (const b of layak) if (b.asuransi && adaNama(d, [b.asuransi]) === 2) perAsuransi.set(b.asuransi, [...(perAsuransi.get(b.asuransi) ?? []), b]);
-      for (const isi of perAsuransi.values()) if (isi.length > 1) grup.push({ isi, sebab: 'catatan untuk asuransi yang sama', dasar: 82 });
+      for (const b of layak) if (b.asuransi && adaNama(d, [b.asuransi], kata) === 2) perAsuransi.set(b.asuransi, [...(perAsuransi.get(b.asuransi) ?? []), b]);
+      for (const isi of perAsuransi.values()) if (isi.length > 1) grup.push({ isi, total: jumlah(isi), sebab: 'catatan untuk asuransi yang sama', dasar: 82 });
     }
     for (const g of grup) {
-      const total = g.isi.reduce((n, b) => n + b.nilai, 0);
-      const selisih = arah === 'MASUK' ? total - nilai : nilai - total;
+      const selisih = arah === 'MASUK' ? g.total - nilai : nilai - g.total;
       // Biaya wajar paling banyak Rp10.000 per pembayaran. Tanpa batas ini, gabungan yang salah bisa lolos sebagai "biaya".
       const perButirBiaya = selisih / g.isi.length;
-      if (sen(selisih) < 0 || selisih > opsi.batasBiaya || perButirBiaya > BIAYA_PER_BUTIR) continue;
+      if (sen(selisih) < 0 || (arah === 'KELUAR' && selisih > BIAYA_KELUAR) || perButirBiaya > BIAYA_PER_BUTIR) continue;
       // Biaya yang sama rata per pembayaran jauh lebih meyakinkan daripada selisih yang ganjil.
       const rata = Number.isInteger(perButirBiaya / 50);
       const alasan = [g.isi.length === 1 ? `Satu ${g.sebab}` : `Jumlah ${g.isi.length} ${g.sebab}`, sen(selisih) === 0 ? 'Totalnya sama persis' : rata ? 'Selisihnya biaya yang sama per pembayaran' : 'Selisihnya kira-kira biaya penyedia'];
