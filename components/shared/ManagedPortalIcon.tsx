@@ -19,7 +19,7 @@ const GLYPH_BY_ID: Record<string, SurePathGlyph> = {
   agents: 'network', insurers: 'bank', b2b: 'network', user_mgmt: 'people', account_deletions: 'people',
   claims: 'shield', claims_admin: 'shield', approvals: 'shield', payments: 'payment',
   withdraw: 'withdraw', withdrawals: 'withdraw', transactions: 'payment',
-  activity_log: 'analytics', commission: 'wallet', commission_ledger: 'wallet',
+  activity_log: 'analytics', signup_log: 'people', commission: 'wallet', commission_ledger: 'wallet',
   financial: 'wallet', analytics: 'analytics', reports: 'document', inventory: 'library',
   documents: 'document', product_config: 'box', policy_orders: 'document',
   endorsements: 'document', vehicle_pricelist: 'car', ojk_rates: 'analytics',

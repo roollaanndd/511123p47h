@@ -227,7 +227,7 @@ async function evaluate(
   const readsPromise = Promise.all(prepared.map((p) => (cfg
     ? cachedRead(db, photoReadCacheKey(p.slot, p.sha), () => callVision(cfg, buildPhotoPrompt(p.slot), [p.dataUrl], VISION_MAX_TOKENS.photo), normalizePhotoRead)
     : Promise.resolve(null))));
-  // v2.99.0 — kelompok kedua (kiri + depan + belakang) bila foto kiri ada,
+  // v2.100.0 — kelompok kedua (kiri + depan + belakang) bila foto kiri ada,
   // supaya keempat sisi dibandingkan; kelompok pertama dan kuncinya tetap.
   const setPromise: Promise<SetRead | null> = (async () => {
     const groups = setReadGroups(prepared);
@@ -248,7 +248,7 @@ async function evaluate(
     .limit(5000);
   // Sidik berkas persis (SHA) tidak boleh dibandingkan dengan hash visual.
   const hashRows = (hashRowsAll ?? []).filter((r: any) => r.source_type !== EXACT_HASH_SOURCE);
-  // v2.99.0 — berkas yang persis sama di order lain, dicari dengan SHA-256.
+  // v2.100.0 — berkas yang persis sama di order lain, dicari dengan SHA-256.
   // Tetap jalan walau hash visual (pustaka gambar) gagal di server.
   const exactList = prepared.map((p) => exactHashFromSha(p.sha)).filter((h): h is bigint => h !== null);
   const { data: exactRows } = exactList.length > 0
@@ -354,7 +354,7 @@ function publicResult(result: ScoreResult) {
     missing_slots: result.missingSlots,
     unread_slots: result.unreadSlots,
     deductions: result.deductions,
-    // v2.99.0 — peringkat A sampai E dan kondisi awal kendaraan (kerusakan
+    // v2.100.0 — peringkat A sampai E dan kondisi awal kendaraan (kerusakan
     // yang terlihat), dihitung dari skor dan potongan di atas.
     rating: ratingFor(result.status, result.score, result.deductions.some((d) => d.hard))?.rating ?? null,
     rating_version: RATING_VERSION,
@@ -552,7 +552,7 @@ Deno.serve(async (req) => {
       ...photos.filter((p) => p.hash && p.path).map((p) => ({
         photo_hash: p.hash, source_type: 'SURVEY', source_id: order.id, photo_url: `/storage/v1/object/${ORDER_BUCKET}/${p.path}`,
       })),
-      // v2.99.0 — sidik berkas persis, tidak bergantung pada pustaka gambar.
+      // v2.100.0 — sidik berkas persis, tidak bergantung pada pustaka gambar.
       ...photos.filter((p) => p.path && exactHashFromSha(p.sha) !== null).map((p) => ({
         photo_hash: exactHashFromSha(p.sha)!.toString(), source_type: EXACT_HASH_SOURCE, source_id: order.id,
         photo_url: `/storage/v1/object/${ORDER_BUCKET}/${p.path}`,

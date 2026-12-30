@@ -1,4 +1,4 @@
-// v2.99.0 — alur beli mobil Apps Mitra: STNK dulu, mobil baru tanpa STNK cukup
+// v2.100.0 — alur beli mobil Apps Mitra: STNK dulu, mobil baru tanpa STNK cukup
 // BAST/BSTK, mobil baru yang sudah ber-STNK tetap wajib foto, nasabah
 // perusahaan memakai NPWP, dan penilaian foto (peringkat, kondisi awal,
 // cakupan baca antar foto, duplikat berkas persis).

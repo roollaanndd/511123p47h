@@ -77,7 +77,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
   const { db, params, caller, sendTelegram, logActivity, checkRateLimit, RESEND_KEY } = ctx;
 
   switch (action) {
-    // v2.99.0 — kemampuan server untuk wizard. Server lama menjawab "Unknown
+    // v2.100.0 — kemampuan server untuk wizard. Server lama menjawab "Unknown
     // action", jadi web menyembunyikan fitur yang butuh server baru (pemegang
     // polis perusahaan dengan NPWP) sampai server ini terpasang.
     case 'get_order_capabilities': {
@@ -529,7 +529,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         const insured = vdIn ? sanitizeInsured(vdIn.insured) : null;
         const declarations = strictKyc ? sanitizeDeclarations(vdIn!.declarations) : null;
         let policyStart: string | null = null;
-        // v2.99.0 — pemegang polis perusahaan (PT/CV/koperasi/yayasan) memakai
+        // v2.100.0 — pemegang polis perusahaan (PT/CV/koperasi/yayasan) memakai
         // NPWP badan sebagai pengganti KTP; NIK tidak diminta dan client_ktp
         // dikosongkan supaya kolom NIK tidak berisi NPWP.
         const companyHolder = strictKyc && insured?.holder_type === 'COMPANY';
@@ -719,7 +719,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                 useCategory,
                 isBrandNew: uw.is_brand_new === true,
                 bstkDate: typeof uw.bstk_date === 'string' ? uw.bstk_date : null,
-                // v2.99.0 — mobil baru yang sudah punya STNK tetap wajib foto.
+                // v2.100.0 — mobil baru yang sudah punya STNK tetap wajib foto.
                 hasStnk: typeof uw.has_stnk === 'boolean' ? uw.has_stnk : undefined,
                 isEv: uw.is_ev === true,
                 isSportCar: uw.is_sport_car === true,

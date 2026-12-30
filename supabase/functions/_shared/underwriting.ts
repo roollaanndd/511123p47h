@@ -110,7 +110,7 @@ export interface UwInput {
   /** ISO date (YYYY-MM-DD) of the BSTK, brand-new cars only. */
   bstkDate?: string | null;
   /**
-   * v2.99.0 — apakah kendaraan sudah punya STNK. Mobil baru yang sudah ber-STNK
+   * v2.100.0 — apakah kendaraan sudah punya STNK. Mobil baru yang sudah ber-STNK
    * tetap wajib foto survei (aturan pemilik, 30 Des 2026); hanya mobil baru
    * yang belum punya STNK yang cukup dengan BAST/BSTK. `undefined` = perilaku
    * lama (tidak diketahui).

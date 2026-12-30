@@ -201,7 +201,7 @@ export const SURVEY_AI_DISCLAIMER =
   + 'pemeriksaan oleh manusia. Data berkas (EXIF) berasal dari perangkat pengguna dan '
   + 'bisa dihapus atau dipalsukan.';
 
-// ── v2.99.0 — peringkat foto survei (A sampai E) ─────────────────────────────
+// ── v2.100.0 — peringkat foto survei (A sampai E) ─────────────────────────────
 //
 // Peringkat hanya membaca skor dan status yang sudah dihitung dari tabel poin;
 // ia tidak mengubah poin, batas lulus, atau keputusan. Jadi foto yang sama

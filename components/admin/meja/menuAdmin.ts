@@ -49,6 +49,7 @@ export const MENU: Record<string, RincianMenu> = {
   pathy_ai: { label: 'Tanya Pathy', ket: 'Coba dan atur asisten Pathy.', ikon: 'help', kata: 'ai' },
   pathy_logs: { label: 'Percakapan Pathy', ket: 'Rekaman percakapan pengguna dengan Pathy.', ikon: 'history' },
   activity_log: { label: 'Jejak aktivitas', ket: 'Siapa melakukan apa, untuk keperluan audit.', ikon: 'history', kata: 'log' },
+  signup_log: { label: 'Log pendaftaran', ket: 'Sampai langkah mana calon mitra mendaftar, dan kenapa ditolak.', ikon: 'clients', kata: 'log daftar masuk login signup gagal' },
   security: { label: 'Keamanan', ket: 'Siapa yang sedang aktif, dan kapan orang terakhir aktif.', ikon: 'lock' },
   settings: { label: 'Pengaturan', ket: 'Salinan data dan menu tiap peran.', ikon: 'settings', kata: 'backup izin akses role' },
 };
@@ -84,7 +85,7 @@ export const SUSUNAN: Array<{ grup: string; isi: Susunan }> = [
       { id: 'website', label: 'Website', ikon: 'spark', anak: ['website_editor', 'portal_icons'] },
       { id: 'pesan', label: 'Pesan', ikon: 'phone', anak: ['wa_crm', 'email_crm'] },
       { id: 'asisten', label: 'Asisten', ikon: 'help', anak: ['pathy_ai', 'ai_admin', 'ai_finance', 'pathy_logs'] },
-      { id: 'jejak', label: 'Jejak dan keamanan', ikon: 'lock', anak: ['activity_log', 'security'] },
+      { id: 'jejak', label: 'Jejak dan keamanan', ikon: 'lock', anak: ['activity_log', 'signup_log', 'security'] },
       'settings',
     ],
   },

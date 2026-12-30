@@ -1,5 +1,11 @@
 # SurePath Session Context
-**Updated:** 2026-12-30 (v2.98.0 Beranda Apps Mitra yang melaju)
+**Updated:** 2026-12-30 (v2.99.0 Log pendaftaran di Admin)
+
+## 30 Des 2026 — v2.99.0 Log pendaftaran
+
+- Pemilik (26 Des): "Buat lognya". Aplikasi menambah baris langsung ke `sp_signup_log` (tanpa gateway, karena orangnya belum masuk); Admin membaca lewat RPC `admin_signup_log`. Keduanya bisa dirilis tanpa deploy edge function.
+- `noteSignup()` hanya menerima pilihan tetap. Langkah atau alasan baru harus ditambah di tiga tempat: `services/signupLog.ts`, CHECK di tabel (migrasi baru), dan kalimatnya di `services/logPendaftaran.ts`. Jangan pernah meneruskan pesan galat, email, atau isi formulir.
+- Satu kunjungan = dari halaman masuk sampai Beranda, kodenya di HP (`sp_signup_visit`), berlaku tujuh hari. Hanya dicatat di myinsurepath.com dan aplikasi toko.
 
 ## 30 Des 2026 — v2.98.0 Beranda Apps Mitra
 

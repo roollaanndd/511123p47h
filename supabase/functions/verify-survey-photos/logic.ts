@@ -324,7 +324,7 @@ export function setReadCacheMaterial(photos: Array<{ slot: SurveySlot; sha: stri
   return photos.map((p) => `${p.slot}:${p.sha}`).join('|');
 }
 
-// ── v2.99.0 — cakupan baca antar foto dan duplikat berkas persis ─────────────
+// ── v2.100.0 — cakupan baca antar foto dan duplikat berkas persis ─────────────
 
 /**
  * Kelompok foto luar untuk baca konsistensi (maks. 3 gambar per permintaan

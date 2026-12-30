@@ -1,6 +1,6 @@
 # Penilaian Foto Survei (skor-foto-v1, pathy-photo-v1)
 
-Status: tabel poin disetujui pemilik pada 13 Des 2026 (v2.26.0). v2.99.0 menambah peringkat A sampai E,
+Status: tabel poin disetujui pemilik pada 13 Des 2026 (v2.26.0). v2.100.0 menambah peringkat A sampai E,
 catatan kondisi awal kendaraan, baca antar foto untuk keempat sisi, dan duplikat berkas persis, tanpa
 mengubah poin atau batas lulus.
 
@@ -96,7 +96,7 @@ Contoh: satu baret ringan (−2) dan satu foto tanpa tanggal (−5) = 93, **lolo
 Satu foto berumur 7 hari (−25) = 75, **ditolak**. Foto diedit "mungkin" (−15) dan lokasi "mungkin"
 berbeda (−10) = 75, **ditolak**.
 
-## 4a. Peringkat dan kondisi awal (v2.99.0, `peringkat-foto-v1`)
+## 4a. Peringkat dan kondisi awal (v2.100.0, `peringkat-foto-v1`)
 
 Peringkat hanya membaca skor dan status yang sudah dihitung dari tabel di atas. Ia tidak mengubah poin,
 batas lulus 80, atau keputusan, jadi foto yang sama selalu mendapat peringkat yang sama. Kode:

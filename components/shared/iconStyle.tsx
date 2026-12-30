@@ -12,7 +12,7 @@ import {
   ShieldAlert, FilePen, FolderOpen, UserCog, Handshake, ScrollText, Coins, Building2, Wrench, Package, Tag,
   Landmark, Percent, Truck, Layers, PieChart, Car, Globe, Image as ImageIcon, Bot, Calculator, MessageSquare,
   MessagesSquare, History, ShieldCheck, Settings, Bell, Receipt, RefreshCcw, HeartPulse, Briefcase, Wallet,
-  Sparkles, Circle, Mail, type LucideIcon,
+  Sparkles, Circle, Mail, UserPlus, type LucideIcon,
 } from 'lucide-react';
 import { KristalIcon, kristalNameFor } from './glass/KristalIcon';
 
@@ -73,6 +73,7 @@ export const LINE_ICON: Record<string, LucideIcon> = {
   wa_crm: MessageSquare,
   email_crm: Mail,
   activity_log: History,
+  signup_log: UserPlus,
   security: ShieldCheck,
   settings: Settings,
   notifications: Bell,
