@@ -2005,7 +2005,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                 <div>
                   <Label>Nomor polisi{brandNewNoStnk ? ' (menyusul, boleh kosong)' : ''}</Label>
                   {/* Grid, bukan flex: inputCls membawa w-full, yang mengalahkan w-20 dan membuat kolom nomor menyusut ke 0. */}
-                  <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_4.75rem] items-center gap-2">
+                  <div className="grid grid-cols-[6.5rem_minmax(0,1fr)_4.75rem] items-center gap-2">
                     <div className="min-w-0">
                       <SearchableSelect
                         value={vehicleDetails.plateCode}
