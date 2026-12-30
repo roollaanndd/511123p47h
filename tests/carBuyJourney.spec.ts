@@ -12,7 +12,6 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import { existsSync, mkdirSync } from 'node:fs';
-import { OONA_BINDER_PRESETS } from '../supabase/functions/_shared/underwriting';
 
 const LOCAL_CHROME = [
   '/opt/pw-browsers/chromium',
@@ -227,9 +226,18 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
 
 // v2.103.0 — mobil baru tanpa STNK: cukup BAST/BSTK (OONA, batas 7 hari kerja),
 // tanpa plat dan tanpa 5 foto; nasabah perusahaan memakai NPWP.
+// Aturan OONA yang relevan (dari binder): mobil baru tanpa survei bila BSTK
+// paling lama 7 hari kerja. Ditulis langsung karena uji browser tidak memuat
+// modul server.
+const OONA_UW_RULES = {
+  brand_new_bstk_max_working_days: 7,
+  min_photos: 4,
+  max_age: { PASSENGER: 12, COMMERCIAL_VEHICLE: 10 },
+};
+
 test('mobil baru tanpa STNK: BAST saja, lalu nasabah perusahaan dengan NPWP', async ({ page }) => {
   test.setTimeout(120_000);
-  const oona = { ...insurer('oona', 'OONA Insurance', 'OONA', 1), uw_rules: OONA_BINDER_PRESETS.COMPREHENSIVE };
+  const oona = { ...insurer('oona', 'OONA Insurance', 'OONA', 1), uw_rules: OONA_UW_RULES };
   await installMocks(page, { list_purchasable_insurer_products: [oona] });
   await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
   await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
