@@ -46,7 +46,7 @@ describe('template email Auth', () => {
 
   it.each(TEMPLATES)('%s memakai desain kartu bersama dan ukuran wajar', (file) => {
     const html = read(file);
-    expect(html).toContain('https://myinsurepath.com/email/kartu-');
+    expect(html).toMatch(/<img\b[^>]*\ssrc="https:\/\/myinsurepath\.com\/email\/kartu-/);
     expect(Buffer.byteLength(html, 'utf8')).toBeLessThan(20_000);
   });
 

@@ -101,7 +101,7 @@ function validate(tpl) {
       problems.push(`${tpl.file}: memuat gambar dari luar myinsurepath.com/email`);
     }
   }
-  if (!html.includes('https://myinsurepath.com/email/kartu-')) problems.push(`${tpl.file}: tidak memakai desain kartu bersama`);
+  if (!/<img\b[^>]*\ssrc="https:\/\/myinsurepath\.com\/email\/kartu-/.test(html)) problems.push(`${tpl.file}: tidak memakai desain kartu bersama`);
   if (bytes > MAX_BYTES) problems.push(`${tpl.file}: ${bytes} byte > ${MAX_BYTES}`);
 
   return problems;
