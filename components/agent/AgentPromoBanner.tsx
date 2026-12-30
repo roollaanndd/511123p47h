@@ -1,21 +1,22 @@
-// Bagian "Promosi" di Beranda Mitra (v2.80.0).
+// Bagian "Promosi" di Beranda Mitra (v2.80.0, kartu berfoto sejak v2.98.0).
 //
 // Dua isi dalam satu rel geser:
 //   1. Promosi dari admin: `sp_website_config` pada `promo_banner_agent` (diatur
 //      di Admin, Banner Promo, pilihan Apps Mitra), lalu `promo_banner` sebagai
 //      cadangan. Bisa ditutup, diingat per isi.
 //   2. Poster siap bagikan dengan nama dan kode mitra (services/promoPoster.ts),
-//      hanya untuk mitra yang sudah boleh menjual.
+//      hanya untuk mitra yang sudah boleh menjual. Urutan kartu, foto, dan
+//      gayanya diacak tiap kali Beranda dibuka; kartu pertama tampil lebar.
 //
 // Tidak ada yang bergeser sendiri: relnya hanya bergerak bila digeser jari.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { fetchWebsiteSection, type SpWebsiteConfig } from '../../services/supabaseService';
 import { safeAgentUrl } from '../../services/agentSecurity';
-import { POSTERS, type PosterOwner, type PosterSpec } from '../../services/promoPoster';
+import { cardFocus, drawVersion, posterPhoto, POSTERS, shuffled, type PosterOwner } from '../../services/promoPoster';
 import { Language } from '../../types';
 import { AgIcon, AgSection, triggerAgRipple } from './ui/kit';
-import PosterSheet from './promosi/PosterSheet';
+import PosterSheet, { type PosterChoice } from './promosi/PosterSheet';
 
 /** Kunci memuat waktu ubahnya, jadi promosi baru dari admin tampil lagi. */
 const dismissKey = (c: SpWebsiteConfig) => `sp_banner_agent_dismissed_${c.id ?? c.section_key}_${c.updated_at ?? ''}`;
@@ -28,8 +29,6 @@ interface AdminPromo {
   imageUrl?: string;
   ctaUrl?: string;
 }
-
-const POSTER_EN: Record<PosterSpec['id'], string> = { mobil: 'Car insurance', motor: 'Motorcycle insurance', perpanjangan: 'Policy renewal' };
 
 interface Props {
   lang: Language;
@@ -44,7 +43,8 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onNavigate, owner, index = 3 
   const en = lang === Language.EN;
   const t = (eng: string, id: string) => (en ? eng : id);
   const [promo, setPromo] = useState<AdminPromo | null>(null);
-  const [poster, setPoster] = useState<PosterSpec | null>(null);
+  const [poster, setPoster] = useState<PosterChoice | null>(null);
+  const [cards] = useState<PosterChoice[]>(() => shuffled(POSTERS).map(spec => ({ spec, version: drawVersion(spec) })));
   const rail = useRef<HTMLUListElement>(null);
 
   useEffect(() => {
@@ -95,7 +95,6 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onNavigate, owner, index = 3 
         {promo && (
           <li className="agb-promo__item agb-promo__item--wide">
             <button type="button" onClick={(e) => { triggerAgRipple(e); openPromo(); }} aria-label={`${promo.headline}. ${promo.cta}`} className="agb-promo__card ag-press ag-ripple" data-kind="admin" data-photo={promo.imageUrl ? 'true' : undefined}>
-              <span className="agb-promo__hill" aria-hidden="true" />
               {promo.imageUrl
                 ? <img src={promo.imageUrl} alt="" aria-hidden="true" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="agb-promo__photo" />
                 : <span className="agb-promo__icon" aria-hidden="true"><AgIcon name="promo" paper size={84} managedId={false} /></span>}
@@ -108,20 +107,26 @@ const AgentPromoBanner: React.FC<Props> = ({ lang, onNavigate, owner, index = 3 
             <button type="button" onClick={dismiss} aria-label={t('Dismiss promo', 'Tutup promosi')} className="agb-promo__close"><X size={15} /></button>
           </li>
         )}
-        {owner && POSTERS.map(p => (
-          <li key={p.id} className="agb-promo__item">
-            <button type="button" onClick={(e) => { triggerAgRipple(e); setPoster(p); }} aria-haspopup="dialog" className="agb-promo__card ag-press ag-ripple" data-kind={p.id}>
-              <span className="agb-promo__hill" aria-hidden="true" />
-              <span className="agb-promo__icon" aria-hidden="true"><AgIcon name={p.icon} paper size={76} managedId={false} /></span>
-              <span className="agb-promo__text">
-                <span className="agb-promo__title">{en ? POSTER_EN[p.id] : p.title}</span>
-                <span className="agb-promo__cta">{t('Share poster', 'Bagikan poster')}</span>
-              </span>
-            </button>
-          </li>
-        ))}
+        {owner && cards.map(({ spec, version }, i) => {
+          const lead = i === 0;
+          return (
+            <li key={spec.id} className={`agb-promo__item${lead ? ' agb-promo__item--wide' : ''}`}>
+              <button type="button" onClick={(e) => { triggerAgRipple(e); setPoster({ spec, version }); }} aria-haspopup="dialog" className="agb-promo__card ag-press ag-ripple" data-poster={spec.id}>
+                <img
+                  src={posterPhoto(version.photo, !lead)} alt="" aria-hidden="true" loading="lazy" decoding="async" draggable={false}
+                  className="agb-promo__photo" style={{ objectPosition: `50% ${cardFocus(version.photo)}%` }}
+                />
+                <span className="agb-promo__text">
+                  {lead && !en && <span className="agb-promo__tag">{spec.title}</span>}
+                  <span className="agb-promo__title">{en ? spec.titleEn : lead ? version.copy.headline : spec.title}</span>
+                  <span className="agb-promo__cta">{t('Share poster', 'Bagikan poster')}</span>
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
-      {owner && <PosterSheet spec={poster} onClose={() => setPoster(null)} owner={owner} en={en} />}
+      {owner && <PosterSheet choice={poster} onClose={() => setPoster(null)} owner={owner} en={en} />}
     </AgSection>
   );
 };

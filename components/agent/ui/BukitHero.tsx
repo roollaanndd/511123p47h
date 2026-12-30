@@ -3,14 +3,15 @@
 // Langit hijau tua dengan bukit kertas berlapis yang turun sampai ke halaman,
 // satu set dengan ilustrasi pengenalan (PaperScene). Tiap layar memakainya
 // berbeda:
-//   Beranda  adegan bukit penuh (AgHeroScene) dengan matahari atau bulan.
+//   Beranda  mobil yang melaju di jalan (AgHeroScene), matahari atau bulan di
+//            belakangnya. Bukit dan jalannya yang bergerak (v2.98.0).
 //   Dompet   tiap lapisan bukit memuat satu angka (AgHeroStrata).
 //   Profil   jendela perisai yang lapisannya bertambah mengikuti tier
 //            (AgTierBadge).
 //
-// Murni tampilan. Gambarnya dibuat sendiri (scripts/art/kertas/bukit.py), tepi
-// halamannya SVG supaya warnanya ikut mode terang dan gelap.
-import React, { useEffect, useLayoutEffect, useState } from 'react';
+// Murni tampilan. Gambarnya dibuat sendiri (scripts/art/kertas/bukit.py dan
+// melaju.py), tepi halamannya SVG supaya warnanya ikut mode terang dan gelap.
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useScrollChrome } from '../../shared/nav';
 
 export type DayPart = 'pagi' | 'siang' | 'sore' | 'malam';
@@ -37,10 +38,15 @@ export function useDayPart(): DayPart {
   return part;
 }
 
+/** Lapisan jalan dari yang terjauh; gambar dan kecepatannya di agent-bukit.css. */
+const LANES = ['jauh', 'tengah', 'dekat', 'jalan'] as const;
+
 /** Unduh gambar kepala layar lebih dulu supaya pindah layar tidak berkedip. */
 export function warmHeroArt(tierLayers: number, part: DayPart = currentPart()): void {
   for (const src of [
-    '/art/bukit/bukit-780.webp',
+    ...LANES.map(l => `/art/melaju/${l}.webp`),
+    '/art/melaju/mobil.webp',
+    '/art/melaju/roda.webp',
     `/art/bukit/${part === 'malam' ? 'bulan' : 'matahari'}.webp`,
     '/art/bukit/koin.webp',
     `/art/bukit/lencana-${tierLayers}.webp`,
@@ -78,20 +84,41 @@ function useOrbStill(): true | undefined {
   return still || undefined;
 }
 
-/** Adegan bukit penuh di Beranda, dengan matahari atau bulan di belakangnya. */
+/** Berhenti bergerak selama adegannya tidak terlihat, supaya baterai hemat. */
+function usePauseOffscreen(ref: React.RefObject<HTMLElement | null>): void {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const seen = new IntersectionObserver(([entry]) => { el.toggleAttribute('data-paused', !entry.isIntersecting); });
+    seen.observe(el);
+    return () => seen.disconnect();
+  }, [ref]);
+}
+
+/**
+ * Kepala Beranda: mobilnya diam, dunianya yang lewat. Semua lapisan memakai jam
+ * yang sama (`--agb-t`), jadi pergantian dari kerangka muat tidak melompat.
+ */
 export const AgHeroScene: React.FC<{ part: DayPart }> = ({ part }) => {
   const still = useOrbStill();
+  const scene = useRef<HTMLDivElement>(null);
+  usePauseOffscreen(scene);
+  const [clock] = useState(() => `${-(performance.now() / 1000).toFixed(2)}s`);
   return (
-    <div className="agb-scene" data-still={still} aria-hidden="true">
+    <div ref={scene} className="agb-scene" data-still={still} data-part={part} style={{ ['--agb-t' as string]: clock }} aria-hidden="true">
       <img
         className="agb-scene__orb" src={`/art/bukit/${part === 'malam' ? 'bulan' : 'matahari'}.webp`} alt=""
         width={320} height={320} decoding="async" draggable={false}
       />
-      <img
-        className="agb-scene__hills" src="/art/bukit/bukit-780.webp"
-        srcSet="/art/bukit/bukit-780.webp 780w, /art/bukit/bukit-1170.webp 1170w" sizes="100vw" alt=""
-        width={1170} height={504} decoding="async" draggable={false}
-      />
+      <div className="agb-land">
+        {LANES.map(l => <span key={l} className="agb-lane" data-lane={l} />)}
+        <span className="agb-car">
+          <span className="agb-car__beam" />
+          <span className="agb-car__body" />
+          <span className="agb-car__wheel" />
+          <span className="agb-car__wheel" data-front="true" />
+        </span>
+      </div>
     </div>
   );
 };

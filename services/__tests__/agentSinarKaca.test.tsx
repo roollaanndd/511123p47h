@@ -6,7 +6,7 @@ import { render, screen } from '@testing-library/react';
 import { readFileSync } from 'fs';
 import { join } from 'path';
 import { AgTopBar } from '../../components/agent/ui/shell';
-import { ridgePath, springStep } from '../../components/agent/ui/DockHills';
+import { glidePath, liftAt, ridgePath, springStep } from '../../components/agent/ui/DockHills';
 
 const ROOT = join(__dirname, '..', '..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
@@ -128,5 +128,28 @@ describe('Nav bar bawah "Punggung bukit" (v2.81.0)', () => {
     for (let i = 0; i < 120; i++) { [at, speed] = springStep(at, speed, 300); top = Math.max(top, at); }
     expect(at).toBeCloseTo(300, 0);
     expect(top).toBeLessThan(332); // sedikit melewati, tidak melambung
+  });
+
+  it('glides in one unbroken move and lifts the icons it passes', () => {
+    const path = glidePath(40, 0, 350);
+    expect(path[0]).toBe(40);
+    expect(path.at(-1)).toBe(350);
+    expect(path.length).toBeLessThan(48); // paling lama 0,8 detik
+    // Tidak ada lompatan: selisih antar gambar berubah pelan.
+    const steps = path.slice(1).map((p, i) => p - path[i]);
+    expect(Math.max(...steps.slice(1).map((s, i) => Math.abs(s - steps[i])))).toBeLessThan(16);
+    // Menu lain ditekan di tengah jalan: lanjut dari titik dan kecepatan yang sama.
+    const turn = glidePath(path[8], path[9] - path[8], 40);
+    expect(turn[0]).toBe(path[8]);
+    expect(turn[1]).toBeGreaterThan(turn[0] - 16);
+    expect(turn.at(-1)).toBe(40);
+    // Ikon di puncak terangkat penuh, tetangganya diam, yang dilewati naik sebagian.
+    expect(liftAt(0, 70)).toBe(1);
+    expect(liftAt(78, 70)).toBe(0);
+    expect(liftAt(35, 70)).toBeCloseTo(0.5, 5);
+    // Angkatan terakhir dari geraknya sama dengan keadaan diam di CSS, jadi tidak ada sentakan.
+    expect(css).toMatch(/\[aria-current\] \.ag-dock__icon \{ transform: translateY\(-16px\) scale\(1\.22\);/);
+    expect(read('components/agent/ui/DockHills.tsx')).toMatch(/ICON_RISE = 16;\s*const ICON_GROW = 0\.22;\s*const ICON_REST = 0\.74;/);
+    expect(css).toMatch(/opacity: 0\.74;/);
   });
 });
