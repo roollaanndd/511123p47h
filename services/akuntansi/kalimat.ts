@@ -15,7 +15,7 @@ export const NAMA_JURNAL: Record<string, string> = { OTOMATIS: 'Otomatis', MANUA
 export const NAMA_PERAN: Record<string, string> = { MASTER_ADMIN: 'Master Admin', ADMIN: 'Admin', FINANCE: 'Staf keuangan', FINANCE_MANAGER: 'Manajer keuangan', FINANCE_DIRECTOR: 'Direktur keuangan' };
 
 export const NAMA_KEJADIAN: Record<string, string> = {
-  PREMIUM_RECEIVED: 'Premi diterima', PREMIUM_REFUNDED: 'Premi dikembalikan', POLICY_EARNED: 'Polis terbit dan lunas', COMMISSION_DUE: 'Komisi dari asuransi', POLICY_CANCELLED: 'Polis dibatalkan',
+  PREMIUM_RECEIVED: 'Premi diterima', PREMIUM_REFUNDED: 'Premi dikembalikan', PREMIUM_VOIDED: 'Pembayaran salah catat', POLICY_EARNED: 'Polis terbit dan lunas', COMMISSION_DUE: 'Komisi dari asuransi', POLICY_CANCELLED: 'Polis dibatalkan',
   AGENT_WALLET: 'Dompet mitra', COIN: 'Koin mitra', AGENT_PAID_OUT: 'Pencairan mitra', PROVIDER_EVENT: 'Biaya penyedia',
 };
 const SEBAB: Record<string, string> = {
@@ -26,6 +26,9 @@ const SEBAB: Record<string, string> = {
   BAYAR_LANGSUNG_ADA_BIAYA: 'Dibayar langsung ke asuransi, tetapi ordernya punya diskon atau biaya layanan.',
   POLIS_DIBATALKAN: 'Polis dibatalkan setelah dibukukan. Balik jurnalnya bila premi dan komisinya memang batal.',
   PREMI_BELUM_DIBUKUKAN: 'Premi ini dikembalikan, tetapi penerimaannya belum dibukukan.',
+  SUDAH_ADA_DI_BANK: 'Pembayaran ini ditandai salah catat, tetapi uangnya sudah dicocokkan dengan mutasi bank. Batalkan pencocokannya dulu bila memang keliru.',
+  SUDAH_DISETOR: 'Polis ini ditandai salah catat, tetapi preminya sudah disetor atau komisinya sudah diterima.',
+  TIDAK_LAGI_LUNAS: 'Pembayaran polis ini berubah sebelum sempat dibukukan.',
   JENIS_TIDAK_DIKENAL: 'Jenis transaksinya belum dikenal pembukuan.',
 };
 export const sebabKejadian = (k: Pick<Kejadian, 'issue' | 'status'>) => SEBAB[k.issue ?? ''] ?? (k.status === 'GAGAL' ? 'Belum bisa dibukukan otomatis. Akan dicoba lagi sendiri.' : 'Perlu dilihat orang.');

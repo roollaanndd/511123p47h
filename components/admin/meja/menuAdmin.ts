@@ -8,7 +8,7 @@ import type { B2BNavItem } from '../../b2b/dashboard/ui';
 import type { B2BMobileTab } from '../../b2b/dashboard/mobileNav';
 import type { MenuCari } from '../../shared/meja/LembarCari';
 
-export interface RincianMenu { label: string; ket: string; ikon: PaperIconName; kata?: string }
+export interface RincianMenu { label: string; ket: string; ikon: PaperIconName; kata?: string; /** Nama di dalam folder menu, bila nama lengkapnya mengulang nama foldernya. */ pendek?: string }
 /** Nama, penjelasan satu baris, dan ikon tiap menu. Kunci = id di navigation.ts. */
 export const MENU: Record<string, RincianMenu> = {
   dashboard: { label: 'Beranda', ket: 'Semua yang menunggu keputusan SurePath.', ikon: 'home', kata: 'dashboard ringkasan' },
@@ -26,13 +26,13 @@ export const MENU: Record<string, RincianMenu> = {
   manual_credit: { label: 'Tambah komisi manual', ket: 'Catat komisi dan koin untuk polis yang dibuat di luar aplikasi.', ikon: 'coin', kata: 'kredit manual' },
   credit_approvals: { label: 'Setujui komisi manual', ket: 'Permintaan komisi manual yang menunggu Master Admin.', ikon: 'check', kata: 'approval kredit manual' },
   financial: { label: 'Laporan keuangan', ket: 'Pemasukan, komisi, dan laporan per periode.', ikon: 'trend' },
-  acc_home: { label: 'Ringkasan keuangan', ket: 'Uang yang ada, uang siapa, laba berjalan, dan yang perlu diputuskan.', ikon: 'wallet', kata: 'pembukuan akuntansi accounting kas laba dashboard finance' },
+  acc_home: { label: 'Ringkasan keuangan', pendek: 'Ringkasan', ket: 'Uang yang ada, uang siapa, laba berjalan, dan yang perlu diputuskan.', ikon: 'wallet', kata: 'pembukuan akuntansi accounting kas laba dashboard finance' },
   acc_requests: { label: 'Catat dan setujui', ket: 'Beban, pemasukan, dan jurnal. Yang mencatat tidak bisa menyetujui sendiri.', ikon: 'check', kata: 'beban biaya pengeluaran expense approval persetujuan jurnal manual' },
   acc_bank: { label: 'Mutasi bank', ket: 'Unggah mutasi, lalu Pathy mencarikan pasangan tiap transaksinya.', ikon: 'bank', kata: 'rekening koran statement rekonsiliasi pdf csv pathy bukti bayar' },
   acc_insurer: { label: 'Setoran dan komisi', ket: 'Premi yang harus sampai ke asuransi, dan komisi yang harus dibayar mereka.', ikon: 'commission', kata: 'remittance premi asuransi piutang utang tenggat' },
   acc_journal: { label: 'Jurnal', ket: 'Semua yang pernah dibukukan. Tidak bisa diubah, hanya bisa dibalik.', ikon: 'document', kata: 'journal ledger debit kredit' },
-  acc_reports: { label: 'Laba rugi dan neraca', ket: 'Laporan akuntansi per bulan, kuartal, atau tahun, dengan unduhan Excel dan PDF.', ikon: 'trend', kata: 'profit loss balance sheet arus kas buku besar neraca saldo laporan excel pdf' },
-  acc_settings: { label: 'Pengaturan pembukuan', ket: 'Rekening, aturan tiap asuransi, tutup bulan, dan jejak.', ikon: 'settings', kata: 'chart of accounts rekening tutup buku pajak pph ppn' },
+  acc_reports: { label: 'Laba rugi dan neraca', pendek: 'Laporan', ket: 'Laporan akuntansi per bulan, kuartal, atau tahun, dengan unduhan Excel dan PDF.', ikon: 'trend', kata: 'profit loss balance sheet arus kas buku besar neraca saldo laporan excel pdf' },
+  acc_settings: { label: 'Pengaturan pembukuan', pendek: 'Pengaturan', ket: 'Rekening, aturan tiap asuransi, tutup bulan, dan jejak.', ikon: 'settings', kata: 'chart of accounts rekening tutup buku pajak pph ppn' },
   agents: { label: 'Daftar mitra', ket: 'Kelola mitra, tier, dan akses akunnya.', ikon: 'network', kata: 'manajemen mitra agen' },
   agent_agreements: { label: 'Perjanjian mitra', ket: 'Perjanjian yang sudah ditandatangani mitra.', ikon: 'endorsements' },
   tnc_admin: { label: 'Syarat dan ketentuan', ket: 'Isi perjanjian yang ditandatangani mitra saat bergabung.', ikon: 'document', kata: 'tnc' },
@@ -117,7 +117,7 @@ export function susunRel(izin: ReadonlySet<string>, hitung: (id: string) => numb
     if (anak.length === 1) return [{ id: anak[0], label: MENU[anak[0]].label, icon: ikonKertas(MENU[anak[0]].ikon), badge: badge(anak[0]), groupLabel }];
     return [{
       id: x.id, label: x.label, icon: ikonKertas(x.ikon), groupLabel, badge: anak.reduce((n, id) => n + hitung(id), 0) || undefined,
-      children: anak.map((id) => ({ id, label: MENU[id].label, icon: ikonKertas(MENU[id].ikon), badge: badge(id) })),
+      children: anak.map((id) => ({ id, label: MENU[id].pendek ?? MENU[id].label, icon: ikonKertas(MENU[id].ikon), badge: badge(id) })),
     }];
   }));
 }

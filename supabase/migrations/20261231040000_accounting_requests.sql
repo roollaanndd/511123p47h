@@ -171,7 +171,7 @@ begin
     if j.kind = 'PEMBALIK' or exists (select 1 from public.sp_acc_journals where reversal_of = j.id) then raise exception 'ACC_ALREADY_REVERSED'; end if;
     -- Jurnal yang mencerminkan dompet, koin, atau mutasi bank dikoreksi di sumbernya.
     if j.source_type in ('AGENT_WALLET','COIN','AGENT_PAID_OUT') or j.kind = 'BANK' then raise exception 'ACC_REVERSE_AT_SOURCE'; end if;
-    if exists (select 1 from public.sp_acc_lines l join public.sp_acc_match_items m on m.ledger_line_id = l.id join public.sp_acc_matches b on b.id = m.match_id and b.state = 'AKTIF' where l.journal_id = j.id) then raise exception 'ACC_MATCHED_TO_BANK'; end if;
+    if public.sp_acc_line_matched(j.id) then raise exception 'ACC_MATCHED_TO_BANK'; end if;
     select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('a', account_code, 'd', credit, 'c', debit, 'insurer_id', insurer_id, 'order_id', order_id, 'agent_id', agent_id, 'product_type', product_type, 'tag', tag)) order by line_no) into v_lines
       from public.sp_acc_lines where journal_id = j.id;
   else return '[]'::jsonb;

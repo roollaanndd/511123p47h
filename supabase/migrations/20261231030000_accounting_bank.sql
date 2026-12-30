@@ -209,7 +209,7 @@ create or replace function public.sp_acc_api_match(p_actor uuid, p_line uuid, p_
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare
   s public.sp_acc_statement_lines%rowtype; b public.sp_acc_bank_accounts%rowtype; st public.sp_acc_settings%rowtype; v_lines jsonb; v_abs numeric; v_in boolean; i record; o record;
-  v_sum numeric := 0; v_diff numeric; v_journal uuid; v_id uuid := gen_random_uuid(); v_try int; v_memo text; v_old public.sp_acc_matches%rowtype; v_role text; v_signed numeric; v_n int := 0;
+  v_sum numeric := 0; v_diff numeric; v_journal uuid; v_id uuid := gen_random_uuid(); v_try int; v_memo text; v_old public.sp_acc_matches%rowtype; v_role text; v_signed numeric; v_n int := 0; v_acc text; v_src text; v_ins boolean := false;
 begin
   v_role := public.sp_acc_require(p_actor, 'BUAT');
   perform pg_advisory_xact_lock(hashtext('sp_acc_match'));
@@ -249,7 +249,7 @@ begin
       -- Uang masuk menutup sisi MASUK. Pencairan dari saldo penyedia boleh ikut sebagai pengurang.
       v_signed := case when (o.direction = 'MASUK') = v_in then i.amount else -i.amount end;
       if v_signed < 0 and o.account_code <> '1130' then raise exception 'ACC_DIRECTION'; end if;
-      v_sum := v_sum + v_signed; v_n := v_n + 1;
+      v_sum := v_sum + v_signed; v_n := v_n + 1; v_acc := coalesce(v_acc, o.account_code); v_src := coalesce(v_src, o.source_type); v_ins := v_ins or (o.source_type = 'REQUEST' and o.insurer_id is not null);
       v_lines := v_lines || public.sp_acc_pack(public.sp_acc_l(o.account_code, case when o.direction = 'KELUAR' then i.amount else 0 end, case when o.direction = 'MASUK' then i.amount else 0 end,
         jsonb_strip_nulls(jsonb_build_object('insurer_id', o.insurer_id, 'order_id', o.order_id, 'agent_id', o.agent_id))));
     end loop;
@@ -259,7 +259,7 @@ begin
     if v_sum <= 0 or v_diff < 0 then raise exception 'ACC_AMOUNT_MISMATCH'; end if;
     if v_diff > st.direct_bank_limit then raise exception 'ACC_AMOUNT_MISMATCH'; end if;
     v_lines := v_lines || case when v_in then public.sp_acc_pack(public.sp_acc_l(b.account_code, v_abs, 0), public.sp_acc_l('5140', v_diff, 0)) else public.sp_acc_pack(public.sp_acc_l(b.account_code, 0, v_abs), public.sp_acc_l('6910', v_diff, 0)) end;
-    v_memo := 'Mutasi bank dicocokkan';
+    v_memo := case when v_acc = '1130' then 'Pencairan dari penyedia pembayaran' when v_acc = '1180' then 'Pindah antar rekening' when v_src = 'AGENT_PAID_OUT' then 'Pencairan komisi mitra' when v_ins and v_in then 'Komisi dari asuransi masuk' when v_ins then 'Premi disetor ke asuransi' when v_in then 'Uang masuk' else 'Uang keluar' end || case when v_n > 1 then format(' (%s catatan)', v_n) else '' end;
   else raise exception 'ACC_ACTION_INVALID'; end if;
 
   select count(*) + 1 into v_try from public.sp_acc_matches where line_id = s.id;

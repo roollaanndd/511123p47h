@@ -12,7 +12,7 @@
 
 create table if not exists public.sp_acc_events (
   id uuid primary key default gen_random_uuid(),
-  event_type text not null check (event_type in ('PREMIUM_RECEIVED','PREMIUM_REFUNDED','POLICY_EARNED','COMMISSION_DUE','POLICY_CANCELLED','AGENT_WALLET','COIN','AGENT_PAID_OUT','PROVIDER_EVENT')),
+  event_type text not null check (event_type in ('PREMIUM_RECEIVED','PREMIUM_REFUNDED','PREMIUM_VOIDED','POLICY_EARNED','COMMISSION_DUE','POLICY_CANCELLED','AGENT_WALLET','COIN','AGENT_PAID_OUT','PROVIDER_EVENT')),
   event_key text not null unique check (length(event_key) between 5 and 160),
   event_date date not null,
   payload jsonb not null default '{}'::jsonb,
@@ -103,6 +103,15 @@ begin
   on conflict (event_key) do nothing;
   get diagnostics v_x = row_count; v_n := v_n + v_x;
 
+  -- Salah catat: premi yang sudah dipastikan orang, lalu dibatalkan sebagai VOID (polis manual).
+  insert into public.sp_acc_events(event_type, event_key, event_date, source_id, payload)
+  select 'PREMIUM_VOIDED', 'void:'||p.id, public.sp_acc_wib(p.updated_at), p.id::text, jsonb_build_object('order_id', p.order_id)
+  from public.sp_payments p
+  where p.status = 'VOID' and exists (select 1 from public.sp_acc_events e where e.event_key = 'premium_received:'||p.id)
+    and not exists (select 1 from public.sp_acc_events e where e.event_key = 'void:'||p.id)
+  on conflict (event_key) do nothing;
+  get diagnostics v_x = row_count; v_n := v_n + v_x;
+
   -- Polis terbit dan premi lunas: premi jadi utang ke asuransi, komisi jadi hak SurePath
   insert into public.sp_acc_events(event_type, event_key, event_date, source_id, payload)
   select 'POLICY_EARNED', 'policy_earned:'||o.id, (x.p->>'date')::date, o.id::text, x.p
@@ -156,6 +165,26 @@ begin
   return v_n;
 end $$;
 
+-- ── Pembatalan karena salah catat ───────────────────────────────────────────
+/* Semua pembayaran order ini sudah dibatalkan sebagai salah catat, tidak ada satu pun yang masih berlaku. */
+create or replace function public.sp_acc_order_void(p_order uuid) returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce(bool_and(status = 'VOID') filter (where status in ('VOID','PAID','REFUNDED')), false) and exists (select 1 from public.sp_policy_orders o where o.id = p_order and o.status in ('CANCELLED','REJECTED'))
+  from public.sp_payments where order_id = p_order and deleted_at is null
+$$;
+/* Baris kebalikan dari beberapa jurnal sekaligus, dengan keterangan yang sama. Kosong = null. */
+create or replace function public.sp_acc_mirror(p_journals uuid[]) returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('a', l.account_code, 'd', l.credit, 'c', l.debit, 'insurer_id', l.insurer_id, 'order_id', l.order_id, 'agent_id', l.agent_id, 'product_type', l.product_type, 'tag', l.tag)) order by array_position(p_journals, l.journal_id), l.line_no)
+  from public.sp_acc_lines l where l.journal_id = any(p_journals)
+$$;
+/* plpgsql baru memeriksa tabelnya saat dipanggil: tabel pencocokan dibuat di migrasi berikutnya. */
+create or replace function public.sp_acc_line_matched(p_journal uuid) returns boolean
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  return exists (select 1 from public.sp_acc_lines l join public.sp_acc_match_items m on m.ledger_line_id = l.id join public.sp_acc_matches b on b.id = m.match_id and b.state = 'AKTIF' where l.journal_id = p_journal);
+end $$;
+
 -- ── Aturan jurnal per kejadian ──────────────────────────────────────────────
 create or replace function public.sp_acc_post_event(p_event uuid) returns text
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -194,9 +223,21 @@ begin
       v_memo := 'Premi dikembalikan ke nasabah';
     end if;
 
+  when 'PREMIUM_VOIDED' then
+    -- Jurnal penerimaannya dibalik persis. Bila uangnya sudah terlihat di bank, orang yang memutuskan.
+    select * into r from public.sp_acc_events where event_key = 'premium_received:'||e.source_id;
+    if r.status in ('TANPA_JURNAL','SELESAI_MANUAL') then v_status := 'TANPA_JURNAL'; v_issue := r.issue;
+    elsif r.status <> 'DIBUKUKAN' then v_status := 'PERLU_DATA'; v_issue := 'PREMI_BELUM_DIBUKUKAN';
+    elsif public.sp_acc_line_matched(r.journal_id) then v_status := 'PERLU_DATA'; v_issue := 'SUDAH_ADA_DI_BANK';
+    else v_lines := public.sp_acc_mirror(array[r.journal_id]); v_memo := 'Penerimaan premi dibatalkan, salah catat'; end if;
+
   when 'POLICY_EARNED' then
     -- Data order dibaca ulang selama belum dibukukan, supaya koreksi admin ikut terbaca.
-    p := coalesce(public.sp_acc_order_payload(e.source_id::uuid), p);
+    if public.sp_acc_order_payload(e.source_id::uuid) is null then
+      update public.sp_acc_events set status = case when public.sp_acc_order_void(e.source_id::uuid) then 'TANPA_JURNAL' else 'PERLU_DATA' end, issue = 'TIDAK_LAGI_LUNAS', attempts = attempts + 1, processed_at = now() where id = e.id returning status into v_status;
+      return v_status;
+    end if;
+    p := public.sp_acc_order_payload(e.source_id::uuid);
     x := jsonb_strip_nulls(jsonb_build_object('insurer_id', p->'insurer_id', 'agent_id', p->'agent_id', 'product_type', p->'product_type')) || jsonb_build_object('order_id', e.source_id);
     if (p->>'insurer_id') is null then v_status := 'PERLU_DATA'; v_issue := 'ASURANSI_KOSONG';
     elsif (p->>'paid_direct')::numeric >= (p->>'paid')::numeric then
@@ -215,6 +256,10 @@ begin
     end if;
 
   when 'COMMISSION_DUE' then
+    if public.sp_acc_order_void(e.source_id::uuid) then
+      update public.sp_acc_events set status = 'TANPA_JURNAL', issue = 'TIDAK_LAGI_LUNAS', attempts = attempts + 1, processed_at = now() where id = e.id;
+      return 'TANPA_JURNAL';
+    end if;
     select ojk_commission_amount o, additional_income_amount a, insurer_id, product_type into r from public.sp_policy_revenue where order_id = e.source_id::uuid;
     if r is null or coalesce(r.o,0) + coalesce(r.a,0) = 0 then v_status := 'PERLU_DATA'; v_issue := 'TARIF_KOMISI_KOSONG';
     else
@@ -225,18 +270,27 @@ begin
     end if;
 
   when 'POLICY_CANCELLED' then
-    -- Premi, komisi, dan dompet bisa sudah bergerak: keputusan orang, bukan mesin.
-    v_status := 'PERLU_DATA'; v_issue := 'POLIS_DIBATALKAN';
+    -- Salah catat (semua pembayarannya VOID) dan belum disetor: jurnalnya dibalik persis.
+    -- Selain itu premi, komisi, dan dompet bisa sudah bergerak: keputusan orang, bukan mesin.
+    if not public.sp_acc_order_void(e.source_id::uuid) then v_status := 'PERLU_DATA'; v_issue := 'POLIS_DIBATALKAN';
+    elsif exists (select 1 from public.sp_acc_lines l join public.sp_acc_journals j on j.id = l.journal_id where l.order_id = e.source_id::uuid and l.account_code in ('2120','1210') and j.source_type not in ('POLICY_EARNED','COMMISSION_DUE')) then v_status := 'PERLU_DATA'; v_issue := 'SUDAH_DISETOR';
+    else
+      v_lines := public.sp_acc_mirror(array(select id from public.sp_acc_journals where source_type in ('POLICY_EARNED','COMMISSION_DUE') and source_id = e.source_id order by chain_no));
+      if v_lines is null then v_status := 'TANPA_JURNAL'; v_issue := 'TIDAK_LAGI_LUNAS'; else v_memo := 'Polis dibatalkan, salah catat'; end if;
+    end if;
 
   when 'AGENT_WALLET' then
     v_amt := (p->>'amount')::numeric;
-    if p->>'ref_type' in ('ORDER','OVERRIDE') then
+    if p->>'ref_type' in ('ORDER','OVERRIDE','ORDER_REVERSAL','OVERRIDE_REVERSAL') then
       x := x || jsonb_strip_nulls(jsonb_build_object('order_id', p->'ref', 'insurer_id', (select to_jsonb(insurer_id) from public.sp_policy_orders where id = (p->>'ref')::uuid),
         'product_type', (select to_jsonb(coalesce(vehicle_type, coverage_type, product_code)) from public.sp_policy_orders where id = (p->>'ref')::uuid)));
     end if;
     if p->>'type' = 'COMMISSION_CREDIT' and v_amt > 0 then
       v_lines := public.sp_acc_pack(public.sp_acc_l(case when p->>'ref_type' = 'OVERRIDE' then '5120' else '5110' end, v_amt, 0, x), public.sp_acc_l('2130', 0, v_amt, x));
       v_memo := case p->>'ref_type' when 'OVERRIDE' then 'Komisi jaringan mitra' when 'MANUAL_COMMISSION' then 'Komisi mitra dicatat manual' else 'Komisi mitra' end;
+    elsif p->>'type' = 'COMMISSION_REVERSAL' and v_amt < 0 then
+      v_lines := public.sp_acc_pack(public.sp_acc_l('2130', -v_amt, 0, x), public.sp_acc_l(case when p->>'ref_type' = 'OVERRIDE_REVERSAL' then '5120' else '5110' end, 0, -v_amt, x));
+      v_memo := 'Komisi mitra ditarik kembali';
     elsif p->>'type' = 'COIN_CREDIT' and v_amt > 0 then
       v_lines := public.sp_acc_pack(public.sp_acc_l('2160', v_amt, 0, x), public.sp_acc_l('2130', 0, v_amt, x)); v_memo := 'Koin ditukar masuk dompet mitra';
     elsif p->>'type' = 'WITHDRAWAL_DEBIT' and v_amt < 0 then
@@ -277,7 +331,7 @@ begin
   end case;
 
   if v_status = 'DIBUKUKAN' then
-    select order_number into v_no from public.sp_policy_orders where id = coalesce(p->>'order_id', case when e.event_type in ('POLICY_EARNED','COMMISSION_DUE') then e.source_id when p->>'ref_type' in ('ORDER','OVERRIDE') then p->>'ref' end)::uuid;
+    select order_number into v_no from public.sp_policy_orders where id = coalesce(p->>'order_id', case when e.event_type in ('POLICY_EARNED','COMMISSION_DUE') then e.source_id when e.event_type = 'POLICY_CANCELLED' then e.source_id when p->>'ref_type' in ('ORDER','OVERRIDE','ORDER_REVERSAL','OVERRIDE_REVERSAL') then p->>'ref' end)::uuid;
     v_id := public.sp_acc_post('OTOMATIS', e.event_type, e.source_id, e.event_date, v_memo || coalesce(', ' || v_no, ''), v_lines);
   end if;
   update public.sp_acc_events set status = v_status, issue = v_issue, journal_id = v_id, payload = p, attempts = attempts + 1, processed_at = now() where id = e.id;
@@ -315,7 +369,7 @@ begin
   v_new := public.sp_acc_collect();
   for v_id in
     select id from public.sp_acc_events
-     where status = 'MENUNGGU' or (status in ('GAGAL','PERLU_DATA') and issue is distinct from 'POLIS_DIBATALKAN' and (processed_at is null or processed_at < now() - interval '4 minutes'))
+     where status = 'MENUNGGU' or (status in ('GAGAL','PERLU_DATA') and (processed_at is null or processed_at < now() - interval '4 minutes'))
      order by (status = 'MENUNGGU') desc, event_date, created_at limit greatest(1, least(p_limit, 2000))
   loop
     begin

@@ -190,7 +190,7 @@ begin
 
   -- Sumber berubah setelah dibukukan: nilai pembayaran atau dompet tidak lagi sama dengan jurnalnya.
   select count(*) into n from public.sp_acc_events e where e.status = 'DIBUKUKAN' and (
-    (e.event_type = 'PREMIUM_RECEIVED' and not exists (select 1 from public.sp_payments p where p.id::text = e.source_id and p.deleted_at is null and p.status in ('PAID','REFUNDED') and coalesce(p.paid_amount,p.amount) = (e.payload->>'amount')::numeric)) or
+    (e.event_type = 'PREMIUM_RECEIVED' and not exists (select 1 from public.sp_payments p where p.id::text = e.source_id and p.deleted_at is null and p.status in ('PAID','REFUNDED','VOID') and coalesce(p.paid_amount,p.amount) = (e.payload->>'amount')::numeric)) or
     (e.event_type = 'AGENT_WALLET' and not exists (select 1 from public.sp_wallet_transactions t where t.id::text = e.source_id and t.deleted_at is null and t.amount = (e.payload->>'amount')::numeric)) or
     (e.event_type = 'AGENT_PAID_OUT' and not exists (select 1 from public.sp_withdrawals w where w.id::text = e.source_id and w.deleted_at is null and w.status = 'DISBURSED' and w.amount = (e.payload->>'amount')::numeric)));
   r := r || jsonb_build_object('key','SUMBER_TIDAK_BERUBAH','ok', n = 0, 'level','KRITIS','count', n);
@@ -288,6 +288,7 @@ language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   perform public.sp_acc_require(p_actor, 'LIHAT');
   return (select coalesce(jsonb_agg(jsonb_build_object('id', i.ledger_line_id, 'akun', i.account_code, 'arah', i.direction, 'nilai', i.open_amount, 'tanggal', i.event_date, 'memo', i.memo, 'nomor', o.order_number, 'asuransi', case when i.account_code = '1190' or i.source_type = 'REQUEST' then s.name end,
+      'mitra', i.source_type = 'AGENT_PAID_OUT',
       'nama', array_remove(array[o.client_name, to_jsonb(p)->>'payer_name', w.account_holder_name, case when i.source_type = 'AGENT_PAID_OUT' then u.name end], null)) order by i.event_date, i.journal_no), '[]'::jsonb)
     from public.sp_acc_open_items() i
     left join public.sp_policy_orders o on o.id = i.order_id
@@ -314,7 +315,7 @@ begin
   return jsonb_build_object(
     'insurers', (select coalesce(jsonb_agg(jsonb_build_object('insurer_id', i.id, 'insurer_name', i.name, 'premium_to', coalesce(t.premium_to,'SUREPATH'), 'commission_mode', coalesce(t.commission_mode,'TERPISAH'), 'remit_days', t.remit_days, 'commission_days', t.commission_days, 'pph23_rate', coalesce(t.pph23_rate,0), 'vat_rate', coalesce(t.vat_rate,0)) order by i.name), '[]'::jsonb) from public.sp_insurers i left join public.sp_acc_insurer_terms t on t.insurer_id = i.id where i.is_active or t.insurer_id is not null),
     'periods', (select coalesce(jsonb_agg(jsonb_build_object('month', p.month, 'status', p.status, 'changed_at', p.changed_at, 'by', u.name) order by p.month desc), '[]'::jsonb) from public.sp_acc_periods p left join public.sp_users u on u.id = p.changed_by),
-    'audit', (select coalesce(jsonb_agg(jsonb_build_object('no', a.no, 'at', a.at, 'name', u.name, 'action', a.action, 'entity', a.entity, 'detail', '{}'::jsonb) order by a.no desc), '[]'::jsonb) from (select * from public.sp_acc_audit order by no desc limit 30) a left join public.sp_users u on u.id = a.actor));
+    'audit', (select coalesce(jsonb_agg(jsonb_build_object('no', a.no, 'at', a.at, 'name', u.name, 'action', a.action, 'target', case when a.entity = 'periode' then a.entity_id when a.entity = 'asuransi' then (select i.name from public.sp_insurers i where i.id::text = a.entity_id) end) order by a.no desc), '[]'::jsonb) from (select * from public.sp_acc_audit order by no desc limit 30) a left join public.sp_users u on u.id = a.actor));
 end $$;
 
 /* Jejak dari layar: laporan diunduh, berkas dibuka, berkas ditolak. */

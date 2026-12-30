@@ -71,6 +71,26 @@ begin
   r := public.sp_acc_sync();
   perform t.sama('batal menunggu orang', (select status||'/'||issue from public.sp_acc_events where event_key = 'policy_cancelled:'||o3), 'PERLU_DATA/POLIS_DIBATALKAN');
 
+  -- Salah catat: premi VOID dan polis batal → semua jurnalnya dibalik persis, komisi dan koin mengikuti dompetnya.
+  v_awal := t.saldo('1140');
+  insert into public.sp_policy_orders(agent_id,client_name,product_code,product_name,coverage_type,base_premium,total_premium,status,issued_at,insurer_id,payment_status) values (ag,'Nasabah E','PROPERTI','Properti','PROPERTY',2000000,2065000,'ISSUED',b,ins,'PAID') returning id into o4;
+  insert into public.sp_payments(order_id,external_id,amount,status,paid_amount,paid_at) values (o4,'MANUAL-5',2065000,'PAID',2065000,b) returning id into p1;
+  insert into public.sp_policy_revenue(order_id,insurer_id,product_type,premium_basis,ojk_commission_amount,additional_income_amount) values (o4,ins,'PROPERTY',2000000,300000,0);
+  insert into public.sp_wallet_transactions(agent_id,type,amount,balance_after,reference_id,reference_type,created_at) values (ag,'COMMISSION_CREDIT',150000,250000,o4,'ORDER',b);
+  insert into public.sp_coin_ledger(agent_id,type,coins,rp_value,order_id,created_at) values (ag,'EARNED',2,2000,o4,b);
+  r := public.sp_acc_sync();
+  perform t.sama('salah catat dibukukan dulu', t.saldo('1140') - v_awal, 2065000::numeric);
+  w1 := gen_random_uuid();
+  select count(*) into n from public.sp_acc_lines where order_id = o4 and account_code = '2120';
+  update public.sp_payments set status = 'VOID', updated_at = now() where id = p1;
+  update public.sp_policy_orders set status = 'CANCELLED', updated_at = now() where id = o4;
+  insert into public.sp_wallet_transactions(agent_id,type,amount,balance_after,reference_id,reference_type) values (ag,'COMMISSION_REVERSAL',-150000,100000,o4,'ORDER_REVERSAL');
+  insert into public.sp_coin_ledger(agent_id,type,coins,rp_value,order_id) values (ag,'ADJUSTED',-2,-2000,o4);
+  r := public.sp_acc_sync();
+  perform t.sama('salah catat gagal', (r->>'failed')::int, 0);
+  perform t.sama('salah catat bersih', (select coalesce(sum(abs(x.n)),0) from (select sum(debit-credit) n from public.sp_acc_lines where order_id = o4 group by account_code) x), 0::numeric);
+  perform t.sama('salah catat tuntas', (select count(*)::int from public.sp_acc_events where (source_id in (o4::text, p1::text)) and status <> 'DIBUKUKAN'), 0);
+
   -- Biaya penyedia: aman diulang, bentrok bila angkanya beda.
   perform public.sp_acc_api_provider_event('DOKU','FEE','INV-0001', public.sp_acc_today(), 4500);
   perform public.sp_acc_api_provider_event('DOKU','FEE','INV-0001', public.sp_acc_today(), 4500);

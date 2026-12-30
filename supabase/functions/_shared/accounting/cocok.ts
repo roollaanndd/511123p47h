@@ -5,7 +5,7 @@
 export type Kelompok = 'PREMI' | 'PENYEDIA' | 'ASURANSI' | 'MITRA' | 'PINDAH' | 'BIAYA_BANK' | 'BUNGA' | 'PAJAK_BUNGA' | 'PAJAK' | 'GAJI' | 'OPERASIONAL' | 'LAIN';
 export interface BarisBank { id: string; date: string; desc: string; ref?: string | null; amount: number }
 /** Satu baris buku yang menunggu bukti bank, dengan nama yang bisa dicari di keterangan. */
-export interface Butir { id: string; akun: string; arah: 'MASUK' | 'KELUAR'; nilai: number; tanggal: string; nomor?: string | null; nama?: string[]; asuransi?: string | null }
+export interface Butir { id: string; akun: string; arah: 'MASUK' | 'KELUAR'; nilai: number; tanggal: string; nomor?: string | null; nama?: string[]; asuransi?: string | null; mitra?: boolean }
 export interface Saran { aksi: 'PASANGKAN' | 'BIAYA_BANK' | 'BUNGA' | 'PAJAK_BUNGA' | 'PINDAH'; skor: number; alasan: string[]; butir: Array<{ id: string; amount: number }>; selisih?: number }
 export interface HasilCocok { id: string; category: Kelompok; suggestion: Saran | null }
 export interface OpsiCocok { batasBiaya: number; rekeningLain?: Array<{ last4: string }>; asuransi?: string[] }
@@ -121,8 +121,11 @@ export function cocokkan(baris: BarisBank[], butir: Butir[], opsi: OpsiCocok): H
   }
 
   return baris.map((l) => {
-    const category = kel.get(l.id)!;
+    let category = kel.get(l.id)!;
     let suggestion = hasil.get(l.id) ?? null;
+    // Keterangan bank jarang menyebut maksudnya. Pasangannya di buku lebih tahu.
+    const asal = category === 'LAIN' && suggestion ? butir.find((b) => b.id === suggestion!.butir[0]?.id) : undefined;
+    if (asal) category = asal.mitra ? 'MITRA' : asal.asuransi ? 'ASURANSI' : asal.akun === '1140' && asal.nomor ? 'PREMI' : category;
     if (!suggestion && (category === 'BIAYA_BANK' || category === 'BUNGA' || category === 'PAJAK_BUNGA') && Math.abs(l.amount) <= opsi.batasBiaya && (category === 'BUNGA') === l.amount > 0) {
       suggestion = { aksi: category, skor: 95, alasan: ['Keterangannya khas dari bank', 'Di bawah batas biaya kecil'], butir: [] };
     }

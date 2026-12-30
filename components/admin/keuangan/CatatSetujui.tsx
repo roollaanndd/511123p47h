@@ -96,7 +96,7 @@ const RincianPermintaan: React.FC<{ p: Permintaan; akun: SaldoAkun[] | null; say
       {bisa && (tolak ? (
         <div className="ku-form"><label className="mj-isian">Alasan menolak<textarea rows={2} maxLength={300} value={alasan} onChange={(e) => setAlasan(e.target.value)} placeholder="Contoh: nilainya beda dengan tagihan" /></label><div className="mj-aksi"><Tombol onClick={() => setTolak(false)}>Kembali</Tombol><Tombol jenis="bahaya" sibuk={sibuk === 'TOLAK'} disabled={alasan.trim().length < 5} onClick={() => void putuskan('TOLAK')}>Tolak permintaan</Tombol></div></div>
       ) : <div className="mj-aksi"><Tombol jenis="utama" sibuk={sibuk === 'SETUJU'} onClick={() => void putuskan('SETUJU')}>{p.amount > 0 ? `Setujui ${uang.penuh(p.amount)}` : 'Setujui'}</Tombol><Tombol onClick={() => setTolak(true)}>Tolak</Tombol></div>)}
-      {p.status === 'MENUNGGU' && milikSaya && <Tombol kecil sibuk={sibuk === 'batal'} onClick={async () => { if (await lakukan('batal', () => batalkanPermintaan(p.id), 'Permintaan dibatalkan') !== null || true) onBerubah(); }}>Batalkan permintaan</Tombol>}
+      {p.status === 'MENUNGGU' && milikSaya && <Tombol kecil sibuk={sibuk === 'batal'} onClick={async () => { await lakukan('batal', () => batalkanPermintaan(p.id), 'Permintaan dibatalkan'); onBerubah(); }}>Batalkan permintaan</Tombol>}
     </>
   );
 };

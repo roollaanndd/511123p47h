@@ -10,6 +10,7 @@
 .ku-tabel :is(th, td)[data-uang] { text-align: right; white-space: nowrap; }
 .ku-tabel tbody tr + tr :is(th, td) { border-top: 1px solid color-mix(in srgb, var(--mj-garis) 55%, transparent); }
 .ku-tabel tbody th { font-weight: 400; overflow-wrap: anywhere; }
+@media (pointer: coarse) { .ku-tabel button.ku-akun { padding-block: 6px; margin-block: -2px; } }
 .ku-tabel tr[data-judul] th { padding-top: 18px; font-weight: 600; color: var(--mj-ink); border-top: 0; }
 .ku-tabel tr[data-judul] + tr :is(th, td) { border-top: 0; }
 .ku-tabel tr[data-isi] th { padding-left: 28px; color: var(--mj-ink2); }
@@ -17,7 +18,7 @@
 .ku-tabel tr[data-akhir] :is(th, td) { padding-block: 14px; background: var(--mj-kertas); font: 700 16px/1.35 var(--mj-judul); font-variant-numeric: tabular-nums; border-top: 0; }
 .ku-tabel [data-minus] { color: var(--mj-merah); }
 .ku-tabel td[data-lalu] { color: var(--mj-ink3); font-weight: 400; }
-.ku-tabel button.ku-akun { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--mj-garis); text-underline-offset: 3px; }
+.ku-tabel button.ku-akun { min-height: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--mj-garis); text-underline-offset: 3px; }
 @media (hover: hover) { .ku-tabel button.ku-akun:hover { text-decoration-color: currentColor; } }
 .ku-tabel small { display: block; font-size: 13px; color: var(--mj-ink3); }
 @container mj (max-width: 559px) {
@@ -93,7 +94,8 @@
 .ku-centang span { flex: 1; }
 .ku-centang small { display: block; }
 .ku-centang strong { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
-.ku-daftar-centang > .ku-centang { padding: 11px 16px; }
+.ku-daftar-centang > .ku-centang { align-items: center; padding: 9px 16px; }
+.ku-daftar-centang > .mj-b { justify-self: start; margin: 8px 12px 10px; }
 .ku-daftar-centang > .ku-centang + .ku-centang { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--mj-garis) 60%, transparent); }
 .ku-daftar-centang > .ku-centang:has(input:checked) { background: var(--mj-kertas); }
 .ku-orang { display: grid; gap: 6px; padding: 0; list-style: none; font-size: 15px; }
@@ -101,6 +103,16 @@
 .ku-pathy { display: flex; align-items: flex-start; gap: 12px; }
 .ku-pathy .agi { flex: none; }
 .ku-pathy p { color: var(--mj-ink2); font-size: 15px; }
+
+/* Di layar sempit, tombol utama dan pilihan mendapat barisnya sendiri. */
+@container mj (max-width: 559px) {
+  .ku-alat { flex-wrap: wrap; }
+  .ku-alat > :is(.mj-srg, .mj-b) { flex: 1 1 100%; }
+  .ku-alat > .mj-srg button { flex: 1; }
+  .ku-alat > .mj-kepala__alat { width: 100%; justify-content: flex-end; }
+  .ku-asuransi > header { flex-direction: column; }
+  .ku-asuransi > header .mj-aksi { width: 100%; }
+}
 
 /* Umur utang: empat ember, makin tua makin pekat. */
 .ku-umur { display: flex; gap: 2px; height: 10px; }
@@ -110,10 +122,10 @@
 .ku-umur i:nth-child(4) { background: var(--mj-merah); }
 
 /* Grafik pendapatan dan laba per bulan. */
-.ku-grafik { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin-inline: -6px; }
+.ku-grafik { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; margin-inline: -6px; }
 .ku-grafik button { display: grid; gap: 7px; justify-items: center; padding: 0 0 3px; border: 0; border-radius: 10px; background: none; color: var(--mj-ink3); font: 500 12px/1.2 Inter, sans-serif; cursor: pointer; }
 .ku-grafik__b { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; height: 148px; padding-inline: 12%; border-radius: 10px; }
-.ku-grafik__b i { flex: 1; max-width: 20px; border-radius: 5px 5px 2px 2px; background: #BFDD94; }
+.ku-grafik__b i { flex: 1; max-width: 26px; border-radius: 5px 5px 2px 2px; background: #BFDD94; }
 .ku-grafik__b i[data-laba] { background: var(--mj-hijau); }
 .ku-grafik__b i[data-rugi] { background: var(--mj-merah); }
 .ku-grafik__b i[data-nol] { height: 3px; background: var(--mj-garis); }

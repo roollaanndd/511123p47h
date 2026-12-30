@@ -35,7 +35,9 @@ const LANGSUNG: Bagian[] = ['BEBAN_LANGSUNG', 'BEBAN_OPERASIONAL', 'BEBAN_LAIN',
 interface AngkaBulan { bulan: string; pendapatan: number; laba: number }
 function perBulanan(r: Ringkasan): AngkaBulan[] {
   const kini = r.today.slice(0, 7);
-  return Array.from({ length: 12 }, (_, i) => geserBulan(kini, i - 11)).map((bulan) => {
+  // Bulan sebelum pembukuan dimulai tidak digambar, paling sedikit enam bulan supaya bentuknya tetap terbaca.
+  const awal = r.months.reduce((a, m) => (m.month < a ? m.month : a), geserBulan(kini, -5));
+  return Array.from({ length: 12 }, (_, i) => geserBulan(kini, i - 11)).filter((b) => b >= awal).map((bulan) => {
     const isi = r.months.filter((m) => m.month === bulan);
     const pendapatan = -isi.filter((m) => m.section === 'PENDAPATAN_USAHA' || m.section === 'PENDAPATAN_LAIN').reduce((n, m) => n + m.net, 0);
     return { bulan, pendapatan, laba: pendapatan - isi.filter((m) => LANGSUNG.includes(m.section)).reduce((n, m) => n + m.net, 0) };
@@ -113,7 +115,7 @@ const Isi: React.FC<{ onMenu: (id: string) => void }> = ({ onMenu }) => {
   const [kejadian, setKejadian] = useState(false);
   const bulanan = useMemo(() => (m.data ? perBulanan(m.data) : []), [m.data]);
   if (!m.data) return <div className="mj-wadah mj-hal"><BelumAda m={m} angka label="Memuat ringkasan keuangan" /></div>;
-  const r = m.data, kini = bulanan[11];
+  const r = m.data, kini = bulanan[bulanan.length - 1];
   const saldo = (kode: string) => r.balances[kode] ?? 0;
   const tugas = [
     r.todo.overdue.count > 0 && { id: 'telat', ikon: 'bank' as const, judul: `${r.todo.overdue.count} premi lewat tenggat setor`, ket: 'Premi nasabah harus segera sampai ke asuransi.', kanan: uang.ringkas(r.todo.overdue.amount), nada: 'merah' as const, status: 'Terlambat', ke: () => onMenu('acc_insurer') },

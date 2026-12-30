@@ -29,7 +29,7 @@ export interface Pratinjau { lines: BarisSusunan[]; amount: number; need_approva
 
 export interface Rekening { id: string; name: string; bank_code: string; last4: string; purpose: 'TITIPAN' | 'OPERASIONAL'; account_code: string; active: boolean; balance: number | null; until: string | null; open_lines: number }
 export interface MutasiBaris { id: string; bank_account_id: string; date: string; description: string; reference: string | null; amount: number; category: Kelompok; suggestion: Saran | null; status: 'BARU' | 'SARAN' | 'DITAHAN' | 'COCOK' }
-export interface ButirTerbuka { id: string; akun: string; arah: 'MASUK' | 'KELUAR'; nilai: number; tanggal: string; memo: string; nomor: string | null; nama: string[]; asuransi: string | null }
+export interface ButirTerbuka { id: string; akun: string; arah: 'MASUK' | 'KELUAR'; nilai: number; tanggal: string; memo: string; nomor: string | null; nama: string[]; asuransi: string | null; mitra?: boolean }
 export interface Kejadian { id: string; event_type: string; event_date: string; status: string; issue: string | null; label: string | null; amount: number | null; order_number: string | null }
 
 export interface HasilCek { key: string; ok: boolean; level: 'KRITIS' | 'PERLU_DILIHAT'; diff?: number | null; count?: number | null; ref?: string | null }

@@ -124,7 +124,7 @@ export async function simpanMutasi(bank: string, file: File, terbaca: HasilMutas
   return panggil('import_statement', { bank, path, file_name: file.name, statement: terbaca }, 60_000);
 }
 
-export const mintaPengaturan = () => panggil<{ insurers: AturanAsuransi[]; periods: Array<{ month: string; status: string; changed_at: string; by: string | null }>; audit: Array<{ no: number; at: string; name: string | null; action: string; entity: string; detail: Record<string, unknown> }> }>('settings');
+export const mintaPengaturan = () => panggil<{ insurers: AturanAsuransi[]; periods: Array<{ month: string; status: string; changed_at: string; by: string | null }>; audit: Array<{ no: number; at: string; name: string | null; action: string; entity: string; target: string | null }> }>('settings');
 export const simpanAturanAsuransi = (a: Omit<AturanAsuransi, 'insurer_name'>) => panggil<null>('set_insurer_terms', { ...a });
 export const tambahRekening = (p: { name: string; bank_code: string; number: string; purpose: 'TITIPAN' | 'OPERASIONAL' }) => panggil<{ id: string }>('add_bank_account', p);
 export const tutupBulan = (month: string, reason?: string) => panggil<{ closed: boolean; blockers?: Record<string, unknown> }>('close_period', { month, reason });

@@ -71,6 +71,8 @@ const Unggah: React.FC<{ rekening: Rekening[]; onSelesai: () => void }> = ({ rek
 };
 
 const namaButir = (b: ButirTerbuka) => b.nama[0] ?? b.asuransi ?? b.nomor ?? b.memo;
+/** Memo sering sudah menyebut namanya: jangan diulang. */
+const sebutButir = (b: ButirTerbuka) => (b.memo.toLowerCase().includes(namaButir(b).toLowerCase()) ? b.memo : `${b.memo}, ${namaButir(b)}`);
 
 /** Memilih sendiri pasangannya, atau mencatat baris ini sebagai hal lain. */
 const Rincian: React.FC<{ l: MutasiBaris; butir: ButirTerbuka[]; sibuk: string; onCocok: (l: MutasiBaris, aksi: string, items?: Array<{ id: string; amount: number }>) => void }> = ({ l, butir, sibuk, onCocok }) => {
@@ -110,7 +112,7 @@ const BarisMutasi: React.FC<{ l: MutasiBaris; butir: Map<string, ButirTerbuka>; 
   const uang = useUang();
   const s = l.suggestion, yakin = !!s && s.skor >= SKOR_YAKIN;
   const isi = s?.butir.map((b) => butir.get(b.id)).filter((x): x is ButirTerbuka => !!x) ?? [];
-  const judul = !s ? 'Belum ada pasangannya' : s.aksi !== 'PASANGKAN' ? TINDAKAN[s.aksi] : isi.length > 1 ? `${isi.length} catatan, ${namaButir(isi[0])} dan lainnya` : isi[0] ? `${isi[0].memo}, ${namaButir(isi[0])}` : 'Pasangannya sudah dipakai';
+  const judul = !s ? 'Belum ada pasangannya' : s.aksi !== 'PASANGKAN' ? TINDAKAN[s.aksi] : isi.length > 1 ? `${isi.length} catatan, ${namaButir(isi[0])} dan lainnya` : isi[0] ? sebutButir(isi[0]) : 'Pasangannya sudah dipakai';
   return (
     <div className="ku-mut">
       <div className="ku-mut__bank"><b>{l.description}</b><small>{tanggalPendek(l.date)}, {NAMA_KELOMPOK[l.category].toLowerCase()}</small></div>
@@ -157,7 +159,7 @@ const Isi: React.FC<{ onMenu: (id: string) => void }> = ({ onMenu }) => {
     <div className="mj-wadah mj-hal">
       {m.gagal && <GagalSegar isi="Data terbaru belum bisa dimuat. Yang tampil adalah data terakhir." label="Coba lagi" onUlang={() => void m.ulang()} />}
       <AngkaRingkas label="Rekening" angka={rekening.map((r) => ({ id: r.id, label: `${r.name}, ${r.bank_code} ${r.last4}`, nilai: r.balance === null ? 'Belum ada mutasi' : uang.ringkas(r.balance), ket: r.until ? `Sampai ${namaTanggal(r.until)}${r.open_lines ? `, ${r.open_lines} belum selesai` : ''}` : 'Unggah mutasi pertamanya', aktif: bank === r.id, onPilih: () => setBank((v) => (v === r.id ? '' : r.id)) }))} />
-      <div className="mj-saring-alat">
+      <div className="mj-saring-alat ku-alat">
         <Tombol jenis="utama" onClick={() => setUnggah(true)}><FileUp size={18} aria-hidden />Unggah mutasi</Tombol>
         <div className="mj-kepala__alat"><Tombol onClick={() => setSelesai(true)}>Yang sudah selesai</Tombol><AlatAdmin menyegarkan={m.memuat} diperbarui={m.pada} onUlang={() => void m.ulang()} /></div>
       </div>
