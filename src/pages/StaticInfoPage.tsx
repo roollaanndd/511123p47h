@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import {
   Briefcase, Award, Handshake,
   Lock, ScrollText, Shield, ArrowRight,
+  Download,
 } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
 import { PageHero, PaperStage, AppPhone } from './site/kertas';
 import { Mascot } from '../../components/ui/Mascot';
-import { SitePageProps, useSiteTheme, Reveal3D } from './site/siteKit';
+import { SitePageProps, useSiteTheme, useSiteChrome, Reveal3D } from './site/siteKit';
 import { Language } from '../../types';
 import { STATIC_CONTENT, Loc } from './staticPagesContent';
 
@@ -45,6 +46,13 @@ const ScrollProgress: React.FC<{ color: string; color2: string }> = ({ color, co
         style={{ width: `${p * 100}%`, background: `linear-gradient(90deg, ${color}, ${color2})` }} />
     </div>
   );
+};
+
+// Dirender di dalam SiteLayout, jadi memakai jalur pasang yang sama dengan header.
+const TombolPasang: React.FC<{ en: boolean }> = ({ en }) => {
+  const { onInstall, installed } = useSiteChrome();
+  if (installed) return null;
+  return <button type="button" onClick={() => onInstall('agents')} className="sk-btn sk-btn--ghost"><Download size={18} /> {en ? 'Install the app' : 'Pasang aplikasinya'}</button>;
 };
 
 const StaticInfoPage: React.FC<Props> = (props) => {
@@ -94,7 +102,7 @@ const StaticInfoPage: React.FC<Props> = (props) => {
           eyebrow={L(meta.label)}
           title={L(content.title)}
           lead={L(content.subtitle)}
-          actions={cta ? <button onClick={handleCta} className="sk-btn sk-btn--primary">{L(cta)} <ArrowRight size={18} /></button> : undefined}
+          actions={cta ? <><button onClick={handleCta} className="sk-btn sk-btn--primary">{L(cta)} <ArrowRight size={18} /></button><TombolPasang en={isEN} /></> : undefined}
           art={
             <div className="relative flex justify-center lg:justify-end">
               <PaperStage name="komisi" className="absolute inset-x-0 top-[12%] bottom-[12%] hidden sm:block" />

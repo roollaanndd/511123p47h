@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'fs';
 import path from 'path';
-import { PORTAL_SHELLS, PORTAL_SHELL_PATTERNS, portalShellFor } from '../pwaNavigation';
+import { PORTAL_SHELLS, PORTAL_SHELL_PATTERNS, SITUS_RE, manifestSitus, portalShellFor, selaraskanManifest } from '../pwaNavigation';
 
 // v2.70.0: service worker dulu menjawab navigasi /agapps dengan index.html situs,
 // sehingga Chrome membaca manifest situs dan tidak pernah menawarkan pasang
@@ -55,7 +55,41 @@ describe('selaras dengan vercel.json dan manifest', () => {
 
   it('vite.config.ts memakai denylist dan rute NetworkFirst untuk cangkang portal', () => {
     const cfg = readFileSync(path.join(root, 'vite.config.ts'), 'utf8');
-    expect(cfg).toContain('navigateFallbackDenylist: PORTAL_SHELL_PATTERNS');
+    expect(cfg).toContain('navigateFallbackDenylist: [...PORTAL_SHELL_PATTERNS,');
     expect(cfg).toContain("cacheName: 'sp-portal-shells'");
+  });
+});
+
+// v2.101.0: website memasang SurePath Mitra; portal dan tautan klien yang juga
+// dilayani index.html tetap memakai manifest lamanya.
+describe('manifest di cangkang situs', () => {
+  const html = readFileSync(path.join(root, 'index.html'), 'utf8');
+
+  it.each(['/', '/agents', '/products', '/kalkulator', '/blog/tips', '/privacy', '/pasang', '/agapps'])('%s memasang SurePath Mitra', p => {
+    expect(manifestSitus(p)).toBe('/manifest-agent.webmanifest');
+  });
+
+  it.each(['/q/ABC', '/sppa/x', '/payment/success', '/polis/x', '/review/1', '/custapp', '/b2bapps', '/insurerapp', '/admin', '/agentsx'])('%s tidak berubah', p => {
+    expect(manifestSitus(p)).toBe('/manifest.webmanifest');
+  });
+
+  it('skrip di index.html memakai pola yang sama', () => {
+    expect(html).toContain(SITUS_RE.source);
+  });
+
+  it('menyelaraskan tautan manifest saat berpindah halaman, dan diam bila tidak ada', () => {
+    expect(() => selaraskanManifest('/')).not.toThrow();
+    document.head.innerHTML = '<link rel="manifest" id="sp-manifest" href="/manifest.webmanifest">';
+    const link = document.getElementById('sp-manifest')!;
+    selaraskanManifest('/agents');
+    expect(link.getAttribute('href')).toBe('/manifest-agent.webmanifest');
+    selaraskanManifest('/q/ABC');
+    expect(link.getAttribute('href')).toBe('/manifest.webmanifest');
+    document.head.innerHTML = '';
+  });
+
+  it('/pasang dialihkan ke website dengan lembar pasang terbuka', () => {
+    const vercel = JSON.parse(readFileSync(path.join(root, 'vercel.json'), 'utf8')) as { redirects: { source: string; destination: string }[] };
+    expect(vercel.redirects.find(r => r.source === '/pasang')?.destination).toBe('/?pasang=1');
   });
 });

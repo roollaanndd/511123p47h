@@ -13,6 +13,7 @@ import React from 'react';
 export type InstallArtName =
   | 'ios-share'       // Safari ≤ 18: tombol Bagikan di bilah bawah
   | 'ios-more'        // Safari 26: tombol ⋯ di bilah bawah → Bagikan
+  | 'ios-share-atas'  // iPad dan Chrome di iPhone: Bagikan di sebelah alamat
   | 'ios-add'         // lembar Bagikan → "Tambahkan ke Layar Utama"
   | 'ios-confirm'     // layar konfirmasi iOS 26 (dengan sakelar Apl Web) → "Tambah"
   | 'ios-confirm-legacy' // layar konfirmasi iOS ≤ 18 → "Tambah"
@@ -139,6 +140,16 @@ const arts: Record<InstallArtName, (id: string, n: string) => React.ReactNode> =
       </g>
       <ShareGlyph x={120} y={137} />
       <Tap cx={120} cy={135} />
+    </Phone>
+  ),
+  'ios-share-atas': id => (
+    <Phone clipId={id} top>
+      <PageGhost y={44} />
+      <rect x="40" y="4" width="160" height="34" fill="#F7F8F7" />
+      <rect x="50" y="11" width="112" height="19" rx="9.5" fill={SURFACE} stroke={LINE} />
+      <text x="106" y="23.5" fontSize="7.5" fill={MUTE} textAnchor="middle">myinsurepath.com</text>
+      <ShareGlyph x={180} y={22} />
+      <Tap cx={180} cy={21} />
     </Phone>
   ),
   'ios-more': id => (

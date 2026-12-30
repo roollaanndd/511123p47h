@@ -1,5 +1,21 @@
 # SurePath - Changelog
 
+## v2.101.0 - 2026-12-30
+
+### Website: memasang SurePath Apps dari HP jadi jelas sejak halaman pertama
+
+Permintaan pemilik 30 Des 2026: calon mitra kesulitan menemukan cara memasang aplikasi dari website.
+
+- **Lembar pasang terbuka sendiri** di HP: HP kertas berlapis yang miring mengikuti jari, ikon yang jatuh ke layar utama, dan pratinjau tiga layar asli aplikasinya saat ikon itu dibuka. Jalan keluarnya ("Lihat website dulu", silang, tarik ke bawah, atau sentuh latar) selalu terlihat. Muncul lagi setelah 1, 3, lalu 7 hari.
+- **Selalu ada pintunya**: tombol Pasang di header dan bilah kecil di bawah layar, yang menyingkir saat halaman digulir ke bawah. Di halaman Mitra ada juga di samping tombol utama.
+- **Panduan sesuai browsernya** (`services/ajakanPasang.ts`): satu tombol bila Chrome sudah siap, menu titik tiga Chrome bila belum, letak tombol Bagikan yang benar untuk Safari 26 dan versi lama, pindah ke Chrome dari browser di dalam aplikasi Android, dan salin tautan untuk iPhone. Bila Chrome siap selagi panduannya dibaca, panduan itu berubah menjadi satu tombol.
+- **Batas dari browser**: situs tidak bisa memaksa pemasangan. Chrome baru menyerahkan pemasangan satu tombol setelah halaman disentuh dan dibuka sekitar 30 detik.
+- **Diperbaiki**: tombol Pasang di menu website dulu tidak melakukan apa-apa di iPhone, browser di dalam aplikasi, dan Chrome yang belum siap. Website juga memasang aplikasi nasabah, bukan SurePath Mitra; sekarang manifestnya mengikuti halaman (`manifestSitus` di `services/pwaNavigation.ts`).
+- **Alamat pendek** `myinsurepath.com/pasang` membuka website dengan lembar pasangnya.
+- **Tidak terganggu**: tautan untuk klien (penawaran, SPPA, pembayaran, polis, review), portal, komputer, dan perayap mesin pencari. Pengunjung dari mesin pencari melihat isi halamannya dulu; lembarnya menyusul di halaman kedua. Halaman hukum tidak membuka lembar.
+- **Ringan**: lembarnya potongan terpisah yang diunduh setelah halaman selesai dimuat, hanya transform dan opacity yang bergerak, dan semuanya diam bila HP meminta gerak dikurangi.
+- **Uji**: `ajakanPasang.test.ts`, `pasangWeb.test.tsx`, `pwaNavigation.test.ts`, `pwaInstall.test.ts`, `tests/pasangWeb.spec.ts` (Android, iPhone, Instagram, lebar 320 sampai 412). Harga, komisi, alur order, server, dan database tidak berubah.
+
 ## v2.99.0 - 2026-12-30
 
 ### Log pendaftaran: sampai langkah mana calon mitra mendaftar, dan kenapa ditolak

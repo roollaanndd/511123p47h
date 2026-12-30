@@ -152,3 +152,21 @@ jobs:
           path: screenshots/agent-screens/
           if-no-files-found: ignore
           retention-days: 14
+
+      - name: Upload web install prompt screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pasang-web
+          path: screenshots/pasang-web/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # SEMENTARA: foto layar lewat log, dihapus sebelum merge.
+      - name: Print web install prompt screenshots
+        if: always()
+        run: |
+          for f in screenshots/pasang-web/*.jpg screenshots/pasang-web/video/*.webm; do
+            [ -f "$f" ] || continue
+            echo "@@BEGIN $f"; base64 -w 4000 "$f" | sed 's/^/@@/'; echo "@@END"
+          done
