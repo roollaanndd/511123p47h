@@ -433,7 +433,7 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
 .mj-keping { display: flex; flex-wrap: wrap; gap: 8px; }
 .mj-keping button { min-height: 40px; padding: 8px 15px; border: 0; border-radius: 20px; background: var(--mj-kartu); color: var(--mj-ink2); box-shadow: var(--mj-e1); font: 600 14px/1.35 Inter, -apple-system, sans-serif; text-align: left; cursor: pointer; transition: transform .32s var(--mj-pegas), background .2s; }
 .mj-keping button[aria-pressed="true"] { background: var(--mj-hijau); color: #FFFFFF; }
-.mj-isian { display: grid; gap: 6px; font-size: 14px; font-weight: 600; color: var(--mj-ink); }
+.mj-isian { display: grid; align-content: start; gap: 6px; font-size: 14px; font-weight: 600; color: var(--mj-ink); }
 .mj-isian > small { font-weight: 400; }
 .mj .mj-isian :is(input, textarea), .mj-lapis :is(input, textarea) {
   width: 100%; padding: 11px 13px; border: 1px solid var(--mj-bingkai); border-radius: 13px; background: var(--mj-kartu); color: var(--mj-ink);
@@ -923,7 +923,7 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .mj-pilihan__logo b { font: 700 16px/1 var(--mj-judul); color: #14497A; }
 .mj-lapis .mj-pilihan button:not([data-pilih]) { background: var(--mj-rata); }
 .mj-centang { display: flex; align-items: flex-start; gap: 11px; padding: 11px 13px; border-radius: 14px; background: var(--mj-kartu); font: 500 14.5px/1.45 Inter, -apple-system, sans-serif; color: var(--mj-ink); cursor: pointer; }
-.mj .mj-centang input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--mj-hijau); }
+:is(.mj, .mj-lapis) .mj-centang input { flex: none; width: 20px; height: 20px; min-height: 0; margin: 1px 0 0; padding: 0; accent-color: var(--mj-hijau); }
 @media print { body:has(.sp-admin-root) .mj-lapis { display: none !important; } }
 
 /* ── 13. Menu Admin yang isinya belum pindah (v2.96.0) ───────────────────── */
@@ -1067,7 +1067,11 @@ body:has(.mj) .sp-scrim.fixed { background: rgba(255, 255, 255, .5); -webkit-bac
 .mj-pm :is(.mj-lampir li, .mj-centang) { background: var(--mj-rata); }
 .mj-pm .mj-kertas :is(.mj-lampir li, .mj-centang) { background: var(--mj-kartu); }
 .mj-pm .mj-lampir b small { display: block; font-weight: 400; color: var(--mj-ink3); overflow: hidden; text-overflow: ellipsis; }
-.mj-pm > .mj-b { justify-self: start; }
+.mj-pm > .mj-b { width: fit-content; margin-left: -10px; }
+.mj-pm .mj-tawar header small { display: block; margin-top: 2px; color: var(--mj-ink3); }
+.mj-pm .mj-form select:not(.sr-only) { padding-inline: 13px 8px; }
+/* Tiga tombol dan kotak cari tidak muat sebaris di HP. */
+@container mj (max-width: 640px) { .mj-pm-alat { flex-wrap: wrap; } .mj-pm-alat .mj-cari-k { flex: 1 1 100%; max-width: none; } .mj-pm-alat .mj-kepala__alat { width: 100%; margin: 0; } }
 .mj-pilihan button small { display: block; font-weight: 400; color: var(--mj-ink3); }
 @container mj (min-width: 520px) { .mj-pilihan--dua { grid-template-columns: 1fr 1fr; } }
 .mj-terpilih { display: flex; align-items: center; gap: 11px; padding: 8px 8px 8px 12px; border-radius: 14px; background: var(--mj-pilih); font-weight: 400; }

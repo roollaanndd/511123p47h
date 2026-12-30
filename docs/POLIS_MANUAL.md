@@ -39,7 +39,15 @@ Tabelnya tertutup untuk pengguna biasa. Semua langkah yang menyentuh uang atau s
 
 ## Mitra melapor sendiri
 
-Sudah dibuat, tetapi tertutup. Nyalakan `OFFLINE_POLICY_AGENT_ENTRY` di `supabase/functions/_shared/offlinePolicy.ts` setelah pemilik memutuskan.
+Terbuka atas keputusan pemilik, 31 Desember 2026: mitra dan admin sama-sama boleh memulai.
+
+1. Mitra membuka Polis, lalu Laporkan penutupan: berkas polis, nama tertanggung, jenis, nomor polis, dan tanggal mulai. Angka premi dan komisi tidak ditanyakan dan diabaikan bila dikirim.
+2. Admin melengkapi dari berkasnya. Bila ada yang kurang, admin memakai Tanya mitra, dan mitra menjawab dengan kalimat, berkas, atau keduanya. Laporan yang bukan milik SurePath ditolak dengan alasan yang dilihat mitra (`sp_offline_close`).
+3. Orang kedua menyetujui, sama seperti catatan admin. Baru setelah itu polis masuk produksi, dan komisi serta koin cair saat premi lunas.
+
+Sebelum disetujui mitra tidak melihat nominal komisi dan koin. Mitra yang melapor tidak pernah bisa menyetujui. Untuk menutup pintu ini, ubah `OFFLINE_POLICY_AGENT_ENTRY` di `supabase/functions/_shared/offlinePolicy.ts` menjadi `false` lalu deploy `data-gateway`.
+
+Draf admin yang tidak jadi dipakai ditutup dengan fungsi yang sama. Draf itu tidak terlihat mitra.
 
 ## Memasang
 

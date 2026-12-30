@@ -12,7 +12,7 @@
 import { computeAgentEarnings, premiumBase, type AgentEarnings } from './agentEarnings.ts';
 
 /** Mitra melaporkan penutupan sendiri dari aplikasinya. Menunggu keputusan pemilik. */
-export const OFFLINE_POLICY_AGENT_ENTRY = false;
+export const OFFLINE_POLICY_AGENT_ENTRY = true;
 
 export const PRODUCT_LINES = {
   PROPERTY: { label: 'Properti dan kebakaran', objek: 'Nama bangunan atau usaha', alamat: true },

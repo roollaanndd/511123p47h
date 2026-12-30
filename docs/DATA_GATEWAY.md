@@ -265,7 +265,9 @@ Polis yang ditutup di luar aplikasi, dicatat sebagai satu order terbit. Alur dan
 | `admin_request_cancel_offline_policy`, `admin_decide_cancel_offline_policy` | pencatat, lalu penyetuju | Pembatalan yang membalik komisi dan koin |
 | `admin_add_offline_note`, `admin_ask_agent_offline_policy` | peran pencatat | Kabar di linimasa, dan permintaan melengkapi ke mitra |
 | `agent_list_offline_policies`, `agent_get_offline_policy` | AGENT, miliknya sendiri | Tanpa catatan internal, nama staf, bukti bayar, atau komisi SurePath |
-| `agent_report_offline_policy` | AGENT | Hanya bila `OFFLINE_POLICY_AGENT_ENTRY` dinyalakan; selain itu 403 `OFFLINE_AGENT_CLOSED` |
+| `admin_close_offline_policy` | peran pencatat | Tolak laporan mitra atau tutup draf yang belum diajukan. Alasan wajib |
+| `agent_report_offline_policy` | AGENT | Laporan penutupan atas nama pemanggil. Premi, tarif, dan komisi diabaikan. 403 `OFFLINE_AGENT_CLOSED` bila `OFFLINE_POLICY_AGENT_ENTRY` dimatikan |
+| `agent_answer_offline_policy` | AGENT, laporannya sendiri | Jawaban atas Tanya mitra: `note`, `document_id`, atau keduanya |
 | `offline_policy_upload`, `offline_policy_document_url`, `offline_policy_read` | pencatat; AGENT untuk polisnya sendiri | Unggah (isi berkas diperiksa, paling besar 10 MB), tautan 5 menit, dan Pathy membaca foto polis |
 
 `commission_amount`, `coin_reward`, `total_premium`, status, dan pelaku yang dikirim browser diabaikan.

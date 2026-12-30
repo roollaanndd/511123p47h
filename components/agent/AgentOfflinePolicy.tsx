@@ -5,8 +5,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronRight } from 'lucide-react';
 import { Language } from '../../types';
 import {
-  OfflineError, checkOfflineFile, drawnEvents, getMyOfflinePolicy, listMyOfflinePolicies, offlineDocumentUrl, offlineEventText, offlineEventTextEn,
-  reportClosing, uploadOfflineDocument, type OfflineCase, type OfflineStatus, type ProductLine,
+  OfflineError, answerOffline, checkOfflineFile, drawnEvents, getMyOfflinePolicy, listMyOfflinePolicies, offlineDocumentUrl, offlineEventText, offlineEventTextEn,
+  reportClosing, uploadOfflineDocument, type DocumentKind, type OfflineCase, type OfflineStatus, type ProductLine,
 } from '../../services/offlinePolicies';
 import { PRODUCT_LINES } from '../../supabase/functions/_shared/offlinePolicy';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -21,6 +21,19 @@ const tgl = (iso: string | null | undefined, jam = false): string => {
 };
 const kalimat = (e: unknown, umum: string) => (e instanceof Error && e.message ? e.message : umum);
 
+const inputCls = 'w-full min-h-[48px] rounded-xl border border-black/10 bg-white px-3.5 py-3 text-base text-ds-ink outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 aria-[invalid]:border-rose-500 dark:border-white/15 dark:bg-white/5';
+/** Kotak pilih foto atau PDF yang jenis dan ukurannya langsung diperiksa. */
+const PilihBerkas: React.FC<{ lang: Language; berkas: File | null; judul: string; disabled?: boolean; onPilih: (f: File) => void; onSalah: (kalimat: string) => void }> = ({ lang, berkas, judul, disabled, onPilih, onSalah }) => {
+  const t = pakai(lang);
+  return (
+    <label className="flex min-h-[88px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-500/35 p-4 text-center focus-within:border-brand-700">
+      <b className="max-w-full break-words text-sm text-ds-ink">{berkas ? berkas.name : judul}</b>
+      <span className="text-xs text-ds-ink2">{berkas ? t('Choose again to replace', 'Pilih lagi untuk mengganti') : t('Up to 10 MB', 'Paling besar 10 MB')}</span>
+      <input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={disabled} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (!f) return; const salah = checkOfflineFile(f); if (salah) onSalah(salah); else onPilih(f); }} />
+    </label>
+  );
+};
+
 /** Tanda bahwa polis ini tidak dibuat mitra di aplikasi. */
 export const DicatatSurePath: React.FC<{ lang: Language }> = ({ lang }) => <AgChip tone="mute" icon="document">{pakai(lang)('Recorded by SurePath', 'Dicatat SurePath')}</AgChip>;
 
@@ -34,6 +47,7 @@ function kabarKomisi(c: OfflineCase, t: T): { judul: string; isi: string } {
   const sisa = Math.max(0, c.total_premium - c.paid_total);
   if (c.status === 'CANCELLED') return { judul: t('This record was cancelled', 'Catatan ini dibatalkan'), isi: c.cancel_reason ?? '' };
   if (c.status === 'REJECTED') return { judul: t('Not accepted', 'Laporan tidak diterima'), isi: c.decision_note ?? '' };
+  if (c.status === 'NEEDS_AGENT') return { judul: t('SurePath needs something from you', 'Tim SurePath butuh kabar Anda'), isi: [...c.events].reverse().find((e) => e.kind === 'ASKED_AGENT')?.note ?? '' };
   if (!c.order) return { judul: t('SurePath is checking this policy', 'Tim SurePath sedang memeriksa polis ini'), isi: t('Commission and coins show here once it is approved.', 'Komisi dan koinnya tampil di sini setelah disetujui.') };
   if (c.order.commission_credited_at) {
     const ditarik = c.drawn.parts.reduce((n, p) => n + p.amount, 0);
@@ -74,12 +88,21 @@ export const OfflinePolicySheet: React.FC<{
     setSibuk(true);
     try { const { url } = await offlineDocumentUrl(id); if (w) w.location.replace(url); else window.location.assign(url); } catch (e) { w?.close(); setGalat(kalimat(e, 'Berkas belum bisa dibuka.')); } finally { setSibuk(false); }
   };
-  const kirimBerkas = async (f: File | undefined) => {
-    if (!f || !c) return;
-    const salah = checkOfflineFile(f);
-    if (salah) { setGalat(salah); return; }
+  // Jawaban mitra: kalimat, berkas, atau keduanya. Berkasnya disimpan dulu.
+  const [jawab, setJawab] = useState<{ note: string; jenis: DocumentKind; berkas: File | null }>({ note: '', jenis: 'POLICY', berkas: null });
+  const kirimJawaban = async () => {
+    if (!c) return;
     setSibuk(true); setGalat('');
-    try { await uploadOfflineDocument(c.id, 'POLICY', f); await muat(); } catch (e) { setGalat(kalimat(e, 'Berkas belum terkirim.')); } finally { setSibuk(false); }
+    try {
+      const d = jawab.berkas ? await uploadOfflineDocument(c.id, jawab.jenis, jawab.berkas) : null;
+      setC(await answerOffline(c.id, jawab.note, d?.id ?? null));
+      setJawab({ note: '', jenis: 'POLICY', berkas: null });
+    } catch (e) { setGalat(kalimat(e, 'Jawaban belum terkirim. Coba lagi.')); } finally { setSibuk(false); }
+  };
+  const kirimPolis = async (f: File) => {
+    if (!c) return;
+    setSibuk(true); setGalat('');
+    try { await uploadOfflineDocument(c.id, 'POLICY', f); await muat(); } catch (e) { setGalat(kalimat(e, 'Berkas belum terkirim. Coba lagi.')); } finally { setSibuk(false); }
   };
 
   const kabar = c ? kabarKomisi(c, t) : null;
@@ -98,7 +121,7 @@ export const OfflinePolicySheet: React.FC<{
 
           {/* Yang paling dicari mitra: komisinya berapa dan sudah di mana. */}
           <section className="rounded-3xl border border-brand-500/20 bg-brand-500/[0.07] p-5 dark:bg-brand-500/10" aria-label={t('Your earnings', 'Komisi dan koin Anda')}>
-            {c.commission_amount != null && !['REJECTED', 'REPORTED', 'NEEDS_AGENT'].includes(c.status) && (
+            {c.commission_amount != null && (
               <div className="mb-4 flex items-end justify-between gap-4">
                 <div><p className="text-xs font-semibold" style={redup}>{t('Commission', 'Komisi')}</p><p className="ag-num mt-1 text-2xl font-bold tabular-nums text-ds-ink">{formatIDR(c.commission_amount)}</p></div>
                 <div className="text-right"><p className="text-xs font-semibold" style={redup}>{t('Coins', 'Koin')}</p><p className="ag-num mt-1 text-lg font-bold tabular-nums text-ds-ink">{Number(c.coin_reward ?? 0).toLocaleString('id-ID')}</p></div>
@@ -109,12 +132,16 @@ export const OfflinePolicySheet: React.FC<{
           </section>
 
           {c.status === 'NEEDS_AGENT' && (
-            <label className="block">
-              <span className="mb-2 block text-sm font-bold text-ds-ink">{t('Send the file SurePath asked for', 'Kirim berkas yang diminta')}</span>
-              <span className="flex min-h-[52px] cursor-pointer items-center justify-center rounded-2xl bg-brand-700 px-4 text-sm font-bold text-white">{sibuk ? t('Sending', 'Mengirim') : t('Choose photo or PDF', 'Pilih foto atau PDF')}</span>
-              <input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png,image/webp" disabled={sibuk} onChange={(e) => { void kirimBerkas(e.target.files?.[0]); e.target.value = ''; }} />
-            </label>
+            <section className="space-y-3" aria-label={t('Answer SurePath', 'Jawab permintaan SurePath')}>
+              <label className="block"><span className="mb-1.5 block text-[13px] font-medium">{t('Your answer', 'Jawaban Anda')}</span><textarea className={inputCls} rows={3} maxLength={500} value={jawab.note} onChange={(e) => setJawab((x) => ({ ...x, note: e.target.value }))} /></label>
+              <div className="flex flex-wrap gap-2" role="group" aria-label={t('What the file is', 'Berkas apa')}>
+                {([['POLICY', t('Policy', 'Polis')], ['PAYMENT_PROOF', t('Payment proof', 'Bukti bayar')], ['OTHER', t('Other', 'Lainnya')]] as Array<[DocumentKind, string]>).map(([k, v]) => <button key={k} type="button" aria-pressed={jawab.jenis === k} onClick={() => setJawab((x) => ({ ...x, jenis: k }))} className="ag-press min-h-[44px] rounded-full border border-black/10 px-4 text-[13px] font-semibold text-ds-ink aria-pressed:border-brand-700 aria-pressed:bg-brand-700 aria-pressed:text-white dark:border-white/15">{v}</button>)}
+              </div>
+              <PilihBerkas lang={lang} berkas={jawab.berkas} judul={t('Photo or PDF, if needed', 'Foto atau PDF, bila perlu')} disabled={sibuk} onPilih={(f) => { setGalat(''); setJawab((x) => ({ ...x, berkas: f })); }} onSalah={setGalat} />
+              <AgButton className="w-full" loading={sibuk} disabled={jawab.note.trim().length < 3 && !jawab.berkas} onClick={() => void kirimJawaban()}>{t('Send to SurePath', 'Kirim ke SurePath')}</AgButton>
+            </section>
           )}
+          {c.status === 'REPORTED' && c.source === 'AGENT' && !polis && <PilihBerkas lang={lang} berkas={null} judul={sibuk ? t('Sending', 'Mengirim') : t('Add the policy file', 'Tambahkan berkas polisnya')} disabled={sibuk} onPilih={(f) => void kirimPolis(f)} onSalah={setGalat} />}
 
           {c.total_premium > 0 && c.order && (
             <section className={bagianCls} style={{ background: 'var(--ag-surface2)' }} aria-label={t('Premium', 'Premi')}>
@@ -131,7 +158,7 @@ export const OfflinePolicySheet: React.FC<{
 
           <dl className="space-y-0">
             {([[t('Policy number', 'Nomor polis'), c.policy_number], [PRODUCT_LINES[c.product_line].objek, c.object_name], [t('Sum insured', 'Nilai pertanggungan'), c.sum_insured ? formatIDR(c.sum_insured) : null],
-              [t('Policy period', 'Periode polis'), c.start_date ? `${tgl(c.start_date)} s/d ${tgl(c.end_date)}` : null], [t('Order number', 'Nomor order'), c.order?.order_number]] as Array<[string, string | null | undefined]>)
+              [t('Policy period', 'Periode polis'), c.start_date ? (c.end_date ? `${tgl(c.start_date)} s/d ${tgl(c.end_date)}` : t(`From ${tgl(c.start_date)}`, `Mulai ${tgl(c.start_date)}`)) : null], [t('Order number', 'Nomor order'), c.order?.order_number]] as Array<[string, string | null | undefined]>)
               .filter(([, v]) => !!v).map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-b border-black/5 py-3 dark:border-white/10"><dt className="text-[13px]" style={redup}>{k}</dt><dd className="min-w-0 break-words text-right text-[13px] font-semibold text-ds-ink">{v}</dd></div>)}
           </dl>
 
@@ -157,41 +184,50 @@ export const OfflinePolicySheet: React.FC<{
   );
 };
 
-const inputCls = 'w-full min-h-[48px] rounded-xl border border-black/10 bg-white px-3.5 py-3 text-base text-ds-ink outline-none transition-colors focus:border-brand-500 focus:ring-2 focus:ring-brand-500/25 aria-[invalid]:border-rose-500 dark:border-white/15 dark:bg-white/5';
-/** Mitra melaporkan penutupan. Hanya terbuka bila server mengizinkan (can_report). */
+/** Mitra melaporkan penutupan; tim SurePath yang melengkapi. Terbuka bila server mengizinkan (can_report). */
 const LaporSheet: React.FC<{ buka: boolean; lang: Language; onClose: () => void; onTerkirim: (c: OfflineCase) => void }> = ({ buka, lang, onClose, onTerkirim }) => {
   const t = pakai(lang);
-  const [f, setF] = useState({ client_name: '', product_line: 'PROPERTY' as ProductLine, object_name: '', policy_number: '', start_date: '', note: '' });
+  const [f, setF] = useState({ client_name: '', product_line: 'PROPERTY' as ProductLine, object_name: '', policy_number: '', start_date: '' });
   const [berkas, setBerkas] = useState<File | null>(null);
   const [galat, setGalat] = useState<Record<string, string>>({});
   const [umum, setUmum] = useState('');
   const [sibuk, setSibuk] = useState(false);
   const kunci = useRef(crypto.randomUUID());
+  // Laporannya sudah masuk tetapi berkasnya belum: kiriman berikutnya berkas saja.
+  const [masuk, setMasuk] = useState<OfflineCase | null>(null);
+  const kosongkan = () => { kunci.current = crypto.randomUUID(); setMasuk(null); setBerkas(null); setGalat({}); setUmum(''); setF({ client_name: '', product_line: 'PROPERTY', object_name: '', policy_number: '', start_date: '' }); };
+  const tutup = () => { if (masuk) { const c = masuk; kosongkan(); onTerkirim(c); } else onClose(); };
   const kirim = async () => {
     if (!berkas) { setUmum(t('Add the policy photo or PDF first.', 'Tambahkan foto atau PDF polisnya dulu.')); return; }
     setSibuk(true); setUmum(''); setGalat({});
+    let c = masuk;
     try {
-      const c = await reportClosing({ ...f, request_key: kunci.current });
+      if (!c) { c = await reportClosing({ ...f, request_key: kunci.current }); setMasuk(c); }
       await uploadOfflineDocument(c.id, 'POLICY', berkas);
-      kunci.current = crypto.randomUUID();
+      kosongkan();
       onTerkirim(c);
-    } catch (e) { setGalat(e instanceof OfflineError ? e.fields : {}); setUmum(kalimat(e, 'Laporan belum terkirim. Coba lagi.')); } finally { setSibuk(false); }
+    } catch (e) {
+      setGalat(e instanceof OfflineError ? e.fields : {});
+      setUmum(c ? `${t('Your report is in, the file is not yet.', 'Laporan Anda sudah masuk, berkasnya belum.')} ${kalimat(e, t('Try again.', 'Coba lagi.'))}` : kalimat(e, 'Laporan belum terkirim. Coba lagi.'));
+    } finally { setSibuk(false); }
   };
   const kolom = (k: 'client_name' | 'object_name' | 'policy_number' | 'start_date', label: string, type = 'text') => (
     <label className="block"><span className="mb-1.5 block text-[13px] font-medium">{label}</span><input type={type} className={inputCls} value={f[k]} aria-invalid={galat[k] ? true : undefined} onChange={(e) => setF((x) => ({ ...x, [k]: e.target.value }))} autoComplete="off" />{galat[k] && <span role="alert" className="mt-1 block text-xs font-semibold text-rose-700 dark:text-rose-300">{galat[k]}</span>}</label>
   );
   return (
-    <AgBottomSheet open={buka} onClose={onClose} title={t('Report a closing', 'Laporkan penutupan')} subtitle={t('For policies closed outside the app', 'Untuk polis yang ditutup di luar aplikasi')}>
+    <AgBottomSheet open={buka} onClose={tutup} title={t('Report a closing', 'Laporkan penutupan')} subtitle={t('For policies closed outside the app', 'Untuk polis yang ditutup di luar aplikasi')}>
       <div className="space-y-4">
-        <label className="flex min-h-[88px] cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-brand-500/35 p-4 text-center"><b className="text-sm text-ds-ink">{berkas ? berkas.name : t('Policy photo or PDF', 'Foto atau PDF polis')}</b><span className="text-xs text-ds-ink2">{berkas ? t('Choose again to replace', 'Pilih lagi untuk mengganti') : t('Up to 10 MB', 'Paling besar 10 MB')}</span><input type="file" className="sr-only" accept="application/pdf,image/jpeg,image/png,image/webp" onChange={(e) => { const x = e.target.files?.[0]; if (x) { const salah = checkOfflineFile(x); setUmum(salah ?? ''); if (!salah) setBerkas(x); } e.target.value = ''; }} /></label>
+        <PilihBerkas lang={lang} berkas={berkas} judul={t('Policy photo or PDF', 'Foto atau PDF polis')} disabled={sibuk} onPilih={(x) => { setUmum(''); setBerkas(x); }} onSalah={setUmum} />
+        <fieldset disabled={!!masuk} className="space-y-4 disabled:opacity-60">
         {kolom('client_name', t('Insured name', 'Nama tertanggung'))}
         <label className="block"><span className="mb-1.5 block text-[13px] font-medium">{t('Policy type', 'Jenis polis')}</span><select className={inputCls} value={f.product_line} onChange={(e) => setF((x) => ({ ...x, product_line: e.target.value as ProductLine }))}>{Object.entries(PRODUCT_LINES).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}</select></label>
         {kolom('object_name', PRODUCT_LINES[f.product_line].objek)}
         {kolom('policy_number', t('Policy number', 'Nomor polis'))}
         {kolom('start_date', t('Cover starts', 'Mulai dijamin'), 'date')}
+        </fieldset>
         {umum && <p role="alert" className="text-[13px] font-semibold text-rose-700 dark:text-rose-300">{umum}</p>}
         <AgButton className="w-full" loading={sibuk} onClick={() => void kirim()}>{t('Send to SurePath', 'Kirim ke SurePath')}</AgButton>
-        <p className="text-xs text-ds-ink2">{t('SurePath checks the figures. Commission and coins show once approved.', 'Tim SurePath memeriksa angkanya. Komisi dan koin tampil setelah disetujui.')}</p>
+        <p className="text-xs text-ds-ink2">{t('SurePath checks and completes it. Commission and coins show once approved.', 'Tim SurePath memeriksa dan melengkapinya. Komisi dan koin tampil setelah disetujui.')}</p>
       </div>
     </AgBottomSheet>
   );
@@ -213,7 +249,7 @@ export const OfflinePending: React.FC<{ lang: Language; refreshTick?: number }> 
       {rows.map((r) => (
         <button key={r.id} type="button" onClick={() => setBuka(r)} className="ag-press flex w-full items-start gap-3 rounded-[20px] border border-slate-100 bg-white p-4 text-left shadow-sm dark:border-white/10 dark:bg-white/5">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/10"><ModuleIcon id="policy" size={30} /></span>
-          <span className="min-w-0 flex-1"><b className="block truncate text-sm">{r.client_name}</b><span className="mb-2 block truncate text-xs text-ds-ink2">{[PRODUCT_LINES[r.product_line].label, r.policy_number].filter(Boolean).join(' · ')}</span>{STATUS[r.status] && <AgChip tone={STATUS[r.status]!.tone}>{t(STATUS[r.status]!.en, STATUS[r.status]!.id)}</AgChip>}</span>
+          <span className="min-w-0 flex-1"><b className="block truncate text-sm">{r.client_name}</b><span className="mb-2 block truncate text-xs font-normal text-ds-ink2">{[PRODUCT_LINES[r.product_line].label, r.policy_number].filter(Boolean).join(' · ')}</span>{STATUS[r.status] && <AgChip tone={STATUS[r.status]!.tone}>{t(STATUS[r.status]!.en, STATUS[r.status]!.id)}</AgChip>}</span>
           <ChevronRight size={14} className="shrink-0 text-slate-400" aria-hidden />
         </button>
       ))}

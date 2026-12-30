@@ -495,6 +495,10 @@ begin
     values (c.id, p_actor, case p_decision when 'RETURN' then 'RETURNED' else 'REJECTED' end, case p_decision when 'RETURN' then 'INTERNAL' else 'ALL' end, btrim(p_note));
     if p_decision = 'REJECT' then
       update sp_payments set status = 'FAILED', decision_note = 'Berkas polis ditolak', updated_at = now() where offline_case_id = c.id and status = 'PENDING';
+      if c.source = 'AGENT' then
+        insert into sp_notifications (agent_id, type, title, body, metadata)
+        values (c.agent_id, 'SYSTEM', 'Laporan polis tidak diterima', 'Laporan atas nama ' || c.client_name || ' tidak diterima: ' || btrim(p_note), jsonb_build_object('offline_case_id', c.id, 'link', 'orders'));
+      end if;
     end if;
     perform set_config('app.offline_policy', '', true);
     return c;
@@ -545,6 +549,36 @@ begin
   values (c.agent_id, 'POLICY_ISSUED', 'Polis dicatat SurePath',
     'Polis ' || btrim(c.policy_number) || ' atas nama ' || c.client_name || ' sudah masuk produksi Anda.',
     jsonb_build_object('order_id', o.id, 'link', 'policy:order:' || o.id));
+  perform set_config('app.offline_policy', '', true);
+  return c;
+end $$;
+
+-- Menutup berkas yang belum diajukan: laporan mitra yang bukan milik SurePath,
+-- atau catatan yang tidak jadi dipakai. Belum ada uang, jadi cukup satu orang,
+-- dengan alasan. Berkasnya tetap tersimpan dan nomor polisnya bebas lagi.
+create or replace function public.sp_offline_close(p_case uuid, p_actor uuid, p_version integer, p_note text)
+returns public.sp_offline_policies language plpgsql security definer set search_path to 'public', 'pg_temp' as $$
+declare c sp_offline_policies;
+begin
+  if coalesce(public.sp_offline_role(p_actor), '') not in ('MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR') then
+    raise exception 'OFFLINE_FORBIDDEN' using errcode = 'P0001';
+  end if;
+  select * into c from sp_offline_policies where id = p_case for update;
+  if c.id is null then raise exception 'OFFLINE_NOT_FOUND' using errcode = 'P0001'; end if;
+  if c.status not in ('DRAFT', 'REPORTED', 'NEEDS_AGENT', 'RETURNED') then raise exception 'OFFLINE_WRONG_STATUS' using errcode = 'P0001'; end if;
+  if c.version <> p_version then raise exception 'OFFLINE_CHANGED' using errcode = 'P0001'; end if;
+  if length(btrim(coalesce(p_note, ''))) < 5 then raise exception 'OFFLINE_REASON_REQUIRED' using errcode = 'P0001'; end if;
+  perform set_config('app.offline_policy', 'on', true);
+  update sp_offline_policies set status = 'REJECTED', decided_by = case when c.submitted_by = p_actor then null else p_actor end, decided_at = now(),
+    decision_note = btrim(p_note), version = version + 1
+   where id = c.id returning * into c;
+  update sp_payments set status = 'FAILED', decision_note = 'Berkas polis ditutup', updated_at = now() where offline_case_id = c.id and status = 'PENDING';
+  insert into sp_offline_policy_events (case_id, actor_id, kind, visibility, note)
+  values (c.id, p_actor, case c.source when 'AGENT' then 'REJECTED' else 'CLOSED' end, case c.source when 'AGENT' then 'ALL' else 'INTERNAL' end, btrim(p_note));
+  if c.source = 'AGENT' then
+    insert into sp_notifications (agent_id, type, title, body, metadata)
+    values (c.agent_id, 'SYSTEM', 'Laporan polis tidak diterima', 'Laporan atas nama ' || c.client_name || ' tidak diterima: ' || btrim(p_note), jsonb_build_object('offline_case_id', c.id, 'link', 'orders'));
+  end if;
   perform set_config('app.offline_policy', '', true);
   return c;
 end $$;

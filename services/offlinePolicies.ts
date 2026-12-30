@@ -71,9 +71,11 @@ export const requestCancelOffline = (id: string, kind: 'SALAH_CATAT' | 'POLIS_BA
 export const decideCancelOffline = (id: string, approve: boolean, note = '') => panggil<OfflineCase>('admin_decide_cancel_offline_policy', { id, approve, note });
 export const addOfflineNote = (isi: Record<string, unknown>) => panggil<OfflineCase>('admin_add_offline_note', isi);
 export const askAgentOffline = (id: string, note: string) => panggil<OfflineCase>('admin_ask_agent_offline_policy', { id, note });
+export const closeOfflinePolicy = (id: string, version: number, note: string) => panggil<OfflineCase>('admin_close_offline_policy', { id, version, note });
 export const listMyOfflinePolicies = () => panggil<{ rows: OfflineCase[]; can_report: boolean }>('agent_list_offline_policies');
 export const getMyOfflinePolicy = (ref: { id?: string; order_id?: string }) => panggil<OfflineCase>('agent_get_offline_policy', ref);
 export const reportClosing = (isi: Record<string, unknown>) => panggil<OfflineCase>('agent_report_offline_policy', isi);
+export const answerOffline = (id: string, note: string, document_id: string | null) => panggil<OfflineCase>('agent_answer_offline_policy', { id, note, document_id });
 export const offlineDocumentUrl = (document_id: string) => panggil<{ url: string; mime: string; file_name: string }>('offline_policy_document_url', { document_id });
 export interface OfflineReading { fields: Partial<OfflineFields>; insurer_id: string | null; insurer_name: string | null; total_read: number | null; mismatch: boolean }
 
@@ -98,7 +100,7 @@ export const readOfflineImage = async (file: File) => panggil<OfflineReading>('o
 // ── Kalimat ──────────────────────────────────────────────────────────────────
 export type Nada = 'ok' | 'emas' | 'merah' | undefined;
 /** Status berkas dalam satu frasa, dilihat dari yang masih harus terjadi. */
-export function offlineState(c: Pick<OfflineRow, 'status' | 'order'>): { label: string; nada: Nada } {
+export function offlineState(c: Pick<OfflineRow, 'status' | 'order'> & { source?: string; submitted_at?: string | null }): { label: string; nada: Nada } {
   switch (c.status) {
     case 'DRAFT': return { label: 'Belum diajukan', nada: undefined };
     case 'REPORTED': return { label: 'Laporan mitra', nada: 'emas' };
@@ -106,7 +108,7 @@ export function offlineState(c: Pick<OfflineRow, 'status' | 'order'>): { label: 
     case 'RETURNED': return { label: 'Perlu diperbaiki', nada: 'merah' };
     case 'SUBMITTED': return { label: 'Menunggu persetujuan', nada: 'emas' };
     case 'CANCEL_REQUESTED': return { label: 'Minta dibatalkan', nada: 'merah' };
-    case 'REJECTED': return { label: 'Ditolak', nada: undefined };
+    case 'REJECTED': return { label: c.source === 'ADMIN' && !c.submitted_at ? 'Ditutup' : 'Ditolak', nada: undefined };
     case 'CANCELLED': return { label: 'Dibatalkan', nada: undefined };
     default: break;
   }
@@ -125,6 +127,8 @@ export function offlineEventText(e: Pick<OfflineEvent, 'kind' | 'data' | 'channe
     case 'CREATED': return 'Catatan dibuat';
     case 'REPORTED': return 'Penutupan dilaporkan mitra';
     case 'ASKED_AGENT': return 'Mitra diminta melengkapi';
+    case 'ANSWERED': return 'Mitra menjawab';
+    case 'CLOSED': return 'Catatan ditutup';
     case 'SUBMITTED': return 'Diajukan untuk disetujui';
     case 'RETURNED': return 'Dikembalikan untuk diperbaiki';
     case 'REJECTED': return 'Catatan ditolak';
@@ -148,7 +152,7 @@ export function offlineEventText(e: Pick<OfflineEvent, 'kind' | 'data' | 'channe
 export function offlineEventTextEn(e: Pick<OfflineEvent, 'kind' | 'data'>): string {
   const d = e.data ?? {};
   const EN: Record<string, string> = {
-    REPORTED: 'You reported this closing', ASKED_AGENT: 'SurePath asked you for more', SUBMITTED: 'Waiting for approval', REJECTED: 'Not accepted', APPROVED: 'Approved and counted in your production',
+    REPORTED: 'You reported this closing', ASKED_AGENT: 'SurePath asked you for more', ANSWERED: 'You answered', SUBMITTED: 'Waiting for approval', REJECTED: 'Not accepted', APPROVED: 'Approved and counted in your production',
     DOCUMENT: 'File uploaded', PAYMENT_RECORDED: `${rp(d.amount)} paid ${d.payee === 'INSURER' ? 'to the insurer' : 'to SurePath'}`, PAYMENT_APPROVED: `${rp(d.amount)} confirmed`, PAYMENT_REJECTED: `${rp(d.amount)} not received`,
     PREMIUM_PAID: 'Premium paid in full', EARNINGS_HELD: 'Commission waits for the insurer', EARNINGS_CREDITED: `${rp(d.commission)} commission and ${Number(d.coins ?? 0).toLocaleString('id-ID')} coins in your wallet`,
     CANCELLED: 'Cancelled, commission and coins reversed', NOTE: 'Note from SurePath',

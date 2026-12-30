@@ -15,11 +15,11 @@ import { kalimat } from './bagian';
 import FormPolis from './FormPolis';
 import RincianPolis from './RincianPolis';
 
-type Saring = 'semua' | 'anda' | 'setuju' | 'premi' | 'selesai' | 'batal';
+type Saring = 'semua' | 'anda' | 'setuju' | 'premi' | 'tahan' | 'selesai' | 'batal';
 const IKON: Partial<Record<ProductLine, PaperIconName>> = { PROPERTY: 'home', CAR: 'car', MOTORCYCLE: 'motor' };
 const golongan = (r: OfflineRow): Exclude<Saring, 'semua' | 'anda'> | 'isi' =>
   ['REJECTED', 'CANCELLED'].includes(r.status) ? 'batal' : r.status === 'SUBMITTED' || r.status === 'CANCEL_REQUESTED' ? 'setuju'
-    : r.status === 'APPROVED' ? (r.order?.commission_credited_at ? 'selesai' : 'premi') : 'isi';
+    : r.status === 'APPROVED' ? (r.order?.commission_credited_at ? 'selesai' : r.order?.payment_status === 'PAID' ? 'tahan' : 'premi') : 'isi';
 
 const PolisManualAdmin: React.FC<{ peran: string }> = ({ peran }) => {
   const [samar] = useSamarAdmin();
@@ -71,12 +71,12 @@ const PolisManualAdmin: React.FC<{ peran: string }> = ({ peran }) => {
         { id: 'premi', label: 'Premi belum masuk', nilai: maskAmount(rupiahRingkas(menunggu), samar), ket: `${hitung('premi')} polis`, aktif: saring === 'premi', onPilih: () => setSaring((v) => (v === 'premi' ? 'semua' : 'premi')) },
         { id: 'resmi', label: 'Masuk produksi', nilai: maskAmount(rupiahRingkas(resmi.reduce((n, r) => n + r.total_premium, 0)), samar), ket: `${resmi.length} polis` },
       ]} />
-      <div className="mj-hal__saring mj-saring-alat">
+      <div className="mj-hal__saring mj-saring-alat mj-pm-alat">
         <KotakCari nilai={kata} onUbah={setKata} petunjuk="Cari nama, nomor polis, atau mitra" labelHapus="Hapus kata pencarian" />
         <div className="mj-kepala__alat"><AlatAdmin menyegarkan={memuat} diperbarui={pada} onUlang={() => void muat()} /><Tombol jenis="utama" onClick={catat}><Plus size={18} aria-hidden />Catat polis</Tombol></div>
       </div>
       <SaringKeping<Saring> label="Saring polis manual" nilai={saring} semua="semua" onPilih={setSaring} pilihan={[
-        { id: 'semua', label: 'Semua' }, { id: 'setuju', label: 'Menunggu persetujuan', hitung: hitung('setuju') }, { id: 'premi', label: 'Menunggu premi', hitung: hitung('premi') }, { id: 'selesai', label: 'Selesai', hitung: hitung('selesai') }, { id: 'batal', label: 'Ditolak atau batal', hitung: hitung('batal') },
+        { id: 'semua', label: 'Semua' }, { id: 'setuju', label: 'Menunggu persetujuan', hitung: hitung('setuju') }, { id: 'premi', label: 'Menunggu premi', hitung: hitung('premi') }, { id: 'tahan', label: 'Komisi ditahan', hitung: hitung('tahan') }, { id: 'selesai', label: 'Selesai', hitung: hitung('selesai') }, { id: 'batal', label: 'Ditolak atau batal', hitung: hitung('batal') },
       ]} />
       {atas.length > 0 && <Grup judul="Menunggu Anda" hitung={atas.length}>{atas.map(baris)}</Grup>}
       {perBulan(sisanya, (r) => r.issued_date ?? r.created_at).map((g) => <Grup key={g.bulan} judul={g.bulan} hitung={g.isi.length}>{g.isi.map(baris)}</Grup>)}
