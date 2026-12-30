@@ -1,5 +1,5 @@
 # SurePath Session Context
-**Updated:** 2026-12-31 (panduan desain v4, dicocokkan dengan v2.104.0)
+**Updated:** 2026-12-31 (panduan desain v4, dicocokkan dengan v2.104.1)
 
 ## Desain: satu sumber
 

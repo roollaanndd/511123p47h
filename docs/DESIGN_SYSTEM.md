@@ -5,7 +5,7 @@
 | | |
 |---|---|
 | Versi panduan | 4.0, 31 Desember 2026 |
-| Dicocokkan dengan | kode di `main`, v2.104.0 |
+| Dicocokkan dengan | kode di `main`, v2.104.1 |
 | Berlaku untuk | Apps Mitra, dashboard B2B, asuransi, Admin, Operator, layar masuk, website, email, kartu ucapan, PDF, dan deck |
 | Pemilik keputusan | Roland. Keputusannya dicatat di §11 |
 | Riwayat | v3 (Des 2026) ada di riwayat git berkas ini. v1 (Jun 2026) diarsipkan, lihat §28 |
@@ -698,7 +698,7 @@ mode gelap, berkasnya, dan sumber fotonya di public/art/LICENSE.md.
 
 ## 23. Email
 
-**Ada di `main` sejak v2.104.0.** Bab rinci, termasuk cara menambah email dan ilustrasi: [`EMAIL_DESIGN.md`](EMAIL_DESIGN.md). Desain sebuah email baru sampai ke penerima setelah edge function pengirimnya dipasang.
+**Tayang v2.104.0**, di aplikasi dan di edge function pengirimnya. Bab rinci, termasuk cara menambah email dan ilustrasi: [`EMAIL_DESIGN.md`](EMAIL_DESIGN.md). Perubahan desain sampai ke penerima setelah edge function pengirimnya dipasang lagi, jadi memasangnya bagian dari rilis itu.
 
 Satu susunan untuk semua: bingkai kertas berwarna, adegan di atas, label kecil, judul, lalu lembar putih berisi rincian dan satu tombol hijau hutan. Yang berbeda hanya ilustrasi dan warnanya.
 
