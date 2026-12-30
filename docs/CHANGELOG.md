@@ -1,5 +1,20 @@
 # SurePath - Changelog
 
+## v2.100.1 - 2026-12-31
+
+### Portal nasabah ditutup sementara
+
+Permintaan pemilik 30 Des 2026.
+
+- **`/custapp`** menampilkan halaman singkat bahwa aplikasi nasabah ditutup sementara, dengan jalan menghubungi tim lewat WhatsApp atau email. Daftar, masuk, dan beli polis sebagai nasabah tidak ada di website, aplikasi yang sudah terpasang, maupun app toko.
+- Tombol beli dan daftar minat di halaman produk website menuju tim di WhatsApp selama portal ditutup.
+- **Tautan untuk klien tetap terbuka**: penawaran, persetujuan SPPA, pembayaran, e-polis, dan review asuransi tidak melewati portal ini.
+- **Hapus akun tetap berfungsi**: nasabah masuk langsung di `/hapus-akun`, dan setelah masuk tetap di halaman itu.
+- **Dibuka lagi dengan satu setelan** di `services/customerPortal.ts`. Daftar lengkapnya di `docs/PORTAL_NASABAH.md`.
+- Kartu "Untuk nasabah" di Beranda website dulu menuju alamat yang tidak ada halamannya. Sekarang ke kalkulator premi, dan ke portal nasabah saat dibuka lagi.
+- Portal mitra, B2B, operator, asuransi, dan admin tidak berubah. Harga, komisi, alur order, server, dan database tidak berubah.
+- **Uji**: `portalNasabah.test.tsx` (58 uji, keadaan tertutup dan terbuka), `tests/e2e.spec.ts`.
+
 ## v2.100.0 - 2026-12-30
 
 ### Order mitra dari pengajuan sampai e-polis: tersimpan, bisa diperbaiki, dan semua pihak mendapat kabar

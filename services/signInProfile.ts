@@ -7,6 +7,7 @@
 // yang sama digabung, dan penolakan "sudah ada" berarti: baca lagi.
 import { ensureProfile, fetchMyProfileForLogin, supabase } from './supabaseService';
 import { signupConsentFields } from './signupConsent';
+import { isCustomerPortalOpen } from './customerPortal';
 import type { SpUser } from './dbTypes';
 
 export type SelfServeRole = 'CUSTOMER' | 'AGENT';
@@ -22,6 +23,8 @@ export type SignInProfile =
   | { kind: 'ready'; profile: SpUser; created: boolean }
   /** Akun baru tanpa peran: pemanggil menanyakannya, tidak pernah menebak. */
   | { kind: 'choose-role' }
+  /** Akun nasabah baru selama portal nasabah ditutup: tidak dibuatkan profil. */
+  | { kind: 'customer-closed' }
   | { kind: 'unavailable'; reason: string };
 
 const REREAD_DELAY_MS = 700;
@@ -63,6 +66,11 @@ async function load(user: AuthAccount, entry: SelfServeRole | null): Promise<Sig
 
   const role = selfServeRole(user, entry);
   if (!role) return { kind: 'choose-role' };
+  if (role === 'CUSTOMER' && !isCustomerPortalOpen()) {
+    // Pernah mulai mendaftar sebagai nasabah, sekarang membuka Apps Mitra:
+    // ditanya, tidak ditebak.
+    return entry === 'AGENT' ? { kind: 'choose-role' } : { kind: 'customer-closed' };
+  }
 
   let referral: string | null = null;
   try { referral = localStorage.getItem('SUREPATH_REF') || null; } catch { /* mode privat */ }

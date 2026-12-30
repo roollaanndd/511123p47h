@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Shield, Car, CheckCircle } from 'lucide-react';
 import { Language } from '../../types';
 import { SUREPATH_WHATSAPP } from '../../constants';
+import { isCustomerPortalOpen } from '../../services/customerPortal';
 import SiteLayout from './site/SiteLayout';
 import { SitePageProps } from './site/siteKit';
 
@@ -447,8 +448,8 @@ export default function PremiumCalculatorPage(props: Props) {
               )}
             </div>
 
-            {/* Secondary CTAs */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 8 }}>
+            {/* Secondary CTAs: beli sendiri hanya ditawarkan selama portal nasabah terbuka */}
+            {isCustomerPortalOpen() && <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 8 }}>
               <button
                 onClick={onSignIn}
                 style={{
@@ -471,7 +472,7 @@ export default function PremiumCalculatorPage(props: Props) {
                   {t('Masuk dulu', 'Sign in first')}
                 </button>
               </p>
-            </div>
+            </div>}
           </div>
         )}
       </div>
