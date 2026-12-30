@@ -158,9 +158,15 @@ export function vehicleUseLabel(vd: Record<string, any>): string {
 export function readInsured(order: SppaOrderInput) {
   const vd = (order.vehicle_details ?? {}) as Record<string, any>;
   const ins = (vd.insured ?? {}) as Record<string, any>;
+  const company = ins.holder_type === 'COMPANY';
   return {
+    company,
     name: orDash(ins.name, order.client_name),
-    nik: orDash(ins.nik, order.client_ktp),
+    nik: company ? DASH : orDash(ins.nik, order.client_ktp),
+    npwp: company ? orDash(ins.npwp) : DASH,
+    /** Nomor identitas sesuai jenis pemegang polis: NPWP perusahaan atau NIK. */
+    idLabel: company ? 'NPWP perusahaan' : 'NIK (KTP)',
+    idValue: company ? orDash(ins.npwp) : orDash(ins.nik, order.client_ktp),
     phone: orDash(ins.phone, order.client_phone),
     email: orDash(ins.email, order.client_email),
     birthDate: ins.birth_date ? formatIdDate(ins.birth_date) : DASH,
@@ -292,10 +298,12 @@ export function buildSppaModel(order: SppaOrderInput): SppaModel {
     {
       title: 'Pemegang polis / tertanggung',
       fields: [
-        { label: 'Nama lengkap', value: insured.name },
-        { label: 'NIK (KTP)', value: insured.nik },
-        { label: 'Tanggal lahir', value: insured.birthDate },
-        { label: 'Pekerjaan', value: insured.occupation },
+        { label: insured.company ? 'Nama perusahaan' : 'Nama lengkap', value: insured.name },
+        { label: insured.idLabel, value: insured.idValue },
+        ...(insured.company ? [] : [
+          { label: 'Tanggal lahir', value: insured.birthDate },
+          { label: 'Pekerjaan', value: insured.occupation },
+        ]),
         { label: 'Nomor HP / WhatsApp', value: insured.phone },
         { label: 'Email', value: insured.email },
         { label: 'Alamat', value: insured.address },
