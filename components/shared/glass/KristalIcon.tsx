@@ -44,7 +44,7 @@ export const KRISTAL_BY_ID: Record<string, KristalName> = {
   commission: 'commission', commission_ledger: 'commission', manual_credit: 'commission', wallet: 'payments',
   financial: 'analytics', analytics: 'analytics', reports: 'quotes', inventory: 'documents',
   // Produk & konten
-  documents: 'documents', product_config: 'box', product: 'box', policy_orders: 'order', endorsements: 'endorse',
+  documents: 'documents', product_config: 'box', product: 'box', policy_orders: 'order', offline_policies: 'order', endorsements: 'endorse',
   vehicle_pricelist: 'car', vehicle: 'car', ojk_rates: 'rates', b2b_fleet_rates: 'rates', b2b_plans: 'batches',
   website_editor: 'website', tier_promo: 'trophy', leaderboard: 'trophy', tnc_admin: 'quotes', portal_icons: 'image',
   renewals: 'renewal', renewal: 'renewal',

@@ -131,6 +131,8 @@ export interface SpPolicyOrder {
   issued_at?: string;
   payment_due_at?: string | null;
   payment_status?: 'UNPAID' | 'PENDING' | 'PAID' | 'OVERDUE' | 'WAIVED';
+  /** OFFLINE = polis yang ditutup di luar aplikasi dan dicatat SurePath. */
+  entry_source?: 'APP' | 'OFFLINE';
   sp_policy_id?: string;
   insurer_id?: string;
   insurer_name?: string;

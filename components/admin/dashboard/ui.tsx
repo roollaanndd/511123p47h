@@ -395,6 +395,7 @@ export const ADMIN_VIEW_SKELETON_VARIANT: Record<string, 'dashboard' | 'list' | 
   analytics: 'chart',
   financial: 'chart',
   policy_orders: 'list',
+  offline_policies: 'list',
   approvals: 'list',
   claims_admin: 'list',
   endorsements: 'list',

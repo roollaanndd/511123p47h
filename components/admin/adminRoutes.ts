@@ -53,6 +53,7 @@ export const TAB_SLUGS: Record<string, string> = {
   contact_leads: 'prospek',
   analytics: 'analitik',
   policy_orders: 'polis',
+  offline_policies: 'polis-manual',
   endorsements: 'endorsement',
   documents: 'dokumen',
   withdrawals: 'penarikan',

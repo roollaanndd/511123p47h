@@ -51,6 +51,7 @@ import { denyInsurerAccount } from '../_shared/insurerAccount.ts';
 import { handleB2BSettingsAction } from './actions/b2bSettings.ts';
 import { handleManualCommissionAction } from './actions/manualCommission.ts';
 import { handleFinanceRevenueAction } from './actions/financeRevenue.ts';
+import { handleOfflinePolicyAction } from './actions/offlinePolicies.ts';
 import { handleAgentPinAction } from './actions/agentPin.ts';
 import { handleAgentKycAction } from './actions/agentKyc.ts';
 import { handleWorkshopPartnersAction } from './actions/workshopPartners.ts';
@@ -426,6 +427,7 @@ Deno.serve(async (req) => {
       await handleB2BSettingsAction(action, ctx) ??
       await handleManualCommissionAction(action, ctx) ??
       await handleFinanceRevenueAction(action, ctx) ??
+      await handleOfflinePolicyAction(action, ctx) ??
       await handleAgentPinAction(action, ctx) ??
       await handleAgentKycAction(action, ctx) ??
       await handleAccountDeletionAction(action, ctx) ??
