@@ -7,6 +7,8 @@
 // Server mencatat persetujuan (waktu, versi, sidik isi SPPA, sidik perangkat
 // tersamar) lalu membuat invoice Xendit. Tanpa persetujuan ini order wizard
 // agen tidak bisa ditagih. NIK, HP dan email tampil tersamar.
+// Bila data order diperbaiki setelah dibayar, server menghapus persetujuan lama
+// dan halaman ini meminta persetujuan sekali lagi, tanpa langkah pembayaran.
 // Halaman noindex (src/seo/seo.ts, public/robots.txt).
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
@@ -60,6 +62,8 @@ const EMPTY_CONSENT: Record<CustomerConsentKey, boolean> = CUSTOMER_CONSENT_ITEM
   (acc, i) => ({ ...acc, [i.key]: false }),
   {} as Record<CustomerConsentKey, boolean>,
 );
+
+const PAID_MESSAGE = 'Order ini sudah dibayar. Polis dikirim ke email dan WhatsApp Anda setelah terbit.';
 
 const PHOTO_STATUS_LABEL: Record<string, string> = {
   LOLOS: 'Lolos',
@@ -119,6 +123,10 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
   const model = useMemo(() => (sppa ? buildSppaModel(sppa.order) : null), [sppa]);
   const holderName = sppa?.order.vehicle_details?.insured?.name ?? sppa?.order.client_name ?? '';
   const alreadyConsented = Boolean(sppa?.consent && sppa.consent.method === 'CUSTOMER_LINK' && sppa.consent.matches_current);
+  const paid = sppa?.payment_state === 'PAID';
+  // Order lunas yang datanya diperbaiki setelah dibayar. Server yang memutuskan;
+  // server lama tidak mengirim penandanya dan tetap dianggap selesai.
+  const paidNeedsConsent = paid && Boolean(sppa?.consent_needed);
   const allChecked = CUSTOMER_CONSENT_ITEMS.every((i) => consent[i.key]);
   const nameOk = typedNameMatches(typedName, holderName);
   const canSubmit = alreadyConsented || (allChecked && nameOk);
@@ -148,12 +156,21 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
       return;
     }
     if (r.consent && !r.error) {
-      const msg = r.paymentState === 'WAITING_REVIEW'
-        ? 'Persetujuan Anda tersimpan. Pembayaran dibuka setelah perusahaan asuransi selesai meninjau. Agen Anda akan mengabari.'
-        : r.paymentState === 'PAID'
-          ? 'Persetujuan tersimpan dan order ini sudah dibayar.'
-          : 'Persetujuan Anda tersimpan.';
+      const msg = paidNeedsConsent
+        ? 'Persetujuan Anda tersimpan. Order ini sudah dibayar, jadi tidak ada langkah lagi. Polis dikirim ke email dan WhatsApp Anda setelah terbit.'
+        : r.paymentState === 'WAITING_REVIEW'
+          ? 'Persetujuan Anda tersimpan. Pembayaran dibuka setelah perusahaan asuransi selesai meninjau. Agen Anda akan mengabari.'
+          : r.paymentState === 'PAID'
+            ? 'Persetujuan tersimpan dan order ini sudah dibayar.'
+            : 'Persetujuan Anda tersimpan.';
       setDone({ invoiceUrl: null, message: msg });
+      return;
+    }
+    // Polisnya sudah terbit, atau persetujuannya sudah tersimpan dari perangkat
+    // lain, selama halaman ini terbuka: tidak ada lagi yang perlu disetujui.
+    if (paidNeedsConsent && (r.code === 'CLOSED' || r.code === 'ALREADY_PAID')) {
+      const fresh = await load();
+      if (fresh.ok && fresh.sppa.payment_state === 'PAID') setDone({ invoiceUrl: null, message: PAID_MESSAGE });
       return;
     }
     const reload = r.code === 'SPPA_CONTENT_CHANGED' || r.code === 'TERMS_OUTDATED';
@@ -210,7 +227,8 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
     ? safeWhatsAppUrl(s.agent_contact.phone, `Halo, saya sudah membuka SPPA order ${m.orderNumber}. Ada data yang perlu diperbaiki: `)
     : null;
   const closed = s.payment_state === 'CLOSED';
-  const paid = s.payment_state === 'PAID';
+  const finished = closed || (paid && (!paidNeedsConsent || done !== null));
+  const askAgain = paidNeedsConsent && !finished;
 
   return (
     <div className="sp-equote-light min-h-screen bg-neutral-50">
@@ -223,7 +241,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
             </span>
           </div>
           <p className="mt-8 text-2xs font-bold tracking-widest text-emerald-400">SPPA · SURAT PERMINTAAN PENUTUPAN ASURANSI</p>
-          <h1 className="mt-2 text-2xl font-bold leading-tight">Periksa dan setujui permintaan asuransi Anda</h1>
+          <h1 className="mt-2 text-2xl font-bold leading-tight">{askAgain ? 'Periksa dan setujui lagi permintaan asuransi Anda' : 'Periksa dan setujui permintaan asuransi Anda'}</h1>
           <p className="mt-2 text-sm text-emerald-100">
             {order.product_name ?? 'Asuransi Kendaraan'}{m.insurerName !== '-' ? ` · ${m.insurerName}` : ''} · Order {m.orderNumber}
           </p>
@@ -231,6 +249,15 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
       </header>
 
       <main className="mx-auto -mt-8 max-w-2xl space-y-4 px-4 pb-16">
+        {askAgain && (
+          <Card title="Kenapa perlu disetujui lagi?" icon={<ShieldCheck size={16} className="text-brand-700" aria-hidden />}>
+            <p className="text-sm leading-relaxed text-neutral-600">
+              Ada data yang diperbaiki setelah Anda membayar, jadi SPPA ini perlu Anda baca dan setujui sekali lagi.
+              Pembayaran Anda sudah kami terima, dan Anda tidak perlu membayar lagi.
+            </p>
+          </Card>
+        )}
+
         <Card title="Apa itu SPPA?" icon={<ScrollText size={16} className="text-brand-700" aria-hidden />}>
           <p className="text-sm leading-relaxed text-neutral-600">
             SPPA adalah permintaan Anda kepada perusahaan asuransi untuk menutup asuransi. Agen membantu mengisinya,
@@ -255,7 +282,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
             ))}
           </dl>
           <div className="mt-3 flex items-center justify-between rounded-xl bg-emerald-50 px-3 py-2.5">
-            <span className="text-sm font-bold text-emerald-900">Total yang Anda bayar</span>
+            <span className="text-sm font-bold text-emerald-900">{paid ? 'Total yang sudah Anda bayar' : 'Total yang Anda bayar'}</span>
             <span className="text-base font-bold tabular-nums text-emerald-900">{rupiah(order.total_premium)}</span>
           </div>
         </Card>
@@ -289,7 +316,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
           </Card>
         )}
 
-        {(agentWa || s.agent_contact?.name) && !paid && (
+        {(agentWa || s.agent_contact?.name) && (!paid || askAgain) && (
           <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
             <AlertTriangle size={18} className="mt-0.5 shrink-0 text-amber-700" aria-hidden />
             <div className="min-w-0 flex-1 text-sm text-amber-900">
@@ -311,10 +338,10 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
           </div>
         )}
 
-        {paid || closed ? (
-          <div className="flex items-start gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-700">
+        {finished ? (
+          <div role="status" className="flex items-start gap-3 rounded-2xl border border-neutral-200 bg-white p-4 text-sm text-neutral-700">
             <ShieldCheck size={18} className="mt-0.5 shrink-0 text-emerald-700" aria-hidden />
-            <p>{paid ? 'Order ini sudah dibayar. Polis dikirim ke email dan WhatsApp Anda setelah terbit.' : 'Order ini sudah ditutup. Hubungi agen Anda bila masih ingin melanjutkan.'}</p>
+            <p>{paid ? done?.message ?? PAID_MESSAGE : 'Order ini sudah ditutup. Hubungi agen Anda bila masih ingin melanjutkan.'}</p>
           </div>
         ) : (
           <Card title="Persetujuan Anda" icon={<ShieldCheck size={16} className="text-brand-700" aria-hidden />} delay={0.22}>
@@ -418,13 +445,15 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
                 className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 text-sm font-bold text-white transition-colors hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-neutral-300 disabled:text-neutral-600"
               >
                 {submitting && <Loader2 size={16} className="animate-spin motion-reduce:animate-none" aria-hidden />}
-                {alreadyConsented
-                  ? `Lanjut bayar ${rupiah(order.total_premium)}`
-                  : `Saya setuju dan lanjut bayar ${rupiah(order.total_premium)}`}
+                {askAgain
+                  ? 'Saya setuju'
+                  : alreadyConsented
+                    ? `Lanjut bayar ${rupiah(order.total_premium)}`
+                    : `Saya setuju dan lanjut bayar ${rupiah(order.total_premium)}`}
               </motion.button>
             )}
             <p className="mt-2 text-center text-2xs leading-relaxed text-neutral-500">
-              Pembayaran diproses oleh Xendit. Jangan transfer ke rekening pribadi siapa pun.
+              {askAgain ? 'Tidak ada pembayaran tambahan. ' : 'Pembayaran diproses oleh Xendit. '}Jangan transfer ke rekening pribadi siapa pun.
             </p>
           </Card>
         )}

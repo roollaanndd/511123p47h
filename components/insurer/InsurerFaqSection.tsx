@@ -7,7 +7,12 @@ const ISI: ButirTanya[] = [
   {
     id: 'putusan', kelompok: 'Keputusan',
     tanya: 'Bagaimana memutuskan sebuah order?',
-    jawab: 'Buka order dari Beranda atau menu Polis. Periksa data, dokumen, dan hasil pemeriksaannya di tab yang tersedia, lalu pilih Setujui, Minta dokumen, atau Tolak. Permintaan dokumen dan penolakan perlu catatan, supaya pengirimnya tahu alasannya.',
+    jawab: 'Buka order dari Beranda atau menu Polis. Periksa data, dokumen, dan hasil pemeriksaannya di tab yang tersedia, lalu pilih Setujui, Minta tambahan, atau Tolak. Permintaan dan penolakan perlu catatan, supaya pengirimnya tahu alasannya.',
+  },
+  {
+    id: 'perbaikan', kelompok: 'Keputusan',
+    tanya: 'Apa yang terjadi setelah order ditolak atau diminta melengkapi?',
+    jawab: 'Kabarnya hanya sampai ke pengirim order dan SurePath. Pengirimnya bisa memperbaiki order yang sama lalu mengirimnya lagi. Order itu kembali ke giliran Anda dengan tanda "Sudah diperbaiki", lengkap dengan apa yang diubah, dan batas 24 jam dihitung dari kiriman ulangnya.',
   },
   {
     id: 'telat', kelompok: 'Keputusan',

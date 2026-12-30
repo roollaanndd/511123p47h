@@ -21,6 +21,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { sendCatalogEmail } from '../_shared/emailNotify.ts';
+import { insurerContact, submissionVars, type InsurerContact } from '../_shared/orderParties.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
 
 Deno.serve(async (req) => {
@@ -71,6 +72,7 @@ Deno.serve(async (req) => {
     const { data: pendingTokens, error: tkErr } = await db.from('sp_review_tokens')
       .select('id, token, order_id, created_at, expires_at, reminder_count, last_reminded_at, review_url')
       .is('insurer_action', null)
+      .is('actioned_at', null)
       .gt('expires_at', now.toISOString())
       .lt('reminder_count', 3)
       .order('created_at', { ascending: false })
@@ -84,27 +86,25 @@ Deno.serve(async (req) => {
       // Fetch order + insurer info for these tokens
       const orderIds = pendingTokens.map((t: any) => t.order_id);
       const { data: orders } = await db.from('sp_policy_orders')
-        .select('id, order_number, client_name, product_name, total_premium, insurer_id, insurer_name')
+        .select('id, order_number, client_name, product_name, total_premium, insurer_id, insurer_name, status, insurer_decision, vehicle_details')
         .in('id', orderIds);
       const orderMap: Record<string, any> = {};
       for (const o of (orders ?? [])) orderMap[o.id] = o;
 
       // Fetch insurer emails & WhatsApp/PIC phones for multi-channel SLA follow-up
       const insurerIds = [...new Set((orders ?? []).map((o: any) => o.insurer_id).filter(Boolean))];
-      const { data: insurers } = await db.from('sp_insurers')
-        .select('id, name, pic_name, pic_email, admin_email, pic_phone, contact_whatsapp')
-        .in('id', insurerIds);
-      const insurerMap: Record<string, any> = {};
-      for (const ins of (insurers ?? [])) insurerMap[ins.id] = ins;
+      const insurerMap: Record<string, InsurerContact | null> = {};
+      for (const id of insurerIds as string[]) insurerMap[id] = await insurerContact(db, id);
 
       for (const tk of pendingTokens) {
         const order = orderMap[tk.order_id];
         if (!order) continue;
         const insurer = insurerMap[order.insurer_id];
         if (!insurer) continue;
-        const email = insurer.pic_email || insurer.admin_email;
-        const waPhone = insurer.contact_whatsapp || insurer.pic_phone;
-        if (!email && !waPhone) continue;
+        // Order yang sudah diputuskan atau dibatalkan tidak perlu diingatkan lagi.
+        if (!['SUBMITTED', 'UNDER_REVIEW'].includes(String(order.status)) || order.insurer_decision) continue;
+        const waPhone = insurer.whatsapp;
+        if (insurer.emails.length === 0 && !waPhone) continue;
 
         const createdAt = new Date(tk.created_at);
         const hoursSinceCreated = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
@@ -129,14 +129,13 @@ Deno.serve(async (req) => {
         const premiumFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(order.total_premium ?? 0);
 
         // Send reminder email
-        if (email && RESEND_KEY && tk.review_url) {
+        for (const to of RESEND_KEY && tk.review_url ? insurer.emails : []) {
           // v2.11.0: isi dari katalog Email CRM (`insurer-reminder`).
-          void sendCatalogEmail({
-            db, resendKey: RESEND_KEY, key: 'insurer-reminder', to: email,
+          await sendCatalogEmail({
+            db, resendKey: RESEND_KEY, key: 'insurer-reminder', to,
             vars: {
-              nama_pic: String(insurer.pic_name || insurer.name || 'Tim Penanggung'),
-              no_order: String(order.order_number ?? ''),
-              nasabah: String(order.client_name ?? ''),
+              ...submissionVars(order),
+              nama_pic: insurer.picName,
               premi: premiumFmt,
               urutan: String(reminderCount + 1),
               tahap: reminderStage,
@@ -144,7 +143,7 @@ Deno.serve(async (req) => {
               portal_url: 'https://myinsurepath.com/insurerapp',
               berlaku_sampai: new Date(tk.expires_at).toLocaleDateString('id-ID'),
             },
-            idempotencyKey: `reminder:${tk.id}:${reminderCount + 1}`,
+            idempotencyKey: `reminder:${tk.id}:${reminderCount + 1}:${to}`,
           });
         }
 
@@ -152,14 +151,14 @@ Deno.serve(async (req) => {
         if (waPhone) {
           dispatchAutomatedWhatsApp({
             phone: String(waPhone),
-            contact_name: String(insurer.pic_name || insurer.name || 'PIC Asuransi'),
+            contact_name: insurer.picName,
             event_type: 'INSURER_FOLLOWUP',
             template_params: [
-              String(insurer.name ?? 'Mitra Asuransi'),
+              insurer.name,
               String(order.order_number ?? order.id),
               String(order.client_name ?? 'Nasabah'),
             ],
-            message: `⏰ *Follow-Up SLA SurePath (${reminderCount + 1}/3)*\n\nHalo tim *${insurer.name ?? 'Asuransi'}*, pengajuan polis berikut masih menunggu persetujuan underwriting (${reminderStage}):\n• No. Order: *${order.order_number ?? order.id}*\n• Nasabah: ${order.client_name ?? '-'}\n• Premi: ${premiumFmt}${tk.review_url ? `\n\nLink review langsung:\n${tk.review_url}` : ''}\n\nTerima kasih — Tim Operasi SurePath`,
+            message: `⏰ *Follow-Up SLA SurePath (${reminderCount + 1}/3)*\n\nHalo tim *${insurer.name}*, pengajuan polis berikut masih menunggu persetujuan underwriting (${reminderStage}):\n• No. Order: *${order.order_number ?? order.id}*\n• Nasabah: ${order.client_name ?? '-'}\n• Premi: ${premiumFmt}${tk.review_url ? `\n\nLink review langsung:\n${tk.review_url}` : ''}\n\nTerima kasih — Tim Operasi SurePath`,
           });
           results.wa_followups_sent++;
         }
@@ -190,7 +189,7 @@ Deno.serve(async (req) => {
     // ── 2. Notify customers/agents with UNDER_REVIEW (REQUEST_INFO) > 48h ────
     const fortyEightHoursAgo = new Date(now.getTime() - 48 * 60 * 60 * 1000).toISOString();
     const { data: overdueOrders, error: odErr } = await db.from('sp_policy_orders')
-      .select('id, order_number, client_name, client_phone, agent_id, insurer_decision_notes, reviewed_at')
+      .select('id, order_number, client_name, client_phone, agent_id, client_id, insurer_decision_notes, reviewed_at')
       .eq('status', 'UNDER_REVIEW')
       .eq('insurer_decision', 'REQUEST_INFO')
       .lt('reviewed_at', fortyEightHoursAgo);
@@ -200,6 +199,15 @@ Deno.serve(async (req) => {
     }
 
     if (overdueOrders && overdueOrders.length > 0) {
+      // Catatan asuransi hanya untuk pengajunya: mitra bila ordernya dari mitra,
+      // nasabah hanya bila ia mengajukan sendiri.
+      const submitterIds = [...new Set(overdueOrders.map((o: any) => o.agent_id).filter(Boolean))];
+      const { data: submitters } = submitterIds.length
+        ? await db.from('sp_users').select('id, name, phone, role').in('id', submitterIds)
+        : { data: [] };
+      const submitterMap: Record<string, any> = {};
+      for (const u of (submitters ?? [])) submitterMap[u.id] = u;
+
       for (const order of overdueOrders) {
         // Check if we already sent a reminder notification for this order
         const { data: existing } = await db.from('sp_notifications')
@@ -217,17 +225,22 @@ Deno.serve(async (req) => {
             title: 'Lengkapi Info dari Insurer',
             body: `${order.order_number}: insurer meminta info tambahan. Mohon segera lengkapi agar polis bisa diproses. Catatan: ${order.insurer_decision_notes ?? '-'}`,
             read: false,
-            metadata: { order_id: order.id, reminder: true },
+            metadata: { order_id: order.id, reminder: true, link: `policy:order:${order.id}` },
           });
           results.customer_notifications++;
         }
 
-        if (order.client_phone) {
+        const submitter = submitterMap[order.agent_id];
+        const byClient = !order.agent_id || order.agent_id === order.client_id || submitter?.role === 'CUSTOMER';
+        const to = byClient
+          ? { phone: order.client_phone, name: order.client_name ?? 'Nasabah' }
+          : { phone: submitter?.phone, name: submitter?.name ?? 'Mitra SurePath' };
+        if (to.phone) {
           dispatchAutomatedWhatsApp({
-            phone: String(order.client_phone),
-            contact_name: String(order.client_name ?? 'Nasabah SurePath'),
+            phone: String(to.phone),
+            contact_name: String(to.name),
             event_type: 'ORDER_REJECTED',
-            message: `📌 *Kelengkapan Data Pengajuan Polis*\n\nHalo ${order.client_name ?? 'Nasabah'}, pihak asuransi meminta kelengkapan data untuk order *${order.order_number ?? order.id}*.\nCatatan: ${order.insurer_decision_notes ?? 'Mohon cek aplikasi SurePath atau hubungi agen Anda.'}\n\nPT Ruang Proteksi Indonesia`,
+            message: `📌 *Kelengkapan Data Pengajuan Polis*\n\nHalo ${to.name}, pihak asuransi meminta kelengkapan data untuk order *${order.order_number ?? order.id}* atas nama ${order.client_name ?? '-'}.\nCatatan: ${order.insurer_decision_notes ?? 'Mohon cek aplikasi SurePath.'}\n\nPT Ruang Proteksi Indonesia`,
           });
         }
       }

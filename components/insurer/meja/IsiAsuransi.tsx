@@ -14,7 +14,9 @@ import { readSurveyPhotoVerification, type SurveyScore } from '../../../services
 import { normalizeSlot } from '../../../supabase/functions/verify-survey-photos/logic';
 import { publishAndDownloadQuotation } from '../../../services/quotationService';
 import { fromCustomerOrder } from '../../../services/quotationSlipAdapter';
-import type { Berkas } from '../../../services/berkas';
+import { batasDokumenBaru, dokumenBaru, type Berkas } from '../../../services/berkas';
+import { describeRequest, describeRevision, revisionCause } from '../../../services/insurerOrderQueue';
+import { lastRevision, readInsurerRequest, readRevisions, slotLabel, type OrderRevision } from '../../../supabase/functions/_shared/orderRevision';
 import SurveyScoreBreakdown from '../../shared/SurveyScoreBreakdown';
 import SurveyPhotoFindings from '../../shared/SurveyPhotoFindings';
 import SurveyReportPdfButton from '../../shared/SurveyReportPdfButton';
@@ -33,7 +35,8 @@ const NAMA_DOK: Record<string, string> = {
   STNK: 'Foto STNK', KTP: 'Foto KTP tertanggung', SURVEY_AUDIT_REPORT: 'Laporan pemeriksaan foto', VEHICLE_PHOTO: 'Foto kendaraan',
 };
 const namaDok = (d: InsurerOrderDocument) => {
-  if (d.doc_type === 'SURVEY_PHOTO') return `Foto survei ${d.meta?.slot ?? ''}`.trim();
+  // Nama sudutnya sama dengan yang dipilih saat meminta foto.
+  if (d.doc_type === 'SURVEY_PHOTO') return `Foto survei ${slotLabel(String(d.meta?.slot ?? '')).toLowerCase()}`.trim();
   if (d.doc_type === 'OTHER' && d.meta?.kind === 'PRIOR_POLICY') return 'Salinan polis sebelumnya';
   if (d.doc_type === 'OTHER' && d.meta?.kind === 'BSTK') return 'BSTK (serah terima kendaraan baru)';
   return NAMA_DOK[d.doc_type] ?? 'Dokumen lain';
@@ -46,7 +49,8 @@ const UMUR_TAUTAN = 4 * 60_000;
 
 function useDokumenOrder(o: InsurerOrder, token: string): { hasil: HasilDokumen | null; gagal: boolean; ulang: () => void } {
   const nomor = o.order_number;
-  const kunci = `${o.id}:${o.policy_document_url ?? ''}`;
+  // Kiriman ulang membawa foto baru, jadi daftar yang tersimpan tidak dipakai lagi.
+  const kunci = `${o.id}:${o.policy_document_url ?? ''}:${lastRevision(o.vehicle_details)?.at ?? ''}`;
   const [hasil, setHasil] = useState<HasilDokumen | null>(null);
   const [gagal, setGagal] = useState(false);
   const [versi, setVersi] = useState(0);
@@ -82,12 +86,14 @@ const DokumenOrder: React.FC<{ o: InsurerOrder; token: string; asuransi: string 
     finally { setUnduh(null); }
   };
   const kendaraan = safeExternalUrl(o.vehicle_image_url);
+  const batas = batasDokumenBaru(o);
+  const kiriman = (hasil?.dok ?? []).map((d) => ({ d, baru: dokumenBaru(d.created_at, batas) })).sort((x, y) => Number(y.baru) - Number(x.baru));
   const dok: Dok[] = [
     ...(o.policy_document_url ? [{ id: 'polis', nama: `Polis ${o.policy_number ?? ''}`.trim(), ket: 'E-polis yang Anda unggah', url: safeExternalUrl(hasil?.polis), foto: false }] : []),
     ...(kendaraan ? [{ id: 'kendaraan', nama: 'Foto kendaraan', ket: 'Lihat ukuran penuh', url: kendaraan, foto: true }] : []),
-    ...(hasil?.dok ?? []).map((d) => {
+    ...kiriman.map(({ d, baru }) => {
       const pdf = d.doc_type === 'SURVEY_AUDIT_REPORT' || /pdf/i.test(d.mime_type ?? '') || /\.pdf(\?|$)/i.test(d.signed_url ?? '');
-      return { id: d.id, nama: namaDok(d), ket: pdf ? 'Buka PDF' : 'Lihat ukuran penuh', url: safeExternalUrl(d.signed_url), foto: !pdf };
+      return { id: d.id, nama: namaDok(d), ket: [baru ? `Baru, dikirim ${tanggalJam(d.created_at)}` : '', pdf ? 'Buka PDF' : 'Lihat ukuran penuh'].filter(Boolean).join(' · '), url: safeExternalUrl(d.signed_url), foto: !pdf };
     }),
   ];
   return (
@@ -124,7 +130,8 @@ const PemeriksaanOrder: React.FC<{ o: InsurerOrder; token: string; asuransi: str
     if (d.doc_type !== 'SURVEY_PHOTO') continue;
     const slot = normalizeSlot(d.meta?.slot);
     const url = safeExternalUrl(d.signed_url);
-    if (slot && url && !foto[slot]) foto[slot] = url;
+    // Urut dari yang terlama: foto ulang menggantikan foto lama, sama dengan yang dinilai server.
+    if (slot && url) foto[slot] = url;
   }
   return (
     <>
@@ -167,13 +174,28 @@ const PemeriksaanOrder: React.FC<{ o: InsurerOrder; token: string; asuransi: str
   );
 };
 
-const KEPUTUSAN: Record<string, string> = { APPROVED: 'Menyetujui order.', REQUEST_INFO: 'Meminta dokumen.', DECLINED: 'Menolak order.' };
+const KEPUTUSAN: Record<string, string> = { APPROVED: 'Menyetujui order.', REQUEST_INFO: 'Meminta tambahan.', DECLINED: 'Menolak order.' };
+/** "Memperbaiki order dan mengirimnya lagi. Data: Nomor rangka. Kiriman baru: 2 foto atau dokumen. Catatan: ..." */
+const kalimatPerbaikan = (r: OrderRevision) => {
+  const isi = describeRevision(r);
+  return ['Memperbaiki order dan mengirimnya lagi.', r.changed?.length ? `Data: ${isi.data}.` : '', r.documents > 0 ? `Kiriman baru: ${isi.dokumen}.` : '', r.note ? `Catatan: ${r.note}` : ''].filter(Boolean).join(' ');
+};
 function riwayatOrder(o: InsurerOrder): KejadianBerkas[] {
   const kode = agentCodeLabel(o);
+  const pengirim = kode.kind === 'direct' ? 'Nasabah' : kode.kind === 'code' ? `Mitra ${kode.text}` : 'Mitra';
+  const minta = o.insurer_decision === 'REQUEST_INFO' ? readInsurerRequest(o.vehicle_details) : null;
   const semua: Array<{ pada?: string | null; siapa: string; apa: string }> = [
-    { pada: o.created_at, siapa: kode.kind === 'direct' ? 'Nasabah' : kode.kind === 'code' ? `Mitra ${kode.text}` : 'Mitra', apa: 'Order dikirim.' },
+    { pada: o.created_at, siapa: pengirim, apa: 'Order dikirim.' },
     { pada: o.paid_at, siapa: 'Nasabah', apa: 'Premi dibayar.' },
-    { pada: o.insurer_decision ? o.insurer_decision_at : null, siapa: 'Anda', apa: [KEPUTUSAN[o.insurer_decision ?? ''] ?? '', o.insurer_decision_notes].filter(Boolean).join(' ') },
+    // Keputusan lama dikosongkan server saat order dikirim ulang; jejaknya ada di perbaikan.
+    ...readRevisions(o.vehicle_details).flatMap((r) => {
+      const sebab = revisionCause(r);
+      return [
+        { pada: r.decided_at, siapa: sebab.oleh, apa: [sebab.kejadian, r.reason].filter(Boolean).join(' ') },
+        { pada: r.at, siapa: pengirim, apa: kalimatPerbaikan(r) },
+      ];
+    }),
+    { pada: o.insurer_decision ? o.insurer_decision_at : null, siapa: 'Anda', apa: [KEPUTUSAN[o.insurer_decision ?? ''] ?? '', minta ? `${describeRequest(minta)}.` : '', o.insurer_decision_notes].filter(Boolean).join(' ') },
     { pada: o.issued_at, siapa: 'Anda', apa: `Polis ${o.policy_number ?? ''} terbit.`.replace('  ', ' ') },
   ];
   return semua.filter((x) => x.pada).sort((x, y) => Date.parse(y.pada!) - Date.parse(x.pada!)).map((x, i) => ({ id: String(i), siapa: x.siapa, apa: x.apa, kapan: tanggalJam(x.pada) }));

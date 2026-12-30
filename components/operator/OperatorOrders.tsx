@@ -22,9 +22,13 @@ import { publishAndDownloadQuotation } from '../../services/quotationService';
 import { fromOperatorOrder } from '../../services/quotationSlipAdapter';
 import { pendingAgeHours } from '../../services/adminMetrics';
 import { safeExternalUrl } from '../../services/opsInsurerSecurity';
+import { menungguSejak, orderMitra, perluPerbaikan } from '../../services/berkasAdmin';
+import { isResubmitted, lastRevision } from '../../supabase/functions/_shared/orderRevision';
+import { kapan } from '../shared/meja/format';
 import { AdminSegmentedTabs, triggerAdminRipple } from '../admin/dashboard/ui';
 import SlaTimer from '../shared/SlaTimer';
 import ModuleIcon from '../shared/ModuleIcon';
+import { OrderRevisionPanel, RejectOrderModal, type SheetStyles } from './OperatorOrderRevision';
 
 interface Props {
   operator: any;
@@ -55,6 +59,10 @@ const SHEET_TEXT = 'text-gray-900 dark:text-white';
 const SHEET_TEXT_MUTED = 'text-gray-500 dark:text-gray-400';
 const SHEET_BORDER = 'border-gray-200 dark:border-[#1E2D3D]';
 const SHEET_INSET = 'bg-gray-50 dark:bg-[#162035]';
+const SHEET_STYLES: SheetStyles = { bg: SHEET_BG, text: SHEET_TEXT, muted: SHEET_TEXT_MUTED, border: SHEET_BORDER, inset: SHEET_INSET };
+
+/** Order yang sudah diperbaiki dan dikirim ulang menunggu keputusan baru: "Pending". */
+const PENDING_BADGE = getStatusMeta('SUBMITTED').badgeClass;
 
 const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) => {
   const t = useT(lang);
@@ -76,6 +84,9 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
   // FIX v1.42.0: replace native prompt() with in-app modal for policy number input
   const [issueModal, setIssueModal] = useState<{ order: OperatorOrder; value: string } | null>(null);
+  // Penolakan selalu beralasan: mitra memperbaiki order dari kalimat itu.
+  const [rejectOrder, setRejectOrder] = useState<OperatorOrder | null>(null);
+  const [rejecting, setRejecting] = useState(false);
 
   useEffect(() => {
     if (initialFilter === 'b2b') {
@@ -112,15 +123,16 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
   useEffect(() => { load(); }, [load, refreshTick]);
 
   useEffect(() => {
-    if (!selectedOrder && !lightboxUrl) return;
+    if (!selectedOrder && !lightboxUrl && !rejectOrder) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (lightboxUrl) setLightboxUrl(null);
+      if (rejectOrder) { if (!rejecting) setRejectOrder(null); }
+      else if (lightboxUrl) setLightboxUrl(null);
       else if (selectedOrder) setSelectedOrder(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [selectedOrder, lightboxUrl]);
+  }, [selectedOrder, lightboxUrl, rejectOrder, rejecting]);
 
   const filtered = orders.filter(o => {
     if (!query) return true;
@@ -182,11 +194,12 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
       await updateOrderStatus(o.id, 'APPROVED', 'Disetujui oleh operator');
       // Trigger insurer review flow — generates secure token + sends email & WA
       try {
+        // Server mengirim ke semua alamat asuransi; kosong berarti hanya lewat WhatsApp.
         const { insurerEmail } = await sendInsurerReviewLink(o.id);
-        toast.success(`Order disetujui. Link review terkirim ke ${insurerEmail}`);
+        toast.success(`Order disetujui. Link review terkirim ke ${insurerEmail || 'WhatsApp asuransi'}`);
       } catch (emailErr: any) {
         // Order approved but email failed — still success, just warn
-        toast.warning(`Order disetujui, tapi email ke insurer gagal: ${emailErr.message}`);
+        toast.warning(`Order disetujui, tetapi asuransi belum dikabari: ${emailErr.message}`);
       }
       load();
     } catch (e: any) {
@@ -194,20 +207,19 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
     }
   };
 
-  const handleReject = async (o: OperatorOrder) => {
-    const ok = await confirm({
-      title: 'Tolak Pengajuan Polis',
-      description: `Tolak order ${o.order_number ?? o.id}? Nasabah akan diminta melengkapi data.`,
-      confirmLabel: 'Tolak',
-      variant: 'danger',
-    });
-    if (!ok) return;
+  const handleReject = async (o: OperatorOrder, reason: string) => {
+    setRejecting(true);
     try {
-      await updateOrderStatus(o.id, 'REJECTED', 'Ditolak oleh operator');
-      toast.info('Order ditolak');
+      await updateOrderStatus(o.id, 'REJECTED', reason);
+      toast.info(orderMitra(o) ? 'Order ditolak. Mitra sudah menerima alasannya.' : 'Order ditolak. Nasabah sudah menerima alasannya.');
+      setRejectOrder(null);
+      setSelectedOrder(null);
       load();
     } catch (e: any) {
+      // Lembarnya tetap terbuka supaya alasan yang sudah ditulis tidak hilang.
       toast.error(`Gagal menolak: ${e.message}`);
+    } finally {
+      setRejecting(false);
     }
   };
 
@@ -386,7 +398,9 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
         <div className="space-y-3">
           {filtered.map(o => {
             // FIX v1.42.0: use shared STATUS_META for consistent colors across all apps
-            const statusColor = getStatusMeta(o.status).badgeClass;
+            const resubmitted = isResubmitted(o);
+            const revision = perluPerbaikan(o);
+            const statusColor = resubmitted ? PENDING_BADGE : getStatusMeta(o.status).badgeClass;
             return (
               <div key={o.id} className="p-4 rounded-[1.5rem] border border-ds-border bg-ds-card shadow-ds-sm hover:border-emerald-500/40 hover:shadow-ds-md transition-all">
                 <div className="flex items-start justify-between gap-3">
@@ -395,14 +409,28 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                     <p className="text-sm font-bold text-ds-ink mt-0.5 truncate">{o.client_name}</p>
                     <p className="text-xs text-ds-ink2 mt-0.5">{o.product_name}</p>
                     <p className="text-xs text-ds-ink3 mt-1">{o.coverage_type} · {fmtIdr(o.total_premium)}</p>
+                    {resubmitted && (
+                      <p className="text-xs font-bold text-amber-700 dark:text-amber-400 mt-1">
+                        Sudah diperbaiki {orderMitra(o) ? 'mitra' : 'nasabah'} · {kapan(lastRevision(o.vehicle_details)?.at)}
+                      </p>
+                    )}
+                    {revision && (
+                      <p className="text-xs text-ds-ink2 mt-1 line-clamp-2">
+                        <span className="font-bold">
+                          {!revision.ditolak || (revision.pihak === 'mitra' && !revision.habis) ? `Menunggu ${revision.pihak}` : 'Alasan'}:
+                        </span>{' '}
+                        {[revision.diminta, revision.alasan].filter(Boolean).join('. ') || 'alasannya tidak tercatat'}
+                      </p>
+                    )}
                   </div>
                   <div className="flex flex-col items-end gap-1.5">
                     <span className={`text-2xs font-black uppercase tracking-widest px-2.5 py-1 rounded-full ${statusColor}`}>
-                      {o.status.replace('_', ' ')}
+                      {resubmitted ? 'Pending' : o.status.replace('_', ' ')}
                     </span>
-                    {/* SLA keputusan 48 jam untuk order yang menunggu keputusan. */}
-                    {(o.status === 'SUBMITTED' || o.status === 'UNDER_REVIEW') && (
-                      <SlaTimer hours={pendingAgeHours(o) ?? 0} targetHours={48} />
+                    {/* SLA keputusan 48 jam untuk order yang menunggu keputusan, dihitung
+                        sejak dikirim ulang. Selama gilirannya di mitra, waktunya tidak berjalan. */}
+                    {(o.status === 'SUBMITTED' || o.status === 'UNDER_REVIEW') && !revision && (
+                      <SlaTimer hours={pendingAgeHours({ status: o.status, created_at: menungguSejak(o) }) ?? 0} targetHours={48} />
                     )}
                   </div>
                 </div>
@@ -426,14 +454,14 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                       </button>
                       <button
                         type="button"
-                        onClick={(e) => { triggerAdminRipple(e); handleReject(o); }}
+                        onClick={(e) => { triggerAdminRipple(e); setRejectOrder(o); }}
                         className="adm-ripple adm-press flex-1 py-2 rounded-xl text-xs font-bold bg-rose-500 text-white flex items-center justify-center gap-1"
                       >
                         <XCircle size={12} /> Tolak
                       </button>
                     </>
                   )}
-                  {o.status === 'UNDER_REVIEW' && (
+                  {o.status === 'UNDER_REVIEW' && !revision && (
                     <button
                       type="button"
                       onClick={(e) => { triggerAdminRipple(e); handleApprove(o); }}
@@ -493,8 +521,8 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                   {(() => {
                     const meta = getStatusMeta(selectedOrder.status);
                     return (
-                      <span className={`text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${meta.badgeClass}`}>
-                        {meta.label}
+                      <span className={`text-2xs font-black uppercase tracking-wider px-2.5 py-1 rounded-full border ${isResubmitted(selectedOrder) ? PENDING_BADGE : meta.badgeClass}`}>
+                        {isResubmitted(selectedOrder) ? 'Pending' : meta.label}
                       </span>
                     );
                   })()}
@@ -510,6 +538,8 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                   </div>
                 </div>
               </div>
+
+              <OrderRevisionPanel order={selectedOrder} styles={SHEET_STYLES} />
 
               {/* Customer info */}
               <Section icon={<ModuleIcon id="clients" size={24} />} title="Data Nasabah" sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER}>
@@ -608,7 +638,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                 <DetailRow label="End Date" value={selectedOrder.end_date ?? '-'} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />
                 {selectedOrder.issued_at && <DetailRow label="Issued At" value={new Date(selectedOrder.issued_at).toLocaleString('id-ID')} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
                 {selectedOrder.reviewed_at && <DetailRow label="Reviewed At" value={new Date(selectedOrder.reviewed_at).toLocaleString('id-ID')} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
-                {selectedOrder.reviewer_notes && <DetailRow label="Reviewer Notes" value={selectedOrder.reviewer_notes} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
+                {selectedOrder.reviewer_notes && !perluPerbaikan(selectedOrder) && <DetailRow label="Reviewer Notes" value={selectedOrder.reviewer_notes} sheetText={SHEET_TEXT} sheetMuted={SHEET_TEXT_MUTED} sheetBorder={SHEET_BORDER} />}
               </Section>
 
               {/* AI review (if present) */}
@@ -659,7 +689,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                 <Download size={13} /> Generate Slip Penawaran (4 halaman)
               </button>
               <div className="flex items-center gap-2">
-                {(selectedOrder.status === 'SUBMITTED' || selectedOrder.status === 'UNDER_REVIEW') && (
+                {(selectedOrder.status === 'SUBMITTED' || selectedOrder.status === 'UNDER_REVIEW') && !perluPerbaikan(selectedOrder) && (
                   <>
                     <button
                       onClick={() => handleApprove(selectedOrder)}
@@ -668,7 +698,7 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
                       <CheckCircle2 size={14} /> Setujui
                     </button>
                     <button
-                      onClick={() => handleReject(selectedOrder)}
+                      onClick={() => setRejectOrder(selectedOrder)}
                       className="adm-ripple adm-press flex-1 py-3 rounded-xl text-sm font-bold bg-rose-600 hover:bg-rose-700 text-white active:scale-95 transition-transform flex items-center justify-center gap-1.5 shadow-lg shadow-rose-600/25"
                     >
                       <XCircle size={14} /> Tolak
@@ -710,6 +740,13 @@ const OperatorOrders: React.FC<Props> = ({ lang, refreshTick, initialFilter }) =
           <button className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 text-white text-xl flex items-center justify-center" aria-label="Tutup">✕</button>
           <img loading="lazy" src={lightboxUrl} alt="Foto kendaraan" className="max-w-full max-h-full object-contain rounded-xl" />
         </div>
+      )}
+
+      {rejectOrder && (
+        <RejectOrderModal
+          key={rejectOrder.id} order={rejectOrder} busy={rejecting} styles={SHEET_STYLES}
+          onClose={() => setRejectOrder(null)} onReject={(reason) => void handleReject(rejectOrder, reason)}
+        />
       )}
 
       {/* FIX v1.42.0: in-app modal for policy number input (replaces native prompt) */}

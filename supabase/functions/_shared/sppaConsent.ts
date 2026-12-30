@@ -16,6 +16,7 @@
 
 import { PURCHASE_TERMS_VERSION } from './purchaseTerms.ts';
 import { SPPA_DECLARATIONS } from './insuredKyc.ts';
+import { REVISION_SERVER_FIELDS } from './orderRevision.ts';
 
 export const SPPA_CONSENT_VERSION = 'sppa-consent-v1';
 /** Label kunci HMAC sidik perangkat (ganti label = ganti kunci). */
@@ -387,10 +388,23 @@ export async function evaluateConsentGate(order: SppaOrderRow): Promise<ConsentG
   return { ok: true, record: rec };
 }
 
+/**
+ * Datanya diperbaiki setelah nasabah setuju, dan nasabah belum menyetujui isi
+ * yang baru. Polis tidak boleh terbit sebelum itu.
+ */
+export function reconsentMissing(vd: unknown): boolean {
+  const o = obj(vd);
+  return requiresSppaConsent(vd) && Array.isArray(o.sppa_consent_history) && o.sppa_consent_history.length > 0 && !readConsentRecord(o.sppa_consent);
+}
+export const RECONSENT_ERROR = {
+  error: 'Data order ini diperbaiki setelah nasabah setuju. E-polis bisa terbit setelah nasabah menyetujui SPPA yang baru.',
+  code: 'SPPA_RECONSENT_REQUIRED',
+} as const;
+
 /** Buang field khusus server dari vehicle_details kiriman klien. */
 export function stripSppaServerFields<T extends Record<string, unknown>>(vd: T): T {
   const out = { ...vd } as Record<string, unknown>;
-  for (const k of SPPA_SERVER_ONLY_FIELDS) delete out[k];
+  for (const k of [...SPPA_SERVER_ONLY_FIELDS, ...REVISION_SERVER_FIELDS]) delete out[k];
   return out as T;
 }
 

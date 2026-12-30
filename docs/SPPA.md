@@ -94,6 +94,8 @@ SPPA yang benar adalah permintaan nasabah. Agen boleh mengisi, tetapi **nasabah 
 - Pembayaran hanya lewat Xendit.
 - Agen menerima notifikasi saat nasabah menyetujui.
 
+- **Data diperbaiki setelah disetujui (v2.100.0):** bila `resubmit_order` mengubah isi SPPA, persetujuan lama dipindah ke `vehicle_details.sppa_consent_history` dan nasabah diminta menyetujui ulang (`get_public_sppa` mengirim `consent_needed`). Untuk order yang sudah lunas, halamannya hanya meminta persetujuan, tanpa pembayaran baru. E-polis menunggu persetujuan itu di portal asuransi, API asuransi, dan dashboard Admin (409 `SPPA_RECONSENT_REQUIRED`).
+
 ### Bukti untuk penanggung dan admin
 
 - PDF SPPA berjudul **"Surat Permintaan Penutupan Asuransi (SPPA)"** kini memuat bagian "Persetujuan elektronik pemohon": metode, waktu (WIB), versi S&K, sidik SPPA, butir yang disetujui, dan peringatan bila perangkat sama dengan perangkat agen atau persetujuan hanya atestasi agen.

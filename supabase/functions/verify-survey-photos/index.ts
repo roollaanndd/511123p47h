@@ -541,20 +541,28 @@ Deno.serve(async (req) => {
     })),
   };
 
-  // Baca ulang vehicle_details tepat sebelum menulis agar perubahan lain tidak tertimpa.
-  const { data: fresh } = await db.from('sp_policy_orders').select('vehicle_details').eq('id', order.id).maybeSingle();
-  const freshVd = ((fresh?.vehicle_details ?? vd) ?? {}) as Record<string, unknown>;
-  const prevStatus = (freshVd.photo_verification as any)?.status ?? null;
-  const nextVd: Record<string, unknown> = { ...freshVd, photo_verification: stored };
-  const uwNext = withPhotoFinding(freshVd.uw_server, result);
-  if (uwNext) nextVd.uw_server = uwNext;
-  const { error: updErr } = await db.from('sp_policy_orders')
-    .update({ vehicle_details: nextVd, updated_at: new Date().toISOString() })
-    .eq('id', order.id);
-  if (updErr) {
-    console.error('verify-survey-photos persist failed:', updErr.code);
-    return json({ success: false, error: 'Gagal menyimpan hasil verifikasi' }, 500, CORS);
+  // Order bisa diperbaiki mitra selama foto dinilai. Hasil ditulis hanya di atas
+  // isi terbaru (kunci `updated_at`), jadi perbaikan itu tidak tertimpa.
+  let prevStatus: string | null = null;
+  let saved = false;
+  for (let attempt = 0; attempt < 4 && !saved; attempt++) {
+    const { data: fresh, error: readErr } = await db.from('sp_policy_orders')
+      .select('vehicle_details, updated_at').eq('id', order.id).maybeSingle();
+    if (readErr || !fresh) break;
+    const freshVd = (fresh.vehicle_details ?? {}) as Record<string, unknown>;
+    prevStatus = (freshVd.photo_verification as any)?.status ?? null;
+    const nextVd: Record<string, unknown> = { ...freshVd, photo_verification: stored };
+    const uwNext = withPhotoFinding(freshVd.uw_server, result);
+    if (uwNext) nextVd.uw_server = uwNext;
+    const write = db.from('sp_policy_orders')
+      .update({ vehicle_details: nextVd, updated_at: new Date().toISOString() })
+      .eq('id', order.id);
+    const { data: done, error: updErr } = await (fresh.updated_at ? write.eq('updated_at', fresh.updated_at) : write.is('updated_at', null))
+      .select('id').maybeSingle();
+    if (updErr) { console.error('verify-survey-photos persist failed:', updErr.code); break; }
+    saved = Boolean(done);
   }
+  if (!saved) return json({ success: false, error: 'Gagal menyimpan hasil verifikasi' }, 500, CORS);
 
   if (result.status !== 'LOLOS' && prevStatus !== result.status) {
     const first = result.deductions.find((d) => d.hard) ?? result.deductions.find((d) => (d.points ?? 0) < 0);

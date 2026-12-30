@@ -20,6 +20,8 @@ const ADMIN_NOTIF_META: Record<string, AdminNotifMeta> = {
   CLAIM_FRAUD_ALERT:  { iconId: 'security', cls: 'text-rose-700 dark:text-rose-200' },
   POLICY_ISSUED:      { iconId: 'policy', cls: 'text-ds-green' },
   ORDER_REJECTED:     { iconId: 'approvals', cls: 'text-rose-700 dark:text-rose-200' },
+  ORDER_RESUBMITTED:  { iconId: 'policy_orders', cls: 'text-ds-amber' },
+  ORDER_SAVE_FAILED:  { iconId: 'settings', cls: 'text-rose-700 dark:text-rose-200' },
   ORDER_CANCELLED:    { iconId: 'policy_orders', cls: 'text-ds-ink3' },
   AGENT_VERIFIED:     { iconId: 'agents', cls: 'text-ds-green' },
   AGENT_REJECTED:     { iconId: 'agents', cls: 'text-rose-700 dark:text-rose-200' },
