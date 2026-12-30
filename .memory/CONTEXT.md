@@ -1,5 +1,14 @@
 # SurePath Session Context
-**Updated:** 2026-12-30 (v2.99.0 Log pendaftaran di Admin)
+**Updated:** 2026-12-30 (v2.100.0 Order mitra dari pengajuan sampai e-polis)
+
+## 30 Des 2026 — v2.100.0 Order, keputusan asuransi, dan perbaikan
+
+- Pemilik (30 Des): order harus sampai ke Admin dan asuransi beserta dokumennya; asuransi wajib memberi alasan saat menolak; mitra memperbaiki lalu ordernya Pending; tiap tindakan asuransi hanya dikabarkan ke Admin SurePath dan pengajunya. Berlaku untuk semua asuransi.
+- Aturan perbaikan hanya di `_shared/orderRevision.ts` (dipakai server dan semua layar). Kolom yang menentukan premi sengaja tidak ada di situ.
+- Subjek setiap email pengajuan wajib menyebut nama tertanggung, pelat, dan nomor order: tandai templatnya `submission: true` di `_shared/emailCatalog.ts`. KTP dan NPWP tidak boleh masuk subjek.
+- Siapa pun yang mengubah `status` atau `vehicle_details` order memakai `writeOrder`, bukan `update` langsung, supaya keputusan dan perbaikan tidak saling menimpa.
+- `_shared/fileUploadSecurity.ts` tidak boleh mengimpor apa pun: pustaka gambar sebelumnya tidak pernah ikut terkirim ke server.
+- Alasan penolakan, permintaan asuransi, dan jejak perbaikan tidak dikirim ke nasabah order mitra (`_shared/fieldFilter.ts`).
 
 ## 30 Des 2026 — v2.99.0 Log pendaftaran
 
