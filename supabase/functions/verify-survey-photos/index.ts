@@ -26,8 +26,8 @@ import { resolveAiProvider, type AiProviderConfig } from '../_shared/aiProvider.
 import { VISION_MAX_TOKENS, callVision, parseJsonContent } from './vision.ts';
 import { sanitizeUwRules } from '../_shared/underwriting.ts';
 import {
-  ALL_SLOTS, B2B_REQUIRED_SLOTS, EXTERIOR_SLOTS, SLOT_LABEL, SURVEY_SLOTS,
-  cacheFolder, normalizeIdText, normalizeSlot, photoReadCacheKey, sanitizePhotoMeta, setReadCacheMaterial, slotFromDoc,
+  ALL_SLOTS, B2B_REQUIRED_SLOTS, EXACT_HASH_SOURCE, SLOT_LABEL, SURVEY_SLOTS,
+  cacheFolder, exactHashFromSha, mergeSetReads, normalizeIdText, setReadGroups, normalizeSlot, photoReadCacheKey, sanitizePhotoMeta, setReadCacheMaterial, slotFromDoc,
   type PhotoMeta, type SurveySlot,
 } from './logic.ts';
 import {
@@ -36,6 +36,7 @@ import {
 } from './pathyPhotoPrompt.ts';
 import { computeScore, type DuplicateKind, type ScoreResult, type ScoringPhoto } from './scoring.ts';
 import { sharePhotoDetail } from '../_shared/surveyPhotoForensics.ts';
+import { RATING_VERSION, damageNotesFrom, ratingFor } from '../_shared/surveyPhotoRules.ts';
 
 const ORDER_BUCKET = 'order-documents';
 const CACHE_BUCKET = 'agent-docs';
@@ -226,18 +227,34 @@ async function evaluate(
   const readsPromise = Promise.all(prepared.map((p) => (cfg
     ? cachedRead(db, photoReadCacheKey(p.slot, p.sha), () => callVision(cfg, buildPhotoPrompt(p.slot), [p.dataUrl], VISION_MAX_TOKENS.photo), normalizePhotoRead)
     : Promise.resolve(null))));
-  const ext = prepared.filter((p) => EXTERIOR_SLOTS.includes(p.slot)).slice(0, 3);
+  // v2.105.0 — kelompok kedua (kiri + depan + belakang) bila foto kiri ada,
+  // supaya keempat sisi dibandingkan; kelompok pertama dan kuncinya tetap.
   const setPromise: Promise<SetRead | null> = (async () => {
-    if (!cfg || ext.length < 2) return null;
-    const key = `set-${await sha256Hex(new TextEncoder().encode(setReadCacheMaterial(ext)))}`;
-    return cachedRead(db, key, () => callVision(cfg, buildSetPrompt(ext.map((p) => p.slot)), ext.map((p) => p.dataUrl), VISION_MAX_TOKENS.set), normalizeSetRead);
+    const groups = setReadGroups(prepared);
+    if (!cfg || groups.length === 0) return null;
+    const readsOf = await Promise.all(groups.map(async (ext) => {
+      const key = `set-${await sha256Hex(new TextEncoder().encode(setReadCacheMaterial(ext)))}`;
+      return cachedRead(db, key, () => callVision(cfg, buildSetPrompt(ext.map((p) => p.slot)), ext.map((p) => p.dataUrl), VISION_MAX_TOKENS.set), normalizeSetRead);
+    }));
+    // Kelompok pertama wajib terbaca; kelompok kedua hanya menambah temuan.
+    if (!readsOf[0]) return null;
+    return mergeSetReads(readsOf);
   })();
 
   // Duplikat dengan foto lain di SurePath (order lain atau klaim).
+  // Sidik berkas persis (SHA) tidak boleh dibandingkan dengan hash visual.
   const { data: hashRows } = await db.from('sp_photo_hashes')
     .select('photo_hash, source_type, source_id')
+    .neq('source_type', EXACT_HASH_SOURCE)
     .order('created_at', { ascending: false })
     .limit(5000);
+  // v2.105.0 — berkas yang persis sama di order lain, dicari dengan SHA-256.
+  // Tetap jalan walau hash visual (pustaka gambar) gagal di server.
+  const exactList = prepared.map((p) => exactHashFromSha(p.sha)).filter((h): h is bigint => h !== null);
+  const { data: exactRows } = exactList.length > 0
+    ? await db.from('sp_photo_hashes').select('photo_hash, source_id')
+      .eq('source_type', EXACT_HASH_SOURCE).in('photo_hash', exactList.map(String)).limit(200)
+    : { data: [] as any[] };
   const plateCache = new Map<string, string>();
   const plateOfOrder = async (orderId: string): Promise<string> => {
     if (plateCache.has(orderId)) return plateCache.get(orderId)!;
@@ -253,7 +270,13 @@ async function evaluate(
   for (let i = 0; i < prepared.length; i++) {
     const p = prepared[i];
     let duplicate: { kind: DuplicateKind; similarity?: number } = { kind: 'NONE' };
-    if (p.hash !== null) {
+    const exact = exactHashFromSha(p.sha);
+    const exactRow = exact === null ? null : (exactRows ?? []).find((r: any) =>
+      String(r.photo_hash) === exact.toString() && (!opts.excludeOrderId || String(r.source_id) !== opts.excludeOrderId));
+    if (exactRow) {
+      const otherPlate = await plateOfOrder(String(exactRow.source_id));
+      duplicate = { kind: otherPlate && expectedPlate && otherPlate === expectedPlate ? 'SAME_VEHICLE' : 'OTHER_VEHICLE', similarity: 100 };
+    } else if (p.hash !== null) {
       let best: { row: any; dist: number } | null = null;
       for (const row of hashRows ?? []) {
         if (opts.excludeOrderId && String(row.source_id) === opts.excludeOrderId) continue;
@@ -331,6 +354,11 @@ function publicResult(result: ScoreResult) {
     missing_slots: result.missingSlots,
     unread_slots: result.unreadSlots,
     deductions: result.deductions,
+    // v2.105.0 — peringkat A sampai E dan kondisi awal kendaraan (kerusakan
+    // yang terlihat), dihitung dari skor dan potongan di atas.
+    rating: ratingFor(result.status, result.score, result.deductions.some((d) => d.hard))?.rating ?? null,
+    rating_version: RATING_VERSION,
+    damage_notes: damageNotesFrom(result.deductions),
   };
 }
 
@@ -525,6 +553,22 @@ Deno.serve(async (req) => {
     if (rows.length > 0) await db.from('sp_photo_hashes').insert(rows);
   } catch (e) {
     console.error('verify-survey-photos hash persist failed:', e);
+  }
+  // v2.105.0 — sidik berkas persis (SHA), disimpan terpisah supaya hash visual
+  // di atas tetap tersimpan walau nilai 'SURVEY_SHA' belum diizinkan database
+  // (migrasi 20261230192737). Gagalnya dicatat, tidak menghentikan penilaian.
+  try {
+    const shaRows = photos.filter((p) => p.path && exactHashFromSha(p.sha256) !== null).map((p) => ({
+      photo_hash: exactHashFromSha(p.sha256)!.toString(), source_type: EXACT_HASH_SOURCE, source_id: order.id,
+      photo_url: `/storage/v1/object/${ORDER_BUCKET}/${p.path}`,
+    }));
+    await db.from('sp_photo_hashes').delete().eq('source_type', EXACT_HASH_SOURCE).eq('source_id', order.id);
+    if (shaRows.length > 0) {
+      const { error } = await db.from('sp_photo_hashes').insert(shaRows);
+      if (error) console.error('verify-survey-photos exact hash persist failed:', error.message);
+    }
+  } catch (e) {
+    console.error('verify-survey-photos exact hash persist failed:', e);
   }
 
   const stored = {

@@ -109,6 +109,13 @@ export interface UwInput {
   isBrandNew: boolean;
   /** ISO date (YYYY-MM-DD) of the BSTK, brand-new cars only. */
   bstkDate?: string | null;
+  /**
+   * v2.105.0 — apakah kendaraan sudah punya STNK. Mobil baru yang sudah ber-STNK
+   * tetap wajib foto survei (aturan pemilik, 30 Des 2026); hanya mobil baru
+   * yang belum punya STNK yang cukup dengan BAST/BSTK. `undefined` = perilaku
+   * lama (tidak diketahui).
+   */
+  hasStnk?: boolean;
   isEv: boolean;
   isSportCar: boolean;
   leasingCompany?: string | null;
@@ -160,12 +167,18 @@ export function makeMatches(inputMake: string, ruleMake: string): boolean {
   return a === b || a.startsWith(b) || b.startsWith(a);
 }
 
-/** Working days (Mon–Fri) after `from` up to and including `to`. Negative when `to` is before `from`. */
+/**
+ * Working days (Mon–Fri) after `from` up to and including `to`. Negative when `to` is before `from`.
+ * v2.105.0 — "hari ini" dihitung menurut tanggal Jakarta (UTC+7), sama dengan
+ * pemilih tanggal di aplikasi. Sebelumnya tanggal UTC dipakai, jadi BSTK hari ini
+ * yang diisi antara 00.00 dan 07.00 WIB terbaca "di masa depan".
+ */
 export function workingDaysBetween(fromIso: string, to: Date): number {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fromIso);
   if (!m) return NaN;
   const start = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  const end = Date.UTC(to.getUTCFullYear(), to.getUTCMonth(), to.getUTCDate());
+  const jkt = new Date(to.getTime() + 7 * 3_600_000);
+  const end = Date.UTC(jkt.getUTCFullYear(), jkt.getUTCMonth(), jkt.getUTCDate());
   if (end < start) return -1;
   let days = 0;
   for (let t = start + 86400000; t <= end; t += 86400000) {
@@ -268,9 +281,11 @@ export function evaluateUnderwriting(rules: UwRules | null | undefined, input: U
         refer('BSTK_INVALID', 'Tanggal BSTK tidak valid.');
       } else if (days < 0) {
         refer('BSTK_FUTURE', 'Tanggal BSTK di masa depan. Polis tidak boleh mundur atau maju tanggal.');
+      } else if (days <= maxDays && input.hasStnk === true) {
+        info('BRAND_NEW_HAS_STNK', 'Mobil baru ini sudah punya STNK: foto kendaraan tetap wajib.');
       } else if (days <= maxDays) {
         survey = 'NON_SURVEY';
-        info('NON_SURVEY', `BSTK ${days} hari kerja, masih dalam batas ${maxDays} hari: tanpa survei foto.`);
+        info('NON_SURVEY', `BSTK ${days} hari kerja, masih dalam batas ${maxDays} hari: cukup BAST/BSTK, tanpa foto.`);
       } else {
         info('BSTK_LATE', `BSTK sudah ${days} hari kerja (batas ${maxDays}): wajib foto kendaraan.`);
       }

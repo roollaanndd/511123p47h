@@ -51,7 +51,7 @@ export const DataOrder: React.FC<{ o: OrderDibaca; sumber: [string, React.ReactN
       )}
       <Seksi judul="Tertanggung">
         <Data baris={[
-          ['Nama', isi(orang.name)], ['NIK', isi(orang.nik)], ['Tanggal lahir', isi(orang.birthDate)], ['Pekerjaan', isi(orang.occupation)],
+          ['Nama', isi(orang.name)], [orang.company ? 'NPWP' : 'NIK', isi(orang.idValue)], !orang.company && ['Tanggal lahir', isi(orang.birthDate)], !orang.company && ['Pekerjaan', isi(orang.occupation)],
           ['Telepon', isi(orang.phone)], ['Email', isi(orang.email)],
           ['Alamat', [isi(orang.address), isi(orang.city), isi(orang.postalCode)].filter(Boolean).join(', ')],
         ]} />

@@ -75,7 +75,7 @@ export function buildFullOrderColumns(
     { header: 'Produk', width: 24, value: o => o.product_name ?? o.product_code ?? '' },
     // Pemegang polis / tertanggung (KYC)
     { header: 'Nama Tertanggung', width: 24, value: o => dash(readInsured(o).name) },
-    { header: 'NIK', width: 18, value: o => dash(readInsured(o).nik) },
+    { header: 'NIK / NPWP', width: 20, value: o => dash(readInsured(o).idValue) },
     { header: 'Tanggal Lahir', width: 12, value: o => ymd((o.vehicle_details as any)?.insured?.birth_date) },
     { header: 'Pekerjaan', width: 16, value: o => dash(readInsured(o).occupation) },
     { header: 'No. HP', width: 15, value: o => dash(readInsured(o).phone) },
