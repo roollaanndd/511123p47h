@@ -18,7 +18,7 @@ jobs:
           - version: hidup-baru
             ref: 7ecb05cd37bc53978b1fa6d1a81b8f1b9e3d1d1e
             patch: hidup.patch
-            only: v298Demo,v298Beranda,v298Poster
+            only: v298Contoh
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

@@ -603,6 +603,38 @@ const scenes = {
     }
     server.closeAllConnections(); server.close();
   },
+  async v298Contoh() {
+    const { createServer } = await import('node:http');
+    const { readFileSync, existsSync } = await import('node:fs');
+    const akar = new URL('../contoh/', import.meta.url).pathname;
+    const jenis = { html: 'text/html', css: 'text/css', js: 'text/javascript', json: 'application/json', webp: 'image/webp', svg: 'image/svg+xml', png: 'image/png', woff2: 'font/woff2' };
+    const server = createServer((q, r) => { const f = akar + decodeURIComponent(q.url.split('?')[0].slice(1) || 'index.html'); if (!existsSync(f)) { r.writeHead(404).end(); console.log('  404', q.url); return; } r.writeHead(200, { 'content-type': jenis[f.split('.').pop()] ?? 'text/plain' }).end(readFileSync(f)); }).listen(4100);
+    for (const [n, device] of [['hp', { viewport: { width: 390, height: 760 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }], ['laptop', { viewport: { width: 1280, height: 860 } }]]) {
+      const ctx = await browser.newContext({ ...device, locale: 'id-ID' }); const page = await ctx.newPage();
+      page.on('pageerror', e => console.log('  galat contoh', String(e))); page.on('console', m => { if (m.type() === 'error') console.log('  konsol', m.text()); });
+      await page.goto('http://127.0.0.1:4100/'); const f = page.frameLocator('#app');
+      const foto = async (k, ms = 700) => { await page.waitForTimeout(ms); await page.screenshot({ path: `${OUT}/c-${n}-${k}.png` }); };
+      const nav = f.getByRole('navigation', { name: 'Navigasi utama' });
+      await foto('1-beranda', 2500);
+      console.log('  bergerak', await f.locator('.ag-app').first().evaluate(() => document.getAnimations().filter(x => /agb-/.test(x.animationName ?? '') && x.playState === 'running').length));
+      await nav.getByText('Profil', { exact: true }).click(); await page.waitForTimeout(90);
+      console.log('  meluncur', await f.locator('#bar').evaluate(() => document.getAnimations().filter(x => x.effect?.target?.closest?.('.ag-dock') && !x.animationName).length));
+      await foto('2-profil', 1200);
+      await nav.getByText('Dompet', { exact: true }).click(); await foto('3-dompet', 1200);
+      await nav.getByText('Polis', { exact: true }).click(); await foto('4-polis', 1200);
+      await nav.getByRole('button', { name: /^(Jual|Buat)$/ }).click(); await foto('5-stnk', 1500); await f.locator('.ag-app button').first().click(); await foto('5b-kembali', 900);
+      if (!(await nav.isVisible())) console.log('  nav tidak tampil setelah kembali');
+      await page.locator('#acak').click(); await foto('6-acak', 1500);
+      await f.locator('.agb-promo__card').first().click(); await foto('7-poster', 1800); await f.getByRole('button', { name: 'Ganti gaya' }).click(); await foto('8-ganti', 1300); await f.getByRole('button', { name: 'Tutup' }).click();
+      await page.locator('#baru').check({ force: true }); await foto('9-baru', 1200);
+      await f.locator('.agb-start').evaluate(e => e.scrollIntoView({ block: 'center' })); await foto('10-kartu', 500);
+      await page.locator('#malam').check({ force: true }); await page.locator('#gelap').check({ force: true }); await f.locator('body').evaluate(() => scrollTo(0, 0)); await foto('11-malam', 900);
+      await f.locator('body').evaluate(() => scrollTo(0, document.documentElement.scrollHeight)); await foto('12-ujung', 700);
+      console.log('  lebar', await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]), await f.locator('body').evaluate(() => [document.documentElement.scrollWidth, innerWidth]));
+      await ctx.close();
+    }
+    server.closeAllConnections(); server.close();
+  },
   async contoh() {
     const { createServer } = await import('node:http');
     const { readFileSync, existsSync } = await import('node:fs');
