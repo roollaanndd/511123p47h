@@ -161,6 +161,25 @@ describe('install method per platform', () => {
     expect(store.getInstallState().method).toBe('ios-in-app');
   });
 
+  it('recognises webviews that do not name their app (v2.101.0)', async () => {
+    const anonim = [
+      'Mozilla/5.0 (Linux; Android 14; SM-A155F Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36',
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148',
+    ];
+    for (const ua of anonim) {
+      setUA(ua, { platform: ua.includes('iPhone') ? 'iPhone' : 'Linux armv8l' });
+      expect((await loadStore()).isInAppBrowser()).toBe(true);
+      // Webview app SurePath sendiri (Capacitor) tidak boleh disuruh pindah browser.
+      (window as any).Capacitor = { isNativePlatform: () => true };
+      expect((await loadStore()).isInAppBrowser()).toBe(false);
+      delete (window as any).Capacitor;
+    }
+    for (const ua of [ANDROID_CHROME, IPHONE_SAFARI]) {
+      setUA(ua);
+      expect((await loadStore()).isInAppBrowser()).toBe(false);
+    }
+  });
+
   it('points Chromium without a prompt at the browser menu', async () => {
     const store = await loadStore();
     expect(store.getInstallState().method).toBe('browser-menu');

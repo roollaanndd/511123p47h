@@ -66,6 +66,7 @@
     }
   ],
   "redirects": [
+    { "source": "/pasang", "destination": "/?pasang=1", "statusCode": 302 },
     { "source": "/nasabah", "destination": "/custapp", "statusCode": 302 },
     { "source": "/nasabah/:path*", "destination": "/custapp/:path*", "statusCode": 302 },
     { "source": "/mitra", "destination": "/agapps", "statusCode": 302 },

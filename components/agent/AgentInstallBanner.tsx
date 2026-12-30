@@ -39,10 +39,11 @@ const AgentInstallBanner: React.FC<Props> = ({ lang }) => {
     if (shownRef.current || installed || isInstallOfferSnoozed()) return;
     const mobile = isMobileView();
     // Ponsel: tawarkan bila ada jalan pasang yang jujur (prompt asli, panduan
-    // iPhone, atau menu Chrome Android). Komputer: hanya bila ada prompt asli,
-    // karena ikon pasang di bilah alamat sudah cukup jelas di sana.
+    // iPhone, menu Chrome Android, atau pindah dari browser di dalam aplikasi).
+    // Komputer: hanya bila ada prompt asli, karena ikon pasang di bilah
+    // alamat sudah cukup jelas di sana.
     const offer = canPrompt
-      || (mobile && (method === 'ios-safari' || (method === 'browser-menu' && isAndroid())));
+      || (mobile && (method === 'ios-safari' || method === 'ios-in-app' || (method === 'browser-menu' && isAndroid())));
     if (!offer) return;
     const id = window.setTimeout(() => {
       shownRef.current = true;
