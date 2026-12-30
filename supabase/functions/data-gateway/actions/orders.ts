@@ -6,7 +6,9 @@ import { resolveAgentFundedDiscount } from '../../_shared/policyRevenue.ts';
 import { computeAgentEarnings, premiumBase, resolveTierCoinRate, type TierCoinRow } from '../../_shared/agentEarnings.ts';
 import { capturePolicyRevenue } from './financeRevenue.ts';
 import { findClientIdByEmail } from './clientLink.ts';
-import { sendCatalogEmail, firstName } from '../../_shared/emailNotify.ts';
+import { dispatchInsurerReviewEmail, dispatchNewOrderEmails, dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
+import { insurerContact } from '../../_shared/orderParties.ts';
+import { reasonOk, REASON_REQUIRED } from '../../_shared/orderRevision.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { clampLimit } from '../../_shared/pagination.ts';
 import { issuePolicyLink, checkPolicyLink, consentFingerprintSecret } from '../../_shared/policyLinkServer.ts';
@@ -74,7 +76,7 @@ function isInsurerScopedAdmin(caller: GatewayContext['caller']): boolean {
 }
 
 export async function handleOrdersAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
-  const { db, params, caller, sendTelegram, logActivity, checkRateLimit, RESEND_KEY } = ctx;
+  const { db, params, caller, sendTelegram } = ctx;
 
   switch (action) {
     case 'get_my_orders': {
@@ -128,15 +130,14 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (!order) return json({ error: 'Order not found' }, 404);
         if (!order.insurer_id) return json({ error: 'Order has no insurer assigned' }, 400);
 
-        // Fetch insurer email & WhatsApp/PIC phone
-        const { data: ins, error: insErr } = await db.from('sp_insurers')
-          .select('id, name, admin_email, pic_email, pic_name, pic_phone, contact_whatsapp')
-          .eq('id', order.insurer_id)
-          .maybeSingle();
-        if (insErr) { const _err = safeError(insErr); return json(_err.body, _err.status); }
-        const insurerEmail = ins?.pic_email || ins?.admin_email;
-        const insurerWa = ins?.contact_whatsapp || ins?.pic_phone;
-        if (!insurerEmail && !insurerWa) return json({ error: 'Insurer has no email or WhatsApp configured' }, 400);
+        // Alamat dari menu Asuransi dan akun admin asuransi yang ditautkan.
+        const ins = await insurerContact(db, order.insurer_id);
+        if (!ins) return json({ error: 'Asuransi order ini tidak ditemukan.' }, 404);
+        const insurerEmail = ins.emails.join(', ');
+        const insurerWa = ins.whatsapp;
+        if (!insurerEmail && !insurerWa) {
+          return json({ error: `${ins.name} belum punya email atau WhatsApp. Isi dulu di menu Asuransi.`, code: 'INSURER_CONTACT_MISSING' }, 400);
+        }
 
         // Check if there's already an active (non-expired, non-actioned) token
         const { data: existing } = await db.from('sp_review_tokens')
@@ -173,48 +174,33 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
 
         const premiumFmt = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(order.total_premium ?? 0);
 
-        // Send email via Resend
-        if (insurerEmail && RESEND_KEY) {
-          // v2.11.0: isi dari katalog Email CRM (`insurer-review`). Tetap tanpa
-          // await; sendCatalogEmail tidak pernah melempar. Penerima insurer
-          // bersifat operasional, jadi tidak dihentikan oleh batas harian.
-          void sendCatalogEmail({
-            db, resendKey: RESEND_KEY, key: 'insurer-review', to: insurerEmail,
-            vars: {
-              nama_pic: String(ins?.pic_name || 'Tim ' + (ins?.name || 'Penanggung')),
-              no_order: String(order.order_number ?? ''),
-              nasabah: String(order.client_name ?? ''),
-              produk: String(order.product_name ?? ''),
-              premi: premiumFmt,
-              review_url: reviewUrl,
-              portal_url: 'https://myinsurepath.com/insurerapp',
-            },
-            idempotencyKey: `insurer-review:${order.order_number}`,
-          });
-        }
+        // Isi dari katalog Email CRM (`insurer-review`), ke semua alamat asuransi.
+        // Berjalan setelah respons; tidak pernah melempar. Penerima asuransi
+        // bersifat operasional, jadi tidak dihentikan oleh batas harian.
+        dispatchInsurerReviewEmail({ orderId, reviewUrl });
 
         // Cross-portal WA Autopilot: dispatch direct review link to Insurer PIC WhatsApp
         if (insurerWa) {
           dispatchAutomatedWhatsApp({
             phone: String(insurerWa),
-            contact_name: String(ins?.pic_name || ins?.name || 'PIC Asuransi'),
+            contact_name: ins.picName,
             event_type: 'INSURER_FOLLOWUP',
             template_params: [
-              String(ins?.name ?? 'Mitra Asuransi'),
+              ins.name,
               String(order.order_number ?? order.id),
               String(order.client_name ?? 'Nasabah'),
             ],
-            message: `📋 *Pengajuan Polis Siap Review — SurePath*\n\nHalo tim *${ins?.name ?? 'Asuransi'}*, pengajuan berikut telah diteruskan oleh tim operasi SurePath untuk tinjauan underwriting:\n• No. Order: *${order.order_number ?? order.id}*\n• Nasabah: ${order.client_name ?? '-'}\n• Produk: ${order.product_name ?? '-'}\n• Total Premi: *${premiumFmt}*\n\nLink review langsung (berlaku 7 hari):\n${reviewUrl}\n\nPT Ruang Proteksi Indonesia`,
+            message: `📋 *Pengajuan Polis Siap Review — SurePath*\n\nHalo tim *${ins.name}*, pengajuan berikut telah diteruskan oleh tim operasi SurePath untuk tinjauan underwriting:\n• No. Order: *${order.order_number ?? order.id}*\n• Nasabah: ${order.client_name ?? '-'}\n• Produk: ${order.product_name ?? '-'}\n• Total Premi: *${premiumFmt}*\n\nLink review langsung (berlaku 7 hari):\n${reviewUrl}\n\nPT Ruang Proteksi Indonesia`,
           });
         }
 
         // Send Telegram alert
         sendTelegram(
           `Link Review Insurer Dikirim - SurePath\n\n` +
-          `Insurer: ${ins?.name ?? '-'}\n` +
+          `Insurer: ${ins.name}\n` +
           `No. Order: ${order.order_number}\n` +
           `Nasabah: ${order.client_name}\n` +
-          `Email PIC: ${insurerEmail ?? '-'}\n` +
+          `Email PIC: ${insurerEmail || '-'}\n` +
           `Link: ${reviewUrl}\n\n` +
           `Insurer dapat: Approve / Request Info / Decline`
         );
@@ -223,10 +209,10 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         db.from('sp_admin_notifications').insert({
           type: 'INSURER_REVIEW_SENT',
           title: 'Link Review Dikirim ke Insurer',
-          body: `${ins?.name ?? 'Insurer'} — ${order.order_number} (${order.client_name})`,
+          body: `${ins.name} — ${order.order_number} (${order.client_name})`,
           order_id: orderId,
           read: false,
-          metadata: { order_id: orderId, insurer_email: insurerEmail ?? null, insurer_wa: Boolean(insurerWa) },
+          metadata: { order_id: orderId, insurer_email: insurerEmail || null, insurer_wa: Boolean(insurerWa) },
         }).then(() => {}, () => {});
 
         return json({ data: {
@@ -235,7 +221,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           // menolak polis atas nama insurer. Operator boleh MEMICU pengiriman
           // email, tetapi tidak boleh menerima tokennya.
           ...(caller.isCoreAdmin ? { review_url: reviewUrl } : {}),
-          insurer_email: insurerEmail ?? '',
+          insurer_email: insurerEmail,
         } });
       }
 
@@ -314,6 +300,10 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         const updates: Record<string, unknown> = { updated_at: new Date().toISOString() };
         for (const k of ALLOWED) { if (k in params && k !== 'order_id') updates[k] = params[k]; }
         const s = String(params.status);
+        // Penolakan wajib beralasan: mitra memperbaiki order dari alasan itu.
+        if (s === 'REJECTED' && !reasonOk(params.reviewer_notes)) {
+          return json({ error: REASON_REQUIRED.DECLINED, code: 'REASON_REQUIRED' }, 400);
+        }
         if (['UNDER_REVIEW', 'APPROVED', 'REJECTED'].includes(s) && !updates.reviewed_at) updates.reviewed_at = new Date().toISOString();
         if (s === 'ISSUED' && !updates.issued_at) updates.issued_at = new Date().toISOString();
 
@@ -394,48 +384,13 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             });
           }
 
-          // v2.11.0 Email CRM: kabar status lewat email (tidak menunggu, tidak pernah gagal).
-          // Template dapat dimatikan/diedit admin di Email CRM.
+          // Kabar status lewat email, satu jalur dengan keputusan asuransi
+          // (_shared/emailNotify.ts). Template dapat dimatikan/diedit di Email CRM.
           if (s === 'ISSUED' || s === 'APPROVED' || s === 'REJECTED') {
-            const custKey = s === 'ISSUED' ? 'policy-issued' : s === 'APPROVED' ? 'policy-approved' : 'order-rejected';
-            if (cur.client_email) {
-              void sendCatalogEmail({
-                db, resendKey: RESEND_KEY, key: custKey, to: String(cur.client_email),
-                vars: {
-                  nama: firstName(cur.client_name),
-                  no_order: String(cur.order_number ?? ''),
-                  no_polis: policyNo,
-                  produk: String(cur.product_name ?? ''),
-                  catatan: String(params.reviewer_notes ?? '').slice(0, 300),
-                  app_url: 'https://myinsurepath.com',
-                },
-                idempotencyKey: `order-${s.toLowerCase()}:${cur.id}`,
-              });
-            }
-            if (cur.agent_id) {
-              void (async () => {
-                try {
-                  const { data: ag } = await db.from('sp_users').select('name, email').eq('id', String(cur.agent_id)).maybeSingle();
-                  if (!ag?.email) return;
-                  await sendCatalogEmail({
-                    db, resendKey: RESEND_KEY, key: 'agent-order-update', to: String(ag.email),
-                    vars: {
-                      nama: firstName(ag.name, 'Mitra'),
-                      nasabah: String(cur.client_name ?? ''),
-                      no_order: String(cur.order_number ?? ''),
-                      status: newLabel,
-                      catatan: s === 'ISSUED' && policyNo
-                        ? `Polis terbit dengan nomor ${policyNo}.`
-                        : s === 'REJECTED' && params.reviewer_notes
-                          ? `Catatan penanggung: ${String(params.reviewer_notes).slice(0, 300)}`
-                          : `Order ${cur.order_number ?? ''} kini berstatus ${newLabel}.`,
-                      portal_url: 'https://myinsurepath.com/agapps',
-                    },
-                    idempotencyKey: `agent-order-${s.toLowerCase()}:${cur.id}`,
-                  });
-                } catch { /* email tidak boleh mengganggu update status */ }
-              })();
-            }
+            dispatchOrderOutcomeEmails({
+              orderId: String(cur.id), outcome: s, by: 'SUREPATH',
+              notes: params.reviewer_notes ? String(params.reviewer_notes) : null, policyNumber: policyNo || null,
+            });
           }
 
           // For REJECTED/CANCELLED, also insert an admin notification so it shows up in the operations feed
@@ -794,6 +749,16 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           ? caller.spUser.id
           : await findClientIdByEmail(db, p.client_email, caller.ownerIds);
 
+        // Nama asuransi dari database, bukan dari kiriman klien; dipakai SPPA,
+        // email dan e-polis publik.
+        let insurerNameForOrder: string | null = null;
+        if (p.insurer_id) {
+          if (!UUID_PARAM_RE.test(String(p.insurer_id))) return json({ error: 'Asuransi tidak dikenal. Pilih ulang asuransinya.' }, 400);
+          const { data: insRow } = await db.from('sp_insurers').select('name').eq('id', String(p.insurer_id)).maybeSingle();
+          if (!insRow) return json({ error: 'Asuransi tidak dikenal. Pilih ulang asuransinya.' }, 400);
+          insurerNameForOrder = String(insRow.name ?? '').slice(0, 200) || null;
+        }
+
         // FIX v1.44.0 (pentest C1+C4): Replace `...rest` spread with strict allowlist.
         // Previously, agents could inject `status:'ISSUED'`, `commission_amount:999999999`,
         // `policy_number`, `policy_document_url`, `client_id`, etc. — bypassing review,
@@ -842,7 +807,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                                  // yang sama (indikasi agen menyetujui sendiri).
                                  ...(strictKyc && submitFp ? { sppa_submit_fp: submitFp } : {}),
                                }))(p.vehicle_details)
-                             : null,
+                             : {},
           sum_insured:       Number(p.sum_insured ?? 0),
           base_premium:      Number(p.base_premium ?? 0),
           addon_premium:     Number(p.addon_premium ?? 0),
@@ -855,9 +820,16 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                              ? String(p.delivery_method) : 'DIGITAL',
           delivery_region:   p.delivery_region ? String(p.delivery_region).slice(0, 30) : null,
           delivery_fee:      Number(p.delivery_fee ?? 0),
-          zone:              p.zone != null ? Number(p.zone) : null,
+          zone:              Number.isFinite(Number(p.zone)) ? Math.round(Number(p.zone)) : 0,
+          // Kategori dan tarif OJK dikirim wizard tetapi dulu tidak ikut disimpan.
+          // Kolom kategori wajib di database, jadi setiap order baru ditolak
+          // (30 Des 2026). Produk tanpa kategori kendaraan menyimpan null.
+          vehicle_category:  p.vehicle_category != null && Number.isFinite(Number(p.vehicle_category))
+                             ? Math.round(Number(p.vehicle_category)) : null,
+          ojk_rate:          p.ojk_rate != null && Number.isFinite(Number(p.ojk_rate)) ? Number(p.ojk_rate) : null,
           insurer_id:        p.insurer_id        ? String(p.insurer_id)                    : null,
-          addons:            p.addons            ? p.addons                                : null,
+          insurer_name:      insurerNameForOrder,
+          addons:            p.addons && typeof p.addons === 'object' ? p.addons           : {},
           ai_findings:       p.ai_findings       ? p.ai_findings                           : null,
           // FIX 2026-10-28 (audit dokumen): ai_score/ai_verdict selama ini
           // dikirim wizard tapi dibuang whitelist — InsuranceReviewPage &
@@ -1088,7 +1060,20 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         const { data, error } = await db.from('sp_policy_orders').insert(insertRow).select().single();
         if (error) {
           if (claimedPromo) await db.rpc('release_promo_code', { p_code: claimedPromo }).then(() => {}, () => {});
-          const _err = safeError(error); return json(_err.body, _err.status);
+          // Sebabnya ada di sini, bukan di isian mitra (isian sudah diperiksa di
+          // atas), jadi pesannya jujur dan kodenya bisa dicari di jejak aktivitas.
+          console.error('[create_policy_order] insert ditolak', (error as { code?: string }).code ?? '-', (error as { message?: string }).message ?? '');
+          db.from('sp_admin_notifications').insert({
+            type: 'ORDER_SAVE_FAILED',
+            title: 'Order mitra gagal disimpan',
+            body: `Order ${insertRow.product_name} dari ${caller.spUser.agent_code ?? caller.spUser.role} ditolak database (kode ${(error as { code?: string }).code ?? '-'}). Isian mitra sudah benar, periksa server.`,
+            read: false,
+            metadata: { code: (error as { code?: string }).code ?? null, actor_id: caller.authId },
+          }).then(() => {}, () => {});
+          return json({
+            error: 'Order belum tersimpan karena gangguan di sistem kami, bukan karena data Anda. Tim SurePath sudah menerima catatannya. Coba lagi sebentar lagi.',
+            code: `ORDER_NOT_SAVED_${(error as { code?: string }).code ?? 'UNKNOWN'}`,
+          }, 500);
         }
 
         // v2.20.0 — kunci angka pendapatan (komisi OJK, pendapatan tambahan)
@@ -1124,10 +1109,11 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           `Waktu: ${orderTime} WIB\n\n` +
           `Buka Admin Panel: https://myinsurepath.com/admin`
         );
-        // NOTE: Insurer review link is NOT sent here. It's sent only after
-        // operator approves the order (via admin_send_insurer_review_link
-        // action called from OperatorOrders.handleApprove). Sending it here
-        // would notify the insurer before SurePath has reviewed the order.
+        // Email ke Admin SurePath dan asuransi yang dipilih begitu pengajuan masuk
+        // (keputusan pemilik 30 Des 2026). Email asuransi hanya mengajak masuk ke
+        // Portal Asuransi. Tautan review bertoken tetap dikirim terpisah, setelah
+        // operator meneruskan order (admin_send_insurer_review_link).
+        dispatchNewOrderEmails({ orderId: String(order.id) });
 
         return json({ data });
       }

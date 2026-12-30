@@ -8,6 +8,7 @@ import { safeError } from '../../_shared/errorMap.ts';
 import { detectRasterMime, matchesFileSignature, normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
+import { applyInsurerDecision, readDecision } from './orderDecision.ts';
 import { sanitizeUwRules } from '../../_shared/underwriting.ts';
 import { isSubmissionDocumentPath } from '../../_shared/b2bAccess.ts';
 import { ownQuoteByAssignment } from '../../_shared/insurerBatchView.ts';
@@ -699,16 +700,9 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
 
     case 'submit_insurer_decision': {
         const token = String(params.token ?? '');
-        const action = String(params.action ?? '');
-        const notes = String(params.notes ?? '');
-        if (!token || !action) return json({ error: 'token and action required' }, 400);
-        const VALID_ACTIONS = ['APPROVED', 'REQUEST_INFO', 'DECLINED'];
-        if (!VALID_ACTIONS.includes(action)) return json({ error: 'Invalid action' }, 400);
-        // Notes required for REQUEST_INFO and DECLINED
-        if ((action === 'REQUEST_INFO' || action === 'DECLINED') && notes.trim().length < 5) {
-          return json({ error: 'Notes required (min 5 chars) for REQUEST_INFO and DECLINED' }, 400);
-        }
-        // Load token
+        if (!token) return json({ error: 'token and action required' }, 400);
+        const decision = readDecision(params.action, params.notes);
+        if ('stop' in decision) return decision.stop;
         const { data: rt, error: rtErr } = await db.from('sp_review_tokens')
           .select('id, order_id, expires_at, insurer_action')
           .eq('token', token)
@@ -717,124 +711,22 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (!rt) return json({ error: 'Invalid token' }, 404);
         if (new Date(rt.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
         if (rt.insurer_action) return json({ error: 'Token already acted on', existing_action: rt.insurer_action }, 409);
-        // FIX v2.7.56 (audit): cermin gerbang jalur authed — keputusan hanya
-        // saat aplikasi masih hidup (SUBMITTED/UNDER_REVIEW). Sebelumnya jalur
-        // review-token bisa menimpa status terminal (ISSUED, CANCELLED, dll).
-        const { data: currentOrder, error: curErr } = await db.from('sp_policy_orders')
-          .select('id, status')
-          .eq('id', rt.order_id)
-          .maybeSingle();
-        if (curErr) { const _err = safeError(curErr); return json(_err.body, _err.status); }
-        if (!currentOrder) return json({ error: 'Order not found' }, 404);
-        if (currentOrder.status !== 'SUBMITTED' && currentOrder.status !== 'UNDER_REVIEW') {
-          return json({ error: `Order tidak dapat diputuskan pada status ${currentOrder.status}.` }, 409);
+        // Token diklaim dulu (sekali pakai), lalu order ditulis. Bila order
+        // ternyata tidak bisa diputuskan, tokennya dilepas lagi.
+        const { data: claimed, error: claimErr } = await db.from('sp_review_tokens').update({
+          insurer_action: decision.action, insurer_notes: decision.notes, actioned_at: new Date().toISOString(),
+        }).eq('id', rt.id).is('insurer_action', null).select('id').maybeSingle();
+        if (claimErr) { const _err = safeError(claimErr); return json(_err.body, _err.status); }
+        if (!claimed) return json({ error: 'Token already acted on' }, 409);
+        const done = await applyInsurerDecision(ctx, {
+          orderId: String(rt.order_id), ...decision, request: params.request, reviewTokenId: String(rt.id), via: 'review_token',
+        });
+        if (!done.ok) {
+          await db.from('sp_review_tokens').update({ insurer_action: null, insurer_notes: null, actioned_at: null }).eq('id', rt.id);
+          return done.res;
         }
-        // Update token
-        const ts = new Date().toISOString();
-        const { error: updTokenErr } = await db.from('sp_review_tokens').update({
-          insurer_action: action,
-          insurer_notes: notes,
-          actioned_at: ts,
-        }).eq('id', rt.id);
-        if (updTokenErr) { const _err = safeError(updTokenErr); return json(_err.body, _err.status); }
-        // Map insurer action → order status
-        const orderStatus = action === 'APPROVED' ? 'APPROVED'
-          : action === 'REQUEST_INFO' ? 'UNDER_REVIEW'
-          : 'REJECTED'; // DECLINED → REJECTED
-        // Update order
-        const { data: order, error: ordErr } = await db.from('sp_policy_orders').update({
-          status: orderStatus,
-          insurer_decision: action,
-          insurer_decision_notes: notes,
-          insurer_decision_at: ts,
-          insurer_review_token_id: rt.id,
-          reviewer_notes: `Insurer ${action}: ${notes}`,
-          reviewed_at: ts,
-          updated_at: ts,
-        }).eq('id', rt.order_id).select('id, order_number, client_name, client_phone, agent_id, client_id, product_name, insurer_id').maybeSingle();
-        if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
-        // Insert admin notification
-        const decisionLabel = action === 'APPROVED' ? 'menyetujui' : action === 'REQUEST_INFO' ? 'meminta info tambahan untuk' : 'menolak';
-        db.from('sp_admin_notifications').insert({
-          type: `INSURER_${action}`,
-          title: `Insurer ${decisionLabel} pengajuan`,
-          body: `${order?.order_number ?? 'Order'} — ${order?.client_name ?? ''}: ${notes || '(tanpa catatan)'}`,
-          order_id: rt.order_id,
-          read: false,
-          metadata: { order_id: rt.order_id, action, notes, insurer_id: order?.insurer_id },
-        }).then(() => {}, () => {});
-        // Insert notification for the agent AND the customer.
-        //
-        // sp_notifications has one owner column, agent_id, and every order
-        // notification was written only for order.agent_id — so the customer
-        // was never told what happened to their own application. One row per
-        // recipient; agent_id here means "whose feed", not "an agent".
-        //
-        // Type was CLAIM_UPDATE, which is a different thing entirely. An order
-        // decision is ORDER_UPDATE.
-        {
-          const userTitle = action === 'APPROVED' ? 'Pengajuan polis disetujui insurer'
-            : action === 'REQUEST_INFO' ? 'Insurer meminta info tambahan'
-            : 'Pengajuan polis ditolak insurer';
-          const userBody = `${order?.order_number ?? ''}: ${notes || 'Mohon lengkapi persyaratan dari insurer.'}`;
-          const recipients = [...new Set([order?.agent_id, order?.client_id].filter(Boolean))];
-          for (const recipient of recipients) {
-            db.from('sp_notifications').insert({
-              agent_id: recipient,
-              type: 'ORDER_UPDATE',
-              title: userTitle,
-              body: userBody,
-              read: false,
-              metadata: { order_id: rt.order_id, action, notes },
-            }).then(() => {}, () => {});
-          }
-        }
-        // Automated WhatsApp notification to customer & agent (cross-portal sync)
-        {
-          const waEventType = action === 'APPROVED' ? 'POLICY_ISSUED' : 'ORDER_REJECTED';
-          const waStatusText = action === 'APPROVED'
-            ? 'DISETUJUI oleh penanggung dan siap diterbitkan'
-            : action === 'REQUEST_INFO'
-              ? 'membutuhkan informasi tambahan dari penanggung'
-              : 'DITOLAK oleh penanggung';
-          const waMsg =
-            `Halo, update pengajuan polis ${order?.order_number ?? rt.order_id} (${order?.client_name ?? '-'}): ` +
-            `status ${waStatusText}.${notes ? `\nCatatan: ${notes}` : ''}\n— SurePath`;
-          if (order?.client_phone) {
-            dispatchAutomatedWhatsApp({
-              phone: order.client_phone,
-              message: waMsg,
-              event_type: waEventType,
-              contact_name: order.client_name ?? undefined,
-            });
-          }
-          if (order?.agent_id) {
-            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
-              if (agentRow?.phone && agentRow.phone !== order.client_phone) {
-                dispatchAutomatedWhatsApp({
-                  phone: agentRow.phone,
-                  message: waMsg,
-                  event_type: waEventType,
-                  contact_name: agentRow.name ?? undefined,
-                });
-              }
-            }, () => {});
-          }
-        }
-        // Send Telegram alert to admin team
-        const tgTime = new Date().toLocaleString('id-ID', { timeZone: 'Asia/Jakarta' });
-        sendTelegram(
-          `Insurer Decision - SurePath\n\n` +
-          `Order: ${order?.order_number ?? rt.order_id}\n` +
-          `Nasabah: ${order?.client_name ?? '-'}\n` +
-          `Decision: ${action}\n` +
-          `Notes: ${notes || '-'}\n` +
-          `Waktu: ${tgTime} WIB`
-        );
-        // ── Log activity ────────────────────────────────────────────────────
-        dispatchOrderOutcomeEmails({ orderId: String(rt.order_id), outcome: action === 'DECLINED' ? 'REJECTED' : (action as 'APPROVED' | 'REQUEST_INFO'), notes });
-        logActivity(order?.insurer_id ?? null, rt.order_id, 'DECISION_SUBMITTED', { action, notes, via: 'review_token' });
-        return json({ data: { success: true, order_status: orderStatus, action } });
+        dispatchOrderOutcomeEmails({ orderId: String(rt.order_id), outcome: decision.action === 'DECLINED' ? 'REJECTED' : decision.action, notes: decision.notes });
+        return done.res;
       }
 
     case 'get_insurer_dashboard': {
@@ -930,14 +822,9 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
     case 'insurer_submit_decision_authed': {
         const token = String(params.token ?? '');
         const orderId = String(params.order_id ?? '');
-        const action = String(params.action ?? '');
-        const notes = String(params.notes ?? '').trim().slice(0, 2000);
-        if (!token || !orderId || !action) return json({ error: 'token, order_id, action required' }, 400);
-        const VALID_ACTIONS = ['APPROVED', 'REQUEST_INFO', 'DECLINED'];
-        if (!VALID_ACTIONS.includes(action)) return json({ error: 'Invalid action' }, 400);
-        if ((action === 'REQUEST_INFO' || action === 'DECLINED') && notes.length < 5) {
-          return json({ error: 'Notes required (min 5 chars) for REQUEST_INFO and DECLINED' }, 400);
-        }
+        if (!token || !orderId) return json({ error: 'token, order_id, action required' }, 400);
+        const decision = readDecision(params.action, params.notes);
+        if ('stop' in decision) return decision.stop;
         // Validate auth token (hash-first lookup with legacy UUID fallback)
         const { data: authToken, error: authErr } = await findInsurerAuthToken(db, token);
         if (authErr) { const _err = safeError(authErr); return json(_err.body, _err.status); }
@@ -946,106 +833,18 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (checkRateLimit && !(await checkRateLimit(`insurer-decision:${authToken.insurer_id}`, 120))) {
           return json({ error: 'Terlalu banyak keputusan dalam satu jam. Coba lagi nanti.' }, 429);
         }
-        // Verify order belongs to this insurer
+        // Order wajib milik asuransi pemegang token.
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
-          .select('id, order_number, client_name, client_phone, agent_id, client_id, product_name, insurer_id, status, insurer_decision')
+          .select('id')
           .eq('id', orderId)
           .eq('insurer_id', authToken.insurer_id)
           .maybeSingle();
         if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
         if (!order) return json({ error: 'Order not found or not assigned to your insurer' }, 404);
-        // A decision can only be made while the application is live. Issued,
-        // rejected and cancelled orders are terminal.
-        if (order.status !== 'SUBMITTED' && order.status !== 'UNDER_REVIEW') {
-          return json({ error: `Order tidak dapat diputuskan pada status ${order.status}.` }, 409);
-        }
-        // REQUEST_INFO is not terminal: once the customer/agent answers, the
-        // insurer must be able to approve or decline the same order. Only an
-        // APPROVED/DECLINED decision is final.
-        if (order.insurer_decision && order.insurer_decision !== 'REQUEST_INFO') {
-          return json({ error: 'Order already has a decision', existing_action: order.insurer_decision }, 409);
-        }
-        // Map action → order status
-        const orderStatus = action === 'APPROVED' ? 'APPROVED'
-          : action === 'REQUEST_INFO' ? 'UNDER_REVIEW' : 'REJECTED';
-        const ts = new Date().toISOString();
-        const { error: updErr } = await db.from('sp_policy_orders').update({
-          status: orderStatus,
-          insurer_decision: action,
-          insurer_decision_notes: notes,
-          insurer_decision_at: ts,
-          reviewer_notes: `Insurer ${action}: ${notes}`,
-          reviewed_at: ts,
-          updated_at: ts,
-        }).eq('id', orderId);
-        if (updErr) { const _err = safeError(updErr); return json(_err.body, _err.status); }
-        // Notifications
-        const decisionLabel = action === 'APPROVED' ? 'menyetujui' : action === 'REQUEST_INFO' ? 'meminta info tambahan untuk' : 'menolak';
-        db.from('sp_admin_notifications').insert({
-          type: `INSURER_${action}`,
-          title: `Insurer ${decisionLabel} pengajuan`,
-          body: `${order.order_number} — ${order.client_name}: ${notes || '(tanpa catatan)'}`,
-          order_id: orderId,
-          read: false,
-          metadata: { order_id: orderId, action, notes, insurer_id: authToken.insurer_id },
-        }).then(() => {}, () => {});
-        // Agent and customer both, for the reasons given on the review-token
-        // path above.
-        {
-          const userTitle = action === 'APPROVED' ? 'Pengajuan polis disetujui insurer'
-            : action === 'REQUEST_INFO' ? 'Insurer meminta info tambahan'
-            : 'Pengajuan polis ditolak insurer';
-          const recipients = [...new Set([order.agent_id, order.client_id].filter(Boolean))];
-          for (const recipient of recipients) {
-            db.from('sp_notifications').insert({
-              agent_id: recipient,
-              type: 'ORDER_UPDATE',
-              title: userTitle,
-              body: `${order.order_number}: ${notes || 'Mohon lengkapi persyaratan dari insurer.'}`,
-              read: false,
-              metadata: { order_id: orderId, action, notes },
-            }).then(() => {}, () => {});
-          }
-        }
-        // Automated WhatsApp sync to customer & agent
-        {
-          const waEventType = action === 'APPROVED' ? 'POLICY_ISSUED' : 'ORDER_REJECTED';
-          const waStatusText = action === 'APPROVED'
-            ? 'DISETUJUI oleh penanggung dan siap diterbitkan'
-            : action === 'REQUEST_INFO'
-              ? 'membutuhkan informasi tambahan dari penanggung'
-              : 'DITOLAK oleh penanggung';
-          const waMsg =
-            `Halo, update pengajuan polis ${order.order_number ?? orderId} (${order.client_name ?? '-'}): ` +
-            `status ${waStatusText}.${notes ? `\nCatatan: ${notes}` : ''}\n— SurePath`;
-          if (order.client_phone) {
-            dispatchAutomatedWhatsApp({
-              phone: order.client_phone,
-              message: waMsg,
-              event_type: waEventType,
-              contact_name: order.client_name ?? undefined,
-            });
-          }
-          if (order.agent_id) {
-            db.from('sp_users').select('phone, name').eq('id', order.agent_id).maybeSingle().then(({ data: agentRow }: { data?: { phone?: string | null; name?: string | null } | null }) => {
-              if (agentRow?.phone && agentRow.phone !== order.client_phone) {
-                dispatchAutomatedWhatsApp({
-                  phone: agentRow.phone,
-                  message: waMsg,
-                  event_type: waEventType,
-                  contact_name: agentRow.name ?? undefined,
-                });
-              }
-            }, () => {});
-          }
-        }
-        sendTelegram(
-          `Insurer Decision (Dashboard) - SurePath\n\nOrder: ${order.order_number}\nNasabah: ${order.client_name}\nDecision: ${action}\nNotes: ${notes || '-'}`
-        );
-        // ── Log activity ────────────────────────────────────────────────────
-        dispatchOrderOutcomeEmails({ orderId, outcome: action === 'DECLINED' ? 'REJECTED' : (action as 'APPROVED' | 'REQUEST_INFO'), notes });
-        logActivity(authToken.insurer_id, orderId, 'DECISION_SUBMITTED', { action, notes, via: 'dashboard' });
-        return json({ data: { success: true, order_status: orderStatus, action } });
+        const done = await applyInsurerDecision(ctx, { orderId, ...decision, request: params.request, via: 'dashboard' });
+        if (!done.ok) return done.res;
+        dispatchOrderOutcomeEmails({ orderId, outcome: decision.action === 'DECLINED' ? 'REJECTED' : decision.action, notes: decision.notes });
+        return done.res;
       }
 
     // ── Insurer: list corporate B2B submissions assigned by admin ─────────
@@ -1851,7 +1650,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
               const sourceBytes = new Uint8Array(await source.arrayBuffer());
               const actualMime = detectRasterMime(sourceBytes);
               const normalized = actualMime
-                ? await normalizeRasterImage(sourceBytes, actualMime, { maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000, maxEdge: 1200 })
+                ? await normalizeRasterImage(sourceBytes, actualMime, { maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000 })
                 : null;
               if (!normalized) return json({ error: 'Isi file logo bukan gambar valid.' }, 400);
               const finalPath = `${slug}/verified-logo-${crypto.randomUUID()}.${normalized.ext}`;
@@ -1879,7 +1678,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
               const sourceBytes = new Uint8Array(await source.arrayBuffer());
               const actualMime = detectRasterMime(sourceBytes);
               const normalized = actualMime
-                ? await normalizeRasterImage(sourceBytes, actualMime, { maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000, maxEdge: 1200 })
+                ? await normalizeRasterImage(sourceBytes, actualMime, { maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000 })
                 : null;
               if (!normalized) return json({ error: 'Isi file logo bukan gambar valid.' }, 400);
               const finalPath = `${slug}/verified-logo-${crypto.randomUUID()}.${normalized.ext}`;

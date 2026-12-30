@@ -249,7 +249,11 @@ export async function handleSppaAction(action: string, ctx: GatewayContext): Pro
         return json({ error: INVALID_LINK, code: 'INVALID' }, 404);
       }
       const payState = await paymentState(db, order);
-      if (payState === 'PAID') return json({ error: 'Order ini sudah dibayar.', code: 'ALREADY_PAID' }, 409);
+      // Order lunas hanya perlu disetujui lagi bila isinya diperbaiki setelah
+      // persetujuan lama (resubmit_order menghapus persetujuan yang tidak cocok).
+      if (payState === 'PAID' && readConsentRecord(obj(order.vehicle_details).sppa_consent)) {
+        return json({ error: 'Order ini sudah dibayar.', code: 'ALREADY_PAID' }, 409);
+      }
       if (!CONSENTABLE_STATUS.has(String(order.status))) {
         return json({ error: 'Order ini sudah ditutup. Hubungi agen Anda.', code: 'CLOSED' }, 409);
       }

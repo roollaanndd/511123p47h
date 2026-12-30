@@ -16,6 +16,7 @@
 
 import { PURCHASE_TERMS_VERSION } from './purchaseTerms.ts';
 import { SPPA_DECLARATIONS } from './insuredKyc.ts';
+import { REVISION_SERVER_FIELDS } from './orderRevision.ts';
 
 export const SPPA_CONSENT_VERSION = 'sppa-consent-v1';
 /** Label kunci HMAC sidik perangkat (ganti label = ganti kunci). */
@@ -390,7 +391,7 @@ export async function evaluateConsentGate(order: SppaOrderRow): Promise<ConsentG
 /** Buang field khusus server dari vehicle_details kiriman klien. */
 export function stripSppaServerFields<T extends Record<string, unknown>>(vd: T): T {
   const out = { ...vd } as Record<string, unknown>;
-  for (const k of SPPA_SERVER_ONLY_FIELDS) delete out[k];
+  for (const k of [...SPPA_SERVER_ONLY_FIELDS, ...REVISION_SERVER_FIELDS]) delete out[k];
   return out as T;
 }
 

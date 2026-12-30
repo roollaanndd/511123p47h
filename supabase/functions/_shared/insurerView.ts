@@ -20,6 +20,7 @@
 
 import { sharePhotoDetail, type ForensicPhotoInput } from './surveyPhotoForensics.ts';
 import { stripAgentContactFromClient } from './clientContact.ts';
+import { readInsurerRequest, revisionsForInsurer } from './orderRevision.ts';
 
 /** Kolom order yang tidak pernah keluar ke asuransi, apa pun jalurnya. */
 export const INSURER_HIDDEN_ORDER_FIELDS = [
@@ -128,6 +129,12 @@ export function sanitizeVehicleDetailsForInsurer(vd: unknown): Record<string, un
   for (const k of ['sppa_consent', 'sppa_agent_attestation'] as const) {
     if (isPlainObject(vd[k])) out[k] = pick(vd[k] as Record<string, unknown>, CONSENT_KEYS);
   }
+  // Permintaan asuransi yang terakhir dan jejak perbaikan mitra (kontak di
+  // dalam catatan mitra sudah disamarkan, lihat _shared/orderRevision.ts).
+  const request = readInsurerRequest(vd);
+  if (request) out.insurer_request = request;
+  const revisions = revisionsForInsurer(vd);
+  if (revisions.length > 0) out.revisions = revisions;
   return out;
 }
 
