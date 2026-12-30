@@ -3,8 +3,9 @@
 // Satu tempat bagi admin inti untuk:
 //   1. Ringkasan  — kuota kirim hari ini, tombol jeda darurat, batas harian.
 //   2. Template   — semua email otomatis (selamat datang, persetujuan polis,
-//                   pembayaran, reset PIN, dll): ubah teks, pratinjau langsung,
-//                   email uji, nyalakan/matikan, kembalikan ke bawaan.
+//                   pembayaran, reset PIN, dll): ubah teks, pilih desain kartu,
+//                   pratinjau langsung, email uji, nyalakan/matikan, kembalikan
+//                   ke bawaan.
 //   3. Kampanye   — pengumuman ke segmen pengguna (dengan konfirmasi + kuota).
 //   4. Riwayat    — setiap email yang dikirim/gagal/ditahan.
 //
@@ -23,6 +24,8 @@ import { useToast } from '../ui';
 type Tab = 'overview' | 'templates' | 'campaign' | 'log';
 
 interface TemplateVar { key: string; label: string; sample: string }
+/** Desain kartu dari server (supabase/functions/_shared/emailDesigns.ts). */
+interface EmailDesign { key: string; name: string; usedFor: string; image: string }
 interface TemplateText {
   subject: string; preheader: string; eyebrow: string; heading: string; intro: string;
   body: string[]; callout: string; ctaLabel: string; note: string;
@@ -33,12 +36,16 @@ interface TemplateRow {
   rows: string[]; defaults: TemplateText; text: TemplateText; customized: boolean; enabled: boolean;
   /** Email tentang satu pengajuan: server menambahkan penandanya di belakang subjek. */
   submission?: boolean;
+  /** Pilihan Admin; '' = otomatis. Server lama tidak mengirimnya. */
+  design?: string;
 }
+/** Teks dan desain disimpan bersama. */
+type Draft = TemplateText & { design: string };
 interface Stats {
   sentToday: number; dailyCap: number; paused: boolean; sent30: number; failed30: number;
   logReady: boolean; planDailyLimit: number; planMonthlyLimit: number;
 }
-interface Overview { templates: TemplateRow[]; stats: Stats; limits: Record<string, number>; segments: Record<string, string> }
+interface Overview { templates: TemplateRow[]; designs?: EmailDesign[]; stats: Stats; limits: Record<string, number>; segments: Record<string, string> }
 interface LogRow {
   id: string; template_key: string; to_email: string; subject: string | null;
   status: 'SENT' | 'FAILED' | 'SKIPPED'; error: string | null; campaign: string | null; created_at: string;
@@ -225,20 +232,51 @@ const OverviewTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({ 
   );
 };
 
+// ── Pilihan desain ──────────────────────────────────────────────────────────
+
+/** Kartu mana yang dipakai. "Otomatis" mengikuti jenis email atau kata di subjeknya. */
+const DesignPicker: React.FC<{
+  designs: EmailDesign[]; value: string; autoKey?: string; autoHint: string; onChange: (key: string) => void;
+}> = ({ designs, value, autoKey, autoHint, onChange }) => {
+  const auto = designs.find((d) => d.key === autoKey);
+  const options = [{ key: '', name: 'Otomatis', usedFor: autoHint, image: auto?.image ?? '' }, ...designs];
+  const current = options.find((o) => o.key === value) ?? options[0];
+  return (
+    <fieldset>
+      <legend className="mb-1.5 text-[11px] font-bold text-ds-ink2">Desain kartu</legend>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {options.map((o) => (
+          <label key={o.key || 'otomatis'} title={o.usedFor}
+            className={`cursor-pointer overflow-hidden rounded-xl border-2 bg-ds-card transition focus-within:ring-2 focus-within:ring-ds-green/40 ${o.key === value ? 'border-ds-green' : 'border-ds-border hover:border-ds-ink3'}`}>
+            <input type="radio" name="desain-email" className="sr-only" checked={o.key === value} onChange={() => onChange(o.key)} />
+            {o.image
+              ? <img src={o.image} alt="" loading="lazy" width={600} height={340} className="block aspect-[600/340] w-full object-cover" />
+              : <span className="flex aspect-[600/340] items-center justify-center bg-ds-card2 text-ds-ink3" aria-hidden="true"><LayoutTemplate size={18} /></span>}
+            <span className="block truncate px-2 py-1.5 text-[11px] font-bold text-ds-ink">{o.name}</span>
+          </label>
+        ))}
+      </div>
+      <p className="mt-1.5 text-[11px] text-ds-ink3">{current.usedFor}.{!value && auto ? ` Sekarang: ${auto.name}.` : ''}</p>
+    </fieldset>
+  );
+};
+
 // ── Template ────────────────────────────────────────────────────────────────
+
+const draftOf = (t: TemplateRow): Draft => ({ ...t.text, body: [...t.text.body], design: t.design ?? '' });
 
 const TemplatesTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({ ov, reload }) => {
   const toast = useToast();
   const [selKey, setSelKey] = useState(ov.templates[0]?.key ?? '');
   const tpl = useMemo(() => ov.templates.find((t) => t.key === selKey) ?? ov.templates[0], [ov.templates, selKey]);
-  const [draft, setDraft] = useState<TemplateText | null>(null);
-  const [preview, setPreview] = useState<{ subject: string; html: string } | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [preview, setPreview] = useState<{ subject: string; html: string; design?: string } | null>(null);
   const [previewing, setPreviewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [testTo, setTestTo] = useState('');
   const reqId = useRef(0);
 
-  useEffect(() => { if (tpl) setDraft({ ...tpl.text, body: [...tpl.text.body] }); }, [tpl?.key, tpl?.text]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (tpl) setDraft(draftOf(tpl)); }, [tpl?.key, tpl?.text, tpl?.design]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Pratinjau langsung (ditunda 450 ms setelah berhenti mengetik).
   useEffect(() => {
@@ -249,14 +287,14 @@ const TemplatesTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({
       const res = await callGateway('admin_email_preview', { key: tpl.key, override: draft });
       if (id !== reqId.current) return;
       setPreviewing(false);
-      if (!res.error) setPreview(res.data as { subject: string; html: string });
+      if (!res.error) setPreview(res.data as { subject: string; html: string; design?: string });
     }, 450);
     return () => clearTimeout(t);
   }, [tpl, draft]);
 
   if (!tpl || !draft) return null;
-  const dirty = JSON.stringify(draft) !== JSON.stringify(tpl.text);
-  const set = <K extends keyof TemplateText>(k: K, v: TemplateText[K]) => setDraft({ ...draft, [k]: v });
+  const dirty = JSON.stringify(draft) !== JSON.stringify(draftOf(tpl));
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft({ ...draft, [k]: v });
 
   const save = async () => {
     setBusy(true);
@@ -341,6 +379,10 @@ const TemplatesTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({
         </div>
 
         <div className="space-y-3 rounded-2xl border border-ds-border bg-ds-card p-5">
+          {ov.designs?.length ? (
+            <DesignPicker designs={ov.designs} value={draft.design} autoKey={draft.design ? undefined : preview?.design}
+              autoHint="Mengikuti jenis emailnya" onChange={(k) => set('design', k)} />
+          ) : null}
           <div>
             <Field label="Subjek" max={L.subject} value={draft.subject} onChange={(v) => set('subject', v)} />
             {tpl.submission && <p className="mt-1 text-[11px] text-ds-ink3">Nama tertanggung, plat, dan nomor order ditambahkan otomatis di belakang subjek.</p>}
@@ -381,7 +423,7 @@ const TemplatesTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({
               {busy ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />} Simpan
             </button>
             <button type="button" disabled={busy || (!tpl.customized && !dirty)} className={BTN_GHOST}
-              onClick={() => (dirty && !tpl.customized ? setDraft({ ...tpl.text, body: [...tpl.text.body] }) : void reset())}>
+              onClick={() => (dirty && !tpl.customized ? setDraft(draftOf(tpl)) : void reset())}>
               <RotateCcw size={13} /> Kembalikan bawaan
             </button>
           </div>
@@ -436,7 +478,7 @@ const CampaignTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({ 
   const [aud, setAud] = useState<{ counts: Record<string, number>; labels: Record<string, string>; remainingToday: number; dailyCap: number } | null>(null);
   const [segment, setSegment] = useState('AGENTS_VERIFIED');
   const [name, setName] = useState('');
-  const [f, setF] = useState({ subject: '', heading: '', intro: '', body: '', ctaLabel: '', ctaUrl: '', note: '' });
+  const [f, setF] = useState({ subject: '', heading: '', intro: '', body: '', ctaLabel: '', ctaUrl: '', note: '', design: '' });
   const [phase, setPhase] = useState<'edit' | 'confirm' | 'sending' | 'done'>('edit');
   const [progress, setProgress] = useState({ sent: 0, failed: 0, total: 0 });
   const [err, setErr] = useState('');
@@ -450,7 +492,7 @@ const CampaignTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({ 
   const payload = () => ({
     segment, name: name.trim(), subject: f.subject, heading: f.heading, intro: f.intro,
     body: f.body.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean),
-    ctaLabel: f.ctaLabel, ctaUrl: f.ctaUrl.trim(), note: f.note,
+    ctaLabel: f.ctaLabel, ctaUrl: f.ctaUrl.trim(), note: f.note, design: f.design,
   });
 
   const check = async () => {
@@ -496,6 +538,9 @@ const CampaignTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({ 
       <div className="space-y-3 rounded-2xl border border-ds-border bg-ds-card p-5 xl:col-span-7">
         <h3 className="text-sm font-black text-ds-ink">Tulis pengumuman</h3>
         <Field label="Nama pengumuman (untuk riwayat)" max={80} value={name} onChange={setName} />
+        {ov.designs?.length ? (
+          <DesignPicker designs={ov.designs} value={f.design} autoHint="Mengikuti kata di subjeknya" onChange={(k) => setF({ ...f, design: k })} />
+        ) : null}
         <Field label="Subjek" max={ov.limits.subject} value={f.subject} onChange={(v) => setF({ ...f, subject: v })} />
         <Field label="Judul" max={ov.limits.heading} value={f.heading} onChange={(v) => setF({ ...f, heading: v })} />
         <Field label="Kalimat pembuka" max={ov.limits.intro} value={f.intro} onChange={(v) => setF({ ...f, intro: v })} multiline />

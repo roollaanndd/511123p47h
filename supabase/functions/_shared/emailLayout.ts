@@ -1,27 +1,36 @@
-// emailLayout.ts — satu tata letak untuk semua email SurePath.
+// emailLayout.ts — satu susunan kartu untuk semua email SurePath.
 //
-// Kenapa ada: sebelum ini setiap email menulis HTML-nya sendiri. Hasilnya
-// empat gaya berbeda (header oranye, header ungu, header hijau, tanpa header),
-// dan satu di antaranya memakai gradient yang memang dilarang pada arahan
-// desain 19 Nov 2026. Ketika desain hanya hidup di dalam string template
-// masing-masing, tidak ada cara memperbaikinya serentak.
+// Susunannya sama untuk setiap email: ilustrasi kertas, judul di bingkai
+// berwarna, lalu surat putih berisi teks, rincian, kode, dan tombol. Yang
+// berbeda antarjenis hanya ilustrasi dan warnanya, dari emailDesigns.ts.
 //
 // Kontrak modul ini:
-//   - tidak ada gradient atau <script>; gambar hanya satu ilustrasi header
-//     opsional (`hero`) dari domain sendiri dengan warna latar cadangan;
-//   - lebar 560 px, tabel + inline CSS, satu kolom — aman di Gmail/Outlook;
+//   - tidak ada gradient, <script>, pelacak, atau gambar dari luar domain
+//     SurePath; paling banyak dua gambar (ilustrasi dan Pathy);
+//   - semua hal penting berupa teks, jadi email tetap terbaca lengkap saat
+//     gambar diblokir: judul berada di warna latar, bukan di dalam gambar;
+//   - lebar 600 px, tabel + inline CSS, satu kolom, aman di Gmail/Outlook;
+//     <style> hanya merapikan layar HP dan boleh dibuang aplikasi email;
 //   - SEMUA nilai teks dari pemanggil sudah di-escape (`escapeHtml` di
 //     _shared/email.ts). Modul ini tidak meng-escape ulang supaya tidak
 //     mengubah entitas yang sengaja dikirim.
 //
-// Variabel Go template (`{{ .ConfirmationURL }}`) tidak dipakai di sini —
-// email transaksional SurePath dirakit di server, bukan oleh Supabase Auth.
+// Modul ini murni. Enam surat bawaan Supabase Auth (supabase/templates/email)
+// dan template Resend dibuat dari modul yang sama: scripts/build-email-templates.ts.
+
+import { EMAIL_DESIGNS, designArt, pathyArt, type EmailDesign, type EmailDesignKey } from './emailDesigns.ts';
 
 const BRAND = '#187038';
-const INK = '#161616';
-const BODY = '#475569';
-const MUTED = '#94a3b8';
-const LINE = '#eef0f2';
+const PAPER = '#F3F0EA';
+const CREAM = '#FFF9EE';
+const INK = '#1C1A17';
+const BODY = '#47423A';
+const MUTED = '#6B6458';
+
+const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
+
+const designOf = (key?: EmailDesignKey): EmailDesign => EMAIL_DESIGNS[key ?? 'kabar'] ?? EMAIL_DESIGNS.kabar;
 
 export interface EmailLayoutOptions {
   title: string;
@@ -33,42 +42,17 @@ export interface EmailLayoutOptions {
   note?: string;
   /** Salam penutup. Default menyala; matikan untuk email kode/keamanan yang singkat. */
   signoff?: boolean;
-  /**
-   * Ilustrasi header opsional. Hanya dari domain SurePath sendiri (PNG statis,
-   * `public/email/`), dengan warna latar hijau sebagai cadangan bila klien
-   * email memblokir gambar. Tanpa gradient.
-   */
-  hero?: { src: string; alt: string };
-  /** Maskot Pathy opsional (PNG statis dari domain sendiri) di sudut kanan header. */
-  mascot?: { src: string; alt: string };
+  /** Jenis kartunya. Tanpa ini: "kabar". */
+  design?: EmailDesignKey;
 }
 
-const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif";
-const MONO = 'ui-monospace,SFMono-Regular,Menlo,Consolas,monospace';
-
-/** Kerangka email: header merek, kartu putih, footer perusahaan. */
+/** Kerangka email: ilustrasi, judul di bingkai, surat putih, keterangan perusahaan. */
 export function renderEmail(o: EmailLayoutOptions): string {
-  const blocks = (o.blocks ?? []).join('');
-  const signoff = o.signoff === false
-    ? ''
-    : `<p style="margin:4px 0 0;font-size:13px;line-height:1.7;color:${BODY};">Salam hangat,<br><strong style="color:${INK};">Tim SurePath</strong></p>`;
+  const d = designOf(o.design);
+  const signoff = o.signoff === false ? '' : signoffBlock(d);
   const note = o.note
-    ? `<p style="margin:22px 0 0;font-size:12px;line-height:1.7;color:${MUTED};border-top:1px solid ${LINE};padding-top:16px;">${o.note}</p>`
+    ? `<p style="margin:24px 0 0;padding:16px 0 0;border-top:1px dashed ${d.line};font-size:13px;line-height:1.6;color:${MUTED};">${o.note}</p>`
     : '';
-  const headerContent = o.mascot
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-              <tr>
-                <td valign="middle">
-                  <span style="font-size:18px;font-weight:800;letter-spacing:-0.4px;color:${INK};">Sure<span style="color:${BRAND};">Path</span></span>
-                  <span style="display:block;margin-top:4px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${MUTED};">${o.eyebrow}</span>
-                </td>
-                <td width="52" align="right" valign="middle">
-                  <img src="${o.mascot.src}" width="44" height="44" alt="${o.mascot.alt}" style="display:block;width:44px;height:44px;border:0;">
-                </td>
-              </tr>
-            </table>`
-    : `<span style="font-size:18px;font-weight:800;letter-spacing:-0.4px;color:${INK};">Sure<span style="color:${BRAND};">Path</span></span>
-            <span style="display:block;margin-top:4px;font-size:11px;font-weight:700;letter-spacing:1.6px;text-transform:uppercase;color:${MUTED};">${o.eyebrow}</span>`;
 
   return `<!doctype html>
 <html lang="id" dir="ltr">
@@ -76,37 +60,56 @@ export function renderEmail(o: EmailLayoutOptions): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light only">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
 <title>${o.title}</title>
+<style>
+@media (max-width:620px){
+.luar{padding:0!important}
+.kartu,.gambar{border-radius:0!important}
+.judul{padding:4px 22px 22px!important}
+.judul h1{font-size:25px!important}
+.tepi{padding:0 10px!important}
+.surat{padding:24px 18px!important}
+.kaki{padding:18px 22px 28px!important}
+.lebar{width:100%!important}
+.lebar a{display:block!important;text-align:center!important}
+}
+</style>
 </head>
-<body style="margin:0;padding:0;background:#f5f5f5;">
+<body style="margin:0;padding:0;background:${PAPER};-webkit-text-size-adjust:100%;">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${o.preheader}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f5f5f5;padding:32px 12px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAPER}" style="background:${PAPER};">
   <tr>
-    <td align="center">
-      <table role="presentation" width="560" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:560px;background:#ffffff;border:1px solid #e6e8eb;border-radius:14px;font-family:${FONT};">
+    <td class="luar" align="center" style="padding:28px 12px;">
+      <table role="presentation" class="kartu" width="600" cellpadding="0" cellspacing="0" border="0" bgcolor="${d.frame}" style="width:100%;max-width:600px;background:${d.frame};border-radius:24px;overflow:hidden;font-family:${FONT};">
         <tr>
-          <td style="padding:24px 28px;border-bottom:1px solid ${LINE};">
-            ${headerContent}
-          </td>
-        </tr>
-${o.hero ? `        <tr>
-          <td bgcolor="${BRAND}" style="background:${BRAND};line-height:0;font-size:0;">
-            <img src="${o.hero.src}" width="560" alt="${o.hero.alt}" style="display:block;width:100%;max-width:560px;height:auto;border:0;">
-          </td>
-        </tr>
-` : ''}        <tr>
-          <td style="padding:28px;">
-            <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;font-weight:800;color:${INK};letter-spacing:-0.4px;">${o.heading}</h1>
-            <p style="margin:0 0 20px;font-size:14px;line-height:1.65;color:${BODY};">${o.intro}</p>
-${blocks}
-${signoff}
-${note}
+          <td style="font-size:0;line-height:0;">
+            <img class="gambar" src="${designArt(d.key)}" width="600" alt="SurePath" style="display:block;width:100%;height:auto;border:0;border-radius:24px 24px 0 0;font-size:22px;line-height:72px;font-weight:800;color:${CREAM};text-align:center;">
           </td>
         </tr>
         <tr>
-          <td style="padding:18px 28px;background:#fafbfc;border-top:1px solid ${LINE};">
-            <p style="margin:0;font-size:11px;line-height:1.6;color:${MUTED};">PT Ruang Proteksi Indonesia · myinsurepath.com</p>
-            <p style="margin:6px 0 0;font-size:11px;line-height:1.6;color:#b0b8c4;">Email ini dikirim otomatis. Butuh bantuan? Buka menu Bantuan di aplikasi SurePath.</p>
+          <td class="judul" style="padding:4px 34px 26px;">
+            <p style="margin:0 0 8px;font-size:14px;line-height:1.4;font-weight:700;color:${d.label};">${o.eyebrow}</p>
+            <h1 style="margin:0;font-size:30px;line-height:1.2;font-weight:800;letter-spacing:-0.5px;color:${CREAM};">${o.heading}</h1>
+          </td>
+        </tr>
+        <tr>
+          <td class="tepi" style="padding:0 14px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#FFFFFF" style="background:#FFFFFF;border-radius:18px;">
+              <tr>
+                <td class="surat" style="padding:30px 28px;">
+            <p style="margin:0 0 22px;font-size:16px;line-height:1.6;color:${INK};">${o.intro}</p>
+${(o.blocks ?? []).join('')}${signoff}${note}
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+        <tr>
+          <td class="kaki" style="padding:20px 34px 28px;font-size:12px;line-height:1.6;color:${CREAM};">
+            PT Ruang Proteksi Indonesia · <a href="https://myinsurepath.com" style="color:${CREAM};text-decoration:none;">myinsurepath.com</a><br>
+            Email ini dikirim otomatis. Butuh bantuan? Buka menu Bantuan di aplikasi SurePath.
           </td>
         </tr>
       </table>
@@ -117,64 +120,108 @@ ${note}
 </html>`;
 }
 
+function signoffBlock(d: EmailDesign): string {
+  const words = `<p style="margin:0;font-size:15px;line-height:1.5;color:${BODY};">Salam hangat,<br><strong style="color:${INK};">Tim SurePath</strong></p>`;
+  if (!d.pathy) return words;
+  return `            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:6px 0 0;">
+              <tr>
+                <td width="66" valign="middle"><img src="${pathyArt(d.pathy)}" width="54" height="54" alt="" style="display:block;width:54px;height:54px;border:0;"></td>
+                <td valign="middle">${words}</td>
+              </tr>
+            </table>
+`;
+}
+
 /** Satu ajakan bertindak. `url` dan `label` sudah di-escape pemanggil. */
 export function buttonBlock(url: string, label: string): string {
-  return `            <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
+  return `            <table role="presentation" class="lebar" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 24px;">
               <tr>
-                <td style="border-radius:10px;background:${BRAND};">
-                  <a href="${url}" style="display:inline-block;padding:13px 22px;font-size:14px;font-weight:700;line-height:1;color:#ffffff;text-decoration:none;border-radius:10px;">${label}</a>
+                <td bgcolor="${BRAND}" style="border-radius:999px;background:${BRAND};">
+                  <a href="${url}" style="display:inline-block;padding:17px 32px;font-size:16px;font-weight:700;line-height:1;color:#FFFFFF;text-decoration:none;border-radius:999px;">${label}</a>
                 </td>
               </tr>
             </table>
 `;
 }
 
-/** Kode OTP besar dan mudah dibaca. */
-export function tokenBlock(token: string): string {
-  return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
+/** Tautan di dalam teks. `url` dan `label` sudah di-escape pemanggil. */
+export function linkHtml(url: string, label: string): string {
+  return `<a href="${url}" style="color:${BRAND};font-weight:700;text-decoration:underline;">${label}</a>`;
+}
+
+/** Kode besar dan mudah dibaca, tetap satu baris di HP. */
+export function tokenBlock(token: string, design?: EmailDesignKey): string {
+  const d = designOf(design);
+  const long = token.length > 8 && !token.includes('{');
+  return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
               <tr>
-                <td align="center" style="padding:16px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;font-family:${MONO};font-size:28px;letter-spacing:8px;font-weight:700;color:${INK};">${token}</td>
+                <td align="center" bgcolor="${d.tint}" style="padding:22px 8px 22px 14px;background:${d.tint};border:2px dashed ${d.line};border-radius:16px;font-family:${MONO};font-size:${long ? 28 : 34}px;line-height:1.1;letter-spacing:${long ? 3 : 6}px;font-weight:700;color:${d.accent};">${token}</td>
               </tr>
             </table>
 `;
 }
 
-/** Catatan kecil beraksen kiri, untuk konteks atau peringatan ringan. */
-export function calloutBlock(html: string): string {
-  return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
+/** Catatan penting di kotak berwarna lembut. */
+export function calloutBlock(html: string, design?: EmailDesignKey): string {
+  const d = designOf(design);
+  return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
               <tr>
-                <td style="padding:12px 14px;background:#f8fafc;border-left:3px solid ${BRAND};border-radius:0 8px 8px 0;font-size:12px;line-height:1.6;color:${BODY};">${html}</td>
+                <td bgcolor="${d.tint}" style="padding:15px 18px;background:${d.tint};border-radius:14px;font-size:14px;line-height:1.6;color:${BODY};">${html}</td>
               </tr>
             </table>
 `;
 }
 
-export function paragraphBlock(html: string): string {
-  return `            <p style="margin:0 0 18px;font-size:13px;line-height:1.65;color:${BODY};">${html}</p>
+/** Paragraf. "<strong>1. Judul.</strong> isi" menjadi langkah bernomor. */
+export function paragraphBlock(html: string, design?: EmailDesignKey): string {
+  const step = /^<strong>(\d)\. (.+?)<\/strong>\s*(.*)$/s.exec(html);
+  if (step) {
+    const d = designOf(design);
+    return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 18px;">
+              <tr>
+                <td width="46" valign="top">
+                  <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="32" height="32" align="center" bgcolor="${d.frame}" style="width:32px;height:32px;border-radius:16px;background:${d.frame};font-size:15px;line-height:32px;font-weight:800;color:${CREAM};">${step[1]}</td></tr></table>
+                </td>
+                <td valign="top" style="font-size:15px;line-height:1.6;color:${BODY};"><strong style="color:${INK};">${step[2]}</strong><br>${step[3]}</td>
+              </tr>
+            </table>
+`;
+  }
+  return `            <p style="margin:0 0 18px;font-size:15px;line-height:1.65;color:${BODY};">${html}</p>
 `;
 }
+
+/** Nilai yang lebih panjang tidak muat di samping labelnya di HP, jadi turun ke bawahnya. */
+const LONG_VALUE = 30;
+const LONG_EMPHASIS = 18;
 
 /**
- * Tabel data dua kolom (label → nilai). Nilai uang/angka di kanan, tebal bila
- * `emphasis` menyala — dipakai untuk total premi.
+ * Rincian seperti tiket: label di kiri, nilai di kanan, garis putus-putus di
+ * antaranya. `emphasis` untuk angka utama, mis. total premi.
  */
 export function dataTableBlock(
   rows: Array<{ label: string; value: string; emphasis?: boolean }>,
+  design?: EmailDesignKey,
 ): string {
+  const d = designOf(design);
   const body = rows.map((r, i) => {
-    const border = i === 0 ? '' : `border-top:1px solid ${LINE};`;
-    const size = r.emphasis ? '16px' : '13px';
-    const weight = r.emphasis ? '800' : '700';
-    const color = r.emphasis ? BRAND : INK;
-    return `              <tr>
-                <td style="padding:8px 0;font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:${MUTED};${border}">${r.label}</td>
-                <td align="right" style="padding:8px 0;font-size:${size};font-weight:${weight};color:${color};${border}">${r.value}</td>
-              </tr>`;
+    const line = i === 0 ? '' : `border-top:1px dashed ${d.line};`;
+    const label = `font-size:14px;line-height:1.5;color:${MUTED};`;
+    const value = r.emphasis
+      ? `font-size:19px;line-height:1.35;font-weight:800;color:${d.accent};word-break:break-word;`
+      : `font-size:15px;line-height:1.5;font-weight:700;color:${INK};word-break:break-word;`;
+    if (r.value.replace(/&#?\w+;/g, '_').length > (r.emphasis ? LONG_EMPHASIS : LONG_VALUE)) {
+      return `                    <tr><td colspan="2" style="padding:11px 0;${line}"><span style="${label}">${r.label}</span><br><span style="${value}">${r.value}</span></td></tr>`;
+    }
+    return `                    <tr>
+                      <td valign="middle" style="padding:11px 12px 11px 0;${label}${line}">${r.label}</td>
+                      <td align="right" valign="middle" style="padding:11px 0;${value}${line}">${r.value}</td>
+                    </tr>`;
   }).join('\n');
 
-  return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;margin:0 0 20px;">
+  return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${d.tint}" style="background:${d.tint};border:1px solid ${d.line};border-radius:16px;margin:0 0 24px;">
               <tr>
-                <td style="padding:14px 18px;">
+                <td style="padding:8px 20px;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 ${body}
                   </table>
@@ -182,4 +229,13 @@ ${body}
               </tr>
             </table>
 `;
+}
+
+/**
+ * Cadangan terakhir: kalau kartu gagal dirakit, email tetap berangkat dengan
+ * isi yang sama. `text` adalah versi teks yang BELUM di-escape.
+ */
+export function plainEmail(text: string): string {
+  const safe = text.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
+  return `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;padding:24px;background:#FFFFFF;font-family:${FONT};font-size:16px;line-height:1.6;color:${INK};">${safe.replace(/\n/g, '<br>')}</body></html>`;
 }
