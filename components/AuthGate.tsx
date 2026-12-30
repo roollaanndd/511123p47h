@@ -50,7 +50,7 @@ interface AuthGateProps {
    * Hanya formulir masuk, tanpa jalan mendaftar: dipakai /hapus-akun selama
    * portal nasabah ditutup, supaya akun yang sudah ada tetap bisa dihapus.
    */
-  signInOnly?: { title: string; subtitle: string };
+  signInOnly?: { title: string; subtitle: string; onBack: () => void };
 }
 
 const AuthGate: React.FC<AuthGateProps> = ({
@@ -1260,6 +1260,16 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   >
                     <Mail size={15} />
                     <span className="text-2xs font-black uppercase tracking-widest">{t('Sign in with an email code', 'Masuk dengan kode email')}</span>
+                  </button>
+                )}
+
+                {mode === 'LOGIN' && signInOnly && (
+                  <button
+                    type="button"
+                    onClick={signInOnly.onBack}
+                    className="adm-press w-full py-3 rounded-2xl text-sm font-bold text-slate-600 hover:text-ds-admin-forest transition-colors"
+                  >
+                    {t('Back', 'Kembali')}
                   </button>
                 )}
 

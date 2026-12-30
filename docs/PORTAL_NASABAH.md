@@ -19,6 +19,7 @@ Di `services/customerPortal.ts`, ubah `CUSTOMER_PORTAL_OPEN` menjadi `true`, nai
 | App toko (Capacitor) | Langsung ke Apps Mitra |
 | Pindah aplikasi (Master Admin, akun dengan beberapa aplikasi) | App Nasabah tidak ditawarkan |
 | Beranda dan kalkulator di website | Tawaran memasang app nasabah dan membeli sendiri disembunyikan |
+| Halaman produk di website | Tombol beli dan daftar minat menuju tim di WhatsApp |
 
 Tidak mengikuti setelan (teks tetap): `public/llms.txt` dan deskripsi di `public/manifest.webmanifest`.
 

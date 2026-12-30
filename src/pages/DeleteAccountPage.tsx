@@ -48,6 +48,7 @@ const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLog
           signInOnly={{
             title: t('Sign in to delete your account', 'Masuk untuk menghapus akun'),
             subtitle: t('So we know which account to delete.', 'Supaya kami tahu akun mana yang dihapus.'),
+            onBack: () => setSigningIn(false),
           }}
         />
       </React.Suspense>

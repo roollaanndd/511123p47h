@@ -130,6 +130,14 @@ describe('portal nasabah ditutup: tidak ada jalan masuk, daftar, atau beli', () 
     expect(screen.queryByRole('link', { name: /hapus akun/i })).toBeNull();
   });
 
+  it('halaman produk mengarahkan pembeli ke tim, bukan ke formulir masuk', async () => {
+    open('/product/car');
+    const buy = await screen.findAllByRole('link', { name: 'Beli lewat WhatsApp' });
+    expect(buy).toHaveLength(2);
+    buy.forEach((link) => expect(link.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=/));
+    expect(screen.queryByRole('button', { name: /Beli sekarang|Mulai sekarang/ })).toBeNull();
+  });
+
   it('formulir umum hanya mendaftarkan mitra', async () => {
     open('/', null, { appMode: true });
     fireEvent.click(await screen.findByRole('tab', { name: /daftar/i }));
@@ -187,6 +195,13 @@ describe('hapus akun tetap berfungsi', () => {
 
     rerender(<AppRoutes {...props} currentUser={{ role: 'CUSTOMER', name: 'Citra' }} />);
     expect(await screen.findByRole('button', { name: /hapus akun saya/i })).toBeTruthy();
+  });
+
+  it('dari formulir masuknya bisa kembali ke halaman hapus akun', async () => {
+    open('/hapus-akun');
+    fireEvent.click(await screen.findByRole('button', { name: /masuk sebagai nasabah/i }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Kembali' }));
+    expect(await screen.findByRole('heading', { name: /hapus akun surepath/i })).toBeTruthy();
   });
 
   it('email tanpa akun diberi tahu, tidak dibuatkan akun', async () => {
@@ -286,6 +301,13 @@ describe('dibuka lagi dengan satu setelan', () => {
     b.unmount();
     open('/custapp', { role: 'CUSTOMER', name: 'Citra' });
     expect(await screen.findByText('PORTAL NASABAH')).toBeTruthy();
+  });
+
+  it('halaman produk kembali menawarkan beli sendiri', async () => {
+    const { props } = open('/product/car');
+    fireEvent.click(await screen.findByRole('button', { name: /Beli sekarang/ }));
+    expect(props.navigate).toHaveBeenCalledWith('/choose-app');
+    expect(screen.queryByRole('link', { name: 'Beli lewat WhatsApp' })).toBeNull();
   });
 
   it('halaman hapus akun kembali memakai formulir di /custapp', async () => {
