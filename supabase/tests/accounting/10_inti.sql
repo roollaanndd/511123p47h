@@ -19,6 +19,21 @@ insert into public.sp_users(id,email,name,role) values
  ('00000000-0000-4000-8000-000000000005','o@contoh.test','Operator','OPERATOR'),
  ('00000000-0000-4000-8000-000000000006','p@contoh.test','Mitra','AGENT');
 
+-- Peran saja tidak cukup: selain Master Admin, orangnya harus ditunjuk dulu.
+do $$ begin
+  perform t.gagal($q$select public.sp_acc_require('00000000-0000-4000-8000-000000000002','LIHAT')$q$, 'ACC_NOT_APPOINTED');
+  perform t.gagal($q$select public.sp_acc_api_set_person('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','SENIOR',true)$q$, 'ACC_NOT_APPOINTED');
+  perform public.sp_acc_api_set_person('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000002','SENIOR',true);
+  perform public.sp_acc_api_set_person('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','SENIOR',true);
+  perform public.sp_acc_api_set_person('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000004','SETUJU',true);
+  -- Peran membatasi tingkat tertingginya, apa pun yang ditulis di daftar.
+  perform t.sama('admin paling tinggi penyetuju', public.sp_acc_level('00000000-0000-4000-8000-000000000002'), 3);
+  perform t.sama('staf paling tinggi pencatat', public.sp_acc_level('00000000-0000-4000-8000-000000000003'), 2);
+  perform t.gagal($q$select public.sp_acc_api_set_person('00000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000003','BUAT',true)$q$, 'ACC_FORBIDDEN');
+  perform t.gagal($q$select public.sp_acc_api_set_person('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','LIHAT',true)$q$, 'ACC_INPUT_INVALID');
+  perform t.gagal($q$select public.sp_acc_api_set_person('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000005','BUAT',true)$q$, 'ACC_INPUT_INVALID');
+end $$;
+
 -- Buku dimulai awal bulan lalu untuk pengujian.
 update public.sp_acc_settings set books_start = (date_trunc('month', public.sp_acc_today()) - interval '2 months')::date;
 
@@ -31,6 +46,7 @@ begin
   perform t.gagal($q$select public.sp_acc_post('MANUAL','UJI','1', public.sp_acc_today(), 'Kembar', '[{"a":"6110","d":1},{"a":"1140","c":1}]')$q$, 'sp_acc_journals_source');
   perform t.gagal($q$select public.sp_acc_post('MANUAL','UJI','2', public.sp_acc_today(), 'Timpang', '[{"a":"6110","d":2},{"a":"1140","c":1}]')$q$, 'ACC_UNBALANCED');
   perform t.gagal($q$select public.sp_acc_post('MANUAL','UJI','3', public.sp_acc_today(), 'Negatif', '[{"a":"6110","d":-2},{"a":"1140","c":-2}]')$q$, 'ACC_LINES_INVALID');
+  perform t.gagal($q$select public.sp_acc_post('MANUAL','UJI','3n', public.sp_acc_today(), 'Bukan angka', '[{"a":"6110","d":"NaN"},{"a":"1140","c":"NaN"}]')$q$, 'ACC_LINES_INVALID');
   perform t.gagal($q$select public.sp_acc_post('MANUAL','UJI','4', public.sp_acc_today(), 'Dua sisi', '[{"a":"6110","d":2,"c":2},{"a":"1140","c":2}]')$q$, 'ACC_LINES_INVALID');
   perform t.gagal($q$select public.sp_acc_post('MANUAL','UJI','5', public.sp_acc_today(), 'Akun ngawur', '[{"a":"9999","d":2},{"a":"1140","c":2}]')$q$, 'ACC_ACCOUNT_INVALID');
   perform t.gagal($q$select public.sp_acc_post('MANUAL','UJI','6', public.sp_acc_today()+1, 'Besok', '[{"a":"6110","d":2},{"a":"1140","c":2}]')$q$, 'ACC_DATE_INVALID');

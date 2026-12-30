@@ -83,4 +83,40 @@ begin
   perform t.sama('sisi pindah menunggu', it is not null, true);
   select id into ln from public.sp_acc_statement_lines where description = 'DARI TITIPAN'; perform public.sp_acc_api_match(f, ln, 'PASANGKAN', jsonb_build_array(jsonb_build_object('id',it,'amount',1000000)));
   perform t.sama('1180 nol', t.saldo('1180'), 0::numeric);
+
+  -- Hari yang hilang ketahuan walau saldonya kebetulan sama persis (uang keluar lalu masuk lagi).
+  perform t.gagal(format($q$select public.sp_acc_api_import_statement(%L,%L,'lubang.csv','p',repeat('7',64),'BCA_CSV',%L,%L,2483000,2483000,'[]')$q$, f, k, d+6, d+6), 'ACC_STATEMENT_GAP');
+  -- Hari yang sudah lewat tidak boleh bertambah isinya.
+  perform t.gagal(format($q$select public.sp_acc_api_import_statement(%L,%L,'sisip.csv','p',repeat('7',64),'BCA_CSV',%L,%L,4545500,2483000,'[{"date":"%s","desc":"A","amount":-2500},{"date":"%s","desc":"B","amount":2500},{"date":"%s","desc":"C","amount":2500},{"date":"%s","desc":"SISIP","amount":-777},{"date":"%s","desc":"SISIP","amount":777},{"date":"%s","desc":"D","amount":-1065000},{"date":"%s","desc":"E","amount":-1000000}]')$q$, f, k, d+2, d+4, d+2, d+2, d+2, d+2, d+2, d+3, d+4), 'ACC_STATEMENT_CONFLICT');
+  perform t.gagal(format($q$select public.sp_acc_api_import_statement(%L,%L,'nan.csv','p',repeat('7',64),'BCA_CSV',%L,%L,2483000,'NaN','[{"date":"%s","desc":"A","amount":"NaN"}]')$q$, f, k, d+5, d+5, d+5), 'ACC_AMOUNT_INVALID');
+
+  -- Dipastikan orang kedua, setelah benar-benar membuka berkasnya.
+  select id into mt from public.sp_acc_statements where file_name = 'p.csv';
+  perform t.gagal(format($q$select public.sp_acc_api_confirm_statement(%L,%L)$q$, f, mt), 'ACC_FORBIDDEN');
+  perform t.gagal(format($q$select public.sp_acc_api_confirm_statement(%L,%L)$q$, a, mt), 'ACC_OPEN_FIRST');
+  perform t.sama('letak berkas', public.sp_acc_api_statement_file(a, mt), 'mutasi/3');
+  perform public.sp_acc_api_confirm_statement(a, mt);
+  perform t.gagal(format($q$select public.sp_acc_api_confirm_statement(%L,%L)$q$, m, mt), 'ACC_STATE');
+  perform t.gagal('update public.sp_acc_statements set confirmed_at = now() + interval ''1 day'' where confirmed_at is not null', 'ACC_IMMUTABLE');
+  perform t.gagal('update public.sp_acc_statements set closing = 0', 'ACC_IMMUTABLE');
+
+  -- Biaya bank: batas per baris, lalu batas per bulan. Di atasnya lewat permintaan.
+  perform public.sp_acc_api_import_statement(m, k, 'biaya.csv', 'mutasi/5', repeat('8',64), 'BCA_CSV', d+5, d+5, 2483000, 1282999,
+    (select jsonb_agg(jsonb_build_object('date',d+5,'desc','BIAYA '||g,'amount',case g when 12 then -100001 else -100000 end)) from generate_series(1,12) g));
+  select id into ln from public.sp_acc_statement_lines where description = 'BIAYA 12';
+  perform t.gagal(format($q$select public.sp_acc_api_match(%L,%L,'BIAYA_BANK')$q$, f, ln), 'ACC_NEEDS_REQUEST');
+  n := 0;
+  for ln in select id from public.sp_acc_statement_lines where description like 'BIAYA %' and amount = -100000 order by seq loop
+    begin perform public.sp_acc_api_match(f, ln, 'BIAYA_BANK'); exception when others then if sqlerrm <> 'ACC_NEEDS_REQUEST' then raise; end if; n := n + 1; end;
+  end loop;
+  perform t.sama('batas bulanan menahan sisanya', n >= 1 and (select sum(debit) from public.sp_acc_lines l join public.sp_acc_journals j on j.id = l.journal_id where l.account_code = '6910' and j.event_date = d+5) <= 1000000, true);
+
+  -- Potongan penyedia: sampai Rp10.000 per pembayaran bebas, sampai 4% hanya oleh penyetuju, lebih dari itu ditolak.
+  perform public.sp_acc_api_import_statement(m, k, 'potongan.csv', 'mutasi/6', repeat('9',64), 'BCA_CSV', d+6, d+6, 1282999, 1537499, jsonb_build_array(jsonb_build_object('date',d+6,'desc','XENDIT KURANG','amount',254500)));
+  select id into ln from public.sp_acc_statement_lines where description = 'XENDIT KURANG';
+  select ledger_line_id into it from public.sp_acc_open_items() where account_code = '1130' and open_amount = 265000 limit 1;
+  perform t.gagal(format($q$select public.sp_acc_api_match(%L,%L,'PASANGKAN','[{"id":"%s","amount":265000}]')$q$, f, ln, it), 'ACC_FEE_NEEDS_APPROVER');
+  perform public.sp_acc_api_match(a, ln, 'PASANGKAN', jsonb_build_array(jsonb_build_object('id',it,'amount',265000)));
+  -- Jurnal bank tidak mengaku disetujui siapa pun.
+  perform t.sama('jurnal bank tanpa penyetuju', (select count(*)::int from public.sp_acc_journals where kind = 'BANK' and approved_by <> '{}'), 0);
 end $$;

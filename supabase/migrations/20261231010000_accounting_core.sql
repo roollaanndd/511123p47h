@@ -19,9 +19,10 @@ create table if not exists public.sp_acc_settings (
   id boolean primary key default true check (id),
   books_start date not null default date '2027-01-01',
   -- Mulai nominal ini, permintaan butuh dua penyetuju, salah satunya senior.
-  second_approval_from numeric(18,2) not null default 25000000 check (second_approval_from > 0),
-  -- Biaya/bunga bank sampai nominal ini boleh dibukukan satu orang dari mutasi.
-  direct_bank_limit numeric(18,2) not null default 500000 check (direct_bank_limit >= 0),
+  second_approval_from numeric(18,2) not null default 25000000 check (second_approval_from between 1 and 100000000),
+  -- Biaya bank sampai nominal ini boleh dibukukan satu orang dari mutasi, dengan jumlah paling banyak per rekening per bulan.
+  direct_bank_limit numeric(18,2) not null default 100000 check (direct_bank_limit between 0 and 1000000),
+  direct_bank_monthly numeric(18,2) not null default 1000000 check (direct_bank_monthly between 0 and 20000000),
   clearing_alert_days integer not null default 7 check (clearing_alert_days between 1 and 60),
   -- Mengelompokkan sisa mutasi dengan AI luar. Mati sampai pemilik mengizinkan.
   ai_grouping boolean not null default false,
@@ -47,19 +48,21 @@ create table if not exists public.sp_acc_accounts (
 );
 
 insert into public.sp_acc_accounts(code,name,kind,section,allow_manual,note) values
- ('1130','Saldo di penyedia pembayaran','ASET','KAS',true,'Uang nasabah yang sudah dibayar lewat Xendit atau DOKU, belum masuk rekening.'),
- ('1140','Uang masuk menunggu mutasi bank','ASET','KAS',true,'Sudah dicatat masuk, belum terlihat di mutasi.'),
+ ('1130','Saldo di penyedia pembayaran','ASET','KAS',false,'Uang nasabah yang sudah dibayar lewat Xendit atau DOKU, belum masuk rekening.'),
+ ('1140','Uang masuk menunggu mutasi bank','ASET','KAS',false,'Sudah dicatat masuk, belum terlihat di mutasi.'),
  ('1170','Uang keluar belum dikenali','ASET','PIUTANG',false,'Mutasi keluar yang belum diketahui untuk apa.'),
  ('1180','Pemindahan antar rekening','ASET','KAS',false,'Harus nol setelah kedua mutasinya dicocokkan.'),
- ('1190','Uang keluar menunggu mutasi bank','ASET','KAS',true,'Sudah dicatat keluar, belum terlihat di mutasi. Mengurangi kas.'),
- ('1210','Piutang komisi dari asuransi','ASET','PIUTANG',true,null),
+ ('1190','Uang keluar menunggu mutasi bank','ASET','KAS',false,'Sudah dicatat keluar, belum terlihat di mutasi. Mengurangi kas.'),
+ ('1210','Piutang komisi dari asuransi','ASET','PIUTANG',false,null),
  ('1290','Piutang lain-lain','ASET','PIUTANG',true,null),
  ('1310','PPh 23 dibayar di muka','ASET','ASET_LAIN',true,'Potongan asuransi atas komisi, dengan bukti potong.'),
+ ('1312','PPh 25 dibayar di muka','ASET','ASET_LAIN',true,'Angsuran pajak penghasilan badan.'),
  ('1320','Biaya dibayar di muka','ASET','ASET_LAIN',true,null),
+ ('1330','Komisi mitra sebelum polis terbit','ASET','ASET_LAIN',false,'Sudah masuk dompet mitra, menjadi beban saat polisnya terbit dan lunas.'),
  ('1510','Aset tetap','ASET','ASET_TETAP',true,null),
  ('1590','Akumulasi penyusutan','ASET','ASET_TETAP',true,'Mengurangi aset tetap.'),
- ('2110','Titipan premi nasabah','KEWAJIBAN','TITIPAN',true,'Premi sudah dibayar, polis belum terbit. Bukan milik SurePath.'),
- ('2120','Utang premi ke asuransi','KEWAJIBAN','TITIPAN',true,'Premi yang wajib diteruskan ke asuransi.'),
+ ('2110','Titipan premi nasabah','KEWAJIBAN','TITIPAN',false,'Premi sudah dibayar, polis belum terbit. Bukan milik SurePath.'),
+ ('2120','Utang premi ke asuransi','KEWAJIBAN','TITIPAN',false,'Premi yang wajib diteruskan ke asuransi.'),
  ('2130','Utang komisi mitra','KEWAJIBAN','UTANG_MITRA',false,'Selalu sama dengan jumlah saldo dompet mitra.'),
  ('2140','Penarikan mitra dalam proses','KEWAJIBAN','UTANG_MITRA',false,null),
  ('2150','Kewajiban koin mitra','KEWAJIBAN','UTANG_MITRA',false,'1 koin = Rp1.000. Selalu sama dengan buku koin.'),
@@ -74,6 +77,7 @@ insert into public.sp_acc_accounts(code,name,kind,section,allow_manual,note) val
  ('2510','Pinjaman','KEWAJIBAN','UTANG_PANJANG',true,null),
  ('3110','Modal disetor','EKUITAS','EKUITAS',true,null),
  ('3210','Laba ditahan','EKUITAS','EKUITAS',true,'Saldo sebelum pembukuan ini dimulai.'),
+ ('3310','Dividen','EKUITAS','EKUITAS',true,'Mengurangi laba ditahan.'),
  ('4110','Komisi dari asuransi','PENDAPATAN','PENDAPATAN_USAHA',true,null),
  ('4120','Pendapatan tambahan dari asuransi','PENDAPATAN','PENDAPATAN_USAHA',true,null),
  ('4130','Biaya layanan aplikasi','PENDAPATAN','PENDAPATAN_USAHA',true,null),
@@ -125,7 +129,7 @@ create table if not exists public.sp_acc_journals (
   source_type text not null check (length(source_type) between 2 and 40),
   source_id text not null check (length(source_id) between 1 and 120),
   memo text not null check (length(btrim(memo)) between 3 and 300),
-  total numeric(18,2) not null check (total > 0),
+  total numeric(18,2) not null check (total > 0 and total < 1e15),  -- batas atas juga menolak NaN
   reversal_of uuid references public.sp_acc_journals(id) on delete restrict,
   created_by uuid,                     -- kosong = dibuat sistem
   approved_by uuid[] not null default '{}',
@@ -142,8 +146,8 @@ create table if not exists public.sp_acc_lines (
   journal_id uuid not null references public.sp_acc_journals(id) on delete restrict,
   line_no smallint not null check (line_no > 0),
   account_code text not null references public.sp_acc_accounts(code) on delete restrict,
-  debit numeric(18,2) not null default 0 check (debit >= 0),
-  credit numeric(18,2) not null default 0 check (credit >= 0),
+  debit numeric(18,2) not null default 0 check (debit >= 0 and debit < 1e15),
+  credit numeric(18,2) not null default 0 check (credit >= 0 and credit < 1e15),
   insurer_id uuid,
   order_id uuid,
   agent_id uuid,
@@ -202,25 +206,40 @@ create constraint trigger sp_acc_lines_seimbang after insert on public.sp_acc_li
   deferrable initially deferred for each row execute function public.sp_acc_assert_balanced();
 
 -- ── Siapa boleh apa ─────────────────────────────────────────────────────────
--- LIHAT/BUAT: tim keuangan dan admin. SETUJU: di atas staf keuangan. SENIOR dan
--- ATUR: Master Admin dan direktur keuangan. OPERATOR dan peran lain: tidak sama sekali.
+-- Peran saja tidak cukup: orangnya harus ditunjuk Master Admin di pengaturan
+-- pembukuan. Jadi akun keuangan baru yang dibuat dari menu Pengguna tidak
+-- otomatis bisa menyentuh buku atau menjadi penyetuju kedua.
+create table if not exists public.sp_acc_people (
+  user_id uuid primary key,
+  level text not null check (level in ('LIHAT','BUAT','SETUJU','SENIOR')),
+  active boolean not null default true,
+  changed_by uuid not null,
+  changed_at timestamptz not null default now()
+);
+
+/* 0 tidak boleh, 1 melihat, 2 mencatat, 3 menyetujui, 4 senior dan pengaturan. Peran membatasi tingkat tertingginya. */
+create or replace function public.sp_acc_level(p_user uuid) returns integer
+language sql stable security definer set search_path = public, pg_temp as $$
+  select coalesce((select case when u.role = 'MASTER_ADMIN' then 4 else least(
+      case u.role when 'FINANCE_DIRECTOR' then 4 when 'FINANCE_MANAGER' then 3 when 'ADMIN' then 3 when 'FINANCE' then 2 else 0 end,
+      coalesce((select case p.level when 'SENIOR' then 4 when 'SETUJU' then 3 when 'BUAT' then 2 else 1 end from public.sp_acc_people p where p.user_id = u.id and p.active), 0)) end
+    from public.sp_users u where u.id = p_user and u.is_suspended is not true and u.deletion_requested_at is null), 0)
+$$;
+
 create or replace function public.sp_acc_require(p_actor uuid, p_level text) returns text
 language plpgsql stable security definer set search_path = public, pg_temp as $$
-declare v_role text; v_ok boolean;
+declare v_role text; v_have int := public.sp_acc_level(p_actor); v_need int := case p_level when 'LIHAT' then 1 when 'BUAT' then 2 when 'SETUJU' then 3 when 'SENIOR' then 4 when 'ATUR' then 4 else 9 end;
 begin
-  select role into v_role from public.sp_users
-   where id = p_actor and is_suspended is not true and deletion_requested_at is null;
-  if v_role is null then raise exception 'ACC_FORBIDDEN'; end if;
-  v_ok := case p_level
-    when 'LIHAT'  then v_role in ('MASTER_ADMIN','ADMIN','FINANCE','FINANCE_MANAGER','FINANCE_DIRECTOR')
-    when 'BUAT'   then v_role in ('MASTER_ADMIN','ADMIN','FINANCE','FINANCE_MANAGER','FINANCE_DIRECTOR')
-    when 'SETUJU' then v_role in ('MASTER_ADMIN','ADMIN','FINANCE_MANAGER','FINANCE_DIRECTOR')
-    when 'SENIOR' then v_role in ('MASTER_ADMIN','FINANCE_DIRECTOR')
-    when 'ATUR'   then v_role in ('MASTER_ADMIN','FINANCE_DIRECTOR')
-    else false end;
-  if v_ok is not true then raise exception 'ACC_FORBIDDEN'; end if;
+  select role into v_role from public.sp_users where id = p_actor;
+  if v_have = 0 and v_role in ('ADMIN','FINANCE','FINANCE_MANAGER','FINANCE_DIRECTOR') and not exists (select 1 from public.sp_acc_people where user_id = p_actor and active) then raise exception 'ACC_NOT_APPOINTED'; end if;
+  if v_have < v_need then raise exception 'ACC_FORBIDDEN'; end if;
   return v_role;
 end $$;
+
+/* Satu kunci untuk semua yang membaca lalu menulis buku. Selalu diambil PERTAMA, sebelum membaca apa pun
+   yang menentukan keputusan, supaya dua orang tidak memutuskan hal yang sama pada saat bersamaan. */
+create or replace function public.sp_acc_lock() returns void
+language sql set search_path = public, pg_temp as $$ select pg_advisory_xact_lock(hashtext('sp_acc_ledger')) $$;
 
 create or replace function public.sp_acc_sha(p text) returns text
 language sql immutable strict set search_path = '' as $$ select encode(sha256(convert_to(p,'UTF8')),'hex') $$;
@@ -275,7 +294,7 @@ begin
   if p_event_date < v_start then raise exception 'ACC_BEFORE_BOOKS'; end if;
 
   -- Satu jurnal pada satu waktu: nomor urut dan rantai sidik jari tidak berlubang.
-  perform pg_advisory_xact_lock(hashtext('sp_acc_ledger'));
+  perform public.sp_acc_lock();
 
   -- Periode sudah ditutup: masuk ke hari pertama periode terbuka berikutnya.
   while not public.sp_acc_period_open(v_entry) loop
@@ -286,7 +305,7 @@ begin
 
   for v_line in select value from jsonb_array_elements(p_lines) loop
     v_d := round(coalesce((v_line->>'d')::numeric, 0), 2); v_c := round(coalesce((v_line->>'c')::numeric, 0), 2);
-    if v_d < 0 or v_c < 0 or (v_d > 0) = (v_c > 0) then raise exception 'ACC_LINES_INVALID'; end if;
+    if v_d < 0 or v_c < 0 or v_d >= 1e15 or v_c >= 1e15 or (v_d > 0) = (v_c > 0) then raise exception 'ACC_LINES_INVALID'; end if;
     select active into v_active from public.sp_acc_accounts where code = v_line->>'a';
     if v_active is not true then raise exception 'ACC_ACCOUNT_INVALID'; end if;
     v_td := v_td + v_d; v_tc := v_tc + v_c;
@@ -336,7 +355,29 @@ begin
     v_prev := a.row_hash;
   end loop;
   return jsonb_build_object('ok', v_bad is null and v_abad is null, 'journals', v_n, 'bad_journal', v_bad, 'audit', v_an, 'bad_audit', v_abad,
-    'head', (select row_hash from public.sp_acc_journals order by chain_no desc limit 1));
+    'head', (select row_hash from public.sp_acc_journals order by chain_no desc limit 1), 'audit_head', (select row_hash from public.sp_acc_audit order by no desc limit 1));
+end $$;
+
+-- ── Membalik jurnal ─────────────────────────────────────────────────────────
+/* Baris kebalikan dari satu jurnal, dengan keterangan yang sama. */
+create or replace function public.sp_acc_mirror(p_journal uuid) returns jsonb
+language sql stable security definer set search_path = public, pg_temp as $$
+  select jsonb_agg(jsonb_strip_nulls(jsonb_build_object('a', l.account_code, 'd', l.credit, 'c', l.debit, 'insurer_id', l.insurer_id, 'order_id', l.order_id, 'agent_id', l.agent_id, 'product_type', l.product_type, 'tag', l.tag)) order by l.line_no)
+  from public.sp_acc_lines l where l.journal_id = p_journal
+$$;
+/* Sudah dicocokkan dengan mutasi bank? plpgsql baru memeriksa tabelnya saat dipanggil: tabel pencocokan dibuat di migrasi bank. */
+create or replace function public.sp_acc_line_matched(p_journal uuid) returns boolean
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  return exists (select 1 from public.sp_acc_lines l join public.sp_acc_match_items m on m.ledger_line_id = l.id join public.sp_acc_matches b on b.id = m.match_id and b.state = 'AKTIF' where l.journal_id = p_journal);
+end $$;
+/* Pembalik otomatis. Satu jurnal hanya bisa dibalik sekali, oleh orang ataupun sistem: kunci sumbernya sama. */
+create or replace function public.sp_acc_reverse(p_journal uuid, p_date date, p_memo text) returns uuid
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if exists (select 1 from public.sp_acc_journals where reversal_of = p_journal) then return null; end if;
+  if public.sp_acc_line_matched(p_journal) then raise exception 'ACC_MATCHED_TO_BANK'; end if;
+  return public.sp_acc_post('PEMBALIK', 'REVERSAL', p_journal::text, greatest(p_date, (select event_date from public.sp_acc_journals where id = p_journal)), p_memo, public.sp_acc_mirror(p_journal), null, '{}', p_journal);
 end $$;
 
 -- ── Kunci akses ─────────────────────────────────────────────────────────────

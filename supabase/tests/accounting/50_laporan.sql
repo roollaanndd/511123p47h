@@ -52,12 +52,31 @@ select t.cek_gagal($q$do $d$ declare j uuid := (select id from public.sp_acc_jou
   alter table public.sp_acc_lines disable trigger all; alter table public.sp_acc_journals disable trigger all; alter table public.sp_acc_requests disable trigger all;
   update public.sp_acc_requests set journal_id = null where journal_id = j; delete from public.sp_acc_lines where journal_id = j; delete from public.sp_acc_journals where id = j; end $d$$q$, 'JURNAL_TIDAK_BERKURANG');
 
+-- Jejak audit dipotong dari ujungnya, dan satu pemeriksaan dihapus supaya buktinya hilang.
+select t.cek_gagal($q$do $d$ begin alter table public.sp_acc_audit disable trigger all; delete from public.sp_acc_audit where no = (select max(no) from public.sp_acc_audit); end $d$$q$, 'JURNAL_TIDAK_BERKURANG');
+select t.cek_gagal($q$do $d$ begin alter table public.sp_acc_check_runs disable trigger all; delete from public.sp_acc_check_runs where no = 1; end $d$$q$, 'JURNAL_TIDAK_BERKURANG');
+-- Sekali rusak, tandanya tetap ada di pemeriksaan-pemeriksaan berikutnya.
+select t.cek_gagal($q$do $d$ declare j uuid := (select id from public.sp_acc_journals order by chain_no desc limit 1); begin
+  alter table public.sp_acc_lines disable trigger all; alter table public.sp_acc_journals disable trigger all; alter table public.sp_acc_requests disable trigger all;
+  update public.sp_acc_requests set journal_id = null where journal_id = j; delete from public.sp_acc_lines where journal_id = j; delete from public.sp_acc_journals where id = j;
+  perform public.sp_acc_run_checks(null); perform public.sp_acc_run_checks(null); end $d$$q$, 'JURNAL_TIDAK_BERKURANG');
+-- Sumber diubah setelah dibukukan: polis, diskon, komisi, koin.
+select t.cek_gagal('update public.sp_policy_orders set total_premium = total_premium + 1 where client_name = ''Nasabah A''', 'SUMBER_TIDAK_BERUBAH');
+select t.cek_gagal('update public.sp_policy_orders set insurer_id = ''00000000-0000-4000-9000-000000000002'' where client_name = ''Nasabah A''', 'SUMBER_TIDAK_BERUBAH');
+select t.cek_gagal('update public.sp_policy_revenue set ojk_commission_amount = 1 where ojk_commission_amount = 700000', 'SUMBER_TIDAK_BERUBAH');
+select t.cek_gagal('update public.sp_coin_ledger set rp_value = rp_value + 1 where type = ''EARNED''', 'SUMBER_TIDAK_BERUBAH');
+select t.cek_gagal($q$select public.sp_acc_post('MANUAL','UJI','pindah-gantung', public.sp_acc_today(), 'Pemindahan menggantung', '[{"a":"1180","d":5000},{"a":"1190","c":5000}]')$q$, 'PEMINDAHAN_TUNTAS');
+
 -- Tutup buku.
 do $$
 declare m uuid := '00000000-0000-4000-8000-000000000001'; a uuid := '00000000-0000-4000-8000-000000000002'; f uuid := '00000000-0000-4000-8000-000000000003'; g uuid := '00000000-0000-4000-8000-000000000004'; s date := (select books_start from public.sp_acc_settings); r jsonb; q uuid; x text; h date := public.sp_acc_today();
 begin
   perform t.gagal(format($q$select public.sp_acc_api_close_period(%L,%L)$q$, f, s), 'ACC_FORBIDDEN');
   r := public.sp_acc_api_close_period(a, h); perform t.sama('bulan berjalan', r->'blockers'->>'bulan_belum_selesai', 'true');
+  -- Bulan sebelumnya harus ditutup dulu, walau kosong; mutasi harus sudah dipastikan orang kedua.
+  r := public.sp_acc_api_close_period(m, (s + interval '1 month')::date, 'Mencoba melompati satu bulan'); perform t.sama('tidak bisa melompat', r->'blockers'->>'bulan_sebelumnya_terbuka', to_char(s,'YYYY-MM'));
+  perform t.sama('mutasi belum dipastikan menahan', (public.sp_acc_close_blockers(public.sp_acc_today() - 8)->>'mutasi_belum_dipastikan')::int > 0, true);
+  r := public.sp_acc_api_close_period(m, (s - interval '1 month')::date, 'Sebelum buku dimulai'); perform t.sama('sebelum buku', r->'blockers'->>'sebelum_buku', 'true');
   r := public.sp_acc_api_close_period(m, s, 'Mulai pembukuan, rekening belum ada mutasinya');
   perform t.sama('ditutup', (r->>'closed')::boolean, true);
   perform t.gagal(format($q$select public.sp_acc_api_close_period(%L,%L)$q$, m, s), 'ACC_STATE');
