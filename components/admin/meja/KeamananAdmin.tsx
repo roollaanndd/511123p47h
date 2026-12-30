@@ -13,7 +13,7 @@ import { useAdmin } from './PanelAdmin';
 import { MENU } from './menuAdmin';
 
 /** Menu yang dibuka setelah ada yang perlu diperiksa. */
-const LANJUT = ['activity_log', 'user_mgmt', 'account_deletions'];
+const LANJUT = ['signup_log', 'activity_log', 'user_mgmt', 'account_deletions'];
 const SETIAP = 60_000;
 
 const KeamananAdmin: React.FC = () => {
@@ -85,7 +85,7 @@ const KeamananAdmin: React.FC = () => {
           {lanjut.map((id) => <Baris key={id} ikon={MENU[id].ikon} judul={MENU[id].label} ket={MENU[id].ket} onBuka={() => bukaMenu(id)} />)}
         </Grup>
       )}
-      <p className="mj-sepi">Percobaan masuk yang gagal tercatat di log Supabase Auth, bukan di halaman ini.</p>
+      <p className="mj-sepi">Percobaan masuk mitra yang ditolak ada di Log pendaftaran. Untuk aplikasi lain, catatannya ada di Supabase Auth.</p>
     </div>
   );
 };

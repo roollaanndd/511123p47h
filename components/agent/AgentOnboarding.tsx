@@ -11,13 +11,14 @@
 //
 // Yang tidak berubah: kalimat persetujuan, akun dibuat lewat gateway, dan
 // jawabannya selalu sama entah emailnya sudah terdaftar atau belum.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Language } from '../../types';
 import { callPublicGateway } from '../../services/db';
 import { isUntrustedEmail } from '../../supabase/functions/_shared/trust';
 import { EMAIL_CODE_LENGTH } from '../../services/emailCode';
 import { isPasswordAcceptable, passwordRules } from '../../services/passwordRecovery';
 import { signupConsentFields, MIN_ACCOUNT_AGE } from '../../services/signupConsent';
+import { CODE_REASON, noteSignup, reasonFrom } from '../../services/signupLog';
 import EmailCodeEntry from '../shared/EmailCodeEntry';
 import { heldSignup, holdSignup, releaseSignup } from './auth/partnerDevice';
 import { InboxButton } from './auth/PartnerViews';
@@ -55,6 +56,9 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang, initial, google, verif
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [left, setLeft] = useState<Partial<Record<FieldId, true>>>({});
+
+  // Log pendaftaran: sampai langkah mana, tanpa email atau kata sandinya.
+  useEffect(() => { if (step === 'email') noteSignup('choose', { way: 'email' }); }, [step]);
 
   const address = email.trim().toLowerCase();
   const rules = passwordRules(password);
@@ -97,7 +101,8 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang, initial, google, verif
       data: { role: 'AGENT', referral_code: refCode, ...signupConsentFields() },
     }).catch(() => ({ error: t('Could not reach the server. Check your connection.', 'Server tidak terjangkau. Cek koneksi Anda.') }));
     setLoading(false);
-    if (regErr) { setError(regErr); return; }
+    if (regErr) { noteSignup('refused', { way: 'email', reason: reasonFrom(regErr) }); setError(regErr); return; }
+    noteSignup('code', { way: 'email' });
     holdSignup(address);
     setStep('kode');
   };
@@ -128,6 +133,8 @@ const AgentOnboarding: React.FC<Props> = ({ onBack, lang, initial, google, verif
         <EmailCodeEntry
           look="paper" email={address} type="signup" lang={lang} onResend={resend}
           onChangeEmail={() => { releaseSignup(); setTried(false); setLeft({}); setStep('email'); }}
+          onVerified={() => noteSignup('verified', { way: 'email' })}
+          onRefused={(kind) => noteSignup('refused', { way: 'email', reason: CODE_REASON[kind] })}
         />
         <img className="pa__art" src="/art/kertas/penawaran-840.webp" alt="" width={840} height={600} decoding="async" draggable={false} />
         <InboxButton email={address} t={t} />

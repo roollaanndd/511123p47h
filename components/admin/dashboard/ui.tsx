@@ -415,6 +415,7 @@ export const ADMIN_VIEW_SKELETON_VARIANT: Record<string, 'dashboard' | 'list' | 
   contact_leads: 'list',
   vehicle_pricelist: 'list',
   activity_log: 'list',
+  signup_log: 'list',
   security: 'list',
   pathy_logs: 'list',
   product_config: 'form',

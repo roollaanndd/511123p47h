@@ -8,6 +8,7 @@
 import { callGateway, supabase } from './db';
 import type { AdminStats, SpClaim, SpCommission, SpInsurer, SpPayment, SpPolicyOrder, SpTierChangeRequest } from './dbTypes';
 import type { DokumenBerkas } from './berkas';
+import type { LogPendaftaran } from './logPendaftaran';
 import type { SpB2BBatch, SpB2BSubmissionInsurerAssignment } from './b2bBulk';
 import { addCommission } from './commissions';
 import { addNotification } from './notifications';
@@ -141,6 +142,20 @@ export interface KeamananServer {
 export async function mintaKeamanan(): Promise<KeamananServer> {
   const d = await minta<{ activeSessionsCount?: number; lastLoginAt?: string | null; sessionsByHour?: Array<{ last_seen: string | null }> } | null>('admin_security_stats', {}, 'Data keamanan belum bisa dimuat.');
   return { aktif: Number(d?.activeSessionsCount) || 0, terakhir: d?.lastLoginAt ?? null, sesi: d?.sessionsByHour ?? [] };
+}
+
+/**
+ * Log pendaftaran Apps Mitra. Dibaca langsung dari fungsi database, yang
+ * memeriksa sendiri bahwa pemanggilnya admin.
+ */
+export async function mintaLogPendaftaran(hari: number): Promise<LogPendaftaran> {
+  const { data, error } = await supabase.rpc('admin_signup_log', { p_days: hari });
+  if (error) {
+    console.error('admin_signup_log:', error.message);
+    throw new Error(kalimatGalat(error.message, 'Log pendaftaran belum bisa dimuat.'));
+  }
+  const isi = data as Partial<LogPendaftaran> | null;
+  return { events: isi?.events ?? [], people: isi?.people ?? {}, full: isi?.full !== false };
 }
 
 export interface TimMarketing { id: string; name: string; jumlah_agen: number; agen_produktif: number }

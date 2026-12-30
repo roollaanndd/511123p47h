@@ -17,7 +17,7 @@ import { LOGIN_CTA_STYLE } from './LoginSplitShell';
 import CodeDigits, { CodeDigitsHandle } from './CodeDigits';
 import {
   EMAIL_CODE_LENGTH, MAX_WRONG_EMAIL_CODES, isEmailCodeShape, normalizeEmailCode,
-  verifyEmailCode, type EmailCodeType,
+  verifyEmailCode, type EmailCodeFailure, type EmailCodeType,
 } from '../../services/emailCode';
 
 export const RESEND_COOLDOWN_SECONDS = 60;
@@ -30,6 +30,8 @@ interface Props {
   onResend: () => Promise<string | null>;
   onChangeEmail?: () => void;
   onVerified?: () => void;
+  /** Kode ditolak, dan jenis kegagalannya. */
+  onRefused?: (kind: EmailCodeFailure) => void;
   /** Detik terkunci saat layar dibuka (email baru saja dikirim). */
   initialCooldown?: number;
   /** 'paper' = layar masuk dan daftar mitra (agent-auth.css). Aturannya sama. */
@@ -37,7 +39,7 @@ interface Props {
 }
 
 const EmailCodeEntry: React.FC<Props> = ({
-  email, type, lang = Language.ID, onResend, onChangeEmail, onVerified,
+  email, type, lang = Language.ID, onResend, onChangeEmail, onVerified, onRefused,
   initialCooldown = RESEND_COOLDOWN_SECONDS, look,
 }) => {
   const en = lang === Language.EN;
@@ -76,6 +78,7 @@ const EmailCodeEntry: React.FC<Props> = ({
     if (!mounted.current) return;
     setVerifying(false);
     if ('error' in res) {
+      onRefused?.(res.kind);
       const nextWrong = res.kind === 'wrong' ? wrong + 1 : wrong;
       setWrong(nextWrong);
       setError(nextWrong >= MAX_WRONG_EMAIL_CODES

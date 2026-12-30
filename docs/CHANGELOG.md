@@ -1,5 +1,18 @@
 # SurePath - Changelog
 
+## v2.99.0 - 2026-12-30
+
+### Log pendaftaran: sampai langkah mana calon mitra mendaftar, dan kenapa ditolak
+
+Permintaan pemilik 25 dan 26 Des 2026 ("Buatkan log", "Buat lognya").
+
+- **Tab Log pendaftaran** di dashboard Admin, di samping Jejak aktivitas (`/admin/audit/pendaftaran`): berapa calon mitra yang membuka halaman masuk, memilih cara masuk, memverifikasi email, sampai di Beranda, lalu mengirim penawaran dan order pertama. Mitra yang sudah punya akun tidak ikut dihitung.
+- **Kenapa ditolak**: kata sandi tidak cocok, memakai kata sandi padahal biasanya lewat Google, email belum diverifikasi, kode salah, terlalu sering mencoba, koneksi putus, atau Google gagal. Tiap kunjungan bisa dibuka untuk melihat langkahnya satu per satu.
+- **Yang dicatat** hanya langkah, cara masuk, alasan, jenis perangkat, versi aplikasi, dan jam. Email, nomor HP, kata sandi, kode, dan NIK yang diketik tidak dikirim, dan tabelnya tidak punya kolom untuk itu. Orang yang belum masuk tampil sebagai kode acak.
+- **Penyimpanan**: tabel `sp_signup_log` hanya bisa ditambah dari aplikasi, dengan batas per jam. Tidak ada yang bisa membacanya lewat API; Admin membaca lewat fungsi `admin_signup_log()` yang memeriksa perannya. Isinya dihapus otomatis setelah 90 hari.
+- Mencatat tidak pernah menahan pendaftaran: hasilnya tidak ditunggu dan galatnya ditelan. Pratinjau, uji otomatis, dan bot tidak dicatat (`services/signupLog.ts`).
+- **Uji**: `signupLog.test.ts`, `signupLogAlur.test.tsx`, `logPendaftaran.test.tsx`, `tests/adminLog.spec.ts` (HP dan layar lebar). Aturan masuk, pendaftaran, perjanjian, harga, dan komisi tidak berubah.
+
 ## v2.98.0 - 2026-12-30
 
 ### Apps Mitra: Beranda yang hidup, Promosi berfoto asli, dan nav bar yang meluncur

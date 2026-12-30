@@ -60,6 +60,10 @@ Jangan "merapikan" id ini — `sp_clients`, `sp_commissions`, dll mereferensikan
    `components/agent/ready/` saat penawaran pertama dikirim dan sebelum order pertama. Server
    tetap menolak order selama syaratnya belum terpenuhi.
 
+6. Langkahnya dicatat `services/signupLog.ts` ke `sp_signup_log` (v2.99.0): dibuka, cara masuk
+   dipilih, kode dikirim, email terverifikasi, sampai di Beranda, atau ditolak beserta alasannya.
+   Yang diketik tidak ikut, dan kegagalan mencatat tidak memengaruhi alurnya.
+
 ### 3. Login email+password (`AuthGate.tsx` → `handleLogin`)
 0. Mitra (v2.93.0): email yang belum diverifikasi langsung dikirimi kode baru dan dibawa ke
    layar kodenya; kata sandi yang ditolak menawarkan Google dan kode email. HP yang mengingat
