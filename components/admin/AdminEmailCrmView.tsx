@@ -244,10 +244,10 @@ const DesignPicker: React.FC<{
   return (
     <fieldset>
       <legend className="mb-1.5 text-[11px] font-bold text-ds-ink2">Desain kartu</legend>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
         {options.map((o) => (
           <label key={o.key || 'otomatis'} title={o.usedFor}
-            className={`cursor-pointer overflow-hidden rounded-xl border-2 bg-ds-card transition focus-within:ring-2 focus-within:ring-ds-green/40 ${o.key === value ? 'border-ds-green' : 'border-ds-border hover:border-ds-ink3'}`}>
+            className={`relative cursor-pointer overflow-hidden rounded-xl border-2 bg-ds-card transition focus-within:ring-2 focus-within:ring-ds-green/40 ${o.key === value ? 'border-ds-green' : 'border-ds-border hover:border-ds-ink3'}`}>
             <input type="radio" name="desain-email" className="sr-only" checked={o.key === value} onChange={() => onChange(o.key)} />
             {o.image
               ? <img src={o.image} alt="" loading="lazy" width={600} height={340} className="block aspect-[600/340] w-full object-cover" />

@@ -1,5 +1,20 @@
 # SurePath - Changelog
 
+## v2.104.0 - 2026-12-31
+
+### Email: satu desain kartu untuk tiap jenis kabar, isinya bisa diganti
+
+Permintaan pemilik 31 Des 2026: semua email selain kartu ucapan tampil lebih estetik, berbeda menurut subjeknya, dan desainnya tersimpan untuk email berikutnya.
+
+- **Sepuluh desain kertas berlapis**: polis, sambutan, pengajuan, perbaikan, pembayaran, pengingat, klaim, keamanan, kabar, dan laporan. Susunannya sama, ilustrasi dan warnanya berbeda.
+- **Terpasang di semua email otomatis**, laporan harian, email pengajuan ke asuransi, dan enam surat bawaan Supabase Auth. Subjek, penerima, dan aturan kirimnya tidak berubah, dan tidak ada data baru di dalam email.
+- **Desain dipilih sendiri** dari jenis emailnya. Kabar order ke Admin dan pengumuman mengikuti kata di subjeknya. Email baru yang belum didaftarkan juga selalu mendapat desain.
+- **Admin, menu Email**: desain kartu bisa diganti per template dan per pengumuman, di samping teks yang sudah bisa diubah. Pratinjaunya langsung mengikuti.
+- **Tetap terbaca** saat gambar diblokir: judul, rincian, kode, dan tombol semuanya teks. Tidak ada pelacak atau gambar dari luar domain SurePath. Penolakan dan kode keamanan memakai kartu yang tenang.
+- **Tidak bisa menahan kiriman**: kalau kartunya gagal dirakit, isinya tetap terkirim sebagai email polos. Laporan harian dan email pengajuan ke asuransi kini juga membawa versi teks.
+- **Satu sumber**: surat Auth, template Resend untuk email manual, dan surat sekali kirim dibuat dari desain yang sama (`scripts/build-email-templates.ts`). Panduannya di `docs/EMAIL_DESIGN.md`.
+- **Uji**: `emailDesigns.test.ts` (desain tiap email, kata di subjek, kontras, ukuran, gambar, escape), `adminEmailCrmView.test.tsx`, dan uji email yang sudah ada.
+
 ## v2.102.0 - 2026-12-31
 
 ### Apps Mitra: layar depan dan layar masuk baru dengan foto asli

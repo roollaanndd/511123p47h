@@ -72,6 +72,7 @@ export function renderEmail(o: EmailLayoutOptions): string {
 .tepi{padding:0 10px!important}
 .surat{padding:24px 18px!important}
 .kaki{padding:18px 22px 28px!important}
+.tiket{padding:6px 14px!important}
 .lebar{width:100%!important}
 .lebar a{display:block!important;text-align:center!important}
 }
@@ -207,10 +208,13 @@ export function dataTableBlock(
   const body = rows.map((r, i) => {
     const line = i === 0 ? '' : `border-top:1px dashed ${d.line};`;
     const label = `font-size:14px;line-height:1.5;color:${MUTED};`;
+    const length = r.value.replace(/&#?\w+;/g, '_').length;
+    // Nilai pendek seperti "Rp 0" tidak boleh terpotong menjadi dua baris.
+    const wrap = length <= LONG_EMPHASIS ? 'white-space:nowrap;' : 'word-break:break-word;';
     const value = r.emphasis
-      ? `font-size:19px;line-height:1.35;font-weight:800;color:${d.accent};word-break:break-word;`
-      : `font-size:15px;line-height:1.5;font-weight:700;color:${INK};word-break:break-word;`;
-    if (r.value.replace(/&#?\w+;/g, '_').length > (r.emphasis ? LONG_EMPHASIS : LONG_VALUE)) {
+      ? `font-size:19px;line-height:1.35;font-weight:800;color:${d.accent};${wrap}`
+      : `font-size:15px;line-height:1.5;font-weight:700;color:${INK};${wrap}`;
+    if (length > (r.emphasis ? LONG_EMPHASIS : LONG_VALUE)) {
       return `                    <tr><td colspan="2" style="padding:11px 0;${line}"><span style="${label}">${r.label}</span><br><span style="${value}">${r.value}</span></td></tr>`;
     }
     return `                    <tr>
@@ -221,7 +225,7 @@ export function dataTableBlock(
 
   return `            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${d.tint}" style="background:${d.tint};border:1px solid ${d.line};border-radius:16px;margin:0 0 24px;">
               <tr>
-                <td style="padding:8px 20px;">
+                <td class="tiket" style="padding:8px 20px;">
                   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 ${body}
                   </table>
