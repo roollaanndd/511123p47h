@@ -12,7 +12,7 @@ import { OCCUPATION_OPTIONS, type HolderType, type KycErrors } from '../../../su
  * (extractKtpOcr) untuk mengisi kolom yang masih kosong, lalu diarsipkan
  * bersama order sebagai dokumen KTP.
  *
- * v2.103.0 — pemegang polis perusahaan (PT, CV, koperasi, yayasan): NPWP badan
+ * v2.105.0 — pemegang polis perusahaan (PT, CV, koperasi, yayasan): NPWP badan
  * menggantikan KTP, tanpa tanggal lahir dan pekerjaan. Fotonya diarsipkan
  * sebagai dokumen NPWP. Pilihannya (HolderTypeSwitch) dipasang wizard di atas
  * nama, hanya bila server mendukungnya.
@@ -342,7 +342,7 @@ const PolicyholderKycFields: React.FC<Props> = ({
 export default PolicyholderKycFields;
 
 /**
- * v2.103.0 — pilihan Perorangan / Perusahaan (PT/CV). Diletakkan paling atas di
+ * v2.105.0 — pilihan Perorangan / Perusahaan (PT/CV). Diletakkan paling atas di
  * data pemegang polis, sebelum nama, supaya label "Nama perusahaan" dan NPWP
  * sudah jelas sejak isian pertama.
  */

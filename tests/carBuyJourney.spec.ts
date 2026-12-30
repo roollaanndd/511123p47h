@@ -83,7 +83,7 @@ const RESPONSES: Record<string, unknown> = {
     insurer('tugu', 'Asuransi Tugu Pratama', 'TUGU', 2),
     insurer('zai', 'Zurich Asuransi Indonesia', 'ZAI', 3),
   ],
-  // v2.103.0 — server mendukung pemegang polis perusahaan (NPWP).
+  // v2.105.0 — server mendukung pemegang polis perusahaan (NPWP).
   get_order_capabilities: { company_holder_npwp: true, brand_new_has_stnk_photos: true },
   get_product_config: {
     id: 'cfg-car', product_code: 'MRKB4-COMP', vehicle_type: 'CAR', coverage_type: 'COMPREHENSIVE',
@@ -224,7 +224,7 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   await shot(page, '05-langkah4-nasabah');
 });
 
-// v2.103.0 — mobil baru tanpa STNK: cukup BAST/BSTK (OONA, batas 7 hari kerja),
+// v2.105.0 — mobil baru tanpa STNK: cukup BAST/BSTK (OONA, batas 7 hari kerja),
 // tanpa plat dan tanpa 5 foto; nasabah perusahaan memakai NPWP.
 // Aturan OONA yang relevan (dari binder): mobil baru tanpa survei bila BSTK
 // paling lama 7 hari kerja. Ditulis langsung karena uji browser tidak memuat

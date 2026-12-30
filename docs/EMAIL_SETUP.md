@@ -61,6 +61,8 @@ bila volume harian rutin di atas 100.
 
 ## C. Email CRM & email Auth (v2.11.0)
 
+Tampilan semua email dan cara menambah atau menggantinya: `docs/EMAIL_DESIGN.md`.
+
 **Email aplikasi** (selamat datang, persetujuan polis, pembayaran, reset PIN,
 kode insurer, pengingat, kampanye) dikelola di **Admin → AI & Pathy → Email CRM**.
 Isi bawaan ada di `supabase/functions/_shared/emailCatalog.ts`; perubahan dari
@@ -75,7 +77,8 @@ undangan) dirender Supabase Auth, bukan Email CRM:
    username `resend`, password = API key Resend, pengirim `security@myinsurepath.com`
    (atau jalankan workflow `setup-resend-domain.yml` dengan `configure_auth_smtp`).
 2. Tempel isi `supabase/templates/email/*.html` ke **Authentication → Email
-   Templates** (`node scripts/check-email-templates.mjs` mencetak nilainya).
+   Templates** (`node scripts/check-email-templates.mjs` mencetak nilainya). Berkasnya
+   dibuat `scripts/build-email-templates.ts`, jangan diubah langsung.
 Tanpa SMTP sendiri Supabase hanya mengirim ±2 email/jam dari alamat bawaan.
 
 Batas Resend gratis (100/hari, 3.000/bulan) dihitung semua email, termasuk balasan

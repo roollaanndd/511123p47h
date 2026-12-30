@@ -1,4 +1,4 @@
-// v2.103.0 — alur beli mobil Apps Mitra: STNK dulu, mobil baru tanpa STNK cukup
+// v2.105.0 — alur beli mobil Apps Mitra: STNK dulu, mobil baru tanpa STNK cukup
 // BAST/BSTK, mobil baru yang sudah ber-STNK tetap wajib foto, nasabah
 // perusahaan memakai NPWP, dan penilaian foto (peringkat, kondisi awal,
 // cakupan baca antar foto, duplikat berkas persis).
@@ -232,7 +232,7 @@ describe('duplikat berkas persis tanpa pustaka gambar', () => {
   });
 });
 
-describe('v2.103.0 — BSTK hari ini menurut tanggal Jakarta', () => {
+describe('v2.105.0 — BSTK hari ini menurut tanggal Jakarta', () => {
   it('BSTK hari ini (WIB) tidak terbaca di masa depan pada 00.00 sampai 07.00 WIB', () => {
     // 31 Des 2026 02.00 WIB = 30 Des 2026 19.00 UTC.
     const asOf = new Date('2026-12-30T19:00:00Z');

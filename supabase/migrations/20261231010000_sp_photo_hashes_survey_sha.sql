@@ -1,4 +1,4 @@
--- v2.103.0 — sidik berkas persis (SHA-256, 64 bit pertama) untuk foto survei.
+-- v2.105.0 — sidik berkas persis (SHA-256, 64 bit pertama) untuk foto survei.
 -- Dipakai verify-survey-photos untuk menangkap foto yang persis sama di order
 -- lain walau hash visual gagal. Tidak ada kolom atau tabel baru: hanya nilai
 -- source_type baru 'SURVEY_SHA'. Baris ini tidak pernah dibandingkan dengan

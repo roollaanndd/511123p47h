@@ -137,7 +137,7 @@ export interface AttachOrderDocsInput {
   /** Wizard agen (v2.35.0): berkas asli STNK, KTP pemegang polis, BSTK. */
   stnkFile?: File | null;
   ktpFile?: File | null;
-  /** v2.103.0 — berkas identitas pemegang polis: KTP (perorangan) atau NPWP (perusahaan). */
+  /** v2.105.0 — berkas identitas pemegang polis: KTP (perorangan) atau NPWP (perusahaan). */
   identityKind?: 'KTP' | 'NPWP';
   bstkFile?: File | null;
   /** v2.49.0 — copy polis periode sebelumnya (khusus OONA, pengganti survei foto). */

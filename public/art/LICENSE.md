@@ -17,6 +17,8 @@ Dibuat untuk SurePath, hak cipta milik pemilik SurePath. Tidak memakai stok, fot
 | `melaju/{jauh,tengah,dekat,jalan,mobil,roda}.webp` | `scripts/art/kertas/melaju.py` (Blender), lapisan jalan yang bergerak di kepala Beranda, bahan yang sama dengan `bukit/` |
 | `/email/tahun-baru-2027.gif`, `/email/tahun-baru-2027-diam.jpg`, `/email/tahun-baru-2027-logo.png` (di luar folder ini) | Kartu ucapan tahun baru 2027 (Blender dan Pillow), dari lapisan `kertas/` dan `melaju/` yang sama serta logo SurePath. Berkas kerjanya disimpan pemilik, tidak di repo |
 | `/email/penutup-2026.gif`, `/email/penutup-2026-diam.jpg` (di luar folder ini) | Kartu ucapan penutup tahun 2026 (Blender dan Pillow), dari lapisan `kertas/` dan `melaju/` yang sama. Berkas kerjanya disimpan pemilik, tidak di repo |
+| `/email/kartu-{polis,sambutan,pengajuan,perbaikan,pembayaran,pengingat,klaim,keamanan,kabar,laporan}-1.jpg` (di luar folder ini) | `scripts/art/email/adegan.py` (Blender), ilustrasi kepala email per jenis, bahan dan cahaya yang sama dengan `kertas/`, dengan logo SurePath |
+| `/email/pathy-sapa.png`, `/email/pathy-senang.png` (di luar folder ini) | Salinan `mascot/pathy-wave.png` dan `mascot/pathy-celebrate.png` untuk aplikasi email |
 | `game/*.webp` | `scripts/art/game/seni.py`, `adegan.py`, `ringan.py`, `sampul_ringan.py`, `tempat.py`, dan `tokoh.py` (Blender), diubah ke webp oleh `konversi.py`, bahan dan cahaya yang sama dengan `kertas/` |
 | `heroes/{agent,b2b,insurer}-hero.webp` | Foto editorial arsitektur fintech orisinal SurePath (WebP, Des 2026) |
 
