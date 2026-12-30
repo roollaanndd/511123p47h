@@ -158,10 +158,14 @@ describe('Apps Mitra', () => {
     render(<OfflinePending lang={Language.ID} />);
     expect(await screen.findByRole('button', { name: /Laporkan penutupan/ })).toBeTruthy();
     cleanup();
-    jawab.agent_list_offline_policies = { error: 'Unknown action' };
-    const lagi = render(<OfflinePending lang={Language.ID} />);
-    await act(async () => { await Promise.resolve(); });
-    expect(lagi.container.innerHTML).toBe('');
+    // Layar Polis tidak boleh ikut mati bila server lama, kosong, atau berbentuk lain.
+    for (const aneh of [{ error: 'Unknown action' }, null, [], {}, { rows: null, can_report: 'ya' }]) {
+      cleanup();
+      jawab.agent_list_offline_policies = aneh;
+      const lagi = render(<OfflinePending lang={Language.ID} />);
+      await act(async () => { await Promise.resolve(); await Promise.resolve(); });
+      expect(lagi.container.innerHTML, JSON.stringify(aneh)).toBe('');
+    }
   });
 });
 

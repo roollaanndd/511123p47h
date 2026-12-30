@@ -54,10 +54,12 @@ async function panggil<T>(action: string, params: Record<string, unknown> = {}):
     const terbaca = !/[_{}]|\b(error|failed|invalid|unknown|forbidden|fetch)\b/i.test(isi.error);
     throw new OfflineError(terbaca ? isi.error : 'Belum berhasil. Periksa koneksi Anda, lalu coba lagi.', isi.code, isi.fields);
   }
+  // Jawaban kosong bukan data: layar menampilkan pesan, bukan ikut mati.
+  if (res.data == null) throw new OfflineError('Belum berhasil dimuat. Coba lagi.');
   return res.data as T;
 }
 
-export const listOfflinePolicies = () => panggil<OfflineRow[]>('admin_list_offline_policies');
+export const listOfflinePolicies = async () => { const d = await panggil<unknown>('admin_list_offline_policies'); return Array.isArray(d) ? d as OfflineRow[] : []; };
 export const getOfflinePolicy = (id: string) => panggil<OfflineCase>('admin_get_offline_policy', { id });
 export const quoteOfflinePolicy = (isi: Record<string, unknown>) => panggil<OfflineQuote>('admin_quote_offline_policy', isi);
 export const saveOfflinePolicy = (isi: Record<string, unknown>) => panggil<OfflineCase>('admin_save_offline_policy', isi);
@@ -72,7 +74,10 @@ export const decideCancelOffline = (id: string, approve: boolean, note = '') => 
 export const addOfflineNote = (isi: Record<string, unknown>) => panggil<OfflineCase>('admin_add_offline_note', isi);
 export const askAgentOffline = (id: string, note: string) => panggil<OfflineCase>('admin_ask_agent_offline_policy', { id, note });
 export const closeOfflinePolicy = (id: string, version: number, note: string) => panggil<OfflineCase>('admin_close_offline_policy', { id, version, note });
-export const listMyOfflinePolicies = () => panggil<{ rows: OfflineCase[]; can_report: boolean }>('agent_list_offline_policies');
+export async function listMyOfflinePolicies(): Promise<{ rows: OfflineCase[]; can_report: boolean }> {
+  const d = await panggil<{ rows?: unknown; can_report?: unknown }>('agent_list_offline_policies');
+  return { rows: Array.isArray(d.rows) ? d.rows as OfflineCase[] : [], can_report: d.can_report === true };
+}
 export const getMyOfflinePolicy = (ref: { id?: string; order_id?: string }) => panggil<OfflineCase>('agent_get_offline_policy', ref);
 export const reportClosing = (isi: Record<string, unknown>) => panggil<OfflineCase>('agent_report_offline_policy', isi);
 export const answerOffline = (id: string, note: string, document_id: string | null) => panggil<OfflineCase>('agent_answer_offline_policy', { id, note, document_id });
