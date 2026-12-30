@@ -14,6 +14,7 @@ import {
 } from './services/agentPin';
 import { clearAllQuoteDrafts } from './services/quoteDraft';
 import { heldSignup, readPartner, releaseSignup, rememberPartner } from './components/agent/auth/partnerDevice';
+import { noteSignup } from './services/signupLog';
 import { setActiveBulkRateConfig } from './services/b2bFleetRating';
 import { initVehicleOverrides } from './services/vehicleOverrides';
 import { isStandalone } from './services/pwaInstall';
@@ -215,6 +216,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
       if (spUser) enrichedUser = { ...user, supabaseId: spUser.id, agent_code: spUser.agent_code };
     }
     if (enrichedUser.role === UserRole.AGENT) {
+      noteSignup('home');
       const freshAgentId = String(enrichedUser.id ?? enrichedUser.supabaseId ?? '');
       if (freshAgentId) markAgentPinUnlocked(freshAgentId);
     }

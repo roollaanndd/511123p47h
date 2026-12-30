@@ -49,6 +49,7 @@ import { ikonKabar, tujuanKabar } from './meja/kabarAdmin';
 const MenuAdmin = lazy(() => import('./meja/MenuAdmin'));
 const AngkaBisnis = lazy(() => import('./meja/AngkaBisnis'));
 const KeamananAdmin = lazy(() => import('./meja/KeamananAdmin'));
+const LogPendaftaranAdmin = lazy(() => import('./meja/LogPendaftaranAdmin'));
 const PengaturanAdmin = lazy(() => import('./meja/PengaturanAdmin'));
 const AgentManagementView = lazy(() => import('./AdminViews').then(m => ({ default: m.AgentManagementView })));
 const UserManagementView = lazy(() => import('./AdminViews').then(m => ({ default: m.UserManagementView })));
@@ -399,6 +400,7 @@ const AdminPortal = ({
       case 'wa_crm':           return <AdminWaCrmView />;
       case 'email_crm':        return <AdminEmailCrmView />;
       case 'activity_log':     return <ActivityLogView />;
+      case 'signup_log':       return <LogPendaftaranAdmin />;
       case 'security':         return <KeamananAdmin />;
       case 'settings':         return <SettingsErrorBoundary><PengaturanAdmin peran={String(userRole)} /></SettingsErrorBoundary>;
       default:                 return null;

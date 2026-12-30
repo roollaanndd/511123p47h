@@ -69,6 +69,7 @@ export const TAB_SLUGS: Record<string, string> = {
   pathy_ai: 'tanya-pathy',
   pathy_logs: 'rekaman-pathy',
   email_crm: 'email',
+  signup_log: 'pendaftaran',
   security: 'keamanan',
   account_deletions: 'hapus-akun',
 };

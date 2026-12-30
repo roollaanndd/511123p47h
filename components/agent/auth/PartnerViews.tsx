@@ -146,8 +146,9 @@ export const PartnerEmailSent: React.FC<Pick<Base, 'lang' | 't'> & {
   onResend: () => Promise<string | null>;
   onChangeEmail: () => void;
   onVerified?: () => void;
+  onRefused?: React.ComponentProps<typeof EmailCodeEntry>['onRefused'];
   onBack: () => void;
-}> = ({ lang, t, kind, email, onResend, onChangeEmail, onVerified, onBack }) => {
+}> = ({ lang, t, kind, email, onResend, onChangeEmail, onVerified, onRefused, onBack }) => {
   const type: EmailCodeType = kind === 'recovery' ? 'recovery' : 'magiclink';
   const to = <strong>{email}</strong>;
   return (
@@ -158,7 +159,7 @@ export const PartnerEmailSent: React.FC<Pick<Base, 'lang' | 't'> & {
         ? <>{t('If this address is registered, a reset link and code are on their way to ', 'Kalau email ini terdaftar, tautan dan kode atur ulang sedang menuju ')}{to}.</>
         : <>{t('A sign-in link and code are on their way to ', 'Tautan dan kode masuk sedang menuju ')}{to}. {t('Valid for 60 minutes.', 'Berlaku 60 menit.')}</>}
     >
-      <EmailCodeEntry look="paper" email={email} type={type} lang={lang} onResend={onResend} onChangeEmail={onChangeEmail} onVerified={onVerified} />
+      <EmailCodeEntry look="paper" email={email} type={type} lang={lang} onResend={onResend} onChangeEmail={onChangeEmail} onVerified={onVerified} onRefused={onRefused} />
       <InboxButton email={email} t={t} />
     </PartnerShell>
   );

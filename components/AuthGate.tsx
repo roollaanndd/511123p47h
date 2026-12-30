@@ -25,6 +25,7 @@ import {
   isPasswordAcceptable, linkProblemMessage, passwordRules, readRecoveryUrl, resetPasswordErrorMessage,
 } from '../services/passwordRecovery';
 import { signupConsentFields, MIN_ACCOUNT_AGE } from '../services/signupConsent';
+import { CODE_REASON, noteSignup, reasonFrom, type SignupReason, type SignupStep, type SignupWay } from '../services/signupLog';
 
 interface AuthGateProps {
   onAuthSuccess: (user: any) => void;
@@ -99,6 +100,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
   useEffect(() => { modeRef.current = mode; }, [mode]);
   // Layar masuk tidak bisa di-zoom, juga saat dibuka dari tautan reset di alamat situs.
   useEffect(() => claimPortalViewportLock(), []);
+  // v2.99.0 — log pendaftaran Apps Mitra: langkah dan alasannya saja, tanpa yang diketik.
+  const note = (step: SignupStep, way?: SignupWay, reason?: SignupReason) => { if (isAgentPortal) noteSignup(step, { way, reason }); };
+  useEffect(() => { note('open'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // v2.9.28 — host untuk tombol Google resmi (GIS renderButton). Dipakai
   // hanya pada mode LOGIN/REGISTER — mode CHECK_EMAIL / RESET / dsb. tidak
@@ -122,11 +126,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
     host.innerHTML = '';
     const cleanup = initializeGoogleButton(host, {
       onCredential: async (result) => {
-        if (result.error) {
-          setError(t('Login Google gagal. Coba lagi.', 'Google login failed. Please try again.'));
-          return;
-        }
-        if (!result.data?.user) {
+        if (result.error || !result.data?.user) {
+          note('refused', 'google', 'google_failed');
           setError(t('Login Google gagal. Coba lagi.', 'Google login failed. Please try again.'));
           return;
         }
@@ -135,8 +136,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
         // Tanpa mengulang dari awal: pendengar sesi mungkin sudah memprosesnya.
         await resolveAndLogin(result.data.user);
       },
-      onChosen: () => { wayRef.current = 'google'; },
+      onChosen: () => { wayRef.current = 'google'; note('choose', 'google'); },
       onError: (err) => {
+        note('refused', 'google', 'google_failed');
         setError(err.message || t('Login Google gagal. Coba lagi.', 'Google login failed. Please try again.'));
       },
     }, {
@@ -231,6 +233,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
       // Transient failure. Never sign the user in under a guessed role —
       // a wrong role here writes the wrong row and is not self-correcting.
       console.error('resolveAndLogin: profile unavailable:', outcome.transientError);
+      note('refused', undefined, reasonFrom(outcome.transientError));
       resolvedRef.current = false;
       setLoading(false);
       setError(t(
@@ -307,6 +310,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
     onDismissExternalError?.(); // clear stale banner once user retries
     resolvedRef.current = false; // reset for new attempt
     wayRef.current = 'email';
+    note('choose', 'password');
 
     try {
       // FIX: Add timeout to prevent infinite loading
@@ -326,6 +330,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
         // Kata sandinya benar, emailnya belum diverifikasi: tuntaskan di sini
         // dengan kode baru, tanpa mendaftar ulang.
         if (isAgentPortal && msg.includes('Email not confirmed')) {
+          note('refused', 'password', 'unverified');
           const address = formData.email.trim().toLowerCase();
           const problem = await handleResend().catch(() => t('Could not send the code. Check your connection.', 'Kode gagal dikirim. Cek koneksi Anda.'));
           holdSignup(address);
@@ -335,11 +340,14 @@ const AuthGate: React.FC<AuthGateProps> = ({
           return;
         }
         if (isAgentPortal && msg.includes('Invalid login credentials')) {
+          // HP yang terakhir masuk lewat Google: kemungkinan besar akunnya tidak punya kata sandi.
+          note('refused', 'password', readPartner()?.via === 'google' ? 'password_google' : 'password');
           setRejected(true);
           setError(t('The email or password does not match.', 'Email atau kata sandi tidak cocok.'));
           setLoading(false);
           return;
         }
+        note('refused', 'password', reasonFrom(msg));
         const friendlyError = msg.includes('Email not confirmed')
           ? t('Please confirm your email first. Check your inbox.', 'Emailnya belum dikonfirmasi. Cek kotak masuk dulu.')
           : msg.includes('Invalid login credentials')
@@ -353,6 +361,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
       // Resolve directly — onAuthStateChange may also fire but resolvedRef prevents double-call
       await resolveAndLogin(data.user);
     } catch (e: any) {
+      note('refused', 'password', reasonFrom(e?.message));
       setError(e?.message || t('Login failed. Please try again.', 'Login gagal. Coba lagi.'));
       setLoading(false);
     }
@@ -472,8 +481,10 @@ const AuthGate: React.FC<AuthGateProps> = ({
   const handleSendEmailOtp = async () => {
     if (!formData.email) { setError(t('Enter your email first.', 'Masukkan email dulu.')); return; }
     setLoading(true); setError(null);
+    note('choose', 'code');
     const { error: e } = await callPublicGateway('request_email_login_link', { email: formData.email.trim() });
-    if (e) { setError(e); setLoading(false); return; }
+    if (e) { note('refused', 'code', reasonFrom(e)); setError(e); setLoading(false); return; }
+    note('code', 'code');
     // Respons seragam supaya tidak membocorkan apakah email terdaftar.
     setMode('EMAIL_OTP_VERIFY'); setLoading(false);
   };
@@ -590,6 +601,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
         <PartnerEmailSent
           kind="login" lang={lang} t={t} email={formData.email.trim()} onResend={resendLoginLink}
           onChangeEmail={() => { setPartner(null); go('LOGIN'); }} onBack={() => go('LOGIN')}
+          onVerified={() => note('verified', 'code')} onRefused={(kind) => note('refused', 'code', CODE_REASON[kind])}
         />
       );
     }
