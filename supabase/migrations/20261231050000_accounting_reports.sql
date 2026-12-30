@@ -234,7 +234,7 @@ declare v_role text; t date := public.sp_acc_today(); m date := date_trunc('mont
 begin
   v_role := public.sp_acc_require(p_actor, 'LIHAT');
   return jsonb_build_object(
-    'role', v_role, 'today', t, 'settings', (select to_jsonb(s) - 'id' - 'updated_by' from public.sp_acc_settings s),
+    'role', v_role, 'me', p_actor, 'today', t, 'settings', (select to_jsonb(s) - 'id' - 'updated_by' from public.sp_acc_settings s),
     'balances', (select coalesce(jsonb_object_agg(code, bal), '{}'::jsonb) from (select l.account_code code, sum(l.debit-l.credit) bal from public.sp_acc_lines l group by 1) x),
     'cash', (select coalesce(sum(l.debit-l.credit),0) from public.sp_acc_lines l join public.sp_acc_accounts a on a.code = l.account_code where a.section = 'KAS'),
     'client_money', (select coalesce(sum(credit-debit),0) from public.sp_acc_lines where account_code in ('2110','2120')),
@@ -249,6 +249,72 @@ begin
     'months', public.sp_acc_api_monthly(p_actor, (m - interval '11 months')::date, t),
     'last_check', (select jsonb_build_object('at', at, 'ok', ok, 'results', results) from public.sp_acc_check_runs order by no desc limit 1),
     'closed_until', (select max(month) from public.sp_acc_periods where status = 'DITUTUP'));
+end $$;
+
+-- ── Bacaan untuk layar ──────────────────────────────────────────────────────
+create or replace function public.sp_acc_api_requests(p_actor uuid, p_status text default null) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  perform public.sp_acc_require(p_actor, 'LIHAT');
+  return (select coalesce(jsonb_agg(x.o order by x.w desc, x.created_at desc), '[]'::jsonb) from (
+    select (q.status = 'MENUNGGU') w, q.created_at, (to_jsonb(q) - 'client_key' - 'document_path') || jsonb_build_object('has_document', q.document_path is not null, 'created_by_name', coalesce((select name from public.sp_users where id = q.created_by), 'Tidak dikenal'),
+      'approvals', (select coalesce(jsonb_agg(jsonb_build_object('actor', a.actor, 'name', coalesce(u.name,'Tidak dikenal'), 'role', a.actor_role, 'decision', a.decision, 'note', a.note, 'at', a.at) order by a.at), '[]'::jsonb) from public.sp_acc_approvals a left join public.sp_users u on u.id = a.actor where a.request_id = q.id)) o
+    from public.sp_acc_requests q where p_status is null or q.status = p_status order by (q.status = 'MENUNGGU') desc, q.created_at desc limit 200) x);
+end $$;
+
+create or replace function public.sp_acc_api_request_document(p_actor uuid, p_request uuid) returns text
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  perform public.sp_acc_require(p_actor, 'LIHAT');
+  return (select document_path from public.sp_acc_requests where id = p_request);
+end $$;
+
+create or replace function public.sp_acc_api_bank_lines(p_actor uuid, p_status text, p_bank uuid default null, p_limit integer default 200, p_offset integer default 0) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+declare v_open boolean := p_status is distinct from 'SELESAI';
+begin
+  perform public.sp_acc_require(p_actor, 'LIHAT');
+  return jsonb_build_object(
+    'total', (select count(*) from public.sp_acc_statement_lines l where (l.status <> 'COCOK') = v_open and (p_bank is null or l.bank_account_id = p_bank)),
+    'rows', (select coalesce(jsonb_agg(x.o order by x.n), '[]'::jsonb) from (
+      select row_number() over (order by case when v_open then l.seq else -l.seq end) n, jsonb_build_object('id', l.id, 'bank_account_id', l.bank_account_id, 'date', l.date, 'description', l.description, 'reference', l.reference, 'amount', l.amount, 'category', l.category, 'suggestion', l.suggestion, 'status', l.status) o
+      from public.sp_acc_statement_lines l where (l.status <> 'COCOK') = v_open and (p_bank is null or l.bank_account_id = p_bank)
+      order by case when v_open then l.seq else -l.seq end limit greatest(1, least(p_limit, 1000)) offset greatest(0, p_offset)) x));
+end $$;
+
+/* Catatan yang menunggu bukti bank, dengan nama yang mungkin tertulis di mutasi. */
+create or replace function public.sp_acc_api_open_items(p_actor uuid) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  perform public.sp_acc_require(p_actor, 'LIHAT');
+  return (select coalesce(jsonb_agg(jsonb_build_object('id', i.ledger_line_id, 'akun', i.account_code, 'arah', i.direction, 'nilai', i.open_amount, 'tanggal', i.event_date, 'memo', i.memo, 'nomor', o.order_number, 'asuransi', case when i.account_code = '1190' or i.source_type = 'REQUEST' then s.name end,
+      'nama', array_remove(array[o.client_name, to_jsonb(p)->>'payer_name', w.account_holder_name, case when i.source_type = 'AGENT_PAID_OUT' then u.name end], null)) order by i.event_date, i.journal_no), '[]'::jsonb)
+    from public.sp_acc_open_items() i
+    left join public.sp_policy_orders o on o.id = i.order_id
+    left join public.sp_insurers s on s.id = i.insurer_id
+    left join public.sp_users u on u.id = i.agent_id
+    left join public.sp_payments p on i.source_type in ('PREMIUM_RECEIVED','PREMIUM_REFUNDED') and p.id::text = i.source_id
+    left join public.sp_withdrawals w on i.source_type = 'AGENT_PAID_OUT' and w.id::text = i.source_id);
+end $$;
+
+create or replace function public.sp_acc_api_events(p_actor uuid) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  perform public.sp_acc_require(p_actor, 'LIHAT');
+  return (select coalesce(jsonb_agg(x.o order by x.event_date), '[]'::jsonb) from (
+    select e.event_date, jsonb_build_object('id', e.id, 'event_type', e.event_type, 'event_date', e.event_date, 'status', e.status, 'issue', e.issue, 'amount', e.payload->'amount', 'order_number', o.order_number, 'label', o.client_name) o
+    from public.sp_acc_events e left join public.sp_policy_orders o on o.id::text = coalesce(e.payload->>'order_id', e.source_id)
+    where e.status in ('GAGAL','PERLU_DATA') order by e.event_date limit 200) x);
+end $$;
+
+create or replace function public.sp_acc_api_settings(p_actor uuid) returns jsonb
+language plpgsql stable security definer set search_path = public, pg_temp as $$
+begin
+  perform public.sp_acc_require(p_actor, 'LIHAT');
+  return jsonb_build_object(
+    'insurers', (select coalesce(jsonb_agg(jsonb_build_object('insurer_id', i.id, 'insurer_name', i.name, 'premium_to', coalesce(t.premium_to,'SUREPATH'), 'commission_mode', coalesce(t.commission_mode,'TERPISAH'), 'remit_days', t.remit_days, 'commission_days', t.commission_days, 'pph23_rate', coalesce(t.pph23_rate,0), 'vat_rate', coalesce(t.vat_rate,0)) order by i.name), '[]'::jsonb) from public.sp_insurers i left join public.sp_acc_insurer_terms t on t.insurer_id = i.id where i.is_active or t.insurer_id is not null),
+    'periods', (select coalesce(jsonb_agg(jsonb_build_object('month', p.month, 'status', p.status, 'changed_at', p.changed_at, 'by', u.name) order by p.month desc), '[]'::jsonb) from public.sp_acc_periods p left join public.sp_users u on u.id = p.changed_by),
+    'audit', (select coalesce(jsonb_agg(jsonb_build_object('no', a.no, 'at', a.at, 'name', u.name, 'action', a.action, 'entity', a.entity, 'detail', '{}'::jsonb) order by a.no desc), '[]'::jsonb) from (select * from public.sp_acc_audit order by no desc limit 30) a left join public.sp_users u on u.id = a.actor));
 end $$;
 
 /* Jejak dari layar: laporan diunduh, berkas dibuka, berkas ditolak. */

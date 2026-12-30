@@ -1,0 +1,139 @@
+/* Pembukuan di Admin > Keuangan. Memakai token dan kertas Meja kerja
+ * (src/styles/meja.css); di sini hanya bentuk yang belum ada di sana:
+ * tabel laporan, uang titipan, baris mutasi, dan susunan jurnal. */
+
+/* Tabel laporan: angka rata kanan, subjudul tenang, jumlah tebal. */
+.ku-tabel-w { overflow-x: auto; overscroll-behavior-x: contain; }
+.ku-tabel { width: 100%; border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+.ku-tabel :is(th, td) { padding: 9px 16px; text-align: left; vertical-align: baseline; }
+.ku-tabel thead th { padding-block: 13px 9px; font-size: 13px; font-weight: 500; color: var(--mj-ink3); white-space: nowrap; }
+.ku-tabel :is(th, td)[data-uang] { text-align: right; white-space: nowrap; }
+.ku-tabel tbody tr + tr :is(th, td) { border-top: 1px solid color-mix(in srgb, var(--mj-garis) 55%, transparent); }
+.ku-tabel tbody th { font-weight: 400; overflow-wrap: anywhere; }
+.ku-tabel tr[data-judul] th { padding-top: 18px; font-weight: 600; color: var(--mj-ink); border-top: 0; }
+.ku-tabel tr[data-judul] + tr :is(th, td) { border-top: 0; }
+.ku-tabel tr[data-isi] th { padding-left: 28px; color: var(--mj-ink2); }
+.ku-tabel tr[data-jumlah] :is(th, td) { font-weight: 600; }
+.ku-tabel tr[data-akhir] :is(th, td) { padding-block: 14px; background: var(--mj-kertas); font: 700 16px/1.35 var(--mj-judul); font-variant-numeric: tabular-nums; border-top: 0; }
+.ku-tabel [data-minus] { color: var(--mj-merah); }
+.ku-tabel td[data-lalu] { color: var(--mj-ink3); font-weight: 400; }
+.ku-tabel button.ku-akun { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; text-decoration: underline; text-decoration-color: var(--mj-garis); text-underline-offset: 3px; }
+@media (hover: hover) { .ku-tabel button.ku-akun:hover { text-decoration-color: currentColor; } }
+.ku-tabel small { display: block; font-size: 13px; color: var(--mj-ink3); }
+@container mj (max-width: 559px) {
+  .ku-tabel :is(th, td) { padding-inline: 12px; }
+  .ku-tabel tr[data-isi] th { padding-left: 18px; }
+  .ku-tabel [data-lebar] { display: none; }
+}
+
+/* Uang siapa: satu batang kas, dibagi titipan dan milik sendiri. */
+.ku-uang { display: grid; gap: 14px; }
+.ku-uang__batang { display: flex; gap: 3px; height: 34px; }
+.ku-uang__batang i { display: block; min-width: 6px; border-radius: 5px; background: var(--mj-hijau); }
+.ku-uang__batang i:first-child { border-radius: 12px 5px 5px 12px; }
+.ku-uang__batang i:last-child { border-radius: 5px 12px 12px 5px; }
+.ku-uang__batang i[data-milik="titipan"] { background: #E2A93B; }
+.ku-uang__batang i[data-milik="kurang"] { background: var(--mj-merah); }
+.ku-uang dl { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 28px; }
+.ku-uang dl > div { display: grid; gap: 1px; }
+.ku-uang dt { display: flex; align-items: center; gap: 7px; font-size: 14px; color: var(--mj-ink3); }
+.ku-uang dt::before { content: ""; width: 10px; height: 10px; border-radius: 3px; background: var(--mj-hijau); }
+.ku-uang [data-milik="titipan"] dt::before { background: #E2A93B; }
+.ku-uang [data-milik="kurang"] dt::before { background: var(--mj-merah); }
+.ku-uang dd { font: 700 20px/1.3 var(--mj-judul); font-variant-numeric: tabular-nums; }
+
+/* Pemeriksaan harian: satu kalimat per hasil. */
+.ku-cek { display: grid; gap: 1px; padding: 0; list-style: none; }
+.ku-cek li { display: flex; align-items: flex-start; gap: 10px; padding: 7px 0; font-size: 15px; line-height: 1.4; }
+.ku-cek svg { flex: none; margin-top: 2px; color: var(--mj-hijau-teks); }
+.ku-cek li[data-nada="merah"] { color: var(--mj-merah); font-weight: 600; }
+.ku-cek li[data-nada="merah"] svg { color: var(--mj-merah); }
+.ku-cek li[data-nada="emas"] { color: var(--mj-emas); font-weight: 600; }
+.ku-cek li[data-nada="emas"] svg { color: var(--mj-emas); }
+@container mj (min-width: 860px) { .ku-cek[data-dua] { grid-template-columns: 1fr 1fr; column-gap: 28px; } }
+
+/* Mutasi: keterangan bank di kiri, usulan Pathy di kanan, nilainya sejajar. */
+.ku-mut { display: grid; gap: 4px 16px; padding: 13px 16px; }
+.ku-mut + .ku-mut { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--mj-garis) 60%, transparent); }
+.ku-mut__bank, .ku-mut__saran { display: grid; gap: 1px; align-content: start; }
+.ku-mut b { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.ku-mut small { line-height: 1.4; }
+.ku-mut__nilai { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ku-mut__nilai[data-masuk] { color: var(--mj-hijau-teks); }
+.ku-mut__saran { padding: 9px 12px; border-radius: 13px; background: var(--mj-kertas); }
+.ku-mut__saran[data-nada="emas"] { background: var(--mj-emas-l); }
+.ku-mut__saran[data-nada="kosong"] { background: var(--mj-rata); }
+.ku-mut__aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+@container mj (max-width: 859px) { .ku-mut__bank { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; } .ku-mut__bank small { grid-column: 1 / -1; } .ku-mut__aksi { margin-top: 6px; } .ku-mut__aksi .mj-b { flex: 1; } }
+@container mj (min-width: 860px) {
+  .ku-mut { grid-template-columns: minmax(0, 1fr) 132px minmax(0, 1.05fr) 208px; align-items: center; }
+  .ku-mut__nilai { text-align: right; }
+  .ku-mut__aksi { justify-content: flex-end; flex-wrap: nowrap; }
+}
+
+/* Susunan jurnal di dalam lembar. */
+.ku-susun { display: grid; gap: 0; border-radius: 16px; background: var(--mj-rata); overflow: hidden; }
+.ku-susun > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(88px, auto) minmax(88px, auto); gap: 12px; padding: 9px 14px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ku-susun > div + div { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--mj-garis) 60%, transparent); }
+.ku-susun > div > :not(:first-child) { text-align: right; white-space: nowrap; }
+.ku-susun > div[data-kepala] { font-size: 13px; color: var(--mj-ink3); }
+.ku-susun > div[data-jumlah] { font-weight: 600; }
+.ku-susun [data-kredit] { padding-left: 16px; }
+
+/* Pilihan di formulir memakai kertas yang sama dengan isian lain. */
+.mj-lapis .mj-isian select, .mj .mj-isian select {
+  width: 100%; min-height: 46px; padding: 0 34px 0 13px; border: 1px solid var(--mj-bingkai); border-radius: 13px; color: var(--mj-ink); font: 400 16px/1.3 Inter, -apple-system, sans-serif; appearance: none; -webkit-appearance: none; cursor: pointer;
+  background: linear-gradient(45deg, transparent 50%, var(--mj-ink3) 50%) calc(100% - 19px) 21px / 5px 5px no-repeat, linear-gradient(135deg, var(--mj-ink3) 50%, transparent 50%) calc(100% - 14px) 21px / 5px 5px no-repeat, var(--mj-kartu);
+}
+.ku-form { display: grid; gap: 14px; }
+.ku-form__dua { display: grid; gap: 14px; }
+@media (min-width: 560px) { .ku-form__dua { grid-template-columns: 1fr 1fr; } }
+.ku-centang { display: flex; align-items: flex-start; gap: 11px; min-height: 44px; padding: 10px 0; font-size: 15px; line-height: 1.4; cursor: pointer; }
+.ku-centang input { flex: none; width: 21px; height: 21px; margin: 0; accent-color: var(--mj-hijau); cursor: pointer; }
+.ku-centang span { flex: 1; }
+.ku-centang small { display: block; }
+.ku-centang strong { flex: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ku-daftar-centang > .ku-centang { padding: 11px 16px; }
+.ku-daftar-centang > .ku-centang + .ku-centang { box-shadow: inset 0 1px 0 color-mix(in srgb, var(--mj-garis) 60%, transparent); }
+.ku-daftar-centang > .ku-centang:has(input:checked) { background: var(--mj-kertas); }
+.ku-orang { display: grid; gap: 6px; padding: 0; list-style: none; font-size: 15px; }
+.ku-orang li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.ku-pathy { display: flex; align-items: flex-start; gap: 12px; }
+.ku-pathy .agi { flex: none; }
+.ku-pathy p { color: var(--mj-ink2); font-size: 15px; }
+
+/* Umur utang: empat ember, makin tua makin pekat. */
+.ku-umur { display: flex; gap: 2px; height: 10px; }
+.ku-umur i { display: block; min-width: 4px; border-radius: 3px; background: #BFDD94; }
+.ku-umur i:nth-child(2) { background: #E9C46A; }
+.ku-umur i:nth-child(3) { background: #D98A2B; }
+.ku-umur i:nth-child(4) { background: var(--mj-merah); }
+
+/* Grafik pendapatan dan laba per bulan. */
+.ku-grafik { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; margin-inline: -6px; }
+.ku-grafik button { display: grid; gap: 7px; justify-items: center; padding: 0 0 3px; border: 0; border-radius: 10px; background: none; color: var(--mj-ink3); font: 500 12px/1.2 Inter, sans-serif; cursor: pointer; }
+.ku-grafik__b { position: relative; display: flex; align-items: flex-end; justify-content: center; gap: 2px; width: 100%; height: 148px; padding-inline: 12%; border-radius: 10px; }
+.ku-grafik__b i { flex: 1; max-width: 20px; border-radius: 5px 5px 2px 2px; background: #BFDD94; }
+.ku-grafik__b i[data-laba] { background: var(--mj-hijau); }
+.ku-grafik__b i[data-rugi] { background: var(--mj-merah); }
+.ku-grafik__b i[data-nol] { height: 3px; background: var(--mj-garis); }
+.dark .ku-grafik__b i { background: #4C7A4F; }
+.dark .ku-grafik__b i[data-laba] { background: #8DC63F; }
+.ku-grafik button[aria-pressed="true"] { color: var(--mj-ink); font-weight: 700; }
+.ku-grafik button[aria-pressed="true"] .ku-grafik__b { background: var(--mj-pilih); }
+.ku-legenda { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--mj-ink3); }
+.ku-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.ku-legenda i { width: 10px; height: 10px; border-radius: 3px; background: #BFDD94; }
+.ku-legenda i[data-laba] { background: var(--mj-hijau); }
+.dark .ku-legenda i { background: #4C7A4F; }
+.dark .ku-legenda i[data-laba] { background: #8DC63F; }
+.ku-baca { display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.ku-baca > div { display: grid; }
+.ku-baca span { font-size: 14px; color: var(--mj-ink3); }
+.ku-baca b { font: 700 22px/1.3 var(--mj-judul); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.ku-baca b[data-nada="merah"] { color: var(--mj-merah); }
+.ku-periode { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.ku-periode b { min-width: 132px; font: 600 15px/1.3 Inter, -apple-system, sans-serif; text-align: center; }
+.ku-periode .mj-bulat { width: 40px; height: 40px; }
+.ku-periode .mj-bulat:disabled { opacity: .35; cursor: default; }
+@container mj (max-width: 559px) { .mj-saring-alat:has(.ku-periode) { flex-wrap: wrap; } .mj-saring-alat:has(.ku-periode) .mj-srg { flex: 1 1 100%; } .ku-periode { width: 100%; justify-content: space-between; } }

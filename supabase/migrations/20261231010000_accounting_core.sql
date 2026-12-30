@@ -189,7 +189,7 @@ end $$;
 
 -- Pagar kedua: jurnal yang tidak seimbang membatalkan seluruh transaksinya.
 create or replace function public.sp_acc_assert_balanced() returns trigger
-language plpgsql set search_path = public, pg_temp as $$
+language plpgsql security definer set search_path = public, pg_temp as $$
 declare v_d numeric; v_c numeric; v_n integer; v_total numeric;
 begin
   select coalesce(sum(debit),0), coalesce(sum(credit),0), count(*) into v_d, v_c, v_n from public.sp_acc_lines where journal_id = new.journal_id;
