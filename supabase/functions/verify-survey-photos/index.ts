@@ -556,7 +556,7 @@ Deno.serve(async (req) => {
   }
   // v2.105.0 — sidik berkas persis (SHA), disimpan terpisah supaya hash visual
   // di atas tetap tersimpan walau nilai 'SURVEY_SHA' belum diizinkan database
-  // (migrasi 20261231010000). Gagalnya dicatat, tidak menghentikan penilaian.
+  // (migrasi 20261230192737). Gagalnya dicatat, tidak menghentikan penilaian.
   try {
     const shaRows = photos.filter((p) => p.path && exactHashFromSha(p.sha256) !== null).map((p) => ({
       photo_hash: exactHashFromSha(p.sha256)!.toString(), source_type: EXACT_HASH_SOURCE, source_id: order.id,
