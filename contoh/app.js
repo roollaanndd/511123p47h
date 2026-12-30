@@ -12452,7 +12452,7 @@ async function drawPoster(canvas, spec, version, owner) {
 }
 
 // src/app.jsx
-var import_jsx_runtime2 = __toESM(require_jsx_runtime()), root = document.getElementById("root"), pesan = document.getElementById("pesan"), tenang = matchMedia("(prefers-reduced-motion: reduce)"), HALUS = "cubic-bezier(0.22, 1, 0.36, 1)", SAPA = { pagi: "Selamat pagi,", siang: "Selamat siang,", sore: "Selamat sore,", malam: "Selamat malam," }, URUT = ["beranda", "polis", "stnk", "komisi", "dompet", "profil"], TAB = { beranda: "Beranda", polis: "Polis", komisi: "Dompet", dompet: "Dompet", profil: "Profil" }, kini = { layar: "beranda", menu: !1, hari: "siang", gelap: !1, baru: !1, sembunyi: !1 }, pemilik = { name: "Rina Prasetyawati", code: "SP-AGT-0021" }, tutup = 0, kartu = [], bukit = null, dock = null, LAYAR = await fetch("layar.json").then((r) => r.json()), foto = (nama, kecil) => posterPhoto(nama, kecil).slice(1), kabari = (teks) => {
+var import_jsx_runtime2 = __toESM(require_jsx_runtime()), root = document.getElementById("root"), pesan = document.getElementById("pesan"), tenang = matchMedia("(prefers-reduced-motion: reduce)"), HALUS = "cubic-bezier(0.22, 1, 0.36, 1)", SAPA = { pagi: "Selamat pagi,", siang: "Selamat siang,", sore: "Selamat sore,", malam: "Selamat malam," }, URUT = ["beranda", "polis", "stnk", "komisi", "dompet", "profil"], TAB = { beranda: "Beranda", polis: "Polis", komisi: "Dompet", dompet: "Dompet", profil: "Profil" }, kini = { layar: "beranda", menu: !1, hari: "siang", gelap: !1, baru: !1, sembunyi: !1 }, pemilik = { name: "Rina Prasetyawati", code: "SP-AGT-0021" }, tutup = 0, kartu = [], bukit = null, dock = null, LAYAR = await fetch("layar.json").then((r) => r.json()), foto = (nama, kecil) => posterPhoto(nama, kecil).replace(/^\//, ""), kabari = (teks) => {
   pesan.textContent = teks, pesan.classList.add("tampil"), clearTimeout(tutup), tutup = setTimeout(() => pesan.classList.remove("tampil"), 2200);
 }, pasangHari = () => {
   let app = root.querySelector(".ag-app");
@@ -12471,7 +12471,7 @@ var import_jsx_runtime2 = __toESM(require_jsx_runtime()), root = document.getEle
     let lama = dock.querySelector(".ag-dock__hills"), tempat = document.createElement("div");
     tempat.style.display = "contents", lama.replaceWith(tempat), bukit = (0, import_client.createRoot)(tempat), document.getElementById("bar").append(dock);
   }
-  if (salinan.remove(), dock.hidden = kini.layar === "stnk", dock.hidden) return;
+  if (salinan?.remove(), dock.hidden = kini.layar === "stnk", dock.hidden) return;
   let ref = { current: dock.querySelector(".ag-dock") };
   for (let b of dock.querySelectorAll(".ag-dock button")) {
     let nama = (b.getAttribute("aria-label") || b.textContent).trim();
