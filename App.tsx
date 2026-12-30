@@ -31,6 +31,7 @@ import { RevampedPortalLoader as PortalLoader } from './src/routes/RevampedPorta
 import AppUpdateNotification from './components/AppUpdateNotification';
 import { APP_VERSION } from './src/version';
 import { resolveSeo, applyDocumentHead } from './src/seo/seo';
+import { selaraskanManifest } from './services/pwaNavigation';
 import { AppRoutes } from './src/app/routes/index';
 import { effectiveAppsFor, INSURER_APP_PATH, isInsurerAccount, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
 import { verifySecurityIntegrity } from './services/security';
@@ -472,6 +473,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
 
   useEffect(() => {
     applyDocumentHead(resolveSeo(currentPath));
+    selaraskanManifest(currentPath);
     trackPageView(currentPath.replace(/\/+$/, '') || '/');
   }, [currentPath]);
 

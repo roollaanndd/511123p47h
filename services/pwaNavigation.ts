@@ -39,3 +39,24 @@ export function portalShellFor(pathname: string): string | null {
   }
   return null;
 }
+
+// ─── Manifest di cangkang situs (v2.101.0) ───────────────────────────────────
+//
+// index.html melayani website, portal B2B dan asuransi, dan tautan klien
+// sekaligus. Hanya di website tombol "Pasang" berarti SurePath Mitra. Skrip kecil
+// di index.html memilihnya saat halaman dimuat; App.tsx memanggil
+// selaraskanManifest() saat berpindah halaman tanpa muat ulang.
+
+export const SITUS_RE = /^\/(?:$|(?:products|ai|how-it-works|about|contact|careers|agents|partnership|privacy|terms|security|cookie|refund|kalkulator|blog|product|pasang)(?:\/|$))/;
+
+export function manifestSitus(pathname: string): string {
+  return SITUS_RE.test(pathname) || portalShellFor(pathname) === 'agent.html'
+    ? '/manifest-agent.webmanifest'
+    : '/manifest.webmanifest';
+}
+
+export function selaraskanManifest(pathname: string): void {
+  const link = document.getElementById('sp-manifest'); // hanya ada di index.html
+  const href = manifestSitus(pathname);
+  if (link && link.getAttribute('href') !== href) link.setAttribute('href', href);
+}

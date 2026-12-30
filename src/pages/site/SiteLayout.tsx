@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronRight, ChevronDown, Menu, X, Globe, Mail, Building2, MessageCircle, Download } from 'lucide-react';
 import { Language } from '../../../types';
 import {
@@ -10,48 +10,7 @@ import { trackEvent } from '../../analytics';
 import { SUREPATH_WHATSAPP } from '../../../constants';
 import { openCookieSettings } from '../../../services/cookieConsent';
 import PlatformBroadcastBanner from '../../../components/shared/PlatformBroadcastBanner';
-import { usePwaInstall, promptInstall, isMobileView, isInstallOfferSnoozed, snoozeInstallOffer } from '../../../services/pwaInstall';
-
-// ─── PWA install state hook ───────────────────────────────────────────────────
-//
-// This used to keep its own `beforeinstallprompt` listener. SiteLayout ships in
-// a lazy chunk, so that listener attached seconds after the browser had already
-// fired the event — the prompt was always missed here, and the Install button
-// fell through to a how-to modal that only creates a browser shortcut. The
-// prompt is now captured in index.html and read from services/pwaInstall.ts.
-const usePwa = () => {
-  const { installed, canPrompt, method } = usePwaInstall();
-  const [pwaVisible, setPwaVisible] = useState(false);
-  const [installSheet, setInstallSheet] = useState(false);
-  const teasedRef = useRef(false);
-
-  useEffect(() => {
-    // Soft bottom banner on mobile once a real one-tap install is available.
-    // The shared snooze: InstallPrompt's sheet renders on this same homepage,
-    // so "later" there must silence this banner too.
-    if (teasedRef.current || installed || !canPrompt || !isMobileView() || isInstallOfferSnoozed()) return;
-    teasedRef.current = true;
-    const id = setTimeout(() => setPwaVisible(true), 4000);
-    return () => clearTimeout(id);
-  }, [installed, canPrompt]);
-
-  const installPwa = async () => {
-    const outcome = await promptInstall();
-    setPwaVisible(false);
-    if (outcome === 'unavailable') setInstallSheet(true);
-  };
-
-  const dismissBanner = () => { snoozeInstallOffer(); setPwaVisible(false); };
-
-  return {
-    pwaVisible,
-    // Hide the navbar Install button once it is installed — and on browsers
-    // that cannot install at all, where the button could only ever apologise.
-    pwaInstalled: installed || method === 'unsupported',
-    installSheet, setInstallSheet, dismissBanner, installPwa,
-    handleInstallClick: installPwa,
-  };
-};
+import { usePasangWeb } from './pasang/usePasangWeb';
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 const NAV_LINKS = [
@@ -63,7 +22,7 @@ const NAV_LINKS = [
   { path: '/blog',         id: 'blog',         label: ['Blog', 'Blog'] as const },
 ];
 
-const SiteNav: React.FC<SitePageProps & { active?: string; onInstall: () => void; installed: boolean }> = ({ onSignIn, navigate, lang, setLang, active, onInstall, installed }) => {
+const SiteNav: React.FC<SitePageProps & { active?: string; onInstall: (dari?: string) => void; installed: boolean; pasangDiDepan: boolean }> = ({ onSignIn, navigate, lang, setLang, active, onInstall, installed, pasangDiDepan }) => {
   const t = useT(lang);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -121,8 +80,15 @@ const SiteNav: React.FC<SitePageProps & { active?: string; onInstall: () => void
               {t('Masuk', 'Sign in')}
             </button>
           </span>
+          {/* Di HP, memasang aplikasi adalah langkah utamanya; Masuk tetap ada di
+              sebelahnya (di layar tersempit: di dalam menu). */}
           <span className="contents md:hidden">
-            <button onClick={onSignIn} className="sk-btn sk-btn--primary sk-btn--sm">
+            {pasangDiDepan && (
+              <button onClick={() => onInstall('header')} className="sk-btn sk-btn--primary sk-btn--sm sk-nav__pasang">
+                {t('Pasang', 'Install')}
+              </button>
+            )}
+            <button onClick={onSignIn} className={`sk-btn sk-btn--sm ${pasangDiDepan ? 'sk-btn--ghost sk-nav__pasang sk-nav__masuk' : 'sk-btn--primary'}`}>
               {t('Masuk', 'Sign in')}
             </button>
           </span>
@@ -152,7 +118,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string; onInstall: () => void
           </a>
           <div className="grid grid-cols-2 gap-2 p-2 pt-3">
             {!installed && (
-              <button onClick={() => { setMenuOpen(false); onInstall(); }} className="sk-btn sk-btn--ghost">
+              <button onClick={() => { setMenuOpen(false); onInstall('menu'); }} className="sk-btn sk-btn--ghost">
                 <Download size={16} /> {t('Pasang', 'Install')}
               </button>
             )}
@@ -364,19 +330,20 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
   // di dalam bingkai kertas di hero tiap halaman (kertas.tsx), jadi prop ini diabaikan.
   const { children, active, bgVideo: _bgVideo, ...page } = props;
   const th = useSiteTheme(page.darkMode);
-  const pwa = usePwa();
+  const pasang = usePasangWeb(page.lang === Language.EN);
 
   return (
-    <SiteChromeContext.Provider value={{ onInstall: pwa.handleInstallClick, installed: pwa.pwaInstalled }}>
+    <SiteChromeContext.Provider value={{ onInstall: pasang.onInstall, installed: pasang.terpasang }}>
       <div className="sk-root relative isolate min-h-screen" style={{ background: page.darkMode ? th.sectionBg1 : '#ffffff', color: th.textMain }}>
         <SectionBackground darkMode={page.darkMode} />
-        <SiteNav {...page} active={active} onInstall={pwa.handleInstallClick} installed={pwa.pwaInstalled} />
+        <SiteNav {...page} active={active} onInstall={pasang.onInstall} installed={pasang.terpasang} pasangDiDepan={pasang.diHp} />
         <main className="relative z-10">
           <PlatformBroadcastBanner target="website" wrapperClassName="max-w-6xl mx-auto px-4 pt-20 relative z-20" />
           {children}
         </main>
         <SiteFooter {...page} />
         <QuietWhatsApp lang={page.lang} />
+        {pasang.node}
       </div>
     </SiteChromeContext.Provider>
   );
