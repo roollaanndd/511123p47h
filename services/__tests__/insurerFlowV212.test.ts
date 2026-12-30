@@ -20,7 +20,7 @@ describe('email insurer-review', () => {
     expect(out.subject).toBe('Pengajuan siap ditinjau: Dorman Siregar · B 1234 XYZ · ORD-2026-0142');
   });
   it('memuat ilustrasi dari domain sendiri dengan latar cadangan', () => {
-    expect(out.html).toMatch(/<img [^>]*src="https:\/\/myinsurepath\.com\/email\/kartu-pengajuan-\d+\.jpg"/);
+    expect(out.html).toMatch(/<img [^>]*src="https:\/\/surepath-two\.vercel\.app\/email\/kartu-pengajuan-\d+\.jpg"/);
     expect(out.html).toContain(`bgcolor="${EMAIL_DESIGNS.pengajuan.frame}"`);
     expect(out.html).not.toMatch(/gradient/i);
   });

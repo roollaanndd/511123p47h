@@ -21,7 +21,7 @@
 //     template disalin dari halaman web);
 //   - tidak ada gradient/background-image (aturan desain repo: bukan AI-slop,
 //     dan banyak klien email tidak merendernya);
-//   - gambar hanya dari https://myinsurepath.com/email/ (tanpa pelacak);
+//   - gambar hanya dari folder /email/ situs SurePath (tanpa pelacak);
 //   - ukuran di bawah batas API (20 KB) supaya PATCH tidak ditolak.
 
 import { readFileSync, existsSync } from 'node:fs';
@@ -97,11 +97,11 @@ function validate(tpl) {
     problems.push(`${tpl.file}: memakai gradient/background-image (dilarang)`);
   }
   for (const [tag] of html.matchAll(/<img\b[^>]*>/gi)) {
-    if (!/\ssrc="https:\/\/myinsurepath\.com\/email\/[a-z0-9-]+\.(png|jpg)"/.test(tag)) {
-      problems.push(`${tpl.file}: memuat gambar dari luar myinsurepath.com/email`);
+    if (!/\ssrc="https:\/\/surepath-two\.vercel\.app\/email\/[a-z0-9-]+\.(png|jpg)"/.test(tag)) {
+      problems.push(`${tpl.file}: memuat gambar dari luar folder /email/ SurePath`);
     }
   }
-  if (!/<img\b[^>]*\ssrc="https:\/\/myinsurepath\.com\/email\/kartu-/.test(html)) problems.push(`${tpl.file}: tidak memakai desain kartu bersama`);
+  if (!/<img\b[^>]*\ssrc="https:\/\/surepath-two\.vercel\.app\/email\/kartu-/.test(html)) problems.push(`${tpl.file}: tidak memakai desain kartu bersama`);
   if (bytes > MAX_BYTES) problems.push(`${tpl.file}: ${bytes} byte > ${MAX_BYTES}`);
 
   return problems;

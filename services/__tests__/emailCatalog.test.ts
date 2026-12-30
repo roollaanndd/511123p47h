@@ -41,7 +41,7 @@ describe('katalog', () => {
     expect(imgs[0]).toContain(`/email/kartu-${r.design}-`);
     expect(imgs.length).toBeLessThanOrEqual(2);
     for (const tag of imgs) {
-      expect(tag).toMatch(/src="https:\/\/myinsurepath\.com\/email\/(?:kartu-[a-z]+-\d+\.jpg|pathy-(?:sapa|senang)\.png)"/);
+      expect(tag).toMatch(/src="https:\/\/surepath-two\.vercel\.app\/email\/(?:kartu-[a-z]+-\d+\.jpg|pathy-(?:sapa|senang)\.png)"/);
     }
     expect(r.text).not.toMatch(/\{\{|\}\}/);
     expect(r.text).toContain('Tim SurePath');

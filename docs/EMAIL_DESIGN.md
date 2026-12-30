@@ -83,7 +83,7 @@ npx tsx scripts/build-email-templates.ts surat isi.json ./keluar
 1. Ubah adegannya di `scripts/art/email/adegan.py` (Blender lewat paket `bpy`; `SORA_TTF` menunjuk ke font Sora). Tepi bawah gambar harus sewarna `frame` desainnya.
 2. Naikkan `VERSI` di sana dan `EMAIL_ART_VERSION` di `emailDesigns.ts`. Aplikasi email menyimpan gambar lama, jadi nama berkasnya harus baru.
 3. Biarkan berkas versi lama: email yang sudah terkirim masih memakainya.
-4. Naikkan ke situs dulu, baru pasang fungsinya. Email memuat gambarnya dari `https://myinsurepath.com/email/`.
+4. Naikkan ke situs dulu, baru pasang fungsinya. Email memuat gambarnya dari `EMAIL_ASSET_BASE` di `emailDesigns.ts`, yaitu situs yang sama lewat alamat produksinya di Vercel, karena aplikasi email mengambil gambar dari server dan bukan dari browser.
 
 ## Yang dijaga
 

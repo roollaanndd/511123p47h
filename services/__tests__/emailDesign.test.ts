@@ -49,7 +49,7 @@ describe('layout email bersama', () => {
     });
     expect(html).not.toMatch(/gradient/i);
     expect(html).not.toMatch(/<script\b/i);
-    for (const [, src] of html.matchAll(/<img\b[^>]*\ssrc="([^"]*)"/g)) expect(src).toMatch(/^https:\/\/myinsurepath\.com\/email\//);
+    for (const [, src] of html.matchAll(/<img\b[^>]*\ssrc="([^"]*)"/g)) expect(src).toMatch(/^https:\/\/surepath-two\.vercel\.app\/email\//);
     expect(html).toContain('max-width:600px');
     expect(html).toContain('PT Ruang Proteksi Indonesia');
   });
