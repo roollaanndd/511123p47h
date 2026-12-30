@@ -1,0 +1,153 @@
+/* Foto layar depan, masuk, dan daftar mitra (v2.102.0).
+ * Komponen: components/agent/auth/PartnerStage.tsx dan components/agent/AgentCover.tsx.
+ *
+ * Fotonya 1500 x 1871. Mobilnya di 57% dari kiri dan 49% dari atas; semua letak
+ * lampu dan pagar di bawah ini persen dari foto itu. Kamera (.pa-stage__cam)
+ * digeser dan didekatkan dengan transform saja, jadi tetap mulus di HP murah.
+ */
+.pa-host {
+  --pa-fh: max(var(--pa-h, 100dvh), 124.75vw);
+  --pa-fw: calc(var(--pa-fh) * 0.8017);
+  --pa-glide: cubic-bezier(0.22, 1, 0.36, 1);
+  --pa-on-sky: #15201A;
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+}
+.pa-host[data-night] { --pa-on-sky: #FFFFFF; }
+
+/* Sampai ke balik bilah alamat Safari yang tembus pandang. */
+.pa-stage { position: fixed; inset: 0 0 auto; z-index: -1; height: max(var(--pa-h, 100dvh), 100lvh); overflow: hidden; background: #0C1F15; }
+.pa-stage__cam {
+  position: absolute;
+  top: 0;
+  left: clamp(calc(100vw - var(--pa-fw)), calc(50vw - 0.55 * var(--pa-fw)), 0px);
+  width: var(--pa-fw);
+  height: var(--pa-fh);
+  background-size: 100% 100%;
+  transform-origin: 55% 0;
+  transform: translate3d(var(--pa-look, 0px), 0, 0);
+}
+.pa-host[data-settled] .pa-stage__cam { transition: transform 0.85s var(--pa-glide); }
+.pa-host[data-looking] .pa-stage__cam { transition-duration: 0.12s; }
+/* Lembar terbuka: mobilnya di tengah foto yang tersisa (dihitung cameraFor()). */
+.pa-host[data-pose="sheet"] .pa-stage__cam { transform: translate3d(var(--pa-x, 0px), var(--pa-y, -30vh), 0) scale(var(--pa-zoom, 1.18)); }
+.pa-stage__cam > img { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.pa-stage__car { position: absolute; left: 53%; top: 40.5%; width: 26%; height: 17.5%; }
+
+/* Malam: senja yang sama, sudah gelap. Hijau tua mengali fotonya, lampunya lebih terang. */
+.pa-stage__night { display: none; position: absolute; inset: 0; mix-blend-mode: multiply; background: linear-gradient(#0E2A1C, #1C4530 16%, #5C6B45 30%, #A98A52 38%, #6E6C46 46%, #2C4A33 58%, #14281C); }
+.pa-host[data-night] .pa-stage__night { display: block; }
+
+/* Bayangan di balik tulisan. */
+.pa-stage__shade { position: absolute; inset: 0; opacity: 0; transition: opacity 0.6s ease; background: linear-gradient(transparent 46%, rgba(5, 20, 12, 0.62) 63%, rgba(5, 20, 12, 0.9) 80%, #05140C); }
+.pa-host[data-pose="cover"] .pa-stage__shade { opacity: 1; }
+
+/* ── Cahaya ──────────────────────────────────────────────────────────────── */
+.pa-stage__light { position: absolute; inset: 0; mix-blend-mode: screen; pointer-events: none; }
+.pa-stage__lamp {
+  --glow: 0.34;
+  position: absolute;
+  left: 57.9%;
+  top: 49.05%;
+  width: 34%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  opacity: var(--glow);
+  background:
+    radial-gradient(42% 0.9% at center, rgba(240, 255, 225, 0.55), transparent),
+    radial-gradient(closest-side, #FFFFFF 2%, rgba(246, 255, 235, 0.6) 8%, rgba(222, 242, 190, 0.2) 24%, transparent 66%);
+}
+.pa-stage__lamp--right { left: 75%; top: 49.4%; }
+.pa-host[data-night] .pa-stage__lamp { --glow: 0.8; }
+
+/* Pagar jalannya: jalur SurePath. Hijaunya mengali foto, jadi hanya bagian
+ * pagar yang terkena matahari yang menyala. */
+.pa-stage__path { position: absolute; inset: 0; mix-blend-mode: multiply; pointer-events: none; }
+.pa-stage__rail { position: absolute; inset: 0; overflow: hidden; clip-path: polygon(4% 100%, 12% 84%, 16% 76%, 20% 66.2%, 23.6% 60%, 25.9% 55%, 27.2% 52.3%, 28.2% 51%, 29.2% 50.1%, 30.2% 50.7%, 31.6% 51.4%, 32.1% 52.2%, 32.9% 54%, 35.6% 60%, 37.8% 64.4%, 40% 69.6%, 45.5% 80%, 48% 86%, 51% 100%); }
+.pa-stage__rail i { position: absolute; inset: 100% 0 auto; height: 26%; opacity: 0; background: linear-gradient(transparent, #C9F78A 26%, #A5EC56 50%, rgba(165, 236, 86, 0.6) 76%, transparent); }
+.pa-stage__rail--far { clip-path: polygon(29.4% 50.1%, 31% 49.7%, 33% 49.4%, 36.4% 49.25%, 37% 49.05%, 40% 49%, 45% 48.75%, 49% 48.6%, 54% 48.6%, 54% 49.65%, 49% 49.85%, 45% 50.05%, 41% 50.6%, 38% 51.1%, 35.5% 51.7%, 33.8% 53%, 32.9% 54%, 32.1% 52.2%, 31.6% 51.4%, 30.2% 50.7%); }
+.pa-stage__rail--far i { inset: 47% auto 45% 8%; width: 24%; height: auto; background: linear-gradient(90deg, transparent, #A5EC56 45%, #B9F272 78%, transparent); }
+
+[data-lamp="hello"] .pa-stage__rail i { animation: pa-rail-near 1.05s 0.35s cubic-bezier(0.4, 0, 0.5, 1) both; }
+[data-lamp="hello"] .pa-stage__rail--far i { animation: pa-rail-far 0.5s 1.08s ease-in both; }
+[data-lamp="hello"] .pa-stage__lamp { animation: pa-lamp-hello 2.5s both; }
+[data-lamp="unlock"] .pa-stage__rail i { animation: pa-rail-near 0.62s cubic-bezier(0.4, 0, 0.5, 1) both; }
+[data-lamp="unlock"] .pa-stage__rail--far i { animation: pa-rail-far 0.34s 0.42s ease-in both; }
+[data-lamp="unlock"] .pa-stage__lamp { animation: pa-lamp-unlock 0.95s both; }
+[data-lamp="busy"] .pa-stage__lamp { animation: pa-lamp-busy 1.3s ease-in-out infinite alternate; }
+[data-lamp="bad"] .pa-stage__lamp {
+  background: radial-gradient(closest-side, #FFE3A6 3%, rgba(255, 170, 40, 0.95) 9%, rgba(245, 130, 10, 0.3) 22%, transparent 46%);
+  animation: pa-lamp-bad 1.5s both;
+}
+@keyframes pa-rail-near { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 88% { opacity: 1; } 100% { opacity: 0; transform: translateY(-290%); } }
+@keyframes pa-rail-far { from { opacity: 0; transform: none; } 20%, 80% { opacity: 1; } to { opacity: 0; transform: translateX(192%); } }
+@keyframes pa-lamp-hello { 0%, 58% { opacity: 0; scale: 0.5; } 66% { opacity: 1; scale: 1.15; } 100% { opacity: var(--glow); scale: 1; } }
+@keyframes pa-lamp-unlock { 0% { opacity: var(--glow); } 12% { opacity: 1; scale: 1.2; } 26% { opacity: 0.1; scale: 0.9; } 40% { opacity: 1; scale: 1.25; } 62% { opacity: 0.85; } 100% { opacity: var(--glow); scale: 1; } }
+@keyframes pa-lamp-busy { from { opacity: 0.25; } to { opacity: 0.95; } }
+@keyframes pa-lamp-bad { 0%, 22%, 44%, 66%, 100% { opacity: 0; } 8%, 16%, 30%, 38%, 52%, 60% { opacity: 1; } }
+
+/* ── Layar depan ─────────────────────────────────────────────────────────── */
+.pac {
+  --pa-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) 1.5rem calc(env(safe-area-inset-bottom, 0px) + 1.5rem);
+  color: #FFFFFF;
+  font-family: 'Inter', system-ui, sans-serif;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pac__top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 44px; }
+.pac__how { min-height: 44px; margin-right: -0.5rem; padding-inline: 0.5rem; font-size: 0.9375rem; font-weight: 600; color: var(--pa-on-sky); }
+.pac__copy { width: 100%; max-width: 30rem; margin: auto auto 0; padding-top: 1rem; transition: opacity 0.16s ease, transform 0.24s ease; }
+.pac__title { margin: 0; font-family: 'Sora', 'Inter', sans-serif; font-size: clamp(1.875rem, 9.6vw, 2.5rem); font-weight: 700; line-height: 1.08; letter-spacing: -0.035em; text-wrap: balance; overflow-wrap: anywhere; }
+.pac__title span { display: block; }
+.pac__lead { margin: 0.75rem 0 0; font-size: 1rem; line-height: 1.5; color: rgba(255, 255, 255, 0.84); text-wrap: pretty; }
+.pac__acts { display: grid; gap: 0.75rem; width: 100%; max-width: 30rem; margin: 1.5rem auto 0; }
+.pac__btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3.5rem;
+  padding-inline: 1rem;
+  border-radius: 18px;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  color: #10301C;
+  background: linear-gradient(#B7E07A, #8CC63F);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), 0 14px 30px -14px rgba(140, 198, 63, 0.7);
+  transition: transform 0.24s var(--pa-spring), background-color 0.2s ease;
+}
+.pac__btn:active { transform: scale(0.97); }
+.pac__btn--second { color: #FFFFFF; background: rgba(255, 255, 255, 0.1); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.42); }
+.pac__btn--second:active { background: rgba(255, 255, 255, 0.18); }
+.pac :is(button, a):focus-visible { outline: 3px solid #FFFFFF; outline-offset: 3px; }
+.pac .pac__how:focus-visible { outline-color: var(--pa-on-sky); outline-offset: -2px; border-radius: 12px; }
+.pac[data-leaving] .pac__copy { opacity: 0; transform: translateY(-10px); }
+
+/* Tulisan dan tombol naik sekali, sambil cahayanya berjalan. */
+.pac__copy > *, .pac__acts > * { animation: pac-in 0.7s var(--pa-glide) both; }
+.pac__lead { animation-delay: 0.08s; }
+.pac__acts > :nth-child(1) { animation-delay: 0.16s; }
+.pac__acts > :nth-child(2) { animation-delay: 0.24s; }
+@keyframes pac-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+@media (max-height: 640px) {
+  .pac { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 1rem); }
+  .pac__title { font-size: 1.75rem; }
+  .pac__lead { margin-top: 0.5rem; font-size: 0.9375rem; }
+  .pac__acts { gap: 0.625rem; margin-top: 1rem; }
+  .pac__btn { min-height: 3.125rem; }
+}
+/* Laptop: fotonya memenuhi layar, kartunya di sisi yang tidak menutupi mobil. */
+@media (min-width: 900px) {
+  .pa-host[data-pose] .pa-stage__cam { transform: translate3d(0, clamp(calc(var(--pa-h, 100dvh) - var(--pa-fh)), calc(var(--pa-h, 100dvh) * 0.54 - var(--pa-fh) * 0.49), 0px), 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-host[data-settled] .pa-stage__cam, .pa-stage__shade, .pac__copy, .pac__btn { transition: none; }
+  .pac__copy > *, .pac__acts > *, .pa-stage i, .pa-host .pa-stage__lamp { animation: none; }
+}

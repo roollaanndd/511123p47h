@@ -1,5 +1,18 @@
 # SurePath - Changelog
 
+## v2.102.0 - 2026-12-31
+
+### Apps Mitra: layar depan dan layar masuk baru dengan foto asli
+
+Permintaan pemilik 31 Des 2026 ("tampilan login terlalu polos").
+
+- **Layar depan** (`AgentCover.tsx`) di HP: foto mobil di jalan pegunungan saat senja sepenuh layar, satu kalimat, dan dua tombol. HP baru mendahulukan "Daftar jadi mitra"; tiga layar pengenalan pindah ke tombol "Cara kerjanya". HP yang pernah dipakai mendahulukan "Masuk", dan mitra yang diingat disapa dengan namanya.
+- **Yang interaktif**: saat dibuka, cahaya hijau berjalan di pagar jalan sampai lampu mobilnya menyala. Menekan Masuk membuat lampunya berkedip, kameranya mendekat, dan formulirnya naik di atas foto yang sama. Foto bisa digeser dan mobilnya berkedip bila disentuh. Kata sandi ditolak menyalakan lampu hazard, di samping pesan yang sama seperti sebelumnya.
+- **Satu foto untuk semua layar sebelum masuk** (`auth/PartnerStage.tsx`): masuk, daftar, lupa kata sandi, dan kode email. Malam hari fotonya menggelap. Laptop melihat fotonya sepenuh layar dengan kartu formulir di sampingnya.
+- **Langsung ke formulir** seperti sebelumnya untuk tautan email, pesan galat, pendaftaran yang menunggu kode, HP miring, dan layar lebar.
+- **Aset**: satu foto berlisensi bebas (Unsplash), 41 KB atau 107 KB menurut layarnya. Lambang mobil dihapus dan pelatnya bertulisan SUREPATH. Sumbernya di `public/art/LICENSE.md`.
+- **Uji**: `agentLayarDepan`, `agentRevampFondasi`, `tests/agentScreens.spec.ts` (enam ukuran HP). Cara masuk, pendaftaran, pemeriksaan keamanan, persetujuan, log pendaftaran, server, dan database tidak berubah.
+
 ## v2.101.0 - 2026-12-30
 
 ### Website: memasang SurePath Apps dari HP jadi jelas sejak halaman pertama

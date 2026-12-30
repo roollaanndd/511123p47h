@@ -88,7 +88,7 @@ Permintaan pemilik 25 Desember 2026: ikon yang kreatif dan interaktif, bagian pr
 Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada 25 Desember 2026.
 
 - **Bar bawah** (`AgDock`, `ui/DockHills.tsx`, `agent-nav.css`): punggung bukit kertas selebar layar. Bukitnya naik di bawah menu yang aktif dan bergeser dengan pegas (pakai `springStep`, langkah tetap 1/60 detik). Semua nama menu selalu terlihat. **Jual** adalah matahari, satu-satunya tombol bulat, dan membuka kamera STNK. Jangan menambah menu keenam; sisanya di lembar Semua fitur.
-- **Layar masuk dan daftar** (`components/agent/auth/`, `agent-auth.css`, kelas `.pa`): langit hijau dengan matahari atau bulan menurut jam, lalu satu lembar putih. `PartnerViews` hanya tampilan; aturan masuk, kode, dan atur ulang tetap di `AuthGate` dan sama untuk semua aplikasi.
+- **Layar masuk dan daftar** (`components/agent/auth/`, `agent-auth.css`, kelas `.pa`): satu lembar putih di atas foto (§0.0.11, sebelumnya langit kertas). `PartnerViews` hanya tampilan; aturan masuk, kode, dan atur ulang tetap di `AuthGate` dan sama untuk semua aplikasi.
 - **Akun yang diingat** (`partnerDevice.ts`): hanya nama depan dan email, tampil tersamar. Tidak pernah kata sandi, KTP, atau nomor HP. Terhapus lewat Ganti akun atau saat akun dihapus.
 - **Mendaftar**: sejak v2.93.0 mengikuti §0.0.9. Tiap data ditanya satu kali. KTP hanya di perjanjian. Alamat hanya saat pencairan pertama (`AgentKycSheet`). Pesan salah muncul setelah kolomnya ditinggalkan, bukan selagi mengetik.
 - **Lembar perjanjian** (`ready/OrderAgreementSheet.tsx`): ringkasan empat butir yang menyebut pasalnya, teks lengkap satu layar, dan **dua kotak centang terpisah** (perjanjian, S&K). Keduanya terkunci sampai teksnya dibaca ke akhir dan tidak pernah tercentang dari awal. Ringkasan harus ikut berubah bila pasal 2, 3, 4, atau 9 direvisi. Pencatatannya satu dengan gerbang di dalam aplikasi (`useAgreementConsent.ts`).
@@ -145,6 +145,18 @@ Pemilik memilih "Masuk dulu" pada 26 Desember 2026: mitra baru sampai di Beranda
 - **Ujung halaman** (`.agb-end`): lembar putih dengan nama perusahaan dan penerbit polis, bersambung ke nav bar. Isi terakhir tidak boleh menyisakan ruang kosong.
 - **Nav bar**: puncak bukit, ikon, dan warna tulisan berpindah dalam satu gerakan sekitar setengah detik.
 
+### 0.0.11 "Jalan senja" (v2.102.0)
+
+Pemilik meminta layar masuk yang interaktif, kreatif, dan modern dengan foto asli pada 31 Desember 2026.
+
+- **Layar depan** (`AgentCover.tsx`, `agent-foto.css`, kelas `.pac`) tampil di semua HP yang dipegang tegak sebelum masuk: foto sepenuh layar, satu kalimat, dua tombol. HP baru mendahulukan "Daftar jadi mitra" dan bisa membuka tiga layar pengenalan (`AgentWelcome`) lewat "Cara kerjanya". HP yang pernah dipakai mendahulukan "Masuk". Mitra yang diingat disapa dengan nama depannya.
+- **Langsung ke formulir** (`shouldShowCover()`): layar lebar, HP miring, tautan email, pesan galat masuk, pendaftaran yang menunggu kode, dan HP dengan sesi tersimpan.
+- **Satu panggung** (`auth/PartnerStage.tsx`): fotonya dipasang sekali di belakang layar depan, masuk, daftar, dan kode. Pindah layar hanya menggerakkan kameranya. `cameraFor()` menjaga mobilnya utuh di antara baris logo dan tepi lembar, dan tepi fotonya tidak pernah tampak.
+- **Lampunya bercerita**: cahaya hijau berjalan di pagar jalan sampai lampu mobil menyala (dibuka), berkedip dua kali (Masuk ditekan atau mobilnya disentuh), redup terang (menunggu server), hazard kuning (ditolak). Hiasan saja: alasannya selalu tertulis di lembarnya. Diam bila HP meminta gerak dikurangi.
+- **Malam** memakai foto yang sama dengan lapisan hijau tua. Jangan menambah foto kedua hanya untuk jam.
+- **Mengganti foto**: `STAGE_PHOTO` di `auth/stagePhoto.ts`, ukur ulang `PHOTO` di `PartnerStage.tsx` serta letak lampu dan pagar di `agent-foto.css`, hapus lambang dan pelat asli, di bawah 130 KB, dan catat lisensinya di `public/art/LICENSE.md`. Beri nama berkas baru, karena gambar disimpan browser setahun.
+- **Aturan masuk tidak berubah**: `AuthGate` tetap satu untuk semua aplikasi. Log pendaftaran menghitung seperti sebelumnya: HP baru setelah memilih Masuk atau Daftar, yang lain saat dibuka.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).
@@ -180,7 +192,7 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 
 ### 0.3 Aturan kunjungan pertama
 
-- Sebelum masuk, formulir login tidak boleh tertutup: tidak ada lembar "Pasang aplikasi" yang menutupi layar dan tidak ada notifikasi "Pembaruan tersedia" (`auth.tsx`, `AppUpdateNotification.tsx`). Sejak v2.70.0 (permintaan owner 24 Des 2026) boleh ada satu kartu pasang kecil di bawah layar (`AgentInstallBanner`): logo SurePath, satu tombol Pasang, bisa ditutup, tunda 7 hari per versi. Tombolnya menjalankan pemasangan asli atau membuka panduan bergambar.
+- Sebelum masuk, formulir login tidak boleh tertutup: tidak ada lembar "Pasang aplikasi" yang menutupi layar dan tidak ada notifikasi "Pembaruan tersedia" (`auth.tsx`, `AppUpdateNotification.tsx`). Sejak v2.70.0 (permintaan owner 24 Des 2026) boleh ada satu kartu pasang kecil di bawah layar (`AgentInstallBanner`), hanya saat formulirnya terbuka, tidak di layar depan (§0.0.11): logo SurePath, satu tombol Pasang, bisa ditutup, tunda 7 hari per versi. Tombolnya menjalankan pemasangan asli atau membuka panduan bergambar.
 - Setelah masuk, paling banyak satu gangguan per kunjungan. Kunjungan pertama setelah mendaftar tidak punya gangguan sama sekali: ajakan pasang (`AgentInstallNudge`) mulai sehari kemudian.
 - Angka di Beranda hanya dari data nyata. Tidak ada angka perkiraan seperti "Estimasi GWP" (dihapus v2.33.0).
 
