@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import type React from 'react';
 import { Language } from '../../types';
 
 const log = vi.hoisted(() => ({ noteSignup: vi.fn() }));
@@ -126,9 +127,10 @@ describe('Isi layar depan', () => {
 });
 
 describe('Dari layar depan ke formulir', () => {
-  const route = (loginError: string | null = null) => render(
-    <AuthEntryRoutes {...{ pathname: '/agapps', lang: Language.ID, currentUser: null, loginError, onAuthSuccess: vi.fn(), onDismissLoginError: vi.fn(), onNeedsRoleSelection: vi.fn() } as never} />,
-  );
+  const route = (loginError: string | null = null) => {
+    const props = { pathname: '/agapps', lang: Language.ID, currentUser: null, loginError, onAuthSuccess: vi.fn(), onDismissLoginError: vi.fn(), onNeedsRoleSelection: vi.fn() };
+    return render(<AuthEntryRoutes {...props as unknown as React.ComponentProps<typeof AuthEntryRoutes>} />);
+  };
 
   it('raises the form over the same photo', async () => {
     const { container } = route();
