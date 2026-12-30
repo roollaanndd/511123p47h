@@ -1,5 +1,6 @@
-// LoginSplitShell.tsx — login bersama Agent (/agapps), Customer (/custapp),
-// Admin (/admin), Operator (/operatorapp), dan Insurer (/insurerapp).
+// LoginSplitShell.tsx — login bersama Customer (/custapp) dan Operator
+// (/operatorapp). Mitra memakai auth/PartnerStage.tsx; B2B, asuransi, dan admin
+// memakai shared/masuk/PortalStage.tsx (v2.106.0).
 //
 // v2.10.2 — SurePath Clear (docs/DESIGN_SYSTEM.md):
 //  - Mobile = satu layar (100dvh): logo, judul, form. Tanpa eyebrow, badge
@@ -9,7 +10,6 @@
 //  - Desktop: panel kiri charcoal (warna "Sure" di logo) + aksen hijau daun.
 //  - Animated click: setiap tombol/tautan di dalam shell mendapat efek tekan
 //    dan riak dari titik sentuh (dihentikan oleh prefers-reduced-motion).
-// B2BLogin.tsx tetap terpisah.
 import React, { useCallback } from 'react';
 import { ChevronLeft } from 'lucide-react';
 import { AdminStyles } from '../admin/dashboard/ui';

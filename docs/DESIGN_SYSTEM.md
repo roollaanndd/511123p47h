@@ -24,7 +24,7 @@
 | Portal Asuransi | `/insurerapp` | Meja kerja | `meja.css` | Ya | §18 |
 | Admin | `/admin` | Meja kerja | `meja.css` | Tidak, selalu terang | §18.5 |
 | Operator | `/operatorapp` | SurePath Clear, belum pindah ke Meja kerja | `portal-clear.css` | Ya | §20 |
-| Layar masuk | semua alamat di atas | Satu layar khas per portal. Mitra sudah tayang, B2B, asuransi, dan Admin menyusul | `agent-foto.css`, `agent-auth.css` untuk mitra | Per portal | §21 |
+| Layar masuk | semua alamat di atas | Satu layar khas per portal: mitra, B2B, asuransi, dan Admin | `agent-foto.css`, `agent-auth.css` untuk mitra, `portal-masuk.css` untuk tiga lainnya | Per portal | §21 |
 | Website | `/` | Kertas putih | `site-kertas.css`, `site-pasang.css` | Tidak dirancang | §22 |
 | Email | | Kartu kertas, sepuluh desain | `emailDesigns.ts`, `emailLayout.ts` | Tidak | §23 |
 | Kartu ucapan | | Adegan kertas yang bergerak | Blender | Tidak | §24 |
@@ -636,7 +636,7 @@ Satu aturan untuk semua: **satu gambar yang bercerita tentang pekerjaan orang ya
 
 **Sama di semua portal**
 - Aturan masuk, kode email, dan atur ulang kata sandi tidak diubah oleh desain. Layar hanya kulitnya.
-- Formulirnya kertas putih dengan label di atas kolom. Tombol utama hijau hutan.
+- Formulirnya kertas putih dengan label di atas kolom. Tombol utama hijau hutan. Admin satu-satunya yang gelap (§21.4).
 - Pesan salah berupa kalimat di dekat formulir. Animasi hanya hiasan dan tidak pernah menjadi satu-satunya tanda.
 - Tanpa daftar fitur, lencana, dan slogan. Orang datang untuk masuk.
 - Foto mengikuti §13.4, dan gerak berhenti dengan `prefers-reduced-motion`.
@@ -648,26 +648,35 @@ Foto mobil di jalan pegunungan saat matahari terbenam memenuhi layar HP. Saat di
 
 Berkas: `AgentCover.tsx`, `auth/PartnerStage.tsx`, `auth/PartnerShell.tsx`, `agent-foto.css`, `agent-auth.css`. Aturan rinci di AGENT_APP_STANDARD §0.0.11.
 
-<!-- LOGIN-PORTAL:MULAI
-Tempat untuk layar masuk B2B, asuransi, dan Admin yang baru.
-PR yang menayangkannya mengisi §21.2 sampai §21.4 dan mengganti labelnya menjadi "tayang, vX.Y.Z".
-Isi tiap bagian: cerita fotonya, susunan di laptop, susunan di HP, apa yang bergerak dan kapan,
-mode gelap, berkasnya, dan sumber fotonya di public/art/LICENSE.md.
--->
+### 21.2 Portal B2B: "Armada" (tayang, v2.106.0)
 
-### 21.2 Portal B2B (sedang dibuat)
+**Fotonya:** lahan parkir dari udara, aspal arang, 119 kendaraan putih dan hitam, empat van hijau SurePath. Orang yang masuk mengurus banyak kendaraan sekaligus.
 
-> **Tempat isian.** Layar barunya belum ada di `main`. Yang tayang sekarang: `B2BLogin.tsx`, panel merek hijau di kiri dan kartu formulir di kanan.
+- **Laptop:** foto sepenuh layar. Merek, satu kalimat, dan kartu putih berdiri di petak parkir yang kosong di kanan. Cat garis parkir memudar di belakang tulisan.
+- **HP:** foto menjadi pita di atas, formulirnya lembar putih di bawahnya. Tablet tegak: pita setengah layar.
+- **Gerak:** gelombang garis hijau lewat sekali saat dibuka. Menyorot mobil menampilkan "Unit 88", menekannya menandai mobil itu dan mengirim gelombang dari sana. Menunggu server: gelombang berulang. Ditolak: garis kuning berkedip dua kali. Berhasil: semua menyala, lalu panel hijau menutup layar.
+- **Berkas:** `B2BLogin.tsx`, `shared/masuk/FleetArt.tsx`. Letak kendaraan (`ROWS`) diukur dari fotonya, jadi mengganti foto berarti mengukur ulang.
 
-### 21.3 Portal Asuransi (sedang dibuat)
+### 21.3 Portal Asuransi: "Meja kerja" (tayang, v2.106.0)
 
-> **Tempat isian.** Layar barunya belum ada di `main`. Yang tayang sekarang: `InsurerLogin.tsx` di atas `LoginSplitShell`.
+**Fotonya:** tumpukan berkas di meja kayu dengan cahaya jendela, pena, dan tanaman. Lembar teratasnya "Pengajuan polis" SurePath. Orang yang masuk memeriksa dan memutuskan.
 
-### 21.4 Admin (sedang dibuat)
+- **Laptop:** formulirnya selembar kertas di kiri meja, dengan kolom berupa garis isian. Berkasnya di tengah, satu kalimat di kanan bawah.
+- **HP:** kertas formulir di atas berkas yang mengintip di belakangnya. Tablet tegak: berkasnya utuh di atas, formulir di bawah.
+- **Gerak:** empat centang tertulis berurutan saat dibuka. Kode diterima: cap DISETUJUI turun (di HP di tepi formulirnya). Ditolak: lingkaran kuning tergambar di kolom keputusan. Menekan berkas mencoba capnya.
+- **Berkas:** `InsurerLogin.tsx`, `shared/masuk/DeskArt.tsx`. Matriks `TICKS` dan `DECISION` mengikuti miringnya kertas di foto.
 
-> **Tempat isian.** Layar barunya belum ada di `main`. Yang tayang sekarang: `AdminLogin.tsx` di atas `LoginSplitShell`. Admin selalu terang setelah masuk.
+### 21.4 Admin: "Kabut pagi" (tayang, v2.106.0)
 
-<!-- LOGIN-PORTAL:SELESAI -->
+**Fotonya:** hutan berkabut hijau tua. Seperti layar kunci komputer: jam besar, tanggal, lalu masuk. Tenang dan serius.
+
+- **Tidak bercerita apa pun tentang isi portalnya.** Halaman ini terbuka untuk umum, jadi jangan menambah daftar fitur, nama peran, atau angka di sini.
+- **Satu-satunya layar masuk yang gelap:** kolom kaca menyatu, tombol hijau daun `#C6EC8C` ke `#96CC4C` dengan tulisan `#10301C`.
+- **Laptop dan HP:** susunannya sama, di tengah. Jamnya mengecil di layar pendek.
+- **Gerak:** dua lapis kabut bergeser pelan. Menipis saat kolom diisi, hampir hilang selagi menunggu server, terbuka saat berhasil, menutup bila ditolak.
+- **Berkas:** `AdminLogin.tsx`, `shared/masuk/MistArt.tsx`.
+
+**Sama di ketiganya:** `shared/masuk/PortalStage.tsx` (foto, letak kursor, warna bilah status), `fields.tsx` (kolom, kata sandi, tombol, pesan), `photos.ts` (ukuran foto dan pengunduhan awal), `portal-masuk.css`. Warnanya tetap sama di tema gelap. Kolom utuh tanpa menggulir mulai 1280 x 600; diuji di `tests/portalLogin.spec.ts`. Asal foto di `public/art/LICENSE.md`.
 
 ### 21.5 Operator, penagihan, dan masuk umum (tayang)
 

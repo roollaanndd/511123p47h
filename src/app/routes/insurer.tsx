@@ -1,10 +1,11 @@
 import React, { lazy, Suspense } from 'react';
 import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
+import { warmPortalPhoto } from '../../../components/shared/masuk/photos';
 import { isInsurerAccount } from '../routeHelpers';
 import { Language } from '../../../types';
 import { alamatTanpaToken } from '../../../components/insurer/insurerRoutes';
 
-const InsurerLogin = lazy(() => import('../../../components/insurer/InsurerLogin'));
+const InsurerLogin = lazy(() => { warmPortalPhoto('meja'); return import('../../../components/insurer/InsurerLogin'); });
 const InsurerPortal = lazy(() => import('../../../components/insurer/InsurerPortal'));
 
 export interface InsurerRoutesProps {
