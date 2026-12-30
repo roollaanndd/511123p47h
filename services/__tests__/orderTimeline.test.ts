@@ -90,6 +90,12 @@ describe('buildOrderTimeline', () => {
     expect(t.steps.find((s) => s.key === 'INSURER')).toMatchObject({ state: 'current', detail: 'Meminta tambahan' });
   });
 
+  it('an order fixed after the insurer declined it goes straight back to the insurer', () => {
+    const t = buildOrderTimeline({ ...base, status: 'SUBMITTED', back_to_insurer: true });
+    expect(t.steps.find((s) => s.key === 'REVIEWED')?.state).toBe('done');
+    expect(t.steps.find((s) => s.key === 'INSURER')?.state).toBe('current');
+  });
+
   it('a cancelled order shows the reason', () => {
     const t = buildOrderTimeline({ ...base, status: 'CANCELLED', cancel_reason: 'Nasabah membatalkan' });
     expect(t.steps.at(-1)).toMatchObject({ key: 'CLOSED', label: 'Dibatalkan', detail: 'Nasabah membatalkan' });

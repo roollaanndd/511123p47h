@@ -129,7 +129,7 @@ type Berkas = ReturnType<typeof useBerkas>;
 const DaftarFoto: React.FC<{ b: Berkas; diminta: string[]; sibuk: boolean; t: (en: string, id: string) => string }> = ({ b, diminta, sibuk, t }) => {
   const urut = [...REQUEST_PHOTO_SLOTS].sort((x, y) => Number(diminta.includes(y.slot)) - Number(diminta.includes(x.slot)));
   return (
-    <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+    <div className="grid grid-cols-1 gap-2 min-[560px]:grid-cols-2">
       {urut.map(({ slot, label }) => {
         const key: FixFileKey = `photo:${slot}`;
         return <PilihBerkas key={slot} id={key} label={label} file={b.files[key]} terkirim={b.done.includes(key)} diminta={diminta.includes(slot)} gagal={b.salah[key]} sibuk={sibuk} t={t} onPick={b.pick} />;
@@ -139,7 +139,7 @@ const DaftarFoto: React.FC<{ b: Berkas; diminta: string[]; sibuk: boolean; t: (e
 };
 
 const DaftarDokumen: React.FC<{ b: Berkas; kendaraan: boolean; sibuk: boolean; t: (en: string, id: string) => string }> = ({ b, kendaraan, sibuk, t }) => (
-  <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2">
+  <div className="grid grid-cols-1 gap-2 min-[560px]:grid-cols-2">
     {FIX_DOCS.filter((d) => kendaraan || d.key === 'KTP' || d.key === 'OTHER').map((d) => {
       const key: FixFileKey = `doc:${d.key}`;
       return <PilihBerkas key={d.key} id={key} label={d.label} file={b.files[key]} terkirim={b.done.includes(key)} gagal={b.salah[key]} sibuk={sibuk} t={t} onPick={b.pick} />;
@@ -324,7 +324,7 @@ export const OrderFixPanel: React.FC<{
       {habis ? (
         <p className="text-sm font-semibold text-ds-ink">{t(`This order has been resubmitted ${MAX_REVISIONS} times. Contact the SurePath team.`, `Order ini sudah ${MAX_REVISIONS} kali dikirim ulang. Hubungi tim SurePath.`)}</p>
       ) : buka ? (
-        <div className="rounded-2xl p-3" style={{ background: 'var(--ag-glass-strong)' }}>
+        <div className="-mx-2 rounded-2xl p-2" style={{ background: 'var(--ag-glass-strong)' }}>
           <FormPerbaikan order={order} needed={needed} request={minta} penerima={pemutus} t={t} onDone={() => { setBuka(false); onRefresh(); }} onRefresh={onRefresh} />
         </div>
       ) : (

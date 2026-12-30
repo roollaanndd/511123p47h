@@ -30,6 +30,8 @@ export interface OrderTimelineFacts {
   issued_at: string | null;
   policy_number: string | null;
   cancel_reason: string | null;
+  /** Mitra sudah memperbaiki atas keputusan asuransi, jadi asuransi yang memutuskan lagi. */
+  back_to_insurer?: boolean;
   events: OrderTimelineEvent[];
 }
 
@@ -90,7 +92,7 @@ export function buildOrderTimeline(f: OrderTimelineFacts): OrderTimeline {
   const rejectedBySurepath = rejected && !declined;
   const asked = status === 'UNDER_REVIEW' && decision === 'REQUEST_INFO';
   const approved = !rejected && (decision === 'APPROVED' || ['APPROVED', 'ISSUED'].includes(status));
-  const reachedReview = ['UNDER_REVIEW', 'APPROVED', 'ISSUED'].includes(status) || Boolean(f.reviewed_at) || declined;
+  const reachedReview = ['UNDER_REVIEW', 'APPROVED', 'ISSUED'].includes(status) || Boolean(f.reviewed_at) || Boolean(f.back_to_insurer) || declined;
   const paid = isPaid(f);
   const issued = status === 'ISSUED' || Boolean(f.issued_at);
 

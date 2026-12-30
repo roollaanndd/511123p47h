@@ -351,6 +351,14 @@ const OrderSheet: React.FC<{
 
   const meta = order ? orderView(order) : null;
   const fix = order ? orderFixState(order) : null;
+  // Tombol kirimnya jauh di bawah: bawa mitra kembali ke kabar bahwa perbaikannya terkirim.
+  const fixRef = useRef<HTMLDivElement>(null);
+  const perluDiperbaiki = useRef<string | null>(null);
+  const pendingId = fix?.pending ? orderId : null;
+  useEffect(() => {
+    if (pendingId && perluDiperbaiki.current === pendingId) fixRef.current?.scrollIntoView?.({ block: 'center' });
+    perluDiperbaiki.current = fix?.needed ? orderId : null;
+  }, [pendingId, fix?.needed, orderId]);
   const paidOrder = order ? computeOrderBillingState(order, payment).isPaid : false;
   const v    = order?.vehicle_details ?? {};
   const safeInvoiceHref = safeAgentUrl(payment?.invoice_url);
@@ -395,14 +403,16 @@ const OrderSheet: React.FC<{
             </div>
           </div>
 
-          <OrderFixPanel
-            key={`${order.id}:${fix?.needed ?? ''}`}
-            order={order}
-            lang={lang}
-            onRefresh={() => { onStale?.(); void fetchTimeline(); }}
-            onSendSppa={fix?.pending && paidOrder && awaitingSppa(order) ? onPay : undefined}
-            sendingSppa={paying}
-          />
+          <div ref={fixRef} className="empty:hidden">
+            <OrderFixPanel
+              key={`${order.id}:${fix?.needed ?? ''}`}
+              order={order}
+              lang={lang}
+              onRefresh={() => { onStale?.(); void fetchTimeline(); }}
+              onSendSppa={fix?.pending && paidOrder && awaitingSppa(order) ? onPay : undefined}
+              sendingSppa={paying}
+            />
+          </div>
 
           <OrderTimelineView
             timeline={timeline}

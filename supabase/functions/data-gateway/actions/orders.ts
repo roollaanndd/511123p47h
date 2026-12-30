@@ -8,7 +8,7 @@ import { capturePolicyRevenue } from './financeRevenue.ts';
 import { findClientIdByEmail } from './clientLink.ts';
 import { dispatchInsurerReviewEmail, dispatchNewOrderEmails, dispatchOrderOutcomeEmails } from '../../_shared/emailNotify.ts';
 import { insurerContact } from '../../_shared/orderParties.ts';
-import { reasonOk, REASON_REQUIRED } from '../../_shared/orderRevision.ts';
+import { lastRevision, reasonOk, REASON_REQUIRED } from '../../_shared/orderRevision.ts';
 import { dispatchAutomatedWhatsApp } from '../../_shared/waNotify.ts';
 import { clampLimit } from '../../_shared/pagination.ts';
 import { issuePolicyLink, checkPolicyLink, consentFingerprintSecret } from '../../_shared/policyLinkServer.ts';
@@ -1258,7 +1258,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         if (!UUID_PARAM_RE.test(orderId)) return json({ error: 'order_id tidak valid' }, 400);
         const { data: order, error } = await db
           .from('sp_policy_orders')
-          .select('id, order_number, agent_id, client_id, status, created_at, reviewed_at, insurer_decision, insurer_decision_at, payment_status, paid_at, issued_at, policy_number, cancel_reason, deleted_at')
+          .select('id, order_number, agent_id, client_id, status, created_at, reviewed_at, insurer_decision, insurer_decision_at, payment_status, paid_at, issued_at, policy_number, cancel_reason, deleted_at, vehicle_details')
           .eq('id', orderId)
           .maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
@@ -1286,6 +1286,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .filter((a: any) => a.to_status && a.to_status !== a.from_status)
           // deno-lint-ignore no-explicit-any
           .map((a: any) => ({ at: a.created_at, from: a.from_status ?? null, to: a.to_status }));
+        const revision = lastRevision(order.vehicle_details);
         return json({
           data: {
             order_id: order.id,
@@ -1300,6 +1301,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
             issued_at: order.issued_at ?? null,
             policy_number: order.policy_number ?? null,
             cancel_reason: order.cancel_reason ?? null,
+            // Perbaikan atas keputusan asuransi langsung kembali ke asuransi.
+            back_to_insurer: Boolean(revision) && revision?.after !== 'REJECTED_BY_SUREPATH',
             events,
           },
         });

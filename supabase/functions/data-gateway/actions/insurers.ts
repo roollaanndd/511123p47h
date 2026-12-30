@@ -774,6 +774,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
             // untuk mencari kode agen, lalu dibuang toInsurerOrders().
             .select('id, order_number, agent_id, client_name, client_phone, client_email, client_ktp, product_name, product_code, vehicle_type, coverage_type, sum_insured, zone, vehicle_category, ojk_rate, base_premium, addon_premium, admin_fee, stamp_duty, application_fee, delivery_method, delivery_region, delivery_fee, total_premium, addons, start_date, end_date, ai_score, ai_verdict, status, insurer_decision, insurer_decision_notes, insurer_decision_at, policy_number, policy_document_url, vehicle_image_url, vehicle_details, payment_due_at, payment_status, paid_at, created_at, reviewed_at, issued_at')
             .eq('insurer_id', insurer.id)
+            .is('deleted_at', null)
             .order('created_at', { ascending: false })
             .limit(200),
           db.from('sp_b2b_batches')
