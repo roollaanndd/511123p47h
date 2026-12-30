@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { markCoachEligible } from './coach/coachState';
 import { HeartPop, GrowToScreen, originFromElement, type GrowOrigin } from '../ui';
 import { Eye, EyeOff, ArrowRight, Wallet, Clock3 } from 'lucide-react';
 import AgentPromoBanner from './AgentPromoBanner';
@@ -184,6 +185,8 @@ const AgentHome: React.FC<Props> = ({
   // Belum pernah menjual: tidak ada polis, komisi, atau saldo.
   const isNew = !loadFailed && !(stats.policiesCount > 0) && recentCommissions.length === 0
     && !(pendingCommission > 0) && !((walletBalance ?? 0) > 0);
+  // v2.106.0 — mitra baru boleh melihat panduan penunjuk jual mobil (sekali per akun).
+  useEffect(() => { if (isNew && agentId) markCoachEligible(agentId); }, [isNew, agentId]);
 
   return (
     <div className="ag-home">
@@ -273,7 +276,7 @@ const AgentHome: React.FC<Props> = ({
                   : [t('Photograph the STNK', 'Foto STNK'), t('Pick an insurer', 'Pilih asuransi'), t('Send to the client', 'Kirim ke klien')]
                 ).map((step, i) => <li key={step}><span aria-hidden="true">{i + 1}</span>{step}</li>)}
               </ol>
-              <button type="button" data-primary="true" className="agb-cta agb-start__cta ag-press ag-ripple" onClick={(e) => { triggerAgRipple(e); onNavigate(orderLocked ? 'quick' : 'quotes:buy:CAR'); }}>
+              <button type="button" data-primary="true" data-coach="home-start" className="agb-cta agb-start__cta ag-press ag-ripple" onClick={(e) => { triggerAgRipple(e); onNavigate(orderLocked ? 'quick' : 'quotes:buy:CAR'); }}>
                 <AgIcon name="camera" size={22} strokeWidth={2} />
                 {orderLocked ? t('Start calculating', 'Mulai hitung') : t('Start with the STNK', 'Mulai dari foto STNK')}
               </button>

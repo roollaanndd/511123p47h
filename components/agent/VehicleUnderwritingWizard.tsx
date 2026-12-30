@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Car, Bike, Info, Eye, EyeOff, Percent, X, Camera, ClipboardList, ImagePlus } from 'lucide-react';
+import { User, Upload, CheckCircle, AlertTriangle, XCircle, Loader2, FileText, Mail, Package, Smartphone, ShieldCheck, Car, Bike, Info, Eye, EyeOff, Percent, X, Camera, ClipboardList, ImagePlus, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import SearchableSelect from '../car-wizard/SearchableSelect';
 import { Language } from '../../types';
@@ -28,6 +28,7 @@ import { attachOrderDocuments } from '../../services/orderDocuments';
 import { getOrderCapabilities } from '../../services/orders';
 import { effectivePriorInsurer, priorPolicySkipsPhotos, resolvePriorPolicyWaiver } from '../../services/priorPolicyWaiver';
 import type { KtpOcrResult } from '../../services/ktpOcr';
+import { restartCoach } from './coach/coachState';
 import PolicyholderKycFields, { EMPTY_KYC_FORM, HolderTypeSwitch, type KycFormState } from './purchase/PolicyholderKycFields';
 import PolicyTermsCard, { EMPTY_DECLARATIONS, formatDateId, type DeclarationState } from './purchase/PolicyTermsCard';
 import SppaHandoffPanel from './purchase/SppaHandoffPanel';
@@ -57,6 +58,7 @@ import AgStepHeader from './ui/AgStepHeader';
 import StnkScanHero from './ui/StnkScanHero';
 import StnkReadCard from './ui/StnkReadCard';
 import { useFocusBar } from './ui/focusBar';
+import { AgBottomSheet } from './ui/kit';
 import { usePartnerReady } from './ready/partnerReady';
 import AgIcon, { type AgIconName } from './ui/AgIcon';
 import { assessInsurerProduct, applyUwLoading, sortByEligibility } from '../../services/purchaseEligibility';
@@ -242,8 +244,8 @@ const ZoneBadge: React.FC<{ zone: Zone }> = ({ zone }) => (
   </span>
 );
 
-const SectionCard: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className = '' }) => (
-  <div className={`bg-white dark:bg-white/[0.04] rounded-2xl border border-neutral-200/80 dark:border-white/10 p-4 sm:p-5 shadow-xs ${className}`}>
+const SectionCard: React.FC<{ children: React.ReactNode; className?: string; coachDone?: string }> = ({ children, className = '', coachDone }) => (
+  <div data-coach-done={coachDone} className={`bg-white dark:bg-white/[0.04] rounded-2xl border border-neutral-200/80 dark:border-white/10 p-4 sm:p-5 shadow-xs ${className}`}>
     {children}
   </div>
 );
@@ -429,6 +431,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     initialQuote?.price ? initialQuote.price.toLocaleString('id-ID') : ''
   );
   const [coverageType, setCoverageType] = useState<CoverageType>(initialQuote?.coverage ?? 'COMPREHENSIVE');
+  const [extrasOpen, setExtrasOpen] = useState(false);
   const [addons, setAddons] = useState<AddOns>({
     flood: initialQuote?.addons?.flood ?? false,
     earthquake: initialQuote?.addons?.earthquake ?? false,
@@ -1338,6 +1341,21 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // ─── Render Steps (5-Step Vehicle-First) ───────────────────────────────────
 
   // Step 1: Kendaraan & Premi (Mobil/Motor + STNK + Specs + UP/Jaminan + Perluasan)
+  // v2.106.0 — ringkasan perlindungan tambahan untuk baris yang dilipat.
+  const extrasSummary = (() => {
+    if (coverageType !== 'COMPREHENSIVE') return '';
+    const picked: string[] = [];
+    if (addons.flood) picked.push('Banjir');
+    if (addons.earthquake) picked.push('Gempa');
+    if (addons.riot) picked.push('Huru-hara');
+    if (addons.terrorism) picked.push('Terorisme');
+    if (addons.authorizedWorkshop) picked.push('Bengkel resmi');
+    if (addons.paDriver) picked.push('PA pengemudi');
+    if (addons.tplLimit > 0) picked.push(`TPL ${TPL_OPTIONS.find((o) => o.value === addons.tplLimit)?.label ?? ''}`.trim());
+    if (addons.paPassengerSeats > 0) picked.push(`PA ${addons.paPassengerSeats} penumpang`);
+    return picked.join(', ');
+  })();
+
   const renderStep1 = () => {
     const isCar = vehicleType === 'CAR';
     const brandList = isCar ? CAR_BRANDS : MOTO_BRANDS;
@@ -1650,7 +1668,25 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </div>
 
           {coverageType === 'COMPREHENSIVE' && (
-            <div className="mt-4 space-y-3.5">
+            // v2.106.0 — perlindungan tambahan dilipat ke satu baris; pilihannya di lembar.
+            <button
+              type="button"
+              onClick={() => setExtrasOpen(true)}
+              aria-haspopup="dialog"
+              className="ag-press mt-3 flex w-full items-center gap-3 rounded-2xl border border-neutral-200 dark:border-white/10 bg-neutral-50 dark:bg-white/[0.03] px-3.5 py-3 text-left"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-neutral-900 dark:text-white">Perlindungan tambahan</span>
+                <span className="block text-xs leading-snug text-neutral-600 dark:text-neutral-300">
+                  {extrasSummary || 'Opsional: banjir, gempa, huru-hara, bengkel resmi, TPL, kecelakaan diri'}
+                </span>
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-brand-700 dark:text-brand-300">{extrasSummary ? 'Ubah' : 'Tambah'}</span>
+              <ChevronRight size={16} className="shrink-0 text-neutral-400" aria-hidden="true" />
+            </button>
+          )}
+          <AgBottomSheet open={extrasOpen && coverageType === 'COMPREHENSIVE'} onClose={() => setExtrasOpen(false)} title="Perlindungan tambahan" subtitle="Semua opsional. Total bayar ikut berubah.">
+            <div className="space-y-3.5 pb-2">
               <div>
                 <p className="text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-2">
                   Perluasan jaminan risiko (opsional)
@@ -1759,11 +1795,27 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   </div>
                 </div>
               </div>
+              {liveBreakdown && (
+                <p className="flex items-baseline justify-between gap-3 text-sm text-neutral-600 dark:text-neutral-300" aria-live="polite">
+                  <span>Total bayar sekarang</span>
+                  <strong className="tabular-nums text-neutral-900 dark:text-white">
+                    {formatIDR(stickyPricing ? stickyPricing.payable : lowestTotal ?? estimateTotal ?? 0)}
+                  </strong>
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={() => setExtrasOpen(false)}
+                className="ag-press w-full min-h-12 rounded-full bg-brand-700 text-sm font-bold text-white"
+              >
+                Selesai
+              </button>
             </div>
-          )}
+          </AgBottomSheet>
         </SectionCard>
 
-        {/* 3. Profil risiko underwriting — terbuka secara default agar seluruh atribut OJK terlihat jelas */}
+        {/* 3. Profil risiko underwriting — v2.106.0: ringkas (semua nilainya tetap tertulis),
+            terbuka bila mobil baru karena tanggal BSTK menentukan perlu foto atau tidak. */}
         {isCar && (
           <SectionCard>
             <UnderwritingProfileCard
@@ -1771,7 +1823,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               onChange={(next) => { setUwProfile(next); if (!next.isBrandNew) setNoStnkYet(false); }}
               todayIso={todayISO}
               collapsible
-              defaultExpanded
+              defaultExpanded={uwProfile.isBrandNew}
               noStnkYet={stnkOcrResult ? false : noStnkYet}
               onNoStnkYetChange={stnkOcrResult ? undefined : setNoStnkYet}
             />
@@ -1877,8 +1929,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
         {/* v2.35.0 — BSTK mobil baru: diarsipkan bersama order; wajib bila survei foto dilewati */}
         {vehicleType === 'CAR' && uwProfile.isBrandNew && (
-          <SectionCard className="space-y-2">
-            <div className="flex items-center justify-between gap-3">
+          <SectionCard className="space-y-2" coachDone={brandNewNoStnk && nonSurvey ? 'vehicle-docs' : undefined}>
+            <div
+              className="flex items-center justify-between gap-3"
+              data-coach={brandNewNoStnk && nonSurvey ? 'vehicle-docs' : undefined}
+              data-coach-text="Unggah BAST atau BSTK dari dealer. Mobil baru tanpa STNK tidak perlu 5 foto bila masih dalam batas asuransinya."
+            >
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-neutral-900 dark:text-white">
                   BAST / BSTK (berita acara serah terima) {bstkRequired ? '' : '· opsional'}
@@ -2212,8 +2268,12 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           </SectionCard>
         ) : (
-        <SectionCard>
-          <div className="flex items-center justify-between mb-1">
+        <SectionCard coachDone="vehicle-docs">
+          <div
+            className="flex items-center justify-between mb-1"
+            data-coach="vehicle-docs"
+            data-coach-text="Unggah 5 foto mobil dari kamera: depan, kiri, kanan, belakang, dan interior. Pathy menilainya otomatis."
+          >
             <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-100">Foto Survei Kendaraan (5 sisi)</p>
             <span className={`text-2xs font-semibold tabular-nums px-2.5 py-0.5 rounded-full ${photoCount >= 5 ? 'bg-emerald-50 text-brand-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-neutral-100 text-neutral-600 dark:bg-white/10 dark:text-neutral-300'}`}>
               {photoCount}/5 foto
@@ -2504,10 +2564,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     }).lines;
 
     return (
-      <div className="space-y-4">
+      <div className="space-y-4" data-coach-done="holder">
         {/* Unified Customer Input Card — NO old/new customer split */}
         <SectionCard className="space-y-4">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center justify-between gap-2" data-coach="holder">
             <div className="flex items-center gap-2">
               <User size={18} strokeWidth={1.75} className="text-neutral-500 dark:text-neutral-400" />
               <h3 className="text-[17px] leading-6 font-semibold tracking-[-0.01em] text-neutral-900 dark:text-white">
@@ -3174,7 +3234,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     eyebrow: orderSent ? 'Selesai' : step === 1 ? undefined : (vehicleDetails.model || vehicleDetails.make),
     onBack: step === 5 || (!nested && (scanFirst || (step === 1 && stnkPrefilled))) ? undefined : handleBack,
     hero: orderSent,
-    steps: orderSent ? undefined : { labels: visibleSteps, current: shellStepIndex, onSelect: step < 5 ? handleStepSelect : undefined },
+    steps: orderSent ? undefined : { labels: visibleSteps, current: shellStepIndex, onSelect: step < 5 ? handleStepSelect : undefined, onGuide: vehicleType === 'CAR' && agentId ? () => restartCoach(agentId) : undefined },
   });
 
   if (orderSent) return renderOrderSent();
@@ -3203,6 +3263,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         onStepSelect={step < 5 ? handleStepSelect : undefined}
         onNext={step >= 1 && step <= 4 ? () => moveTo(step + 1) : undefined}
         nextLabel={currentMeta.nextLabel}
+        nextCoach={step === 1 ? 'to-insurer' : undefined}
         nextDisabled={currentMeta.canNext === false}
         hideFooter={step === 5 || scanFirst}
         livePremiumLabel={pricesDiffer ? 'Mulai dari' : 'Total bayar'}

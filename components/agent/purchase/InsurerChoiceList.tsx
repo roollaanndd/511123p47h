@@ -196,7 +196,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
         data-selected={selected || undefined}
         data-declined={declined || undefined}
       >
-        <button type="button" aria-pressed={selected} disabled={declined} onClick={() => onSelect(p)} className="agb-ins__main">
+        <button type="button" aria-pressed={selected} disabled={declined} onClick={() => onSelect(p)} className="agb-ins__main" data-coach={declined ? undefined : 'insurer-list'}>
           <LogoTile p={p} muted={declined} />
           <span className="min-w-0 flex-1">
             <span className="agb-ins__name">{p.insurer_name ?? p.insurer_code}</span>

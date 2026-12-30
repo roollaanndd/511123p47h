@@ -4,6 +4,8 @@ import '../../src/styles/portal-modernization.css';
 // Harus SETELAH portal-modernization.css: lapisan "Kaca Pagi" menimpa kanvas
 // dan permukaan lama di bawah .ag-app.
 import '../../src/styles/agent-glass.css';
+// v2.106.0: panduan penunjuk mitra baru (kelasnya sendiri, urutan tidak berpengaruh).
+import '../../src/styles/agent-coach.css';
 import '../../src/styles/nav-patterns.css';
 // Lapisan Terrace (v2.15.0): pita kepala, nada kategori, kartu kepala layar.
 import '../../src/styles/agent-terrace.css';
@@ -21,6 +23,7 @@ import '../../src/styles/agent-icons.css';
 import { Language } from '../../types';
 import { AgTopBar, AgDock, type AgDockTab, type AgMenuItem, type AgDockLabels } from './ui/shell';
 import { AgFocusBarProvider, type AgFocusBarState } from './ui/focusBar';
+import AgCoach from './coach/AgCoach';
 import {
   PushDrawer,
   SwipeEdgeIndicator,
@@ -1103,6 +1106,9 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
         labels={dockLabels}
       />
       )}
+
+      {/* v2.106.0 — panduan penunjuk untuk mitra yang baru pertama menjual. */}
+      {agent?.id && <AgCoach accountId={String(agent.id)} />}
 
       {/* #10 / #4 Gelembung tepi layar yang mengikuti jari saat menggeser. */}
       <SwipeEdgeIndicator ref={swipeBackRef} side="left" />

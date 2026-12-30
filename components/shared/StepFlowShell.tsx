@@ -68,6 +68,8 @@ export interface StepFlowShellProps {
   onNext?: () => void;
   /** Label for the primary bottom CTA. */
   nextLabel?: string;
+  /** Penanda panduan Apps Mitra (`data-coach`) untuk tombol utama. */
+  nextCoach?: string;
   /** Disables the primary bottom CTA. */
   nextDisabled?: boolean;
   /** Loading state for the primary bottom CTA. */
@@ -123,6 +125,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
   headerRight,
   onNext,
   nextLabel,
+  nextCoach,
   nextDisabled = false,
   nextLoading = false,
   secondaryActions,
@@ -374,6 +377,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                 type="button"
                 whileTap={reduceMotion || nextDisabled || nextLoading ? undefined : { scale: 0.97 }}
                 onClick={onNext}
+                data-coach={nextCoach}
                 disabled={nextDisabled || nextLoading}
                 className={`shrink-0 inline-flex items-center justify-center gap-2 rounded-full ${livePremiumValue ? 'px-4' : 'px-5'} sm:px-6 h-12 text-sm font-bold text-white hover:brightness-105 disabled:opacity-40 disabled:cursor-not-allowed transition-[filter,opacity,transform] duration-200 ${glass
                   ? 'bg-gradient-to-b from-[#2B8040] to-[#187038] shadow-[0_10px_22px_-10px_rgba(24,112,56,0.6),inset_0_1px_0_rgba(255,255,255,0.35)]'
