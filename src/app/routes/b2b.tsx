@@ -1,11 +1,12 @@
 import React, { lazy, Suspense } from 'react';
 import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
+import { warmPortalPhoto } from '../../../components/shared/masuk/photos';
 import PortalErrorBoundary from '../../routes/PortalErrorBoundary';
 import type { AppRouteProps } from '../routeHelpers';
 import { UserRole } from '../../../types';
 
 const B2BPortal = lazy(() => import('../../../components/b2b/B2BPortal'));
-const B2BLogin  = lazy(() => import('../../../components/b2b/B2BLogin'));
+const B2BLogin  = lazy(() => { warmPortalPhoto('armada'); return import('../../../components/b2b/B2BLogin'); });
 
 // ─── B2B login gate — signed-out /b2bapps ────────────────────────────────────
 // Mirrors AuthEntryRoutes (auth.tsx) for /custapp and /agapps, which never
