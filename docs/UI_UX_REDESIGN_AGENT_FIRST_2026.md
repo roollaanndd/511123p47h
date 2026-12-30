@@ -1,5 +1,7 @@
 # SurePath UI/UX Redesign — Agent-First, October 2026
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §19.
+
 ## Objective
 
 Deliver a visibly fresh, premium, mobile-first experience across every SurePath surface while preserving the existing brand, workflows, authorization, pricing, and data semantics. This is a product redesign, not a cosmetic recolour.

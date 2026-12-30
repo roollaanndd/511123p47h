@@ -1,4 +1,4 @@
-// Kolom, tombol, dan pesan di layar masuk portal (v2.105.0). Rupanya mengikuti
+// Kolom, tombol, dan pesan di layar masuk portal (v2.106.0). Rupanya mengikuti
 // portalnya lewat portal-masuk.css; perilakunya sama di ketiganya.
 import React, { forwardRef, useState } from 'react';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';

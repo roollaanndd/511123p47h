@@ -1,4 +1,4 @@
-// Layar masuk B2B, asuransi, dan admin (v2.105.0): tiap portal punya layarnya
+// Layar masuk B2B, asuransi, dan admin (v2.106.0): tiap portal punya layarnya
 // sendiri, fotonya hiasan, dan cara masuknya sama seperti sebelumnya.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { existsSync, readFileSync, statSync } from 'node:fs';

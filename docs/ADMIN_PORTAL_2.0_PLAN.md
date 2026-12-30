@@ -1,5 +1,7 @@
 # Admin Portal 2.0 — audit & phased plan
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §18.5 dan §18.6.
+
 Status: Phase 1 (audit) and Phase 2 (architecture) below are complete. Phase 3+
 lands as a sequence of verified PRs on top of this plan, starting with the
 dashboard + design-token layer. This supersedes `docs/UI_REDESIGN_2026-10.md`

@@ -1,8 +1,9 @@
 # SurePath — Product Guideline (product.md)
 
 > Implementation-ready repository guideline. Codified from the **actual
-> implemented system** (repo state v2.7.14, branch `redesign/uiux-all-apps`),
-> not from aspiration. Companion file: [`design.md`](design.md).
+> implemented system** (first written at v2.7.14; the notes marked v2.100.1 and
+> later are newer), not from aspiration. Companion file: [`design.md`](design.md),
+> and `docs/DESIGN_SYSTEM.md` for everything visual.
 >
 > Truth hierarchy for product decisions:
 > 1. This file + `design.md` (guidelines, governed below)
@@ -101,7 +102,7 @@ Role truths enforced server-side (do not replicate client-side):
 | Surface | Route | Primary users | Purpose (verified) |
 |---|---|---|---|
 | Public website | `/` (+ site pages, SEO prerender) | Public | Brand, education, lead-in to apps; Google Analytics; PWA install |
-| Customer app | `/custapp` (PWA + Capacitor APK) | CUSTOMER | Buy (car wizard), Pathy assistant (center tab), claims, orders/policies, wallet-coins, profile |
+| Customer app, **closed for now** (v2.100.1, `docs/PORTAL_NASABAH.md`) | `/custapp` (PWA + Capacitor APK) | CUSTOMER | Buy (car wizard), Pathy assistant (center tab), claims, orders/policies, wallet-coins, profile |
 | Agent app | `/agapps`, legacy `/agentapp` | AGENT | Quote builder, insurer comparison, orders, claims intake, network/leaderboard, wallet, Pathy briefing |
 | Operator app | `/operatorapp` | OPERATOR (others see login) | Card-based queues: verification, approvals, claims, service |
 | Admin CMS | `/admin` (any path for signed-in admin) | MASTER_ADMIN, ADMIN, FINANCE*, INSURANCE_ADMIN, MARKETING | 17 sections incl. per-role workspace dashboards, approvals, insurers, pricing/tiers/promos, finance, users, settings |
@@ -169,7 +170,8 @@ Shared platform behaviors (cross-surface):
   `components/b2b`).
 - **Platform:** OTP send/verify (rate-limited per device + IP), audit log
   (immutable, critical-table triggers), promo codes, notifications
-  (Telegram active; WhatsApp/Fonnte **parked**; email Resend provisioned),
+  (Telegram active; WhatsApp/Fonnte **parked**; email through Resend active,
+  one design per kind of message, `docs/EMAIL_DESIGN.md`),
   daily reports, insurer reminders.
 
 ## 8. Roles & permissions (platform-level contract)

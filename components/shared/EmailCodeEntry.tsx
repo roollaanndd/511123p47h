@@ -155,7 +155,7 @@ const EmailCodeEntry: React.FC<Props> = ({
     />
   );
 
-  // Mitra (v2.81.0), B2B dan admin (v2.105.0): kodenya diperiksa sendiri begitu
+  // Mitra (v2.81.0), B2B dan admin (v2.106.0): kodenya diperiksa sendiri begitu
   // lengkap, jadi tidak ada tombol verifikasi yang terlihat; Enter tetap mengirim.
   if (look) {
     const link = look === 'paper' ? 'pa__link' : 'pm-link';

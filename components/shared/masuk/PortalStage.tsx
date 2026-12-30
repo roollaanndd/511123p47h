@@ -1,4 +1,4 @@
-// Panggung layar masuk portal (v2.105.0): B2B, asuransi, dan admin.
+// Panggung layar masuk portal (v2.106.0): B2B, asuransi, dan admin.
 //
 // Tiap portal punya foto, susunan, dan geraknya sendiri supaya tidak tertukar;
 // yang sama hanya kerangkanya. Panggung ini memasang fotonya, meneruskan letak

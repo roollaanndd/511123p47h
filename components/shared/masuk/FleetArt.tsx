@@ -1,4 +1,4 @@
-// Armada di belakang layar masuk B2B (v2.105.0): foto udara lahan parkir.
+// Armada di belakang layar masuk B2B (v2.106.0): foto udara lahan parkir.
 //
 // Petak kosong di kanannya menjadi tempat formulir. Letak ke-119 kendaraannya
 // diukur dari fotonya, jadi garis hijaunya pas di tiap mobil. Menyorot mobil

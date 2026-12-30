@@ -1,6 +1,6 @@
 // LoginSplitShell.tsx — login bersama Customer (/custapp) dan Operator
 // (/operatorapp). Mitra memakai auth/PartnerStage.tsx; B2B, asuransi, dan admin
-// memakai shared/masuk/PortalStage.tsx (v2.105.0).
+// memakai shared/masuk/PortalStage.tsx (v2.106.0).
 //
 // v2.10.2 — SurePath Clear (docs/DESIGN_SYSTEM.md):
 //  - Mobile = satu layar (100dvh): logo, judul, form. Tanpa eyebrow, badge

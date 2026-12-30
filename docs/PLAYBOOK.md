@@ -61,10 +61,9 @@ Jangan gabungkan `vitest run` dan `build` dalam satu shell command — output
 | `src/version.ts` | `APP_VERSION = '2.7.x'` |
 | `package.json` + `package-lock.json` | bump via **node script** (PowerShell `Set-Content` merusak encoding/BOM) |
 | `android/app/build.gradle` | `versionCode` +1, `versionName "2.7.x"` |
-| `README.md` | `**Current version: …**` |
 | `tests/agentApp.spec.ts` | `const APP_VERSION = '2.7.x'` |
 | `docs/CHANGELOG.md` | entry di atas, catat gate + alasan |
-| `docs/APP_REVAMP_EXECUTION.md` §6 | execution log |
+| `docs/DESIGN_SYSTEM.md` | bila tampilannya berubah: bab permukaannya, versi yang tayang, dan keputusan pemilik di §11 (aturannya di §27) |
 
 Template script bump (simpan di folder temp, jalankan `node <file>.mjs`):
 
@@ -117,14 +116,13 @@ dari stderr padahal sukses — pegang bukti pada baris `..sha.. main -> main`.
   Skrip pre-paint di `index.html` mencegah flash putih.
 - Tailwind `darkMode: 'class'` (`tailwind.config.cjs`); value token ds-*
   mode-aware: terang di `styles.css :root`, gelap di `styles.css .dark`.
-- **Admin** punya lapisan sendiri (`components/admin/themeMode.ts`): mode
-  `auto|light|dark` di `ADMIN_THEME_KEY`; `auto` gelap 18:00–06:00, diperbarui
-  tiap 5 menit, dan preferensi aplikasi lain direstorasi saat keluar CMS (#326).
+- **Admin** selalu terang sejak v2.7.17 (`design.md` §4). `themeMode.ts` sudah
+  dihapus; rangkanya memaksa mode terang dan mengembalikan preferensi pengguna
+  saat keluar CMS. Dijaga `services/__tests__/adminThemeMode.test.ts`.
 - Kanvas apps bervariasi per portal: Agent (`sp-agent-premium`) dan Operator
   (`sp-operator-premium`) punya escape gelap sendiri; Portal Customer/B2B/
-  Insurer memakai `html.dark .sp-modern-app`. Pass admin "redesign v2"
-  wajib punya kembar gelap di bawah selector
-  `html.dark .sp-modern-app:has(> main > header)`.
+  Insurer memakai `html.dark .sp-modern-app`. Portal B2B dan asuransi
+  di dalam `.mj` memakai pasangan gelap di `src/styles/meja.css`.
 
 ### Workflow: menambah/mengubah style portal
 
@@ -140,12 +138,11 @@ dari stderr padahal sukses — pegang bukti pada baris `..sha.. main -> main`.
 
 ### Mini-plan theming
 
-- [ ] Tegakkan floor 11px: 434 teks di bawah floor masih hidup (hasil audit
-      v2.7.14, lihat `docs/AUDIT_2026-10-28_v2.7.14.md`) — pindahkan ke token
-      `text-2xs`/`badge`.
+- [ ] Tegakkan floor 11px: jumlah sisanya di `design.md` §15 — pindahkan ke
+      token `text-2xs`/`badge`.
 - [ ] Pertimbangkan screenshot dark otomatis semua portal (mis. workflow
       `portal-screenshots.yml`) supaya regresi tema tertangkap di CI.
-- [ ] Turunkan sisa hex hardcode (~1.100 instance hasil audit) secara bertahap
+- [ ] Turunkan sisa hex hardcode (jumlahnya di `design.md` §15) secara bertahap
       mulai dari chip status dan kartu lama.
 
 ---
@@ -186,7 +183,8 @@ dari stderr padahal sukses — pegang bukti pada baris `..sha.. main -> main`.
 
 ### Peta singkat
 
-- Shell `components/admin/AdminPortal.tsx` (rail + header; tema `themeMode`).
+- Shell `components/admin/AdminPortal.tsx` di dalam `PortalFrame` (Meja kerja,
+  `DESIGN_SYSTEM.md` §18.5; selalu terang).
 - Routing workspace per peran: `src/admin/roleConfig.ts`
   `getAdminWorkspace(userRole)` → dashboard khusus di
   `components/admin/workspaces/<key>/` (command, finance, insurer,

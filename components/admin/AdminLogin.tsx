@@ -1,6 +1,6 @@
 // AdminLogin.tsx — layar masuk Admin CMS (/admin).
 //
-// v2.105.0: hutan berkabut dan jam besar, seperti layar kunci komputer
+// v2.106.0: hutan berkabut dan jam besar, seperti layar kunci komputer
 // (MistArt.tsx, portal-masuk.css). Layar ini terbuka untuk umum, jadi sengaja
 // tidak menyebut isi portalnya: jangan menambah daftar fitur di sini. Aturan
 // masuk, batas percobaan, dan pemeriksaan peran tidak berubah.

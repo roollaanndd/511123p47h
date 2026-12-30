@@ -1,4 +1,4 @@
-// Hutan berkabut di belakang layar masuk admin (v2.105.0). Tenang, dan sengaja
+// Hutan berkabut di belakang layar masuk admin (v2.106.0). Tenang, dan sengaja
 // tidak bercerita apa pun tentang isi portalnya. Kabutnya menipis saat kolom
 // diisi, bergerak selagi menunggu server, terbuka saat berhasil, dan menutup
 // lagi bila ditolak.

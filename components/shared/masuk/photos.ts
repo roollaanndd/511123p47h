@@ -1,4 +1,4 @@
-// Foto di belakang layar masuk B2B, asuransi, dan admin (v2.105.0).
+// Foto di belakang layar masuk B2B, asuransi, dan admin (v2.106.0).
 // Dipisah dari komponennya supaya unduhannya mulai bersamaan dengan kodenya.
 // Asal, lisensi, dan perubahannya: public/art/LICENSE.md.
 export type PortalScene = 'armada' | 'meja' | 'kabut';

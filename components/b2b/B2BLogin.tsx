@@ -1,7 +1,7 @@
 // B2BLogin.tsx — layar masuk portal B2B (/b2bapps). Akun B2B dibuat admin
 // SurePath, jadi di sini hanya ada masuk dan lupa kata sandi (Supabase Auth).
 //
-// v2.105.0: foto udara armada di belakang, formulirnya di petak parkir yang
+// v2.106.0: foto udara armada di belakang, formulirnya di petak parkir yang
 // kosong (FleetArt.tsx, portal-masuk.css). Seluruh aturan masuk tidak berubah:
 // jeda setelah gagal berulang, kata sandi dari admin wajib diganti, dan hanya
 // akun B2B atau MASTER_ADMIN yang diteruskan. Setelah berhasil, panel hijau

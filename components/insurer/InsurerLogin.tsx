@@ -13,7 +13,7 @@
 // "Minta akses" untuk tim asuransi yang emailnya belum terdaftar, supaya
 // mereka tidak berhenti di layar "cek email" tanpa pernah menerima kode.
 //
-// v2.105.0: berkas pengajuan di atas meja kayu, dan formulirnya selembar kertas
+// v2.106.0: berkas pengajuan di atas meja kayu, dan formulirnya selembar kertas
 // di sampingnya (DeskArt.tsx, portal-masuk.css). Cara masuknya tidak berubah.
 import React, { useEffect, useRef, useState } from 'react';
 import { submitContactLead } from '../../services/website';

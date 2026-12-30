@@ -1,4 +1,4 @@
-// Meja kerja di belakang layar masuk asuransi (v2.105.0).
+// Meja kerja di belakang layar masuk asuransi (v2.106.0).
 //
 // Fotonya asli; lembar paling atas diganti berkas pengajuan SurePath. Yang di
 // sini hanya tintanya: empat centang tertulis saat dibuka, cap DISETUJUI turun

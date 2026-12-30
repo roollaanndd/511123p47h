@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.105.0 - 2026-12-31
+## v2.106.0 - 2026-12-31
 
 ### Layar masuk B2B, asuransi, dan admin: masing-masing punya layarnya sendiri
 
