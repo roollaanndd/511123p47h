@@ -16,7 +16,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Di halaman website, "pasang" berarti SurePath Mitra (v2.101.0), jadi
+         manifestnya diganti sebelum browser membacanya. Halaman lain yang memakai
+         cangkang ini (B2B, asuransi, tautan klien) tetap memakai manifest umum.
+         Daftar alamatnya dijaga sama dengan manifestSitus() di
+         services/pwaNavigation.ts oleh pwaNavigation.test.ts. -->
+    <link rel="manifest" id="sp-manifest" href="/manifest.webmanifest" />
+    <script>
+      if (/^\/(?:$|(?:products|ai|how-it-works|about|contact|careers|agents|partnership|privacy|terms|security|cookie|refund|kalkulator|blog|product|pasang)(?:\/|$))/.test(location.pathname)) {
+        document.getElementById('sp-manifest').href = '/manifest-agent.webmanifest';
+      }
+    </script>
 
     <!-- PWA install capture — MUST stay here, above every bundle.
          Chrome fires `beforeinstallprompt` once, right after its installability

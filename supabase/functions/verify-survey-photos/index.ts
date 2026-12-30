@@ -227,7 +227,7 @@ async function evaluate(
   const readsPromise = Promise.all(prepared.map((p) => (cfg
     ? cachedRead(db, photoReadCacheKey(p.slot, p.sha), () => callVision(cfg, buildPhotoPrompt(p.slot), [p.dataUrl], VISION_MAX_TOKENS.photo), normalizePhotoRead)
     : Promise.resolve(null))));
-  // v2.100.0 — kelompok kedua (kiri + depan + belakang) bila foto kiri ada,
+  // v2.102.0 — kelompok kedua (kiri + depan + belakang) bila foto kiri ada,
   // supaya keempat sisi dibandingkan; kelompok pertama dan kuncinya tetap.
   const setPromise: Promise<SetRead | null> = (async () => {
     const groups = setReadGroups(prepared);
@@ -242,13 +242,13 @@ async function evaluate(
   })();
 
   // Duplikat dengan foto lain di SurePath (order lain atau klaim).
-  const { data: hashRowsAll } = await db.from('sp_photo_hashes')
+  // Sidik berkas persis (SHA) tidak boleh dibandingkan dengan hash visual.
+  const { data: hashRows } = await db.from('sp_photo_hashes')
     .select('photo_hash, source_type, source_id')
+    .neq('source_type', EXACT_HASH_SOURCE)
     .order('created_at', { ascending: false })
     .limit(5000);
-  // Sidik berkas persis (SHA) tidak boleh dibandingkan dengan hash visual.
-  const hashRows = (hashRowsAll ?? []).filter((r: any) => r.source_type !== EXACT_HASH_SOURCE);
-  // v2.100.0 — berkas yang persis sama di order lain, dicari dengan SHA-256.
+  // v2.102.0 — berkas yang persis sama di order lain, dicari dengan SHA-256.
   // Tetap jalan walau hash visual (pustaka gambar) gagal di server.
   const exactList = prepared.map((p) => exactHashFromSha(p.sha)).filter((h): h is bigint => h !== null);
   const { data: exactRows } = exactList.length > 0
@@ -354,7 +354,7 @@ function publicResult(result: ScoreResult) {
     missing_slots: result.missingSlots,
     unread_slots: result.unreadSlots,
     deductions: result.deductions,
-    // v2.100.0 — peringkat A sampai E dan kondisi awal kendaraan (kerusakan
+    // v2.102.0 — peringkat A sampai E dan kondisi awal kendaraan (kerusakan
     // yang terlihat), dihitung dari skor dan potongan di atas.
     rating: ratingFor(result.status, result.score, result.deductions.some((d) => d.hard))?.rating ?? null,
     rating_version: RATING_VERSION,
@@ -547,20 +547,28 @@ Deno.serve(async (req) => {
   // Simpan hash survei order ini (idempoten: ganti yang lama).
   try {
     await db.from('sp_photo_hashes').delete().eq('source_type', 'SURVEY').eq('source_id', order.id);
-    await db.from('sp_photo_hashes').delete().eq('source_type', EXACT_HASH_SOURCE).eq('source_id', order.id);
-    const rows = [
-      ...photos.filter((p) => p.hash && p.path).map((p) => ({
-        photo_hash: p.hash, source_type: 'SURVEY', source_id: order.id, photo_url: `/storage/v1/object/${ORDER_BUCKET}/${p.path}`,
-      })),
-      // v2.100.0 — sidik berkas persis, tidak bergantung pada pustaka gambar.
-      ...photos.filter((p) => p.path && exactHashFromSha(p.sha) !== null).map((p) => ({
-        photo_hash: exactHashFromSha(p.sha)!.toString(), source_type: EXACT_HASH_SOURCE, source_id: order.id,
-        photo_url: `/storage/v1/object/${ORDER_BUCKET}/${p.path}`,
-      })),
-    ];
+    const rows = photos.filter((p) => p.hash && p.path).map((p) => ({
+      photo_hash: p.hash, source_type: 'SURVEY', source_id: order.id, photo_url: `/storage/v1/object/${ORDER_BUCKET}/${p.path}`,
+    }));
     if (rows.length > 0) await db.from('sp_photo_hashes').insert(rows);
   } catch (e) {
     console.error('verify-survey-photos hash persist failed:', e);
+  }
+  // v2.102.0 — sidik berkas persis (SHA), disimpan terpisah supaya hash visual
+  // di atas tetap tersimpan walau nilai 'SURVEY_SHA' belum diizinkan database
+  // (migrasi 20261231010000). Gagalnya dicatat, tidak menghentikan penilaian.
+  try {
+    const shaRows = photos.filter((p) => p.path && exactHashFromSha(p.sha256) !== null).map((p) => ({
+      photo_hash: exactHashFromSha(p.sha256)!.toString(), source_type: EXACT_HASH_SOURCE, source_id: order.id,
+      photo_url: `/storage/v1/object/${ORDER_BUCKET}/${p.path}`,
+    }));
+    await db.from('sp_photo_hashes').delete().eq('source_type', EXACT_HASH_SOURCE).eq('source_id', order.id);
+    if (shaRows.length > 0) {
+      const { error } = await db.from('sp_photo_hashes').insert(shaRows);
+      if (error) console.error('verify-survey-photos exact hash persist failed:', error.message);
+    }
+  } catch (e) {
+    console.error('verify-survey-photos exact hash persist failed:', e);
   }
 
   const stored = {
@@ -577,20 +585,28 @@ Deno.serve(async (req) => {
     })),
   };
 
-  // Baca ulang vehicle_details tepat sebelum menulis agar perubahan lain tidak tertimpa.
-  const { data: fresh } = await db.from('sp_policy_orders').select('vehicle_details').eq('id', order.id).maybeSingle();
-  const freshVd = ((fresh?.vehicle_details ?? vd) ?? {}) as Record<string, unknown>;
-  const prevStatus = (freshVd.photo_verification as any)?.status ?? null;
-  const nextVd: Record<string, unknown> = { ...freshVd, photo_verification: stored };
-  const uwNext = withPhotoFinding(freshVd.uw_server, result);
-  if (uwNext) nextVd.uw_server = uwNext;
-  const { error: updErr } = await db.from('sp_policy_orders')
-    .update({ vehicle_details: nextVd, updated_at: new Date().toISOString() })
-    .eq('id', order.id);
-  if (updErr) {
-    console.error('verify-survey-photos persist failed:', updErr.code);
-    return json({ success: false, error: 'Gagal menyimpan hasil verifikasi' }, 500, CORS);
+  // Order bisa diperbaiki mitra selama foto dinilai. Hasil ditulis hanya di atas
+  // isi terbaru (kunci `updated_at`), jadi perbaikan itu tidak tertimpa.
+  let prevStatus: string | null = null;
+  let saved = false;
+  for (let attempt = 0; attempt < 4 && !saved; attempt++) {
+    const { data: fresh, error: readErr } = await db.from('sp_policy_orders')
+      .select('vehicle_details, updated_at').eq('id', order.id).maybeSingle();
+    if (readErr || !fresh) break;
+    const freshVd = (fresh.vehicle_details ?? {}) as Record<string, unknown>;
+    prevStatus = (freshVd.photo_verification as any)?.status ?? null;
+    const nextVd: Record<string, unknown> = { ...freshVd, photo_verification: stored };
+    const uwNext = withPhotoFinding(freshVd.uw_server, result);
+    if (uwNext) nextVd.uw_server = uwNext;
+    const write = db.from('sp_policy_orders')
+      .update({ vehicle_details: nextVd, updated_at: new Date().toISOString() })
+      .eq('id', order.id);
+    const { data: done, error: updErr } = await (fresh.updated_at ? write.eq('updated_at', fresh.updated_at) : write.is('updated_at', null))
+      .select('id').maybeSingle();
+    if (updErr) { console.error('verify-survey-photos persist failed:', updErr.code); break; }
+    saved = Boolean(done);
   }
+  if (!saved) return json({ success: false, error: 'Gagal menyimpan hasil verifikasi' }, 500, CORS);
 
   if (result.status !== 'LOLOS' && prevStatus !== result.status) {
     const first = result.deductions.find((d) => d.hard) ?? result.deductions.find((d) => (d.points ?? 0) < 0);

@@ -324,7 +324,7 @@ export function setReadCacheMaterial(photos: Array<{ slot: SurveySlot; sha: stri
   return photos.map((p) => `${p.slot}:${p.sha}`).join('|');
 }
 
-// ── v2.100.0 — cakupan baca antar foto dan duplikat berkas persis ─────────────
+// ── v2.102.0 — cakupan baca antar foto dan duplikat berkas persis ─────────────
 
 /**
  * Kelompok foto luar untuk baca konsistensi (maks. 3 gambar per permintaan
@@ -352,10 +352,10 @@ export function mergeSetReads<R extends {
 }>(reads: Array<R | null>): R | null {
   const ok = reads.filter((r): r is R => Boolean(r));
   if (ok.length === 0) return null;
-  const pick = (lvl: 'differentVehicle' | 'differentLocation', ev: 'differentVehicleEvidence' | 'differentLocationEvidence') =>
+  const pick = (lvl: 'differentVehicle' | 'differentLocation') =>
     ok.reduce((best, r) => (LEVEL_RANK[r[lvl]] > LEVEL_RANK[best[lvl]] ? r : best), ok[0]);
-  const v = pick('differentVehicle', 'differentVehicleEvidence');
-  const l = pick('differentLocation', 'differentLocationEvidence');
+  const v = pick('differentVehicle');
+  const l = pick('differentLocation');
   return {
     ...ok[0],
     differentVehicle: v.differentVehicle,

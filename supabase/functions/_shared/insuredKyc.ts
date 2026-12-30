@@ -6,7 +6,7 @@
 // Murni: tanpa impor, aman untuk Deno dan Vite.
 
 /**
- * v2.100.0 — jenis pemegang polis. PERSONAL memakai KTP (NIK); COMPANY (PT, CV,
+ * v2.102.0 — jenis pemegang polis. PERSONAL memakai KTP (NIK); COMPANY (PT, CV,
  * koperasi, yayasan) memakai NPWP badan sebagai pengganti KTP, tanpa tanggal
  * lahir dan pekerjaan.
  */

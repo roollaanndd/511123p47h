@@ -1,9 +1,13 @@
 import React from 'react';
 import { ShieldAlert, Mail } from 'lucide-react';
-import { Language } from '../../types';
+import { Language, UserRole } from '../../types';
+import { RevampedPortalLoader as PortalLoader } from '../routes/RevampedPortalLoader';
 import { Button } from '../../components/ui/Button';
 import DeleteAccountSheet, { DELETION_PROCESSING_DAYS } from '../../components/shared/DeleteAccountSheet';
 import { canSelfDelete } from '../../services/accountDeletion';
+import { isCustomerPortalOpen } from '../../services/customerPortal';
+
+const AuthGate = React.lazy(() => import('../../components/AuthGate'));
 
 // Public account-deletion page (v2.28.0). Google Play asks for a web address
 // where people can request deletion without reinstalling the app, and both
@@ -16,13 +20,40 @@ interface Props {
   currentUser: { role?: string | null } | null;
   navigate: (path: string) => void;
   onLogout: () => void;
+  onAuthSuccess: (user: any) => void;
+  loginError?: string | null;
+  onDismissLoginError?: () => void;
 }
 
-const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLogout }) => {
+const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLogout, onAuthSuccess, loginError = null, onDismissLoginError }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
   const [open, setOpen] = React.useState(false);
   const role = currentUser?.role ?? null;
   const selfService = !!currentUser && canSelfDelete(role);
+  // Selama portal nasabah ditutup sementara, /custapp tidak punya formulir
+  // masuk. Hak menghapus akun tidak boleh ikut tertutup, jadi formulirnya
+  // dibuka di halaman ini, tanpa jalan mendaftar.
+  const [signingIn, setSigningIn] = React.useState(false);
+  const signInAsCustomer = () => (isCustomerPortalOpen() ? navigate('/custapp') : setSigningIn(true));
+
+  if (signingIn && !currentUser) {
+    return (
+      <React.Suspense fallback={<PortalLoader lang={lang} />}>
+        <AuthGate
+          onAuthSuccess={onAuthSuccess}
+          initialLang={lang}
+          externalError={loginError}
+          onDismissExternalError={onDismissLoginError}
+          intendedRole={UserRole.CUSTOMER}
+          signInOnly={{
+            title: t('Sign in to delete your account', 'Masuk untuk menghapus akun'),
+            subtitle: t('So we know which account to delete.', 'Supaya kami tahu akun mana yang dihapus.'),
+            onBack: () => setSigningIn(false),
+          }}
+        />
+      </React.Suspense>
+    );
+  }
 
   const deleted = [
     t('Name, email address and phone number', 'Nama, alamat email dan nomor telepon'),
@@ -109,7 +140,7 @@ const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLog
             </p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
-              <Button type="button" variant="secondary" fullWidth onClick={() => navigate('/custapp')}>
+              <Button type="button" variant="secondary" fullWidth onClick={signInAsCustomer}>
                 {t('Sign in as customer', 'Masuk sebagai nasabah')}
               </Button>
               <Button type="button" variant="secondary" fullWidth onClick={() => navigate('/agapps')}>

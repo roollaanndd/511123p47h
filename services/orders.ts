@@ -357,8 +357,8 @@ export async function updateLifeApplicationStatus(
   return true;
 }
 
-// v2.100.0 — kemampuan server create_policy_order. Server lama (sebelum
-// v2.100.0) belum menerima pemegang polis perusahaan dengan NPWP, jadi wizard
+// v2.102.0 — kemampuan server create_policy_order. Server lama (sebelum
+// v2.102.0) belum menerima pemegang polis perusahaan dengan NPWP, jadi wizard
 // menanyakannya dulu dan menyembunyikan pilihan itu bila belum didukung.
 export interface OrderCapabilities {
   companyHolderNpwp: boolean;

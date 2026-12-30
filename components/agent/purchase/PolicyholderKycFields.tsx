@@ -12,7 +12,7 @@ import { OCCUPATION_OPTIONS, type HolderType, type KycErrors } from '../../../su
  * (extractKtpOcr) untuk mengisi kolom yang masih kosong, lalu diarsipkan
  * bersama order sebagai dokumen KTP.
  *
- * v2.100.0 — pemegang polis perusahaan (PT, CV, koperasi, yayasan): NPWP badan
+ * v2.102.0 — pemegang polis perusahaan (PT, CV, koperasi, yayasan): NPWP badan
  * menggantikan KTP, tanpa tanggal lahir dan pekerjaan. Fotonya diarsipkan
  * sebagai dokumen NPWP. Pilihan ini hanya tampil bila server mendukungnya
  * (onHolderTypeChange diisi).

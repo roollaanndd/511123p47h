@@ -84,6 +84,25 @@ export const buildActivityDetail = (
   return detail.length > MAX_DETAIL_LEN ? detail.slice(0, MAX_DETAIL_LEN) : detail;
 };
 
+/**
+ * Tambahkan sebab penolakan ke `detail` (v2.99): kode dan kalimat yang dibaca
+ * pengguna, dari jawaban gateway sendiri. Tanpa ini baris DENIED hanya memuat
+ * angka 400, dan sebabnya hilang begitu log server lewat 24 jam. Email dan
+ * deret angka panjang (NIK, nomor HP) disamarkan.
+ */
+export const withFailureDetail = (detail: string | null, failure: unknown): string | null => {
+  const body = failure && typeof failure === 'object' ? failure as { code?: unknown; error?: unknown } : null;
+  if (!body) return detail;
+  const why = [body.code, body.error]
+    .filter((v): v is string => typeof v === 'string' && v.trim() !== '')
+    .join(' ')
+    .replace(/[^\s@]+@[^\s@]+/g, '[email]')
+    .replace(/\d{6,}/g, '[angka]')
+    .slice(0, 140);
+  if (!why) return detail;
+  return `sebab=${why}${detail ? `; ${detail}` : ''}`.slice(0, MAX_DETAIL_LEN);
+};
+
 /** Pengenal target aksi — diperluas dari 5 kunci lama (yang membuat kolom
  *  Target mayoritas baris kosong) menjadi seluruh kunci pengenal umum. */
 const TARGET_KEYS: readonly string[] = [

@@ -74,7 +74,7 @@ interface Props {
   collapsible?: boolean;
   defaultExpanded?: boolean;
   /**
-   * v2.100.0 — Apps Mitra: mobil baru yang belum punya STNK cukup BAST/BSTK,
+   * v2.102.0 — Apps Mitra: mobil baru yang belum punya STNK cukup BAST/BSTK,
    * yang sudah punya STNK tetap wajib foto. Tanpa prop ini pilihannya tidak tampil.
    */
   noStnkYet?: boolean;

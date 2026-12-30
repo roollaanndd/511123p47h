@@ -4,6 +4,7 @@ import { Download, X, CheckCircle2, Copy, Check, MoreVertical, Plus, MonitorDown
 import { APP_VERSION } from '../../src/version';
 import { usePwaInstall, promptInstall, isAndroid } from '../../services/pwaInstall';
 import { iosShareIsInMoreMenu } from '../../services/agentInstall';
+import { alamatBukaChrome } from '../../services/ajakanPasang';
 import InstallArt, { type InstallArtName } from './InstallArt';
 
 // ─── Install sheet ───────────────────────────────────────────────────────────
@@ -92,7 +93,7 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
 
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(window.location.origin);
+      await navigator.clipboard.writeText(window.location.origin + (isAgent ? '/agapps' : ''));
       setCopied(true);
       setTimeout(() => setCopied(false), 2200);
     } catch { /* clipboard blocked — the URL is on screen anyway */ }
@@ -333,7 +334,15 @@ const InstallAppSheet: React.FC<Props> = ({ lang, onClose, onInstalled, audience
                   {copied ? t('Tersalin', 'Copied') : t('Salin tautan', 'Copy link')}
                 </button>
               ) : null}
-              {lastStep ? (
+              {method === 'ios-in-app' && isAndroid() ? (
+                /* Di Android browser di dalam aplikasi bisa langsung diserahkan ke Chrome. */
+                <a
+                  href={alamatBukaChrome(window.location.host, isAgent ? '/agapps' : '/')}
+                  className="flex-1 flex items-center justify-center gap-2 py-3.5 rounded-2xl font-bold text-sm text-white bg-ds-green active:scale-[0.98] transition-transform"
+                >
+                  {t('Buka di Chrome', 'Open in Chrome')} <ChevronRight size={16} />
+                </a>
+              ) : lastStep ? (
                 <button
                   type="button"
                   onClick={onClose}

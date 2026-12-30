@@ -23,6 +23,7 @@ import { evaluateTrust } from '../_shared/trust.ts';
 import { clientIpFromHeaders, canUseEmailIdentity } from '../_shared/identity.ts';
 import { handleUsersAction } from './actions/users.ts';
 import { handleOrdersAction } from './actions/orders.ts';
+import { handleOrderRevisionAction } from './actions/orderRevision.ts';
 import { handleClaimsAction } from './actions/claims.ts';
 import { handleWalletAction } from './actions/wallet.ts';
 import { handleInsurersAction } from './actions/insurers.ts';
@@ -34,7 +35,7 @@ import { handleContactLeadsAction } from './actions/contactLeads.ts';
 import { handleMiscAction } from './actions/misc.ts';
 import { checkRateLimit as sharedCheckRateLimit } from '../_shared/rateLimit.ts';
 import { watchBulkRead } from '../_shared/bulkReadWatch.ts';
-import { isNoiseAction, buildActivityDetail, resolveActivityTarget } from '../_shared/activity.ts';
+import { isNoiseAction, buildActivityDetail, resolveActivityTarget, withFailureDetail } from '../_shared/activity.ts';
 import { handleTiersAction } from './actions/tiers.ts';
 // migration-apply removed v1.53.0 — the migration it applied has been
 // deployed and a MASTER_ADMIN-only SQL executor via HTTP is unnecessary
@@ -203,6 +204,7 @@ Deno.serve(async (req) => {
       actor: Caller | null,
       status: 'OK' | 'DENIED' | 'ERROR',
       httpStatus: number,
+      failure?: unknown,
     ): void => {
       // Fire-and-forget: an audit write must never fail the request it audits.
       try {
@@ -220,7 +222,7 @@ Deno.serve(async (req) => {
           http_status: httpStatus,
           duration_ms: Date.now() - reqStartedAt,
           param_keys:  p ? Object.keys(p).slice(0, 40) : [],
-          detail:      buildActivityDetail(p),
+          detail:      withFailureDetail(buildActivityDetail(p), failure),
           ip:          reqIp,
           user_agent:  reqUserAgent,
         }).then(() => {}, () => {});
@@ -399,6 +401,7 @@ Deno.serve(async (req) => {
     const result: ActionResult | null =
       await handleUsersAction(action, ctx) ??
       await handleOrdersAction(action, ctx) ??
+      await handleOrderRevisionAction(action, ctx) ??
       await handleClaimsAction(action, ctx) ??
       await handleWalletAction(action, ctx) ??
       await handleInsurerLoginAction(action, ctx) ??
@@ -432,7 +435,7 @@ Deno.serve(async (req) => {
       await handleMiscAction(action, ctx);
 
     if (result) {
-      recordActivity(caller, result.status < 400 ? 'OK' : 'DENIED', result.status);
+      recordActivity(caller, result.status < 400 ? 'OK' : 'DENIED', result.status, result.status < 400 ? undefined : result.body);
       // Pengawas baca/ekspor massal — fire-and-forget, hanya mengamati hasil
       // yang sukses; tidak pernah mengubah atau menggagalkan respons.
       if (result.status < 400) {

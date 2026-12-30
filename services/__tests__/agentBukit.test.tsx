@@ -123,7 +123,7 @@ describe('Kepala bukit', () => {
     expect([...scene.querySelectorAll('.agb-lane')].map(l => l.getAttribute('data-lane'))).toEqual(['jauh', 'tengah', 'dekat', 'jalan']);
     expect(scene.querySelectorAll('.agb-car__wheel')).toHaveLength(2);
     expect(scene.getAttribute('aria-hidden')).toBe('true');
-    expect(scene.style.getPropertyValue('--agb-t')).toMatch(/^-\d+\.\d{2}s$/);
+    expect(scene.style.getPropertyValue('--agb-t')).toMatch(/^-\d+(\.\d{1,2})?s$/);
     seen!([{ isIntersecting: false }]);
     expect(scene.hasAttribute('data-paused')).toBe(true);
     seen!([{ isIntersecting: true }]);

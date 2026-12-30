@@ -1,4 +1,4 @@
-// v2.100.0 — alur beli mobil Apps Mitra: STNK dulu, mobil baru tanpa STNK cukup
+// v2.102.0 — alur beli mobil Apps Mitra: STNK dulu, mobil baru tanpa STNK cukup
 // BAST/BSTK, mobil baru yang sudah ber-STNK tetap wajib foto, nasabah
 // perusahaan memakai NPWP, dan penilaian foto (peringkat, kondisi awal,
 // cakupan baca antar foto, duplikat berkas persis).
@@ -225,7 +225,8 @@ describe('duplikat berkas persis tanpa pustaka gambar', () => {
   it('sidik persis disimpan terpisah dan tidak dibandingkan dengan hash visual', () => {
     const src = read('supabase/functions/verify-survey-photos/index.ts');
     expect(EXACT_HASH_SOURCE).toBe('SURVEY_SHA');
-    expect(src).toContain('r.source_type !== EXACT_HASH_SOURCE');
+    expect(src).toContain(".neq('source_type', EXACT_HASH_SOURCE)");
+    expect(src).toContain('exactHashFromSha(p.sha256)');
     expect(src).toContain("source_type: EXACT_HASH_SOURCE");
   });
 });

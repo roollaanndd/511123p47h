@@ -36,5 +36,7 @@ const IKON_MENU: Record<string, PaperIconName> = {
 export function ikonKabar(n: KabarServer): PaperIconName {
   const tipe = String(n.type ?? '').toUpperCase();
   if (tipe === 'SECURITY' || tipe === 'CLAIM_FRAUD_ALERT') return 'lock';
+  // Order yang ditolak database adalah gangguan sistem, bukan pekerjaan polis.
+  if (tipe === 'ORDER_SAVE_FAILED') return 'settings';
   return IKON_MENU[tujuanKabar(n).menu ?? ''] ?? 'bell';
 }

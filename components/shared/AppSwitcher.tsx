@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { LayoutGrid, Shield, User, Briefcase, Headphones, Building2, Megaphone, X } from 'lucide-react';
 import { Language } from '../../types';
+import { isCustomerPortalOpen } from '../../services/customerPortal';
 
 interface Props {
   pathname: string;
@@ -22,7 +23,7 @@ interface Props {
  * Hanya dirender untuk MASTER_ADMIN — pemanggilannya di src/app/routes/index.tsx
  * sudah men-gate peran, jadi komponen ini tidak perlu tahu soal peran.
  */
-export const APPS: { id: string; path: string; en: string; id_: string; Icon: typeof Shield }[] = [
+const ALL_APPS: { id: string; path: string; en: string; id_: string; Icon: typeof Shield }[] = [
   { id: 'ADMIN',     path: '/admin',       en: 'Admin CMS',      id_: 'CMS Admin',    Icon: Shield },
   { id: 'CUSTOMER',  path: '/custapp',     en: 'Customer App',   id_: 'App Nasabah',  Icon: User },
   { id: 'AGENT',     path: '/agapps',      en: 'Agent App',      id_: 'App Agen',     Icon: Briefcase },
@@ -30,6 +31,9 @@ export const APPS: { id: string; path: string; en: string; id_: string; Icon: ty
   { id: 'B2B',       path: '/b2bapps',     en: 'B2B Portal',     id_: 'Portal B2B',   Icon: Building2 },
   { id: 'MARKETING', path: '/marketingapp', en: 'Marketing CRM', id_: 'CRM Marketing', Icon: Megaphone },
 ];
+
+/** App Nasabah tidak ditawarkan selama portalnya ditutup sementara. */
+export const APPS = ALL_APPS.filter(a => a.id !== 'CUSTOMER' || isCustomerPortalOpen());
 
 export const AppSwitcher: React.FC<Props> = ({ pathname, navigate, lang }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);

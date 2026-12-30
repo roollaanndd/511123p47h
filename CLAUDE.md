@@ -8,6 +8,8 @@ SurePath (myinsurepath.com) is a full-stack insurtech platform for the Indonesia
 
 > **There is no router library.** Routing is the hand-rolled History API code described above, and nothing else. `index.tsx` used to wrap `<App />` in a `<HashRouter>` whose API no file ever touched — no `Route`, no `Link`, no hook — so `react-router-dom` shipped in the main entry chunk for nothing; it was removed in v2.6.14 and the package is gone from `package.json`. This file previously claimed URLs like `/#/admin`, which is wrong and fails silently: `/#/agapps` leaves `pathname` at `/`, misses every route branch, and lands on the `if (currentUser)` catch-all — rendering the **Customer** portal to an agent with no error at all. Verified end-to-end in `tests/agentApp.spec.ts`.
 
+> **Portal nasabah (`/custapp`) sedang ditutup sementara** (v2.100.1). Satu setelan: `services/customerPortal.ts`. Pintu masuk baru untuk nasabah wajib membaca `isCustomerPortalOpen()`; tautan klien dan `/hapus-akun` tidak boleh ikut tertutup. Lihat `docs/PORTAL_NASABAH.md`.
+
 UI copy and most documentation are in **Bahasa Indonesia** — keep user-facing strings in Indonesian.
 
 ## Commands
@@ -66,7 +68,7 @@ Only non-sensitive tables (`sp_page_views`, `sp_quotes`, `sp_website_config`, �
 
 Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`credit_agent_wallet`, `request_withdrawal_deduct`, `reverse_withdrawal`); `sp_wallet_transactions` is append-only. Withdrawal approval is tiered: <10jt L1, ≥10jt +L2, ≥25jt +L3. Payment flow: `create-xendit-invoice` → customer pays → `xendit-webhook` marks PAID, credits commission, notifies. Don't add client-side writes to any of these tables.
 
-### Beli mobil: STNK, mobil baru, NPWP (aturan tetap, v2.100.0)
+### Beli mobil: STNK, mobil baru, NPWP (aturan tetap, v2.102.0)
 
 - Mobil baru yang belum punya STNK cukup BAST/BSTK, tanpa plat dan tanpa 5 foto, bila asuransinya menerima non-survei (batas `brand_new_bstk_max_working_days`). Mobil baru yang sudah punya STNK tetap wajib 5 foto. Satu sumber: `evaluateUnderwriting` dengan `hasStnk` di `_shared/underwriting.ts`; wizard mengirim `vehicle_details.uw.has_stnk`.
 - Pemegang polis perusahaan (PT/CV/koperasi/yayasan) memakai NPWP badan sebagai pengganti KTP: `insured.holder_type = 'COMPANY'` dan `insured.npwp`, tanpa NIK, tanggal lahir dan pekerjaan. `client_ktp` dikosongkan untuk perusahaan. Aturan di `_shared/insuredKyc.ts`, dipakai wizard dan `create_policy_order`.

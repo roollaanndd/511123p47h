@@ -27,6 +27,7 @@ import { readSurveyPhotoVerification, needsPhotoAttention, type SurveyPhotoVerif
 import { buildStoredOrderLines } from '../../services/premiumLines';
 import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
 import { photoApprovalGuard, overrideNote, paymentDifference } from '../../services/approvalGuards';
+import { REASON_REQUIRED, cleanReason, reasonOk } from '../../supabase/functions/_shared/orderRevision';
 import { queueAge, waitingSince, sortOldestWaitingFirst, summarizeQueue, QUEUE_SLA_HOURS, type AgeTone } from '../../services/queueAge';
 import { downloadSppaPdf, readInsured, readVehicle, readDeclarations, coverageLabel, formatIdDate } from '../../services/sppaPdf';
 import {
@@ -164,9 +165,9 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
   };
 
   const handleReject = async () => {
-    if (!notes.trim()) { toast.error('Wajib isi catatan penolakan.'); return; }
+    if (!reasonOk(notes)) { toast.error(REASON_REQUIRED.DECLINED); return; }
     setSaving(true);
-    const ok = await onStatusChange(order.id, 'REJECTED', { reviewer_notes: notes });
+    const ok = await onStatusChange(order.id, 'REJECTED', { reviewer_notes: cleanReason(notes) });
     setSaving(false);
     if (ok) toast.success('Order ditolak.');
   };
@@ -269,9 +270,10 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                 {saving ? '…' : 'Setujui'}
               </button>
               <button
-                disabled={saving}
+                disabled={saving || !reasonOk(notes)}
                 onClick={handleReject}
-                className="flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500 hover:text-white transition-colors"
+                title={reasonOk(notes) ? undefined : REASON_REQUIRED.DECLINED}
+                className="flex-1 py-3 rounded-2xl text-xs font-black uppercase tracking-widest bg-rose-500/10 text-rose-700 dark:text-rose-300 hover:bg-rose-500 hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 {saving ? '…' : 'Tolak'}
               </button>
@@ -567,6 +569,9 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                 placeholder="Catatan persetujuan atau alasan penolakan…"
                 className="w-full bg-ds-card2 border border-ds-border rounded-2xl px-4 py-3 text-sm text-ds-ink focus:outline-none focus:border-emerald-500 resize-none"
               />
+              <p className="mt-1.5 text-2xs text-ds-ink3">
+                Untuk menolak, tulis alasannya paling sedikit 5 huruf. Mitra membaca kalimat yang sama, lalu bisa memperbaiki order ini dan mengirimnya lagi.
+              </p>
             </div>
           )}
 

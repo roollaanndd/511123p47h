@@ -238,7 +238,7 @@ export async function handleR2Action(action: string, ctx: GatewayContext): Promi
       let storedMime = mime;
       let finalExt = parsed.file.split('.').pop() ?? '';
       if (mime.startsWith('image/')) {
-        const normalized = await normalizeRasterImage(sourceBytes, mime, { maxBytes: MAX_UPLOAD_BYTES, maxPixels: 24_000_000, maxEdge: 3000 });
+        const normalized = await normalizeRasterImage(sourceBytes, mime, { maxBytes: MAX_UPLOAD_BYTES, maxPixels: 24_000_000 });
         if (!normalized) return json({ error: 'Berkas bukan gambar valid atau ukurannya tidak didukung' }, 400);
         storedBytes = new Uint8Array(normalized.bytes);
         storedMime = normalized.mime;

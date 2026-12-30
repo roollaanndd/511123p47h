@@ -7,13 +7,20 @@ import {
   type InsurerB2BSubmissionAssignment, type InsurerBulkBatch, type InsurerOrder,
 } from '../../../services/insurerService';
 import { CLAIM_REASON_TEMPLATES, decideInsurerClaim, parseRupiahInput, type InsurerClaim } from '../../../services/insurerClaims';
-import { ORDER_DECISION_TEMPLATES, orderSourceOf } from '../../../services/insurerOrderQueue';
+import {
+  ORDER_DECISION_TEMPLATES, REQUEST_EXAMPLE, REQUEST_KINDS, REQUEST_TEMPLATES, buildInsurerRequest, describeRequest, describeRevision, isPhotoRequest,
+  orderSourceOf, removeTemplates, requestKindName, revisionCause,
+} from '../../../services/insurerOrderQueue';
 import { safeExternalUrl } from '../../../services/opsInsurerSecurity';
 import { coverageLabel } from '../../../services/sppaPdf';
 import { bolehPutusLebihAwal, type Berkas, type PerluBerkas } from '../../../services/berkas';
+import {
+  REQUEST_PHOTO_SLOTS, isResubmitted, isVehicleOrder, lastRevision, readInsurerRequest, reasonOk, type InsurerRequestKind,
+} from '../../../supabase/functions/_shared/orderRevision';
 import { Galat, Kertas, PanelMenunggu, Tombol, useMeja } from '../../shared/meja/Meja';
 import { Catatan, PilihPdf, pesan } from '../../shared/meja/Isian';
-import { rupiah, tanggal } from '../../shared/meja/format';
+import { PaperIcon, type PaperIconName } from '../../shared/meja/ikon';
+import { kapan, rupiah, tanggal } from '../../shared/meja/format';
 
 /** Unggah polis resmi: dipakai order individual dan polis induk armada. */
 const UnggahPolis: React.FC<{ judul: string; isi: string; tombol: string; onKirim: (file: File, nomor: string) => Promise<void>; kabar: (nomor: string) => { judul: string; isi: string } }> = ({ judul, isi, tombol, onKirim, kabar }) => {
@@ -46,53 +53,129 @@ const pengirim = (o: InsurerOrder) => (orderSourceOf(o) === 'MITRA' ? 'Mitra' : 
 
 type CaraPutus = 'setuju' | 'info' | 'tolak';
 
+const IKON_MINTA: Record<InsurerRequestKind, PaperIconName> = { EXTRA_PHOTO: 'camera', RETAKE_PHOTO: 'renewals', DOCUMENT: 'document', NOTE: 'chat' };
+
+/** Permintaan yang masih terbuka: jenis, sudut foto, dan kalimat yang dibaca pengirimnya. */
+const PermintaanAnda: React.FC<{ o: InsurerOrder; judul: string }> = ({ o, judul }) => {
+  const minta = readInsurerRequest(o.vehicle_details);
+  if (!minta && !o.insurer_decision_notes) return null;
+  return <blockquote><small>{judul}</small>{minta && <b style={{ display: 'block' }}>{describeRequest(minta)}</b>}{o.insurer_decision_notes}</blockquote>;
+};
+
+/** Order yang kembali setelah diperbaiki: apa yang dulu kurang, apa yang berubah, dan catatan pengirimnya. */
+const Perbaikan: React.FC<{ o: InsurerOrder }> = ({ o }) => {
+  const r = lastRevision(o.vehicle_details);
+  if (!r) return null;
+  const isi = describeRevision(r);
+  return (
+    <>
+      {r.reason && <blockquote><small>{revisionCause(r).judul}</small>{r.reason}</blockquote>}
+      <dl className="mj-tiga">
+        <div><dt>Dikirim lagi</dt><dd>{kapan(r.at)}</dd></div>
+        <div><dt>Data yang diperbaiki</dt><dd>{isi.data}</dd></div>
+        <div><dt>Kiriman baru</dt><dd>{isi.dokumen}</dd></div>
+      </dl>
+      {r.note && <blockquote><small>{`Catatan ${pengirim(o).toLowerCase()}`}</small>{r.note}</blockquote>}
+    </>
+  );
+};
+
+/** Jenis permintaan, lalu bagian yang difoto bila yang diminta foto kendaraan. */
+const PilihPermintaan: React.FC<{
+  jenis: InsurerRequestKind | null; sudut: string[]; kendaraan: boolean; siapa: string; onJenis: (k: InsurerRequestKind) => void; onSudut: (s: string[]) => void;
+}> = ({ jenis, sudut, kendaraan, siapa, onJenis, onSudut }) => (
+  <>
+    <fieldset className="mj-isian">
+      <legend>Jenis permintaan</legend>
+      <div className="mj-jenis">
+        {REQUEST_KINDS.map((k) => (
+          <button key={k} type="button" aria-pressed={jenis === k} style={jenis === k ? undefined : { background: 'var(--mj-kartu)' }} onClick={() => onJenis(k)}>
+            <PaperIcon name={IKON_MINTA[k]} size={34} /><span>{requestKindName(k)}</span>
+          </button>
+        ))}
+      </div>
+    </fieldset>
+    {jenis && kendaraan && isPhotoRequest(jenis) && (
+      <fieldset className="mj-isian">
+        <legend>Bagian yang difoto</legend>
+        <div className="mj-keping">
+          {REQUEST_PHOTO_SLOTS.map(({ slot, label }) => {
+            const ada = sudut.includes(slot);
+            return <button key={slot} type="button" aria-pressed={ada} style={{ minHeight: 44 }} onClick={() => onSudut(ada ? sudut.filter((x) => x !== slot) : [...sudut, slot])}>{label}</button>;
+          })}
+        </div>
+        <small>{`Boleh lebih dari satu. Bila tidak ada yang dipilih, ${siapa} mengikuti catatan Anda.`}</small>
+      </fieldset>
+    )}
+  </>
+);
+
 const PutusOrder: React.FC<{ b: Berkas<InsurerOrder>; token: string }> = ({ b, token }) => {
   const { selesai, uang } = useMeja();
   const o = b.sumber;
+  const siapa = pengirim(o).toLowerCase();
   const [cara, setCara] = useState<CaraPutus | null>(null);
+  const [jenis, setJenis] = useState<InsurerRequestKind | null>(null);
+  const [sudut, setSudut] = useState<string[]>([]);
   const [catatan, setCatatan] = useState('');
   const [galat, setGalat] = useState('');
   const [sibuk, setSibuk] = useState(false);
-  const mulai = (c: CaraPutus | null) => { setCara(c); setCatatan(''); setGalat(''); };
+  const mulai = (c: CaraPutus | null) => { setCara(c); setJenis(null); setSudut([]); setCatatan(''); setGalat(''); };
+  const gantiJenis = (k: InsurerRequestKind) => {
+    // Kalimat siap pakai jenis lama ikut hilang; tulisan sendiri tetap ada.
+    if (jenis && jenis !== k) setCatatan(removeTemplates(catatan, REQUEST_TEMPLATES[jenis]));
+    setJenis(k);
+  };
   const kirim = async () => {
     if (!cara) return;
     setSibuk(true); setGalat('');
     try {
-      await submitInsurerDecisionAuthed(token, o.id, cara === 'setuju' ? 'APPROVED' : cara === 'info' ? 'REQUEST_INFO' : 'DECLINED', catatan.trim());
+      if (cara === 'info') {
+        if (!jenis) return;
+        await submitInsurerDecisionAuthed(token, o.id, 'REQUEST_INFO', catatan.trim(), buildInsurerRequest(jenis, sudut));
+      } else {
+        await submitInsurerDecisionAuthed(token, o.id, cara === 'setuju' ? 'APPROVED' : 'DECLINED', catatan.trim());
+      }
       selesai(cara === 'setuju'
         ? { judul: 'Order disetujui', isi: `${pengirim(o)} dan SurePath sudah menerima kabarnya. Langkah berikutnya juga di Anda: unggah e-polis di berkas ini.` }
         : cara === 'info'
-          ? { judul: 'Permintaan terkirim', isi: `${pengirim(o)} dan SurePath sudah menerima permintaan Anda. Anda tetap bisa memutuskan lebih awal di berkas ini.` }
-          : { judul: 'Order ditolak', isi: `${pengirim(o)} dan SurePath sudah menerima alasan Anda.` });
+          ? { judul: 'Permintaan terkirim', isi: `Hanya ${siapa} dan SurePath yang menerimanya. Setelah dilengkapi, order ini kembali ke giliran Anda. Anda tetap bisa memutuskan lebih awal.` }
+          : { judul: 'Order ditolak', isi: `Alasan Anda hanya sampai ke ${siapa} dan SurePath. Bila ${siapa} memperbaiki dan mengirimnya lagi, order ini kembali ke giliran Anda.` });
     } catch (e) { setGalat(pesan(e, 'Keputusan belum tersimpan. Periksa koneksi Anda, lalu coba lagi.')); }
     finally { setSibuk(false); }
   };
   if (!cara) {
+    const ulang = isResubmitted(o);
     const rinci = [coverageLabel(o.coverage_type), o.sum_insured ? `nilai pertanggungan ${uang(o.sum_insured)}` : ''].filter((x) => x && x !== '-').join(', ');
     return (
-      <Kertas lapis judul={`Putuskan order ${o.client_name || b.nomor}`}>
-        <p>{rinci ? `${rinci}. ` : ''}Data, foto dan dokumennya ada di bawah.</p>
-        {o.insurer_decision === 'REQUEST_INFO' && o.insurer_decision_notes && <blockquote><small>Permintaan Anda sebelumnya</small>{o.insurer_decision_notes}</blockquote>}
+      <Kertas lapis judul={ulang ? `Order ${o.client_name || b.nomor} sudah diperbaiki` : `Putuskan order ${o.client_name || b.nomor}`}>
+        <p>{rinci ? `${rinci}. ` : ''}{ulang ? 'Periksa perbaikannya, lalu putuskan lagi.' : 'Data, foto dan dokumennya ada di bawah.'}</p>
+        {ulang && <Perbaikan o={o} />}
+        {o.insurer_decision === 'REQUEST_INFO' && <PermintaanAnda o={o} judul="Permintaan Anda sebelumnya" />}
         <div className="mj-aksi">
           <Tombol jenis="utama" onClick={() => mulai('setuju')}>Setujui</Tombol>
-          <Tombol onClick={() => mulai('info')}>Minta dokumen</Tombol>
+          <Tombol onClick={() => mulai('info')}>Minta tambahan</Tombol>
           <Tombol jenis="polos" onClick={() => mulai('tolak')}>Tolak</Tombol>
         </div>
       </Kertas>
     );
   }
-  const wajib = cara !== 'setuju';
+  const info = cara === 'info';
+  const kurang = cara !== 'setuju' && (!reasonOk(catatan) || (info && !jenis));
   return (
-    <Kertas lapis judul={cara === 'setuju' ? 'Setujui order ini?' : cara === 'info' ? 'Dokumen apa yang kurang?' : 'Tolak order ini?'}>
-      <p>{cara === 'setuju' ? `Premi ${uang(o.total_premium)}. Setelah disetujui, Anda mengunggah e-polis di berkas ini.` : cara === 'info' ? `${pengirim(o)} membaca kalimat yang sama.` : `${pengirim(o)} membaca alasan yang sama, dan penolakan tidak bisa ditarik dari portal.`}</p>
-      <Catatan
-        label={wajib ? (cara === 'info' ? 'Permintaan Anda' : 'Alasan penolakan') : 'Catatan (boleh dikosongkan)'}
-        pilihan={cara === 'info' ? ORDER_DECISION_TEMPLATES.REQUEST_INFO : cara === 'tolak' ? ORDER_DECISION_TEMPLATES.DECLINED : []}
-        nilai={catatan} onUbah={setCatatan} contoh={cara === 'info' ? 'Contoh: foto STNK kurang jelas, mohon kirim ulang' : cara === 'tolak' ? 'Contoh: umur kendaraan di atas batas' : 'Catatan persetujuan'}
-      />
+    <Kertas lapis judul={cara === 'setuju' ? 'Setujui order ini?' : info ? 'Apa yang perlu ditambah?' : 'Tolak order ini?'}>
+      <p>{cara === 'setuju' ? `Premi ${uang(o.total_premium)}. Setelah disetujui, Anda mengunggah e-polis di berkas ini.` : info ? `${pengirim(o)} membaca permintaan yang sama, lalu mengirim order ini kembali ke Anda.` : `${pengirim(o)} membaca alasan yang sama, lalu bisa memperbaiki order ini dan mengirimnya lagi untuk Anda putuskan ulang.`}</p>
+      {info && <PilihPermintaan jenis={jenis} sudut={sudut} kendaraan={isVehicleOrder(o)} siapa={siapa} onJenis={gantiJenis} onSudut={setSudut} />}
+      {(!info || jenis) && (
+        <Catatan
+          label={info ? `Catatan untuk ${siapa}` : cara === 'tolak' ? 'Alasan penolakan' : 'Catatan (boleh dikosongkan)'}
+          pilihan={info && jenis ? REQUEST_TEMPLATES[jenis] : cara === 'tolak' ? ORDER_DECISION_TEMPLATES.DECLINED : []}
+          nilai={catatan} onUbah={setCatatan} contoh={info && jenis ? REQUEST_EXAMPLE[jenis] : cara === 'tolak' ? 'Contoh: umur kendaraan di atas batas' : 'Catatan persetujuan'}
+        />
+      )}
       <Galat>{galat}</Galat>
       <div className="mj-aksi">
-        <Tombol jenis={cara === 'tolak' ? 'bahaya' : 'utama'} onClick={() => void kirim()} sibuk={sibuk} disabled={wajib && catatan.trim().length < 5}>{cara === 'setuju' ? 'Ya, setujui' : cara === 'info' ? 'Kirim permintaan' : 'Ya, tolak order'}</Tombol>
+        <Tombol jenis={cara === 'tolak' ? 'bahaya' : 'utama'} onClick={() => void kirim()} sibuk={sibuk} disabled={kurang}>{cara === 'setuju' ? 'Ya, setujui' : info ? 'Kirim permintaan' : 'Ya, tolak order'}</Tombol>
         <Tombol onClick={() => mulai(null)} disabled={sibuk}>Kembali</Tombol>
       </div>
     </Kertas>
@@ -328,6 +411,15 @@ export const PanelAsuransi: React.FC<{ b: Berkas; token: string }> = ({ b, token
       const s = (b.sumber as InsurerB2BSubmissionAssignment).submission;
       return <Kertas judul="Penawaran Anda tidak dipilih"><p>{s.status === 'ACCEPTED' ? `${s.company_name} memilih penawaran lain.` : `${s.company_name} tidak melanjutkan penawaran ini.`}</p></Kertas>;
     }
+    if (b.jenis === 'order' && (b.sumber as InsurerOrder).insurer_decision === 'DECLINED' && (b.sumber as InsurerOrder).status === 'REJECTED') {
+      const o = b.sumber as InsurerOrder;
+      return (
+        <Kertas judul="Anda menolak order ini">
+          {o.insurer_decision_notes && <blockquote><small>Alasan Anda</small>{o.insurer_decision_notes}</blockquote>}
+          <p>{`${pengirim(o)} membaca alasan yang sama. Bila order ini diperbaiki dan dikirim lagi, berkasnya kembali ke giliran Anda.`}</p>
+        </Kertas>
+      );
+    }
     const alasan = b.jenis === 'order' ? (b.sumber as InsurerOrder).insurer_decision_notes : b.jenis === 'klaim' ? (b.sumber as InsurerClaim).adjuster_notes : b.jenis === 'pengajuan' ? (b.sumber as InsurerB2BSubmissionAssignment).decision_notes : null;
     return <Kertas judul={b.status}>{alasan ? <blockquote>{alasan}</blockquote> : <p>Tidak ada yang perlu Anda kerjakan di berkas ini.</p>}</Kertas>;
   }
@@ -352,7 +444,17 @@ export const PanelAsuransi: React.FC<{ b: Berkas; token: string }> = ({ b, token
     return <Kertas judul={b.status}><p>Klien sudah memutuskan. Kabar lanjutannya datang dari SurePath.</p></Kertas>;
   }
 
-  const catatan = b.jenis === 'order' ? (b.sumber as InsurerOrder).insurer_decision_notes : b.jenis === 'klaim' ? (b.sumber as InsurerClaim).adjuster_notes : b.jenis === 'pengajuan' && (b.sumber as InsurerB2BSubmissionAssignment).status === 'REQUEST_INFO' ? (b.sumber as InsurerB2BSubmissionAssignment).decision_notes : null;
+  if (b.jenis === 'order') {
+    const o = b.sumber as InsurerOrder;
+    return (
+      <PanelMenunggu b={b} isi="Permintaan Anda sudah terkirim.">
+        <PermintaanAnda o={o} judul="Permintaan Anda" />
+        <p>{`Setelah dilengkapi ${pengirim(o).toLowerCase()}, order ini kembali ke giliran Anda dengan tanda "Sudah diperbaiki".`}</p>
+        {awal && <div className="mj-aksi"><Tombol onClick={() => setLebihAwal(true)}>Putuskan sekarang</Tombol></div>}
+      </PanelMenunggu>
+    );
+  }
+  const catatan = b.jenis === 'klaim' ? (b.sumber as InsurerClaim).adjuster_notes : b.jenis === 'pengajuan' && (b.sumber as InsurerB2BSubmissionAssignment).status === 'REQUEST_INFO' ? (b.sumber as InsurerB2BSubmissionAssignment).decision_notes : null;
   const isi = b.jenis === 'klaim' && b.giliran === 'sp' ? `Klaim sudah Anda setujui. SurePath mengurus pembayaran ke ${(b.sumber as InsurerClaim).fleet ? 'klien' : 'nasabah'}.`
     : b.jenis === 'pengajuan' && b.giliran === 'b2b' && !awal ? 'Penawaran Anda sudah ada di klien dan menunggu keputusannya.'
       : 'Permintaan dokumen Anda sudah terkirim.';

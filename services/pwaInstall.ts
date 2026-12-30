@@ -106,8 +106,21 @@ export const isAndroid = (): boolean =>
  */
 const IN_APP_RE = /FBAN|FBAV|FB_IAB|Instagram|Line\/|MicroMessenger|WhatsApp|Twitter|TikTok|GSA\//i;
 
-export const isInAppBrowser = (): boolean =>
-  typeof navigator !== 'undefined' && IN_APP_RE.test(navigator.userAgent || '');
+/** True inside our own Capacitor build, whose webview must not be told to leave. */
+const isNativeShell = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return !!cap?.isNativePlatform?.();
+};
+
+export const isInAppBrowser = (): boolean => {
+  if (typeof navigator === 'undefined' || isNativeShell()) return false;
+  const ua = navigator.userAgent || '';
+  if (IN_APP_RE.test(ua)) return true;
+  // Webviews that do not name their app: Android marks them "; wv)", and on iOS
+  // every real browser carries "Safari/" while a bare WKWebView does not.
+  return /; wv\)/.test(ua) || (/iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua));
+};
 
 const isChromium = (): boolean => {
   if (typeof navigator === 'undefined') return false;

@@ -132,7 +132,7 @@ export async function handleEmailCrmAction(action: string, ctx: GatewayContext):
         const ov = crm.templates[def.key];
         return {
           key: def.key, name: def.name, description: def.description, audience: def.audience,
-          category: def.category, trigger: def.trigger, locked: def.locked,
+          category: def.category, trigger: def.trigger, locked: def.locked, submission: Boolean(def.submission),
           vars: def.vars, hasToken: Boolean(def.tokenVar), hasCta: Boolean(def.ctaUrlVar),
           rows: (def.rows ?? []).map((r) => r.label),
           defaults: def.defaults, text: mergeText(def, ov),

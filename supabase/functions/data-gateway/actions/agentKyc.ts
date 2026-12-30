@@ -100,7 +100,7 @@ export async function handleAgentKycAction(
       const check = checkAgentKycUpload({ docType, mime, size, bytes });
       if ('error' in check) return json({ error: check.error, code: 'VALIDATION_FAILED' }, 400);
 
-      const normalized = await normalizeRasterImage(bytes, mime, { maxBytes: 3 * 1024 * 1024, maxPixels: 12_000_000, maxEdge: 2400 });
+      const normalized = await normalizeRasterImage(bytes, mime, { maxBytes: 3 * 1024 * 1024, maxPixels: 12_000_000 });
       if (!normalized) return json({ error: 'Berkas bukan gambar valid atau ukurannya tidak didukung.' }, 400);
 
       const userId = String(caller.spUser.id ?? caller.ownerId);

@@ -17,9 +17,9 @@ These actions use token-based auth (review token or insurer auth token) passed i
 | Action | Params | Returns | Purpose |
 |---|---|---|---|
 | `get_insurer_review` | `token` | `{ token, order, insurer }` | Load order details by review token (/review/:uuid) |
-| `submit_insurer_decision` | `token, action, notes` | `{ success, order_status, action }` | Submit insurer decision (APPROVED/REQUEST_INFO/DECLINED) via review token |
+| `submit_insurer_decision` | `token, action, notes, request?` | `{ success, order_status, action }` | Submit insurer decision (APPROVED/REQUEST_INFO/DECLINED) via review token |
 | `get_insurer_dashboard` | `token` | `{ insurer, orders, kpi, token_expires_at }` | Load insurer dashboard (auto-renews token) |
-| `insurer_submit_decision_authed` | `token, order_id, action, notes` | `{ success, order_status, action }` | Submit decision via auth token (dashboard) |
+| `insurer_submit_decision_authed` | `token, order_id, action, notes, request?` | `{ success, order_status, action }` | Submit decision via auth token (dashboard) |
 | `insurer_list_payments` | `token` | `{ payments: [...] }` | List payments for insurer's orders |
 | `insurer_upload_policy` | `token, order_id, policy_document_url, policy_number` | `{ success, order }` | Upload policy PDF → status ISSUED |
 

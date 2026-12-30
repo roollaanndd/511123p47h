@@ -24,6 +24,9 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
 import { toInsurerOrders } from '../_shared/insurerView.ts';
+import { dispatchOrderOutcomeEmails } from '../_shared/emailNotify.ts';
+import { cleanReason, reasonOk, REASON_REQUIRED, sanitizeInsurerRequest } from '../_shared/orderRevision.ts';
+import { reconsentMissing, RECONSENT_ERROR } from '../_shared/sppaConsent.ts';
 
 const HOURLY_LIMIT = 240;
 
@@ -112,7 +115,7 @@ function buildOpenApiSpec(baseUrl: string) {
                   required: ['decision'],
                   properties: {
                     decision: { type: 'string', enum: ['APPROVED', 'REQUEST_INFO', 'REJECTED'] },
-                    notes: { type: 'string', maxLength: 1000 },
+                    notes: { type: 'string', maxLength: 1000, description: 'Required (min 5 characters) for REQUEST_INFO and REJECTED.' },
                   },
                 },
               },
@@ -230,7 +233,7 @@ Deno.serve(async (req) => {
   const decisionMatch = subPath.match(/^\/orders\/([0-9a-f-]{36})\/decision$/i);
   if (req.method === 'POST' && decisionMatch) {
     const orderId = decisionMatch[1];
-    let body: { decision?: unknown; notes?: unknown };
+    let body: { decision?: unknown; notes?: unknown; request?: unknown };
     try {
       body = await req.json();
     } catch {
@@ -242,12 +245,16 @@ Deno.serve(async (req) => {
     if (!ALLOWED_DECISIONS.has(decision)) {
       return json({ error: 'decision must be APPROVED, REQUEST_INFO, or REJECTED' }, 400);
     }
-    const notes = typeof body.notes === 'string' ? body.notes.trim().slice(0, 1000) : '';
+    const notes = cleanReason(typeof body.notes === 'string' ? body.notes : '', 1000);
+    // Alasan wajib: mitra memperbaiki order dari alasan ini.
+    if (decision !== 'APPROVED' && !reasonOk(notes)) {
+      return json({ error: `notes (min 5 chars) is required for ${decision}. ${REASON_REQUIRED[decision === 'REJECTED' ? 'DECLINED' : 'REQUEST_INFO']}`, code: 'REASON_REQUIRED' }, 400);
+    }
 
     // Strict tenant check: order MUST belong to this insurer_id
     const { data: order } = await db
       .from('sp_policy_orders')
-      .select('id, order_number, insurer_id, agent_id, client_name, client_phone, status')
+      .select('id, order_number, insurer_id, agent_id, client_name, client_phone, status, updated_at, vehicle_details')
       .eq('id', orderId)
       .eq('insurer_id', insurerId)
       .maybeSingle();
@@ -263,24 +270,35 @@ Deno.serve(async (req) => {
 
     const nextStatus = decision === 'REQUEST_INFO' ? 'UNDER_REVIEW' : decision;
     const nowIso = new Date().toISOString();
+    // Portal dan API menyimpan penolakan dengan kata yang sama (DECLINED).
+    const storedDecision = decision === 'REJECTED' ? 'DECLINED' : decision;
+    const vehicleDetails = { ...((order.vehicle_details ?? {}) as Record<string, unknown>) };
+    if (decision === 'REQUEST_INFO') vehicleDetails.insurer_request = sanitizeInsurerRequest(body.request, nowIso);
+    else delete vehicleDetails.insurer_request;
 
-    const { data: updated, error: updErr } = await db
+    let decide = db
       .from('sp_policy_orders')
       .update({
         status: nextStatus,
-        insurer_decision: decision,
+        insurer_decision: storedDecision,
         insurer_decision_notes: notes || null,
+        insurer_decision_at: nowIso,
         reviewer_notes: notes || null,
         reviewed_at: nowIso,
         updated_at: nowIso,
+        vehicle_details: vehicleDetails,
       })
       .eq('id', orderId)
       .eq('insurer_id', insurerId)
-      .in('status', DECIDABLE)
+      .in('status', DECIDABLE);
+    // vehicle_details ditulis utuh, jadi baris harus masih sama seperti saat dibaca.
+    decide = order.updated_at ? decide.eq('updated_at', order.updated_at) : decide.is('updated_at', null);
+    const { data: updated, error: updErr } = await decide
       .select('id, order_number, status, insurer_decision, reviewed_at')
       .maybeSingle();
 
-    if (updErr || !updated) return json({ error: 'Failed to update order decision' }, 500);
+    if (updErr) return json({ error: 'Failed to update order decision' }, 500);
+    if (!updated) return json({ error: 'Order changed while deciding. Fetch it again and retry.', code: 'ORDER_CHANGED' }, 409);
 
     await db.from('sp_insurer_activity_log').insert({
       insurer_id: insurerId,
@@ -293,10 +311,10 @@ Deno.serve(async (req) => {
       db.from('sp_notifications').insert({
         agent_id: String(order.agent_id),
         type: decision === 'REJECTED' ? 'POLICY_REJECTED' : 'ORDER_UPDATE',
-        title: `Keputusan Asuransi: ${decision}`,
-        body: `Order ${order.order_number ?? orderId} (${order.client_name ?? ''}): ${decision}${notes ? ` — ${notes.slice(0, 200)}` : ''}`,
+        title: decision === 'APPROVED' ? 'Pengajuan disetujui asuransi' : decision === 'REJECTED' ? 'Pengajuan ditolak, perlu diperbaiki' : 'Asuransi meminta tambahan',
+        body: `Order ${order.order_number ?? orderId} (${order.client_name ?? ''})${notes ? `: ${notes.slice(0, 200)}` : ''}`,
         read: false,
-        metadata: { order_id: orderId, decision, source: 'insurer-partner-api' },
+        metadata: { order_id: orderId, decision, source: 'insurer-partner-api', link: `policy:order:${orderId}` },
       }).then(() => {}, () => {});
 
       db.from('sp_users')
@@ -313,6 +331,16 @@ Deno.serve(async (req) => {
           });
         }, () => {});
     }
+
+    db.from('sp_admin_notifications').insert({
+      type: `INSURER_${storedDecision}`,
+      title: `Asuransi ${decision === 'APPROVED' ? 'menyetujui' : decision === 'REJECTED' ? 'menolak' : 'meminta tambahan untuk'} pengajuan`,
+      body: `${order.order_number ?? orderId} — ${order.client_name ?? ''}: ${notes || '(tanpa catatan)'}`,
+      order_id: orderId,
+      read: false,
+      metadata: { order_id: orderId, action: storedDecision, notes, insurer_id: insurerId, source: 'insurer-partner-api' },
+    }).then(() => {}, () => {});
+    dispatchOrderOutcomeEmails({ orderId, outcome: decision as 'APPROVED' | 'REJECTED' | 'REQUEST_INFO', notes });
 
     return json({ data: updated });
   }
@@ -340,7 +368,7 @@ Deno.serve(async (req) => {
 
     const { data: order } = await db
       .from('sp_policy_orders')
-      .select('id, order_number, insurer_id, agent_id, client_name, client_phone, status')
+      .select('id, order_number, insurer_id, agent_id, client_name, client_phone, status, vehicle_details')
       .eq('id', orderId)
       .eq('insurer_id', insurerId)
       .maybeSingle();
@@ -352,6 +380,7 @@ Deno.serve(async (req) => {
     if (!ISSUABLE.includes(String(order.status))) {
       return json({ error: `Order status ${order.status} cannot be issued` }, 409);
     }
+    if (reconsentMissing(order.vehicle_details)) return json(RECONSENT_ERROR, 409);
 
     const nowIso = new Date().toISOString();
     const { data: updated, error: updErr } = await db
@@ -405,6 +434,16 @@ Deno.serve(async (req) => {
         message: `🛡️ *Polis Asuransi Anda Telah Terbit!*\n\nHalo ${order.client_name ?? 'Nasabah'}, polis Anda kini resmi aktif dengan No. Polis *${policyNumber}*. Silakan unduh e-Polis di aplikasi SurePath.\n\nPT Ruang Proteksi Indonesia`,
       });
     }
+
+    db.from('sp_admin_notifications').insert({
+      type: 'POLICY_ISSUED',
+      title: 'Polis diterbitkan asuransi',
+      body: `${order.order_number ?? orderId} — ${order.client_name ?? ''}: polis ${policyNumber} terbit.`,
+      order_id: orderId,
+      read: false,
+      metadata: { order_id: orderId, policy_number: policyNumber, insurer_id: insurerId, source: 'insurer-partner-api' },
+    }).then(() => {}, () => {});
+    dispatchOrderOutcomeEmails({ orderId, outcome: 'ISSUED', policyNumber });
 
     return json({ data: updated });
   }

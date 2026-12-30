@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.100.0 - 2026-12-30
+## v2.102.0 - 2026-12-31
 
 ### Beli mobil: STNK dulu, mobil baru cukup BAST, NPWP untuk perusahaan, foto dinilai lebih lengkap
 
@@ -11,6 +11,56 @@
 - **Penilaian foto.** Peringkat A sampai E dari skor (tanpa mengubah poin atau batas 80), daftar kondisi awal kendaraan (penyok, baret, lecet) untuk asuransi, baca antar foto kini mencakup sisi kiri, dan foto yang persis sama di order lain dicari dengan sidik SHA-256 sehingga tetap tertangkap walau hash visual gagal.
 - **Berkas yang gagal diunggah terlihat.** Layar order terkirim menyebut berkas yang belum terunggah dan apa yang perlu dilakukan.
 - Tidak ada tabel atau kolom database baru. NPWP disimpan sebagai dokumen OTHER dengan jenis NPWP.
+
+## v2.101.0 - 2026-12-30
+
+### Website: memasang SurePath Apps dari HP jadi jelas sejak halaman pertama
+
+Permintaan pemilik 30 Des 2026: calon mitra kesulitan menemukan cara memasang aplikasi dari website.
+
+- **Lembar pasang terbuka sendiri** di HP: HP kertas berlapis yang miring mengikuti jari, ikon yang jatuh ke layar utama, dan pratinjau tiga layar asli aplikasinya saat ikon itu dibuka. Jalan keluarnya ("Lihat website dulu", silang, tarik ke bawah, atau sentuh latar) selalu terlihat. Muncul lagi setelah 1, 3, lalu 7 hari.
+- **Selalu ada pintunya**: tombol Pasang di header dan bilah kecil di bawah layar, yang menyingkir saat halaman digulir ke bawah. Di halaman Mitra ada juga di samping tombol utama.
+- **Panduan sesuai browsernya** (`services/ajakanPasang.ts`): satu tombol bila Chrome sudah siap, menu titik tiga Chrome bila belum, letak tombol Bagikan yang benar untuk Safari 26 dan versi lama, pindah ke Chrome dari browser di dalam aplikasi Android, dan salin tautan untuk iPhone. Bila Chrome siap selagi panduannya dibaca, panduan itu berubah menjadi satu tombol.
+- **Batas dari browser**: situs tidak bisa memaksa pemasangan. Chrome baru menyerahkan pemasangan satu tombol setelah halaman disentuh dan dibuka sekitar 30 detik.
+- **Diperbaiki**: tombol Pasang di menu website dulu tidak melakukan apa-apa di iPhone, browser di dalam aplikasi, dan Chrome yang belum siap. Website juga memasang aplikasi nasabah, bukan SurePath Mitra; sekarang manifestnya mengikuti halaman (`manifestSitus` di `services/pwaNavigation.ts`).
+- **Alamat pendek** `myinsurepath.com/pasang` membuka website dengan lembar pasangnya.
+- **Tidak terganggu**: tautan untuk klien (penawaran, SPPA, pembayaran, polis, review), portal, komputer, dan perayap mesin pencari. Pengunjung dari mesin pencari melihat isi halamannya dulu; lembarnya menyusul di halaman kedua. Halaman hukum tidak membuka lembar.
+- **Ringan**: lembarnya potongan terpisah yang diunduh setelah halaman selesai dimuat, hanya transform dan opacity yang bergerak, dan semuanya diam bila HP meminta gerak dikurangi.
+- **Uji**: `ajakanPasang.test.ts`, `pasangWeb.test.tsx`, `pwaNavigation.test.ts`, `pwaInstall.test.ts`, `tests/pasangWeb.spec.ts` (Android, iPhone, Instagram, lebar 320 sampai 412). Harga, komisi, alur order, server, dan database tidak berubah.
+
+## v2.100.1 - 2026-12-31
+
+### Portal nasabah ditutup sementara
+
+Permintaan pemilik 30 Des 2026.
+
+- **`/custapp`** menampilkan halaman singkat bahwa aplikasi nasabah ditutup sementara, dengan jalan menghubungi tim lewat WhatsApp atau email. Daftar, masuk, dan beli polis sebagai nasabah tidak ada di website, aplikasi yang sudah terpasang, maupun app toko.
+- Tombol beli dan daftar minat di halaman produk website menuju tim di WhatsApp selama portal ditutup.
+- **Tautan untuk klien tetap terbuka**: penawaran, persetujuan SPPA, pembayaran, e-polis, dan review asuransi tidak melewati portal ini.
+- **Hapus akun tetap berfungsi**: nasabah masuk langsung di `/hapus-akun`, dan setelah masuk tetap di halaman itu.
+- **Dibuka lagi dengan satu setelan** di `services/customerPortal.ts`. Daftar lengkapnya di `docs/PORTAL_NASABAH.md`.
+- Kartu "Untuk nasabah" di Beranda website dulu menuju alamat yang tidak ada halamannya. Sekarang ke kalkulator premi, dan ke portal nasabah saat dibuka lagi.
+- Portal mitra, B2B, operator, asuransi, dan admin tidak berubah. Harga, komisi, alur order, server, dan database tidak berubah.
+- **Uji**: `portalNasabah.test.tsx` (58 uji, keadaan tertutup dan terbuka), `tests/e2e.spec.ts`.
+
+## v2.100.0 - 2026-12-30
+
+### Order mitra dari pengajuan sampai e-polis: tersimpan, bisa diperbaiki, dan semua pihak mendapat kabar
+
+Permintaan pemilik 30 Des 2026.
+
+- **Order tersimpan lagi**: `create_policy_order` mengirim semua kolom yang diminta database, dan tiga aturan tabel yang menolak isian benar sudah dilepas (`20261230160614_policy_orders_accept_new_orders.sql`). Bila penyimpanan gagal, mitra melihat bahwa sistemnya yang bermasalah, dan Admin langsung mendapat kabar beserta kode sebabnya.
+- **Foto tersimpan lagi**: gambar disusun ulang di server tanpa pustaka luar (`_shared/fileUploadSecurity.ts`). Lokasi GPS, komentar, dan data tempelan dibuang; pikselnya tidak diubah.
+- **Penolakan wajib beralasan**, dari asuransi maupun SurePath. Mitra membaca kalimat yang sama.
+- **Asuransi bisa meminta** foto tambahan, foto ulang per sisi mobil, dokumen, atau menulis catatan lain. Kabarnya hanya sampai ke SurePath dan mitra pengajunya.
+- **Mitra memperbaiki order yang sama** di Status Order: alasan dan foto yang diminta ada di atas, lalu foto, dokumen, data nasabah, atau nomor rangka bisa diganti dan ordernya dikirim ulang. Statusnya menjadi Pending sampai diputuskan lagi. Merek, tahun, nilai, wilayah, dan jaminan tidak bisa diubah karena menentukan premi. Paling banyak 10 kali kirim ulang.
+- **Portal Asuransi**: order yang kembali ditandai "Sudah diperbaiki", dengan apa yang berubah dan foto barunya di atas. Batas 24 jam dihitung dari kiriman ulangnya.
+- **Admin dan Operator** melihat giliran siapa sekarang dan riwayat perbaikannya.
+- **SPPA**: bila isi yang sudah disetujui nasabah berubah, nasabah diminta menyetujui sekali lagi. Order yang sudah lunas tidak ditagih lagi, dan e-polis baru bisa terbit setelah persetujuan itu ada.
+- **Tautan review di email asuransi** bisa menyetujui, meminta data, dan menolak. Setelah mitra memperbaiki ordernya, tautan lama tidak berlaku lagi.
+- **Pengingat permintaan data** (48 jam) ditujukan ke pengaju ordernya: mitra, atau nasabah bila ia mengajukan sendiri.
+- **Email**: pengajuan baru dan kiriman ulang ke Admin dan asuransi terkait; permintaan, persetujuan, polis terbit, dan penolakan ke mitra. Subjeknya selalu menyebut nama tertanggung, pelat, dan nomor order, juga bila Admin mengganti teks subjeknya. Nomor KTP dan NPWP tidak pernah masuk subjek. Email pengajuan tidak tertahan batas kirim harian.
+- **Uji**: `orderRevision`, `submissionSubject`, `fileUploadSecurity`, `orderFix`, `agentOrderFix`, `operatorOrderRevision`, `insurerDecisionRequest`, `insuranceReviewPage`, `customerOrderSheet`, `orderTimeline`. Tarif, premi, komisi, dan tagihan tidak berubah.
 
 ## v2.99.0 - 2026-12-30
 

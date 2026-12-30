@@ -356,7 +356,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     birthDate: c?.ktp && isValidNik(c.ktp) ? birthDateFromNik(c.ktp) ?? '' : '',
   });
   const [kycForm, setKycForm] = useState<KycFormState>(() => kycFromClient(initialMatchedClient));
-  // v2.100.0 — pemegang polis perusahaan memakai NPWP sebagai pengganti KTP.
+  // v2.102.0 — pemegang polis perusahaan memakai NPWP sebagai pengganti KTP.
   // Pilihannya baru tampil bila server sudah mendukungnya (getOrderCapabilities).
   const [holderType, setHolderType] = useState<HolderType>('PERSONAL');
   const [npwp, setNpwp] = useState('');
@@ -378,7 +378,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // Berkas asli STNK (dari pindai) dan BSTK mobil baru, ikut diarsipkan ke order.
   const [stnkFile, setStnkFile] = useState<File | null>(initialQuote?.stnkFile ?? null);
   const [bstkFile, setBstkFile] = useState<File | null>(null);
-  // v2.100.0 — mobil baru yang belum punya STNK: cukup BAST/BSTK, tanpa plat dan
+  // v2.102.0 — mobil baru yang belum punya STNK: cukup BAST/BSTK, tanpa plat dan
   // tanpa 5 foto (bila asuransinya menerima non-survei). Mobil baru yang sudah
   // punya STNK tetap wajib foto.
   const [noStnkYet, setNoStnkYet] = useState(false);
@@ -634,7 +634,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       }));
       setProvince(read.province);
       followMarketValue(read.kind, read.make, read.model, read.year, true);
-      // v2.100.0 — STNK dipakai: kendaraan sudah ber-STNK, jadi foto survei
+      // v2.102.0 — STNK dipakai: kendaraan sudah ber-STNK, jadi foto survei
       // wajib walau mobil baru. Nama pemilik mengisi nama pemegang polis bila
       // masih kosong; pemilik berbadan usaha (PT/CV) memilih mode perusahaan.
       setNoStnkYet(false);
@@ -1154,7 +1154,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const aiFailed = Boolean(aiResult && !aiResult.success);
   // v2.19.0 — mobil baru dengan BSTK yang masih berlaku boleh tanpa survei
   // foto (sesuai binder); hasil REFER underwriting selalu lewat review manual.
-  // v2.100.0 — hanya mobil baru yang BELUM punya STNK; yang sudah ber-STNK
+  // v2.102.0 — hanya mobil baru yang BELUM punya STNK; yang sudah ber-STNK
   // tetap wajib foto (underwriting juga menjawab PHOTOS untuk kasus itu).
   const nonSurveySkip = nonSurvey && brandNewNoStnk && photoCount === 0;
   // v2.49.0 — agen yang masih punya copy polis periode sebelumnya boleh
@@ -1834,7 +1834,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     return (
       <div className="space-y-4">
         {(() => {
-          // v2.100.0 — tiga keadaan mobil baru: tanpa STNK dan BAST/BSTK masih
+          // v2.102.0 — tiga keadaan mobil baru: tanpa STNK dan BAST/BSTK masih
           // dalam batas asuransi (cukup BAST), tanpa STNK tetapi asuransi tetap
           // minta foto, dan sudah ber-STNK (foto wajib).
           const isCarNew = vehicleType === 'CAR' && uwProfile.isBrandNew;

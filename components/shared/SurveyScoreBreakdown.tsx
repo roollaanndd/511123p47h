@@ -102,7 +102,7 @@ export default function SurveyScoreBreakdown({ score, compact = false, showRules
   const hasPossibleAiFlag = !hasHardAiFlag && aiFlags.some((d) => d.code === 'AI_IMAGE_POSSIBLE');
   const aiFlaggedSlots = [...new Set(aiFlags.map((d) => (d.slot ? SLOT_LABEL[d.slot] ?? d.slot : 'Foto')).filter(Boolean))];
   const clampedScore = Math.max(0, Math.min(100, Number(score.score ?? 0)));
-  // v2.100.0 — peringkat A sampai E dari skor dan status (tidak mengubah poin).
+  // v2.102.0 — peringkat A sampai E dari skor dan status (tidak mengubah poin).
   const rating = ratingFor(score.status, clampedScore, score.deductions.some((d) => d.hard));
   // Kondisi awal kendaraan: kerusakan yang terlihat di foto, dicatat untuk asuransi.
   const damages = damageNotesFrom(score.deductions);
