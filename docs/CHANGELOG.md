@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.105.0 - 2026-12-31
+
+### Beli mobil: STNK dulu, mobil baru cukup BAST, NPWP untuk perusahaan, foto dinilai lebih lengkap
+
+- **STNK mengisi lebih banyak.** Nama pemilik di STNK kini mengisi nama pemegang polis bila masih kosong, dan pemilik berbadan usaha (PT, CV, koperasi, yayasan, Tbk) langsung memilih mode perusahaan.
+- **Mobil baru tanpa STNK cukup BAST/BSTK.** Layar pertama punya pilihan "Mobil baru, belum ada STNK?". Plat boleh kosong, 5 foto mobil tidak perlu bila BAST/BSTK masih dalam batas asuransi (OONA: 7 hari kerja), dan kartu foto dilipat menjadi "Foto mobil tidak perlu".
+- **Mobil baru yang sudah punya STNK tetap wajib 5 foto.** Aturan underwriting bersama (`hasStnk`) menjawab PHOTOS untuk kasus ini, di layar dan di server. Asuransi tanpa aturan non-survei (Astra, Tugu, Zurich saat ini) tetap meminta foto.
+- **Nasabah perusahaan memakai NPWP.** Di data nasabah ada pilihan Perorangan / Perusahaan (PT/CV). Perusahaan mengisi NPWP 15 atau 16 digit dan foto NPWP, tanpa tanggal lahir dan pekerjaan. Server menerima NPWP sebagai pengganti NIK dan tidak menyimpan NPWP di kolom NIK. SPPA, ekspor, admin dan portal asuransi menampilkan NPWP. Pilihan ini hanya muncul bila server sudah mendukungnya (`get_order_capabilities`).
+- **Penilaian foto.** Peringkat A sampai E dari skor (tanpa mengubah poin atau batas 80), daftar kondisi awal kendaraan (penyok, baret, lecet) untuk asuransi, baca antar foto kini mencakup sisi kiri, dan foto yang persis sama di order lain dicari dengan sidik SHA-256 sehingga tetap tertangkap walau hash visual gagal.
+- **Berkas yang gagal diunggah terlihat.** Layar order terkirim menyebut berkas yang belum terunggah dan apa yang perlu dilakukan.
+- Tidak ada tabel atau kolom database baru. NPWP disimpan sebagai dokumen OTHER dengan jenis NPWP.
+
 ## v2.104.1 - 2026-12-31
 
 ### Email: gambar kartu dimuat dari alamat produksi di Vercel

@@ -137,6 +137,8 @@ export interface AttachOrderDocsInput {
   /** Wizard agen (v2.35.0): berkas asli STNK, KTP pemegang polis, BSTK. */
   stnkFile?: File | null;
   ktpFile?: File | null;
+  /** v2.105.0 — berkas identitas pemegang polis: KTP (perorangan) atau NPWP (perusahaan). */
+  identityKind?: 'KTP' | 'NPWP';
   bstkFile?: File | null;
   /** v2.49.0 — copy polis periode sebelumnya (khusus OONA, pengganti survei foto). */
   priorPolicyFile?: File | null;
@@ -166,8 +168,11 @@ export async function attachOrderDocuments(
   //    PDF (mis. BSTK hasil scan) diunggah apa adanya; gambar dikompres.
   const idDocs: Array<{ docType: string; base: string; label: string; kind?: string; dataUrl?: string | null; file?: File | null }> = [
     { docType: 'STNK', base: 'stnk', label: 'Foto STNK', dataUrl: input.stnkDataUrl, file: input.stnkFile },
-    { docType: 'KTP', base: 'ktp', label: 'Foto KTP', file: input.ktpFile },
-    { docType: 'OTHER', base: 'bstk', label: 'BSTK', kind: 'BSTK', file: input.bstkFile },
+    input.identityKind === 'NPWP'
+      // Tanpa doc_type baru (butuh migrasi): NPWP disimpan sebagai OTHER + kind.
+      ? { docType: 'OTHER', base: 'npwp', label: 'Foto NPWP', kind: 'NPWP', file: input.ktpFile }
+      : { docType: 'KTP', base: 'ktp', label: 'Foto KTP', file: input.ktpFile },
+    { docType: 'OTHER', base: 'bstk', label: 'BAST/BSTK', kind: 'BSTK', file: input.bstkFile },
     { docType: 'OTHER', base: 'polis-lama', label: 'Copy polis sebelumnya', kind: 'PRIOR_POLICY', file: input.priorPolicyFile },
   ];
   for (const d of idDocs) {
