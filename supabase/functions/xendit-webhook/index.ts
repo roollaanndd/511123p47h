@@ -178,6 +178,9 @@ Deno.serve(async (req) => {
           .from('sp_review_tokens')
           .select('token, review_url')
           .eq('order_id', payment.order_id)
+          .is('insurer_action', null)
+          .is('actioned_at', null)
+          .gt('expires_at', new Date().toISOString())
           .limit(1)
           .maybeSingle();
 

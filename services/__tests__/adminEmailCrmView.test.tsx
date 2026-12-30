@@ -17,7 +17,7 @@ vi.mock('../db', () => ({
         templates: EMAIL_CATALOG.map((t) => ({
           key: t.key, name: t.name, description: t.description, audience: t.audience, category: t.category,
           trigger: t.trigger, locked: t.locked, vars: t.vars, hasToken: !!t.tokenVar, hasCta: !!t.ctaUrlVar,
-          rows: [], defaults: t.defaults, text: t.defaults, customized: false, enabled: true,
+          rows: [], defaults: t.defaults, text: t.defaults, customized: false, enabled: true, submission: Boolean(t.submission),
         })),
         stats: { sentToday: 12, dailyCap: 90, paused: false, sent30: 120, failed30: 2, logReady: true, planDailyLimit: 100, planMonthlyLimit: 3000 },
         limits: { subject: 150, preheader: 200, eyebrow: 60, heading: 150, intro: 600, body: 1500, callout: 400, ctaLabel: 40, note: 400 },
@@ -52,6 +52,17 @@ describe('AdminEmailCrmView', () => {
     fireEvent.click(screen.getAllByText('Kode reset PIN agen')[0]);
     await waitFor(() => expect(screen.queryByRole('switch')).toBeNull());
     expect(screen.getByText('Selalu aktif')).toBeTruthy();
+  });
+
+  it('email tentang pengajuan menyebut penanda yang ditambahkan ke subjeknya, email lain tidak', async () => {
+    const kalimat = 'Nama tertanggung, plat, dan nomor order ditambahkan otomatis di belakang subjek.';
+    const pengajuan = EMAIL_CATALOG.find((t) => t.submission)!;
+    render(<AdminEmailCrmView />);
+    fireEvent.click(await screen.findByRole('tab', { name: /Template/ }));
+    fireEvent.click((await screen.findAllByText(pengajuan.name))[0]);
+    expect(await screen.findByText(kalimat)).toBeTruthy();
+    fireEvent.click(screen.getAllByText('Kode reset PIN agen')[0]);
+    await waitFor(() => expect(screen.queryByText(kalimat)).toBeNull());
   });
 
   it('pengumuman meminta konfirmasi lewat dry-run sebelum kirim', async () => {

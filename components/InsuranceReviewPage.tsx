@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { CheckCircle, XCircle, Download, Shield, AlertTriangle, Clock, ExternalLink } from 'lucide-react';
+import { getOrderByToken, type SpPolicyOrder, type SpReviewToken } from '../services/supabaseService';
+import { submitInsurerReviewDecision } from '../services/insurerService';
 import {
-  getOrderByToken, submitInsurerReview,
-  type SpPolicyOrder, type SpReviewToken,
-} from '../services/supabaseService';
+  REQUEST_EXAMPLE, REQUEST_KINDS, buildInsurerRequest, describeRevision, isPhotoRequest, orderSourceOf, requestKindName, revisionCause,
+} from '../services/insurerOrderQueue';
+import {
+  REQUEST_PHOTO_SLOTS, isResubmitted, isVehicleOrder, lastRevision, reasonOk, type InsurerRequestKind,
+} from '../supabase/functions/_shared/orderRevision';
 import { formatIDR } from './car-wizard/WizardUI';
 import { moduleIcon } from './shared/ModuleIcon';
+import { pesan } from './shared/meja/Isian';
 
 interface Props {
   token: string;
@@ -78,6 +83,47 @@ const Section = ({ title, icon: Icon, children }: { title: string; icon: any; ch
   </div>
 );
 
+/** Order yang kembali setelah diperbaiki: apa yang dulu kurang dan apa yang berubah. */
+const CorrectionSection = ({ order, sender }: { order: SpPolicyOrder; sender: string }) => {
+  const last = isResubmitted(order) ? lastRevision(order.vehicle_details) : null;
+  if (!last) return null;
+  const isi = describeRevision(last);
+  return (
+    <Section title="Sudah diperbaiki" icon={moduleIcon('documents')}>
+      <div className="grid gap-2">
+        {last.reason && <InfoCard label={revisionCause(last).judul} value={last.reason} />}
+        <div className="grid grid-cols-2 gap-2">
+          <InfoCard label="Data yang diperbaiki" value={isi.data} />
+          <InfoCard label="Kiriman baru" value={isi.dokumen} />
+        </div>
+        {last.note && <InfoCard label={`Catatan ${sender}`} value={last.note} />}
+      </div>
+    </Section>
+  );
+};
+
+/** Pilihan kecil di formulir keputusan: jenis permintaan dan bagian yang difoto. */
+const Choice: React.FC<{ active: boolean; onClick: () => void; children: React.ReactNode }> = ({ active, onClick, children }) => (
+  <button
+    type="button"
+    aria-pressed={active}
+    onClick={onClick}
+    className={`min-h-[44px] px-4 py-2 rounded-2xl text-sm font-bold transition-colors ${
+      active ? 'bg-amber-500 text-white' : 'bg-white/5 text-neutral-300 hover:bg-white/10'
+    }`}
+  >
+    {children}
+  </button>
+);
+
+/** Tautan ini sekali pakai, jadi galat tokennya dijelaskan dengan langkah berikutnya. */
+const submitError = (e: unknown): string => {
+  const m = e instanceof Error ? e.message : '';
+  if (/already acted on/i.test(m)) return 'Keputusan lewat tautan ini sudah pernah dikirim. Muat ulang halaman ini untuk melihatnya.';
+  if (/token expired|invalid token/i.test(m)) return 'Tautan ini sudah tidak berlaku. Minta tautan baru ke tim SurePath.';
+  return pesan(e, 'Keputusan belum terkirim. Periksa koneksi Anda, lalu coba lagi.');
+};
+
 // ── Main ───────────────────────────────────────────────────────────────────────
 
 const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
@@ -87,7 +133,10 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
   const [error, setError] = useState<'expired' | 'not_found' | null>(null);
   const [action, setAction] = useState<'APPROVED' | 'REQUEST_INFO' | 'DECLINED' | null>(null);
   const [notes, setNotes] = useState('');
+  const [kind, setKind] = useState<InsurerRequestKind | null>(null);
+  const [slots, setSlots] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
+  const [submitFailed, setSubmitFailed] = useState('');
   const [done, setDone] = useState(false);
 
   useEffect(() => {
@@ -106,18 +155,19 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
     });
   }, [token]);
 
+  const needsReason = action === 'REQUEST_INFO' || action === 'DECLINED';
+  const ready = !!action && (!needsReason || reasonOk(notes)) && (action !== 'REQUEST_INFO' || !!kind);
+
   const handleSubmit = async () => {
-    if (!action || !tokenRecord || !order) return;
-    if ((action === 'REQUEST_INFO' || action === 'DECLINED') && notes.trim().length < 5) {
-      console.warn('Catatan wajib diisi (minimal 5 karakter) untuk Request Info dan Decline.');
-      return;
-    }
+    if (!action || !ready || !tokenRecord || !order) return;
     setSubmitting(true);
-    const ok = await submitInsurerReview(token, action, notes);
-    if (ok) {
+    setSubmitFailed('');
+    try {
+      if (action === 'REQUEST_INFO' && kind) await submitInsurerReviewDecision(token, action, notes.trim(), buildInsurerRequest(kind, slots));
+      else await submitInsurerReviewDecision(token, action, notes.trim());
       setDone(true);
-    } else {
-      console.warn('Gagal mengirim keputusan. Coba lagi.');
+    } catch (e) {
+      setSubmitFailed(submitError(e));
     }
     setSubmitting(false);
   };
@@ -160,6 +210,8 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
   if (!order) return null;
 
   const v = order.vehicle_details ?? {};
+  // Hanya kode mitra yang sampai ke asuransi; di sini cukup sebutannya.
+  const sender = orderSourceOf(order as Parameters<typeof orderSourceOf>[0]) === 'MITRA' ? 'mitra' : 'nasabah';
 
   // ── Done state ────────────────────────────────────────────────────────────
 
@@ -182,14 +234,16 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
           </div>
           <div>
             <h2 className="text-2xl font-black text-white">
-              {isApproved ? 'Pengajuan Disetujui'
-              : isRequestInfo ? 'Permintaan Info Terkirim'
-              : 'Pengajuan Ditolak'}
+              {isApproved ? 'Pengajuan disetujui'
+              : isRequestInfo ? 'Permintaan terkirim'
+              : 'Pengajuan ditolak'}
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              {isRequestInfo
-                ? 'Permintaan informasi tambahan telah dikirim ke nasabah dan tim SurePath. Mereka akan melengkapi data yang dibutuhkan.'
-                : `Keputusan Anda telah disimpan. Tim SurePath akan menindaklanjuti order ${order?.order_number}.`}
+              {isApproved
+                ? `Keputusan Anda sudah tersimpan. Tim SurePath menindaklanjuti order ${order.order_number ?? ''}.`
+                : isRequestInfo
+                ? `Hanya ${sender} dan SurePath yang menerima permintaan Anda. Setelah dilengkapi, order ini kembali untuk Anda putuskan di Portal Asuransi, dan kabarnya dikirim lewat email.`
+                : `Alasan Anda hanya sampai ke ${sender} dan SurePath. Bila ${sender} memperbaiki dan mengirimnya lagi, order ini kembali untuk Anda putuskan di Portal Asuransi, dan kabarnya dikirim lewat email.`}
             </p>
           </div>
         </div>
@@ -232,6 +286,8 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
             </button>
           </div>
         </div>
+
+        <CorrectionSection order={order} sender={sender} />
 
         {/* Client info */}
         <Section title="Informasi Nasabah" icon={moduleIcon('clients')}>
@@ -340,6 +396,8 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
 
             <div className="grid grid-cols-3 gap-3">
               <button
+                type="button"
+                aria-pressed={action === 'APPROVED'}
                 onClick={() => setAction('APPROVED')}
                 className={`py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${
                   action === 'APPROVED'
@@ -351,6 +409,8 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
                 Setujui
               </button>
               <button
+                type="button"
+                aria-pressed={action === 'REQUEST_INFO'}
                 onClick={() => setAction('REQUEST_INFO')}
                 className={`py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${
                   action === 'REQUEST_INFO'
@@ -359,9 +419,11 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
                 }`}
               >
                 <AlertTriangle size={16} className="mx-auto mb-1" />
-                Info
+                Minta tambahan
               </button>
               <button
+                type="button"
+                aria-pressed={action === 'DECLINED'}
                 onClick={() => setAction('DECLINED')}
                 className={`py-4 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${
                   action === 'DECLINED'
@@ -376,25 +438,55 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
 
             {action && (
               <div className="space-y-3 animate-fade-in">
-                <label className="text-[10px] font-black uppercase tracking-widest text-slate-400 block">
-                  Catatan {(action === 'REQUEST_INFO' || action === 'DECLINED') ? '(wajib diisi — min 5 karakter)' : '(opsional)'}
+                {action === 'REQUEST_INFO' && (
+                  <fieldset className="space-y-2">
+                    <legend className="text-sm font-bold text-neutral-300">Jenis permintaan</legend>
+                    <div className="grid grid-cols-2 gap-2">
+                      {REQUEST_KINDS.map(k => <Choice key={k} active={kind === k} onClick={() => setKind(k)}>{requestKindName(k)}</Choice>)}
+                    </div>
+                  </fieldset>
+                )}
+                {action === 'REQUEST_INFO' && kind && isPhotoRequest(kind) && isVehicleOrder(order) && (
+                  <fieldset className="space-y-2">
+                    <legend className="text-sm font-bold text-neutral-300">Bagian yang difoto</legend>
+                    <div className="flex flex-wrap gap-2">
+                      {REQUEST_PHOTO_SLOTS.map(({ slot, label }) => (
+                        <Choice key={slot} active={slots.includes(slot)} onClick={() => setSlots(prev => (prev.includes(slot) ? prev.filter(x => x !== slot) : [...prev, slot]))}>{label}</Choice>
+                      ))}
+                    </div>
+                    <p className="text-xs text-neutral-400">Boleh lebih dari satu. Bila tidak ada yang dipilih, {sender} mengikuti catatan Anda.</p>
+                  </fieldset>
+                )}
+                {needsReason && (
+                  <p className="text-sm text-neutral-300">
+                    {action === 'DECLINED'
+                      ? `Alasan ini dibaca ${sender}, yang bisa memperbaiki order dan mengirimnya lagi untuk Anda putuskan ulang.`
+                      : `Permintaan ini dibaca ${sender}, lalu order dikirim kembali ke Anda.`}
+                  </p>
+                )}
+                <label htmlFor="review-notes" className="text-sm font-bold text-neutral-300 block">
+                  {action === 'DECLINED' ? 'Alasan penolakan (wajib, minimal 5 huruf)' : action === 'REQUEST_INFO' ? 'Catatan (wajib, minimal 5 huruf)' : 'Catatan (boleh dikosongkan)'}
                 </label>
                 <textarea
+                  id="review-notes"
+                  maxLength={1000}
                   value={notes}
                   onChange={e => setNotes(e.target.value)}
                   rows={4}
                   placeholder={
-                    action === 'APPROVED'
-                      ? 'Catatan persetujuan (opsional)…'
-                      : action === 'REQUEST_INFO'
-                      ? 'Contoh: Foto STNK kurang jelas, mohon kirim ulang dengan resolusi lebih tinggi…'
-                      : 'Alasan penolakan (wajib)…'
+                    action === 'REQUEST_INFO'
+                      ? REQUEST_EXAMPLE[kind ?? 'DOCUMENT']
+                      : action === 'DECLINED'
+                      ? 'Contoh: umur kendaraan di atas batas'
+                      : 'Catatan persetujuan'
                   }
                   className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-violet-500 resize-none transition-colors"
                 />
+                {submitFailed && <p role="alert" className="text-sm font-bold text-rose-400">{submitFailed}</p>}
                 <button
+                  type="button"
                   onClick={handleSubmit}
-                  disabled={submitting}
+                  disabled={submitting || !ready}
                   className={`w-full py-4 rounded-2xl text-sm font-black uppercase tracking-widest transition-all ${
                     action === 'APPROVED'
                       ? 'bg-emerald-500 hover:bg-emerald-400 text-white'
@@ -405,7 +497,7 @@ const InsuranceReviewPage: React.FC<Props> = ({ token }) => {
                 >
                   {submitting ? 'Mengirim…' : `Konfirmasi ${
                     action === 'APPROVED' ? 'Persetujuan'
-                    : action === 'REQUEST_INFO' ? 'Permintaan Info'
+                    : action === 'REQUEST_INFO' ? 'Permintaan'
                     : 'Penolakan'
                   }`}
                 </button>

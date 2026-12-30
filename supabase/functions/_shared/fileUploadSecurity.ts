@@ -1,10 +1,20 @@
+// fileUploadSecurity.ts — pemeriksaan berkas sebelum masuk storage.
+//
+// Gambar disusun ulang dari bagian yang memang gambar: EXIF (termasuk lokasi
+// GPS), komentar, profil XMP, dan apa pun yang ditempel di belakang berkas
+// tidak ikut tersimpan. Piksel tidak dikompres ulang, jadi foto yang dinilai AI
+// dan dilihat asuransi sama dengan yang dikirim mitra.
+//
+// Sampai 30 Des 2026 langkah ini memakai pustaka imagescript, yang butuh kode
+// native dan diimpor lewat variabel sehingga tidak pernah ikut terkirim ke
+// Supabase. Semua unggahan gambar ditolak. Karena itu berkas ini sengaja tanpa
+// pustaka luar.
 export type RasterMime = 'image/jpeg' | 'image/png' | 'image/webp';
-const IMAGE_SCRIPT_MODULE: string = 'npm:imagescript@1.3.0';
 
 export interface NormalizedImage {
   bytes: Uint8Array;
-  mime: 'image/jpeg' | 'image/png';
-  ext: 'jpg' | 'png';
+  mime: RasterMime;
+  ext: 'jpg' | 'png' | 'webp';
   width: number;
   height: number;
 }
@@ -62,37 +72,206 @@ function webpDimensions(bytes: Uint8Array): { width: number; height: number } | 
   return null;
 }
 
+const ascii = (bytes: Uint8Array, at: number, length: number): string =>
+  String.fromCharCode(...bytes.subarray(at, at + length));
+
+function concat(parts: Uint8Array[]): Uint8Array {
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+/** Arah foto (1 sampai 8) dari EXIF; satu-satunya isi EXIF yang dipertahankan. */
+function exifOrientation(payload: Uint8Array): number {
+  if (payload.length < 22 || ascii(payload, 0, 6) !== 'Exif\0\0') return 1;
+  const view = new DataView(payload.buffer, payload.byteOffset + 6, payload.length - 6);
+  const little = view.getUint16(0) === 0x4949;
+  if (!little && view.getUint16(0) !== 0x4d4d) return 1;
+  const ifd = view.getUint32(4, little);
+  if (ifd + 2 > view.byteLength) return 1;
+  const count = view.getUint16(ifd, little);
+  for (let i = 0; i < count; i++) {
+    const at = ifd + 2 + i * 12;
+    if (at + 12 > view.byteLength) return 1;
+    if (view.getUint16(at, little) !== 0x0112) continue;
+    const value = view.getUint16(at + 8, little);
+    return value >= 1 && value <= 8 ? value : 1;
+  }
+  return 1;
+}
+
+const orientationSegment = (value: number): Uint8Array => new Uint8Array([
+  0xff, 0xe1, 0x00, 0x22, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
+  0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08,
+  0x00, 0x01, 0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, value, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00,
+]);
+
+/** Foto biasa punya puluhan potongan. Ribuan potongan kecil hanya menghabiskan memori server. */
+const MAX_PARTS = 4000;
+
+function rebuildJpeg(bytes: Uint8Array): Uint8Array | null {
+  const tables: Uint8Array[] = [];
+  let orientation = 1;
+  let frame = false;
+  let quantization = false;
+  let scans = 0;
+  let seen = 0;
+  let i = 2;
+  while (i < bytes.length) {
+    if (bytes[i] !== 0xff || ++seen > MAX_PARTS) return null;
+    while (i < bytes.length && bytes[i] === 0xff) i++;
+    const marker = bytes[i++];
+    if (marker === 0xd9) {
+      if (!frame || !quantization || scans === 0) return null;
+      return concat([
+        bytes.subarray(0, 2),
+        ...(orientation > 1 ? [orientationSegment(orientation)] : []),
+        ...tables,
+        new Uint8Array([0xff, 0xd9]),
+      ]);
+    }
+    if (i + 2 > bytes.length) return null;
+    const length = (bytes[i] << 8) | bytes[i + 1];
+    if (length < 2 || i + length > bytes.length) return null;
+    const payload = bytes.subarray(i + 2, i + length);
+    const segment = () => concat([new Uint8Array([0xff, marker]), bytes.subarray(i, i + length)]);
+    if (marker === 0xc0 || marker === 0xc1 || marker === 0xc2) {
+      if (frame) return null;
+      frame = true;
+      tables.push(segment());
+    } else if (marker === 0xdb || marker === 0xc4 || marker === 0xdd) {
+      if (payload.length === 0) return null;
+      if (marker === 0xdb) quantization = true;
+      tables.push(segment());
+    } else if (marker === 0xe1) {
+      if (orientation === 1) orientation = exifOrientation(payload);
+    } else if (marker === 0xe2 && ascii(payload, 0, 12) === 'ICC_PROFILE\0') {
+      tables.push(segment());
+    } else if (marker === 0xee && ascii(payload, 0, 5) === 'Adobe') {
+      tables.push(segment());
+    } else if (marker === 0xda) {
+      if (!frame) return null;
+      let end = i + length;
+      const start = end;
+      while (end + 1 < bytes.length
+        && !(bytes[end] === 0xff && bytes[end + 1] !== 0x00 && !(bytes[end + 1] >= 0xd0 && bytes[end + 1] <= 0xd7))) end++;
+      if (end + 1 >= bytes.length || end === start) return null;
+      tables.push(concat([new Uint8Array([0xff, 0xda]), bytes.subarray(i, end)]));
+      scans++;
+      i = end;
+      continue;
+    } else if (!(marker >= 0xe0 && marker <= 0xef) && marker !== 0xfe) {
+      return null;
+    }
+    i += length;
+  }
+  return null;
+}
+
+const CRC_TABLE = Uint32Array.from({ length: 256 }, (_, n) => {
+  let c = n;
+  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+  return c >>> 0;
+});
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+const PNG_CHUNKS = new Set(['IHDR', 'PLTE', 'tRNS', 'sRGB', 'gAMA', 'cHRM', 'iCCP', 'IDAT', 'IEND']);
+
+function rebuildPng(bytes: Uint8Array): Uint8Array | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const parts = [bytes.subarray(0, 8)];
+  let data = false;
+  let seen = 0;
+  for (let i = 8; i + 12 <= bytes.length;) {
+    if (++seen > MAX_PARTS) return null;
+    const length = view.getUint32(i);
+    const end = i + 12 + length;
+    if (end > bytes.length) return null;
+    const type = ascii(bytes, i + 4, 4);
+    if ((i === 8) !== (type === 'IHDR')) return null;
+    if (PNG_CHUNKS.has(type)) {
+      if (crc32(bytes.subarray(i + 4, i + 8 + length)) !== view.getUint32(i + 8 + length)) return null;
+      parts.push(bytes.subarray(i, end));
+    }
+    if (type === 'IDAT') data = true;
+    if (type === 'IEND') return data ? concat(parts) : null;
+    i = end;
+  }
+  return null;
+}
+
+const WEBP_CHUNKS = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ICCP']);
+
+function rebuildWebp(bytes: Uint8Array, canvas: { width: number; height: number }): Uint8Array | null {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const total = 8 + view.getUint32(4, true);
+  if (total > bytes.length) return null;
+  const parts: Uint8Array[] = [];
+  let pixels = false;
+  let seen = 0;
+  for (let i = 12; i + 8 <= total;) {
+    if (++seen > MAX_PARTS) return null;
+    const type = ascii(bytes, i, 4);
+    const length = view.getUint32(i + 4, true);
+    const end = i + 8 + length;
+    if (end > total) return null;
+    if (type === 'ANIM' || type === 'ANMF') return null;
+    if (WEBP_CHUNKS.has(type)) {
+      const chunk = new Uint8Array(8 + length + (length % 2));
+      chunk.set(bytes.subarray(i, end));
+      // Tanda EXIF, XMP, dan animasi dimatikan karena potongannya dibuang.
+      if (type === 'VP8X') chunk[8] &= 0x30;
+      if (type === 'VP8 ' || type === 'VP8L') {
+        // Ukuran yang diperiksa ada di kepala berkas; isinya harus sama besar.
+        const lead = new Uint8Array(30);
+        lead.set(bytes.subarray(0, 12));
+        lead.set(bytes.subarray(i, Math.min(end, i + 18)), 12);
+        const frame = webpDimensions(lead);
+        if (pixels || !frame || frame.width !== canvas.width || frame.height !== canvas.height) return null;
+        pixels = true;
+      }
+      parts.push(chunk);
+    }
+    i = end + (length % 2);
+  }
+  if (!pixels) return null;
+  const body = concat(parts);
+  const head = new Uint8Array(12);
+  head.set(bytes.subarray(0, 12));
+  new DataView(head.buffer).setUint32(4, body.length + 4, true);
+  return concat([head, body]);
+}
+
+const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' } as const;
+
+/** Periksa gambar dan susun ulang tanpa metadata. null = bukan gambar yang sah. */
 export async function normalizeRasterImage(
   input: Uint8Array,
   claimedMime: string,
-  options: { maxBytes?: number; maxPixels?: number; maxEdge?: number; jpegQuality?: number } = {},
+  options: { maxBytes?: number; maxPixels?: number } = {},
 ): Promise<NormalizedImage | null> {
   const maxBytes = options.maxBytes ?? 10 * 1024 * 1024;
   const maxPixels = options.maxPixels ?? 12_000_000;
-  const maxEdge = options.maxEdge ?? 2400;
   if (!input.length || input.length > maxBytes) return null;
-  const actualMime = detectRasterMime(input);
-  if (!actualMime || actualMime !== claimedMime) return null;
-  const dimensions = actualMime === 'image/jpeg' ? jpegDimensions(input)
-    : actualMime === 'image/png' ? pngDimensions(input) : webpDimensions(input);
+  const mime = detectRasterMime(input);
+  if (!mime || mime !== claimedMime) return null;
+  const dimensions = mime === 'image/jpeg' ? jpegDimensions(input)
+    : mime === 'image/png' ? pngDimensions(input) : webpDimensions(input);
   if (!dimensions || dimensions.width < 1 || dimensions.height < 1 || dimensions.width * dimensions.height > maxPixels) return null;
 
+  let bytes: Uint8Array | null = null;
   try {
-    const { Image } = await import(/* @vite-ignore */ IMAGE_SCRIPT_MODULE);
-    const image = await Image.decode(input);
-    if (image.width !== dimensions.width || image.height !== dimensions.height) return null;
-    const scale = Math.min(1, maxEdge / Math.max(image.width, image.height));
-    image.resize(Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale)));
-    if (actualMime === 'image/png') {
-      return { bytes: await image.encode(), mime: 'image/png', ext: 'png', width: image.width, height: image.height };
-    }
-    return {
-      bytes: await image.encodeJPEG(options.jpegQuality ?? 88),
-      mime: 'image/jpeg', ext: 'jpg', width: image.width, height: image.height,
-    };
+    bytes = mime === 'image/jpeg' ? rebuildJpeg(input) : mime === 'image/png' ? rebuildPng(input) : rebuildWebp(input, dimensions);
   } catch {
-    return null;
+    return null; // Panjang potongan menunjuk ke luar berkas.
   }
+  return bytes ? { bytes, mime, ext: EXT[mime], ...dimensions } : null;
 }
 
 export function matchesFileSignature(bytes: Uint8Array, mime: string): boolean {

@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { kelompokBerkas, telatBerkas, type Berkas } from '../berkas';
 import {
   berkasBatchAdmin, berkasEndorsemen, berkasKlaimAdmin, berkasMitra, berkasOrderAdmin, berkasPengajuanAdmin, berkasPenarikan, berkasTier,
-  bolehSetujuiPenarikan, menungguAdmin, susunBerkasAdmin, tahapPenarikan, terjadwal, tingkatPenyetuju,
+  ALASAN_TOLAK_ORDER, bolehSetujuiPenarikan, isiPerbaikan, kalimatPermintaan, menungguAdmin, menungguSejak, orderMitra, perluPerbaikan, riwayatPerbaikan,
+  susunBerkasAdmin, tahapPenarikan, terjadwal, tingkatPenyetuju,
 } from '../berkasAdmin';
+import { MAX_REVISIONS, reasonOk } from '../../supabase/functions/_shared/orderRevision';
 
 const KINI = Date.parse('2026-12-26T03:00:00Z');
 const lalu = (jam: number) => new Date(KINI - jam * 3_600_000).toISOString();
@@ -38,7 +40,9 @@ describe('order di Admin', () => {
   it('disetujui berarti polis harus terbit; terbit dan ditolak selesai', () => {
     expect(berkasOrderAdmin(order({ status: 'APPROVED' }))).toMatchObject({ giliran: 'sp', perlu: 'terbitkan' });
     expect(berkasOrderAdmin(order({ status: 'ISSUED' }))).toMatchObject({ giliran: null, tahap: 4, batal: false });
-    expect(berkasOrderAdmin(order({ status: 'REJECTED' }))).toMatchObject({ giliran: null, batal: true, status: 'Ditolak' });
+    // Tetap selesai di daftar Admin, tetapi mitranya masih bisa memperbaiki dan mengirim ulang.
+    expect(berkasOrderAdmin(order({ status: 'REJECTED' }))).toMatchObject({ giliran: null, batal: true, status: 'Ditolak, menunggu mitra' });
+    expect(berkasOrderAdmin(order({ status: 'CANCELLED' }))).toMatchObject({ giliran: null, batal: true, status: 'Dibatalkan' });
   });
   it('KTP bisa dicari tetapi tidak tampil di baris', () => {
     const b = berkasOrderAdmin(order());
@@ -48,6 +52,83 @@ describe('order di Admin', () => {
   it('lewat 24 jam di SurePath dihitung telat', () => {
     expect(telatBerkas(berkasOrderAdmin(order({ created_at: lalu(23) })), KINI)).toBe(false);
     expect(telatBerkas(berkasOrderAdmin(order({ created_at: lalu(25) })), KINI)).toBe(true);
+  });
+});
+
+describe('order yang ditolak, diminta tambahan, lalu diperbaiki', () => {
+  const kali = (o = {}) => ({
+    no: 1, at: lalu(2), after: 'DECLINED', reason: 'Foto depan buram', decided_at: lalu(30), request: null, changed: ['Nomor rangka', 'Warna'], documents: 2, note: 'Sudah difoto ulang', ...o,
+  });
+  const dengan = (revisions: unknown[], o = {}) => order({ created_at: lalu(80), insurer_name: 'OONA', vehicle_details: { make: 'Toyota', plate: 'B 1234 SPT', revisions }, ...o });
+
+  it('kiriman ulang tampil Pending, bertanda, dan menunggunya dihitung dari kiriman itu', () => {
+    for (const status of ['SUBMITTED', 'UNDER_REVIEW']) {
+      const b = berkasOrderAdmin(dengan([kali()], { status }));
+      expect(b).toMatchObject({ giliran: 'sp', perlu: 'tinjau', status: 'Pending', baru: 'Sudah diperbaiki', sejak: lalu(2) });
+      // Ordernya sendiri sudah 80 jam; yang dihitung hanya 2 jam sejak dikirim ulang.
+      expect(telatBerkas(b, KINI)).toBe(false);
+      expect(b.cari).toContain('pending');
+    }
+    expect(telatBerkas(berkasOrderAdmin(dengan([kali({ at: lalu(26) })])), KINI)).toBe(true);
+    expect(berkasOrderAdmin(order())).toMatchObject({ status: 'Tinjau order', baru: null, sejak: lalu(3) });
+    expect(menungguSejak(order())).toBe(lalu(3));
+  });
+
+  it('permintaan atau penolakan baru setelah perbaikan memindahkan giliran ke mitra lagi', () => {
+    const diminta = dengan([kali()], { status: 'UNDER_REVIEW', insurer_decision: 'REQUEST_INFO', insurer_decision_at: lalu(1) });
+    expect(berkasOrderAdmin(diminta)).toMatchObject({ giliran: 'mitra', status: 'Menunggu mitra', baru: null, sejak: lalu(1) });
+    expect(berkasOrderAdmin(dengan([kali()], { status: 'REJECTED' }))).toMatchObject({ batal: true, status: 'Ditolak, menunggu mitra', baru: null });
+  });
+
+  it('menyebut siapa yang memutuskan, apa yang diminta, dan alasan yang dibaca mitra', () => {
+    expect(perluPerbaikan(order())).toBeNull();
+    expect(perluPerbaikan(order({ status: 'REJECTED', insurer_name: 'OONA', reviewer_notes: 'STNK tidak terbaca', reviewed_at: lalu(4) })))
+      .toEqual({ pihak: 'mitra', ditolak: true, pemutus: 'SurePath', diminta: null, alasan: 'STNK tidak terbaca', sejak: lalu(4), habis: false });
+    expect(perluPerbaikan(order({
+      status: 'REJECTED', insurer_name: 'OONA', insurer_decision: 'DECLINED', insurer_decision_notes: 'Usia mobil lewat batas', insurer_decision_at: lalu(5),
+      reviewer_notes: 'Insurer DECLINED: Usia mobil lewat batas', reviewed_at: lalu(4),
+    }))).toMatchObject({ pemutus: 'OONA', alasan: 'Usia mobil lewat batas', sejak: lalu(5) });
+    expect(perluPerbaikan(order({
+      status: 'UNDER_REVIEW', insurer_decision: 'REQUEST_INFO', insurer_decision_notes: 'Pelat belum terbaca', insurer_decision_at: lalu(1),
+      vehicle_details: { insurer_request: { kind: 'RETAKE_PHOTO', slots: ['front', 'chassis'], at: lalu(1) } },
+    }))).toMatchObject({ ditolak: false, pemutus: 'Asuransi', diminta: 'Foto ulang: Depan, Nomor rangka', alasan: 'Pelat belum terbaca' });
+    expect(kalimatPermintaan({ kind: 'NOTE', slots: [], at: lalu(1) })).toBeNull();
+  });
+
+  it('nasabah langsung dan batas kirim ulang: tidak ditulis menunggu mitra', () => {
+    const sendiri = order({ status: 'REJECTED', agent_id: 'c1' });
+    expect(orderMitra(sendiri)).toBe(false);
+    expect(perluPerbaikan(sendiri)?.pihak).toBe('nasabah');
+    expect(berkasOrderAdmin(sendiri).status).toBe('Ditolak');
+    // Nasabah tanpa akun: client_id kosong, ordernya tetap milik mitra.
+    expect(orderMitra(order({ client_id: null }))).toBe(true);
+    // Akun admin milik asuransi tidak menerima akun mitranya, hanya sumbernya.
+    expect(orderMitra(order({ agent_id: undefined, order_source: 'MITRA' }))).toBe(true);
+    const penuh = dengan(Array.from({ length: MAX_REVISIONS }, (_, i) => kali({ no: i + 1 })), { status: 'REJECTED' });
+    expect(perluPerbaikan(penuh)?.habis).toBe(true);
+    expect(berkasOrderAdmin(penuh).status).toBe('Ditolak');
+  });
+
+  it('riwayatnya dari yang terbaru, lengkap dengan alasan, perubahan, kiriman dan catatan', () => {
+    const minta = kali({ no: 2, at: lalu(1), after: 'REQUEST_INFO', reason: 'Tambah foto', request: { kind: 'EXTRA_PHOTO', slots: ['interior'], at: lalu(3) }, changed: [], documents: 1, note: '' });
+    const r = riwayatPerbaikan(dengan([kali({ after: 'REJECTED_BY_SUREPATH' }), minta]));
+    expect(r.map((c) => c.no)).toEqual([2, 1]);
+    expect(r[0]).toMatchObject({ pada: lalu(1), pemutus: 'OONA', ditolak: false, diminta: 'Foto tambahan: Dashboard', alasan: 'Tambah foto', dokumen: 1, catatan: '' });
+    expect(r[1]).toMatchObject({ pada: lalu(2), pemutus: 'SurePath', ditolak: true, diputus: lalu(30), diminta: null, alasan: 'Foto depan buram', catatan: 'Sudah difoto ulang' });
+    expect(r.map(isiPerbaikan)).toEqual(['1 foto atau dokumen baru.', 'Diperbaiki: Nomor rangka, Warna. 2 foto atau dokumen baru.']);
+    expect(isiPerbaikan({ diubah: [], dokumen: 0 })).toBe('Tidak ada data atau foto yang diubah, hanya penjelasan.');
+  });
+
+  it('catatan yang tidak lengkap tidak merusak daftar', () => {
+    expect(riwayatPerbaikan(dengan([{ at: lalu(2), after: 'DECLINED' }, null, { no: 3 }]))).toEqual([
+      { no: 1, pada: lalu(2), pemutus: 'OONA', ditolak: true, diputus: null, diminta: null, alasan: '', diubah: [], dokumen: 0, catatan: '' },
+    ]);
+    expect(riwayatPerbaikan(order({ vehicle_details: null }))).toEqual([]);
+  });
+
+  it('setiap alasan siap pakai diterima server', () => {
+    expect(ALASAN_TOLAK_ORDER.length).toBeGreaterThan(0);
+    for (const a of ALASAN_TOLAK_ORDER) expect(reasonOk(a)).toBe(true);
   });
 });
 

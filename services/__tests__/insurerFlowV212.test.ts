@@ -15,8 +15,8 @@ describe('email insurer-review', () => {
   const vars = { ...sampleVars(def), nasabah: 'Dorman Siregar' };
   const out = renderCatalogEmail(def, undefined, vars);
 
-  it('subjek memuat nama nasabah', () => {
-    expect(out.subject).toBe('Pengajuan baru: an. Dorman Siregar butuh approval');
+  it('subjek memuat nama nasabah, pelat, dan nomor order', () => {
+    expect(out.subject).toBe('Pengajuan siap ditinjau: Dorman Siregar · B 1234 XYZ · ORD-2026-0142');
   });
   it('memuat ilustrasi dari domain sendiri dengan latar cadangan', () => {
     expect(out.html).toMatch(/<img src="https:\/\/myinsurepath\.com\/email\/hero-approval\.png"/);
@@ -97,6 +97,19 @@ describe('sinkronisasi alur', () => {
     for (const f of ['xendit-webhook', 'doku-webhook']) {
       expect(read(`supabase/functions/${f}/index.ts`)).toContain('dispatchInsurerReviewEmail(');
     }
+  });
+  it('tautan review yang sudah dijawab tidak dihitung menunggu, apa pun jawabannya', () => {
+    for (const f of ['xendit-webhook/index.ts', 'doku-webhook/index.ts', 'insurer-reminder-cron/index.ts', 'daily-report/index.ts', 'data-gateway/actions/orders.ts']) {
+      const src = read(`supabase/functions/${f}`);
+      const menunggu = src.split(".is('insurer_action', null)").slice(1);
+      expect(menunggu.length, f).toBeGreaterThan(0);
+      for (const lanjut of menunggu) expect(lanjut.trimStart().startsWith(".is('actioned_at', null)"), f).toBe(true);
+    }
+  });
+  it('pengingat permintaan data memakai nomor pengaju order', () => {
+    const src = read('supabase/functions/insurer-reminder-cron/index.ts');
+    expect(src).toContain("submitter?.role === 'CUSTOMER'");
+    expect(src).not.toMatch(/phone: String\(order\.client_phone\)/);
   });
   it('keputusan dan unggah e-polis insurer mengabari nasabah dan agen', () => {
     const src = read('supabase/functions/data-gateway/actions/insurers.ts');

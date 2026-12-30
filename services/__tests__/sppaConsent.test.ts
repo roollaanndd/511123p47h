@@ -23,6 +23,7 @@ import {
   maskNik,
   maskPhone,
   readConsentRecord,
+  reconsentMissing,
   requiresSppaConsent,
   sppaContentHash,
   stripSppaServerFields,
@@ -306,6 +307,29 @@ describe('SPPA model and print', () => {
   it('agent screen label follows the stored record', () => {
     expect(consentStatusLabel({ make: 'Toyota' })).toBeNull();
     expect(consentStatusLabel(ORDER.vehicle_details)?.tone).toBe('warn');
+  });
+});
+
+describe('persetujuan setelah data diperbaiki', () => {
+  const rec = (contentHash: string) => buildConsentRecord({
+    method: 'CUSTOMER_LINK', items: Object.fromEntries(CUSTOMER_CONSENT_ITEMS.map((i) => [i.key, true as const])), contentHash, nowIso: '2026-12-30T00:00:00Z', ipHash: null, uaHash: null,
+  });
+  const lama = rec('a'.repeat(64));
+
+  it('menahan polis hanya bila persetujuan lama sudah gugur dan belum ada yang baru', () => {
+    expect(reconsentMissing({ declarations: {}, sppa_consent_history: [lama] })).toBe(true);
+    expect(reconsentMissing({ declarations: {}, sppa_consent_history: [lama], sppa_consent: rec('b'.repeat(64)) })).toBe(false);
+    expect(reconsentMissing({ declarations: {}, sppa_consent: lama })).toBe(false);
+    expect(reconsentMissing({ declarations: {} })).toBe(false);
+    expect(reconsentMissing({ sppa_consent_history: [lama] })).toBe(false);
+  });
+
+  it('dijaga di semua jalan penerbitan', () => {
+    const src = (f: string) => readFileSync(resolve(__dirname, '../../supabase/functions', f), 'utf8');
+    const jumlah = (f: string) => src(f).split('reconsentMissing(').length - 1;
+    expect(jumlah('data-gateway/actions/insurers.ts')).toBe(2);
+    expect(jumlah('data-gateway/actions/orders.ts')).toBe(1);
+    expect(jumlah('insurer-partner-api/index.ts')).toBe(1);
   });
 });
 
