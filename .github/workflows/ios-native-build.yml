@@ -124,7 +124,7 @@ jobs:
 
       - name: Upload build log
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-xcodebuild-log
           path: ios/App/build/xcodebuild.log
