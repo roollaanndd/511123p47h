@@ -1,6 +1,6 @@
 # Living Terrace
 
-> **Catatan v2.33.0.** Untuk Apps Mitra (`/agapps`), dokumen ini sudah diarsipkan; panduan yang berlaku `docs/design/AGENT_APP_STANDARD.md` §0. Untuk B2B dan Insurer dokumen ini masih berlaku.
+> **Arsip, 31 Desember 2026.** Apps Mitra meninggalkannya di v2.33.0, dan portal B2B serta asuransi di v2.86.0. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §3, §18, dan §19.
 
 *Filosofi visual SurePath untuk Agent, B2B, dan Insurer apps (v2.13).*
 

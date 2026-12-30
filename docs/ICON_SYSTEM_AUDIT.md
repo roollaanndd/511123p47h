@@ -2,6 +2,8 @@
 
 Status: implementation notes for the Admin Icon Manager and shared portal icons.
 
+> Pembagian tugas tiap keluarga ikon (kertas, Kristal, Lucide) ada di [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §7. Sejak v2.80.0 menu dan ubin memakai ikon kertas; Kristal tinggal untuk ikon garis dan cadangan.
+
 ## v2.62.0 — satu set ikon Kristal untuk semua portal
 
 Keputusan owner (23 Des 2026): ikon custom dipasang khususnya di Agent App, Portal B2B, Portal Asuransi dan Admin, dengan satu gaya yang konsisten. Sampel 8 ikon ditunjukkan dulu (light dan dark, dok Agent, menu samping, uji ukuran 16 sampai 28px) sebelum set penuh.
