@@ -92,6 +92,53 @@ describe('PublicSppaPage', () => {
     expect(screen.queryByLabelText(/Ketik nama lengkap Anda/i)).toBeNull();
   });
 
+  it('order lunas yang datanya diperbaiki: minta persetujuan lagi, tanpa langkah pembayaran', async () => {
+    getPublicSppa.mockResolvedValue({ ok: true, sppa: { ...SPPA, payment_state: 'PAID', consent: null, consent_needed: true } });
+    confirmPublicSppa.mockResolvedValue({ ok: true, invoiceUrl: null, paymentState: 'PAID', consent: { method: 'CUSTOMER_LINK' }, error: null, code: null });
+    render(<PublicSppaPage token={TOKEN} />);
+
+    const button = await screen.findByRole('button', { name: 'Saya setuju' }) as HTMLButtonElement;
+    expect(screen.getByText(/Anda tidak perlu membayar lagi/i)).toBeTruthy();
+    expect(screen.queryByText(/lanjut bayar/i)).toBeNull();
+    expect(button.disabled).toBe(true);
+    for (const item of CUSTOMER_CONSENT_ITEMS) fireEvent.click(screen.getByText(item.label));
+    fireEvent.change(screen.getByLabelText(/Ketik nama lengkap Anda/i), { target: { value: 'Siti Rahma' } });
+    fireEvent.click(button);
+
+    expect(await screen.findByText(/Persetujuan Anda tersimpan\. Order ini sudah dibayar/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /setuju|bayar/i })).toBeNull();
+    expect(screen.queryByLabelText(/Ketik nama lengkap Anda/i)).toBeNull();
+  });
+
+  it('order lunas yang persetujuannya masih ada tetap selesai, juga bila versi S&K-nya lama', async () => {
+    getPublicSppa.mockResolvedValue({
+      ok: true,
+      sppa: { ...SPPA, payment_state: 'PAID', consent: { method: 'CUSTOMER_LINK', consented_at: '2026-12-16T09:00:00Z', terms_version: '2026-01', matches_current: false } },
+    });
+    render(<PublicSppaPage token={TOKEN} />);
+    expect(await screen.findByText(/Order ini sudah dibayar\. Polis dikirim/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /setuju/i })).toBeNull();
+  });
+
+  it('order lunas tanpa penanda server tidak menagih persetujuan lagi, mis. polisnya sudah terbit', async () => {
+    getPublicSppa.mockResolvedValue({ ok: true, sppa: { ...SPPA, payment_state: 'PAID', consent: null, consent_needed: false } });
+    render(<PublicSppaPage token={TOKEN} />);
+    expect(await screen.findByText(/Order ini sudah dibayar\. Polis dikirim/i)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /setuju/i })).toBeNull();
+  });
+
+  it('polisnya terbit selagi halaman terbuka: berakhir selesai, bukan pesan salah', async () => {
+    getPublicSppa.mockResolvedValue({ ok: true, sppa: { ...SPPA, payment_state: 'PAID', consent: null, consent_needed: true } });
+    confirmPublicSppa.mockResolvedValue({ ok: false, invoiceUrl: null, paymentState: null, consent: null, error: 'Order ini sudah ditutup. Hubungi agen Anda.', code: 'CLOSED' });
+    render(<PublicSppaPage token={TOKEN} />);
+    const button = await screen.findByRole('button', { name: 'Saya setuju' });
+    for (const item of CUSTOMER_CONSENT_ITEMS) fireEvent.click(screen.getByText(item.label));
+    fireEvent.change(screen.getByLabelText(/Ketik nama lengkap Anda/i), { target: { value: 'Siti Rahma' } });
+    fireEvent.click(button);
+    expect(await screen.findByText(/Order ini sudah dibayar\. Polis dikirim/i)).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('shows a clear message for an invalid link', async () => {
     getPublicSppa.mockResolvedValue({ ok: false, reason: 'INVALID', message: 'Tautan SPPA tidak valid atau sudah kedaluwarsa.' });
     render(<PublicSppaPage token={TOKEN} />);

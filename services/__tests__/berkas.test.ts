@@ -1,8 +1,8 @@
 // Aturan giliran dan batas terlambat Meja kerja (services/berkas.ts, v2.86.0).
 import { describe, it, expect } from 'vitest';
 import {
-  BATAS_JAM, bacaIdBerkas, berkasBatch, berkasBatchAsuransi, berkasDariNotifikasi, berkasKlaim, berkasKlaimB2B, berkasOrder,
-  berkasPengajuan, berkasTugas, bolehPutusLebihAwal, cariBerkas, idBerkas, jamBerkas, kelompokBerkas, kelompokkan,
+  BATAS_JAM, bacaIdBerkas, batasDokumenBaru, berkasBatch, berkasBatchAsuransi, berkasDariNotifikasi, berkasKlaim, berkasKlaimB2B, berkasOrder,
+  berkasPengajuan, berkasTugas, bolehPutusLebihAwal, cariBerkas, dokumenBaru, idBerkas, jamBerkas, kelompokBerkas, kelompokkan,
   lamaBerkas, namaPihak, penawaranBisaDiterima, permintaanTerbuka, susunBerkasAsuransi, susunBerkasB2B, telatBerkas,
 } from '../berkas';
 
@@ -162,6 +162,61 @@ describe('giliran di Portal Asuransi', () => {
     expect(b.cari).not.toContain('rahasia');
     expect(b.cari).not.toContain('0812999');
     expect(b.cari).toContain('sp-20810');
+  });
+});
+
+describe('order yang diperbaiki pengirimnya', () => {
+  const revisi = (o: Record<string, unknown> = {}) => ({
+    no: 1, at: lalu(2), after: 'DECLINED', reason: 'Foto depan buram', decided_at: lalu(20), changed: ['Nomor rangka'], documents: 2, note: 'Sudah difoto ulang', ...o,
+  });
+  const denganJejak = (revisions: unknown[], o: Record<string, unknown> = {}) => order({
+    created_at: lalu(90), vehicle_details: { make: 'Toyota', model: 'Avanza', year: 2024, plate: 'B 1234 XYZ', revisions }, ...o,
+  });
+
+  it('kembali ke giliran asuransi dengan tandanya, dan lama menunggu dihitung dari kiriman ulang', () => {
+    for (const status of ['SUBMITTED', 'UNDER_REVIEW']) {
+      const b = berkasOrder(denganJejak([revisi()], { status }));
+      expect(b).toMatchObject({ giliran: 'ins', perlu: 'putus', status: 'Putuskan ulang', baru: 'Sudah diperbaiki', batal: false, sejak: lalu(2) });
+      expect(kelompokBerkas(b, 'ins')).toBe('anda');
+      expect(telatBerkas(b, NOW)).toBe(false);
+    }
+    expect(telatBerkas(berkasOrder(denganJejak([revisi({ at: lalu(24) })])), NOW)).toBe(true);
+  });
+
+  it('kiriman ulang yang terakhir yang dihitung', () => {
+    expect(berkasOrder(denganJejak([revisi({ at: lalu(40) }), revisi({ no: 2, at: lalu(3), after: 'REQUEST_INFO' })])).sejak).toBe(lalu(3));
+  });
+
+  it('order biasa tidak ikut bertanda', () => {
+    expect(berkasOrder(order())).toMatchObject({ status: 'Putuskan', baru: null, sejak: lalu(30) });
+    expect(berkasOrder(denganJejak([]))).toMatchObject({ status: 'Putuskan', baru: null, sejak: lalu(90) });
+  });
+
+  it('order yang ditolak tetap tertutup sampai dikirim ulang', () => {
+    const tolak = { status: 'REJECTED', insurer_decision: 'DECLINED', insurer_decision_at: lalu(1) };
+    for (const b of [berkasOrder(order(tolak)), berkasOrder(denganJejak([revisi()], tolak))]) {
+      expect(b).toMatchObject({ giliran: null, perlu: null, batal: true, status: 'Ditolak', baru: null, sejak: lalu(1) });
+      expect(bolehPutusLebihAwal(b)).toBeNull();
+    }
+  });
+
+  it('permintaan kedua kembali menunggu pengirimnya, dan asuransi tetap boleh memutus lebih awal', () => {
+    const b = berkasOrder(denganJejak([revisi()], { status: 'UNDER_REVIEW', insurer_decision: 'REQUEST_INFO', insurer_decision_at: lalu(1) }));
+    expect(b).toMatchObject({ giliran: 'mitra', perlu: null, baru: null, sejak: lalu(1) });
+    expect(bolehPutusLebihAwal(b)).toBe('putus');
+  });
+
+  it('dokumen baru = dikirim sesudah keputusan yang dijawab', () => {
+    const batas = batasDokumenBaru(denganJejak([revisi({ decided_at: lalu(60) }), revisi({ no: 2 })]));
+    expect(batas).toBe(lalu(20));
+    expect(dokumenBaru(lalu(3), batas)).toBe(true);
+    expect(dokumenBaru(lalu(20), batas)).toBe(false);
+    expect(dokumenBaru(lalu(89), batas)).toBe(false);
+    expect(batasDokumenBaru(order({ status: 'UNDER_REVIEW', insurer_decision: 'REQUEST_INFO', insurer_decision_at: lalu(5) }))).toBe(lalu(5));
+    // Order pertama kali masuk, atau yang sudah diputuskan, tidak menandai apa pun.
+    expect(batasDokumenBaru(order())).toBeNull();
+    expect(batasDokumenBaru(denganJejak([revisi()], { status: 'APPROVED', insurer_decision: 'APPROVED', insurer_decision_at: lalu(1) }))).toBeNull();
+    expect(dokumenBaru(lalu(1), null)).toBe(false);
   });
 });
 

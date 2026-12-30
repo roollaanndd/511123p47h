@@ -93,8 +93,13 @@ const AIAdminView: React.FC = () => {
     // v2.63.0 — rekomendasi AI tidak boleh menyetujui order yang foto
     // surveinya DITOLAK; itu keputusan manusia di Antrean Kerja.
     if (newStatus === 'APPROVED' && photoApprovalGuard(order as any).blocked) return false;
+    // Alasan penolakan dibaca mitra untuk memperbaiki order, jadi yang dikirim
+    // hanya catatannya, bukan pertimbangan internal Pathy.
+    const partnerNotes = String(rec.suggested_notes ?? '').trim() || String(rec.reasoning ?? '').trim();
     const ok = await updateOrderStatus(order.id, newStatus, {
-      reviewer_notes: `[Saran Pathy, dikonfirmasi admin] ${rec.reasoning}\n\nCatatan: ${rec.suggested_notes}`,
+      reviewer_notes: newStatus === 'REJECTED'
+        ? partnerNotes
+        : `[Saran Pathy, dikonfirmasi admin] ${rec.reasoning}\n\nCatatan: ${rec.suggested_notes}`,
     });
     if (ok) setOrders(prev => prev.filter(o => o.id !== order.id));
     return ok;

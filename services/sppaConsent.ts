@@ -46,6 +46,8 @@ export interface PublicSppa {
   content_hash: string;
   terms_version: string;
   consent: PublicConsentSummary | null;
+  /** Data order diperbaiki setelah disetujui: nasabah perlu setuju lagi. */
+  consent_needed?: boolean;
   payment_state: SppaPaymentState;
   agent_contact: { name: string | null; phone: string | null } | null;
   link_expires_at: string;
@@ -154,9 +156,17 @@ export function buildSppaShareMessage(input: {
   orderNumber: string;
   vehicle?: string | null;
   url: string;
+  /** Sudah lunas dan datanya diperbaiki: minta setuju ulang tanpa menyebut bayar. */
+  paid?: boolean;
 }): string {
   const name = String(input.clientName ?? '').trim() || 'Bapak/Ibu';
   const vehicle = input.vehicle ? ` untuk ${input.vehicle}` : '';
+  if (input.paid) {
+    return `Halo ${name}, data permintaan asuransi${vehicle} (order ${input.orderNumber}) sudah saya perbaiki.\n\n` +
+      `Mohon buka tautan berikut, periksa SPPA (Surat Permintaan Penutupan Asuransi) yang baru, lalu setujui sekali lagi. ` +
+      `Premi Anda sudah lunas, jadi tidak ada pembayaran baru. Bila ada yang salah, kabari saya dulu.\n\n` +
+      `${input.url}\n\nTautan berlaku 7 hari.`;
+  }
   return `Halo ${name}, permintaan asuransi${vehicle} (order ${input.orderNumber}) sudah saya siapkan di SurePath.\n\n` +
     `Mohon buka tautan berikut, baca SPPA (Surat Permintaan Penutupan Asuransi) dan Syarat & Ketentuannya. ` +
     `Bila semua data benar, pilih "Saya setuju dan lanjut bayar". Bila ada yang salah, kabari saya dulu.\n\n` +

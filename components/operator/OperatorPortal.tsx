@@ -88,7 +88,7 @@ const OperatorPortal: React.FC<Props> = ({ operator, onLogout, lang }) => {
           const variant: 'success' | 'info' | 'warning' =
             type === 'NEW_PAYMENT' || type === 'POLICY_ISSUED' || type === 'B2B_BULK_PAID' || type === 'B2B_BULK_ISSUED' || type === 'INSURER_APPROVED'
               ? 'success'
-              : type === 'NEW_CLAIM' || type === 'NEW_WITHDRAWAL' || type === 'INSURER_DECLINED' || type === 'INSURER_REVIEW_OVERDUE'
+              : type === 'NEW_CLAIM' || type === 'NEW_WITHDRAWAL' || type === 'INSURER_DECLINED' || type === 'INSURER_REVIEW_OVERDUE' || type === 'ORDER_SAVE_FAILED'
                 ? 'warning'
                 : 'info';
           const title = String(row.title ?? 'Notifikasi baru');

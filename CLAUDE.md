@@ -8,7 +8,7 @@ SurePath (myinsurepath.com) is a full-stack insurtech platform for the Indonesia
 
 > **There is no router library.** Routing is the hand-rolled History API code described above, and nothing else. `index.tsx` used to wrap `<App />` in a `<HashRouter>` whose API no file ever touched — no `Route`, no `Link`, no hook — so `react-router-dom` shipped in the main entry chunk for nothing; it was removed in v2.6.14 and the package is gone from `package.json`. This file previously claimed URLs like `/#/admin`, which is wrong and fails silently: `/#/agapps` leaves `pathname` at `/`, misses every route branch, and lands on the `if (currentUser)` catch-all — rendering the **Customer** portal to an agent with no error at all. Verified end-to-end in `tests/agentApp.spec.ts`.
 
-> **Portal nasabah (`/custapp`) sedang ditutup sementara** (v2.99.1). Satu setelan: `services/customerPortal.ts`. Pintu masuk baru untuk nasabah wajib membaca `isCustomerPortalOpen()`; tautan klien dan `/hapus-akun` tidak boleh ikut tertutup. Lihat `docs/PORTAL_NASABAH.md`.
+> **Portal nasabah (`/custapp`) sedang ditutup sementara** (v2.100.1). Satu setelan: `services/customerPortal.ts`. Pintu masuk baru untuk nasabah wajib membaca `isCustomerPortalOpen()`; tautan klien dan `/hapus-akun` tidak boleh ikut tertutup. Lihat `docs/PORTAL_NASABAH.md`.
 
 UI copy and most documentation are in **Bahasa Indonesia** — keep user-facing strings in Indonesian.
 

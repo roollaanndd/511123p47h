@@ -3,6 +3,12 @@
 > ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
 
+## Order baru bisa masuk lagi (v2.100.0, migrasi `20261230160614_policy_orders_accept_new_orders.sql`, **SUDAH DITERAPKAN 30 Des 2026**)
+
+- `sp_policy_orders.vehicle_category` dan `vehicle_details` tidak lagi wajib (produk selain kendaraan tidak memilikinya).
+- `sp_policy_orders.client_id` kini menunjuk ke `sp_users(id)`, sesuai yang diisi gateway; sebelumnya ke tabel lama `sp_clients`.
+- Tidak ada kolom baru untuk perbaikan order: `vehicle_details.revisions`, `vehicle_details.insurer_request`, dan `vehicle_details.sppa_consent_history` hanya ditulis server. `insurer_decision` memakai `DECLINED` untuk penolakan.
+
 ## Log pendaftaran Apps Mitra (v2.99.0, migrasi `20261226130000_signup_log.sql`, **diterapkan ke produksi sebelum rilis v2.99.0**)
 
 - `sp_signup_log`: satu baris per langkah daftar atau masuk (`visit` acak, `step`, `way`, `reason`, `device`, `app_version`, `user_id` dari sesi). Semua kolom dibatasi CHECK ke daftar tetap; tidak ada email, nomor HP, kata sandi, kode, NIK, atau IP.

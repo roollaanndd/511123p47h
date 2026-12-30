@@ -6,7 +6,8 @@
 // Dua aturan:
 //  1. Penghasilan agen pada sebuah order (komisi + koin) hanya untuk agen
 //     pemilik order itu. Nasabah yang ordernya dijual agen tidak boleh melihat
-//     komisi agennya lewat get_my_orders.
+//     komisi agennya lewat get_my_orders. Alasan penolakan, permintaan asuransi
+//     dan jejak perbaikannya juga hanya untuk mitra yang memperbaiki.
 //  2. Ekspor backup tidak membawa rahasia: hash/salt PIN dan kredensial API
 //     insurer. Token yang bocor lewat arsip jauh lebih mahal daripada menerbitkan
 //     ulang — alasan yang sama dengan dikeluarkannya tabel token dari backup.
@@ -15,10 +16,15 @@ import { USER_SECRET_COLUMNS } from './identity.ts';
 
 /** Kolom order yang hanya boleh dilihat agen penjualnya (dan admin). */
 export const ORDER_AGENT_EARNING_FIELDS = ['commission_amount', 'commission_rate', 'coin_reward'] as const;
+/** Percakapan keputusan antara asuransi, SurePath dan mitra pengaju. */
+const ORDER_DECISION_FIELDS = ['insurer_decision_notes', 'reviewer_notes'] as const;
+const VEHICLE_DECISION_FIELDS = ['revisions', 'insurer_request', 'sppa_consent_history'] as const;
 
 /**
  * Buang kolom penghasilan agen dari setiap order yang agent_id-nya BUKAN salah
- * satu id pemanggil. Baris tidak diubah di tempat; selalu salinan.
+ * satu id pemanggil. Pada order lewat mitra, alasan penolakan, permintaan
+ * asuransi dan jejak perbaikannya ikut dibuang: hanya mitra pengaju dan admin
+ * yang menerimanya. Baris tidak diubah di tempat; selalu salinan.
  */
 export function stripAgentEarnings<T extends Record<string, unknown>>(
   rows: T[] | null | undefined,
@@ -29,6 +35,13 @@ export function stripAgentEarnings<T extends Record<string, unknown>>(
     if (row && ids.has(String(row.agent_id ?? ''))) return row;
     const copy: Record<string, unknown> = { ...row };
     for (const k of ORDER_AGENT_EARNING_FIELDS) delete copy[k];
+    if (copy.agent_id) {
+      for (const k of ORDER_DECISION_FIELDS) if (k in copy) copy[k] = null;
+      const vd = copy.vehicle_details;
+      if (vd && typeof vd === 'object' && !Array.isArray(vd)) {
+        copy.vehicle_details = Object.fromEntries(Object.entries(vd).filter(([k]) => !(VEHICLE_DECISION_FIELDS as readonly string[]).includes(k)));
+      }
+    }
     return copy as T;
   });
 }

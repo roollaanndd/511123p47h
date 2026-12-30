@@ -31,6 +31,8 @@ interface TemplateRow {
   key: string; name: string; description: string; audience: string; category: string;
   trigger: string; locked: boolean; vars: TemplateVar[]; hasToken: boolean; hasCta: boolean;
   rows: string[]; defaults: TemplateText; text: TemplateText; customized: boolean; enabled: boolean;
+  /** Email tentang satu pengajuan: server menambahkan penandanya di belakang subjek. */
+  submission?: boolean;
 }
 interface Stats {
   sentToday: number; dailyCap: number; paused: boolean; sent30: number; failed30: number;
@@ -339,7 +341,10 @@ const TemplatesTab: React.FC<{ ov: Overview; reload: () => Promise<void> }> = ({
         </div>
 
         <div className="space-y-3 rounded-2xl border border-ds-border bg-ds-card p-5">
-          <Field label="Subjek" max={L.subject} value={draft.subject} onChange={(v) => set('subject', v)} />
+          <div>
+            <Field label="Subjek" max={L.subject} value={draft.subject} onChange={(v) => set('subject', v)} />
+            {tpl.submission && <p className="mt-1 text-[11px] text-ds-ink3">Nama tertanggung, plat, dan nomor order ditambahkan otomatis di belakang subjek.</p>}
+          </div>
           <Field label="Pratinjau di kotak masuk" max={L.preheader} value={draft.preheader} onChange={(v) => set('preheader', v)} />
           <Field label="Label kecil di atas judul" max={L.eyebrow} value={draft.eyebrow} onChange={(v) => set('eyebrow', v)} />
           <Field label="Judul" max={L.heading} value={draft.heading} onChange={(v) => set('heading', v)} />

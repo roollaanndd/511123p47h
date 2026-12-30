@@ -22,7 +22,7 @@ import { Language } from '../../types';
 import type { KunciSumber } from '../../services/adminBerkas';
 import type { MenuBerkasAdmin } from '../../components/admin/meja/alamatAdmin';
 import PortalFrame from '../../components/shared/meja/PortalFrame';
-import { susunBerkasAdmin } from '../berkasAdmin';
+import { ALASAN_TOLAK_ORDER, susunBerkasAdmin } from '../berkasAdmin';
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const lalu = (hari: number) => new Date(Date.now() - hari * 86_400_000).toISOString();
@@ -87,6 +87,38 @@ describe('Beranda Admin', () => {
     fireEvent.click(kirim);
     expect((await screen.findByRole('alert')).textContent).toContain('belum tersimpan');
     expect((screen.getByLabelText(/Alasan penolakan/) as HTMLTextAreaElement).value).toBe('Umur kendaraan di atas batas');
+  });
+
+  it('penolakan menyebut bahwa mitra membaca kalimat yang sama dan bisa mengirim ulang', async () => {
+    layanan.putuskanOrder.mockResolvedValue(undefined);
+    render(<Meja data={{ orders: [order()] }} awal={`order-${id(1)}`} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Tolak' }));
+    const panel = screen.getByRole('region', { name: 'Tolak order ini?' });
+    expect(panel.textContent).toContain('Mitra membaca kalimat yang sama, lalu bisa memperbaiki order ini dan mengirimnya lagi.');
+    fireEvent.click(within(within(panel).getByRole('group', { name: 'Kalimat siap pakai' })).getAllByRole('button')[0]);
+    fireEvent.click(within(panel).getByRole('button', { name: 'Ya, tolak order' }));
+    await waitFor(() => expect(layanan.putuskanOrder).toHaveBeenCalledWith(id(1), 'REJECTED', ALASAN_TOLAK_ORDER[0]));
+    expect(await screen.findByText(/kembali ke sini sebagai Pending/)).toBeTruthy();
+  });
+
+  it('order yang sudah diperbaiki tampil Pending, lengkap dengan alasan lama dan isi perbaikannya', async () => {
+    const revisions = [{ no: 1, at: lalu(0.1), after: 'REQUEST_INFO', reason: 'Pelat belum terbaca', decided_at: lalu(1), request: { kind: 'RETAKE_PHOTO', slots: ['front'], at: lalu(1) }, changed: ['Nomor rangka'], documents: 2, note: 'Difoto ulang siang hari' }];
+    const o = order({ status: 'UNDER_REVIEW', created_at: lalu(6), vehicle_details: { make: 'Toyota', model: 'Avanza', year: 2024, plate: 'B 1234 KXA', revisions } });
+    const { container } = render(<Meja data={{ orders: [o] }} awal={`order-${id(1)}`} />);
+    expect(container.querySelector('.mj-brs')?.textContent).toMatch(/Sudah diperbaiki.*Pending/);
+    const panel = await screen.findByRole('region', { name: 'Putuskan lagi order Budi Santoso' });
+    for (const isi of ['OONA meminta', 'Foto ulang: Depan', 'Pelat belum terbaca', 'Diperbaiki: Nomor rangka. 2 foto atau dokumen baru.', 'Difoto ulang siang hari']) expect(panel.textContent).toContain(isi);
+    fireEvent.click(screen.getByRole('tab', { name: 'Riwayat' }));
+    expect(await screen.findByText(/Memperbaiki dan mengirim ulang \(ke-1\)\./)).toBeTruthy();
+  });
+
+  it('order yang ditolak menyebut giliran mitra dan alasan yang dibacanya', async () => {
+    const o = order({ status: 'REJECTED', insurer_decision: 'DECLINED', insurer_decision_notes: 'Usia mobil lewat batas', insurer_decision_at: lalu(1), reviewer_notes: 'Insurer DECLINED: Usia mobil lewat batas', reviewed_at: lalu(1) });
+    render(<Meja data={{ orders: [o] }} awal={`order-${id(1)}`} />);
+    const panel = await screen.findByRole('region', { name: 'Ditolak, sekarang giliran mitra' });
+    expect(panel.textContent).toContain('OONA menolak order ini');
+    expect(panel.textContent).toContain('Usia mobil lewat batas');
+    expect(panel.textContent).not.toContain('Insurer DECLINED');
   });
 
   it('bagian yang gagal dimuat disebut namanya', () => {

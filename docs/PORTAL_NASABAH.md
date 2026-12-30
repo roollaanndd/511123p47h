@@ -1,6 +1,6 @@
 # Portal nasabah: buka atau tutup dengan satu setelan
 
-Portal nasabah (`/custapp`) ditutup sementara atas arahan pemilik, 30 Des 2026 (v2.99.1). Portal mitra, B2B, operator, asuransi, dan admin tidak berubah.
+Portal nasabah (`/custapp`) ditutup sementara atas arahan pemilik, 30 Des 2026 (v2.100.1). Portal mitra, B2B, operator, asuransi, dan admin tidak berubah.
 
 ## Membukanya lagi
 

@@ -87,17 +87,21 @@ describe('notifikasi Admin membuka tempat yang benar', () => {
     expect(tujuanKabar({ type: 'NEW_CLAIM', metadata: { claim_id: uuid } })).toEqual({ menu: 'claims_admin', berkas: `klaim-${uuid}` });
     expect(tujuanKabar({ type: 'NEW_ORDER', order_id: uuid })).toEqual({ menu: 'policy_orders', berkas: `order-${uuid}` });
     expect(tujuanKabar({ type: 'INSURER_REVIEW_OVERDUE', metadata: { order_id: uuid } })).toEqual({ menu: 'policy_orders', berkas: `order-${uuid}` });
+    expect(tujuanKabar({ type: 'ORDER_RESUBMITTED', order_id: uuid, metadata: { order_id: uuid, revision: 1 } })).toEqual({ menu: 'policy_orders', berkas: `order-${uuid}` });
     expect(tujuanKabar({ type: 'B2B_BATCH_SUBMITTED', metadata: { batch_id: uuid } })).toEqual({ menu: 'b2b', berkas: `batch-${uuid}` });
   });
   it.each([
     ['NEW_AGENT', 'agents'], ['NEW_CUSTOMER', 'user_mgmt'], ['WITHDRAWAL_REQUESTED', 'withdrawals'], ['TIER_REQUEST', 'tier_promo'],
-    ['NEW_B2B_SUBMISSION', 'b2b'], ['WA_MESSAGE_RECEIVED', 'wa_crm'], ['PAYMENT_AMOUNT_MISMATCH', 'payments'], ['ORDER_CANCELLED', 'policy_orders'], ['SYSTEM', null],
+    ['NEW_B2B_SUBMISSION', 'b2b'], ['WA_MESSAGE_RECEIVED', 'wa_crm'], ['PAYMENT_AMOUNT_MISMATCH', 'payments'], ['ORDER_CANCELLED', 'policy_orders'], ['ORDER_SAVE_FAILED', 'policy_orders'], ['SYSTEM', null],
   ])('%s membuka %s', (type, menu) => {
     expect(tujuanKabar({ type: String(type) })).toEqual({ menu, berkas: null });
   });
   it('ikon selalu ada, juga untuk tipe baru', () => {
     expect(ikonKabar({ type: 'CLAIM_FRAUD_ALERT' })).toBe('lock');
     expect(ikonKabar({ type: 'NEW_AGENT' })).toBe('network');
+    expect(ikonKabar({ type: 'ORDER_RESUBMITTED' })).toBe('policy');
+    // Gangguan sistem, bukan pekerjaan polis.
+    expect(ikonKabar({ type: 'ORDER_SAVE_FAILED' })).toBe('settings');
     expect(ikonKabar({ type: 'TIPE_BARU' })).toBe('bell');
   });
 });
