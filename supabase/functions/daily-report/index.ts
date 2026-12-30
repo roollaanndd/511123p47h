@@ -167,13 +167,13 @@ Deno.serve(async (req) => {
     const mailCfg = emailConfigFor(RESEND_KEY);
     if (mailCfg && uniqueRecipients.length > 0) {
       const rows = [
-        { label: 'GWP terbayar', value: fmtIDR(gwpToday), emphasis: true },
+        { label: 'Premi terbayar', value: fmtIDR(gwpToday), emphasis: true },
         { label: 'Pembayaran sukses', value: String(payments.length) },
         { label: 'Order masuk', value: String(ordersSubmitted) },
         { label: 'Polis terbit', value: String(ordersIssued) },
         { label: 'Order lunas &gt;24 jam belum terbit', value: String(slaBreachCount), emphasis: slaBreachCount > 0 },
-        { label: 'Mismatch pembayaran (AMOUNT_MISMATCH)', value: String(mismatchPaymentsCount), emphasis: mismatchPaymentsCount > 0 },
-        { label: 'Review asuransi tertunda (&gt;24 jam)', value: String(overdueReviewsCount), emphasis: overdueReviewsCount > 0 },
+        { label: 'Nominal pembayaran tidak cocok', value: String(mismatchPaymentsCount), emphasis: mismatchPaymentsCount > 0 },
+        { label: 'Tinjauan asuransi tertunda &gt;24 jam', value: String(overdueReviewsCount), emphasis: overdueReviewsCount > 0 },
         { label: 'Agen baru', value: String(newAgents.length) },
         { label: 'Nasabah baru', value: String(newCustomers.length) },
         { label: 'Klien korporat', value: String(newB2B.length) },
@@ -189,7 +189,7 @@ Deno.serve(async (req) => {
       const html = renderEmail({
         design: 'laporan',
         title: `Laporan harian SurePath — ${dateStr}`,
-        preheader: `${dateStr} ${timeStr} WIB · ${payments.length} pembayaran, ${ordersSubmitted} order masuk, ${slaBreachCount} SLA &gt;24j.`,
+        preheader: `${dateStr} ${timeStr} WIB · ${payments.length} pembayaran, ${ordersSubmitted} order masuk, ${slaBreachCount} polis menunggu terbit &gt;24 jam.`,
         eyebrow: 'Ringkasan harian &amp; rekonsiliasi',
         heading: 'Laporan harian SurePath',
         intro: `${dateStr} · ${timeStr} WIB`,

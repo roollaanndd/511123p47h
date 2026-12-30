@@ -12,6 +12,7 @@ Permintaan pemilik 31 Des 2026: semua email selain kartu ucapan tampil lebih est
 - **Admin, menu Email**: desain kartu bisa diganti per template dan per pengumuman, di samping teks yang sudah bisa diubah. Pratinjaunya langsung mengikuti.
 - **Tetap terbaca** saat gambar diblokir: judul, rincian, kode, dan tombol semuanya teks. Tidak ada pelacak atau gambar dari luar domain SurePath. Penolakan dan kode keamanan memakai kartu yang tenang.
 - **Tidak bisa menahan kiriman**: kalau kartunya gagal dirakit, isinya tetap terkirim sebagai email polos. Laporan harian dan email pengajuan ke asuransi kini juga membawa versi teks.
+- **Laporan harian** memakai istilah sehari-hari di emailnya, misalnya "Nominal pembayaran tidak cocok".
 - **Satu sumber**: surat Auth, template Resend untuk email manual, dan surat sekali kirim dibuat dari desain yang sama (`scripts/build-email-templates.ts`). Panduannya di `docs/EMAIL_DESIGN.md`.
 - **Uji**: `emailDesigns.test.ts` (desain tiap email, kata di subjek, kontras, ukuran, gambar, escape), `adminEmailCrmView.test.tsx`, dan uji email yang sudah ada.
 
