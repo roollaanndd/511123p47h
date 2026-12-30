@@ -41,7 +41,7 @@ export const RecoveryGateRoutes: React.FC<AppRouteProps> = ({
 };
 
 // ─── Apps Mitra saat belum masuk (/agapps) ──────────────────────────────────
-// v2.101.0: di HP, layar depan berfoto (AgentCover) lebih dulu, lalu formulirnya
+// v2.102.0: di HP, layar depan berfoto (AgentCover) lebih dulu, lalu formulirnya
 // naik di atas foto yang sama. HP baru bisa membuka tiga layar pengenalan
 // (AgentWelcome) dari sana. Layar lebar, tautan email, dan pesan galat masuk
 // langsung ke formulir.

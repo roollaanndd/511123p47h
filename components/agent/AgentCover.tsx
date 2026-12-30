@@ -1,4 +1,4 @@
-// Layar depan Apps Mitra (v2.101.0): foto jalan senja sepenuh layar, satu
+// Layar depan Apps Mitra (v2.102.0): foto jalan senja sepenuh layar, satu
 // kalimat, dan dua tombol. Panggung fotonya (auth/PartnerStage) sama dengan layar
 // masuk, jadi menekan Masuk mendekatkan kameranya dan lembar formulirnya naik.
 //

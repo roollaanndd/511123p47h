@@ -1,4 +1,4 @@
-// v2.101.0: layar depan Apps Mitra berfoto, dan formulir yang naik di atasnya.
+// v2.102.0: layar depan Apps Mitra berfoto, dan formulir yang naik di atasnya.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { existsSync, readFileSync, statSync } from 'node:fs';
@@ -155,7 +155,7 @@ describe('Lampu dan kamera', () => {
 
   it('waits with the partner and blinks amber when refused, always with the reason in words', () => {
     const { container, rerender } = render(<PartnerLogin {...props} />);
-    expect(lamp(container)).toBe('idle');
+    expect(lamp(container)).toBe('hello');
     rerender(<PartnerLogin {...props} loading />);
     expect(lamp(container)).toBe('busy');
     rerender(<PartnerLogin {...props} error="Email atau kata sandi tidak cocok." />);

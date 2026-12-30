@@ -145,7 +145,7 @@ Pemilik memilih "Masuk dulu" pada 26 Desember 2026: mitra baru sampai di Beranda
 - **Ujung halaman** (`.agb-end`): lembar putih dengan nama perusahaan dan penerbit polis, bersambung ke nav bar. Isi terakhir tidak boleh menyisakan ruang kosong.
 - **Nav bar**: puncak bukit, ikon, dan warna tulisan berpindah dalam satu gerakan sekitar setengah detik.
 
-### 0.0.11 "Jalan senja" (v2.101.0)
+### 0.0.11 "Jalan senja" (v2.102.0)
 
 Pemilik meminta layar masuk yang interaktif, kreatif, dan modern dengan foto asli pada 31 Desember 2026.
 

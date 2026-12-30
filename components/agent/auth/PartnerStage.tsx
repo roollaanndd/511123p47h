@@ -1,4 +1,4 @@
-// Panggung foto untuk layar depan, masuk, dan daftar mitra (v2.101.0).
+// Panggung foto untuk layar depan, masuk, dan daftar mitra (v2.102.0).
 //
 // Satu foto asli (jalan pegunungan saat senja) dipasang sekali di belakang semua
 // layar sebelum masuk. Pindah layar hanya menggeser kameranya, jadi fotonya tidak
@@ -22,6 +22,9 @@ export type StageLamp = 'idle' | 'hello' | 'unlock' | 'busy' | 'bad';
 
 /** Dua puluh piksel fotonya: tampil sebelum berkas aslinya sampai. */
 const FIRST_GLIMPSE = 'data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAACwBACdASoUABkAPuVepk2pJSOiN/VYASAciUAVgAIeGeBL/OWEQnTeqFVMCdogAP7FXrBbaO0CFFMRJe/X+eXL28ek4+oPh3rTK1wEuW8+BxBz4z73X4mU2AGXJ02f/hx/1He4OUsr6+j7byZNzax9PJl6ppozGOUApLU8EAAAAA==';
+
+/** Cahaya yang selesai sendiri, lalu kembali diam. */
+const ONE_SHOT = new Set(['pa-lamp-hello', 'pa-lamp-unlock', 'pa-lamp-bad']);
 
 /** Bilah status HP menyambung dengan langit di fotonya. */
 const STATUS_BAR = { day: '#BCAE95', night: '#0A1D10' };
@@ -98,7 +101,7 @@ export const PartnerStageHost: React.FC<{ start?: StagePose; children: React.Rea
   const firstSheet = useRef(true);
   const night = useDayPart() === 'malam';
   const [pose, setPose] = useState<StagePose>(start);
-  const [lamp, setLamp] = useState<{ kind: StageLamp; n: number }>({ kind: start === 'cover' ? 'hello' : 'idle', n: 0 });
+  const [lamp, setLamp] = useState<{ kind: StageLamp; n: number }>({ kind: 'hello', n: 0 });
   // Kamera baru bergerak setelah gambar pertama tampil di tempatnya.
   const [settled, setSettled] = useState(false);
   useEffect(() => {
@@ -138,7 +141,8 @@ export const PartnerStageHost: React.FC<{ start?: StagePose; children: React.Rea
         const box = car.current?.getBoundingClientRect();
         if (!box?.width || x < box.left || x > box.right || y < box.top || y > box.bottom) return;
         vibrate('tap');
-        light('unlock');
+        // Selagi menunggu server, lampunya tetap bercerita tentang itu.
+        setLamp(now => (now.kind === 'busy' ? now : { kind: 'unlock', n: now.n + 1 }));
       },
     };
   }, []);
@@ -160,7 +164,7 @@ export const PartnerStageHost: React.FC<{ start?: StagePose; children: React.Rea
             </span>
             <span
               key={`light-${lamp.n}`} className="pa-stage__light" data-lamp={lamp.kind}
-              onAnimationEnd={e => { if (e.animationName === 'pa-lamp-hello' || e.animationName === 'pa-lamp-unlock') setLamp(now => ({ kind: 'idle', n: now.n })); }}
+              onAnimationEnd={e => { if (ONE_SHOT.has(e.animationName)) setLamp(now => ({ kind: 'idle', n: now.n })); }}
             >
               <span className="pa-stage__lamp" />
               <span className="pa-stage__lamp pa-stage__lamp--right" />

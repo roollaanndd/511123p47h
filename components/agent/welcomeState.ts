@@ -17,7 +17,7 @@ export const markWelcomeSeen = (): void => {
 const AUTH_LINK = /(?:^|[?#&])(?:access_token|refresh_token|token_hash|code|error|error_code|type|reset)=/;
 
 /**
- * Layar depan berfoto (AgentCover, v2.101.0) di HP yang dipegang tegak. Yang datang
+ * Layar depan berfoto (AgentCover, v2.102.0) di HP yang dipegang tegak. Yang datang
  * dari tautan email, sedang menunggu kode pendaftaran, punya sesi tersimpan, atau
  * membuka di layar lebar maupun HP yang dimiringkan langsung melihat formulirnya.
  */

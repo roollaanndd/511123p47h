@@ -1,4 +1,4 @@
-/* Foto layar depan, masuk, dan daftar mitra (v2.101.0).
+/* Foto layar depan, masuk, dan daftar mitra (v2.102.0).
  * Komponen: components/agent/auth/PartnerStage.tsx dan components/agent/AgentCover.tsx.
  *
  * Fotonya 1500 x 1871. Mobilnya di 57% dari kiri dan 49% dari atas; semua letak
@@ -16,7 +16,8 @@
 }
 .pa-host[data-night] { --pa-on-sky: #FFFFFF; }
 
-.pa-stage { position: fixed; inset: 0 0 auto; z-index: -1; height: var(--pa-h, 100dvh); overflow: hidden; background: #0C1F15; }
+/* Sampai ke balik bilah alamat Safari yang tembus pandang. */
+.pa-stage { position: fixed; inset: 0 0 auto; z-index: -1; height: max(var(--pa-h, 100dvh), 100lvh); overflow: hidden; background: #0C1F15; }
 .pa-stage__cam {
   position: absolute;
   top: 0;

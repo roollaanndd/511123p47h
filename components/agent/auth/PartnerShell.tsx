@@ -1,5 +1,5 @@
 // Rangka layar masuk dan daftar mitra: satu foto jalan senja di atas
-// (PartnerStage, v2.101.0), lembar putih berisi formulirnya di bawah.
+// (PartnerStage, v2.102.0), lembar putih berisi formulirnya di bawah.
 //
 // Hanya tampilan. Aturan masuk, daftar, dan kode tetap di AuthGate,
 // AgentOnboarding, dan EmailCodeEntry.
