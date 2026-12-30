@@ -207,7 +207,8 @@ describe('Agent Car Purchase Redesign — OJK Prudence, Flow, Admin Sync & Secur
     // Step 1 plate-to-province sync + OJK ±5% range + visible-by-default collapsible UW profile
     expect(wizard).toContain('handleStep1PlateCodeChange');
     expect(wizard).toContain('Rentang wajar ±5%');
-    expect(wizard).toContain('<UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={todayISO} collapsible defaultExpanded />');
+    // v2.99.0 — kartu juga menanyakan STNK mobil baru; tetap terbuka bawaan.
+    expect(wizard).toMatch(/<UnderwritingProfileCard\s+value=\{uwProfile\}[\s\S]{0,260}collapsible\s+defaultExpanded/);
 
     // Step 2 deliberate selection without accidental 160ms auto-jump
     expect(wizard).not.toContain('autoAdvanceTimerRef');

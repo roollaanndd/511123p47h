@@ -12,6 +12,7 @@
 
 import { test, expect, type Page } from '@playwright/test';
 import { existsSync, mkdirSync } from 'node:fs';
+import { OONA_BINDER_PRESETS } from '../supabase/functions/_shared/underwriting';
 
 const LOCAL_CHROME = [
   '/opt/pw-browsers/chromium',
@@ -83,20 +84,23 @@ const RESPONSES: Record<string, unknown> = {
     insurer('tugu', 'Asuransi Tugu Pratama', 'TUGU', 2),
     insurer('zai', 'Zurich Asuransi Indonesia', 'ZAI', 3),
   ],
+  // v2.99.0 — server mendukung pemegang polis perusahaan (NPWP).
+  get_order_capabilities: { company_holder_npwp: true, brand_new_has_stnk_photos: true },
   get_product_config: {
     id: 'cfg-car', product_code: 'MRKB4-COMP', vehicle_type: 'CAR', coverage_type: 'COMPREHENSIVE',
     base_commission_rate: 0.25, max_discount_rate: 0.25, coin_rate: 0, is_active: true,
   },
 };
 
-async function installMocks(page: Page) {
+async function installMocks(page: Page, overrides: Record<string, unknown> = {}) {
+  const responses = { ...RESPONSES, ...overrides };
   await page.route('**/auth/v1/**', route =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: null, session: null }) }),
   );
   await page.route('**/functions/v1/**', async route => {
     let action = '';
     try { action = JSON.parse(route.request().postData() ?? '{}').action ?? ''; } catch { /* bukan JSON */ }
-    const data = route.request().url().includes('data-gateway') && action in RESPONSES ? RESPONSES[action] : null;
+    const data = route.request().url().includes('data-gateway') && action in responses ? responses[action] : null;
     return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ data }) });
   });
   await page.route('**/rest/v1/**', route => {
@@ -219,4 +223,63 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   await next3.click();
   await expect(page.getByText(/Nasabah/).first()).toBeVisible({ timeout: 15_000 });
   await shot(page, '05-langkah4-nasabah');
+});
+
+// v2.99.0 — mobil baru tanpa STNK: cukup BAST/BSTK (OONA, batas 7 hari kerja),
+// tanpa plat dan tanpa 5 foto; nasabah perusahaan memakai NPWP.
+test('mobil baru tanpa STNK: BAST saja, lalu nasabah perusahaan dengan NPWP', async ({ page }) => {
+  test.setTimeout(120_000);
+  const oona = { ...insurer('oona', 'OONA Insurance', 'OONA', 1), uw_rules: OONA_BINDER_PRESETS.COMPREHENSIVE };
+  await installMocks(page, { list_purchasable_insurer_products: [oona] });
+  await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
+  const installSheet = page.getByRole('dialog', { name: /Pasang aplikasi/ });
+  if (await installSheet.isVisible().catch(() => false)) await page.keyboard.press('Escape');
+  await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
+  await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
+  await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
+
+  await expect(page.getByText('Mobil baru, belum ada STNK?')).toBeVisible({ timeout: 15_000 });
+  await shot(page, '10-mobil-baru-pilihan');
+  await page.getByRole('button', { name: 'Pakai BAST' }).click();
+  await expect(page.getByText('Mobil baru tanpa STNK').first()).toBeVisible({ timeout: 15_000 });
+
+  await pick(page, 'Pilih merek...', 'Toyota', true);
+  await pick(page, 'Cari model...', 'Avanza');
+  await page.locator('select').filter({ hasText: 'Pilih tahun...' }).first().selectOption(String(new Date().getFullYear()));
+  await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
+  const up = page.getByPlaceholder('0').first();
+  if (!(await up.inputValue())) await up.fill('250000000');
+  const today = new Date(Date.now() + 7 * 3_600_000).toISOString().slice(0, 10);
+  await page.getByLabel(/Tanggal BSTK/).fill(today);
+  await shot(page, '11-mobil-baru-langkah1');
+
+  await page.getByRole('button', { name: /Pilih Asuransi/ }).last().click();
+  await expect(page.getByText('OONA Insurance').first()).toBeVisible({ timeout: 15_000 });
+  await page.getByText('OONA Insurance').first().click();
+  const next2 = page.getByRole('button', { name: /Lanjut ke Foto/ }).last();
+  await expect(next2).toBeEnabled({ timeout: 10_000 });
+  await next2.click();
+
+  await expect(page.getByText('Mobil baru tanpa STNK: cukup BAST atau BSTK').first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText('Foto mobil tidak perlu')).toBeVisible();
+  const pdf = Buffer.from('%PDF-1.4\n% contoh BAST\n%%EOF\n');
+  await page.locator('input[type="file"][accept="image/*,application/pdf"]').first()
+    .setInputFiles({ name: 'bast-contoh.pdf', mimeType: 'application/pdf', buffer: pdf });
+  const chassis = page.getByPlaceholder('MHF...');
+  if (await chassis.isVisible().catch(() => false)) {
+    await chassis.fill('MHFAB8GS0M0654321');
+    await page.locator('input[data-field="engine"]').first().fill('1NRF654321');
+    await page.getByPlaceholder('Hitam, Putih, dll').fill('Putih');
+  }
+  await shot(page, '12-mobil-baru-bast');
+
+  const next3 = page.getByRole('button', { name: /Isi Data Nasabah|Review Manual/ }).last();
+  await expect(next3).toBeEnabled({ timeout: 15_000 });
+  await next3.click();
+  await page.getByRole('button', { name: /Perusahaan \(PT\/CV\)/ }).click();
+  await expect(page.getByLabel('NPWP perusahaan')).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByLabel('Tanggal lahir')).toHaveCount(0);
+  await page.getByLabel('NPWP perusahaan').fill('012345678901000');
+  await shot(page, '13-nasabah-perusahaan-npwp');
 });

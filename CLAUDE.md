@@ -66,6 +66,13 @@ Only non-sensitive tables (`sp_page_views`, `sp_quotes`, `sp_website_config`, �
 
 Wallet balances are mutated exclusively via SECURITY DEFINER SQL functions (`credit_agent_wallet`, `request_withdrawal_deduct`, `reverse_withdrawal`); `sp_wallet_transactions` is append-only. Withdrawal approval is tiered: <10jt L1, ≥10jt +L2, ≥25jt +L3. Payment flow: `create-xendit-invoice` → customer pays → `xendit-webhook` marks PAID, credits commission, notifies. Don't add client-side writes to any of these tables.
 
+### Beli mobil: STNK, mobil baru, NPWP (aturan tetap, v2.99.0)
+
+- Mobil baru yang belum punya STNK cukup BAST/BSTK, tanpa plat dan tanpa 5 foto, bila asuransinya menerima non-survei (batas `brand_new_bstk_max_working_days`). Mobil baru yang sudah punya STNK tetap wajib 5 foto. Satu sumber: `evaluateUnderwriting` dengan `hasStnk` di `_shared/underwriting.ts`; wizard mengirim `vehicle_details.uw.has_stnk`.
+- Pemegang polis perusahaan (PT/CV/koperasi/yayasan) memakai NPWP badan sebagai pengganti KTP: `insured.holder_type = 'COMPANY'` dan `insured.npwp`, tanpa NIK, tanggal lahir dan pekerjaan. `client_ktp` dikosongkan untuk perusahaan. Aturan di `_shared/insuredKyc.ts`, dipakai wizard dan `create_policy_order`.
+- Fitur web yang butuh server baru disembunyikan sampai server menjawab `get_order_capabilities`.
+- Peringkat foto A sampai E hanya membaca skor dan status; mengubah poin atau batas tetap perlu persetujuan pemilik.
+
 ### Komisi agen, koin, dan pendapatan SurePath (aturan tetap, v2.22.1)
 
 - Dasar hitung komisi, koin dan diskon agen = premi saja (premi pokok termasuk loading UW + perluasan), lewat `premiumBase()`. Biaya polis, materai, biaya aplikasi dan ongkos kirim tidak pernah ikut (v2.29.0).

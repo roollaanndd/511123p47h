@@ -39,7 +39,7 @@ import { sanitizeFilterValue } from '../../_shared/sanitize.ts';
 import { evaluateUnderwriting, sanitizeUwRules, UW_USE_CATEGORIES } from '../../_shared/underwriting.ts';
 import { matchAcceptedPriorInsurer, resolvePriorPolicyWaiver } from '../../_shared/priorPolicyWaiver.ts';
 import {
-  isValidEmail, isValidNik, isValidIsoDate, isStartDateAllowed, jakartaTodayISO,
+  isValidEmail, isValidNik, isValidNpwp, isValidIsoDate, isStartDateAllowed, jakartaTodayISO,
   addDaysISO, sanitizeInsured, sanitizeDeclarations, allDeclared, MAX_START_DAYS_AHEAD,
 } from '../../_shared/insuredKyc.ts';
 import {
@@ -77,6 +77,13 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
   const { db, params, caller, sendTelegram, logActivity, checkRateLimit, RESEND_KEY } = ctx;
 
   switch (action) {
+    // v2.99.0 — kemampuan server untuk wizard. Server lama menjawab "Unknown
+    // action", jadi web menyembunyikan fitur yang butuh server baru (pemegang
+    // polis perusahaan dengan NPWP) sampai server ini terpasang.
+    case 'get_order_capabilities': {
+        return json({ data: { company_holder_npwp: true, brand_new_has_stnk_photos: true } });
+      }
+
     case 'get_my_orders': {
         // FIX v1.50.0: orders are written with agent_id = sp_users.id, but this
         // filtered by auth id only — legacy accounts never saw their own orders.
@@ -522,8 +529,17 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
         const insured = vdIn ? sanitizeInsured(vdIn.insured) : null;
         const declarations = strictKyc ? sanitizeDeclarations(vdIn!.declarations) : null;
         let policyStart: string | null = null;
+        // v2.99.0 — pemegang polis perusahaan (PT/CV/koperasi/yayasan) memakai
+        // NPWP badan sebagai pengganti KTP; NIK tidak diminta dan client_ktp
+        // dikosongkan supaya kolom NIK tidak berisi NPWP.
+        const companyHolder = strictKyc && insured?.holder_type === 'COMPANY';
+        if (strictKyc && companyHolder) {
+          if (!isValidNpwp(insured?.npwp ?? '')) {
+            return json({ error: 'NPWP perusahaan pemegang polis wajib 15 atau 16 digit.', code: 'NPWP_REQUIRED' }, 400);
+          }
+        }
         if (strictKyc) {
-          if (!isValidNik(clientKtp)) {
+          if (!companyHolder && !isValidNik(clientKtp)) {
             return json({ error: 'NIK pemegang polis wajib 16 digit sesuai KTP.' }, 400);
           }
           if (!isValidEmail(clientEmail)) {
@@ -532,7 +548,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           if (!allDeclared(declarations)) {
             return json({ error: 'Semua pernyataan SPPA harus dikonfirmasi dengan nasabah sebelum order diajukan.', code: 'SPPA_DECLARATIONS_REQUIRED' }, 400);
           }
-          if (insured?.nik && insured.nik !== clientKtp) {
+          if (!companyHolder && insured?.nik && insured.nik !== clientKtp) {
             return json({ error: 'NIK di data pemegang polis berbeda dengan NIK order.' }, 400);
           }
           // v2.35 — kontak nasabah tidak boleh kontak agen sendiri: e-polis,
@@ -703,6 +719,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
                 useCategory,
                 isBrandNew: uw.is_brand_new === true,
                 bstkDate: typeof uw.bstk_date === 'string' ? uw.bstk_date : null,
+                // v2.99.0 — mobil baru yang sudah punya STNK tetap wajib foto.
+                hasStnk: typeof uw.has_stnk === 'boolean' ? uw.has_stnk : undefined,
                 isEv: uw.is_ev === true,
                 isSportCar: uw.is_sport_car === true,
                 leasingCompany: typeof uw.leasing_company === 'string' ? uw.leasing_company.slice(0, 120) : null,
@@ -811,7 +829,7 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           client_name:       String(p.client_name ?? '').slice(0, 200),
           client_phone:      p.client_phone      ? String(p.client_phone).slice(0, 30)    : null,
           client_email:      clientEmail         ? clientEmail.slice(0, 200)              : null,
-          client_ktp:        p.client_ktp        ? (strictKyc ? clientKtp : String(p.client_ktp).slice(0, 50)) : null,
+          client_ktp:        companyHolder ? null : (p.client_ktp ? (strictKyc ? clientKtp : String(p.client_ktp).slice(0, 50)) : null),
           // v2.35.0 — periode polis: mulai dari agen (hari ini s/d +60 hari).
           // v2.53.0 — akhir dihitung server dari masa pertanggungan.
           start_date:        policyStart,

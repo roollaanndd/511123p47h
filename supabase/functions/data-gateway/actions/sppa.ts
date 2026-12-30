@@ -126,8 +126,10 @@ function publicOrder(order: Row): Row {
         leasing_company: uw.leasing_company, deductibles: uw.deductibles,
       },
       insured: {
+        holder_type: ins.holder_type === 'COMPANY' ? 'COMPANY' : 'PERSONAL',
         name: ins.name ?? order.client_name,
-        nik: maskNik(ins.nik ?? order.client_ktp),
+        nik: ins.holder_type === 'COMPANY' ? null : maskNik(ins.nik ?? order.client_ktp),
+        npwp: ins.holder_type === 'COMPANY' ? maskNik(ins.npwp) : null,
         phone: maskPhone(ins.phone ?? order.client_phone),
         email: maskEmail(ins.email ?? order.client_email),
         birth_date: ins.birth_date, occupation: ins.occupation,

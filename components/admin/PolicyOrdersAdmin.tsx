@@ -303,7 +303,7 @@ const OrderDetailModal: React.FC<DetailProps> = ({ order, onClose, onStatusChang
                 <div className="grid grid-cols-2 gap-3">
                   {[
                     ['Nama', ins.name],
-                    ['NIK (KTP)', ins.nik],
+                    [ins.idLabel, ins.idValue],
                     ['Tanggal Lahir', ins.birthDate],
                     ['Pekerjaan', ins.occupation],
                     ['Telepon', ins.phone],

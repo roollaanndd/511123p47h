@@ -25,6 +25,7 @@ import {
 } from '../../services/supabaseService';
 import { createXenditInvoice } from '../../services/paymentService';
 import { attachOrderDocuments } from '../../services/orderDocuments';
+import { getOrderCapabilities } from '../../services/orders';
 import { effectivePriorInsurer, priorPolicySkipsPhotos, resolvePriorPolicyWaiver } from '../../services/priorPolicyWaiver';
 import type { KtpOcrResult } from '../../services/ktpOcr';
 import PolicyholderKycFields, { EMPTY_KYC_FORM, type KycFormState } from './purchase/PolicyholderKycFields';
@@ -32,8 +33,8 @@ import PolicyTermsCard, { EMPTY_DECLARATIONS, formatDateId, type DeclarationStat
 import SppaHandoffPanel from './purchase/SppaHandoffPanel';
 import {
   addDaysISO, allDeclared, birthDateFromNik, isStartDateAllowed, isValidNik,
-  jakartaTodayISO, startDateBounds, validateInsuredKyc,
-  SPPA_DECLARATIONS,
+  jakartaTodayISO, looksLikeCompanyName, startDateBounds, validateInsuredKyc,
+  SPPA_DECLARATIONS, type HolderType,
 } from '../../supabase/functions/_shared/insuredKyc';
 import { allowedTermYears, policyEndISO, termSchedule } from '../../supabase/functions/_shared/policyTerm';
 import { combineTermBreakdowns } from '../../services/policyTermPricing';
@@ -355,6 +356,19 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     birthDate: c?.ktp && isValidNik(c.ktp) ? birthDateFromNik(c.ktp) ?? '' : '',
   });
   const [kycForm, setKycForm] = useState<KycFormState>(() => kycFromClient(initialMatchedClient));
+  // v2.99.0 — pemegang polis perusahaan memakai NPWP sebagai pengganti KTP.
+  // Pilihannya baru tampil bila server sudah mendukungnya (getOrderCapabilities).
+  const [holderType, setHolderType] = useState<HolderType>('PERSONAL');
+  const [npwp, setNpwp] = useState('');
+  const [companyHolderSupported, setCompanyHolderSupported] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    getOrderCapabilities().then((c) => { if (alive) setCompanyHolderSupported(c.companyHolderNpwp); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+  const companyHolder = companyHolderSupported && holderType === 'COMPANY';
+  // Dokumen yang gagal diarsipkan setelah order dibuat, ditampilkan di layar selesai.
+  const [attachFailed, setAttachFailed] = useState<string[]>([]);
   const [ktpFile, setKtpFile] = useState<File | null>(null);
   const [ktpPreview, setKtpPreview] = useState<string | null>(null);
   const [policyStart, setPolicyStart] = useState<string>(todayISO);
@@ -364,6 +378,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // Berkas asli STNK (dari pindai) dan BSTK mobil baru, ikut diarsipkan ke order.
   const [stnkFile, setStnkFile] = useState<File | null>(initialQuote?.stnkFile ?? null);
   const [bstkFile, setBstkFile] = useState<File | null>(null);
+  // v2.99.0 — mobil baru yang belum punya STNK: cukup BAST/BSTK, tanpa plat dan
+  // tanpa 5 foto (bila asuransinya menerima non-survei). Mobil baru yang sudah
+  // punya STNK tetap wajib foto.
+  const [noStnkYet, setNoStnkYet] = useState(false);
+  const [optionalPhotosOpen, setOptionalPhotosOpen] = useState(false);
   // v2.49.0 — copy polis periode sebelumnya: foto survei jadi opsional. Produk
   // dan asal polis yang diterima diatur admin (bawaan: OONA saja).
   const [priorPolicyFile, setPriorPolicyFile] = useState<File | null>(null);
@@ -615,6 +634,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       }));
       setProvince(read.province);
       followMarketValue(read.kind, read.make, read.model, read.year, true);
+      // v2.99.0 — STNK dipakai: kendaraan sudah ber-STNK, jadi foto survei
+      // wajib walau mobil baru. Nama pemilik mengisi nama pemegang polis bila
+      // masih kosong; pemilik berbadan usaha (PT/CV) memilih mode perusahaan.
+      setNoStnkYet(false);
+      const owner = (result.ownerName ?? '').trim();
+      if (owner) {
+        setCustomerInput((prev) => (prev.name.trim() ? prev : { ...prev, name: owner }));
+        if (looksLikeCompanyName(owner)) setHolderType('COMPANY');
+      }
       // Foto survei milik kendaraan sebelumnya tidak boleh ikut ke STNK baru.
       if (vehicleDetails.plate && read.plate !== vehicleDetails.plate) clearSurveyPhotos();
       if (mode === 'full') {
@@ -726,10 +754,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // v2.23.1 — identitas kendaraan (plat, rangka, mesin, warna) kini diisi di
   // langkah 3 bersama foto. Pathy AI mencocokkan foto dengan warna dan plat,
   // jadi analisa otomatis menunggu identitas lengkap.
+  const brandNewNoStnk = vehicleType === 'CAR' && uwProfile.isBrandNew && noStnkYet;
   const identityComplete = Boolean(
-    vehicleDetails.plateCode &&
-    vehicleDetails.plateNum &&
-    vehicleDetails.plateSuffix &&
+    (brandNewNoStnk || (vehicleDetails.plateCode && vehicleDetails.plateNum && vehicleDetails.plateSuffix)) &&
     vehicleDetails.chassis &&
     vehicleDetails.engine &&
     vehicleDetails.color,
@@ -798,7 +825,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       try {
         const clientName = customerInput.name.trim();
         const clientPhone = customerInput.phone.trim();
-        const clientKtp = customerInput.ktp.trim();
+        const clientKtp = companyHolder ? '' : customerInput.ktp.trim();
 
         // Unified CRM auto-save: jika nasabah belum ada di daftar CRM (berdasarkan
         // nomor HP), otomatis tersimpan ke sp_clients tanpa memisahkan flow lama/baru.
@@ -839,8 +866,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         // v2.35.0 — data pemegang polis + pernyataan SPPA untuk cetak SPPA,
         // ekspor admin/asuransi dan pengiriman e-polis.
         const insured = {
+          holder_type: companyHolder ? 'COMPANY' : 'PERSONAL',
           name: clientName,
           nik: clientKtp,
+          npwp: companyHolder ? npwp : '',
           phone: clientPhone,
           email: kycForm.email.trim(),
           birth_date: kycForm.birthDate,
@@ -865,6 +894,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               use_category: uwProfile.useCategory,
               is_brand_new: uwProfile.isBrandNew,
               bstk_date: uwProfile.isBrandNew ? uwProfile.bstkDate || null : null,
+              has_stnk: uwProfile.isBrandNew ? !noStnkYet : true,
               is_ev: uwProfile.isEv,
               is_sport_car: uwProfile.isSportCar,
               leasing_company: uwProfile.onLeasing ? uwProfile.leasingCompany.trim() : null,
@@ -886,7 +916,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             // v2.49.0 — copy polis lama OONA menggantikan survei foto.
             ai_manual_review: priorPolicySkip
               ? 'PRIOR_POLICY'
-              : nonSurvey && photoCount === 0 ? 'NON_SURVEY_BSTK' : 'PHOTO_ANALYSIS_UNAVAILABLE',
+              : nonSurveySkip ? 'NON_SURVEY_BSTK' : 'PHOTO_ANALYSIS_UNAVAILABLE',
           }),
         };
 
@@ -895,7 +925,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           client_id: selectedClient?.id,
           client_name: clientName,
           client_phone: clientPhone,
-          client_ktp: clientKtp,
+          client_ktp: clientKtp || undefined,
           client_email: kycForm.email.trim() || null,
           product_code: productCode,
           product_name: productName,
@@ -955,14 +985,17 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             aiResult: aiResult ?? undefined,
             stnkFile,
             ktpFile,
+            identityKind: companyHolder ? 'NPWP' : 'KTP',
             bstkFile,
             priorPolicyFile: priorPolicyReady ? priorPolicyFile : null,
           });
           if (res.failed.length > 0) {
             console.warn(`[wizard] ${res.failed.length} dokumen gagal diarsipkan:`, res.failed);
+            setAttachFailed(res.failed);
           }
         } catch (archErr) {
           console.warn('[wizard] arsip dokumen gagal:', archErr);
+          setAttachFailed(['Dokumen dan foto order']);
         }
 
         await addNotification({
@@ -970,7 +1003,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           type: 'SYSTEM',
           title: 'Order Diajukan',
           body: needsManualReview
-            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : priorPolicySkip ? ` (tanpa foto survei, cek copy polis sebelumnya${priorInsurerName ? ` dari ${priorInsurerName}` : ''})` : nonSurvey && photoCount === 0 ? ' (mobil baru tanpa survei, cek BSTK)' : aiFailed ? ' karena penilaian foto belum berhasil' : ' karena sebagian foto belum terbaca AI'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
+            ? `Order ${num} menunggu persetujuan manual admin${uwRefer ? ' karena perlu review underwriter' : priorPolicySkip ? ` (tanpa foto survei, cek copy polis sebelumnya${priorInsurerName ? ` dari ${priorInsurerName}` : ''})` : nonSurveySkip ? ' (mobil baru tanpa STNK, cek BAST/BSTK)' : aiFailed ? ' karena penilaian foto belum berhasil' : ' karena sebagian foto belum terbaca AI'}. Pembayaran akan dibuka setelah data kendaraan disetujui.`
             : `Order ${num} tersimpan dan masuk antrean persetujuan operator. Anda akan diberi tahu setiap perubahan status.`,
         });
       } catch (err: unknown) {
@@ -1012,6 +1045,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       : (vehicleDetails.usage === 'COMMERCIAL' ? 'COMMERCIAL' as const : 'PRIVATE' as const),
     isBrandNew: vehicleType === 'CAR' && uwProfile.isBrandNew,
     bstkDate: vehicleType === 'CAR' && uwProfile.isBrandNew ? uwProfile.bstkDate || null : null,
+    hasStnk: vehicleType === 'CAR' && uwProfile.isBrandNew ? !noStnkYet : undefined,
     isEv: vehicleType === 'CAR' && uwProfile.isEv,
     isSportCar: vehicleType === 'CAR' && uwProfile.isSportCar,
     leasingCompany: vehicleType === 'CAR' && uwProfile.onLeasing ? uwProfile.leasingCompany : null,
@@ -1120,7 +1154,9 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   const aiFailed = Boolean(aiResult && !aiResult.success);
   // v2.19.0 — mobil baru dengan BSTK yang masih berlaku boleh tanpa survei
   // foto (sesuai binder); hasil REFER underwriting selalu lewat review manual.
-  const nonSurveySkip = nonSurvey && photoCount === 0;
+  // v2.99.0 — hanya mobil baru yang BELUM punya STNK; yang sudah ber-STNK
+  // tetap wajib foto (underwriting juga menjawab PHOTOS untuk kasus itu).
+  const nonSurveySkip = nonSurvey && brandNewNoStnk && photoCount === 0;
   // v2.49.0 — agen yang masih punya copy polis periode sebelumnya boleh
   // melewati foto survei, bila produk menerimanya dan polis itu berasal dari
   // asuransi yang diizinkan admin (bawaan: OONA saja). Order dirujuk ke admin
@@ -1162,9 +1198,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // dikonfirmasi. Aturannya sama dengan validasi server (_shared/insuredKyc).
   const addressRequired = deliveryMethod !== 'DIGITAL';
   const kycCheck = validateInsuredKyc({
+    holder_type: companyHolder ? 'COMPANY' : 'PERSONAL',
     name: customerInput.name,
     phone: customerInput.phone,
     nik: customerInput.ktp,
+    npwp,
     email: kycForm.email,
     birth_date: kycForm.birthDate,
     occupation: kycForm.occupation,
@@ -1180,7 +1218,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // dengan CLIENT_CONTACT_IS_AGENT). Dicek di sini supaya agen tahu lebih awal.
   const ownContact = stripAgentContactFromClient({
     agent: { name: agent?.name, phone: agent?.phone, email: agent?.email, ktp: agent?.ktp },
-    client: { name: customerInput.name, phone: customerInput.phone, email: kycForm.email, ktp: customerInput.ktp },
+    client: { name: customerInput.name, phone: customerInput.phone, email: kycForm.email, ktp: companyHolder ? '' : customerInput.ktp },
   }).dropped;
   const phoneIsAgent = ownContact.includes('phone');
   const emailIsAgent = ownContact.includes('email');
@@ -1194,6 +1232,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     ...(phoneIsAgent || emailIsAgent ? ['Kontak milik nasabah, bukan kontak Anda'] : []),
     ...(kycCheck.errors.name || kycCheck.errors.phone ? ['Nama dan nomor HP'] : []),
     ...(kycCheck.errors.nik ? ['NIK 16 digit'] : []),
+    ...(kycCheck.errors.npwp ? ['NPWP perusahaan'] : []),
     ...(kycCheck.errors.email ? ['Email'] : []),
     ...(kycCheck.errors.birth_date ? ['Tanggal lahir'] : []),
     ...(kycCheck.errors.occupation ? ['Pekerjaan'] : []),
@@ -1358,6 +1397,26 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             }}
             onManual={() => { setStnkPreview(null); setStnkScanError(''); setEntryView('form'); }}
           />
+          {vehicleType === 'CAR' && !stnkScanning && (
+            <div className="agb-source">
+              <span className="agb-source__icon" aria-hidden="true"><FileText size={18} strokeWidth={1.9} /></span>
+              <p className="min-w-0 flex-1">
+                <span className="agb-source__title">Mobil baru, belum ada STNK?</span>
+                <span className="agb-source__hint">Cukup BAST atau BSTK dari dealer, tanpa 5 foto mobil.</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  setNoStnkYet(true);
+                  setUwProfile((p) => ({ ...p, isBrandNew: true }));
+                  setStnkPreview(null); setStnkScanError(''); setEntryView('form');
+                }}
+                className="ag-btn ag-btn--glass ag-btn--sm ag-press shrink-0"
+              >
+                Pakai BAST
+              </button>
+            </div>
+          )}
           {scanProblem && !stnkScanning && (
             <div className="aqq-note" data-tone="warn" role="alert">
               <AlertTriangle size={18} strokeWidth={2} className="shrink-0" aria-hidden="true" />
@@ -1402,8 +1461,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               {stnkPrefilled ? <CheckCircle size={18} strokeWidth={2} /> : <Camera size={18} strokeWidth={1.9} />}
             </span>
             <p className="min-w-0 flex-1">
-              <span className="agb-source__title">{stnkPrefilled ? 'Data kendaraan sudah terisi dari Penawaran.' : 'Punya STNK klien?'}</span>
-              <span className="agb-source__hint">{stnkPrefilled ? 'Tinggal diperiksa.' : 'Foto saja, datanya terisi sendiri.'}</span>
+              <span className="agb-source__title">{stnkPrefilled ? 'Data kendaraan sudah terisi dari Penawaran.' : brandNewNoStnk ? 'Mobil baru tanpa STNK' : 'Punya STNK klien?'}</span>
+              <span className="agb-source__hint">{stnkPrefilled ? 'Tinggal diperiksa.' : brandNewNoStnk ? 'Plat belum perlu. BAST atau BSTK diunggah di langkah Foto.' : 'Foto saja, datanya terisi sendiri.'}</span>
             </p>
             <button type="button" onClick={rescan} className="ag-btn ag-btn--glass ag-btn--sm ag-press shrink-0">Pindai STNK</button>
           </div>
@@ -1707,7 +1766,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         {/* 3. Profil risiko underwriting — terbuka secara default agar seluruh atribut OJK terlihat jelas */}
         {isCar && (
           <SectionCard>
-            <UnderwritingProfileCard value={uwProfile} onChange={setUwProfile} todayIso={todayISO} collapsible defaultExpanded />
+            <UnderwritingProfileCard
+              value={uwProfile}
+              onChange={(next) => { setUwProfile(next); if (!next.isBrandNew) setNoStnkYet(false); }}
+              todayIso={todayISO}
+              collapsible
+              defaultExpanded
+              noStnkYet={stnkOcrResult ? false : noStnkYet}
+              onNoStnkYetChange={stnkOcrResult ? undefined : setNoStnkYet}
+            />
           </SectionCard>
         )}
 
@@ -1766,19 +1833,37 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
     return (
       <div className="space-y-4">
-        {selectedEvaluation && (nonSurvey || uwRefer) && (
-          <div className={`rounded-2xl border p-3.5 space-y-1 ${nonSurvey ? 'border-brand-200 bg-brand-50/80 dark:border-brand-500/30 dark:bg-brand-500/10' : 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-900/20'}`}>
-            <p className={`flex items-center gap-1.5 text-xs font-semibold ${nonSurvey ? 'text-brand-800 dark:text-brand-200' : 'text-amber-800 dark:text-amber-300'}`}>
-              <Info className="w-4 h-4 shrink-0" />
-              {nonSurvey ? 'Mobil baru: survei foto 5 sisi boleh dilewati' : 'Order ini akan direview underwriter'}
-            </p>
-            <p className={`text-2xs leading-relaxed ${nonSurvey ? 'text-brand-800/80 dark:text-brand-200/80' : 'text-amber-700 dark:text-amber-300'}`}>
-              {nonSurvey
-                ? `BSTK masih dalam batas ${selectedInsurerProduct?.uw_rules?.brand_new_bstk_max_working_days ?? 7} hari kerja, jadi foto survei tidak wajib. Anda bisa langsung lanjut; order diperiksa admin bersama salinan BSTK sebelum pembayaran dibuka. Mobil bekas dan mobil baru di luar batas ini tetap wajib 5 foto.`
-                : 'Pembayaran dibuka setelah underwriter menyetujui. Unggah foto selengkapnya supaya proses lebih cepat.'}
-            </p>
-          </div>
-        )}
+        {(() => {
+          // v2.99.0 — tiga keadaan mobil baru: tanpa STNK dan BAST/BSTK masih
+          // dalam batas asuransi (cukup BAST), tanpa STNK tetapi asuransi tetap
+          // minta foto, dan sudah ber-STNK (foto wajib).
+          const isCarNew = vehicleType === 'CAR' && uwProfile.isBrandNew;
+          const maxDays = selectedInsurerProduct?.uw_rules?.brand_new_bstk_max_working_days;
+          const banner = isCarNew && brandNewNoStnk && nonSurvey
+            ? { tone: 'brand', title: 'Mobil baru tanpa STNK: cukup BAST atau BSTK', body: `BAST/BSTK masih dalam batas ${maxDays ?? 7} hari kerja asuransi ini, jadi 5 foto mobil tidak perlu. Order diperiksa admin bersama salinan BAST/BSTK sebelum pembayaran dibuka.` }
+            : isCarNew && brandNewNoStnk
+              ? { tone: 'amber', title: 'Asuransi ini tetap minta 5 foto mobil', body: maxDays != null
+                  ? `BAST/BSTK sudah lewat ${maxDays} hari kerja atau tanggalnya belum diisi, jadi foto mobil wajib walau belum ada STNK.`
+                  : 'Asuransi ini belum menerima mobil baru tanpa survei. Unggah 5 foto mobil dan lampirkan BAST/BSTK.' }
+              : isCarNew
+                ? { tone: 'brand', title: 'Mobil baru yang sudah punya STNK', body: 'Karena STNK sudah ada, 5 foto mobil tetap wajib dan dinilai Pathy. BAST/BSTK boleh dilampirkan.' }
+                : uwRefer
+                  ? { tone: 'amber', title: 'Order ini akan direview underwriter', body: 'Pembayaran dibuka setelah underwriter menyetujui. Unggah foto selengkapnya supaya proses lebih cepat.' }
+                  : null;
+          if (!selectedEvaluation || !banner) return null;
+          const brand = banner.tone === 'brand';
+          return (
+            <div className={`rounded-2xl border p-3.5 space-y-1 ${brand ? 'border-brand-200 bg-brand-50/80 dark:border-brand-500/30 dark:bg-brand-500/10' : 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-900/20'}`}>
+              <p className={`flex items-center gap-1.5 text-xs font-semibold ${brand ? 'text-brand-800 dark:text-brand-200' : 'text-amber-800 dark:text-amber-300'}`}>
+                <Info className="w-4 h-4 shrink-0" />
+                {banner.title}
+              </p>
+              <p className={`text-2xs leading-relaxed ${brand ? 'text-brand-800/80 dark:text-brand-200/80' : 'text-amber-700 dark:text-amber-300'}`}>
+                {banner.body}
+              </p>
+            </div>
+          );
+        })()}
 
         {/* v2.35.0 — BSTK mobil baru: diarsipkan bersama order; wajib bila survei foto dilewati */}
         {vehicleType === 'CAR' && uwProfile.isBrandNew && (
@@ -1786,11 +1871,11 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs font-semibold text-neutral-900 dark:text-white">
-                  Berita acara serah terima (BSTK) {bstkRequired ? '' : '· opsional'}
+                  BAST / BSTK (berita acara serah terima) {bstkRequired ? '' : '· opsional'}
                 </p>
                 <p className="text-2xs text-neutral-500 dark:text-neutral-400 leading-snug">
                   {bstkRequired
-                    ? 'Wajib untuk mobil baru tanpa survei foto. Foto atau PDF dari dealer.'
+                    ? 'Wajib untuk mobil baru tanpa STNK. Foto atau PDF dari dealer.'
                     : 'Lampirkan bila ada, supaya admin bisa mencocokkan tanggal serah terima.'}
                 </p>
               </div>
@@ -1830,7 +1915,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             ) : bstkRequired ? (
               <p className="flex items-center gap-1.5 text-2xs font-medium text-amber-700 dark:text-amber-300">
                 <AlertTriangle size={12} className="shrink-0" />
-                Unggah BSTK atau foto survei untuk melanjutkan.
+                Unggah BAST/BSTK untuk melanjutkan.
               </p>
             ) : null}
           </SectionCard>
@@ -1843,10 +1928,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               <div className="min-w-0 space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-700 dark:text-brand-300">
                   <CheckCircle size={14} className="shrink-0" />
-                  <span>Identitas STNK lengkap</span>
+                  <span>{brandNewNoStnk ? 'Identitas kendaraan lengkap' : 'Identitas STNK lengkap'}</span>
                 </div>
                 <p className="text-sm font-bold text-neutral-900 dark:text-white font-mono">
-                  {vehicleDetails.plate}
+                  {vehicleDetails.plate || (brandNewNoStnk ? 'Plat menyusul' : '')}
                   <span className="font-sora font-medium text-neutral-500 dark:text-neutral-400"> · {vehicleDetails.color}</span>
                 </p>
                 <p className="text-2xs text-neutral-500 dark:text-neutral-400 font-mono truncate">
@@ -1908,7 +1993,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
               <div className="space-y-4">
                 <div>
-                  <Label>Nomor polisi</Label>
+                  <Label>Nomor polisi{brandNewNoStnk ? ' (menyusul, boleh kosong)' : ''}</Label>
                   {/* Grid, bukan flex: inputCls membawa w-full, yang mengalahkan w-20 dan membuat kolom nomor menyusut ke 0. */}
                   <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_4.75rem] items-center gap-2">
                     <div className="min-w-0">
@@ -2103,6 +2188,19 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </SectionCard>
         )}
 
+        {brandNewNoStnk && nonSurvey && photoCount === 0 && !optionalPhotosOpen ? (
+          <SectionCard>
+            <div className="flex items-center justify-between gap-3">
+              <p className="min-w-0 text-xs leading-snug text-neutral-600 dark:text-neutral-300">
+                <span className="block font-semibold text-neutral-900 dark:text-white">Foto mobil tidak perlu</span>
+                Mobil baru tanpa STNK cukup dengan BAST/BSTK di atas.
+              </p>
+              <button type="button" onClick={() => setOptionalPhotosOpen(true)} className="ag-btn ag-btn--glass ag-btn--sm ag-press shrink-0">
+                Tambah foto
+              </button>
+            </div>
+          </SectionCard>
+        ) : (
         <SectionCard>
           <div className="flex items-center justify-between mb-1">
             <p className="text-xs font-semibold text-neutral-800 dark:text-neutral-100">Foto Survei Kendaraan (5 sisi)</p>
@@ -2113,8 +2211,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           <p className="mb-2 text-2xs leading-snug text-neutral-500 dark:text-neutral-400">
             {priorPolicySkip
               ? 'Opsional karena copy polis sebelumnya sudah dilampirkan. Bila diunggah, foto tetap dinilai seperti biasa.'
-              : nonSurvey
-              ? 'Opsional untuk mobil baru ber-BSTK. Bila diunggah, kelima sisi tetap dinilai.'
+              : nonSurvey && brandNewNoStnk
+              ? 'Tidak perlu untuk mobil baru tanpa STNK. Bila diunggah, kelima sisi tetap dinilai.'
+              : vehicleType === 'CAR' && uwProfile.isBrandNew
+              ? 'Wajib untuk mobil baru yang sudah punya STNK: depan, kiri, kanan, belakang, dan interior.'
               : 'Wajib untuk mobil bekas: depan, kiri, kanan, belakang, dan interior. Ambil dengan kamera, atau pilih dari galeri bila foto diambil dalam 5 hari terakhir.'}
           </p>
           <div className="mb-3 h-1.5 w-full rounded-full bg-neutral-100 dark:bg-white/10 overflow-hidden">
@@ -2271,6 +2371,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </p>
           )}
         </SectionCard>
+        )}
 
         {aiResult && (
           <SectionCard className="space-y-3">
@@ -2363,7 +2464,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const surveyStatusLabel = priorPolicySkip
       ? 'Tanpa survei foto (copy polis sebelumnya · dicek admin)'
       : nonSurveySkip
-      ? 'Bebas survei (Mobil baru + BSTK · dicek admin)'
+      ? 'Tanpa foto (mobil baru tanpa STNK, BAST/BSTK dicek admin)'
       : aiResult?.success && typeof aiResult.score === 'number'
         ? `Survei AI skor ${Math.round(aiResult.score)}/100${needsManualReview ? ' · Review manual' : ' · Lulus'}`
         : needsManualReview
@@ -2444,7 +2545,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="sm:col-span-2">
-              <Label>Nama lengkap</Label>
+              <Label>{companyHolder ? 'Nama perusahaan' : 'Nama lengkap'}</Label>
               <input
                 type="text"
                 value={customerInput.name}
@@ -2454,7 +2555,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
                   if (selectedClient && val !== selectedClient.name) setSelectedClient(null);
                 }}
                 className={inputCls}
-                placeholder="Nama sesuai KTP / STNK"
+                placeholder={companyHolder ? 'Nama sesuai NPWP, mis. PT Maju Jaya' : 'Nama sesuai KTP / STNK'}
               />
             </div>
             <div className="sm:col-span-2">
@@ -2489,6 +2590,10 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             onKtpRemove={handleKtpRemove}
             inputCls={inputCls}
             maxBirthDate={addDaysISO(todayISO, -17 * 365)}
+            holderType={companyHolder ? 'COMPANY' : 'PERSONAL'}
+            onHolderTypeChange={companyHolderSupported ? (t) => { setHolderType(t); handleKtpRemove(); } : undefined}
+            npwp={npwp}
+            onNpwpChange={setNpwp}
           />
 
           <p className="text-2xs text-brand-700 dark:text-brand-300 font-medium flex items-center gap-1.5">
@@ -2911,6 +3016,15 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         </BukitHero>
 
         <div className="ag-home-sheet agb-sent__sheet">
+          {attachFailed.length > 0 && (
+            <div className="aqq-note" data-tone="warn" role="alert">
+              <AlertTriangle size={18} strokeWidth={2} className="shrink-0" aria-hidden="true" />
+              <span>
+                Order tersimpan, tetapi {attachFailed.length === 1 ? 'satu berkas' : `${attachFailed.length} berkas`} belum terunggah: {attachFailed.join(', ')}.
+                {' '}Kirim berkas itu ke admin SurePath dengan nomor order di atas supaya order bisa diperiksa.
+              </span>
+            </div>
+          )}
           <section aria-label="Langkah berikutnya" className="ag-glass p-4">
             <h3 className="ag-title">Tinggal tiga langkah</h3>
             <ol className="agb-next">

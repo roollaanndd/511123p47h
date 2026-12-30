@@ -1,6 +1,8 @@
 # Penilaian Foto Survei (skor-foto-v1, pathy-photo-v1)
 
-Status: v2.26.0. Tabel poin di bawah **menunggu persetujuan pemilik** sebelum PR digabung.
+Status: tabel poin disetujui pemilik pada 13 Des 2026 (v2.26.0). v2.99.0 menambah peringkat A sampai E,
+catatan kondisi awal kendaraan, baca antar foto untuk keempat sisi, dan duplikat berkas persis, tanpa
+mengubah poin atau batas lulus.
 
 Arahan pemilik (13 Des 2026): analisa foto survei harus akurat, terukur dan tidak berubah-ubah;
 setiap nilai punya dasar; skor di bawah 80 ditolak; hasil tampil detail; Pathy ketat dan konsisten;
@@ -93,6 +95,38 @@ Sejak v2.66.0, jawaban model yang tidak memuat `is_vehicle_photo` (objek error, 
 Contoh: satu baret ringan (−2) dan satu foto tanpa tanggal (−5) = 93, **lolos**.
 Satu foto berumur 7 hari (−25) = 75, **ditolak**. Foto diedit "mungkin" (−15) dan lokasi "mungkin"
 berbeda (−10) = 75, **ditolak**.
+
+## 4a. Peringkat dan kondisi awal (v2.99.0, `peringkat-foto-v1`)
+
+Peringkat hanya membaca skor dan status yang sudah dihitung dari tabel di atas. Ia tidak mengubah poin,
+batas lulus 80, atau keputusan, jadi foto yang sama selalu mendapat peringkat yang sama. Kode:
+`ratingFor()` dan `RATING_BANDS` di `supabase/functions/_shared/surveyPhotoRules.ts`.
+
+| Peringkat | Arti | Skor |
+|---|---|---|
+| A | Sangat baik, lolos tanpa temuan berarti | 95–100 |
+| B | Baik, lolos dengan catatan kecil (lecet ringan, tanpa cap tanggal) | 88–94 |
+| C | Cukup, lolos di batas bawah; underwriter sebaiknya melihat catatannya | 80–87 |
+| D | Ditolak otomatis | di bawah 80 |
+| E | Ditolak langsung (temuan tolak: plat/rangka beda, kendaraan beda, foto dipakai ulang, penanda AI) | 0 |
+
+Foto yang belum dapat dinilai tidak mendapat peringkat.
+
+**Kondisi awal kendaraan.** Setiap potongan kerusakan (baret, lecet, penyok, retak, kaca pecah) juga
+dicatat sebagai daftar kondisi awal (`damage_notes`: sisi, tingkat, keterangan) dan ditampilkan ke mitra,
+admin dan asuransi. Binder OONA mengecualikan kerusakan yang sudah ada sebelum polis; daftar ini bukti
+kondisinya saat survei.
+
+**Cakupan baca antar foto.** Model menerima paling banyak 3 gambar sekali baca. Baca pertama tetap
+depan, belakang, kanan (kunci cache lama tidak berubah). Bila foto kiri ada, baca kedua memakai kiri,
+depan, belakang, lalu temuan terberat dari kedua baca yang dipakai. Jadi lokasi dan kendaraan di keempat
+sisi ikut dibandingkan.
+
+**Duplikat berkas persis.** Selain hash visual, sidik 64 bit dari SHA-256 tiap foto disimpan
+(`sp_photo_hashes`, jenis `SURVEY_SHA`) dan dicari di order lain. Pemeriksaan ini tidak memakai pustaka
+gambar, jadi tetap berjalan bila hash visual gagal dibuat di server. Berkas yang persis sama di order
+kendaraan lain ditolak langsung (`DUP_OTHER_VEHICLE`); berkas yang sudah diubah (dipotong, diputar,
+dikompres ulang) hanya tertangkap oleh hash visual.
 
 ## 5. Panduan Pathy
 

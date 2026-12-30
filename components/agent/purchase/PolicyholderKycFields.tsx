@@ -1,8 +1,8 @@
 import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
-import { IdCard, Loader2, X, CheckCircle, AlertTriangle, RefreshCw } from 'lucide-react';
+import { IdCard, Loader2, X, CheckCircle, AlertTriangle, RefreshCw, Building2, User } from 'lucide-react';
 import { extractKtpOcr, type KtpOcrResult } from '../../../services/ktpOcr';
-import { OCCUPATION_OPTIONS, type KycErrors } from '../../../supabase/functions/_shared/insuredKyc';
+import { OCCUPATION_OPTIONS, type HolderType, type KycErrors } from '../../../supabase/functions/_shared/insuredKyc';
 
 /**
  * v2.35.0 — data KYC pemegang polis di langkah Nasabah wizard beli mobil.
@@ -11,6 +11,11 @@ import { OCCUPATION_OPTIONS, type KycErrors } from '../../../supabase/functions/
  * e-polis; alamat wajib bila polis dikirim lewat pos. Foto KTP dibaca Pathy
  * (extractKtpOcr) untuk mengisi kolom yang masih kosong, lalu diarsipkan
  * bersama order sebagai dokumen KTP.
+ *
+ * v2.99.0 — pemegang polis perusahaan (PT, CV, koperasi, yayasan): NPWP badan
+ * menggantikan KTP, tanpa tanggal lahir dan pekerjaan. Fotonya diarsipkan
+ * sebagai dokumen NPWP. Pilihan ini hanya tampil bila server mendukungnya
+ * (onHolderTypeChange diisi).
  */
 export interface KycFormState {
   email: string;
@@ -44,9 +49,15 @@ interface Props {
   onKtpRemove: () => void;
   inputCls: string;
   maxBirthDate: string;
+  /** Jenis pemegang polis; bawaan perorangan. */
+  holderType?: HolderType;
+  /** Diisi bila server mendukung pemegang polis perusahaan; tanpa ini pilihan tidak tampil. */
+  onHolderTypeChange?: (t: HolderType) => void;
+  npwp?: string;
+  onNpwpChange?: (npwp: string) => void;
 }
 
-type FieldKey = 'nik' | 'email' | 'birth_date' | 'occupation' | 'address' | 'city' | 'postal_code';
+type FieldKey = 'nik' | 'npwp' | 'email' | 'birth_date' | 'occupation' | 'address' | 'city' | 'postal_code';
 
 const labelCls = 'block text-[13px] leading-[18px] font-medium text-neutral-600 dark:text-neutral-300 mb-1.5';
 
@@ -60,7 +71,9 @@ const readAsDataUrl = (file: File) => new Promise<string>((resolve, reject) => {
 const PolicyholderKycFields: React.FC<Props> = ({
   nik, onNikChange, form, onChange, addressRequired, errors,
   ktpPreview, onKtpPicked, onKtpRemove, inputCls, maxBirthDate,
+  holderType = 'PERSONAL', onHolderTypeChange, npwp = '', onNpwpChange,
 }) => {
+  const company = holderType === 'COMPANY';
   const reduceMotion = useReducedMotion();
   const [touched, setTouched] = useState<Partial<Record<FieldKey, boolean>>>({});
   const [scanning, setScanning] = useState(false);
@@ -78,6 +91,12 @@ const PolicyholderKycFields: React.FC<Props> = ({
   };
 
   const handleKtpFile = async (file: File) => {
+    if (company) {
+      // NPWP tidak dibaca otomatis: fotonya disimpan, nomornya diketik.
+      onKtpPicked(file, null);
+      setOcrNote({ tone: 'ok', text: 'Foto NPWP tersimpan untuk SPPA. Ketik nomor NPWP di bawah.' });
+      return;
+    }
     setScanning(true);
     setOcrNote(null);
     try {
@@ -104,20 +123,42 @@ const PolicyholderKycFields: React.FC<Props> = ({
 
   return (
     <div className="space-y-4">
-      {/* Foto KTP: dibaca Pathy dan diarsipkan bersama order */}
+      {onHolderTypeChange && (
+        <div className="ag-segbar" role="group" aria-label="Jenis pemegang polis">
+          {([
+            { type: 'PERSONAL' as HolderType, label: 'Perorangan', icon: User },
+            { type: 'COMPANY' as HolderType, label: 'Perusahaan (PT/CV)', icon: Building2 },
+          ]).map(({ type, label, icon: Icon }) => (
+            <button
+              key={type}
+              type="button"
+              aria-pressed={holderType === type}
+              onClick={() => { if (holderType !== type) { onHolderTypeChange(type); setOcrNote(null); } }}
+              className="ag-segbar__item ag-press flex items-center justify-center gap-2"
+            >
+              <Icon size={16} strokeWidth={1.9} aria-hidden="true" />
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Foto KTP (perorangan, dibaca Pathy) atau NPWP (perusahaan), diarsipkan bersama order */}
       <div className="rounded-xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/70 dark:bg-white/[0.02] p-3">
         <div className="flex flex-wrap items-center gap-3">
           {ktpPreview ? (
-            <img src={ktpPreview} alt="Foto KTP pemegang polis" className="h-14 w-[88px] shrink-0 rounded-lg object-cover border border-neutral-200 dark:border-white/10" />
+            <img src={ktpPreview} alt={company ? 'Foto NPWP perusahaan' : 'Foto KTP pemegang polis'} className="h-14 w-[88px] shrink-0 rounded-lg object-cover border border-neutral-200 dark:border-white/10" />
           ) : (
             <span aria-hidden className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
               <IdCard size={20} strokeWidth={1.75} />
             </span>
           )}
           <div className="min-w-[10rem] flex-1">
-            <p className="text-sm font-semibold text-neutral-900 dark:text-white">Foto KTP pemegang polis</p>
+            <p className="text-sm font-semibold text-neutral-900 dark:text-white">{company ? 'Foto NPWP perusahaan' : 'Foto KTP pemegang polis'}</p>
             <p className="text-xs text-neutral-600 dark:text-neutral-300 leading-snug">
-              Nama, NIK, dan alamat terisi sendiri. Fotonya disimpan untuk SPPA.
+              {company
+                ? 'Pengganti KTP untuk perusahaan. Fotonya disimpan untuk SPPA.'
+                : 'Nama, NIK, dan alamat terisi sendiri. Fotonya disimpan untuk SPPA.'}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
@@ -131,12 +172,12 @@ const PolicyholderKycFields: React.FC<Props> = ({
               {scanning
                 ? <Loader2 size={13} className="animate-spin" />
                 : ktpPreview ? <RefreshCw size={13} /> : <IdCard size={13} />}
-              {scanning ? 'Membaca' : ktpPreview ? 'Ganti' : 'Foto KTP'}
+              {scanning ? 'Membaca' : ktpPreview ? 'Ganti' : company ? 'Foto NPWP' : 'Foto KTP'}
             </motion.button>
             {ktpPreview && !scanning && (
               <button
                 type="button"
-                aria-label="Hapus foto KTP"
+                aria-label={company ? 'Hapus foto NPWP' : 'Hapus foto KTP'}
                 onClick={() => { onKtpRemove(); setOcrNote(null); }}
                 className="flex h-7 w-7 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-100 dark:hover:bg-white/10 transition-colors"
               >
@@ -177,6 +218,25 @@ const PolicyholderKycFields: React.FC<Props> = ({
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        {company ? (
+        <div>
+          <label className={labelCls} htmlFor="kyc-npwp">NPWP perusahaan</label>
+          <input
+            id="kyc-npwp"
+            type="text"
+            value={npwp}
+            onChange={(e) => onNpwpChange?.(e.target.value.replace(/\D/g, '').slice(0, 16))}
+            onBlur={touch('npwp')}
+            className={`${fieldCls('npwp')} font-mono tabular-nums`}
+            placeholder="15 atau 16 digit"
+            maxLength={16}
+            inputMode="numeric"
+            autoComplete="off"
+            aria-invalid={Boolean(errorFor('npwp'))}
+          />
+          <ErrorText k="npwp" />
+        </div>
+        ) : (
         <div>
           <label className={labelCls} htmlFor="kyc-nik">NIK (sesuai KTP)</label>
           <input
@@ -194,6 +254,7 @@ const PolicyholderKycFields: React.FC<Props> = ({
           />
           <ErrorText k="nik" />
         </div>
+        )}
         <div>
           <label className={labelCls} htmlFor="kyc-email">Email (untuk e-polis)</label>
           <input
@@ -210,6 +271,7 @@ const PolicyholderKycFields: React.FC<Props> = ({
           />
           <ErrorText k="email" />
         </div>
+        {!company && (<>
         <div>
           <label className={labelCls} htmlFor="kyc-birth">Tanggal lahir</label>
           <input
@@ -239,6 +301,7 @@ const PolicyholderKycFields: React.FC<Props> = ({
           </select>
           <ErrorText k="occupation" />
         </div>
+        </>)}
         <div className="sm:col-span-2">
           <label className={labelCls} htmlFor="kyc-address">
             Alamat {addressRequired ? '(untuk kirim polis)' : '(opsional)'}

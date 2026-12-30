@@ -11,6 +11,7 @@ import {
   type SurveyScore,
 } from '../../services/surveyPhotoVerification';
 import SurveyAiDisclaimer from './SurveyAiDisclaimer';
+import { damageNotesFrom, ratingFor } from '../../supabase/functions/_shared/surveyPhotoRules';
 import SurveyScoringRules from './SurveyScoringRules';
 
 const SLOT_LABEL: Record<string, string> = {
@@ -101,6 +102,10 @@ export default function SurveyScoreBreakdown({ score, compact = false, showRules
   const hasPossibleAiFlag = !hasHardAiFlag && aiFlags.some((d) => d.code === 'AI_IMAGE_POSSIBLE');
   const aiFlaggedSlots = [...new Set(aiFlags.map((d) => (d.slot ? SLOT_LABEL[d.slot] ?? d.slot : 'Foto')).filter(Boolean))];
   const clampedScore = Math.max(0, Math.min(100, Number(score.score ?? 0)));
+  // v2.99.0 — peringkat A sampai E dari skor dan status (tidak mengubah poin).
+  const rating = ratingFor(score.status, clampedScore, score.deductions.some((d) => d.hard));
+  // Kondisi awal kendaraan: kerusakan yang terlihat di foto, dicatat untuk asuransi.
+  const damages = damageNotesFrom(score.deductions);
 
   return (
     <section
@@ -114,6 +119,16 @@ export default function SurveyScoreBreakdown({ score, compact = false, showRules
             <style.Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             {SCORE_STATUS_LABEL[score.status]}
           </span>
+          {rating && (
+            <span
+              className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold ${style.badge}`}
+              aria-label={`Peringkat ${rating.rating}, ${rating.label}`}
+              title={rating.meaning}
+            >
+              Peringkat {rating.rating}
+              <span className="font-medium">· {rating.label}</span>
+            </span>
+          )}
         </div>
         <div className="text-right shrink-0">
           <p className={`text-lg font-bold tabular-nums leading-none ${style.text}`}>
@@ -188,6 +203,25 @@ export default function SurveyScoreBreakdown({ score, compact = false, showRules
           <CheckCircle2 className="h-3.5 w-3.5 text-brand-700 dark:text-emerald-400 shrink-0" aria-hidden="true" />
           Semua foto memenuhi standar inspeksi tanpa potongan poin.
         </p>
+      )}
+
+      {damages.length > 0 && (
+        <div className="rounded-xl border border-neutral-200/80 dark:border-white/10 bg-neutral-50/70 dark:bg-white/[0.03] px-3 py-2.5">
+          <p className="text-xs font-semibold text-neutral-900 dark:text-white">
+            Kondisi awal kendaraan tercatat ({damages.length} kerusakan)
+          </p>
+          <ul className="mt-1 space-y-0.5">
+            {damages.map((d, i) => (
+              <li key={`${d.slot ?? 'x'}-${i}`} className="text-xs leading-relaxed text-neutral-700 dark:text-neutral-300">
+                {d.severity === 'BERAT' ? 'Berat' : d.severity === 'SEDANG' ? 'Sedang' : 'Ringan'}
+                {d.slot ? ` · ${SLOT_LABEL[d.slot] ?? d.slot}` : ''}{d.detail ? `: ${d.detail}` : ''}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-2xs leading-snug text-neutral-500 dark:text-neutral-400">
+            Kerusakan yang sudah ada sebelum polis tidak dijamin asuransi. Catatan ini ikut terkirim ke asuransi.
+          </p>
+        </div>
       )}
 
       {score.unread_slots.length > 0 && (

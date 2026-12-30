@@ -323,3 +323,56 @@ export function photoReadCacheKey(slot: SurveySlot, sha256: string): string {
 export function setReadCacheMaterial(photos: Array<{ slot: SurveySlot; sha: string }>): string {
   return photos.map((p) => `${p.slot}:${p.sha}`).join('|');
 }
+
+// ── v2.99.0 — cakupan baca antar foto dan duplikat berkas persis ─────────────
+
+/**
+ * Kelompok foto luar untuk baca konsistensi (maks. 3 gambar per permintaan
+ * model). Kelompok pertama tetap depan, belakang, kanan (kunci cache lama tidak
+ * berubah); bila foto kiri ada, kelompok kedua kiri + depan + belakang supaya
+ * keempat sisi ikut dibandingkan lokasi dan kendaraannya.
+ */
+export function setReadGroups<T extends { slot: SurveySlot }>(photos: T[]): T[][] {
+  const ext = EXTERIOR_SLOTS
+    .map((s) => photos.find((p) => p.slot === s))
+    .filter((p): p is T => Boolean(p));
+  if (ext.length < 2) return [];
+  const groups: T[][] = [ext.slice(0, 3)];
+  if (ext.length > 3) groups.push([ext[3], ext[0], ext[1]]);
+  return groups;
+}
+
+type SetLevel = 'TIDAK' | 'MUNGKIN' | 'JELAS';
+const LEVEL_RANK: Record<SetLevel, number> = { TIDAK: 0, MUNGKIN: 1, JELAS: 2 };
+
+/** Gabung dua baca antar foto: ambil temuan terberat per pertanyaan beserta buktinya. */
+export function mergeSetReads<R extends {
+  differentVehicle: SetLevel; differentVehicleEvidence: string;
+  differentLocation: SetLevel; differentLocationEvidence: string;
+}>(reads: Array<R | null>): R | null {
+  const ok = reads.filter((r): r is R => Boolean(r));
+  if (ok.length === 0) return null;
+  const pick = (lvl: 'differentVehicle' | 'differentLocation', ev: 'differentVehicleEvidence' | 'differentLocationEvidence') =>
+    ok.reduce((best, r) => (LEVEL_RANK[r[lvl]] > LEVEL_RANK[best[lvl]] ? r : best), ok[0]);
+  const v = pick('differentVehicle', 'differentVehicleEvidence');
+  const l = pick('differentLocation', 'differentLocationEvidence');
+  return {
+    ...ok[0],
+    differentVehicle: v.differentVehicle,
+    differentVehicleEvidence: v.differentVehicleEvidence,
+    differentLocation: l.differentLocation,
+    differentLocationEvidence: l.differentLocationEvidence,
+  };
+}
+
+/** Jenis baris sp_photo_hashes untuk sidik berkas persis (SHA-256, 64 bit pertama). */
+export const EXACT_HASH_SOURCE = 'SURVEY_SHA';
+
+/**
+ * 64 bit pertama SHA-256 sebagai bigint bertanda (kolom bigint Postgres).
+ * Tidak butuh pustaka gambar, jadi tetap jalan saat hash visual gagal dimuat.
+ */
+export function exactHashFromSha(shaHex: string): bigint | null {
+  if (!/^[0-9a-f]{16}/i.test(shaHex)) return null;
+  return BigInt.asIntN(64, BigInt(`0x${shaHex.slice(0, 16)}`));
+}

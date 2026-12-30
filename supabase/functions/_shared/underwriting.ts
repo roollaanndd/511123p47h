@@ -109,6 +109,13 @@ export interface UwInput {
   isBrandNew: boolean;
   /** ISO date (YYYY-MM-DD) of the BSTK, brand-new cars only. */
   bstkDate?: string | null;
+  /**
+   * v2.99.0 — apakah kendaraan sudah punya STNK. Mobil baru yang sudah ber-STNK
+   * tetap wajib foto survei (aturan pemilik, 30 Des 2026); hanya mobil baru
+   * yang belum punya STNK yang cukup dengan BAST/BSTK. `undefined` = perilaku
+   * lama (tidak diketahui).
+   */
+  hasStnk?: boolean;
   isEv: boolean;
   isSportCar: boolean;
   leasingCompany?: string | null;
@@ -268,9 +275,11 @@ export function evaluateUnderwriting(rules: UwRules | null | undefined, input: U
         refer('BSTK_INVALID', 'Tanggal BSTK tidak valid.');
       } else if (days < 0) {
         refer('BSTK_FUTURE', 'Tanggal BSTK di masa depan. Polis tidak boleh mundur atau maju tanggal.');
+      } else if (days <= maxDays && input.hasStnk === true) {
+        info('BRAND_NEW_HAS_STNK', 'Mobil baru ini sudah punya STNK: foto kendaraan tetap wajib.');
       } else if (days <= maxDays) {
         survey = 'NON_SURVEY';
-        info('NON_SURVEY', `BSTK ${days} hari kerja, masih dalam batas ${maxDays} hari: tanpa survei foto.`);
+        info('NON_SURVEY', `BSTK ${days} hari kerja, masih dalam batas ${maxDays} hari: cukup BAST/BSTK, tanpa foto.`);
       } else {
         info('BSTK_LATE', `BSTK sudah ${days} hari kerja (batas ${maxDays}): wajib foto kendaraan.`);
       }

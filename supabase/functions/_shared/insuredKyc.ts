@@ -5,9 +5,19 @@
 //
 // Murni: tanpa impor, aman untuk Deno dan Vite.
 
+/**
+ * v2.99.0 — jenis pemegang polis. PERSONAL memakai KTP (NIK); COMPANY (PT, CV,
+ * koperasi, yayasan) memakai NPWP badan sebagai pengganti KTP, tanpa tanggal
+ * lahir dan pekerjaan.
+ */
+export type HolderType = 'PERSONAL' | 'COMPANY';
+
 export interface InsuredKyc {
+  holder_type?: HolderType;
   name?: string;
   nik?: string;
+  /** NPWP badan: 15 digit (format lama) atau 16 digit (format baru). */
+  npwp?: string;
   phone?: string;
   email?: string;
   /** YYYY-MM-DD */
@@ -51,6 +61,35 @@ export const OCCUPATION_OPTIONS: readonly string[] = [
 
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** NPWP badan: 15 digit (format lama) atau 16 digit (format NIK/NPWP baru). */
+export function isValidNpwp(v: unknown): boolean {
+  if (typeof v !== 'string') return false;
+  const d = v.replace(/[.\-\s]/g, '');
+  return /^\d{15,16}$/.test(d) && !/^(\d)\1+$/.test(d);
+}
+
+/** Hanya digit NPWP, tanpa titik dan strip. */
+export function npwpDigits(v: unknown): string {
+  return typeof v === 'string' ? v.replace(/\D/g, '').slice(0, 16) : '';
+}
+
+/** Format tampilan NPWP 15 digit: 01.234.567.8-901.000; 16 digit apa adanya. */
+export function formatNpwp(v: unknown): string {
+  const d = npwpDigits(v);
+  if (d.length !== 15) return d;
+  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}.${d.slice(8, 9)}-${d.slice(9, 12)}.${d.slice(12, 15)}`;
+}
+
+/**
+ * Nama pemilik di STNK yang jelas badan usaha: PT, CV, koperasi, yayasan,
+ * perum/persero, UD/firma, atau berakhiran Tbk.
+ */
+export function looksLikeCompanyName(v: unknown): boolean {
+  if (typeof v !== 'string') return false;
+  const n = v.trim().toUpperCase().replace(/\./g, ' ').replace(/\s+/g, ' ');
+  return /^(PT|CV|UD|FA|FIRMA|KOPERASI|KOP|YAYASAN|PERUM|PERSERO|PERUSAHAAN)\b/.test(n) || /\bTBK\b/.test(n);
+}
 
 export function isValidEmail(v: unknown): boolean {
   return typeof v === 'string' && v.length <= 200 && EMAIL_RE.test(v.trim());
@@ -139,17 +178,24 @@ export type KycErrors = Partial<Record<keyof InsuredKyc, string>>;
 export function validateInsuredKyc(input: KycValidationInput, now: Date = new Date()): { ok: boolean; errors: KycErrors } {
   const errors: KycErrors = {};
   const s = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
-  if (s(input.name).length < 2) errors.name = 'Isi nama lengkap sesuai KTP.';
+  const company = input.holder_type === 'COMPANY';
+  if (s(input.name).length < 2) errors.name = company ? 'Isi nama perusahaan sesuai NPWP.' : 'Isi nama lengkap sesuai KTP.';
   if (s(input.phone).replace(/\D/g, '').length < 9) errors.phone = 'Isi nomor HP yang aktif.';
-  if (!isValidNik(s(input.nik))) errors.nik = 'NIK harus 16 digit sesuai KTP.';
-  if (!isValidEmail(s(input.email))) errors.email = 'Isi email yang valid untuk kiriman e-polis.';
-  const bd = s(input.birth_date);
-  if (!bd) {
-    errors.birth_date = 'Isi tanggal lahir.';
-  } else if (!isValidIsoDate(bd) || ageOn(bd, jakartaTodayISO(now)) < 17 || ageOn(bd, jakartaTodayISO(now)) > 100) {
-    errors.birth_date = 'Tanggal lahir tidak wajar (usia 17–100 tahun).';
+  if (company) {
+    if (!isValidNpwp(s(input.npwp))) errors.npwp = 'NPWP perusahaan 15 atau 16 digit.';
+  } else if (!isValidNik(s(input.nik))) {
+    errors.nik = 'NIK harus 16 digit sesuai KTP.';
   }
-  if (!s(input.occupation)) errors.occupation = 'Pilih pekerjaan.';
+  if (!isValidEmail(s(input.email))) errors.email = 'Isi email yang valid untuk kiriman e-polis.';
+  if (!company) {
+    const bd = s(input.birth_date);
+    if (!bd) {
+      errors.birth_date = 'Isi tanggal lahir.';
+    } else if (!isValidIsoDate(bd) || ageOn(bd, jakartaTodayISO(now)) < 17 || ageOn(bd, jakartaTodayISO(now)) > 100) {
+      errors.birth_date = 'Tanggal lahir tidak wajar (usia 17–100 tahun).';
+    }
+    if (!s(input.occupation)) errors.occupation = 'Pilih pekerjaan.';
+  }
   if (input.addressRequired) {
     if (s(input.address).length < 8) errors.address = 'Isi alamat lengkap untuk pengiriman polis.';
     if (s(input.city).length < 2) errors.city = 'Isi kota.';
@@ -160,8 +206,8 @@ export function validateInsuredKyc(input: KycValidationInput, now: Date = new Da
   return { ok: Object.keys(errors).length === 0, errors };
 }
 
-const INSURED_LIMITS: Record<keyof InsuredKyc, number> = {
-  name: 200, nik: 16, phone: 30, email: 200, birth_date: 10,
+const INSURED_LIMITS: Record<Exclude<keyof InsuredKyc, 'holder_type'>, number> = {
+  name: 200, nik: 16, npwp: 16, phone: 30, email: 200, birth_date: 10,
   occupation: 80, address: 300, city: 80, postal_code: 5,
 };
 
@@ -170,16 +216,20 @@ export function sanitizeInsured(raw: unknown): InsuredKyc | null {
   if (!raw || typeof raw !== 'object') return null;
   const src = raw as Record<string, unknown>;
   const out: InsuredKyc = {};
-  for (const key of Object.keys(INSURED_LIMITS) as Array<keyof InsuredKyc>) {
+  if (src.holder_type === 'COMPANY' || src.holder_type === 'PERSONAL') out.holder_type = src.holder_type;
+  for (const key of Object.keys(INSURED_LIMITS) as Array<keyof typeof INSURED_LIMITS>) {
     const v = src[key];
     if (typeof v !== 'string' && typeof v !== 'number') continue;
     let str = String(v).replace(/\s+/g, ' ').trim();
-    if (key === 'nik' || key === 'postal_code') str = str.replace(/\D/g, '');
+    if (key === 'nik' || key === 'npwp' || key === 'postal_code') str = str.replace(/\D/g, '');
     str = str.slice(0, INSURED_LIMITS[key]);
     if (key === 'birth_date' && !isValidIsoDate(str)) continue;
     if (str) out[key] = str;
   }
-  return Object.keys(out).length > 0 ? out : null;
+  // Perusahaan tidak punya NIK, tanggal lahir atau pekerjaan; buang bila terkirim.
+  if (out.holder_type === 'COMPANY') { delete out.nik; delete out.birth_date; delete out.occupation; }
+  else delete out.npwp;
+  return Object.keys(out).filter((k) => k !== 'holder_type').length > 0 ? out : null;
 }
 
 /** Bersihkan pernyataan SPPA: hanya kunci dikenal sebagai boolean. */
