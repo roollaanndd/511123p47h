@@ -3,8 +3,10 @@
 //
 // Bidak bisa diketuk (asal lalu tujuan) atau diseret. Tiap petak tetap tombol
 // dengan namanya sendiri, jadi papan bisa dimainkan dengan keyboard dan pembaca
-// layar. Tidak ada waktu yang berjalan: kabar pekerjaan cukup tampil di atas.
+// layar. Tiap langkah punya waktu (bisa dimatikan); waktunya berhenti saat ada
+// kabar pekerjaan, dan bila habis satu langkah dijalankan, bukan langsung kalah.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { PATHY_OPEN_EVENT } from '../../shared/PathyChat';
 import { useHaptic } from '../../ui/useHaptic';
 import { useFocusBar } from '../ui/focusBar';
 import { useHeroStage } from '../ui/BukitHero';
@@ -15,17 +17,17 @@ import {
 } from './caturAturan';
 import type { GameScreenProps } from './AgentGame';
 import { newMatchId, openWhatsApp, REACTIONS, receiveTurn, turnMessage, type Match, type MatchMode, type Seat } from './link';
-import { dropMatch, loadMatches, saveMatch } from './progress';
+import { ClockChoice, MoveClock } from './MoveClock';
+import type { Reward } from './naik';
+import { dropMatch, earn, loadClock, loadMatches, saveClock, saveMatch, type Clock } from './progress';
+import { RewardPanel } from './Lencana';
 import { Art, Choices, GameHead, Line, NewsBar, QuietSheet, ReactionSheet, REFUSED, seatName, SendPanel, useNote } from './shared';
+import { RIVALS, Shout, Tokoh, useRival, type Cue } from './Tokoh';
 
 const LETTERS = ' pnbrqk';
 const PIECE_NAMES = ['', 'pion', 'kuda', 'gajah', 'benteng', 'menteri', 'raja'];
 const COLOURS = ['Putih', 'Hijau'] as const;
-const LEVELS: ReadonlyArray<{ id: ChessLevel; title: string; hint: string; art: string }> = [
-  { id: 'santai', title: 'Santai', hint: 'Buat pemula', art: 'catur-putih-p' },
-  { id: 'sedang', title: 'Sedang', hint: 'Cukup seru', art: 'catur-putih-n' },
-  { id: 'serius', title: 'Serius', hint: 'Menantang', art: 'catur-putih-q' },
-];
+const LEVELS: readonly ChessLevel[] = ['santai', 'sedang', 'serius'];
 /** Cara jalan tiap bidak, untuk yang baru belajar. */
 const MOVES: ReadonlyArray<[letter: string, name: string, how: string]> = [
   ['p', 'Pion', 'Maju satu petak, atau dua di langkah pertamanya. Makannya miring.'],
@@ -44,7 +46,15 @@ const DRAWS: Record<Exclude<ChessEnd['kind'], 'mat'>, string> = {
 const SQUARES = Array.from({ length: 64 }, (_, i) => (i >> 3) * 16 + (i & 7));
 /** Bidak lengkap tiap sisi, untuk menghitung yang sudah dimakan. */
 const FULL_SET: ReadonlyArray<[kind: number, count: number]> = [[QUEEN, 1], [ROOK, 2], [BISHOP, 2], [KNIGHT, 2], [PAWN, 8]];
-const THINK_AT_LEAST_MS = 480;
+/** Lama komputer berpikir, milidetik. Langkah yang jelas dijalankan lebih cepat. */
+const THINKING: Record<ChessLevel, readonly [number, number]> = { santai: [1700, 3000], sedang: [2200, 4200], serius: [2800, 5600] };
+function thinkingTime(game: ChessGame, level: ChessLevel): number {
+  const [least, most] = THINKING[level];
+  const time = least + Math.random() * (most - least);
+  return legalMoves(game.position).length <= 2 || game.moves.length < 4 ? time * 0.55 : time;
+}
+/** Sesudah dua kali waktunya habis tanpa ada yang menyentuh papan, permainan dijeda. */
+const IDLE_LIMIT = 2;
 
 const seatOf = (side: Side): Seat => (side === WHITE ? 0 : 1);
 const sideOfSeat = (seat: Seat): Side => (seat === 0 ? WHITE : GREEN);
@@ -104,7 +114,23 @@ function useComputer() {
   }, [stop]);
 }
 
-type Sheet = 'opponent' | 'moves' | 'resign' | 'reaction' | 'quiet' | 'result' | 'refused' | null;
+/** Reaksi lawan atas satu langkah. Yang kecil hanya kadang-kadang, supaya tidak ramai. */
+function cueFor(before: ChessGame, move: number, after: ChessGame, byRival: boolean): Cue | null {
+  const taken = flags(move) === 3 ? PAWN : flags(move) & 1 ? kindOf(before.position.board[to(move)]) : 0;
+  const check = inCheck(after.position);
+  if (byRival) {
+    if (taken === QUEEN) return 'makan-menteri';
+    if (check) return 'skak';
+    if (taken === PAWN) return Math.random() < 0.5 ? 'makan' : null;
+    return taken ? 'makan-besar' : null;
+  }
+  if (taken === QUEEN) return 'dimakan-menteri';
+  if (taken && taken !== PAWN) return 'dimakan-besar';
+  if (check) return 'diskak';
+  return taken && Math.random() < 0.35 ? 'dimakan' : null;
+}
+
+type Sheet = 'opponent' | 'clock' | 'moves' | 'resign' | 'reaction' | 'quiet' | 'result' | 'refused' | null;
 
 const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, onDismissNews, opening, onOpened }) => {
   const haptic = useHaptic();
@@ -124,6 +150,19 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
   /** Langkah yang disarankan; `null` selagi dicari. */
   const [hint, setHint] = useState<{ from: number; to: number } | null | undefined>(undefined);
   const [note, say] = useNote();
+  const rival = useRival();
+  const [clock, setClock] = useState<Clock>(() => loadClock(agentId));
+  const [reward, setReward] = useState<Reward | null>(null);
+  /** Ada langkah yang dijalankan sejak layar ini dibuka; hasil lama tidak dihitung lagi. */
+  const live = useRef(false);
+  /** Pathy dibuka, atau tidak ada yang menyentuh papan: waktunya berhenti sampai papan disentuh. */
+  const [resting, setResting] = useState(false);
+  const idle = useRef(0);
+  useEffect(() => {
+    const leave = () => setResting(true);
+    window.addEventListener(PATHY_OPEN_EVENT, leave);
+    return () => window.removeEventListener(PATHY_OPEN_EVENT, leave);
+  }, []);
 
   const { position } = game;
   const seat = seatOf(position.turn);
@@ -131,12 +170,14 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
   const mine = Boolean(match) && !over && !arriving && (match!.mode === 'two' || seat === match!.me);
   const legal = useMemo(() => (over ? [] : legalMoves(position)), [position, over]);
   const check = !over && inCheck(position);
-  const levelName = LEVELS.find(l => l.id === match?.level)?.title.toLowerCase();
+  const foe = match?.mode === 'bot' ? RIVALS[match.level] : null;
+  const timed = match !== null && match.mode !== 'link';
+  const paused = resting || news !== null || sheet !== null || promoting !== null || arriving || over;
 
   useHeroStage('siang');
   useFocusBar({
     title: 'Catur', hero: true, onBack: onExit,
-    eyebrow: match?.mode === 'bot' ? `Komputer ${levelName}` : match?.mode === 'two' ? 'Berdua di satu HP' : match ? 'Bergantian dengan rekan' : 'Pilih lawan',
+    eyebrow: foe ? `Lawan ${foe.name}` : match?.mode === 'two' ? 'Berdua di satu HP' : match ? 'Bergantian dengan rekan' : 'Pilih lawan',
   });
 
   /* ── Membuka permainan ────────────────────────────────────────────────── */
@@ -145,13 +186,17 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
 
   const show = useCallback((next: Match, g: ChessGame) => {
     setMatch(next); setGame(g); setPieces(piecesOf(g.position));
-    setPicked(-1); setPromoting(null); setResigned(null); setReaction(-1); setBubble(''); setArriving(false); setHint(undefined); setSheet(null);
+    setPicked(-1); setPromoting(null); setResigned(null); setReaction(-1); setBubble(''); setArriving(false); setHint(undefined); setSheet(null); setReward(null); setResting(false); rival.hush();
+    live.current = false; idle.current = 0;
     setFlipped(next.mode !== 'two' && next.me === 1);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const start = useCallback((mode: MatchMode, level: ChessLevel, me: Seat = 0) => {
     const next: Match = { id: newMatchId(), mode, level, me, text: '' };
     saveMatch(agentId, 'catur', next);
     show(next, newGame());
+    if (mode === 'bot') rival.say(RIVALS[level].hello);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [agentId, show]);
 
   /** Menggerakkan bidak dan mencatatnya. `text` tautan yang datang sudah disimpan pemanggil. */
@@ -160,6 +205,8 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
     if (!next) return;
     const captured = flags(move) & 1;
     if (captured) haptic.tap(); else haptic.selection();
+    live.current = true;
+    if (current.mode === 'bot' && !next.end) { const cue = cueFor(g, move, next, seatOf(g.position.turn) !== current.me); if (cue) rival.react(cue); }
     setGame(next);
     setPieces(ps => movePieces(ps, move, g.position.turn));
     setPicked(-1);
@@ -221,9 +268,10 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
     let wanted = true;
     let timer = 0;
     const began = performance.now();
+    const pace = thinkingTime(game, match.level);
     void compute(game, match.level).then(move => {
       if (!wanted || move === null) return;
-      timer = window.setTimeout(() => { if (wanted) advance(match, game, move); }, Math.max(0, THINK_AT_LEAST_MS - (performance.now() - began)));
+      timer = window.setTimeout(() => { if (wanted) advance(match, game, move); }, Math.max(0, pace - (performance.now() - began)));
     });
     return () => { wanted = false; window.clearTimeout(timer); };
   }, [botTurn, game, match, compute, advance]);
@@ -235,17 +283,36 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
     if (!mine || hint === null) return;
     setPicked(-1);
     setHint(null);
+    if (match?.mode === 'bot') rival.react('bocoran');
     void compute(game, 'serius').then(move => {
       if (alive.current && latest.current === game) setHint(move === null ? undefined : { from: from(move), to: to(move) });
     });
   };
+
+  /** Waktunya habis: satu langkah biasa dijalankan, permainan jalan terus. */
+  const outOfTime = () => {
+    if (!match || !mine) return;
+    idle.current += 1;
+    if (idle.current >= IDLE_LIMIT) setResting(true);
+    if (match.mode === 'bot') rival.react('habis'); else say(`Waktu ${COLOURS[seat]} habis, satu langkah dijalankan.`);
+    setPicked(-1); setPromoting(null);
+    void compute(game, 'santai').then(move => { if (alive.current && move !== null && latest.current === game) advance(match, game, move); });
+  };
+  const pickClock = (c: Clock) => { setClock(c); saveClock(agentId, c); };
 
   /* ── Selesai ──────────────────────────────────────────────────────────── */
   const winner: Seat | null = resigned !== null ? (resigned === 0 ? 1 : 0) : game.end?.kind === 'mat' ? seatOf(game.end.winner) : null;
   useEffect(() => {
     if (!over || !match) return undefined;
     if (winner !== null && (match.mode === 'two' || winner === match.me)) haptic.success();
-    const timer = window.setTimeout(() => setSheet('result'), 700);
+    if (match.mode === 'bot') rival.react(winner === null ? 'remis' : winner === match.me ? 'kalah' : 'menang');
+    if (live.current && game.end) {
+      const result = winner === null ? 'remis' : winner === match.me ? 'menang' : 'kalah';
+      setReward(earn(agentId, { game: 'catur', result, level: match.mode === 'bot' ? match.level : null }));
+      if (match.mode !== 'link') dropMatch(agentId, 'catur', match.id);
+    }
+    // Reaksi lawan terlihat dulu, baru hasilnya.
+    const timer = window.setTimeout(() => setSheet('result'), match.mode === 'bot' ? 2000 : 700);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [over, match?.id]);
@@ -285,6 +352,7 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
     const kept = { ...match, text: g.text };
     saveMatch(agentId, 'catur', kept);
     show(kept, g);
+    if (kept.mode === 'bot') rival.react('ulang');
   };
   const canUndo = match?.mode !== 'link' && !over && !arriving && game.moves.length >= (match?.mode === 'bot' ? (seat === match.me ? 2 : 1) : 1);
 
@@ -315,6 +383,8 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
     return flipped ? (7 - y) * 16 + 7 - x : y * 16 + x;
   };
   const onDown = (e: React.PointerEvent) => {
+    idle.current = 0;
+    if (resting) setResting(false);
     if (!mine || e.button > 0 || drag.current) return;
     const q = squareAt(e);
     if (q < 0) return;
@@ -350,9 +420,10 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
   const top: Seat = match && match.mode !== 'two' ? (match.me === 0 ? 1 : 0) : 1;
   const bottom: Seat = top === 0 ? 1 : 0;
   const status = (s: Seat): string => {
-    if (!match || over || seat !== s) return match?.mode === 'bot' && match.me !== s ? `Tingkat ${levelName}` : `Bidak ${COLOURS[s].toLowerCase()}`;
+    if (!match || over || seat !== s) return foe && match?.me !== s ? `Tingkat ${match.level}` : `Bidak ${COLOURS[s].toLowerCase()}`;
     const warn = check ? 'Raja terancam. ' : '';
     if (match.mode === 'two' || s === match.me) {
+      if (resting && timed && clock > 0) return 'Dijeda, ketuk papan untuk lanjut';
       if (hint === null) return 'Mencari langkah yang bagus';
       if (hint) return 'Coba langkah yang menyala';
       if (picked >= 0) return targets.size > 0 ? 'Ketuk salah satu titik untuk jalan' : 'Bidak itu belum bisa jalan';
@@ -368,23 +439,51 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
       return Array.from({ length: Math.max(0, full - left) }, (_, i) => ({ key: `${kind}-${i}`, code: kind | foe }));
     });
   };
+  const clockOf = (s: Seat) => timed && (
+    <MoveClock
+      key={`${match.id}-${game.moves.length}-${clock}`} seconds={clock} turn={seat === s && !over} running={!paused && game.moves.length > 0}
+      onLow={() => { if (foe && s === match.me) rival.react('mepet'); }} onOut={outOfTime} onOpen={() => setSheet('clock')}
+    />
+  );
+  /** Lirikan lawan mengikuti langkah terakhir di papan. */
+  const gaze = useMemo<readonly [number, number]>(() => {
+    const m = game.moves[game.moves.length - 1];
+    if (m === undefined) return [0, 0.4];
+    const x = to(m) & 7;
+    return [((flipped ? 7 - x : x) - 3.5) / 3.5, 0.8];
+  }, [game.moves, flipped]);
+  /** Lawan komputer duduk di seberang papan. */
+  const rivalSeat = foe && match && (
+    <div className="agt-seat" data-turn={(!over && seat === top) || undefined}>
+      <button type="button" className="agt-seat__face" aria-label={`Colek ${foe.name}`} onClick={() => rival.react('colek')}>
+        <Tokoh who={foe.who} mood={rival.mood ?? (botTurn ? 'mikir' : 'tenang')} gaze={gaze} />
+      </button>
+      <span className="agt-seat__text">
+        <b>{foe.name}</b><small>{status(top)}</small>
+        <span className="agm-person__taken" aria-hidden="true">{captured(top).map(c => <Art key={c.key} name={artOf(c.code)} width={180} height={180} />)}</span>
+        {rival.line && <span key={rival.line} className="agt-say" role="status">{rival.line}</span>}
+      </span>
+      {clockOf(top)}
+    </div>
+  );
   const person = (s: Seat) => (
     <div className="agm-person" data-turn={(Boolean(match) && !over && seat === s) || undefined}>
       <span className="agm-person__face"><Art name={`catur-${s === 0 ? 'putih' : 'hijau'}-${s === 0 ? 'k' : 'n'}`} width={180} height={180} /></span>
       <span className="min-w-0"><b>{seatName(match, s, COLOURS)}</b><small>{status(s)}</small></span>
       <span className="agm-person__taken" aria-hidden="true">{captured(s).map(c => <Art key={c.key} name={artOf(c.code)} width={180} height={180} />)}</span>
+      {clockOf(s)}
       {bubble && s === top && <span className="agm-bubble">{bubble}</span>}
     </div>
   );
   const waiting = match?.mode === 'link' && !over && !arriving && seat !== match.me && game.moves.length > 0;
-  const resultTitle = winner === null ? 'Remis' : match?.mode === 'two' ? `${COLOURS[winner]} menang` : winner === match?.me ? 'Anda menang' : match?.mode === 'bot' ? 'Komputer menang kali ini' : 'Rekan menang';
+  const resultTitle = winner === null ? 'Remis' : match?.mode === 'two' ? `${COLOURS[winner]} menang` : winner === match?.me ? 'Anda menang' : foe ? `${foe.name} menang kali ini` : 'Rekan menang';
   const resultWhy = resigned !== null
     ? match?.mode === 'two' ? `${COLOURS[resigned]} menyerah.` : resigned === match?.me ? 'Anda menutup permainan ini.' : 'Rekan Anda menyerah.'
     : game.end && game.end.kind !== 'mat' ? DRAWS[game.end.kind] : `Skakmat dalam ${Math.ceil(game.moves.length / 2)} langkah.`;
 
   return (
-    <section className="agg agm" data-waiting={waiting || undefined} aria-label="Catur">
-      <GameHead>{person(top)}</GameHead>
+    <section className="agg agm agm-catur" data-waiting={waiting || undefined} aria-label="Catur">
+      <GameHead>{rivalSeat || person(top)}</GameHead>
       <NewsBar news={news} onOpen={onOpenNews} onDismiss={onDismissNews} />
       {note}
 
@@ -418,6 +517,7 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
             </span>
           ))}
         </div>
+        {rival.shout && <Shout key={rival.shout.key} text={rival.shout.text} />}
       </div>
 
       {person(bottom)}
@@ -436,13 +536,15 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
       </div>
 
       <AgBottomSheet open={sheet === 'opponent'} onClose={() => { setSheet(null); if (!match) onExit(); }} title="Lawan komputer">
-        <div className="agm-levels">
+        <div className="agt-pick">
           {LEVELS.map(l => (
-            <button key={l.id} type="button" className="ag-press" onClick={() => start('bot', l.id)}>
-              <Art name={l.art} width={180} height={180} /><b>{l.title}</b><small>{l.hint}</small>
+            <button key={l} type="button" className="ag-press" onClick={() => start('bot', l)}>
+              <Tokoh who={RIVALS[l].who} /><b>{RIVALS[l].name}</b><small>{RIVALS[l].hint}</small>
             </button>
           ))}
         </div>
+        <p className="agm-sheet__label">Waktu tiap langkah</p>
+        <ClockChoice value={clock} onPick={pickClock} />
         <p className="agm-sheet__label">Atau dengan rekan</p>
         <Choices<'two' | 'link'>
           items={[
@@ -452,6 +554,11 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
           onPick={mode => { start(mode, 'sedang'); if (mode === 'link') say('Jalan dulu, lalu kirim langkahnya ke rekan.'); }}
         />
         <AgButton variant="quiet" className="mt-2 w-full" onClick={() => setSheet('moves')}>Cara jalan tiap bidak</AgButton>
+      </AgBottomSheet>
+      <AgBottomSheet open={sheet === 'clock'} onClose={() => setSheet(null)} title="Waktu tiap langkah">
+        <ClockChoice value={clock} onPick={pickClock} />
+        <p className="agm-sheet__text mt-4">Kalau waktunya habis Anda tidak kalah. Satu langkah dijalankan untuk Anda, lalu permainan jalan terus.</p>
+        <div className="agm-sheet__actions"><AgButton onClick={() => setSheet(null)}>Kembali ke papan</AgButton></div>
       </AgBottomSheet>
       <AgBottomSheet open={sheet === 'moves'} onClose={() => setSheet('opponent')} title="Cara jalan bidak">
         <p className="agm-sheet__text">Kepung raja lawan sampai tidak bisa lari.</p>
@@ -505,6 +612,7 @@ const Catur: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenNews, o
       </AgBottomSheet>
       <AgBottomSheet open={sheet === 'result'} onClose={() => setSheet(null)} title={resultTitle}>
         <p className="agm-sheet__text">{resultWhy}</p>
+        {reward && <RewardPanel reward={reward} />}
         <div className="agm-sheet__actions">
           {match?.mode === 'link' && lastByMe && !match.sent && <AgButton onClick={() => send(resigned !== null ? 'resign' : 'over')}>Kirim hasilnya ke rekan</AgButton>}
           <AgButton variant={match?.mode === 'link' && lastByMe && !match.sent ? 'spark' : 'primary'} onClick={again}>{match?.mode === 'bot' ? 'Main lagi, tukar warna' : 'Main lagi'}</AgButton>

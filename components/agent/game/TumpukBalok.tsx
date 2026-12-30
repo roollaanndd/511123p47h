@@ -7,7 +7,9 @@ import { useFocusBar } from '../ui/focusBar';
 import { useHeroStage } from '../ui/BukitHero';
 import { AgBottomSheet, AgButton } from '../ui/kit';
 import type { GameScreenProps } from './AgentGame';
-import { loadTower, saveTower } from './progress';
+import { RewardPanel } from './Lencana';
+import type { Reward } from './naik';
+import { earn, loadTower, saveTower } from './progress';
 import { NewsBar } from './shared';
 import { drop, heightOf, newTower, slideAt, type Slab, type Tower } from './tumpuk';
 
@@ -55,6 +57,7 @@ const TumpukBalok: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenN
   const [cheer, setCheer] = useState<{ text: string; key: number } | null>(null);
   const [over, setOver] = useState(false);
   const [sheet, setSheet] = useState(false);
+  const [reward, setReward] = useState<Reward | null>(null);
 
   const canvas = useRef<HTMLCanvasElement>(null);
   const tower = useRef<Tower>(newTower());
@@ -196,6 +199,7 @@ const TumpukBalok: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenN
       haptic.error();
       setOver(true);
       if (level > best) { setBest(level); saveTower(agentId, level); }
+      setReward(earn(agentId, { game: 'tumpuk', height: level }));
       window.setTimeout(() => setSheet(true), 900);
       return;
     }
@@ -227,6 +231,7 @@ const TumpukBalok: React.FC<GameScreenProps> = ({ agentId, onExit, news, onOpenN
           <strong>{height}</strong>
           <p>lantai. {height >= best ? 'Belum pernah setinggi ini.' : `Terbaik Anda ${best} lantai.`}</p>
         </div>
+        {reward && <RewardPanel reward={reward} />}
         <div className="agm-sheet__actions">
           <AgButton onClick={again}>Main lagi</AgButton>
           <AgButton variant="quiet" onClick={onExit}>Pilih game lain</AgButton>

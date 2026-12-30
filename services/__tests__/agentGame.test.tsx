@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // Pintu ke game di Agent App: ikon di Beranda, kartu di Order terkirim, dan
 // alamat lama. Aturan dan layar tiap game: agentGameRingan.test.tsx (Kuis
-// Puncak, Cari Beda, Tebak Kata, Tumpuk Balok) dan agentGameBoard.test.tsx (Catur).
+// Puncak, Cari Beda, Tebak Kata, Tumpuk Balok), agentGameBoard.test.tsx (Catur),
+// dan agentGameJadul.test.tsx (Tegel Jadul, Ular Kebun, Congklak, level dan lencana).
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -26,7 +27,7 @@ describe('Pintu ke game', () => {
 
     expect(gamesLine(AGENT_GAMES.slice(0, 1))).toBe(AGENT_GAMES[0].hook.id);
     expect(gamesLine(AGENT_GAMES.slice(0, 2))).toBe('Kuis Puncak dan Cari Beda');
-    expect(gamesLine(AGENT_GAMES)).toBe('Kuis Puncak, Cari Beda, dan 3 game lain');
+    expect(gamesLine(AGENT_GAMES)).toBe('Kuis Puncak, Cari Beda, dan 6 game lain');
     expect(gamesArt(AGENT_GAMES)).toHaveLength(3);
   });
 
@@ -43,7 +44,7 @@ describe('Pintu ke game', () => {
   });
 
   it('Tameng Jalan sudah diganti: tidak di daftar, dan alamat lamanya membuka daftar game', () => {
-    expect(AGENT_GAMES.map(g => g.id)).toEqual(['kuis', 'beda', 'kata', 'tumpuk', 'catur']);
+    expect(AGENT_GAMES.map(g => g.id)).toEqual(['kuis', 'beda', 'kata', 'tumpuk', 'catur', 'tegel', 'ular', 'congklak']);
     expect(agentScreenFromHash('#game-tameng')).toBe('game');
     expect(agentScreenFromHash('#game')).toBe('game');
     expect(isForeignHash('#game-tameng')).toBe(false);
@@ -51,6 +52,6 @@ describe('Pintu ke game', () => {
   });
 
   it('gayanya tidak mengunduh dari luar', () => {
-    for (const file of ['agent-game', 'agent-game-board', 'agent-game-ringan']) expect(read(`src/styles/${file}.css`), file).not.toMatch(/url\(['"]?https?:/);
+    for (const file of ['agent-game', 'agent-game-board', 'agent-game-ringan', 'agent-game-naik', 'agent-game-lawan', 'agent-game-jadul']) expect(read(`src/styles/${file}.css`), file).not.toMatch(/url\(['"]?https?:/);
   });
 });

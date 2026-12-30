@@ -60,7 +60,7 @@ export const POSTERS: readonly PosterSpec[] = [
   },
   {
     id: 'motor', title: 'Asuransi motor', titleEn: 'Motorcycle insurance', deep: '#4A2A08', paper: '#FFE6B5',
-    photos: ['motor-senja', 'motor-pantai', 'motor-kunci'],
+    photos: ['motor-senja', 'motor-pantai'],
     copies: [
       { headline: 'Asuransi motor, cukup foto STNK', body: 'Premi mengikuti tarif OJK, dan Anda memilih sendiri perusahaan asuransinya.' },
       { headline: 'Motor dipakai tiap hari? Lindungi juga', body: 'Kirim foto STNK ke saya, dan saya carikan pilihan polisnya.' },
@@ -68,7 +68,7 @@ export const POSTERS: readonly PosterSpec[] = [
   },
   {
     id: 'baru', title: 'Mobil baru', titleEn: 'New car', deep: '#1D2B25', paper: '#E6ECE2',
-    photos: ['baru-biru', 'baru-putih'],
+    photos: ['baru-biru', 'baru-putih', 'baru-kunci'],
     copies: [
       { headline: 'Mobil baru, polis sampai 3 tahun', body: 'Di OONA Insurance, polis mobil baru bisa dibuat untuk 1, 2, atau 3 tahun sekaligus.' },
       { headline: 'Baru ambil mobil? Urus polisnya sekalian', body: 'Pilih masa polis 1 sampai 3 tahun di OONA Insurance, khusus mobil baru.' },
@@ -86,7 +86,7 @@ export const POSTERS: readonly PosterSpec[] = [
 
 /** Tinggi pusat perhatian tiap foto (0 atas, 1 bawah), untuk potongan mendatar. */
 const FOCUS: Record<string, number> = {
-  'mobil-atas': 0.62, 'mobil-hutan': 0.62, 'motor-pantai': 0.7, 'motor-senja': 0.5, 'motor-kunci': 0.72,
+  'mobil-atas': 0.62, 'mobil-hutan': 0.62, 'motor-pantai': 0.7, 'motor-senja': 0.5, 'baru-kunci': 0.72,
   'mudik-malam': 0.78, 'mudik-senja': 0.6, 'hujan-malam': 0.6, 'hujan-genangan': 0.42,
   'perpanjangan-spion': 0.8, 'perpanjangan-bukit': 0.45, 'baru-putih': 0.62, 'baru-biru': 0.5,
 };

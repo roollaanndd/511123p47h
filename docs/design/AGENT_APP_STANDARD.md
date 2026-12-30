@@ -94,22 +94,27 @@ Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada
 - **Lembar perjanjian** (`ready/OrderAgreementSheet.tsx`): ringkasan empat butir yang menyebut pasalnya, teks lengkap satu layar, dan **dua kotak centang terpisah** (perjanjian, S&K). Keduanya terkunci sampai teksnya dibaca ke akhir dan tidak pernah tercentang dari awal. Ringkasan harus ikut berubah bila pasal 2, 3, 4, atau 9 direvisi. Pencatatannya satu dengan gerbang di dalam aplikasi (`useAgreementConsent.ts`).
 - **Pengenalan aplikasi** tidak terbuka sendiri: kartu "Kenali aplikasi" di Beranda sampai dibuka atau ditutup, dan selalu ada di Profil.
 
-### 0.0.8 Game (v2.83.0, v2.85.0)
+### 0.0.8 Game (v2.83.0, v2.85.0, v2.97.0)
 
 Game ringan untuk waktu tunggu mitra (permintaan pemilik 24 Des 2026).
 
-- **Satu ikon di menu Beranda** (permintaan pemilik 25 Des 2026). Ikon "Game" ada di deretan menu di bawah produk, dan membuka daftar semua game (`#game`, `game/GameHub.tsx`). Deretnya tetap empat ikon. Kartu `WaitCard` hanya di layar Order terkirim. Tidak di nav bar, tidak pernah muncul sendiri, tanpa lencana atau notifikasi ajakan main.
+- **Satu ikon di menu Beranda** (permintaan pemilik 25 Des 2026). Ikon "Game" ada di deretan menu di bawah produk, dan membuka daftar semua game (`#game`, `game/GameHub.tsx`). Deretnya tetap empat ikon. Kartu `WaitCard` hanya di layar Order terkirim. Tidak di nav bar, tidak pernah muncul sendiri, tanpa titik merah atau notifikasi ajakan main.
 - **Langsung dipahami.** Pemilik menolak game yang susah dimengerti (25 Des 2026). Tiap game harus jelas dalam beberapa detik dari layar pertama tanpa membaca aturan, dan bisa dimainkan sendiri. Game baru dicoba pemilik sebagai contoh dulu, baru digabung setelah ia setuju.
-- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur. Tameng Jalan dilepas di v2.85.0; `#game-tameng` membuka daftar.
+- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur, Tegel Jadul, Ular Kebun, Congklak. Tameng Jalan dilepas di v2.85.0; `#game-tameng` membuka daftar.
 - Tiap game punya alamat sendiri (`#game-kuis`, `#game-catur`, …), dan tutupnya kembali ke daftar.
 - **Pekerjaan lebih dulu.** Kabar yang masuk selalu tampil di atas dengan tombol Buka, dan menghentikan waktu di Cari Beda serta gerak balok di Tumpuk Balok. Membuka Pathy juga menghentikan waktu di Cari Beda. Meninggalkan aplikasi tidak pernah membuat kalah.
 - **Alur fokus**: tanpa dock, tutup di bar atas, setinggi layar tanpa digulir, tombol jawaban di jangkauan ibu jari. Papan memakai sisa tinggi layar (`--agm-board`), bukan ukuran tetap. Game berwaktu selalu punya pilihan "Tanpa waktu".
 - **Soal kuis harus benar** (`game/soalKuis.ts`). Tiap jawaban dicocokkan dengan halaman di `src` sebelum masuk; soal yang jawabannya cepat berubah (pejabat, harga, rekor musiman) tidak dipakai. Soal asuransi hanya istilah umum, bukan janji jaminan. Jangan memakai nama, logo, musik, atau tampilan acara kuis yang sudah ada.
-- **Tebak Kata** (`game/kata.ts`): urutan kata mengikuti tanggal WIB sejak 25 Des 2026. Menambah atau menghapus kata mengocok ulang urutannya, jadi kata di hari rilis itu ikut berubah.
+- **Tebak Kata** (`game/kata.ts`, `kataDaftar.ts`): kata 3 sampai 10 huruf dengan tema yang terlihat. Kata harian mengikuti tanggal WIB sejak 25 Des 2026. Menambah atau menghapus kata mengocok ulang urutannya: tambahkan kata harian yang sudah lewat, termasuk hari rilis, ke `FIRST_DAYS`, supaya tebakan yang tersimpan tetap cocok. Kata yang bisa menyinggung orang tidak dipakai.
+- **Level dan lencana** (`game/naik.ts`, permintaan pemilik 26 Des 2026). Tiap permainan memanggil `earn()` di akhir, dan hasilnya tampil lewat `RewardPanel`. Bintang hanya bertambah. Tidak bernilai uang, tidak bisa ditukar koin, tidak dikirim ke server, dan tidak dibandingkan dengan mitra lain. Hadiah yang bernilai uang butuh kata pemilik sendiri.
+- **Lawan komputer** (`game/Tokoh.tsx`): Kura-kura, Kancil, Burung Hantu. Reaksinya selalu mengikuti kejadian di papan, singkat, ramah, dan tidak merendahkan pemain. Dipakai Catur dan Congklak lewat `useRival()`.
+- **Waktu tiap langkah di Catur** (`game/MoveClock.tsx`): bawaannya 1 menit, bisa dimatikan. Habis berarti satu langkah dijalankan, bukan kalah. Berhenti saat ada kabar, lembar terbuka, Pathy dibuka, atau aplikasi ditinggalkan. Main lewat tautan tidak memakai waktu.
+- **Cari Beda** (`game/beda.ts`): gambar disusun dari tempat dan benda secara acak, jadi tidak punya daftar yang bisa habis. Menambah tempat: satu entri di `SCENES`, satu `beda-latar-<id>.webp`, dan bendanya di `THINGS`. Uji memeriksa semua perbedaannya terlihat, bisa diketuk, dan gambarnya ada.
+- **Game gaya lama** memakai nama, bentuk, papan, dan gambar SurePath sendiri. Jangan memakai nama, logo, musik, bentuk, atau tampilan game orang lain, termasuk di kode.
 - **Kanvas di Tumpuk Balok**: tiap balok digambar sekali ke kanvas kecil lalu ditempel. Menggambar ulang bentuknya di tiap bingkai pernah menghentikan WebKit setelah sekitar 25 lantai.
 - **Main antar mitra tanpa server.** Berdua di satu HP, atau bergantian lewat tautan WhatsApp (`game/link.ts`). Seluruh permainan ada di bagian `#` tautannya, jadi tidak sampai ke server. Isinya hanya langkah: tanpa nama, nomor, akun, atau teks bebas. Mitra sendiri yang memilih penerima dan menekan kirim. HP penerima memutar ulang permainannya dan menolak langkah tidak sah, riwayat yang berbeda, atau tambahan lebih dari satu giliran.
-- **Tanpa nama.** Lawan selalu tampil sebagai Komputer, Rekan, atau warna bidaknya.
-- **Tanpa hadiah.** Tidak ada koin, komisi, taruhan, atau peringkat antar mitra. Yang disimpan di HP hanya angka permainan dan tebakan kata hari ini, per akun, tanpa data klien. Catur: satu permainan lokal dan paling banyak lima dengan rekan.
+- **Tanpa nama.** Lawan tampil sebagai tokoh hewan, Rekan, atau warna bidaknya.
+- **Tanpa hadiah uang.** Tidak ada koin, komisi, taruhan, atau peringkat antar mitra. Yang disimpan di HP hanya angka permainan, permainan yang belum selesai, dan tebakan kata, per akun, tanpa data klien. Catur: satu permainan lokal dan paling banyak lima dengan rekan.
 - **Menambah game**: satu entri di `game/registry.ts`, satu layar di `game/AgentGame.tsx`, satu alamat di `agentRoutes.ts`, dan satu sampul di `public/art/game`. Kartu dan daftarnya tidak diubah. Kepala bukit, kabar, pilih lawan, dan panel kirim sudah ada di `game/shared.tsx`.
 - Yang bergerak terus hanya transform, dan loop animasinya berhenti saat dijeda. Gambarnya di `public/art/game`: benda di bawah 20 KB, sampul di bawah 26 KB.
 

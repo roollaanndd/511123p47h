@@ -1,0 +1,58 @@
+/* ─────────────────────────────────────────────────────────────────────────
+ * Level dan lencana di semua game: kartu di daftar game, rak lencana, dan
+ * panel hasil sesudah bermain.
+ * ───────────────────────────────────────────────────────────────────────── */
+.ag-app .agn-bar { display: block; height: 8px; margin: 0.375rem 0 0.3125rem; overflow: hidden; border-radius: 999px; background: var(--agk-fill); }
+.ag-app .agn-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #E5A62B, #F2C14E); transform-origin: 0 50%; transition: transform 900ms var(--agk-out); }
+.ag-app .agn-medal { display: block; }
+.ag-app .agn-medal > img { width: 100%; height: auto; }
+.ag-app .agn-medal[data-locked] > img { filter: grayscale(1) contrast(0.7) brightness(1.18); opacity: 0.42; }
+html.dark .ag-app .agn-medal[data-locked] > img { filter: grayscale(1) contrast(0.8) brightness(0.8); opacity: 0.5; }
+
+/* Kartu level */
+.ag-app .agn-rank { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; width: 100%; padding: 0.875rem 0.875rem 0.875rem 0.75rem; border-radius: 22px; text-align: left; background: #FFFFFF; box-shadow: var(--agk-e1); }
+html.dark .ag-app .agn-rank { background: #1C1E1D; }
+.ag-app .agn-rank__level { position: relative; display: grid; place-items: center; width: 3.75rem; height: 3.75rem; }
+.ag-app .agn-rank__level > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ag-app .agn-rank__level > b { position: relative; padding-top: 2px; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.125rem; font-weight: 800; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: #5C3B06; }
+.ag-app .agn-rank__text > b { display: block; font-family: 'Sora', 'Inter', sans-serif; font-size: 1.0625rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.02em; }
+.ag-app .agn-rank small { display: block; font-size: 0.8125rem; line-height: 1.35; color: var(--spc-text-2); }
+.ag-app .agn-rank__medals { display: grid; justify-items: center; gap: 0.25rem; }
+.ag-app .agn-rank__medals > span { display: flex; padding-left: 0.875rem; }
+.ag-app .agn-rank__medals .agn-medal { width: 2.625rem; margin-left: -0.875rem; }
+.ag-app .agn-rank__medals > small { max-width: 5rem; text-align: center; font-weight: 650; color: var(--agk-choice-ink); }
+@media (max-width: 359px) {
+  .ag-app .agn-rank { gap: 0.5rem; }
+  .ag-app .agn-rank__level { width: 3.125rem; height: 3.125rem; }
+  .ag-app .agn-rank__medals .agn-medal:not(:first-child) { display: none; }
+}
+
+/* Rak lencana */
+.ag-app .agn-shelf { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem 0.5rem; }
+.ag-app .agn-shelf > li { display: grid; justify-items: center; align-content: start; text-align: center; }
+.ag-app .agn-shelf .agn-medal { width: min(100%, 5.5rem); }
+.ag-app .agn-shelf b { margin-top: 0.3125rem; font-size: 0.875rem; font-weight: 650; line-height: 1.25; text-wrap: balance; }
+.ag-app .agn-shelf small { margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.35; color: var(--spc-text-2); text-wrap: balance; }
+.ag-app .agn-shelf > li[data-got] small { font-weight: 650; color: var(--agk-choice-ink); }
+.ag-app .agn-shelf__note { margin-top: 1.25rem; font-size: 0.84375rem; line-height: 1.45; color: var(--spc-text-2); }
+
+/* Panel hasil */
+.ag-app .agn-reward { display: grid; gap: 0.75rem; margin-top: 1rem; padding: 0.875rem; border-radius: 20px; text-align: left; background: var(--agk-choice); }
+.ag-app .agn-reward__stars, .ag-app .agn-reward__badge { display: flex; align-items: center; gap: 0.75rem; }
+.ag-app .agn-reward__stars > img { flex: none; width: 3.25rem; height: auto; animation: agn-star 700ms 240ms var(--agk-spring) both; }
+.ag-app .agn-reward__stars > span { flex: 1; min-width: 0; }
+.ag-app .agn-reward b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; font-size: 1.0625rem; font-weight: 700; line-height: 1.25; color: var(--spc-text); }
+.ag-app .agn-reward b > em { font-size: 0.9375rem; font-style: normal; font-weight: 700; color: var(--agk-choice-ink); }
+.ag-app .agn-reward small { display: block; font-size: 0.84375rem; line-height: 1.35; color: var(--spc-text-2); }
+.ag-app .agn-reward .agn-bar { background: rgba(24, 112, 56, 0.16); }
+html.dark .ag-app .agn-reward .agn-bar { background: rgba(255, 255, 255, 0.16); }
+.ag-app .agn-reward__badge { animation: agn-badge 640ms calc(420ms + var(--i) * 180ms) var(--agk-spring) both; }
+.ag-app .agn-reward__badge .agn-medal { flex: none; width: 4.5rem; }
+.ag-app .agr-kata__done .agn-reward { margin: 0 0 0.25rem; }
+
+@keyframes agn-star { from { opacity: 0; transform: scale(0.3) rotate(-120deg); } to { opacity: 1; transform: none; } }
+@keyframes agn-badge { from { opacity: 0; transform: scale(0.5) translateY(16px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .ag-app :is(.agn-reward__stars > img, .agn-reward__badge) { animation: none; }
+  .ag-app .agn-bar > i { transition: none; }
+}
