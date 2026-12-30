@@ -1,9 +1,9 @@
-/* Layar masuk dan daftar mitra (v2.81.0). Komponen: components/agent/auth/.
+/* Layar masuk dan daftar mitra. Komponen: components/agent/auth/.
  *
- * Langit hijau tua dengan matahari dan bukit kertas, lalu satu lembar putih
- * bertepi gelombang yang memuat formulirnya. Langit mengisi sisa tinggi layar
- * dan mengalah lebih dulu saat layarnya pendek. Berdiri sendiri: layar ini
- * tampil sebelum stylesheet portal dimuat.
+ * Foto jalan senja di belakang (agent-foto.css, v2.101.0), lalu satu lembar
+ * putih yang memuat formulirnya. Fotonya terlihat setinggi sisa layar
+ * (.pa__view) dan mengalah lebih dulu saat layarnya pendek. Berdiri sendiri:
+ * layar ini tampil sebelum stylesheet portal dimuat.
  */
 .pa {
   --pa-page: #FFFFFF;
@@ -46,22 +46,10 @@ html.dark .pa {
   --pa-focus: rgba(155, 215, 116, 0.22);
 }
 
-/* ── Langit ──────────────────────────────────────────────────────────────── */
-.pa__sky {
-  position: relative;
-  flex: 1 1 17rem;
-  min-height: 9.5rem;
-  max-height: 24rem;
-  overflow: hidden;
-  background: linear-gradient(#0F4724, #1B6B3B);
-}
-.pa[data-compact] .pa__sky { flex-basis: 12rem; min-height: 8rem; max-height: 17rem; }
-.pa__orb { position: absolute; right: 13%; top: max(12%, calc(env(safe-area-inset-top, 0px) + 0.75rem)); width: 5.5rem; height: auto; animation: pa-rise 0.9s var(--pa-ease) both; }
-.pa[data-compact] .pa__orb { right: 9%; width: 4.25rem; }
-.pa__hills { position: absolute; left: 0; bottom: 1.75rem; width: 100%; height: auto; }
-.pa__sky::after { content: ""; position: absolute; inset: auto 0 0; height: 1.875rem; background: var(--pa-near); }
-html.dark .pa__sky { filter: brightness(0.82); }
-@keyframes pa-rise { from { opacity: 0; transform: translateY(2.75rem); } to { opacity: 1; transform: none; } }
+/* ── Foto di atas lembar ─────────────────────────────────────────────────── */
+.pa.pa--foto { background: none; }
+.pa__view { flex: 1 1 17rem; min-height: 9.5rem; max-height: 26rem; }
+.pa[data-compact] .pa__view { flex-basis: 12rem; min-height: 8rem; max-height: 18rem; }
 
 .pa__top {
   position: absolute;
@@ -75,17 +63,16 @@ html.dark .pa__sky { filter: brightness(0.82); }
 .pa__brand {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 9px;
+  min-height: 44px;
   margin: 0;
-  padding: 6px 14px 6px 7px;
-  border-radius: 999px;
-  font-size: 0.875rem;
+  font-family: 'Sora', 'Inter', sans-serif;
+  font-size: 1.0625rem;
   font-weight: 700;
-  color: #15201A;
-  background: #FFFFFF;
-  box-shadow: 0 6px 16px -6px rgba(6, 30, 16, 0.4);
+  letter-spacing: -0.02em;
+  color: var(--pa-on-sky, var(--pa-ink));
 }
-.pa__brand img { width: 26px; height: 26px; object-fit: contain; }
+.pa__brand img { width: 34px; height: 34px; object-fit: contain; }
 .pa__back {
   display: grid;
   place-items: center;
@@ -100,13 +87,20 @@ html.dark .pa__sky { filter: brightness(0.82); }
 .pa__back:active { transform: scale(0.92); }
 
 /* ── Lembar ──────────────────────────────────────────────────────────────── */
-.pa__sheet { position: relative; flex: 0 0 auto; background: var(--pa-page); }
-.pa__edge { position: absolute; left: 0; bottom: calc(100% - 1px); display: block; width: 100%; height: 1.875rem; fill: var(--pa-page); }
+.pa__sheet {
+  position: relative;
+  flex: 1 0 auto;
+  border-radius: 30px 30px 0 0;
+  background: var(--pa-page);
+  box-shadow: 0 -20px 50px -26px rgba(4, 24, 12, 0.6);
+}
+.pa[data-first] .pa__sheet { animation: pa-sheet-up 0.62s var(--pa-ease) both; }
+@keyframes pa-sheet-up { from { transform: translateY(min(70%, 26rem)); } to { transform: none; } }
 .pa__body {
   width: 100%;
   max-width: 30rem;
   margin-inline: auto;
-  padding: 0.25rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  padding: 1.75rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom, 0px));
   animation: pa-in 0.42s var(--pa-ease) both;
 }
 @keyframes pa-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
@@ -306,26 +300,28 @@ html.dark .pa__art { display: none; }
 }
 
 @media (max-height: 640px) {
-  .pa__sky, .pa[data-compact] .pa__sky { flex-basis: 7rem; min-height: 7rem; }
-  .pa__orb, .pa[data-compact] .pa__orb { width: 3.5rem; }
+  .pa__view, .pa[data-compact] .pa__view { flex-basis: 8.5rem; min-height: 8.5rem; }
+  .pa__body { padding-top: 1.375rem; }
   .pa__title { font-size: 1.5rem; }
   .pa__art { display: none; }
 }
-@media (max-width: 350px) { .pa__body { padding-inline: 1.125rem; } }
-/* Laptop: lembarnya jadi kartu di atas pemandangan penuh. */
+@media (max-width: 350px) {
+  .pa__body { padding-inline: 1.125rem; }
+  .pa__brand { font-size: 0.9375rem; }
+}
+/* Laptop: lembarnya jadi kartu di samping mobilnya. */
 @media (min-width: 900px) {
-  .pa { align-items: center; justify-content: center; padding-block: 2.5rem; background: #1B6B3B; }
+  .pa { justify-content: center; padding-block: 2.5rem; }
+  .pa.pa--foto { align-items: flex-start; padding-left: clamp(2.5rem, 7vw, 8rem); }
   .pa.pa-lay { padding-block: 1.5rem; background: none; }
   .pa.pa-doc { align-items: stretch; justify-content: flex-start; padding-block: 0; background: var(--pa-page); }
-  .pa__sky, .pa[data-compact] .pa__sky { position: absolute; inset: 0; z-index: -1; max-height: none; }
-  .pa__orb, .pa[data-compact] .pa__orb { top: 8%; width: 8rem; }
-  .pa__hills { bottom: 0; }
-  .pa__sky::after, .pa__edge { display: none; }
-  .pa__sheet { width: 30rem; border-radius: 28px; box-shadow: 0 30px 70px -30px rgba(4, 24, 12, 0.6); }
+  .pa .pa__view { position: absolute; inset: 0; z-index: -1; max-height: none; }
+  .pa__top { left: clamp(2.5rem, 7vw, 8rem); top: 1.5rem; }
+  .pa__sheet { flex: 0 0 auto; width: 28rem; border-radius: 28px; box-shadow: 0 30px 70px -30px rgba(4, 24, 12, 0.6); }
   .pa__body { padding: 2.25rem 2.25rem 2rem; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .pa__orb, .pa__body, .pa__alert, .pa__help, .pa.pa-doc, .pa-lay__scrim, .pa-lay__sheet { animation: none; }
+  .pa[data-first] .pa__sheet, .pa__body, .pa__alert, .pa__help, .pa.pa-doc, .pa-lay__scrim, .pa-lay__sheet { animation: none; }
   .pa__spin { animation-duration: 2.4s; }
   .pa__btn, .pa__back, .pa__rules svg { transition: none; }
 }
