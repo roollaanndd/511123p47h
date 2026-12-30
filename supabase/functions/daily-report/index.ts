@@ -5,6 +5,7 @@ import { trailHeaders } from '../_shared/trail.ts';
 import { sendEmail, emailConfigFor } from '../_shared/email.ts';
 import { renderEmail, dataTableBlock, buttonBlock } from '../_shared/emailLayout.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
+import { whatsappReady } from '../_shared/waReady.ts';
 import { fetchWithTimeout, redactSecretUrl } from '../_shared/fetchWithTimeout.ts';
 
 // Admin daily digest — new users, orders, claims, payments, plus Operations SLA
@@ -228,7 +229,8 @@ Deno.serve(async (req) => {
       .filter(Boolean);
     const uniqueWaPhones = [...new Set([...envWaPhones, ...adminWaPhones])];
 
-    if (uniqueWaPhones.length > 0) {
+    // Selama belum ada pengirim, ringkasannya cukup lewat email dan Telegram.
+    if (uniqueWaPhones.length > 0 && await whatsappReady(db, (k) => Deno.env.get(k))) {
       const waBrief = [
         `📊 *Briefing Harian SurePath*`,
         `📅 ${dateStr} · ${timeStr} WIB`,
@@ -259,7 +261,7 @@ Deno.serve(async (req) => {
       }
       channels.whatsapp = { ok: true, recipients: uniqueWaPhones.length };
     } else {
-      channels.whatsapp = { ok: false, skipped: 'no admin whatsapp recipients' };
+      channels.whatsapp = { ok: false, skipped: uniqueWaPhones.length ? 'no whatsapp sender connected' : 'no admin whatsapp recipients' };
     }
 
     return new Response(JSON.stringify({

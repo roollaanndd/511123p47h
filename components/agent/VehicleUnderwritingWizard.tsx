@@ -2906,7 +2906,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </div>
 
           <p className="text-2xs text-neutral-500 dark:text-neutral-400 leading-snug">
-            E-polis selalu dikirim ke email dan WhatsApp nasabah.
+            E-polis selalu dikirim ke email nasabah.
             {addressRequired ? ' Polis cetak dikirim ke alamat di data pemegang polis.' : ''}
           </p>
 
