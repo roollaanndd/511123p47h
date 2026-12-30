@@ -44,7 +44,7 @@ const Bilah: React.FC<{ en: boolean; onPasang: () => void }> = ({ en, onPasang }
   return createPortal(
     <div className="sk-bilah" data-turun={turun ? 'ya' : 'tidak'} role="region" aria-label={en ? 'Install SurePath Apps' : 'Pasang SurePath Apps'}>
       <span className="sk-bilah__ikon"><img src="/logo-sm.png" alt="" width={28} height={33} /></span>
-      <span className="sk-bilah__teks"><b>SurePath Apps</b><span>{en ? 'Open it from your home screen' : 'Buka langsung dari layar utama'}</span></span>
+      <span className="sk-bilah__teks"><b>SurePath Apps</b><span>{en ? 'On your home screen' : 'Buka dari layar utama'}</span></span>
       <button type="button" className="sk-btn sk-btn--primary" onClick={onPasang} tabIndex={turun ? -1 : 0}>{en ? 'Install' : 'Pasang'}</button>
     </div>,
     document.body,

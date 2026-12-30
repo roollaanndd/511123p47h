@@ -166,7 +166,7 @@ a.sk-card:active, button.sk-card:active { transform: scale(.98); transition-dura
 .sk-bilah[data-turun="ya"] { transform: translateY(130%); opacity: 0; pointer-events: none; }
 .sk-bilah__ikon { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 13px; background: #fff; box-shadow: 0 0 0 1px rgba(16, 24, 20, .06), 0 6px 14px -5px rgba(16, 24, 20, .28); }
 .sk-bilah__teks { flex: 1; min-width: 0; font-size: .8125rem; line-height: 1.35; color: var(--sk-ink3); }
-.sk-bilah__teks b { display: block; font: 700 1rem/1.25 Sora, Inter, sans-serif; letter-spacing: -.02em; color: var(--sk-ink); }
+.sk-bilah__teks b { display: block; white-space: nowrap; font: 700 clamp(.875rem, 4.3vw, 1rem)/1.25 Sora, Inter, sans-serif; letter-spacing: -.02em; color: var(--sk-ink); }
 .sk-bilah .sk-btn { min-height: 46px; padding: 0 18px; }
 @keyframes sk-bilah-naik { from { transform: translateY(130%); } }
 html[data-bilah-pasang="tampil"] .sk-wa { bottom: calc(92px + env(safe-area-inset-bottom)); }

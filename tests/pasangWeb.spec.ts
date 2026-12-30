@@ -6,10 +6,11 @@
 import { test, expect, type Page } from '@playwright/test';
 import { existsSync, mkdirSync } from 'node:fs';
 
-const LOCAL_CHROME = ['/opt/pw-browsers/chromium', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'].find(p => existsSync(p));
+const LOCAL_CHROME = [process.env.PLAYWRIGHT_CHROME_PATH ?? '', '/opt/pw-browsers/chromium', '/opt/pw-browsers/chromium-1194/chrome-linux/chrome'].find(p => existsSync(p));
 const DIR = 'screenshots/pasang-web';
 
 const UA = {
+  komputer: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36',
   android: 'Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36',
   instagram: 'Mozilla/5.0 (Linux; Android 14; SM-A155F Build/UP1A; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/143.0.0.0 Mobile Safari/537.36 Instagram 360.0.0.30.109 Android',
   iphone26: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1',
@@ -25,13 +26,18 @@ test.beforeEach(async ({ page }) => {
   await page.route(/supabase\.co|googletagmanager|google-analytics|fonts\.g/, r => r.abort());
 });
 
-const lembar = (page: Page) => page.getByRole('dialog');
+const lembar = (page: Page) => page.locator('.ps-lembar');
 const foto = (page: Page, nama: string) => page.screenshot({ path: `${DIR}/${nama}.jpg`, type: 'jpeg', quality: 62 });
 async function kunjungi(page: Page, alamat = '/') {
   await page.goto(alamat, { waitUntil: 'load' });
   await expect(lembar(page)).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(2600); // gerak masuknya selesai
 }
+/** HP kertasnya melayang terus, jadi ikonnya tidak pernah "diam" menurut Playwright. */
+const bukaIkon = async (page: Page) => {
+  const kotak = (await page.getByRole('button', { name: 'Lihat isi aplikasi SurePath Mitra' }).boundingBox())!;
+  await page.touchscreen.tap(kotak.x + kotak.width / 2, kotak.y + kotak.height / 2);
+};
 /** Tiruan prompt Chrome: yang nyata hanya datang di HP, setelah sekitar 30 detik. */
 const promptSiap = (page: Page, outcome: 'accepted' | 'dismissed') => page.evaluate(hasil => {
   const e = new Event('beforeinstallprompt', { cancelable: true });
@@ -42,10 +48,12 @@ const tanpaGeserSamping = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
 test('Android: lembar terbuka sendiri, bisa dimainkan, dan memandu lewat menu Chrome', async ({ page }) => {
+  test.setTimeout(60_000);
   await kunjungi(page);
   await foto(page, '01-android-lembar');
-  await page.getByRole('button', { name: 'Lihat isi aplikasi SurePath Mitra' }).click();
+  await bukaIkon(page);
   await page.waitForTimeout(900);
+  await expect(page.locator('.ps-panggung')).toHaveClass(/is-buka/);
   await foto(page, '02-android-pratinjau');
   await page.getByRole('button', { name: 'Pasang sekarang' }).click();
   await expect(page.getByRole('heading', { name: 'Pasang lewat menu Chrome' })).toBeVisible();
@@ -66,7 +74,7 @@ test('sesudah ditutup: bilah dan tombol di header tetap ada, lembarnya tidak men
   await expect(lembar(page)).toBeHidden();
   const bilah = page.getByRole('region', { name: 'Pasang SurePath Apps' });
   await expect(bilah).toBeVisible();
-  await expect(page.locator('.sk-nav__pasang')).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('button', { name: 'Pasang' })).toBeVisible();
   await page.waitForTimeout(900);
   await foto(page, '05-bilah-beranda');
   await tanpaGeserSamping(page);
@@ -82,7 +90,7 @@ test('sesudah ditutup: bilah dan tombol di header tetap ada, lembarnya tidak men
   await expect(lembar(page)).toHaveCount(0);
 
   // Tombol Pasang di menu dulu tidak melakukan apa-apa di HP.
-  await page.locator('.sk-nav__pasang').click();
+  await page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('button', { name: 'Pasang' }).click();
   await expect(page.getByRole('heading', { name: 'Pasang lewat menu Chrome' })).toBeVisible();
 });
 
@@ -171,37 +179,42 @@ test('tautan untuk klien tidak pernah tertutup ajakan', async ({ page }) => {
   for (const alamat of ['/q/UJI123', '/sppa/uji', '/payment/success', '/payment/failed', '/review/uji', '/polis/uji']) {
     await page.goto(alamat, { waitUntil: 'load' });
     await page.waitForTimeout(2200);
+    // Halamannya benar-benar tampil: layar kosong juga tidak punya ajakan.
+    expect((await page.locator('body').innerText()).trim().length, alamat).toBeGreaterThan(20);
     await expect(page.locator('.ps-tirai, .sk-bilah'), alamat).toHaveCount(0);
   }
 });
 
 test('komputer tidak diajak', async ({ browser, baseURL }) => {
-  const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 800 } });
+  const page = await browser.newPage({ baseURL, viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, userAgent: UA.komputer });
   await page.goto('/', { waitUntil: 'load' });
+  await expect(page.locator('.sk-nav')).toBeVisible({ timeout: 20_000 });
   await page.waitForTimeout(3000);
   await expect(page.locator('.ps-tirai, .sk-bilah')).toHaveCount(0);
   await page.close();
 });
 
-test('Chrome menilai website bisa memasang SurePath Mitra', async ({ page }) => {
+test('website menautkan manifest SurePath Mitra', async ({ page }) => {
   await page.goto('/', { waitUntil: 'load' });
+  await expect(page.locator('.sk-nav')).toBeVisible({ timeout: 20_000 });
   const cdp = await page.context().newCDPSession(page);
   const manifest = await cdp.send('Page.getAppManifest');
   expect(manifest.url).toMatch(/\/manifest-agent\.webmanifest$/);
   expect(manifest.errors).toEqual([]);
-  // Konteks uji selalu dihitung sebagai penyamaran; selain itu harus bersih.
-  const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
-  expect(installabilityErrors.filter(e => e.errorId !== 'in-incognito')).toEqual([]);
+  expect(JSON.parse(manifest.data ?? '{}').start_url).toBe('/agapps');
+  // Page.getInstallabilityErrors sengaja tidak dipakai: browser uji tanpa layar
+  // selalu menjawab "tidak ada masalah", juga untuk halaman tanpa manifest.
 });
 
 test('rekaman singkat', async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
   const ctx = await browser.newContext({
     ...HP, deviceScaleFactor: 1, userAgent: UA.android, baseURL, recordVideo: { dir: `${DIR}/video`, size: HP.viewport },
     storageState: { cookies: [], origins: [{ origin: new URL(baseURL!).origin, localStorage: [{ name: 'sp_cookie_consent', value: 'denied' }] }] },
   });
   const page = await ctx.newPage();
   await kunjungi(page);
-  await page.getByRole('button', { name: 'Lihat isi aplikasi SurePath Mitra' }).click();
+  await bukaIkon(page);
   await page.waitForTimeout(5200);
   await page.getByRole('button', { name: 'Pasang sekarang' }).click();
   await page.waitForTimeout(4200);

@@ -222,7 +222,7 @@ const LembarPasang: React.FC<Props> = ({ en, jalur, mulai, onTutup, onPasang }) 
                 <ul className="ps-poin">
                   <li><Check size={13} strokeWidth={3} />{t('Gratis', 'Free')}</li>
                   <li><Check size={13} strokeWidth={3} />{t('Tanpa Play Store', 'No app store')}</li>
-                  <li><Check size={13} strokeWidth={3} />{t('Hemat memori', 'Light on storage')}</li>
+                  <li><Check size={13} strokeWidth={3} />{t('Ringan', 'Lightweight')}</li>
                 </ul>
               </div>
             </div>

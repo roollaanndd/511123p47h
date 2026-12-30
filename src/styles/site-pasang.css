@@ -32,8 +32,8 @@
 .ps-isi { padding: 16px 22px 4px; }
 .ps-isi h2 { margin: 0; font: 700 clamp(1.45rem, 6.6vw, 1.75rem)/1.12 Sora, Inter, sans-serif; letter-spacing: -.03em; text-wrap: balance; }
 .ps-isi p { margin: 9px 0 0; font-size: 1rem; line-height: 1.5; color: #4A504C; }
-.ps-poin { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 13px 0 0; padding: 0; }
-.ps-poin li { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px 6px 9px; border-radius: 99px; background: #EEF6E2; color: #0F4724; font-size: .875rem; font-weight: 600; }
+.ps-poin { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 13px 0 0; padding: 0; }
+.ps-poin li { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px 6px 8px; border-radius: 99px; background: #EEF6E2; color: #0F4724; font-size: .8125rem; font-weight: 600; }
 .ps-kaki { padding: 14px 22px 12px; display: grid; }
 .ps-utama { width: 100%; min-height: 56px !important; font-size: 1.0625rem !important; border-radius: 17px !important; position: relative; overflow: hidden; }
 .ps-utama::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .28) 50%, transparent 65%); transform: translateX(-110%); animation: ps-kilap 4.2s 1.6s ease-in-out infinite; pointer-events: none; }
@@ -49,7 +49,7 @@
   position: relative; height: var(--h); overflow: hidden; background: linear-gradient(#F0F1F0, #F6F6F6); touch-action: pan-y; perspective: 900px; user-select: none; -webkit-user-select: none;
 }
 .ps-bukit { position: absolute; left: 0; right: 0; bottom: -1px; width: 100%; height: calc(var(--u) * 46); }
-.ps-hp { position: absolute; left: 50%; top: calc(var(--u) * 22); width: calc(var(--u) * 136); height: calc(var(--u) * 218); margin-left: calc(var(--u) * -68); animation: ps-melayang 5.5s ease-in-out infinite; }
+.ps-hp { position: absolute; left: 50%; top: calc(var(--u) * 29); width: calc(var(--u) * 136); height: calc(var(--u) * 218); margin-left: calc(var(--u) * -68); animation: ps-melayang 5.5s ease-in-out infinite; }
 .ps-hp__badan {
   position: absolute; inset: 0; transform-style: preserve-3d;
   transform: rotateX(calc(var(--my) * -13deg)) rotateY(calc(var(--mx) * 17deg)) rotateZ(-4deg);
