@@ -7,6 +7,8 @@ import { AgentInstallBanner } from '../../../components/agent/AgentInstallBanner
 import { warmStagePhoto } from '../../../components/agent/auth/stagePhoto';
 import { shouldShowCover, shouldShowWelcome } from '../../../components/agent/welcomeState';
 import { Language, UserRole } from '../../../types';
+import { isCustomerPortalOpen, isCustomerPortalPath } from '../../../services/customerPortal';
+const CustomerPortalClosed = lazy(() => import('../../../components/customer/CustomerPortalClosed'));
 const PublicAppChooser = lazy(() => import('../../../components/PublicAppChooser'));
 
 const loadAuthGate = () => import('../../../components/AuthGate');
@@ -111,10 +113,21 @@ const AgentEntry: React.FC<Pick<AppRouteProps,
 // visitors of these paths are NOT claimed here — they flow on to the portals'
 // catch-alls, matching the original tree.
 export const AuthEntryRoutes: React.FC<AppRouteProps> = ({
-  pathname, lang, currentUser, onAuthSuccess, loginError, onDismissLoginError, onNeedsRoleSelection,
+  pathname, lang, currentUser, navigate, onAuthSuccess, loginError, onDismissLoginError, onNeedsRoleSelection,
 }) => {
   if (currentUser) return null;
-  if (pathname === '/choose-app' || pathname === '/login') {
+  const customerClosed = isCustomerPortalPath(pathname) && !isCustomerPortalOpen();
+  // Aplikasi yang dipasang dari website membuka /custapp?source=pwa. Selama
+  // portal nasabah ditutup, pemakainya ditawari aplikasi yang masih terbuka.
+  const fromSiteApp = customerClosed && new URLSearchParams(window.location.search).get('source') === 'pwa';
+  if (customerClosed && !fromSiteApp) {
+    return (
+      <Suspense fallback={<PortalLoader lang={lang} />}>
+        <CustomerPortalClosed lang={lang} navigate={navigate} />
+      </Suspense>
+    );
+  }
+  if (pathname === '/choose-app' || pathname === '/login' || fromSiteApp) {
     return (
       <Suspense fallback={<PortalLoader lang={lang} />}>
         <PublicAppChooser />
