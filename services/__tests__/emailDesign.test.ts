@@ -18,7 +18,7 @@ const FN = join(ROOT, 'supabase/functions');
 const readFn = (rel: string) => readFileSync(join(FN, rel), 'utf8');
 
 // Pengirim yang langsung memakai layout bersama.
-const EMAIL_FILES = ['daily-report/index.ts'];
+const EMAIL_FILES = ['daily-report/index.ts', 'send-insurer-email/index.ts'];
 
 // v2.11.0: pengirim lain mengambil isi dari katalog Email CRM (yang sendiri
 // memakai layout bersama), bukan HTML tulisan tangan.
@@ -37,20 +37,20 @@ describe('layout email bersama', () => {
 
   it('memakai merek dan lebar yang sama dengan template Auth', () => {
     expect(layout).toContain('#187038');
-    expect(layout).toContain('max-width:560px');
+    expect(layout).toContain('max-width:600px');
     expect(layout).toContain('PT Ruang Proteksi Indonesia');
   });
 
-  it('hasil render bersih dari gradient, gambar, dan script', () => {
+  it('hasil render bersih dari gradient dan script, gambarnya hanya dari domain SurePath', () => {
     const html = renderEmail({
       title: 'Uji', preheader: 'Uji', eyebrow: 'Uji', heading: 'Uji', intro: 'Uji',
       blocks: [buttonBlock('https://myinsurepath.com', 'Buka'), tokenBlock('123456'), dataTableBlock([{ label: 'Total', value: 'Rp1', emphasis: true }])],
       note: 'Catatan',
     });
     expect(html).not.toMatch(/gradient/i);
-    expect(html).not.toMatch(/<img\b/i);
     expect(html).not.toMatch(/<script\b/i);
-    expect(html).toContain('max-width:560px');
+    for (const [, src] of html.matchAll(/<img\b[^>]*\ssrc="([^"]*)"/g)) expect(src).toMatch(/^https:\/\/myinsurepath\.com\/email\//);
+    expect(html).toContain('max-width:600px');
     expect(html).toContain('PT Ruang Proteksi Indonesia');
   });
 

@@ -11,6 +11,8 @@ import { PartnerAlert, PartnerButton, PartnerField, PartnerPassword, PartnerRule
 
 type T = (en: string, id: string) => string;
 interface Base { lang: Language; t: T; loading: boolean; error: string | null }
+/** Lampu mobil di foto ikut bercerita: menunggu, ditolak, atau diam. */
+const lampOf = ({ loading, error }: Pick<Base, 'loading' | 'error'>) => (loading ? 'busy' : error ? 'bad' : 'idle');
 
 export const PartnerLogin: React.FC<Base & {
   email: string;
@@ -44,7 +46,7 @@ export const PartnerLogin: React.FC<Base & {
   // Di aplikasi toko tombol Google tidak tersedia; kode email menggantikannya.
   if (account?.via === 'google') {
     return (
-      <PartnerShell screen="kembali-google" title={hello} lead={t('Your account signs in with Google, so there is no password.', 'Akun Anda masuk lewat Google, jadi tidak perlu kata sandi.')}>
+      <PartnerShell screen="kembali-google" lamp={lampOf({ loading, error })} title={hello} lead={t('Your account signs in with Google, so there is no password.', 'Akun Anda masuk lewat Google, jadi tidak perlu kata sandi.')}>
         <div className="pa__form">
           {card}
           {error && <PartnerAlert key={error}>{error}</PartnerAlert>}
@@ -66,7 +68,7 @@ export const PartnerLogin: React.FC<Base & {
   );
   return (
     <PartnerShell
-      screen={account ? 'kembali' : 'masuk'}
+      screen={account ? 'kembali' : 'masuk'} lamp={lampOf({ loading, error })}
       title={account ? hello : t('Sign in', 'Masuk')}
       lead={account ? t('Just your password, then back to selling.', 'Tinggal kata sandi, lalu lanjut jualan.') : t('Good to see you again. Your clients are waiting.', 'Senang bertemu lagi. Klien Anda menunggu.')}
     >
@@ -117,7 +119,7 @@ export const PartnerForgot: React.FC<Base & {
   email: string; onEmail: (v: string) => void; onSubmit: (e: React.FormEvent) => void; onBack: () => void;
 }> = ({ t, loading, error, email, onEmail, onSubmit, onBack }) => (
   <PartnerShell
-    screen="lupa" onBack={onBack} backLabel={t('Back to sign in', 'Kembali ke halaman masuk')}
+    screen="lupa" lamp={lampOf({ loading, error })} onBack={onBack} backLabel={t('Back to sign in', 'Kembali ke halaman masuk')}
     title={t('Reset your password', 'Atur ulang kata sandi')}
     lead={t('Enter your account email. We send a link and a code to it.', 'Isi email akun Anda. Kami kirim tautan dan kodenya ke sana.')}
   >
@@ -185,7 +187,7 @@ export const PartnerReset: React.FC<Base & {
   }
   return (
     <PartnerShell
-      screen="sandi-baru" title={t('Create a new password', 'Buat kata sandi baru')}
+      screen="sandi-baru" lamp={lampOf({ loading, error })} title={t('Create a new password', 'Buat kata sandi baru')}
       lead={account ? <>{t('For account ', 'Untuk akun ')}<strong>{account}</strong></> : undefined}
     >
       <form className="pa__form" onSubmit={onSubmit} noValidate>

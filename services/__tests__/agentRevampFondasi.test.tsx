@@ -81,8 +81,9 @@ describe('First visit: the sign-in screen stands alone', () => {
     const auth = read('src/app/routes/auth.tsx');
     const entry = auth.slice(auth.indexOf('const AgentEntry'), auth.indexOf('export const AuthEntryRoutes'));
     expect(entry).toContain('<InstallPrompt lang={lang} offerInstall={false} />');
-    // Kartu pasang kecil hanya di formulir masuk, bukan di atas sambutan.
-    expect(entry).toContain('{!showWelcome && <AgentInstallBanner lang={lang} />}');
+    // Kartu pasang kecil hanya di formulir masuk, bukan di atas layar depan atau pengenalan.
+    expect(entry).toContain("const onForm = shown === 'LOGIN' || shown === 'REGISTER';");
+    expect(entry).toContain('{onForm && <AgentInstallBanner lang={lang} />}');
   });
 
   it('install sheet and update notice use no ALL CAPS labels', () => {
