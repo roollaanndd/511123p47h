@@ -41,8 +41,12 @@ export interface EmailDesign {
   pathy?: 'sapa' | 'senang';
 }
 
-/** Alamat gambar email. Hanya domain SurePath sendiri. */
-export const EMAIL_ASSET_BASE = 'https://myinsurepath.com/email';
+/**
+ * Alamat gambar email: situs SurePath sendiri, lewat alamat produksinya di Vercel.
+ * Aplikasi email mengambil gambar dari server, bukan browser, dan alamat ini
+ * melayaninya langsung. Tautan di email tetap ke myinsurepath.com.
+ */
+export const EMAIL_ASSET_BASE = 'https://surepath-two.vercel.app/email';
 /** Gambar disimpan lama oleh aplikasi email: ganti gambar = naikkan versi, jangan menimpa. */
 export const EMAIL_ART_VERSION = 1;
 
