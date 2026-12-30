@@ -1052,7 +1052,7 @@ body:has(.mj) .sp-scrim.fixed { background: rgba(255, 255, 255, .5); -webkit-bac
 :root .adm4 .mj-menu.mj-menu td { font-size: 14px; line-height: 1.45; }
 @media (hover: hover) { :root .adm4 .mj-menu.mj-menu tbody tr:hover { background-color: var(--mj-rata); } }
 
-/* ── 14. Polis manual (v2.105.0) ────────────────────────────────────────── */
+/* ── 14. Polis manual ────────────────────────────────────────── */
 .mj-uang { position: relative; display: block; }
 .mj-uang i { position: absolute; left: 14px; top: 0; bottom: 0; display: grid; place-items: center; font-style: normal; font-weight: 400; color: var(--mj-ink3); pointer-events: none; }
 .mj-uang input:not(.sr-only) { padding-left: 42px !important; font-variant-numeric: tabular-nums; }

@@ -1,5 +1,5 @@
 /**
- * offlinePolicy.test.ts: polis yang ditutup di luar aplikasi (v2.105.0).
+ * offlinePolicy.test.ts: polis yang ditutup di luar aplikasi.
  *
  * Mengunci: komisi dan koin memakai hitungan yang sama dengan order biasa,
  * angka uang dari browser diabaikan, tarif di luar menu Produk wajib beralasan,

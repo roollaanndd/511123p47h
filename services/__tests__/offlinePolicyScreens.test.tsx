@@ -1,5 +1,5 @@
 /**
- * offlinePolicyScreens.test.tsx: layar Polis manual (v2.105.0).
+ * offlinePolicyScreens.test.tsx: layar Polis manual.
  *
  * Mengunci: tombol keputusan hanya tampil bila server mengizinkan, angka komisi
  * tidak punya kotak isian, mitra melihat tanda "Dicatat SurePath" tanpa tombol

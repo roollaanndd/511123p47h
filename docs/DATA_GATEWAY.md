@@ -249,7 +249,7 @@ pengguna auth, jadi mitranya tampil di CMS tapi tidak pernah bisa masuk. Ia
 dibiarkan apa adanya untuk pemanggil lama; untuk mitra baru pakai
 `admin_create_mitra`.
 
-### Polis manual (v2.105.0, `actions/offlinePolicies.ts`)
+### Polis manual (`actions/offlinePolicies.ts`)
 
 Polis yang ditutup di luar aplikasi, dicatat sebagai satu order terbit. Alur dan aturannya: `docs/POLIS_MANUAL.md`. Migrasi `20270101090000_offline_policies.sql` harus dipasang sebelum fungsi ini dideploy.
 

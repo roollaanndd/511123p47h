@@ -1,4 +1,4 @@
-// Isian polis manual (v2.105.0). Berkas polisnya diunggah lebih dulu, Pathy
+// Isian polis manual. Berkas polisnya diunggah lebih dulu, Pathy
 // mengusulkan isinya, dan orang yang memeriksa. Komisi dan koin tidak pernah
 // diketik: angkanya datang dari server dan berubah mengikuti isian.
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';

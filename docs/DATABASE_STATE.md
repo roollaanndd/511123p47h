@@ -3,6 +3,10 @@
 > ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
 
+## Polis manual (migrasi `20270101090000_offline_policies.sql`, **BELUM DITERAPKAN**)
+
+Tiga tabel baru yang tertutup (`sp_offline_policies`, `sp_offline_policy_documents`, `sp_offline_policy_events`), bucket privat `offline-policy-docs`, dan fungsi `sp_offline_*` untuk service_role. Tabel lama hanya bertambah kolom: `sp_policy_orders.entry_source` dan `earnings_hold`, serta data pembayaran manual di `sp_payments`. Empat pemicu lama mendapat syarat tambahan supaya polis manual tidak terbaca sebagai order baru; untuk order aplikasi perilakunya sama. Rinciannya di `docs/POLIS_MANUAL.md`.
+
 ## Sidik berkas foto survei (v2.105.0, migrasi `20261230192737_sp_photo_hashes_survey_sha.sql`, **SUDAH DITERAPKAN 30 Des 2026**)
 
 - Batasan `sp_photo_hashes.source_type` kini menerima `SURVEY_SHA` selain `CLAIM` dan `SURVEY`. Tidak ada kolom atau tabel baru.

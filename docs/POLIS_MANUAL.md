@@ -1,4 +1,4 @@
-# Polis manual (v2.105.0)
+# Polis manual
 
 Untuk polis yang ditutup lewat telepon, kunjungan, atau email, lalu diproses admin di luar aplikasi. Setelah disetujui, polisnya menjadi satu order terbit seperti order lain: masuk produksi, tier, peringkat, laporan, dan pengingat perpanjangan mitra, beserta komisi dan koinnya.
 
