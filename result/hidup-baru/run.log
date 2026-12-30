@@ -1,35 +1,105 @@
-  kartu 6
-shot v298-lembar-mudik
-shot v298-beranda-390
-shot v298-promo-390
-shot v298-lembar-mobil
-shot v298-ujung-390
-  lebar 390 [ 390, 390 ]
-shot v298-lembar-baru
-shot v298-beranda-320
-shot v298-promo-320
-shot v298-lembar-motor
-shot v298-ujung-320
-  lebar 320 [ 320, 320 ]
-shot v298-lembar-perpanjangan
-shot v298-beranda-430
-demo baru:29850 beranda:37790 berandaMenu:39283 lembar:4400 komisi:19813 profil:43733 polis:28186 stnk:7109 css: 152411
-OK v298Demo 35s
-shot v298-promo-430
-shot v298-lembar-hujan
-shot v298-ujung-430
-  lebar 430 [ 430, 430 ]
-OK v298Poster 42s
-shot v298-beranda-malam
-shot v298-promo-malam
-shot v298-ujung-malam
-  lebar malam [ 390, 390 ]
-shot v298-beranda-gelap
-shot v298-promo-gelap
-shot v298-ujung-gelap
-  lebar gelap [ 390, 390 ]
-shot v298-beranda-tablet
-shot v298-promo-tablet
-shot v298-ujung-tablet
-  lebar tablet [ 820, 820 ]
-OK v298Beranda 66s
+  404 /rt/promo/mobil-hutan.webp
+  404 /rt/promo/motor-senja-kecil.webp
+  404 /rt/promo/baru-biru-kecil.webp
+  404 /rt/promo/hujan-genangan-kecil.webp
+  404 /rt/promo/mudik-malam-kecil.webp
+  404 /rt/promo/perpanjangan-spion-kecil.webp
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  bergerak 7
+  meluncur 14
+  galat contoh TypeError: Cannot read properties of null (reading 'remove')
+  404 /rt/promo/baru-kunci.webp
+  404 /rt/promo/mudik-senja-kecil.webp
+  404 /rt/promo/perpanjangan-bukit-kecil.webp
+  404 /rt/promo/mobil-atas-kecil.webp
+  404 /rt/promo/hujan-genangan-kecil.webp
+  404 /rt/promo/motor-pantai-kecil.webp
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  404 /rt/promo/hujan-malam.webp
+  404 /rt/promo/baru-putih-kecil.webp
+  404 /rt/promo/mobil-atas-kecil.webp
+  404 /rt/promo/motor-pantai-kecil.webp
+  404 /rt/promo/perpanjangan-bukit-kecil.webp
+  404 /rt/promo/mudik-malam-kecil.webp
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  404 /rt/promo/hujan-malam.webp
+  404 /rt/promo/mobil-atas-kecil.webp
+  404 /rt/promo/motor-pantai-kecil.webp
+  404 /rt/promo/perpanjangan-bukit-kecil.webp
+  404 /rt/promo/baru-putih-kecil.webp
+  404 /rt/promo/mudik-malam-kecil.webp
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  lebar [ 390, 390 ] [ 390, 390 ]
+  404 /rt/promo/mudik-senja.webp
+  404 /rt/promo/mobil-atas-kecil.webp
+  404 /rt/promo/perpanjangan-spion-kecil.webp
+  404 /rt/promo/baru-kunci-kecil.webp
+  404 /rt/promo/motor-senja-kecil.webp
+  404 /rt/promo/hujan-malam-kecil.webp
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  bergerak 7
+  meluncur 14
+  galat contoh TypeError: Cannot read properties of null (reading 'remove')
+  404 /rt/promo/baru-kunci.webp
+  404 /rt/promo/perpanjangan-bukit-kecil.webp
+  404 /rt/promo/hujan-genangan-kecil.webp
+  404 /rt/promo/motor-senja-kecil.webp
+  404 /rt/promo/mudik-malam-kecil.webp
+  404 /rt/promo/mobil-atas-kecil.webp
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  404 /rt/promo/mudik-senja.webp
+  404 /rt/promo/baru-putih-kecil.webp
+  404 /rt/promo/perpanjangan-spion-kecil.webp
+  404 /rt/promo/mobil-hutan-kecil.webp
+  404 /rt/promo/motor-senja-kecil.webp
+  404 /rt/promo/hujan-genangan-kecil.webp
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  404 /rt/promo/mudik-senja.webp
+  404 /rt/promo/motor-senja-kecil.webp
+  404 /rt/promo/baru-putih-kecil.webp
+  404 /rt/promo/mobil-hutan-kecil.webp
+  404 /rt/promo/perpanjangan-spion-kecil.webp
+  404 /rt/promo/hujan-genangan-kecil.webp
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  konsol Failed to load resource: the server responded with a status of 404 (Not Found)
+  lebar [ 1280, 1280 ] [ 390, 390 ]
+OK v298Contoh 41s
