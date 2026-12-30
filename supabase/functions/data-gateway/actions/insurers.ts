@@ -1,5 +1,6 @@
 // insurers.ts — 24 actions
 // Auto-generated from data-gateway/index.ts split
+import { setTrailWho } from '../../_shared/trail.ts';
 import type { GatewayContext, ActionResult } from './types.ts';
 import { clayPatch, parseHighlightBullets } from './clayFields.ts';
 
@@ -48,7 +49,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 // Validasi token insurer: hash-first, fallback plaintext bila kolom hash belum
 // ada di database produksi (migration belum jalan). Semua filter .or() hanya
 // menerima nilai yang lolos validasi UUID/hex — tidak ada input mentah.
-async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
+async function lookUpInsurerToken(db: GatewayContext['db'], token: string) {
   if (!UUID_RE.test(token)) return { data: null, error: null as { message: string } | null };
   const tokenHash = await sha256Hex(token);
   const byHash = await db.from('sp_insurer_auth_tokens')
@@ -61,6 +62,12 @@ async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
     .select('id, insurer_id, email, expires_at, used_at')
     .eq('token', token)
     .maybeSingle();
+}
+/** Token yang sah juga mengenalkan pemanggilnya ke jejak (_shared/trail.ts). */
+async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
+  const found = await lookUpInsurerToken(db, token);
+  if (found.data) setTrailWho(db, { role: 'INSURANCE_ADMIN', label: found.data.email ?? null, insurer: found.data.insurer_id ?? null, source: 'app:insurer' });
+  return found;
 }
 
 // v2.22.1 — tarif komisi agen dan tarif koin produk hanya untuk agen
@@ -682,6 +689,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (rtErr) { const _err = safeError(rtErr); return json(_err.body, _err.status); }
         if (!rt) return json({ error: 'Invalid token' }, 404);
         if (new Date(rt.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        setTrailWho(db, { role: 'INSURANCE_ADMIN', label: 'tautan tinjauan', source: 'app:insurer' });
         // Increment accessed_count (non-blocking)
         db.from('sp_review_tokens').update({ accessed_count: (rt.accessed_count ?? 0) + 1, last_accessed_at: new Date().toISOString() })
           .eq('id', rt.id).then(() => {}, () => {});
@@ -724,6 +732,7 @@ export async function handleInsurersAction(action: string, ctx: GatewayContext):
         if (rtErr) { const _err = safeError(rtErr); return json(_err.body, _err.status); }
         if (!rt) return json({ error: 'Invalid token' }, 404);
         if (new Date(rt.expires_at) < new Date()) return json({ error: 'Token expired' }, 410);
+        setTrailWho(db, { role: 'INSURANCE_ADMIN', label: 'tautan tinjauan', source: 'app:insurer' });
         if (rt.insurer_action || rt.actioned_at) return json({ error: 'Token already acted on', existing_action: reviewTokenAction(rt) }, 409);
         // Token diklaim dulu (sekali pakai), lalu order ditulis. Bila order
         // ternyata tidak bisa diputuskan, tokennya dilepas lagi.

@@ -1051,3 +1051,10 @@ body:has(.mj) .sp-scrim.fixed { background: rgba(255, 255, 255, .5); -webkit-bac
 :root .adm4 .mj-menu.mj-menu :is(thead tr, th) { font: 600 13px/1.35 Inter, -apple-system, sans-serif; letter-spacing: 0; text-transform: none; color: var(--mj-ink3); }
 :root .adm4 .mj-menu.mj-menu td { font-size: 14px; line-height: 1.45; }
 @media (hover: hover) { :root .adm4 .mj-menu.mj-menu tbody tr:hover { background-color: var(--mj-rata); } }
+
+/* Jejak aktivitas (v2.107.0) */
+.mj-jejak > header p { font-size: 14px; }
+.mj-jejak h2 { font-size: 21px; overflow-wrap: anywhere; }
+.mj-jejak .mj-b { flex: 0 1 auto; }
+.mj-jejak__ket { color: var(--mj-ink2); white-space: pre-line; overflow-wrap: anywhere; }
+.mj-data dd s { color: var(--mj-ink3); font-weight: 400; margin-right: 4px; }

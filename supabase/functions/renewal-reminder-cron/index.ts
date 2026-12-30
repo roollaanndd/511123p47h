@@ -19,7 +19,8 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
-import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
+import { cronAllowed } from '../_shared/cronAuth.ts';
+import { trailHeaders } from '../_shared/trail.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
 import { dispatchAutomatedEmail, firstName } from '../_shared/emailNotify.ts';
 
@@ -51,16 +52,6 @@ Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
 
-  const cronSecret = Deno.env.get('CRON_SECRET') ?? '';
-  const providedSecret = req.headers.get('x-cron-secret') ?? '';
-  const secretOk = cronSecret !== '' && await timingSafeEqualStr(providedSecret, cronSecret);
-  if (!secretOk) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401,
-      headers: { ...CORS, 'Content-Type': 'application/json' },
-    });
-  }
-
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
   const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   if (!SUPABASE_URL || !SERVICE_KEY) {
@@ -70,7 +61,13 @@ Deno.serve(async (req) => {
     });
   }
 
-  const db = createClient(SUPABASE_URL, SERVICE_KEY);
+  const db = createClient(SUPABASE_URL, SERVICE_KEY, { global: { headers: trailHeaders({ source: 'cron:renewal-reminder' }) } });
+  if (!(await cronAllowed(db, req.headers, Deno.env.get('CRON_SECRET') ?? ''))) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...CORS, 'Content-Type': 'application/json' },
+    });
+  }
   const now = new Date();
   const startOfTodayUtc = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   const thirtyDaysOut = new Date(startOfTodayUtc.getTime() + 30 * 24 * 60 * 60 * 1000);

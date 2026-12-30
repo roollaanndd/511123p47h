@@ -26,7 +26,9 @@ Every DELETE and critical UPDATE on protected tables is automatically logged wit
 - `reason` — optional reason (required for force_delete)
 - `created_at` — when it happened
 
-**The audit log is immutable** — no UPDATE or DELETE policy exists on it. Even `service_role` can't modify audit entries. Only INSERT is allowed (via triggers).
+**The audit log is append-only.** A guard trigger rejects UPDATE, DELETE and TRUNCATE for every role, including `service_role` and the table owner, and write privileges are revoked from the application roles. Rows are added by triggers only.
+
+The full activity trail (emails, submissions, money, access, settings) lives in `sp_trail`, which is also sealed every ten minutes so that a change made around the guard is detected. See [JEJAK.md](JEJAK.md).
 
 ### Layer 2: Soft-Delete Columns
 
@@ -123,7 +125,7 @@ This catches manual DB edits that bypass the app — even if someone has Dashboa
 | Rogue admin deletes commission records | ❌ No trace | ✅ Blocked — + if force_delete used, full audit trail in `sp_audit_log` |
 | Service role key compromised, attacker tries to wipe tables | ❌ All data gone | ✅ DELETE blocked — attacker can only INSERT/UPDATE (which is also logged on critical fields) |
 | Someone changes a commission amount directly in the DB | ❌ No trace | ✅ `sp_audit_log` records old + new values + who did it |
-| Customer asks "why was my policy cancelled?" | ❌ No way to know | ✅ Check `sp_audit_log` for the status change |
+| Customer asks "why was my policy cancelled?" | ❌ No way to know | ✅ Admin > Jejak aktivitas, search the order number: status, reason and who did it |
 
 ## How to Use
 

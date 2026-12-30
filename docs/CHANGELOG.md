@@ -1,5 +1,20 @@
 # SurePath - Changelog
 
+## v2.108.0 - 2026-12-31
+
+### Jejak aktivitas: satu catatan untuk email, pengajuan, uang, akses, dan pengaturan
+
+Permintaan pemilik 31 Des 2026: log yang lengkap, supaya setiap email, pengajuan, dan transaksi bisa dipertanggungjawabkan dan ditelusuri.
+
+- **Satu jejak per order**: siapa mengajukan, memeriksa, menolak, memperbaiki, menerbitkan, membayar, dan email apa yang dikirim, berurutan dengan pelaku dan waktunya. Dicari dengan nomor order, nama mitra, asuransi, atau alamat email.
+- **Kabar email sampai ke penerima**: dikirim, sampai, tertunda, atau ditolak, langsung dari Resend.
+- **Hanya bisa ditambah**: tidak ada peran yang bisa mengubah atau menghapus catatannya. Setiap 10 menit disegel, setiap hari diperiksa ulang, dan sidiknya ikut di laporan harian.
+- **Data yang dibuka dan diunduh** admin dan asuransi ikut tercatat, begitu juga permintaan yang ditolak.
+- **Tanpa data rahasia**: kata sandi, kode, isi dokumen, serta nomor KTP, NPWP, dan rekening tidak pernah masuk jejak.
+- **Admin > Jejak aktivitas** memakai layar baru. Dari berkas order ada tombol "Lihat jejak lengkap". Tampilan per pengguna tetap ada.
+- **Jadwal server** memakai rahasia yang tinggal di Vault dan bisa diganti kapan saja.
+- **Panduan** di `docs/JEJAK.md`. **Uji**: `jejak.test.ts`, `jejakBerkas.test.tsx`, `tests/adminJejak.spec.ts`.
+
 ## v2.107.0 - 2026-12-31
 
 ### Beli mobil: layar lebih lega dan panduan untuk mitra baru

@@ -2,6 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
+import { trailCaller } from '../_shared/trail.ts';
 import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
 import { checkWithdrawalLedger } from '../_shared/withdrawalIntegrity.ts';
 
@@ -114,7 +115,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, trailCaller('fn:doku-disburse', caller));
 
     let DOKU_SECRET_KEY = Deno.env.get('DOKU_SECRET_KEY') ?? '';
     if (!DOKU_SECRET_KEY) {
