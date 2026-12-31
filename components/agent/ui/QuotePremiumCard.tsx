@@ -10,11 +10,12 @@ import { AgCountUp, heroAmountSize } from './kit';
 import { AgPaperEdge } from './BukitHero';
 
 export interface QuotePremiumCardProps {
-  /** Apa yang dihitung, misalnya "Toyota Avanza (2022)". */
-  subject: string;
-  /** Keterangan di bawah angka, misalnya nama nasabah dan harga kendaraan. */
-  meta?: string;
+  /** Apa yang dihitung, misalnya "Estimasi premi Toyota Avanza (2022)". */
   premiumLabel: string;
+  /** Satuan di belakang angka, misalnya "/tahun". */
+  unit?: string;
+  /** Keterangan di bawah angka; tiap butir tidak terpotong di tengah. */
+  meta?: string[];
   premium: number;
   basePremiumLabel: string;
   basePremium: number;
@@ -32,34 +33,42 @@ export interface QuotePremiumCardProps {
 }
 
 const QuotePremiumCard: React.FC<QuotePremiumCardProps> = ({
-  subject, meta, premiumLabel, premium, basePremiumLabel, basePremium, discountAmount,
+  premiumLabel, unit, meta = [], premium, basePremiumLabel, basePremium, discountAmount,
   discountRate, discountMax, discountLabel, discountRowLabel, discountNote, discountId, onDiscountChange, children,
 }) => {
   const labelId = useId();
   const noteId = `${discountId}-note`;
+  // Tanpa diskon, premi dasar sama dengan angka besarnya: tidak diulang.
+  const showRows = discountAmount > 0 || basePremium !== premium;
   return (
     <section className="agb-premi" aria-labelledby={labelId}>
       <div className="agb-premi__sky">
-        <p className="agb-premi__subject">{subject}</p>
         <p id={labelId} className="agb-premi__label">{premiumLabel}</p>
         <p className="agb-premi__amount" data-size={heroAmountSize(premium)}>
-          <AgCountUp value={premium} format={formatIDR} durationMs={300} />
+          <span><AgCountUp value={premium} format={formatIDR} durationMs={300} /></span>
+          {unit && <small>{unit}</small>}
         </p>
-        {meta && <p className="agb-premi__meta">{meta}</p>}
+        {meta.length > 0 && (
+          <p className="agb-premi__meta">
+            {meta.map((item, i) => <React.Fragment key={`${i}-${item}`}>{i > 0 && ' · '}<span>{item}</span></React.Fragment>)}
+          </p>
+        )}
         <div className="agb-premi__hills" aria-hidden="true">
-          <img className="agb-premi__sun" src="/art/bukit/matahari.webp" alt="" width={56} height={56} decoding="async" />
+          <img className="agb-premi__sun" src="/art/bukit/matahari.webp" alt="" width={72} height={72} decoding="async" />
           <div className="agb-premi__hill"><AgPaperEdge shape={3} /></div>
           <div className="agb-premi__hill"><AgPaperEdge shape={1} /></div>
         </div>
       </div>
       <div className="agb-premi__sheet">
         <AgPaperEdge shape={0} />
-        <dl className="agb-premi__rows">
-          <div><dt>{basePremiumLabel}</dt><dd>{formatIDR(basePremium)}</dd></div>
-          {discountAmount > 0 && (
-            <div data-tone="save"><dt>{discountRowLabel}</dt><dd>−{formatIDR(discountAmount)}</dd></div>
-          )}
-        </dl>
+        {showRows && (
+          <dl className="agb-premi__rows">
+            <div><dt>{basePremiumLabel}</dt><dd>{formatIDR(basePremium)}</dd></div>
+            {discountAmount > 0 && (
+              <div data-tone="save"><dt>{discountRowLabel}</dt><dd>−{formatIDR(discountAmount)}</dd></div>
+            )}
+          </dl>
+        )}
         <div className="agb-premi__field">
           <div className="min-w-0">
             <label htmlFor={discountId}>{discountLabel}</label>

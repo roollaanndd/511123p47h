@@ -6,8 +6,8 @@
 
 Permintaan pemilik 31 Des 2026: kotak premi berwarna hitam di aplikasi tidak menarik, minta diganti.
 
-- **Kartu premi** (`components/agent/ui/QuotePremiumCard.tsx`): angkanya besar di langit hijau, bukit kertas turun ke lembar putih yang memuat premi dasar, potongan diskon, dan kolom diskon. Dipakai di ringkasan penawaran kendaraan dan produk lain (Perjalanan, PA, Gadget).
-- **Kolom diskon lebih mudah dipakai**: tingginya 48 px, berlabel "Diskon untuk nasabah", batasnya tertulis di bawah label, dan isinya langsung terpilih saat diketuk. Hurufnya 17 px, jadi iPhone tidak memperbesar layar.
+- **Kartu premi** (`components/agent/ui/QuotePremiumCard.tsx`): angkanya besar di langit hijau, bukit kertas turun ke lembar putih yang memuat kolom diskon, lalu premi dasar dan potongannya begitu ada diskon. Tombol Cetak PDF dan Lanjut Beli Polis tetap terlihat tanpa menggulir di HP 390 x 844. Dipakai di ringkasan penawaran kendaraan dan produk lain (Perjalanan, PA, Gadget).
+- **Kolom diskon lebih mudah dipakai**: tingginya 48 px, berlabel "Diskon untuk nasabah", batasnya tertulis di bawah label, dan isinya langsung terpilih saat diketuk. Sebelumnya mengetik 5 di depan angka 0 terbaca 50, lalu dipotong ke batas 25%. Hurufnya 17 px, jadi iPhone tidak memperbesar layar.
 - **Keterangan 10 px** di kotak lama kini 13 px, dan persennya memakai koma.
 - Hitungan premi, batas diskon, PDF, dan isi pesan tidak berubah. Tidak ada perubahan server atau database.
 - **Uji**: `quotePremiumCard.test.tsx`.

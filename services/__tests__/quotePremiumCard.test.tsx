@@ -10,8 +10,7 @@ import { formatIDR } from '../../components/car-wizard/WizardUI';
 afterEach(cleanup);
 
 const props: QuotePremiumCardProps = {
-  subject: 'Toyota Avanza (2023)', meta: 'Calon nasabah',
-  premiumLabel: 'Estimasi premi setahun', premium: 5_377_500,
+  premiumLabel: 'Estimasi premi Toyota Avanza (2023)', meta: ['Calon nasabah', 'Rp 212.800.000'], premium: 5_377_500,
   basePremiumLabel: 'Premi dasar', basePremium: 5_660_526,
   discountAmount: 283_026, discountRate: 5, discountMax: 10,
   discountLabel: 'Diskon untuk nasabah', discountRowLabel: 'Diskon 5%', discountNote: 'Maks 10% · indikatif',
@@ -21,7 +20,7 @@ const props: QuotePremiumCardProps = {
 describe('Kartu premi di ringkasan penawaran', () => {
   it('menampilkan angka persis seperti yang diterimanya', async () => {
     const { container } = render(<QuotePremiumCard {...props} />);
-    await waitFor(() => expect(container.querySelector('.agb-premi__amount')?.textContent).toBe(formatIDR(5_377_500)));
+    await waitFor(() => expect(container.querySelector('.agb-premi__amount > span')?.textContent).toBe(formatIDR(5_377_500)));
     expect(screen.getByText(formatIDR(5_660_526))).toBeTruthy();
     expect(screen.getByText(`−${formatIDR(283_026)}`)).toBeTruthy();
   });
@@ -36,9 +35,15 @@ describe('Kartu premi di ringkasan penawaran', () => {
     expect(onDiscountChange).toHaveBeenCalledWith('7.5');
   });
 
-  it('baris diskon hilang selama belum ada diskon', () => {
-    render(<QuotePremiumCard {...props} discountAmount={0} discountRate={0} discountRowLabel="Diskon 0%" />);
+  it('tanpa diskon, premi dasar tidak diulang di bawah angka yang sama', () => {
+    render(<QuotePremiumCard {...props} premium={5_660_526} discountAmount={0} discountRate={0} discountRowLabel="Diskon 0%" />);
     expect(screen.queryByText('Diskon 0%')).toBeNull();
+    expect(screen.queryByText('Premi dasar')).toBeNull();
+  });
+
+  it('premi dasar yang berbeda selalu terlihat, juga tanpa diskon', () => {
+    render(<QuotePremiumCard {...props} discountAmount={0} discountRate={0} />);
+    expect(screen.getByText(formatIDR(5_660_526))).toBeTruthy();
   });
 
   it('Buat penawaran tidak lagi memakai kotak hitam, dan batas diskonnya tetap dijaga', () => {

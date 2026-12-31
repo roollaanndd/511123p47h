@@ -175,7 +175,7 @@ Permintaan pemilik 30 Desember 2026: layar beli mobil dirapikan, dan mitra yang 
 Pemilik 31 Desember 2026: kotak premi berwarna hitam tidak menarik. Penggantinya `ui/QuotePremiumCard.tsx`, gayanya di `agent-bukit.css` bagian 12.
 
 - **Tidak ada kartu hitam atau abu pekat** di Apps Mitra, juga untuk angka. Angka utama tampil di langit hijau dengan bukit kertas, sekeluarga dengan kepala Beranda dan Dompet.
-- **Satu angka besar per layar.** Premi dasar dan potongan diskon tampil sebagai baris di lembar putih, bukan sebagai huruf kecil di samping angkanya.
+- **Satu angka besar per layar.** Premi dasar dan potongan diskon tampil sebagai baris di lembar putih, bukan sebagai huruf kecil di samping angkanya, dan hanya bila angkanya berbeda dari angka besar.
 - **Kartunya tidak menghitung.** Angka dan batas diskon datang dari `AgentQuoteBuilder`. Ringkasan produk baru memakai kartu yang sama, dengan kolom tambahan lewat `children`.
 - Layar beli kendaraan tetap memakai baris total di bilah bawah. Kartu ini tidak dipasang di sana supaya layar beli tidak ramai.
 

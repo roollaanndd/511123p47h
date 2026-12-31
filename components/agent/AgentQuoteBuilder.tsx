@@ -1688,9 +1688,9 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
               {/* Kartu premi dan diskon. Angka dan batasnya dari hitungan di atas. */}
               <QuotePremiumCard
-                subject={`${carInputs.brand} ${carInputs.model} (${carInputs.year})`}
-                meta={`${clientName || t('Prospective customer', 'Calon nasabah')} · ${formatIDR(carInputs.price)} · Rate ${((vehiclePremiumBreakdown?.rate ?? getBaseRateByBand(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.coverage, getZone(carInputs.province), getVehicleCategory(carInputs.price), 'MID')) * 100).toLocaleString(pctLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`}
-                premiumLabel={t('Est. annual premium', 'Estimasi premi setahun')}
+                premiumLabel={`${t('Est. premium for', 'Estimasi premi')} ${carInputs.brand} ${carInputs.model} (${carInputs.year})`}
+                unit={t('/year', '/tahun')}
+                meta={[clientName || t('Prospective customer', 'Calon nasabah'), formatIDR(carInputs.price), `Rate ${((vehiclePremiumBreakdown?.rate ?? getBaseRateByBand(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.coverage, getZone(carInputs.province), getVehicleCategory(carInputs.price), 'MID')) * 100).toLocaleString(pctLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`]}
                 premium={premium}
                 basePremiumLabel={t('Base premium', 'Premi dasar')}
                 basePremium={basePremium}
@@ -1778,8 +1778,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           {step === 'summary' && product && (
             <div className="space-y-3">
               <QuotePremiumCard
-                subject={(p => (p ? t(p.enLabel, p.idLabel) : product))(PRODUCTS.find(p => p.type === product))}
-                premiumLabel={t('Est. premium', 'Estimasi premi')}
+                premiumLabel={(p => `${t('Est. premium for', 'Estimasi premi')} ${p ? t(p.enLabel, p.idLabel) : product}`)(PRODUCTS.find(p => p.type === product))}
                 premium={premium}
                 basePremiumLabel={t('Base premium', 'Premi dasar')}
                 basePremium={basePremium}
