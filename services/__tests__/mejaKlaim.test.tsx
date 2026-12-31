@@ -49,10 +49,12 @@ beforeEach(() => {
 });
 
 describe('menu Klaim', () => {
-  it('server lama: tidak ada tombol lapor, dan jalannya lewat WhatsApp', () => {
+  it('server lama: tidak ada tombol lapor, dan jalannya lewat email selama WhatsApp SurePath dimatikan', () => {
     render(<Menu aktif={false} />);
     expect(screen.queryByRole('button', { name: 'Lapor klaim' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Lapor lewat WhatsApp' }).getAttribute('href')).toContain('https://wa.me/');
+    expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull();
+    const email = screen.getByRole('link', { name: 'Lapor lewat email' }).getAttribute('href') ?? '';
+    expect(email).toMatch(/^mailto:halo@myinsurepath\.com\?subject=Lapor%20klaim/);
   });
 
   it('server baru dan masih kosong: tombolnya membuka formulir', () => {

@@ -294,7 +294,7 @@ const PAGES: Record<string, SeoDescriptor> = {
     path: '/contact',
     title: 'Kontak SurePath — Hubungi Layanan Pelanggan Asuransi',
     description:
-      'Hubungi tim SurePath untuk pertanyaan seputar asuransi, klaim, atau kemitraan agen. Layanan pelanggan siap membantu via email dan WhatsApp.',
+      'Hubungi tim SurePath untuk pertanyaan seputar asuransi, klaim, atau kemitraan agen. Layanan pelanggan siap membantu lewat email dan formulir kontak.',
     keywords: 'kontak asuransi, hubungi surepath, customer service asuransi',
     jsonLd: breadcrumb([{ name: 'Beranda', path: '/' }, { name: 'Kontak', path: '/contact' }]),
   },

@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.108.0 - 2026-12-31
+## v2.110.0 - 2026-12-31
 
 ### Website pemasaran: tiga pintu dan tulisan yang sesuai dengan yang dikerjakan SurePath
 
@@ -9,6 +9,7 @@
 - **Tulisan diperiksa terhadap kode dan server**: klaim yang tidak berjalan dihapus (pembayaran online, rata-rata klaim, pelatihan online, prospek gratis, harga perjalanan, white-label), tarif OJK di blog disamakan dengan `services/ojkRates.ts`, halaman Mitra, Perusahaan Asuransi, Karir, Cara Kerja, Tentang, dan Teknologi AI ditulis ulang.
 - **Sapaan "Anda"** di semua halaman pemasaran, sesuai panduan desain §26.
 - **Keamanan dependensi**: `ws` naik ke 8.23.4 di `package-lock.json` karena ada peringatan keamanan baru untuk versi 8.23.1 (dipakai pustaka AI di server).
+- **WhatsApp ikut saklar v2.108.1**: tombol di halaman `/perusahaan` dan ajakan konsultasi di Kontak memakai `surepathWhatsAppUrl()`; selama WhatsApp SurePath dimatikan, semuanya lewat email halo@.
 - **Indeks**: lima produk "Segera hadir" dan halaman Karir tidak diindeks lagi; judul, deskripsi, `llms.txt`, dan isi `noscript` diperbarui.
 
 ### Website pemasaran: warna segar dan tulisan yang lebih ringkas
@@ -19,6 +20,60 @@
 - **Semua halaman**: hero tiap halaman, Blog, dan Kalkulator ikut memakai latar langit dan daun. Komponen baru `PaperHills`, `PaperLeaves`, dan `PaperSun` di `src/pages/site/kertas.tsx`; daun berhenti bergerak saat gerak dikurangi, dan daun di sisi kiri disembunyikan di HP supaya tidak berada di belakang tulisan.
 - **Tulisan diperiksa ulang**: halaman Teknologi AI dipangkas dari delapan kemampuan dan enam pengaman yang panjang menjadi lima kemampuan dan tiga pengaman dalam bahasa sehari-hari. Fitur untuk produk kesehatan yang belum dijual dan alat internal tidak lagi ditampilkan. Tahun berdiri yang tidak bisa dipastikan dihapus dari halaman Tentang, janji yang tidak ada di produk (laporan berkala, konsultasi tanpa target penjualan) diganti yang benar ada, salah ketik "berijin" diperbaiki.
 - **Hanya tampilan dan tulisan**: login, pendaftaran, pembayaran, dan data tidak berubah. Tidak ada paket baru.
+
+## v2.108.1 - 2026-12-31
+
+### WhatsApp SurePath dimatikan sementara, email halo@ jadi gantinya
+
+- **Satu saklar** di `constants.ts`: `SUREPATH_WHATSAPP_ON` (sekarang `false`), `SUREPATH_WHATSAPP_PUBLIC`, dan `surepathWhatsAppUrl()`. Untuk menyalakan lagi cukup isi nomor resmi dan ubah saklarnya.
+- **Website**: tombol WhatsApp melayang, kartu WhatsApp di Kontak, tombol "Beli/Daftar minat lewat WhatsApp" di halaman produk, kirim penawaran dari Kalkulator, dan tombol di layar portal nasabah ditutup kini disembunyikan atau diganti email. Ajakan WhatsApp di teks Pengaduan, Pembatalan, FAQ Tentang, deskripsi halaman Kontak, dan nomor di `llms.txt` dihapus.
+- **Aplikasi**: tombol lapor klaim di Portal Perusahaan (sebelum portal klaim aktif) dan pilihan chat WhatsApp di Pathy kini lewat email dengan perusahaan dan maksudnya di subjek. Tombol WhatsApp mitra untuk berbagi penawaran, SPPA, polis, atau undangan ke nasabah tidak berubah.
+- Tes baru `whatsappSurepathMati.test.ts`; tes portal nasabah dan menu Klaim mengikuti perilaku baru.
+
+## v2.108.0 - 2026-12-31
+
+### Jejak aktivitas: satu catatan untuk email, pengajuan, uang, akses, dan pengaturan
+
+Permintaan pemilik 31 Des 2026: log yang lengkap, supaya setiap email, pengajuan, dan transaksi bisa dipertanggungjawabkan dan ditelusuri.
+
+- **Satu jejak per order**: siapa mengajukan, memeriksa, menolak, memperbaiki, menerbitkan, membayar, dan email apa yang dikirim, berurutan dengan pelaku dan waktunya. Dicari dengan nomor order, nama mitra, asuransi, atau alamat email.
+- **Kabar email sampai ke penerima**: dikirim, sampai, tertunda, atau ditolak, langsung dari Resend.
+- **Hanya bisa ditambah**: tidak ada peran yang bisa mengubah atau menghapus catatannya. Setiap 10 menit disegel, setiap hari diperiksa ulang, dan sidiknya ikut di laporan harian.
+- **Data yang dibuka dan diunduh** admin dan asuransi ikut tercatat, begitu juga permintaan yang ditolak.
+- **Tanpa data rahasia**: kata sandi, kode, isi dokumen, serta nomor KTP, NPWP, dan rekening tidak pernah masuk jejak.
+- **Admin > Jejak aktivitas** memakai layar baru. Dari berkas order ada tombol "Lihat jejak lengkap". Tampilan per pengguna tetap ada.
+- **Jadwal server** memakai rahasia yang tinggal di Vault dan bisa diganti kapan saja.
+- **Kabar ke nasabah lewat email**: tiga layar yang menyebut WhatsApp kini menyebut email, dan ringkasan harian WhatsApp menunggu sampai pengirimnya tersambung (`_shared/waReady.ts`).
+- **Panduan** di `docs/JEJAK.md`. **Uji**: `jejak.test.ts`, `jejakBerkas.test.tsx`, `tests/adminJejak.spec.ts`.
+
+## v2.107.0 - 2026-12-31
+
+### Beli mobil: layar lebih lega dan panduan untuk mitra baru
+
+Permintaan pemilik 30 Des 2026: rapikan layar beli mobil, dan arahkan mitra yang baru pertama memakai langsung di tombolnya, lalu penunjuknya pindah sendiri ke langkah berikutnya.
+
+- **Panduan penunjuk**: satu titik di Beranda dan lima di alur beli (kamera STNK, Pilih Asuransi, daftar asuransi, dokumen kendaraan, data pemegang polis). Satu kalimat per titik, bisa dilewati, sekali per akun di HP itu, dan bisa diulang lewat "Lihat panduan" di daftar langkah. Tidak menutupi isian, sembunyi saat papan ketik atau lembar terbuka, tanpa gerak bila HP meminta gerak dikurangi, dan terbaca pembaca layar.
+- **Langkah 1 lebih lega**: perluasan, bengkel resmi, TPL, dan kecelakaan diri kini satu baris "Perlindungan tambahan" yang membuka lembar dengan total bayar. Profil risiko underwriting ringkas, semua nilainya tetap tertulis, dan terbuka sendiri untuk mobil baru.
+- **Diperbaiki**: memilih "Sudah, foto mobil wajib" pada mobil baru kini langsung menghitung ulang syarat asuransi, jadi kartu foto langsung wajib. Sebelumnya hasilnya baru berubah setelah isian lain diubah (server tetap memeriksa ulang saat order dikirim).
+- Tidak ada perubahan server atau database. Yang disimpan panduan hanya daftar titik yang sudah dilewati, di HP.
+
+## v2.106.2 - 2026-12-31
+
+### Apps Mitra: gaya dasarnya termuat lagi saat dibuka langsung
+
+- **Yang terlihat sebelumnya**: saat Apps Mitra dibuka dari ikonnya atau langsung di `/agapps`, beberapa tombol dan kolom cari bersudut siku, tombol Pathy di bilah atas kosong, dan label status kehilangan warnanya. Lewat situs tampilannya benar.
+- **Penyebab**: `src/styles/sp-clear.css` (token `--spc-*`) hanya diimpor `index.tsx`, tidak oleh `src/entries/boot.tsx` yang dipakai halaman portal. Server pengembangan melayani `index.html` untuk semua alamat, jadi tidak terlihat di sana.
+- **Perbaikan**: `boot.tsx` mengimpor berkas yang sama, dengan urutan yang sama.
+- **Uji**: `entryStyles.test.ts` membandingkan gaya dasar `index.tsx` dan `boot.tsx`, dan memastikan semua pintu masuk portal lewat `boot.tsx`.
+
+## v2.106.1 - 2026-12-31
+
+### Statistik kunjungan menyimpan bentuk halaman saja
+
+- Halaman dengan alamat pribadi (review, e-polis, SPPA, penawaran) dicatat sebagai `/review/:id` dan sejenisnya, sama seperti yang dikirim ke analitik sejak Desember. Isi setelah `?` dan `#` tidak ikut disimpan.
+- Halaman biasa dan artikel blog tetap tercatat dengan alamat lengkapnya, jadi daftar halaman teratas di Admin tidak berubah.
+- Paket `ws` naik ke 8.23.4 mengikuti pemeriksaan dependensi.
+- **Uji**: `pageViewPrivacy`.
 
 ## v2.106.0 - 2026-12-31
 

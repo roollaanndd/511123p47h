@@ -31,7 +31,8 @@ import { UnitBatch } from '../../b2b/meja/UnitBatch';
 import { useToast } from '../../ui/Toast';
 import SurveyPhotoVerificationPanel from '../SurveyPhotoVerificationPanel';
 import { lastRevision, readInsurerRequest } from '../../../supabase/functions/_shared/orderRevision';
-import { namaTier } from './PanelAdmin';
+import { namaTier, useAdmin } from './PanelAdmin';
+import { titipSasaran, type SasaranJejak } from '../../../services/jejak';
 
 type Kejadian = { pada?: string | null; siapa: string; apa: string };
 const urutKejadian = (semua: Kejadian[]): KejadianBerkas[] =>
@@ -388,6 +389,13 @@ const riwayatPengajuan = ({ pengajuan: s, tugas }: PengajuanAdmin) => urutKejadi
   { pada: s.status === 'ACCEPTED' || s.status === 'REJECTED' ? s.updated_at : null, siapa: s.company_name, apa: s.status === 'ACCEPTED' ? 'Menerima penawaran.' : 'Pengajuan tidak dilanjutkan.' },
 ]);
 
+/** Pintu ke jejak lengkap satu berkas: email, uang, dan siapa yang membukanya. Hanya admin inti yang punya menunya. */
+const BukaJejak: React.FC<{ sasaran: SasaranJejak }> = ({ sasaran }) => {
+  const { bukaMenu, bolehMenu } = useAdmin();
+  if (!bolehMenu('activity_log')) return null;
+  return <div className="mj-aksi"><Tombol kecil onClick={() => { titipSasaran(sasaran); bukaMenu('activity_log'); }}>Lihat jejak lengkap</Tombol></div>;
+};
+
 /* ── Pemilih tab ─────────────────────────────────────────────────────────── */
 
 export function tabAdmin(b: Berkas, ctx: { semua: Berkas[]; onBuka: (id: string) => void; muatUlang: () => void }): TabBerkas[] {
@@ -402,7 +410,7 @@ export function tabAdmin(b: Berkas, ctx: { semua: Berkas[]; onBuka: (id: string)
           isi: <SurveyPhotoVerificationPanel key={b.id} orderNumber={o.order_number} vehicleDetails={o.vehicle_details} productName={o.product_name} clientName={o.client_name} onUpdated={ctx.muatUlang} />,
         }] : []),
         { id: 'bayar', label: 'Pembayaran', isi: <PembayaranOrder key={b.id} o={o} /> },
-        { id: 'riwayat', label: 'Riwayat', isi: <Riwayat kejadian={riwayatOrder(o)} kosong="Belum ada kejadian." /> },
+        { id: 'riwayat', label: 'Riwayat', isi: <><Riwayat kejadian={riwayatOrder(o)} kosong="Belum ada kejadian." /><BukaJejak sasaran={{ type: 'order', id: o.id, title: o.order_number ?? 'Order ini', note: o.client_name ?? null }} /></> },
       ];
     }
     case 'klaim': {
@@ -483,7 +491,7 @@ export function tabAdmin(b: Berkas, ctx: { semua: Berkas[]; onBuka: (id: string)
             id: d.id, nama: d.file_name, ket: [kapan(d.uploaded_at), ukuranFile(d.file_size)].filter(Boolean).join(' · '), foto: gambar(d.mime_type, d.file_name), tautan: () => tautanB2B(d.file_path),
           }))} />,
         },
-        { id: 'riwayat', label: 'Riwayat', isi: <Riwayat kejadian={riwayatPengajuan(p)} kosong="Belum ada kejadian." /> },
+        { id: 'riwayat', label: 'Riwayat', isi: <><Riwayat kejadian={riwayatPengajuan(p)} kosong="Belum ada kejadian." /><BukaJejak sasaran={{ type: 'b2b', id: p.pengajuan.id, title: `Pengajuan ${p.pengajuan.company_name}`, note: null }} /></> },
       ];
     }
     default: return [];

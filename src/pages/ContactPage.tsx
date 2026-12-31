@@ -2,13 +2,13 @@ import React, { useState } from 'react';
 import { ArrowRight, Mail, MessageSquare, Clock, Loader2 } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
 import { PageHero } from './site/kertas';
-import { SUREPATH_WHATSAPP } from '../../constants';
+import { SUREPATH_EMAIL, SUREPATH_WHATSAPP_PUBLIC, surepathWhatsAppUrl } from '../../constants';
 import { submitContactLead } from '../../services/supabaseService';
 import { trackEvent } from '../analytics';
 import { SitePageProps, useT, useSiteTheme, Reveal, SectionLabel, useWebsiteConfig } from './site/siteKit';
 
 const ContactPage: React.FC<SitePageProps> = (props) => {
-  const { onSignIn, lang } = props;
+  const { lang } = props;
   const t = useT(lang);
   const th = useSiteTheme(props.darkMode);
   const { cardBg, cardBorder, cardShadow, textMuted, textMain, sectionBg3, accent } = th;
@@ -47,8 +47,9 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
     setForm({ name: '', email: '', phone: '', message: '' });
   };
 
+  const waHref = surepathWhatsAppUrl();
   const CHANNELS = [
-    { icon: MessageSquare, color: '#25d366', label: 'WhatsApp', value: `+${SUREPATH_WHATSAPP}`, href: `https://wa.me/${SUREPATH_WHATSAPP}` },
+    ...(waHref ? [{ icon: MessageSquare, color: '#25d366', label: 'WhatsApp', value: `+${SUREPATH_WHATSAPP_PUBLIC}`, href: waHref }] : []),
     { icon: Mail,          color: accent,    label: 'Email',    value: 'halo@myinsurepath.com', href: 'mailto:halo@myinsurepath.com' },
   ];
 
@@ -185,11 +186,12 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
             <p className="text-base mb-8 leading-relaxed" style={{ color: textMuted }}>
               {t('Bicarakan kebutuhan asuransi perusahaan atau nasabah Anda langsung dengan tim kami. Gratis.', 'Talk through your company\'s or customer\'s insurance needs directly with our team. Free.')}
             </p>
-            <button onClick={onSignIn}
+            <a href={waHref ?? `mailto:${SUREPATH_EMAIL}?subject=${encodeURIComponent(t('Konsultasi asuransi', 'Insurance consultation'))}`}
+              {...(waHref ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
               className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-bold text-white transition-all hover:scale-[1.02]"
               style={{ background: accent }}>
-              {config?.cta_text || t('Chat lewat WhatsApp', 'Chat on WhatsApp')} <ArrowRight size={16} />
-            </button>
+              {waHref ? (config?.cta_text || t('Chat lewat WhatsApp', 'Chat on WhatsApp')) : t('Kirim email ke tim kami', 'Email our team')} <ArrowRight size={16} />
+            </a>
           </Reveal>
         </div>
       </section>

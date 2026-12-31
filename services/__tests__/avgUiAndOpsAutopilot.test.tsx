@@ -122,9 +122,10 @@ describe('Pillar C — Automated Renewal Engine (renewal-reminder-cron)', () => 
     const checkScript = readRepo('scripts/check-edge-functions.mjs');
 
     // Fail-closed constant-time secret verification
-    expect(cron).toContain("import { timingSafeEqualStr } from '../_shared/timingSafe.ts';");
-    expect(cron).toContain("req.headers.get('x-cron-secret')");
-    expect(cron).toContain('timingSafeEqualStr(providedSecret, cronSecret)');
+    const cronAuth = readRepo('supabase/functions/_shared/cronAuth.ts');
+    expect(cron).toContain('await cronAllowed(db, req.headers');
+    expect(cronAuth).toContain("headers.get('x-cron-secret')");
+    expect(cronAuth).toContain('timingSafeEqualStr(provided, fallback)');
     expect(cron).toContain('status: 401');
 
     // Stages + deduplication + dual WhatsApp + in-app alert

@@ -4,7 +4,7 @@ import SiteLayout from './site/SiteLayout';
 import { PageHero, PaperIkon, PaperStage, SkReveal, PaperHills, PaperLeaves, IkonName, SceneName } from './site/kertas';
 import { SitePageProps, useT } from './site/siteKit';
 import { trackEvent } from '../analytics';
-import { SUREPATH_WHATSAPP } from '../../constants';
+import { SUREPATH_EMAIL, surepathWhatsAppUrl } from '../../constants';
 
 /* Halaman untuk perusahaan (B2B), v2.95.
  *
@@ -20,11 +20,15 @@ const CompanyPage: React.FC<SitePageProps> = (props) => {
   const { navigate, lang } = props;
   const t = useT(lang);
 
-  const waText = encodeURIComponent(t(
+  const pesan = t(
     'Halo SurePath, saya ingin membuka akun Portal Perusahaan untuk asuransi kendaraan armada.',
     'Hello SurePath, I would like to open a Company Portal account for fleet vehicle insurance.',
-  ));
-  const waHref = `https://wa.me/${SUREPATH_WHATSAPP}?text=${waText}`;
+  );
+  // WhatsApp mengikuti saklar di constants.ts; selama mati, ajakannya lewat email.
+  const waHref = surepathWhatsAppUrl(pesan);
+  const mailHref = `mailto:${SUREPATH_EMAIL}?subject=${encodeURIComponent('Portal Perusahaan')}&body=${encodeURIComponent(pesan)}`;
+  const mintaHref = waHref ?? mailHref;
+  const keluar = waHref ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 
   const openPortal = (e: React.MouseEvent) => { e.preventDefault(); trackEvent('company_cta_click', { label: 'portal' }); navigate('/b2bapps'); };
 
@@ -51,7 +55,7 @@ const CompanyPage: React.FC<SitePageProps> = (props) => {
         title={t('Asuransi armada tanpa menghitung manual.', 'Fleet insurance without manual sums.')}
         lead={t('Portal Perusahaan menghitung premi tiap kendaraan dari tarif OJK, membaca STNK, memeriksa foto, dan meneruskan berkas ke perusahaan asuransi mitra. Anda tinggal memilih dan memantau.', 'The Company Portal prices every vehicle from OJK rates, reads STNKs, checks photos, and passes the file to a partner insurer. You choose and keep track.')}
         actions={<>
-          <a href={waHref} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('company_cta_click', { label: 'whatsapp' })} className="sk-btn sk-btn--primary">{t('Minta akun perusahaan', 'Request a company account')} <ArrowRight size={18} /></a>
+          <a href={mintaHref} {...keluar} onClick={() => trackEvent('company_cta_click', { label: waHref ? 'whatsapp' : 'email' })} className="sk-btn sk-btn--primary">{t('Minta akun perusahaan', 'Request a company account')} <ArrowRight size={18} /></a>
           <a href="/b2bapps" onClick={openPortal} className="sk-btn sk-btn--ghost">{t('Masuk ke portal', 'Sign in to the portal')}</a>
         </>}
         video="bg1"
@@ -136,10 +140,10 @@ const CompanyPage: React.FC<SitePageProps> = (props) => {
             <div className="sk-card sk-forest overflow-hidden grid lg:grid-cols-2 items-center" style={{ boxShadow: 'var(--sk-shadow-3)' }}>
               <div className="sk-card__pad lg:p-12 sk-on-dark" style={{ position: 'relative', zIndex: 2 }}>
                 <h2 className="sk-h2">{t('Ceritakan armada Anda.', 'Tell us about your fleet.')}</h2>
-                <p className="sk-body mt-4">{t('Jumlah unit, jenis kendaraan, dan wilayahnya cukup untuk memulai. Tim SurePath membalas lewat WhatsApp atau email.', 'The number of vehicles, their type, and region are enough to start. The SurePath team replies by WhatsApp or email.')}</p>
+                <p className="sk-body mt-4">{t(`Jumlah unit, jenis kendaraan, dan wilayahnya cukup untuk memulai. ${waHref ? 'Tim SurePath membalas lewat WhatsApp atau email.' : 'Tim SurePath membalas lewat email.'}`, `The number of vehicles, their type, and region are enough to start. ${waHref ? 'The SurePath team replies by WhatsApp or email.' : 'The SurePath team replies by email.'}`)}</p>
                 <div className="mt-7 flex flex-wrap gap-3">
-                  <a href={waHref} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('company_cta_click', { label: 'whatsapp-bawah' })} className="sk-btn sk-btn--primary">{t('Chat lewat WhatsApp', 'Chat on WhatsApp')} <ArrowRight size={18} /></a>
-                  <a href="mailto:halo@myinsurepath.com?subject=Portal%20Perusahaan" className="sk-btn sk-btn--ghost">halo@myinsurepath.com</a>
+                  {waHref && <a href={waHref} target="_blank" rel="noopener noreferrer" onClick={() => trackEvent('company_cta_click', { label: 'whatsapp-bawah' })} className="sk-btn sk-btn--primary">{t('Chat lewat WhatsApp', 'Chat on WhatsApp')} <ArrowRight size={18} /></a>}
+                  <a href={mailHref} onClick={() => trackEvent('company_cta_click', { label: 'email-bawah' })} className={`sk-btn ${waHref ? 'sk-btn--ghost' : 'sk-btn--primary'}`}>{SUREPATH_EMAIL}</a>
                 </div>
               </div>
               <div className="p-3 lg:p-5" style={{ position: 'relative', zIndex: 2 }}><PaperStage name="klaim" /></div>

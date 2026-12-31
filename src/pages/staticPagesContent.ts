@@ -1,6 +1,14 @@
 // Bilingual content for footer / static info pages.
 // Loc tuple = [Bahasa Indonesia, English]. Resolved at render time via lang.
 
+import { SUREPATH_WHATSAPP_ON } from '../../constants';
+
+// Ajakan WhatsApp di teks hukum mengikuti saklar WhatsApp website (constants.ts).
+const WA_ID = SUREPATH_WHATSAPP_ON ? ' atau WhatsApp SurePath' : '';
+const WA_EN = SUREPATH_WHATSAPP_ON ? ' or SurePath WhatsApp' : '';
+const WA_MSG_ID = SUREPATH_WHATSAPP_ON ? ' atau pesan WhatsApp SurePath' : '';
+const WA_MSG_EN = SUREPATH_WHATSAPP_ON ? ' or send a SurePath WhatsApp message' : '';
+
 export type Loc = readonly [id: string, en: string];
 
 export interface StaticSection {
@@ -282,8 +290,8 @@ export const STATIC_CONTENT: Record<string, StaticContent> = {
       {
         heading: ['8. Pengaduan dan Penyelesaian Sengketa', '8. Complaints and Dispute Resolution'],
         body: [
-          'Sampaikan pengaduan ke halo@myinsurepath.com atau WhatsApp SurePath. Untuk hal yang menyangkut polis atau klaim, kami teruskan ke perusahaan asuransi dan ikut memantau jawabannya. Kalau tidak selesai, Anda bisa mengadu ke OJK atau ke Lembaga Alternatif Penyelesaian Sengketa Sektor Jasa Keuangan (LAPS SJK). Ketentuan ini tunduk pada hukum Republik Indonesia, dan pengadilan negeri di Jakarta Selatan berwenang untuk sengketa yang tidak selesai lewat jalur tersebut.',
-          'Send complaints to halo@myinsurepath.com or SurePath WhatsApp. For matters about a policy or claim, we pass them to the insurer and follow up on the reply. If it is not resolved, you can complain to OJK or to the Financial Services Alternative Dispute Resolution Institution (LAPS SJK). These terms are governed by the laws of the Republic of Indonesia, and the South Jakarta District Court has jurisdiction over disputes not resolved through those channels.',
+          `Sampaikan pengaduan ke halo@myinsurepath.com${WA_ID}. Untuk hal yang menyangkut polis atau klaim, kami teruskan ke perusahaan asuransi dan ikut memantau jawabannya. Kalau tidak selesai, Anda bisa mengadu ke OJK atau ke Lembaga Alternatif Penyelesaian Sengketa Sektor Jasa Keuangan (LAPS SJK). Ketentuan ini tunduk pada hukum Republik Indonesia, dan pengadilan negeri di Jakarta Selatan berwenang untuk sengketa yang tidak selesai lewat jalur tersebut.`,
+          `Send complaints to halo@myinsurepath.com${WA_EN}. For matters about a policy or claim, we pass them to the insurer and follow up on the reply. If it is not resolved, you can complain to OJK or to the Financial Services Alternative Dispute Resolution Institution (LAPS SJK). These terms are governed by the laws of the Republic of Indonesia, and the South Jakarta District Court has jurisdiction over disputes not resolved through those channels.`,
         ],
       },
     ],
@@ -322,8 +330,8 @@ export const STATIC_CONTENT: Record<string, StaticContent> = {
       {
         heading: ['4. Cara Mengajukan', '4. How to Ask'],
         body: [
-          'Kirim email ke halo@myinsurepath.com atau pesan WhatsApp SurePath dengan nomor order atau nomor polis, alasan pembatalan, dan rekening tujuan pengembalian atas nama Anda. Kami teruskan ke perusahaan asuransi, lalu memberi tahu Anda hasil dan perkiraan waktunya. Dana dikirim ke rekening atas nama pemegang polis atau ke metode bayar asal.',
-          'Email halo@myinsurepath.com or send a SurePath WhatsApp message with the order or policy number, the reason for cancelling, and a refund bank account in your name. We pass it to the insurer, then tell you the result and the expected timing. Money is sent to an account in the policyholder’s name or back to the original payment method.',
+          `Kirim email ke halo@myinsurepath.com${WA_MSG_ID} dengan nomor order atau nomor polis, alasan pembatalan, dan rekening tujuan pengembalian atas nama Anda. Kami teruskan ke perusahaan asuransi, lalu memberi tahu Anda hasil dan perkiraan waktunya. Dana dikirim ke rekening atas nama pemegang polis atau ke metode bayar asal.`,
+          `Email halo@myinsurepath.com${WA_MSG_EN} with the order or policy number, the reason for cancelling, and a refund bank account in your name. We pass it to the insurer, then tell you the result and the expected timing. Money is sent to an account in the policyholder’s name or back to the original payment method.`,
         ],
       },
       {
