@@ -1,0 +1,2 @@
+2.60 | Rincian premi | 17px | 255,255,255 di 152,165,137 | rp__title
+2.43 | 1 Januari 2027 | 13px | 247,248,246 di 152,165,137 | rp__date

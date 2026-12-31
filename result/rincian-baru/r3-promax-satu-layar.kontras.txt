@@ -1,0 +1,4 @@
+4.22 | Rp 1.480.820 | 14px | 154,106,18 di 252,241,220 | aqq-money aqq-num text-[14px] font-bold
+4.22 | Rp 1.184.656 | 16px | 154,106,18 di 252,241,220 | aqq-money aqq-num text-[16px] font-bold
+2.60 | Rincian premi | 17px | 255,255,255 di 152,165,137 | rp__title
+2.43 | 1 Januari 2027 | 13px | 247,248,246 di 152,165,137 | rp__date

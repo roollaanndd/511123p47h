@@ -1,0 +1,136 @@
+SurePath Mitra · SP-AGT-0021
+
+Kalkulator premi
+
+Kalkulator
+Penawaran
+Beli Polis
+Kalkulator premi OJK
+
+Perkiraan premi tanpa data nasabah.
+
+Zona 2
+Kendaraan
+Mobil
+Motor
+Jaminan
+All Risk
+TLO
+Merek (opsional)
+Pilih merek
+Aion
+Audi
+BAIC
+BMW
+BYD
+Chery
+Chevrolet
+Citroën
+Daihatsu
+Datsun
+Dongfeng Sokon
+Ford
+Honda
+Hyundai
+Isuzu
+KIA
+Land Rover
+Lexus
+MG (Morris Garage)
+MINI
+Mahindra
+Maxus
+Mazda
+Mercedes-Benz
+Mitsubishi
+Neta
+Nissan
+Peugeot
+Proton
+Renault
+Subaru
+Suzuki
+Tata
+Tesla
+Toyota
+Volkswagen
+Volvo
+Wuling
+Model (opsional)
+Pilih merek dulu
+Provinsi *
+Aceh
+Bali
+Banten
+Bengkulu
+DI Yogyakarta
+DKI Jakarta
+Gorontalo
+Jambi
+Jawa Barat
+Jawa Tengah
+Jawa Timur
+Kalimantan Barat
+Kalimantan Selatan
+Kalimantan Tengah
+Kalimantan Timur
+Kalimantan Utara
+Kepulauan Bangka Belitung
+Kepulauan Riau
+Lampung
+Maluku
+Maluku Utara
+Nusa Tenggara Barat
+Nusa Tenggara Timur
+Papua
+Papua Barat
+Papua Barat Daya
+Papua Pegunungan
+Papua Selatan
+Papua Tengah
+Riau
+Sulawesi Barat
+Sulawesi Selatan
+Sulawesi Tengah
+Sulawesi Tenggara
+Sulawesi Utara
+Sumatera Barat
+Sumatera Selatan
+Sumatera Utara
+Tahun
+Nilai Pertanggungan (Rp) *
+Perluasan jaminan (opsional)
+Rincian premi
+
+1 Januari 2027
+
+Mobil
+
+All Risk · 1 tahun
+
+Harga pertanggungan Rp 250.000.000
+
+Premi dasar
+2,19%, wilayah 2
+Rp 5.475.000
+Biaya polis
+Rp 50.000
+Bea materai
+Rp 10.000
+
+Total bayar
+Rp 5.535.000
+
+Persen dihitung dari harga pertanggungan.
+
+Perkiraan dari tarif OJK. Premi akhir ditetapkan perusahaan asuransi yang dipilih.
+
+Dihitung di SurePath
+
+Buka satu layar, unduh gambarnya
+Buat penawaran
+Beli polis
+Rincian premi
+Unduh gambar
+
+Tekan lama gambarnya, lalu pilih Simpan ke Foto.

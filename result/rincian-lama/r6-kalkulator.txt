@@ -1,94 +1,121 @@
-R
+SurePath Mitra · SP-AGT-0021
 
-Selamat pagi,
+Kalkulator premi
 
-Rina
-
-Saldo komisi
-
-Rp
-2.752.300
-Rp 3.050.190 menunggu cair
-Jual polis
-Tarik
-Komisi
-Bagikan
-Hari ini, 2 hal
-Andi Pratama
-Polis mobil berakhir 11 hari lagi
-Tawarkan
-2 komisi menunggu
-Ingatkan klien untuk membayar
-Lihat
-Rp 0
-Komisi bulan ini
-0
-Polis
-4
-Klien
-Produk
-Menu cepat
-Mobil
-Rata-rata Anda 25%
-Motor
-Mulai dari foto STNK
-
-Segera hadir: Perjalanan, Kecelakaan, Gadget
-
-Hitung cepat
 Kalkulator
-Kutipan PDF
-Game
-Promosi
-Asuransi mobil
-Mobil Anda sudah punya polis?
-Bagikan poster
-Musim hujan
-Bagikan poster
-Perpanjangan polis
-Bagikan poster
-Mobil baru
-Bagikan poster
-Asuransi motor
-Bagikan poster
-Siap mudik
-Bagikan poster
+Penawaran
+Beli Polis
+Kalkulator premi OJK
 
-Tip Pathy hari ini
+Perkiraan premi tanpa data nasabah.
 
-Hubungi prospek baru dalam 24 jam, selagi penawaran Anda masih mereka ingat.
-
-Target hari ini: hubungi 3 klien. Tanya caranya
-Kinerja Anda
-
-0%
-
-0 polis dari 4 klien
-
-Komisi terbaru
-Semua
+Zona 2
+Kendaraan
 Mobil
-29 Des
-+Rp 1.752.300
-Dibayar
-Mobil
-24 Des
-+Rp 1.580.040
-Menunggu
-Mobil
-30 Des
-+Rp 1.470.150
-Menunggu
-Cara kerja komisi
+Motor
+Jaminan
+All Risk
+TLO
+Merek (opsional)
+Pilih merek
+Aion
+Audi
+BAIC
+BMW
+BYD
+Chery
+Chevrolet
+Citroën
+Daihatsu
+Datsun
+Dongfeng Sokon
+Ford
+Honda
+Hyundai
+Isuzu
+KIA
+Land Rover
+Lexus
+MG (Morris Garage)
+MINI
+Mahindra
+Maxus
+Mazda
+Mercedes-Benz
+Mitsubishi
+Neta
+Nissan
+Peugeot
+Proton
+Renault
+Subaru
+Suzuki
+Tata
+Tesla
+Toyota
+Volkswagen
+Volvo
+Wuling
+Model (opsional)
+Pilih merek dulu
+Provinsi *
+Aceh
+Bali
+Banten
+Bengkulu
+DI Yogyakarta
+DKI Jakarta
+Gorontalo
+Jambi
+Jawa Barat
+Jawa Tengah
+Jawa Timur
+Kalimantan Barat
+Kalimantan Selatan
+Kalimantan Tengah
+Kalimantan Timur
+Kalimantan Utara
+Kepulauan Bangka Belitung
+Kepulauan Riau
+Lampung
+Maluku
+Maluku Utara
+Nusa Tenggara Barat
+Nusa Tenggara Timur
+Papua
+Papua Barat
+Papua Barat Daya
+Papua Pegunungan
+Papua Selatan
+Papua Tengah
+Riau
+Sulawesi Barat
+Sulawesi Selatan
+Sulawesi Tengah
+Sulawesi Tenggara
+Sulawesi Utara
+Sumatera Barat
+Sumatera Selatan
+Sumatera Utara
+Tahun
+Nilai Pertanggungan (Rp) *
+Perluasan jaminan (opsional)
 
-SurePath Mitra
+Perkiraan premi per tahun (tarif OJK)
 
-Polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK.
+Rp 5.535.000
 
-© 2027 PT Ruang Proteksi Indonesia
+Premi dasar
 
-Beranda
-Polis
-Jual
-Dompet
-Profil
+Rp 5.475.000
+
+Tarif 2.19%
+
+Perluasan
+
+Rp 0
+
+0 dipilih
+
+Buat penawaran
+Beli polis
