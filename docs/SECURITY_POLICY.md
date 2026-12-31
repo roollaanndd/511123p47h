@@ -163,7 +163,6 @@ Kunci anon Supabase di riwayat memang publik dan dilindungi RLS, tidak perlu dig
 |-------|----------|--------|
 | OTP endpoint has no rate limiting | MEDIUM | Phase 1 |
 | Admin accounts have no MFA | MEDIUM | Phase 1 |
-| No centralised audit log table | MEDIUM | Phase 1 |
 | Bank code validation on withdrawal | LOW | Phase 1 |
 | Insurer token race condition (atomic mark-used) | MEDIUM | Phase 2 |
 | CORS wildcard on browser-facing edge functions | LOW | Phase 2 |

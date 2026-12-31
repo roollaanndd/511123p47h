@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.107.1 - 2026-12-31
+## v2.108.1 - 2026-12-31
 
 ### WhatsApp SurePath dimatikan sementara, email halo@ jadi gantinya
 
@@ -8,6 +8,22 @@
 - **Website**: tombol WhatsApp melayang, kartu WhatsApp di Kontak, tombol "Beli/Daftar minat lewat WhatsApp" di halaman produk, kirim penawaran dari Kalkulator, dan tombol di layar portal nasabah ditutup kini disembunyikan atau diganti email. Ajakan WhatsApp di teks Pengaduan, Pembatalan, FAQ Tentang, deskripsi halaman Kontak, dan nomor di `llms.txt` dihapus.
 - **Aplikasi**: tombol lapor klaim di Portal Perusahaan (sebelum portal klaim aktif) dan pilihan chat WhatsApp di Pathy kini lewat email dengan perusahaan dan maksudnya di subjek. Tombol WhatsApp mitra untuk berbagi penawaran, SPPA, polis, atau undangan ke nasabah tidak berubah.
 - Tes baru `whatsappSurepathMati.test.ts`; tes portal nasabah dan menu Klaim mengikuti perilaku baru.
+
+## v2.108.0 - 2026-12-31
+
+### Jejak aktivitas: satu catatan untuk email, pengajuan, uang, akses, dan pengaturan
+
+Permintaan pemilik 31 Des 2026: log yang lengkap, supaya setiap email, pengajuan, dan transaksi bisa dipertanggungjawabkan dan ditelusuri.
+
+- **Satu jejak per order**: siapa mengajukan, memeriksa, menolak, memperbaiki, menerbitkan, membayar, dan email apa yang dikirim, berurutan dengan pelaku dan waktunya. Dicari dengan nomor order, nama mitra, asuransi, atau alamat email.
+- **Kabar email sampai ke penerima**: dikirim, sampai, tertunda, atau ditolak, langsung dari Resend.
+- **Hanya bisa ditambah**: tidak ada peran yang bisa mengubah atau menghapus catatannya. Setiap 10 menit disegel, setiap hari diperiksa ulang, dan sidiknya ikut di laporan harian.
+- **Data yang dibuka dan diunduh** admin dan asuransi ikut tercatat, begitu juga permintaan yang ditolak.
+- **Tanpa data rahasia**: kata sandi, kode, isi dokumen, serta nomor KTP, NPWP, dan rekening tidak pernah masuk jejak.
+- **Admin > Jejak aktivitas** memakai layar baru. Dari berkas order ada tombol "Lihat jejak lengkap". Tampilan per pengguna tetap ada.
+- **Jadwal server** memakai rahasia yang tinggal di Vault dan bisa diganti kapan saja.
+- **Kabar ke nasabah lewat email**: tiga layar yang menyebut WhatsApp kini menyebut email, dan ringkasan harian WhatsApp menunggu sampai pengirimnya tersambung (`_shared/waReady.ts`).
+- **Panduan** di `docs/JEJAK.md`. **Uji**: `jejak.test.ts`, `jejakBerkas.test.tsx`, `tests/adminJejak.spec.ts`.
 
 ## v2.107.0 - 2026-12-31
 

@@ -2,6 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
+import { trailCaller } from '../_shared/trail.ts';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
 import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
 import { isB2BStaff } from '../_shared/b2bAccess.ts';
@@ -116,7 +117,7 @@ Deno.serve(async (req) => {
       return json(CORS, { error: 'Unauthorized' }, 401);
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, trailCaller('fn:create-b2b-bulk-invoice', caller));
     const { data: batch, error: batchErr } = await supabase
       .from('sp_b2b_batches')
       .select('id, batch_number, client_id, company_name, item_count, total_amount, status')
