@@ -111,3 +111,11 @@ describe('penanda di layar aslinya', () => {
     expect(read('components/agent/VehicleUnderwritingWizard.tsx')).toContain('onGuide:');
   });
 });
+
+describe('gelembung panduan bukan dialog', () => {
+  it('memakai role region, bukan dialog, agar tidak terbaca sebagai jendela yang terbuka sendiri', () => {
+    const src = readFileSync(resolve(__dirname, '../../components/agent/coach/AgCoach.tsx'), 'utf8');
+    expect(src).toContain('role="region"');
+    expect(src).not.toContain('role="dialog"');
+  });
+});

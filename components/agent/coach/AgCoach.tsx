@@ -236,10 +236,11 @@ const AgCoach: React.FC<Props> = ({ accountId, stops = SELL_CAR_STOPS }) => {
           <div
             ref={bubbleRef}
             className="agc-coach__bubble"
-            role="dialog"
-            aria-modal="false"
+            // Bukan dialog: petunjuk ini tidak menahan halaman dan tidak merebut
+            // fokus, jadi pembaca layar mengenalnya sebagai wilayah "Panduan".
+            role="region"
+            aria-label="Panduan"
             data-coach-bubble=""
-            aria-labelledby={textId}
             style={{ top: bubble.top, left: bubble.left, width: bubble.width }}
           >
             <p className="agc-coach__count">Panduan · {index + 1} dari {stops.length}</p>
