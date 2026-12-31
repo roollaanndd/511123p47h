@@ -1095,10 +1095,10 @@ index 0000000..a48ed4d
 +};
 diff --git a/components/shared/premium/premium-slip.css b/components/shared/premium/premium-slip.css
 new file mode 100644
-index 0000000..c35351d
+index 0000000..3525124
 --- /dev/null
 +++ b/components/shared/premium/premium-slip.css
-@@ -0,0 +1,160 @@
+@@ -0,0 +1,161 @@
 +/* Rincian premi SurePath (v2.113.0). Satu lembar kertas untuk kalkulator,
 + * penawaran, order polis, dan website: langit hijau dan bukit di kepala, logo
 + * asuransi di tepinya, setiap komponen satu baris, total di lembar mint.
@@ -1141,7 +1141,7 @@ index 0000000..c35351d
 +.rp__sky {
 +  position: relative;
 +  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
-+  height: 88px; padding: 0.875rem 1.25rem 0;
++  height: 88px; padding: 0.875rem 1.125rem 0;
 +  color: #FFFFFF;
 +  background: radial-gradient(48% 84% at 86% 78%, rgba(242, 193, 78, 0.26), transparent 74%), linear-gradient(180deg, #14552F, #1B6A3B);
 +}
@@ -1155,7 +1155,7 @@ index 0000000..c35351d
 +html.dark .ag-app .rp__hill { --rp-fill: #226437; }
 +html.dark .ag-app .rp__hill + .rp__hill { --rp-fill: #6A9A35; }
 +
-+.rp__sheet { --rp-fill: var(--rp-sheet); position: relative; padding: 0.75rem 1.25rem 1.375rem; background: var(--rp-sheet); }
++.rp__sheet { --rp-fill: var(--rp-sheet); position: relative; padding: 0.75rem 1.125rem 1.375rem; background: var(--rp-sheet); }
 +.rp__sheet > .rp-edge { bottom: calc(100% - 7px); }
 +.rp__who { position: relative; text-align: center; }
 +.rp-logo {
@@ -1173,14 +1173,15 @@ index 0000000..c35351d
 +.rp__fact { font-size: 0.8125rem; font-weight: 500; line-height: 1.5; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
 +
 +.rp__rows { margin-top: 0.75rem !important; }
-+.rp__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.625rem; padding-block: 0.3125rem; font-size: 0.90625rem; line-height: 1.35; }
++.rp__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; padding-block: 0.3125rem; font-size: 0.90625rem; line-height: 1.35; }
 +.rp__rows > div[data-first] { margin-top: 0.4375rem; padding-top: 0.75rem; border-top: 1px solid var(--rp-line); }
 +.rp__rows > div:first-child { margin-top: 0; }
-+.rp__rows dt { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4375rem; min-width: 0; font-weight: 500; color: var(--rp-text); }
++.rp__rows dt { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.375rem; min-width: 0; font-weight: 500; color: var(--rp-text); }
 +.rp__rows small { font-size: 0.8125rem; font-weight: 500; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
 +.rp__rows dd { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--rp-ink); }
 +.rp__rows > div[data-save] :is(dt, dd, small) { font-weight: 600; color: var(--rp-forest); }
-+.rp[data-many] .rp__rows > div, .rp-fit[data-tight] .rp__rows > div { padding-block: 0.1875rem; }
++.rp[data-many] .rp__rows > div { padding-block: 0.1875rem; }
++.rp-fit[data-tight] .rp__rows > div { padding-block: 0.125rem; }
 +.rp[data-many] .rp__rows > div[data-first], .rp-fit[data-tight] .rp__rows > div[data-first] { padding-top: 0.5625rem; }
 +.rp-fit[data-tight] .rp[data-insurer] .rp__sky { height: 92px; }
 +.rp-fit[data-tight] .rp__who .rp-logo { width: 136px; height: 64px; margin: -58px auto 0.5rem; padding: 9px 14px; border-radius: 18px; }
@@ -1190,7 +1191,7 @@ index 0000000..c35351d
 +.rp-fit[data-tight] .rp__foot { padding-block: 0.375rem 0.875rem; }
 +.rp-fit[data-tight] .rp__brand { margin-top: 0.4375rem !important; }
 +
-+.rp__foot { --rp-fill: var(--rp-mint); position: relative; padding: 0.5rem 1.25rem 1rem; background: var(--rp-mint); }
++.rp__foot { --rp-fill: var(--rp-mint); position: relative; padding: 0.5rem 1.125rem 1rem; background: var(--rp-mint); }
 +.rp__total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 0.75rem; }
 +.rp__total > span { font-size: 0.9375rem; font-weight: 600; color: var(--rp-ink); }
 +.rp__total > strong { font-family: 'Sora', 'Inter', sans-serif; font-size: clamp(1.375rem, 7.6vw, 1.875rem); font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--rp-total); }
