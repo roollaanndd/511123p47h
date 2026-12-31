@@ -1,6 +1,6 @@
 # Jejak aktivitas
 
-Satu jejak untuk semua yang penting: email keluar, pengajuan, uang, akses, pengaturan, dan data yang dibuka atau diunduh. Berlaku sejak v2.107.0. Layarnya di **Admin > Jejak dan keamanan > Jejak aktivitas**, hanya untuk MASTER_ADMIN dan ADMIN.
+Satu jejak untuk semua yang penting: email keluar, pengajuan, uang, akses, pengaturan, dan data yang dibuka atau diunduh. Berlaku sejak v2.108.0. Layarnya di **Admin > Jejak dan keamanan > Jejak aktivitas**, hanya untuk MASTER_ADMIN dan ADMIN.
 
 ## Satu kejadian
 

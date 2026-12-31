@@ -170,7 +170,7 @@ Deno.serve(async (req) => {
     const { action, params = {} } = parsed;
     if (!action) return json({ error: 'Missing action' }, 400);
 
-    // Jejak (v2.107.0): setiap permintaan ke database menyebut pelakunya. Isinya
+    // Jejak (v2.108.0): setiap permintaan ke database menyebut pelakunya. Isinya
     // dilengkapi setelah pemanggil dikenali di bawah.
     const who: TrailWho = { source: 'gateway', request: requestId };
     const db = createClient(SUPABASE_URL, SERVICE_KEY, { global: { fetch: trailFetch(() => who) } });

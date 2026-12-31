@@ -1,4 +1,4 @@
-// v2.107.0: layar Jejak aktivitas di dashboard Admin, di HP dan di layar lebar.
+// v2.108.0: layar Jejak aktivitas di dashboard Admin, di HP dan di layar lebar.
 // Backend ditiru dengan data karangan, jadi yang dibuktikan di sini tampilannya:
 // mencari, menelusuri satu order, dan membuka rincian.
 import { test, expect } from '@playwright/test';

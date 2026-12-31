@@ -145,7 +145,7 @@ Publik (ada di `PUBLIC_ACTIONS`), limit IP 20/jam.
 |---|---|
 | `email_unsubscribe` | `{token}` dari tautan `/berhenti-langganan?t=…`. Token = email base64url + HMAC-SHA256 (`_shared/unsubscribe.ts`, secret `EMAIL_UNSUBSCRIBE_SECRET` atau turunan service role). Token sah → email dicatat di `sp_email_unsubscribes` (source `LINK`, idempoten). Respons `{done:true, email}` dengan email disamarkan (`b***@domain`). Token salah → 400. Email polis, tagihan dan klaim tetap dikirim. |
 
-### Jejak aktivitas (v2.107.0 — `actions/trail.ts`, admin inti saja: MASTER_ADMIN/ADMIN)
+### Jejak aktivitas (v2.108.0 — `actions/trail.ts`, admin inti saja: MASTER_ADMIN/ADMIN)
 
 | Action | Params | Hasil |
 |---|---|---|

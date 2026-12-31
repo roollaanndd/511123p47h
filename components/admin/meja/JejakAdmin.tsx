@@ -1,4 +1,4 @@
-// Jejak aktivitas Admin (v2.107.0): satu jejak untuk email keluar, pengajuan,
+// Jejak aktivitas Admin (v2.108.0): satu jejak untuk email keluar, pengajuan,
 // uang, akses, pengaturan, dan data yang dibuka atau diunduh. Dicari dengan
 // nomor order, nama mitra, asuransi, atau alamat email. Catatannya hanya bisa
 // ditambah; layar ini hanya membaca.

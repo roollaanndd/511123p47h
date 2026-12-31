@@ -1,4 +1,4 @@
--- Menyalin kejadian yang sudah lewat ke sp_trail, sekali saja (v2.107.0).
+-- Menyalin kejadian yang sudah lewat ke sp_trail, sekali saja (v2.108.0).
 -- Asalnya tabel yang ada, jadi pelakunya sering tidak diketahui dan sumbernya
 -- ditulis "salinan". Judul email mengikuti aturan simpan yang sama.
 CREATE OR REPLACE FUNCTION public.sp_trail_backfill() RETURNS bigint

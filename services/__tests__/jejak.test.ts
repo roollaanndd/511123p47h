@@ -1,4 +1,4 @@
-// Jejak aktivitas (v2.107.0): kalimat, penggabungan email, pelaku di setiap
+// Jejak aktivitas (v2.108.0): kalimat, penggabungan email, pelaku di setiap
 // permintaan, dan isi migrasinya. Perilaku database diuji terpisah dengan
 // Postgres sungguhan; di sini bentuknya dikunci.
 import { readdirSync, readFileSync } from 'node:fs';

@@ -1052,7 +1052,7 @@ body:has(.mj) .sp-scrim.fixed { background: rgba(255, 255, 255, .5); -webkit-bac
 :root .adm4 .mj-menu.mj-menu td { font-size: 14px; line-height: 1.45; }
 @media (hover: hover) { :root .adm4 .mj-menu.mj-menu tbody tr:hover { background-color: var(--mj-rata); } }
 
-/* Jejak aktivitas (v2.107.0) */
+/* Jejak aktivitas (v2.108.0) */
 .mj-jejak > header p { font-size: 14px; }
 .mj-jejak h2 { font-size: 21px; overflow-wrap: anywhere; }
 .mj-jejak .mj-b { flex: 0 1 auto; }

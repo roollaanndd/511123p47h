@@ -1,6 +1,6 @@
 -- ═══════════════════════════════════════════════════════════════════════════
 -- Jejak: satu catatan untuk email, pengajuan, uang, akses, pengaturan, dan data
--- yang dibuka atau diunduh (v2.107.0). Penjelasan: docs/JEJAK.md.
+-- yang dibuka atau diunduh (v2.108.0). Penjelasan: docs/JEJAK.md.
 --
 --   sp_trail        kejadian, hanya bisa ditambah
 --   sp_trail_seals  segel berantai atas isi sp_trail

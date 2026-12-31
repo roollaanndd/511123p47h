@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- Kabar pengiriman dari Resend (v2.107.0): dikirim, sampai, tertunda, ditolak,
+-- Kabar pengiriman dari Resend (v2.108.0): dikirim, sampai, tertunda, ditolak,
 -- ditandai spam, gagal. Berlaku untuk semua email di akun Resend, dari mana pun
 -- dikirim. Fungsi resend-webhook hanya meneruskan; tanda tangannya diperiksa di
 -- sini, jadi rahasianya tidak pernah keluar dari Vault.

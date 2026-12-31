@@ -1,4 +1,4 @@
-// trail.ts — membaca jejak aktivitas (sp_trail) untuk layar Admin (v2.107.0).
+// trail.ts — membaca jejak aktivitas (sp_trail) untuk layar Admin (v2.108.0).
 //
 // Hanya admin inti. Operator, keuangan, asuransi, dan mitra tidak membaca jejak
 // ini: di dalamnya ada uang, alamat email, dan siapa membuka data siapa.

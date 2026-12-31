@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- Pemicu jejak (v2.107.0): perubahan order, uang, akun, klien korporat, klaim,
+-- Pemicu jejak (v2.108.0): perubahan order, uang, akun, klien korporat, klaim,
 -- dokumen, email, dan pengaturan menjadi kejadian di sp_trail.
 --
 -- Nama kejadian uang mengikuti kontrak data keuangan: policy_issued,

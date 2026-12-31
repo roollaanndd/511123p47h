@@ -1,4 +1,4 @@
--- Jadwal server memanggil fungsinya lewat satu pintu (v2.107.0). Rahasianya
+-- Jadwal server memanggil fungsinya lewat satu pintu (v2.108.0). Rahasianya
 -- dibuat di database, disimpan di Vault, dan tidak pernah ditampilkan. Fungsi
 -- yang dipanggil bertanya ke sp_cron_secret_ok (_shared/cronAuth.ts).
 -- Dipasang setelah ketiga fungsi jadwal memakai cronAuth.

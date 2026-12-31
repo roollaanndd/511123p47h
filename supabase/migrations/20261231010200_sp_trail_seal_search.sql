@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- Segel, pemeriksaan, batas simpan, dan pencarian jejak (v2.107.0).
+-- Segel, pemeriksaan, batas simpan, dan pencarian jejak (v2.108.0).
 --
 -- Segel dihitung di luar pekerjaan pengguna (tiap 10 menit), jadi tidak menahan
 -- transaksi. Setiap segel memuat sidik isi catatannya dan sidik segel sebelumnya:

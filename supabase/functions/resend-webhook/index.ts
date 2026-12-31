@@ -1,4 +1,4 @@
-// resend-webhook — kabar pengiriman email dari Resend masuk ke jejak (v2.107.0).
+// resend-webhook — kabar pengiriman email dari Resend masuk ke jejak (v2.108.0).
 //
 // Dua pintu, tidak ada yang lain:
 //   • Resend, dengan tanda tangan Svix. Diperiksa database (sp_trail_resend),
