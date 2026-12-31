@@ -12,7 +12,7 @@ const W = 400;
 const SCALE = 2.7;
 const M = 20;
 const CARD = W - M * 2;
-const PAD = 24;
+const PAD = 20;
 const LEFT = M + PAD;
 const RIGHT = W - M - PAD;
 const SORA = 'Sora, Inter, sans-serif';
@@ -117,7 +117,7 @@ function logoTile(ctx: CanvasRenderingContext2D, name: string, logo: HTMLImageEl
 /** Menggambar seluruh lembar dan mengembalikan tingginya. `height` 0 = hanya mengukur. */
 function paint(ctx: CanvasRenderingContext2D, slip: PremiumSlip, art: Assets, height: number): number {
   const bottom = height ? height - M : 4000;
-  const sky = M + (slip.insurer ? 112 : 92);
+  const sky = M + (slip.insurer ? 106 : 88);
 
   if (height) {
     const paper = ctx.createLinearGradient(0, 0, 0, height);
@@ -158,19 +158,19 @@ function paint(ctx: CanvasRenderingContext2D, slip: PremiumSlip, art: Assets, he
 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = `600 17px ${SORA}`;
-  ctx.fillText(slip.title, LEFT, M + 33);
+  ctx.fillText(slip.title, LEFT, M + 32);
   ctx.font = `500 13px ${INTER}`;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
   ctx.textAlign = 'right';
-  ctx.fillText(slip.date, RIGHT, M + 32);
+  ctx.fillText(slip.date, RIGHT, M + 31);
   ctx.textAlign = 'left';
 
   let y: number;
   if (slip.insurer) {
-    logoTile(ctx, slip.insurer.name, art.logo, M + 52);
+    logoTile(ctx, slip.insurer.name, art.logo, M + 48);
     ctx.fillStyle = INK;
     ctx.font = `700 18px ${SORA}`;
-    y = centered(ctx, slip.insurer.name, M + 158, 24);
+    y = centered(ctx, slip.insurer.name, M + 152, 24);
     ctx.fillStyle = TEXT;
     ctx.font = `600 14.5px ${INTER}`;
     y = centered(ctx, slip.subject, y - 1, 20);
@@ -196,7 +196,7 @@ function paint(ctx: CanvasRenderingContext2D, slip: PremiumSlip, art: Assets, he
     const save = row.group === 'discount';
     ctx.font = `600 14.5px ${INTER}`;
     const valueWidth = ctx.measureText(row.value).width;
-    const room = RIGHT - LEFT - valueWidth - 14;
+    const room = RIGHT - LEFT - valueWidth - 10;
     ctx.fillStyle = save ? FOREST : INK;
     ctx.textAlign = 'right';
     ctx.fillText(row.value, RIGHT, y + 20);
@@ -210,8 +210,8 @@ function paint(ctx: CanvasRenderingContext2D, slip: PremiumSlip, art: Assets, he
       const lastWidth = ctx.measureText(label[label.length - 1]).width;
       ctx.font = `500 12.5px ${INTER}`;
       ctx.fillStyle = save ? FOREST : SOFT;
-      const inline = lastWidth + 8 + ctx.measureText(row.basis).width <= room;
-      if (inline) ctx.fillText(row.basis, LEFT + lastWidth + 8, y + 20 + (used - 1) * 19);
+      const inline = lastWidth + 7 + ctx.measureText(row.basis).width <= room;
+      if (inline) ctx.fillText(row.basis, LEFT + lastWidth + 7, y + 20 + (used - 1) * 19);
       else { ctx.fillText(row.basis, LEFT, y + 20 + used * 18); used += 1; }
     }
     y += 31 + (used - 1) * 18;

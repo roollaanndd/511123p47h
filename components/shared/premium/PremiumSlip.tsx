@@ -8,7 +8,7 @@
 //
 // Murni tampilan. Isinya dibuat buildPremiumSlip (services/premiumSlip.ts), dan
 // gambar unduhannya memakai data yang sama (services/premiumSlipImage.ts).
-import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, Share2, X } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { OverlayPortal } from '../../ui/OverlayPortal';
@@ -67,7 +67,7 @@ export const PremiumSlipCard: React.FC<{ slip: PremiumSlip; titleId?: string }> 
         <dl className="rp__rows">
           {slip.rows.map((row, i) => (
             <div key={row.key} data-first={i === 0 || blockOf(slip.rows[i - 1]) !== blockOf(row) || undefined} data-save={row.group === 'discount' || undefined}>
-              <dt>{row.label}{row.basis && <> <small>{row.basis}</small></>}</dt>
+              <dt><span>{row.label}</span>{row.basis && <> <small>{row.basis}</small></>}</dt>
               <dd>{row.value}</dd>
             </div>
           ))}
@@ -81,6 +81,46 @@ export const PremiumSlipCard: React.FC<{ slip: PremiumSlip; titleId?: string }> 
       </footer>
     </section>
   );
+};
+
+/** Di bawah ukuran ini hurufnya terlalu kecil: lebih baik lembarnya digulir. */
+const SMALLEST = 0.85;
+
+/**
+ * Lembarnya muat satu layar: dirapatkan dulu, lalu diperkecil sedikit demi
+ * sedikit. Lebarnya ikut ditambah supaya tepi lembar tetap di tempatnya.
+ */
+const OneScreen: React.FC<{ content: string; children: React.ReactNode }> = ({ content, children }) => {
+  const frame = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const [outer, inner] = [frame.current, sheet.current];
+    const area = outer?.closest<HTMLElement>('.rp-view__scroll');
+    if (!outer || !inner || !area) return undefined;
+    const place = (scale: number) => {
+      inner.style.width = scale < 1 ? `${100 / scale}%` : '';
+      inner.style.transform = scale < 1 ? `scale(${scale})` : '';
+      const height = inner.offsetHeight * scale;
+      outer.style.height = scale < 1 ? `${Math.ceil(height)}px` : '';
+      return height;
+    };
+    const settle = () => {
+      const space = getComputedStyle(area);
+      const room = area.clientHeight - (parseFloat(space.paddingTop) || 0) - (parseFloat(space.paddingBottom) || 0);
+      outer.removeAttribute('data-tight');
+      if (place(1) <= room) return;
+      outer.setAttribute('data-tight', '');
+      for (let step = 100; step >= SMALLEST * 100; step -= 1) if (place(step / 100) <= room) return;
+      place(1);
+    };
+    settle();
+    void document.fonts?.ready?.then(settle);
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const watch = new ResizeObserver(settle);
+    watch.observe(area);
+    return () => watch.disconnect();
+  }, [content]);
+  return <div ref={frame} className="rp-fit"><div ref={sheet} className="rp-fit__sheet">{children}</div></div>;
 };
 
 type Making = { blob: Blob | null; failed: boolean };
@@ -174,9 +214,6 @@ export const PremiumSlipViewer: React.FC<{ open: boolean; slip: PremiumSlip | nu
             initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             transition={{ duration: reduce ? 0 : 0.18 }}
           >
-            <button type="button" className="rp-view__close" onClick={onClose} aria-label={t('Tutup rincian premi', 'Close the breakdown')}>
-              <X size={20} strokeWidth={2} aria-hidden="true" />
-            </button>
             <div className="rp-view__scroll">
               <motion.div
                 className="rp-view__page"
@@ -185,17 +222,20 @@ export const PremiumSlipViewer: React.FC<{ open: boolean; slip: PremiumSlip | nu
               >
                 {byHand
                   ? <><h3 id={titleId} className="sr-only">{shown.title}</h3><img className="rp-view__image" src={byHand} alt={slipShareText(shown)} /></>
-                  : <PremiumSlipCard slip={shown} titleId={titleId} />}
+                  : <OneScreen content={JSON.stringify(shown)}><PremiumSlipCard slip={shown} titleId={titleId} /></OneScreen>}
               </motion.div>
             </div>
             <div className="rp-view__bar">
               <div className="rp-view__buttons">
+                <button type="button" className="rp-btn" data-close onClick={onClose} aria-label={t('Tutup rincian premi', 'Close the breakdown')}>
+                  <X size={20} strokeWidth={2} aria-hidden="true" />
+                </button>
                 <button type="button" className="rp-btn" onClick={() => void download()} disabled={!blob && !failed} aria-busy={!blob && !failed || undefined}>
                   <Download size={19} strokeWidth={2} aria-hidden="true" />{failed ? t('Buat gambar lagi', 'Make the image again') : t('Unduh gambar', 'Download image')}
                 </button>
                 {!viaSheet && canShare && (
                   <button type="button" className="rp-btn" data-quiet onClick={() => void share()}>
-                    <Share2 size={18} strokeWidth={2} aria-hidden="true" />{t('Bagikan', 'Share')}
+                    <Share2 size={18} strokeWidth={2} aria-hidden="true" /><span>{t('Bagikan', 'Share')}</span>
                   </button>
                 )}
               </div>

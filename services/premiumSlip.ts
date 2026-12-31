@@ -157,9 +157,8 @@ export function buildPremiumSlip(input: PremiumSlipInput): PremiumSlip {
 
   const years = Math.max(1, Math.round(input.termYears ?? 1));
   const facts = [
-    [input.coverage, `${years} ${en ? (years > 1 ? 'years' : 'year') : 'tahun'}`].filter(Boolean).join(' · '),
+    [input.coverage, `${years} ${en ? (years > 1 ? 'years' : 'year') : 'tahun'}`, input.period].filter(Boolean).join(' · '),
     input.sumInsured && input.sumInsured > 0 ? `${en ? 'Sum insured' : 'Harga pertanggungan'} ${slipRupiah(input.sumInsured)}` : '',
-    input.period ?? '',
     input.reference ? `${en ? 'Order' : 'No. order'} ${input.reference}` : '',
   ].filter(Boolean);
 

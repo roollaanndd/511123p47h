@@ -69,7 +69,7 @@ describe('buildPremiumSlip', () => {
     expect(tanpa.insurer).toBeNull();
     expect(tanpa.notes.join(' ')).toContain('perusahaan asuransi yang dipilih');
     const order = slip({ kind: 'order', reference: 'SP-1', period: '1 Jan 2027 s/d 1 Jan 2028' });
-    expect(order.facts.map(plain)).toEqual(['All Risk · 1 tahun', 'Harga pertanggungan Rp 212.800.000', '1 Jan 2027 s/d 1 Jan 2028', 'No. order SP-1']);
+    expect(order.facts.map(plain)).toEqual(['All Risk · 1 tahun · 1 Jan 2027 s/d 1 Jan 2028', 'Harga pertanggungan Rp 212.800.000', 'No. order SP-1']);
     expect(order.notes.join(' ')).not.toMatch(/perkiraan/i);
   });
 
@@ -147,7 +147,7 @@ describe('tampilan dan unduhan', () => {
     fireEvent.click(button);
     await waitFor(() => expect(saved).toBe('Rincian-premi-Zurich-Asuransi-Indonesia-Toyota-Avanza-2023.png'));
     expect(await within(dialog).findByText(/tersimpan/)).toBeTruthy();
-    expect(image.renderPremiumSlip.mock.calls[0][0]).toMatchObject({ totalValue: slip().totalValue, rows: slip().rows });
+    expect(image.renderPremiumSlip.mock.calls[0][0]).toMatchObject({ totalValue: slip().totalValue, rows: JSON.parse(JSON.stringify(slip().rows)) });
   });
 
   it('di iPhone membuka lembar bagikan dari ketukan yang sama; tanpa lembar itu gambarnya ditampilkan', async () => {
