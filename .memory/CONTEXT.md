@@ -8,7 +8,7 @@
 - Layar masuk B2B, asuransi, dan Admin punya tempat isian di §21.2 sampai §21.4. PR yang menayangkannya mengisinya.
 - Sejak v2.100.1: portal nasabah ditutup sementara (`docs/PORTAL_NASABAH.md`). v2.101.0: ajakan memasang di website. v2.102.0: layar masuk mitra dengan foto. v2.104.0: email sepuluh desain (`docs/EMAIL_DESIGN.md`).
 
-## 31 Des 2026 — v2.108.1 Kartu premi
+## 31 Des 2026 — v2.108.2 Kartu premi
 
 - Pemilik: kotak premi hitam tidak menarik. Diganti `ui/QuotePremiumCard.tsx` (§0.0.13 standar Apps Mitra). Jangan memakai kartu hitam untuk angka di Apps Mitra.
 

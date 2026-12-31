@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.108.1 - 2026-12-31
+## v2.108.2 - 2026-12-31
 
 ### Apps Mitra: kotak premi hitam di Buat penawaran diganti
 
@@ -11,6 +11,15 @@ Permintaan pemilik 31 Des 2026: kotak premi berwarna hitam di aplikasi tidak men
 - **Keterangan 10 px** di kotak lama kini 13 px, dan persennya memakai koma.
 - Hitungan premi, batas diskon, PDF, dan isi pesan tidak berubah. Tidak ada perubahan server atau database.
 - **Uji**: `quotePremiumCard.test.tsx`.
+
+## v2.108.1 - 2026-12-31
+
+### WhatsApp SurePath dimatikan sementara, email halo@ jadi gantinya
+
+- **Satu saklar** di `constants.ts`: `SUREPATH_WHATSAPP_ON` (sekarang `false`), `SUREPATH_WHATSAPP_PUBLIC`, dan `surepathWhatsAppUrl()`. Untuk menyalakan lagi cukup isi nomor resmi dan ubah saklarnya.
+- **Website**: tombol WhatsApp melayang, kartu WhatsApp di Kontak, tombol "Beli/Daftar minat lewat WhatsApp" di halaman produk, kirim penawaran dari Kalkulator, dan tombol di layar portal nasabah ditutup kini disembunyikan atau diganti email. Ajakan WhatsApp di teks Pengaduan, Pembatalan, FAQ Tentang, deskripsi halaman Kontak, dan nomor di `llms.txt` dihapus.
+- **Aplikasi**: tombol lapor klaim di Portal Perusahaan (sebelum portal klaim aktif) dan pilihan chat WhatsApp di Pathy kini lewat email dengan perusahaan dan maksudnya di subjek. Tombol WhatsApp mitra untuk berbagi penawaran, SPPA, polis, atau undangan ke nasabah tidak berubah.
+- Tes baru `whatsappSurepathMati.test.ts`; tes portal nasabah dan menu Klaim mengikuti perilaku baru.
 
 ## v2.108.0 - 2026-12-31
 
