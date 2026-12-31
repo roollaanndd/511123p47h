@@ -36,11 +36,13 @@ export interface SurveyPhotoVerificationPanelProps {
   productName?: string | null;
   clientName?: string | null;
   agentCode?: string | null;
+  /** Peran yang hanya membaca hasilnya, tanpa meminta penilaian ulang. */
+  tanpaNilaiUlang?: boolean;
 }
 
 const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : typeof v === 'number' ? String(v) : null);
 
-const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> = ({ orderNumber, vehicleDetails, onUpdated, productName, clientName, agentCode }) => {
+const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> = ({ orderNumber, vehicleDetails, onUpdated, productName, clientName, agentCode, tanpaNilaiUlang }) => {
   const [result, setResult] = useState<SurveyPhotoVerification | null>(() => readSurveyPhotoVerification(vehicleDetails));
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,7 +89,7 @@ const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> 
           <ScanLine size={14} className="text-ds-ink3" />
           <p id="pv-title" className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Penilaian Foto Survei</p>
         </div>
-        <button
+        {!tanpaNilaiUlang && <button
           type="button"
           onClick={run}
           disabled={running}
@@ -95,7 +97,7 @@ const SurveyPhotoVerificationPanel: React.FC<SurveyPhotoVerificationPanelProps> 
         >
           <RefreshCw size={11} className={running ? 'animate-spin' : ''} />
           {running ? 'Menilai foto…' : result ? 'Nilai ulang' : 'Nilai foto sekarang'}
-        </button>
+        </button>}
       </div>
 
       {error && <p role="alert" className="text-xs text-rose-700 dark:text-rose-300">{error}</p>}

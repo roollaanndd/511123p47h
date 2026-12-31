@@ -21,6 +21,7 @@ const ADMIN_ROLES = [
   UserRole.FINANCE,
   UserRole.FINANCE_MANAGER,
   UserRole.FINANCE_DIRECTOR,
+  UserRole.OPERATOR,
 ];
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 

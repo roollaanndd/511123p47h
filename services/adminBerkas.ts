@@ -19,7 +19,7 @@ import { submitPolicyToInsurer } from './insurerApiService';
 import { getAllB2BSubmissions } from './website';
 import {
   JENIS_ENDORSEMEN, terjadwal,
-  type EndorsemenAdmin, type KlaimAdmin, type MitraBaru, type OrderAdmin, type PenarikanAdmin, type SumberAdmin,
+  type EndorsemenAdmin, type KlaimAdmin, type MitraBaru, type MitraDaftar, type OrderAdmin, type PenarikanAdmin, type SumberAdmin,
 } from './berkasAdmin';
 
 /* ── Kalimat galat ───────────────────────────────────────────────────────── */
@@ -306,6 +306,15 @@ export async function putuskanTier(id: string, setuju: boolean, alasan?: string)
 }
 export async function putuskanMitra(id: string, setuju: boolean): Promise<void> {
   await minta('admin_verify_agent', { agent_id: id, approve: setuju }, setuju ? 'Mitra belum disetujui. Coba lagi.' : 'Mitra belum ditolak. Coba lagi.');
+}
+
+/** Semua mitra, untuk diperiksa Operator. Tarif komisi dan saldonya tidak dikirim server ke peran itu. */
+export async function daftarMitra(): Promise<MitraDaftar[]> {
+  return (await minta<MitraDaftar[] | null>('admin_list_agents', { limit: 500 }, 'Daftar mitra belum bisa dimuat.')) ?? [];
+}
+/** Mengirim atau mengirim ulang tautan tinjau ke email dan WhatsApp asuransi order ini. */
+export async function kirimKeAsuransi(orderId: string): Promise<void> {
+  await minta('admin_send_insurer_review_link', { order_id: orderId }, 'Order belum terkirim ke asuransi. Coba lagi.');
 }
 
 /* ── B2B ─────────────────────────────────────────────────────────────────── */

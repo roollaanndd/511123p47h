@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { LayoutGrid, Shield, User, Briefcase, Headphones, Building2, Megaphone, X } from 'lucide-react';
+import { LayoutGrid, Shield, User, Briefcase, Building2, Megaphone, X } from 'lucide-react';
 import { Language } from '../../types';
 import { isCustomerPortalOpen } from '../../services/customerPortal';
 
@@ -27,7 +27,6 @@ const ALL_APPS: { id: string; path: string; en: string; id_: string; Icon: typeo
   { id: 'ADMIN',     path: '/admin',       en: 'Admin CMS',      id_: 'CMS Admin',    Icon: Shield },
   { id: 'CUSTOMER',  path: '/custapp',     en: 'Customer App',   id_: 'App Nasabah',  Icon: User },
   { id: 'AGENT',     path: '/agapps',      en: 'Agent App',      id_: 'App Agen',     Icon: Briefcase },
-  { id: 'OPERATOR',  path: '/operatorapp', en: 'Operator App',   id_: 'App Operator', Icon: Headphones },
   { id: 'B2B',       path: '/b2bapps',     en: 'B2B Portal',     id_: 'Portal B2B',   Icon: Building2 },
   { id: 'MARKETING', path: '/marketingapp', en: 'Marketing CRM', id_: 'CRM Marketing', Icon: Megaphone },
 ];

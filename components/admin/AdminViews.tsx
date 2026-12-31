@@ -20,6 +20,7 @@ import LinkInsurerModal from './LinkInsurerModal';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
 import { filterAgents, countAgentStatuses, agentStatus, AGENT_STATUS_LABEL, type AgentStatusFilter, type DirectoryAgent } from './agentDirectory';
 import { namaAplikasi, namaPeran } from '../../lib/namaAdmin';
+import { FotoVerifikasi } from './meja/FotoVerifikasi';
 import { formatIDR } from '../car-wizard/WizardUI';
 import { UserRole } from '../../types';
 import { AdminModal } from './shared/AdminModal';
@@ -839,6 +840,7 @@ export const AgentManagementView = () => {
           className="text-sm font-bold text-ds-green hover:underline">
           Lihat profil lengkap dan dokumen
         </button>
+        <FotoVerifikasi agentId={a.id} />
 
         {canAssignTier && (
           <section aria-labelledby="agent-tier-h" className="space-y-2">
@@ -1410,7 +1412,7 @@ export const UserManagementView = () => {
                     <td className="py-3.5">
                       {isEditingApps ? (
                         <div className="flex flex-wrap gap-1 max-w-[220px]">
-                          {['CUSTOMER', 'AGENT', 'OPERATOR', 'ADMIN'].map(app => {
+                          {['CUSTOMER', 'AGENT', 'ADMIN'].map(app => {
                             const checked = userAllowedApps.includes(app);
                             return (
                               <label key={app} className="flex items-center gap-2 text-2xs font-bold cursor-pointer bg-ds-card2 px-2.5 py-0.5 rounded-xl">

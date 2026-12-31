@@ -11,7 +11,7 @@ import type { KunciSumber } from '../../../services/adminBerkas';
 import Meja, { Tombol, type AngkaMeja } from '../../shared/meja/Meja';
 import { PaperIcon } from '../../shared/meja/ikon';
 import { rupiahRingkas } from '../../shared/meja/format';
-import { PanelAdmin } from './PanelAdmin';
+import { PanelAdmin, useOperator } from './PanelAdmin';
 import { tabAdmin } from './IsiAdmin';
 import { tulisAlamatAdmin } from './alamatAdmin';
 import { useSamarAdmin } from './samarAdmin';
@@ -49,6 +49,7 @@ export const AlatAdmin: React.FC<{ menyegarkan: boolean; diperbarui?: number | n
 
 const BerandaAdmin: React.FC<Props> = ({ nama, berkas, buka, onBuka, memuat, menyegarkan, gagal, belum, diperbarui, onUlang, onAngka }) => {
   const [samar] = useSamarAdmin();
+  const operator = useOperator();
   const angka = useMemo<AngkaMeja[]>(() => {
     const anda = menungguAdmin(berkas);
     const telat = anda.filter((b) => telatBerkas(b));
@@ -56,14 +57,23 @@ const BerandaAdmin: React.FC<Props> = ({ nama, berkas, buka, onBuka, memuat, men
     const keluar = berkas.filter(perluDibayar);
     // Klaim atau penarikan yang belum termuat bukan berarti tidak ada uang yang harus keluar.
     const kurang = belum.has('klaim') || belum.has('penarikan');
+    const lewat: AngkaMeja = { id: 'telat', label: 'Lewat 24 jam', nilai: String(telat.length), nada: telat.length ? 'merah' : undefined, cocok: (b) => telatBerkas(b) && anda.some((x) => x.id === b.id) };
+    // Operator: tanpa angka uang, dan yang di tangan Admin disebut namanya.
+    if (operator) {
+      return ([
+        lewat, ['mitra', 'Mitra perlu diperiksa', (b) => b.perlu === 'verifikasi'], ['admin', 'Menunggu Admin', (b) => b.giliran === 'admin'],
+        ['luar', 'Menunggu pihak lain', (b) => !!b.giliran && b.giliran !== 'sp' && b.giliran !== 'admin'],
+      ] as Array<AngkaMeja | [string, string, (b: Berkas) => boolean]>)
+        .map((x) => (Array.isArray(x) ? { id: x[0], label: x[1], nilai: String(berkas.filter(x[2]).length), cocok: x[2] } : x));
+    }
     const semua: Array<AngkaMeja | null> = [
-      { id: 'telat', label: 'Lewat 24 jam', nilai: String(telat.length), nada: telat.length ? 'merah' : undefined, cocok: (b) => telatBerkas(b) && anda.some((x) => x.id === b.id) },
+      lewat,
       berkas.some((b) => b.jenis === 'order' || b.jenis === 'batch') ? { id: 'terbit', label: 'Siap diproses', nilai: String(terbit.length), cocok: (b) => b.perlu === 'terbitkan' || b.perlu === 'tugaskan' } : null,
       { id: 'keluar', label: 'Perlu dibayar', nilai: kurang ? 'Belum lengkap' : maskAmount(rupiahRingkas(nilai(keluar)), samar), cocok: perluDibayar },
       { id: 'luar', label: 'Menunggu pihak lain', nilai: String(berkas.filter((b) => b.giliran && b.giliran !== 'sp' && b.perlu !== 'kejar').length), cocok: (b) => !!b.giliran && b.giliran !== 'sp' && b.perlu !== 'kejar' },
     ];
     return semua.filter((x): x is AngkaMeja => x !== null);
-  }, [berkas, samar, belum]);
+  }, [berkas, samar, belum, operator]);
 
   return (
     <Meja
@@ -73,19 +83,19 @@ const BerandaAdmin: React.FC<Props> = ({ nama, berkas, buka, onBuka, memuat, men
       alat={(
         <>
           <AlatAdmin menyegarkan={menyegarkan} diperbarui={diperbarui} onUlang={onUlang} />
-          <button type="button" className="mj-b" data-kecil onClick={onAngka}><BarChart3 size={17} aria-hidden />Angka bisnis</button>
+          {!operator && <button type="button" className="mj-b" data-kecil onClick={onAngka}><BarChart3 size={17} aria-hidden />Angka bisnis</button>}
         </>
       )}
       kosong={(
         <div className="mj-kosong">
           <PaperIcon name="check" size={84} />
           <h2>Belum ada berkas</h2>
-          <p>Order, klaim, penarikan, dan permintaan dari mitra atau klien langsung muncul di halaman ini.</p>
-          <div className="mj-aksi"><Tombol onClick={onUlang} sibuk={menyegarkan}>Periksa lagi</Tombol><Tombol onClick={onAngka}>Lihat angka bisnis</Tombol></div>
+          <p>{operator ? 'Order, klaim, dan pendaftaran mitra langsung muncul di halaman ini.' : 'Order, klaim, penarikan, dan permintaan dari mitra atau klien langsung muncul di halaman ini.'}</p>
+          <div className="mj-aksi"><Tombol onClick={onUlang} sibuk={menyegarkan}>Periksa lagi</Tombol>{!operator && <Tombol onClick={onAngka}>Lihat angka bisnis</Tombol>}</div>
         </div>
       )}
       panel={(b) => <PanelAdmin key={`${b.id}:${b.perlu ?? ''}:${b.status}`} b={b} />}
-      tab={(b) => tabAdmin(b, { semua: berkas, onBuka, muatUlang: onUlang })}
+      tab={(b) => tabAdmin(b, { semua: berkas, onBuka, muatUlang: onUlang, operator })}
     />
   );
 };

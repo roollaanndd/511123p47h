@@ -4,6 +4,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { OPERATOR_NOTIFICATION_TYPES, OPERATOR_ROLE } from '../../_shared/operatorScope.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleNotificationsAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -86,6 +87,7 @@ export async function handleNotificationsAction(action: string, ctx: GatewayCont
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
         let q = db.from('sp_admin_notifications').select('*').order('created_at', { ascending: false }).limit(Number(params.limit ?? 50));
         if (params.unread_only) q = q.eq('read', false);
+        if (caller.role === OPERATOR_ROLE) q = q.in('type', [...OPERATOR_NOTIFICATION_TYPES]);
         const { data, error } = await q;
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }
         return json({ data });
@@ -94,7 +96,9 @@ export async function handleNotificationsAction(action: string, ctx: GatewayCont
     case 'admin_mark_notification_read': {
         if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
         if (!params.notification_id) return json({ error: 'notification_id required' }, 400);
-        await db.from('sp_admin_notifications').update({ read: true }).eq('id', params.notification_id);
+        let mark = db.from('sp_admin_notifications').update({ read: true }).eq('id', params.notification_id);
+        if (caller.role === OPERATOR_ROLE) mark = mark.in('type', [...OPERATOR_NOTIFICATION_TYPES]);
+        await mark;
         return json({ data: { success: true } });
       }
 

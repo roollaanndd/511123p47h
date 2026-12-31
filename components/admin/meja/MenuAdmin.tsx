@@ -12,7 +12,7 @@ import { useToast } from '../../ui/Toast';
 import Meja, { Tombol, type MenuMeja, type SaringMenu } from '../../shared/meja/Meja';
 import { PaperIcon, type PaperIconName } from '../../shared/meja/ikon';
 import { AlatAdmin } from './BerandaAdmin';
-import { PanelAdmin } from './PanelAdmin';
+import { PanelAdmin, useOperator } from './PanelAdmin';
 import { tabAdmin } from './IsiAdmin';
 import { tulisAlamatAdmin, type MenuBerkasAdmin } from './alamatAdmin';
 import type { GagalMuat } from './useBerkasAdmin';
@@ -87,6 +87,12 @@ const TATA: Record<MenuBerkasAdmin, Tata> = {
   },
 };
 
+/** Saringan yang menyangkut pekerjaan Admin diganti dengan yang di tangan Operator. */
+const DI_ADMIN: SaringMenu = { id: 'admin', label: 'Menunggu Admin', cocok: (b) => b.giliran === 'admin' };
+const saringOperator = (saring: SaringMenu[]): SaringMenu[] => saring.map((s) => (
+  s.id === 'terbit' || s.id === 'bayar' ? DI_ADMIN : s.id === 'putus' ? { ...s, label: 'Perlu diperiksa' } : s
+));
+
 interface Props {
   menu: MenuBerkasAdmin;
   nama: string;
@@ -105,7 +111,8 @@ interface Props {
 const MenuAdmin: React.FC<Props> = ({ menu, nama, berkas, buka, onBuka, memuat, menyegarkan, gagal, diperbarui, onUlang, onKelola }) => {
   const toast = useToast();
   const [samar] = useSamarAdmin();
-  const tata = TATA[menu];
+  const operator = useOperator();
+  const tata = useMemo<Tata>(() => (operator ? { ...TATA[menu], saring: saringOperator(TATA[menu].saring) } : TATA[menu]), [menu, operator]);
   const isi = useMemo<Berkas[]>(() => berkas.filter((b) => tata.jenis.includes(b.jenis)), [berkas, tata]);
   const penuh = tata.jenis[0] === 'order' && isi.length >= BATAS_ORDER;
 
@@ -127,11 +134,11 @@ const MenuAdmin: React.FC<Props> = ({ menu, nama, berkas, buka, onBuka, memuat, 
       key={tata.judul} sisi="sp" lang="ID" berkas={isi} buka={buka} onBuka={onBuka} nama={nama} idJudul="admin-menu-title" samar={samar}
       menu={tata} memuat={memuat} gagal={gagal?.isi} ketGagal={gagal?.sebagian ? gagal.isi : undefined} onUlang={onUlang}
       alamat={(id) => `${window.location.origin}${tulisAlamatAdmin(menu, { berkas: id })}`}
-      atas={penuh ? <p className="mj-catatan">Menampilkan {BATAS_ORDER.toLocaleString('id-ID')} order terbaru. Order yang lebih lama ada di Laporan keuangan.</p> : undefined}
+      atas={penuh ? <p className="mj-catatan">Menampilkan {BATAS_ORDER.toLocaleString('id-ID')} order terbaru.{operator ? '' : ' Order yang lebih lama ada di Laporan keuangan.'}</p> : undefined}
       alat={(terlihat) => (
         <>
           <AlatAdmin menyegarkan={menyegarkan} diperbarui={diperbarui} onUlang={onUlang} />
-          {tata.jenis[0] === 'order' && laporan(terlihat)}
+          {tata.jenis[0] === 'order' && !operator && laporan(terlihat)}
           {onKelola && <button type="button" className="mj-b" data-kecil onClick={onKelola}>Kelola klien</button>}
         </>
       )}
@@ -144,7 +151,7 @@ const MenuAdmin: React.FC<Props> = ({ menu, nama, berkas, buka, onBuka, memuat, 
         </div>
       )}
       panel={(b) => <PanelAdmin key={`${b.id}:${b.perlu ?? ''}:${b.status}`} b={b} />}
-      tab={(b) => tabAdmin(b, { semua: berkas, onBuka, muatUlang: onUlang })}
+      tab={(b) => tabAdmin(b, { semua: berkas, onBuka, muatUlang: onUlang, operator })}
     />
   );
 };

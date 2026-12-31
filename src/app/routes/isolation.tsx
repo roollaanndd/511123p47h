@@ -1,6 +1,6 @@
 import React, { Suspense, useEffect } from 'react';
 import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
-import { ADMIN_ROLES, hasAppAccess, INSURER_APP_PATH, isInsurerAccount, isPublicStandalonePath, roleToAppId } from '../routeHelpers';
+import { ADMIN_ROLES, hasAppAccess, INSURER_APP_PATH, isInsurerAccount, isPublicStandalonePath, OLD_OPERATOR_PATH, roleToAppId } from '../routeHelpers';
 import type { AppRouteProps } from '../routeHelpers';
 import { UserRole } from '../../../types';
 
@@ -11,7 +11,6 @@ import { UserRole } from '../../../types';
 // menuntut hasAppAccess('AGENT'), dst.), sehingga URL milik app lain tetap
 // BISA dikunjungi dan jatuh ke catch-all penutup:
 //   • AGENT mengetik /custapp → CustomerPortal tampil di URL /agapps-milik-orang-lain;
-//   • OPERATOR di /agapps → sama;
 //   • B2B_CLIENT / CUSTOMER di /admin → portal mereka tampil di URL /admin,
 //     seolah mereka "masuk admin dashboard".
 // Tidak ada yang bocor secara data (setiap gateway action tetap dijaga server),
@@ -35,10 +34,10 @@ import { UserRole } from '../../../types';
 
 // Wilayah app: prefix path → id app. Pencocokan persis: `path === prefix`
 // atau `path.startsWith(prefix + '/')` — '/admin' tidak menelan '/adminabc'.
-interface Territory { prefix: string; app: 'ADMIN' | 'OPERATOR' | 'MARKETING' | 'AGENT' | 'CUSTOMER' | 'B2B'; }
+interface Territory { prefix: string; app: 'ADMIN' | 'MARKETING' | 'AGENT' | 'CUSTOMER' | 'B2B'; }
 const APP_TERRITORIES: Territory[] = [
   { prefix: '/admin', app: 'ADMIN' },
-  { prefix: '/operatorapp', app: 'OPERATOR' },
+  { prefix: OLD_OPERATOR_PATH, app: 'ADMIN' },
   { prefix: '/marketingapp', app: 'MARKETING' },
   { prefix: '/agentapp', app: 'AGENT' },
   { prefix: '/agapps', app: 'AGENT' },
