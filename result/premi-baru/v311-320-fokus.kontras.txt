@@ -1,4 +1,0 @@
-2.57 | Toyota Avanza (2023) | 15px | 255,255,255 di 153,166,138 | agb-premi__subject
-2.29 | Estimasi premi setahun | 14px | 241,243,239 di 153,166,138 | agb-premi__label
-2.57 | Rp 4.487.304 | 30.72px | 255,255,255 di 153,166,138 | agb-premi__amount
-2.29 | Siti Rahmawati · Rp 212.800.000 · Rate 2,19% | 14px | 241,243,239 di 153,166,138 | agb-premi__meta

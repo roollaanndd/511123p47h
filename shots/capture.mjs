@@ -608,7 +608,7 @@ const scenes = {
     const SIAP = { sp_website_config: [{ id: 9, section_key: 'product_availability', headline: null, is_visible: true, extra_json: { products: { TRAVEL: { status: 'live', criteria: { partner: true, regulator: true, pricing: true, documents: true, claims: true, flow_tested: true } } } }, updated_at: iso(1) }] };
     const PERUSAHAAN = { actions: { list_active_insurers: { data: [{ id: 'ins-oona', name: 'OONA Insurance', code: 'OONA', logo_url: '/logo-full.png', is_active: true, sort_order: 1 }] } }, tables: { sp_insurer_products: [{ insurer_id: 'ins-oona', product_type: 'CAR', is_active: true }] } };
     const draf = (o = {}) => ({ 'surepath:agent-quote-draft:uji-AGENT': JSON.stringify({ version: 1, agentId: 'uji-AGENT', step: 'client', product: 'CAR', quoteMode: 'penawaran', selectedClientId: 'n-1', selectedInsurerId: 'ins-oona', carInputs: { province: 'DKI Jakarta', brand: 'Toyota', model: 'Avanza', year: 2023, price: 212800000, coverage: 'COMPREHENSIVE' }, updatedAt: iso(2), ...o }) });
-    const ukur = async (page, id) => console.log('  lebar', await page.evaluate(i => { const c = document.getElementById(i)?.closest('.agb-premi, .bg-slate-900'); return JSON.stringify({ hal: [document.documentElement.scrollWidth, innerWidth], kartu: c && [c.scrollWidth, c.clientWidth, c.offsetHeight], premi: c?.querySelector('.agb-premi__amount') && [c.querySelector('.agb-premi__amount').scrollWidth, c.querySelector('.agb-premi__amount').clientWidth] }); }, id));
+    const ukur = async (page, id) => console.log('  lebar', await page.evaluate(i => { const c = document.getElementById(i)?.closest('.agb-premi, .bg-slate-900'); const t = [...document.querySelectorAll('button')].find(b => /Lanjut Beli Polis/.test(b.innerText)); return JSON.stringify({ tombolBeli: t && Math.round(t.getBoundingClientRect().bottom + scrollY), hal: [document.documentElement.scrollWidth, innerWidth], kartu: c && [c.scrollWidth, c.clientWidth, c.offsetHeight], premi: c?.querySelector('.agb-premi__amount') && [c.querySelector('.agb-premi__amount').scrollWidth, c.querySelector('.agb-premi__amount').clientWidth] }); }, id));
     const tengah = async (page, id) => { await page.evaluate(i => { const c = document.getElementById(i)?.closest('.agb-premi, .bg-slate-900'); c?.scrollIntoView({ block: 'center' }); }, id); await page.waitForTimeout(500); };
     for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['gelap', { dark: true }], ['besar', { car: 98765432100 }]]) {
       const { car, ...rest } = opts;
@@ -634,7 +634,7 @@ const scenes = {
       await ctx.close();
     }
     for (const [n, opts] of [['390', {}], ['gelap', { dark: true }]]) {
-      const { page, ctx } = await open('/agapps#penawaran', { role: 'AGENT', hour: 9, ...opts, tables: SIAP, seed: draf({ step: 'summary', product: 'TRAVEL' }) });
+      const { page, ctx } = await open('/agapps#penawaran', { role: 'AGENT', hour: 9, ...opts, tables: SIAP, seed: draf({ step: 'summary', product: 'TRAVEL', travelInputs: { destination: 'Jepang', startDate: '2027-02-01', endDate: '2027-02-10', adults: 2, plan: 'GOLD' } }) });
       await page.waitForTimeout(6500);
       const isi = page.locator('#agent-quote-discount');
       await page.getByRole('button', { name: 'Lanjutkan' }).first().click().catch(e => console.log('  draf', e.message.slice(0, 80))); await page.waitForTimeout(3500);

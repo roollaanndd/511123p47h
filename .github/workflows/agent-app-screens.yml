@@ -15,9 +15,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: premi-lama
-            ref: 9d1583927f327aa7dcb23eb8852ffb69f18ba3d2
-            only: v311Premi
           - version: premi-baru
             ref: 9d1583927f327aa7dcb23eb8852ffb69f18ba3d2
             patch: premi.patch
