@@ -124,8 +124,9 @@ describe('menyusulkan berkas', () => {
 describe('daftar order', () => {
   it('memakai status perbaikan dan mengarahkan ke order yang perlu dikerjakan', () => {
     const src = readFileSync(join(__dirname, '../../components/agent/AgentOrderStatus.tsx'), 'utf8');
-    expect(src).toContain('const meta = orderView(order);');
-    expect(src).toContain("label: t('To fix', 'Perlu diperbaiki')");
+    expect(src).toContain('orderView(order)');
+    // v2.111.0: yang perlu diperbaiki paling atas di Giliran Anda, dengan alasannya (layarPolis.test.tsx).
+    expect(src).toContain('orderFixState(order).needed ? reasonOf(order)');
     expect(src).toContain('<OrderFixPanel');
   });
 });

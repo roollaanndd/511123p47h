@@ -100,7 +100,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
       setEndorsements((prev) => [result, ...prev]);
       setShowModal(false);
       resetForm();
-      setSuccessMsg(t('Endorsement request submitted!', 'Permintaan endors berhasil dikirim!'));
+      setSuccessMsg(t('Your request has been sent', 'Permintaan perubahan terkirim'));
       setTimeout(() => setSuccessMsg(''), 3000);
     }
   }
@@ -120,7 +120,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
 
   if (loading) {
     return (
-      <AgScreenSkeleton label={t('Loading endorsements…', 'Memuat endorsemen…')} />
+      <AgScreenSkeleton label={t('Loading requests…', 'Memuat permintaan…')} />
     );
   }
 
@@ -130,8 +130,8 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
       {/* Header + CTA — hero banner */}
       <AgentArtKeyframes />
       {endorsements.length > 0 && <AgentHero
-        title={t('Endorsements', 'Endorsemen')}
-        subtitle={t('Policy amendment requests', 'Permintaan perubahan polis')}
+        title={t('Change a policy', 'Ubah polis')}
+        subtitle={t('Your requests and where they stand', 'Permintaan Anda dan sampai di mana')}
         art={<AgArt name="hero-endorse" width={148} className="ag-herocard__art" />}
         tone="plum"
       >
@@ -158,7 +158,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
         <div className="ag-glass overflow-hidden">
           <AgEmpty
             scene="verifikasi"
-            title={t('No endorsement requests yet', 'Belum ada permintaan endorsemen')}
+            title={t('No requests yet', 'Belum ada permintaan')}
             body={t('Ask here when an issued policy needs a new address, plate, or cover.', 'Ajukan di sini saat alamat, pelat, atau jaminan pada polis yang sudah terbit perlu diubah.')}
             action={{ label: t('Request a change', 'Ajukan perubahan'), icon: 'plus', onClick: openModal }}
           />
@@ -213,16 +213,16 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
       <AgBottomSheet
         open={showModal}
         onClose={() => setShowModal(false)}
-        title={t('Request Endorsement', 'Ajukan Endorsemen')}
+        title={t('Change a policy', 'Ubah polis')}
       >
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Order select */}
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-              {t('Select Policy', 'Pilih Polis')}
+              {t('Which policy', 'Polis yang mana')}
             </label>
             {issuedOrders.length === 0 ? (
-              <p className="text-xs text-rose-500">{t('No issued policies found.', 'Tidak ada polis yang diterbitkan.')}</p>
+              <p className="text-xs text-rose-500">{t('You have no issued policy yet.', 'Belum ada polis yang terbit.')}</p>
             ) : (
               <select
                 required
@@ -243,7 +243,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
           {/* Type */}
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-              {t('Type of Change', 'Jenis Perubahan')}
+              {t('What changes', 'Apa yang berubah')}
             </label>
             <select
               value={formType}
@@ -260,7 +260,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                {t('Current Value', 'Nilai Sekarang')}
+                {t('Now', 'Sekarang')}
               </label>
               <input
                 type="text"
@@ -272,7 +272,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                {t('New Value', 'Nilai Baru')}
+                {t('Change to', 'Diganti menjadi')}
               </label>
               <input
                 type="text"
@@ -302,7 +302,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
           {/* Fee notice */}
           <div className="flex items-center justify-between bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl px-4 py-3">
             <span className="text-2xs font-black text-amber-700 dark:text-amber-400">
-              {t('Endorsement Fee', 'Biaya Endorsemen')}
+              {t('Change fee', 'Biaya perubahan')}
             </span>
             <span className="ag-num text-sm font-black text-amber-700 dark:text-amber-400">
               {formatIDR(ENDORSEMENT_FEE)}
@@ -315,7 +315,7 @@ const AgentEndorsements: React.FC<Props> = ({ agentId, lang }) => {
             loading={submitting}
             className="w-full"
           >
-            {submitting ? t('Submitting…', 'Mengirim…') : t('Submit Request', 'Kirim Permintaan')}
+            {submitting ? t('Submitting…', 'Mengirim…') : t('Send request', 'Kirim permintaan')}
           </AgButton>
         </form>
       </AgBottomSheet>

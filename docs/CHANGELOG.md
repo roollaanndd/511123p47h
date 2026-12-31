@@ -1,5 +1,18 @@
 # SurePath - Changelog
 
+## v2.111.0 - 2026-12-31
+
+### Layar Polis menurut giliran, dan kata sehari-hari di Apps Mitra
+
+Pilihan pemilik 31 Des 2026: layar Polis dirapikan dan istilahnya diganti kata sehari-hari.
+
+- **Polis** kini tiga kelompok: Giliran Anda, Menunggu pihak lain, dan Selesai. Tiap baris menyebut satu hal: Perbaiki, Bayar tagihan, Minta persetujuan, Diperiksa asuransi, atau Polis terbit. Order yang ditolak menampilkan alasannya langsung di daftar. Aturannya satu di `services/giliranOrder.ts`.
+- **Tagihan** hanya dihitung dari order yang sudah disetujui atau terbit, dalam satu kartu dengan batas bayar terdekat dan yang sudah lewat. Order yang masih diperiksa tidak lagi ditandai "Tagihan".
+- Yang selesai dilipat sampai lima baris. Pencarian menampilkan semuanya. Penyaring status dan dua kotak peringatan di atas daftar dihapus karena isinya sudah ada di Giliran Anda.
+- Tombol di atas daftar menjadi **Jual polis** dan membuka pintu yang sama dengan bar bawah.
+- **Istilah**: Komisi tim (override), Anda ajak dan Mereka ajak (downline), Ubah polis (endorsemen), All Risk (COMPREHENSIVE), Nilai yang dilindungi, Bayar paling lambat. Riwayat dompet lama ikut diterjemahkan di `lib/dompet.ts` tanpa mengubah datanya. Daftar kata di `docs/DESIGN_SYSTEM.md` §26. Naskah perjanjian mitra tidak disentuh.
+- **Uji**: `giliranOrder.test.ts`, `layarPolis.test.tsx`, `istilahMitra.test.ts`.
+
 ## v2.110.0 - 2026-12-31
 
 ### Satu pintu pengajuan di Portal B2B dan Apps Mitra

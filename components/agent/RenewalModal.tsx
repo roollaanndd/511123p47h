@@ -177,14 +177,14 @@ const RenewalModal: React.FC<RenewalModalProps> = ({ order, agentId, lang, onClo
         </div>
 
         {isCar && productState === 'loading' && (
-          <p className="mx-5 text-xs text-slate-500">{t('Checking underwriting rules…', 'Memeriksa aturan underwriting…')}</p>
+          <p className="mx-5 text-xs text-slate-500">{t('Checking the insurer’s rules…', 'Memeriksa syarat asuransi…')}</p>
         )}
         {isCar && (productState === 'missing' || productState === 'error') && (
           <p role="alert" className="mx-5 mb-2 flex items-start gap-2 text-xs font-bold text-amber-700 dark:text-amber-300">
             <AlertTriangle size={14} className="shrink-0 mt-0.5" />
             {productState === 'missing'
               ? t('This insurer no longer offers this product. Create a new quote instead.', 'Asuransi ini tidak lagi menawarkan produk ini. Buat penawaran baru.')
-              : t('Underwriting rules could not be loaded. Try again.', 'Aturan underwriting gagal dimuat. Coba lagi.')}
+              : t('The insurer’s rules could not be loaded. Try again.', 'Syarat asuransi gagal dimuat. Coba lagi.')}
           </p>
         )}
         {declined && renewal && (

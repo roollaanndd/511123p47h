@@ -109,7 +109,7 @@ const PathyInsights: React.FC<Props> = ({ en, isAgent, userId, firstName, saluta
 
   const stats: Array<{ label: string; value: string; icon: 'policy' | 'clock' | 'rank' | 'pay' | 'alert' }> = isAgent
     ? [
-        { label: t('Pipeline terbuka', 'Open pipeline'), value: String(facts.pipeline.length), icon: 'clock' },
+        { label: t('Order berjalan', 'Orders in progress'), value: String(facts.pipeline.length), icon: 'clock' },
         { label: t('Polis aktif', 'Active policies'), value: String(facts.active.length), icon: 'policy' },
         { label: t('Peringkat', 'Rank'), value: rank ? `#${rank.pos}` : '—', icon: 'rank' },
       ]
@@ -124,10 +124,10 @@ const PathyInsights: React.FC<Props> = ({ en, isAgent, userId, firstName, saluta
   if (isAgent && facts.pipeline.length) {
     attention.push({
       key: 'pipeline', tone: 'warn',
-      title: t(`${facts.pipeline.length} pengajuan menunggu tindak lanjut`, `${facts.pipeline.length} submissions awaiting follow-up`),
+      title: t(`${facts.pipeline.length} order belum selesai`, `${facts.pipeline.length} orders still in progress`),
       sub: facts.pipeline.slice(0, 2).map(o => labelOf(o, en)).join(', '),
-      cta: t('Bantu follow-up', 'Help me follow up'),
-      prompt: t('Tampilkan pipeline yang belum di-follow-up dan draf balasannya.', 'Show the pipeline awaiting follow-up and draft replies for it.'),
+      cta: t('Siapkan pesannya', 'Prepare the messages'),
+      prompt: t('Tampilkan penawaran dan order yang perlu saya tindak lanjuti, lalu siapkan pesannya.', 'Show the quotes and orders I need to follow up, and draft the messages.'),
     });
   }
   if (facts.awaitPay.length) {

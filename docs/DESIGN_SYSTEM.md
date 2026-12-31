@@ -614,6 +614,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 | Kepala bukit | Hanya Beranda, Dompet, Komisi, dan Profil. Satu angka atau nama besar di langit hijau tua | `ui/BukitHero.tsx`, `AgHeroScene` |
 | Bar bawah | Punggung bukit yang naik di bawah menu aktif. Lima menu: Beranda, Polis, Jual, Dompet, Profil. Jual adalah matahari emas, satu-satunya pintu menjual: kamera STNK dulu, lalu Hitung cepat, Penawaran PDF, dan Kalkulator di bawahnya (`PintuJual.tsx`, v2.110.0) | `AgDock`, `ui/DockHills.tsx`, `agent-nav.css` |
 | Bar atas | Pathy, notifikasi, akun. Di alur jual berganti menjadi judul, langkah, dan tombol kembali | `AgTopBar`, `useFocusBar` |
+| Daftar Polis | Tiga kelompok menurut giliran: Giliran Anda, Menunggu pihak lain, Selesai. Satu baris berisi nama, plat, premi, dan satu kata kerja atau keadaan. Tagihan yang belum dibayar satu kartu di atas (v2.111.0) | `services/giliranOrder.ts`, `AgentOrderStatus.tsx`, `.agb-polis__*` |
 | Kartu Foto STNK | Hijau mengilap, seluruh bingkainya tombol kamera. Pengecualian yang disengaja | `StnkScanHero` |
 | Promosi | Foto asli dengan lapisan gelap di balik tulisannya | `AgentPromoBanner.tsx`, `services/promoPoster.ts` |
 | Game | Satu ikon di menu Beranda, kertas yang sama, tanpa hadiah uang | `components/agent/game/` |
@@ -623,7 +624,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 - Beranda tidak menawarkan jalan kedua untuk menjual atau menghitung. Tiga aksi (Jual polis, Tarik, Komisi) dan satu Menu cepat berisi delapan fitur.
 - Emas `#8A5C0C` hanya untuk uang yang menunggu. Komisi yang siap ditarik putih di langit.
 - Peringkat tidak menampilkan nama, tier, atau nominal mitra lain.
-- Klaim selalu menjawab "giliran siapa".
+- Klaim dan Polis selalu menjawab "giliran siapa". Daftar polis tidak memakai penyaring status, lencana, atau hitungan "H-30".
 - Data diri diminta saat dipakai, bukan saat mendaftar.
 - Mitra baru diarahkan panduan penunjuk di tombol yang sebenarnya: satu titik di Beranda, lima di alur beli, bisa dilewati dan diulang (rinci di §0.0.12 standar Apps Mitra).
 
@@ -793,6 +794,19 @@ Tulis seperti orang yang paham dan tidak terburu-buru menjelaskan ke orang yang 
 | Kalimat pendek dengan satu maksud | Slogan, kata sifat berderet, tanda seru |
 
 - **Istilah**: mitra (bukan agen, di Apps Mitra dan kepada mereka), nasabah atau nama orangnya, perusahaan asuransi, polis, pengajuan, perpanjangan, premi, komisi. Istilah teknis dan nama vendor tidak tampil: "Pembayaran premi", bukan "Pembayaran Xendit".
+- **Kata pengganti istilah kantor** (v2.111.0, dijaga `istilahMitra.test.ts` untuk Apps Mitra):
+
+| Pakai | Jangan |
+|---|---|
+| Komisi tim | Override |
+| Anda ajak, mereka ajak | Downline L1, Downline L2 |
+| Ubah polis, ajukan perubahan | Endorsemen |
+| Tagihan belum dibayar | Outstanding |
+| Bayar paling lambat 28 Jan 2027, bayar dalam 29 hari | Termin 30 hari, jatuh tempo H-29 |
+| Nilai yang dilindungi, perlindungan, masa berlaku | Harga pertanggungan, pertanggungan, periode polis |
+| Premi bulan ini | GWP bulan ini |
+| Hubungi lagi | Follow-up |
+
 - **Status dari database** diterjemahkan di satu tempat (`lib/namaAdmin.ts` untuk Admin), tidak pernah tampil mentah.
 - **Tombol** menyebut hasilnya: "Kirim tautan pembayaran", bukan "Lanjut" atau "OK".
 - **Pesan gagal** menyebut apa yang terjadi, apakah isiannya aman, dan langkah berikutnya.

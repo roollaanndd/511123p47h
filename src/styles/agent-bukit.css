@@ -995,6 +995,21 @@ html.dark .ag-app .agb-read dd[data-empty="true"] { color: #F0C46A; }
 .ag-app .agb-jalan { padding-top: 0.75rem; }
 .ag-app .agb-jalan__kartu { margin-top: 0.625rem; overflow: hidden; border-radius: 20px; background: #FFFFFF; box-shadow: var(--agk-e1); }
 html.dark .ag-app .agb-jalan__kartu { background: #1C1E1D; }
+/* ── Layar Polis (v2.111.0): tagihan di atas, lalu daftar menurut giliran ─ */
+.ag-app .agb-polis__tagihan { display: flex; align-items: center; gap: 0.875rem; margin-bottom: 1rem; padding: 0.875rem 1rem; border-radius: 20px; background: #FFFFFF; box-shadow: var(--agk-e1); }
+.ag-app .agb-polis__total { display: block; font-size: 1.25rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; color: var(--spc-text); }
+.ag-app .agb-polis__ket { display: block; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.4; color: var(--spc-text-2); }
+.ag-app .agb-polis__judul { margin: 0 0 0.5rem; padding-left: 0.25rem; font-size: 0.875rem; font-weight: 600; line-height: 1.4; color: var(--spc-text-2); }
+.ag-app .agb-polis__kartu { overflow: hidden; border-radius: 20px; background: #FFFFFF; box-shadow: var(--agk-e1); }
+.ag-app .agb-polis__ujung { flex-shrink: 0; max-width: 9.5rem; text-align: right; }
+.ag-app .agb-polis__premi { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; color: var(--spc-text); }
+.ag-app .agb-polis__kata, .ag-app .agb-polis__waktu { display: block; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.35; color: var(--spc-text-2); }
+.ag-app .agb-polis__kata[data-nada="tindak"], .ag-app .agb-polis__kata[data-nada="telat"] { font-weight: 600; color: #187038; }
+.ag-app [data-nada="telat"].agb-polis__waktu, .ag-app [data-nada="telat"].agb-polis__ket { font-weight: 600; color: #B42318; }
+.ag-app .agb-polis__lagi { display: block; width: 100%; min-height: 3rem; margin-top: 0.25rem; font-size: 0.9375rem; font-weight: 600; color: #187038; }
+html.dark .ag-app .agb-polis__tagihan, html.dark .ag-app .agb-polis__kartu { background: #1C1E1D; }
+html.dark .ag-app .agb-polis__kata[data-nada="tindak"], html.dark .ag-app .agb-polis__kata[data-nada="telat"], html.dark .ag-app .agb-polis__lagi { color: #A8D96A; }
+html.dark .ag-app [data-nada="telat"].agb-polis__waktu, html.dark .ag-app [data-nada="telat"].agb-polis__ket { color: #FFB0B0; }
 .ag-app .agb-source__icon { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 12px; color: var(--spc-text-2); background: var(--agk-fill); }
 .ag-app .agb-source[data-done="true"] .agb-source__icon { color: var(--agk-choice-ink); background: var(--agk-choice); }
 .ag-app .agb-source__title { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.3; color: var(--spc-text); }

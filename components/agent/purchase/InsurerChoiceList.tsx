@@ -143,7 +143,7 @@ const InsurerChoiceList: React.FC<Props> = ({ rows, loading, error, selectedId, 
       <div className="space-y-2.5">
         <p className="flex items-center gap-1.5 text-xs font-semibold text-brand-700 dark:text-brand-300">
           <Loader2 size={14} className="animate-spin" />
-          Mencocokkan kendaraan dengan syarat underwriting tiap asuransi…
+          Mencocokkan kendaraan dengan syarat tiap asuransi…
         </p>
         <FlowCardSkeleton count={4} columns={2} />
       </div>

@@ -191,36 +191,6 @@ function segmentGroupOf(screen: string): 'policy' | 'commission' | null {
   return null;
 }
 
-const PolicyAndQuotes: React.FC<{
-  agentId: string; agent: any; clients: SpClient[]; lang: Language; onNavigate: (tab: string) => void;
-  /** Order yang dibuka langsung dari notifikasi (mis. e-polis terbit). */
-  focusOrderId?: string | null;
-}> = ({ agentId, agent, clients, lang, focusOrderId = null }) => {
-  const [showQuoteBuilder, setShowQuoteBuilder] = React.useState(false);
-  if (showQuoteBuilder) {
-    return (
-      <AgentQuoteBuilder
-        agentId={agentId}
-        clients={clients}
-        lang={lang}
-        onBack={() => setShowQuoteBuilder(false)}
-        agent={agent}
-        quoteOnly
-      />
-    );
-  }
-  return (
-    <div className="px-4 pb-8 pt-4">
-      <AgentOrderStatus
-        agentId={agentId}
-        lang={lang}
-        focusOrderId={focusOrderId}
-        onCreate={() => setShowQuoteBuilder(true)}
-      />
-    </div>
-  );
-};
-
 const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   // Nama yang baru diisi saat mengirim penawaran langsung dipakai di semua layar.
@@ -656,14 +626,14 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
     { id: 'renewals',     label: t('Renewals', 'Perpanjangan'),  icon: 'renewals',     managedId: 'renewals' },
     { id: 'network',      label: t('Network', 'Jaringan'),       icon: 'network',      managedId: 'network' },
     { id: 'leaderboard',  label: t('Ranking', 'Peringkat'),      icon: 'rank',         managedId: 'leaderboard' },
-    { id: 'endorsements', label: t('Endorsements', 'Endorsemen'), icon: 'endorsements', managedId: 'endorsements' },
+    { id: 'endorsements', label: t('Policy changes', 'Ubah polis'), icon: 'endorsements', managedId: 'endorsements' },
     { id: 'wallet',       label: t('Withdraw', 'Tarik Dana'),    icon: 'withdraw',     managedId: 'withdraw' },
     { id: 'game',         label: t('Games', 'Game'), icon: 'game' },
     { id: 'pathy',        label: 'Pathy',                        icon: 'pathy',        managedId: 'pathy', onPress: () => window.dispatchEvent(new Event(PATHY_OPEN_EVENT)) },
   ];
 
   const screenTitle: Record<string, string> = {
-    policy: t('Policies & quotes', 'Polis & Penawaran'),
+    policy: t('Policies', 'Polis'),
     clients: t('Clients', 'Klien'),
     quotes: t('Sell', 'Jual'),
     quick: t('Quick quote', 'Hitung cepat'),
@@ -673,7 +643,7 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
     leaderboard: t('Ranking', 'Peringkat'),
     renewals: t('Renewals', 'Perpanjangan'),
     network: t('Network', 'Jaringan'),
-    endorsements: t('Endorsements', 'Endorsemen'),
+    endorsements: t('Policy changes', 'Ubah polis'),
     profile: t('Profile', 'Profil'),
     game: t('Game', 'Game'),
   };
@@ -693,7 +663,7 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
   // teks dock tetap unik di layar.
   const dockMenu: AgMenuItem[] = [
     menu[0],
-    { id: 'policy',     label: t('Policies & quotes', 'Polis & Penawaran'), icon: 'policy',     managedId: 'policy' },
+    { id: 'policy',     label: t('Policies', 'Polis'),                   icon: 'policy',     managedId: 'policy' },
     { id: 'quotes',     label: t('Sell a policy', 'Jual polis'),            icon: 'quote',      managedId: 'quotes' },
     { id: 'commission', label: t('Commission & wallet', 'Komisi & dompet'), icon: 'commission', managedId: 'commission' },
     ...menu.slice(1, -1),
@@ -714,7 +684,7 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
     policy: [
       sc('sc-claims', t('Claims', 'Klaim'), 'claims', () => handleTabChange('claims')),
       sc('sc-renewals', t('Renewals', 'Perpanjangan'), 'renewals', () => handleTabChange('renewals')),
-      sc('sc-endorse', t('Endorsements', 'Endorsemen'), 'endorsements', () => handleTabChange('endorsements')),
+      sc('sc-endorse', t('Policy changes', 'Ubah polis'), 'endorsements', () => handleTabChange('endorsements')),
     ],
     quotes: [
       sc('sc-car', t('Sell car cover', 'Jual polis mobil'), 'car', () => handleTabChange('quotes:buy:CAR')),
@@ -792,14 +762,9 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
         );
       case 'policy':
         return (
-          <PolicyAndQuotes
-            agentId={agent?.id ?? ''}
-            agent={agent}
-            clients={clients}
-            lang={lang}
-            onNavigate={handleTabChange}
-            focusOrderId={focusOrderId}
-          />
+          <div className="px-4 pb-8 pt-4">
+            <AgentOrderStatus agentId={agent?.id ?? ''} lang={lang} focusOrderId={focusOrderId} onCreate={() => handleTabChange('quotes')} />
+          </div>
         );
       case 'clients':
         return (
@@ -934,7 +899,7 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
     policy: t('Policies', 'Polis'),
     claims: t('Claims', 'Klaim'),
     renewals: t('Renewals', 'Perpanjangan'),
-    endorsements: t('Endorsements', 'Endorsemen'),
+    endorsements: t('Policy changes', 'Ubah polis'),
     commission: t('Wallet', 'Dompet'),
     leaderboard: t('Ranking', 'Peringkat'),
   };

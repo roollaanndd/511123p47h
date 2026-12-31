@@ -61,8 +61,8 @@ const TierJourney: React.FC<Props> = ({ lang, agentTier, compact, onOpenAll }) =
   const needLabel = (n: TierNeed) => (n.id === 'premium' ? t('Premium', 'Premi') : t('Policies issued', 'Polis terbit'));
   const gainLabel = (g: TierGain) => ({
     coin: t('Coins from premium', 'Koin dari premi'),
-    l1: t('Override from direct partners', 'Override L1 dari tim langsung'),
-    l2: t('Override from their teams', 'Override L2 dari tim mereka'),
+    l1: t('Commission from partners you invited', 'Komisi dari mitra yang Anda ajak'),
+    l2: t('Commission from partners they invited', 'Komisi dari mitra yang mereka ajak'),
   }[g.id]);
   const pct = (v: number) => `${v.toLocaleString(en ? 'en-GB' : 'id-ID')}%`;
   const rule = (tier: SpAgentTier) => {

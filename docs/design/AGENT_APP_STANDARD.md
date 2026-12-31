@@ -264,6 +264,7 @@ Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
 | Lencana komisi di kartu produk | Selesai (tarif riil milik mitra) |
 | Blok "Hari ini" | Selesai (perpanjangan, draf, komisi menunggu dalam satu daftar, `AgentToday`, v2.76.0) |
 | Asisten berlabel yang tidak menutupi konten | Selesai: Pathy di bar atas (v2.76.0) |
+| Daftar Polis menurut giliran, satu tindakan per baris | Ada sejak v2.111.0 (`services/giliranOrder.ts`) |
 | Satu kolom cari di atas ("Cari klien, polis, plat") | **Belum**; kandidat PR berikutnya |
 | Banner carousel kecil (target bulanan, tantangan tier) | **Belum**; kandidat PR berikutnya |
 

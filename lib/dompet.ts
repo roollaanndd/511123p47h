@@ -30,6 +30,9 @@ export function ledgerNote(tx: Pick<WalletTransaction, 'description' | 'type'>):
   const order = /^Komisi order\s+(\S+)\s+telah dikreditkan$/i.exec(raw);
   if (order) return order[1];
   if (/^Komisi order\s+telah dikreditkan$/i.test(raw)) return '';
+  // Tulisan server lama untuk komisi tim: "Override L1 dari downline – order X".
+  const tim = /^Override L([12]) dari downline\s*[–—-]\s*order\s*(\S*)$/i.exec(raw);
+  if (tim) return [tim[1] === '1' ? 'Dari mitra yang Anda ajak' : 'Dari mitra yang mereka ajak', tim[2]].filter(Boolean).join(', ');
   return raw.replace(/^Komisi\s+[A-Z_]*\s*—\s*/i, '').replace(/\s*—\s*/g, ', ');
 }
 
