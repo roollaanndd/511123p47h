@@ -1,0 +1,45 @@
+  lanjut Lanjutkan
+  lanjut Data Kendaraan
+  lanjut Data Nasabah
+  lanjut Lihat Penawaran
+shot v311-390-layar
+  diskon 5 Maks 25% · indikatif
+shot v311-390-diskon
+  lebar {"tombolBeli":927,"hal":[390,390],"kartu":[366,366,315],"premi":[326,326]}
+shot v311-390-fokus
+  batas 25
+  lanjut Lanjutkan
+  lanjut Data Kendaraan
+  lanjut Data Nasabah
+  lanjut Lihat Penawaran
+shot v311-320-layar
+  diskon 5 Maks 25% · indikatif
+shot v311-320-diskon
+  lebar {"tombolBeli":1036,"hal":[320,320],"kartu":[296,296,377],"premi":[256,256]}
+shot v311-320-fokus
+  batas 25
+  lanjut Lanjutkan
+  lanjut Data Kendaraan
+  lanjut Data Nasabah
+  lanjut Lihat Penawaran
+shot v311-gelap-layar
+  diskon 5 Maks 25% · indikatif
+shot v311-gelap-diskon
+  lebar {"tombolBeli":927,"hal":[390,390],"kartu":[366,366,315],"premi":[326,326]}
+shot v311-gelap-fokus
+  batas 25
+  lanjut Lanjutkan
+  lanjut Data Kendaraan
+  lanjut Data Nasabah
+  lanjut Lihat Penawaran
+shot v311-besar-layar
+  diskon 5 Maks 25% · indikatif
+shot v311-besar-diskon
+  lebar {"tombolBeli":960,"hal":[390,390],"kartu":[366,366,347],"premi":[326,326]}
+shot v311-besar-fokus
+  batas 25
+shot v311-jalan-390
+  lebar {"hal":[390,390],"kartu":[366,366,379],"premi":[326,326]}
+shot v311-jalan-gelap
+  lebar {"hal":[390,390],"kartu":[366,366,379],"premi":[326,326]}
+OK v311Premi 109s
