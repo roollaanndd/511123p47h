@@ -145,6 +145,14 @@ Publik (ada di `PUBLIC_ACTIONS`), limit IP 20/jam.
 |---|---|
 | `email_unsubscribe` | `{token}` dari tautan `/berhenti-langganan?t=…`. Token = email base64url + HMAC-SHA256 (`_shared/unsubscribe.ts`, secret `EMAIL_UNSUBSCRIBE_SECRET` atau turunan service role). Token sah → email dicatat di `sp_email_unsubscribes` (source `LINK`, idempoten). Respons `{done:true, email}` dengan email disamarkan (`b***@domain`). Token salah → 400. Email polis, tagihan dan klaim tetap dikirim. |
 
+### Jejak aktivitas (v2.108.0 — `actions/trail.ts`, admin inti saja: MASTER_ADMIN/ADMIN)
+
+| Action | Params | Hasil |
+|---|---|---|
+| `admin_trail` | `{ q?, focus_type?, focus_id?, kind?, before? }` | `{ rows, more, focus, choices, summary }`. `q` mencari nomor order, nama mitra, asuransi, atau email; hasil tunggal langsung menjadi `focus`. `focus_type`: `order`, `b2b`, `mitra`, `asuransi`, `email`, `pengguna`. 60 baris per halaman, `before` = id baris terakhir. Lihat [JEJAK.md](JEJAK.md). |
+
+`admin_activity_log` dan `admin_activity_summary` mengikuti aturan peran yang sama.
+
 ### Admin-only (role di ADMIN_ROLES)
 `admin_list_users`, `admin_get_user`, `admin_update_user`,
 `admin_delete_user` (v2.9.7 — MASTER_ADMIN/ADMIN saja; menolak self-delete dan

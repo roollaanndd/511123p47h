@@ -594,6 +594,11 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 - Kode dari database tidak pernah tampil mentah. Terjemahannya satu tempat: `lib/namaAdmin.ts`.
 - Angka hanya ditampilkan bila sumbernya server. Yang gagal dimuat disebut gagal, tidak ditulis nol.
 
+### 18.7 Jejak aktivitas (v2.108.0)
+- Satu layar untuk menelusuri email, pengajuan, uang, akses, dan pengaturan: `components/admin/meja/JejakAdmin.tsx`. Berkas order membukanya lewat tombol "Lihat jejak lengkap" di tab Riwayat.
+- Setiap baris adalah kalimat: siapa, melakukan apa, pada berkas mana, dan kapan. Kalimatnya disusun di satu tempat, `services/jejak.ts`; kejadian baru ditambah di sana.
+- Pelaku otomatis disebut "Sistem", bukan nama fungsi. Data rahasia tidak pernah tampil, juga tidak sebagai bintang. Layar ini hanya membaca, tanpa tombol ubah atau hapus. Isi dan aturannya di [`JEJAK.md`](JEJAK.md).
+
 ## 19. Apps Mitra (`/agapps`)
 
 **Tayang.** Bab rinci: [`design/AGENT_APP_STANDARD.md`](design/AGENT_APP_STANDARD.md). Baca §0.0 sampai §0.0.12 di sana sebelum mengubah layar di `components/agent/`. Yang di bawah ini ringkasannya.

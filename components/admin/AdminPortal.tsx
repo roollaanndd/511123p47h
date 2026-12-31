@@ -60,7 +60,7 @@ const PembayaranAdmin = lazy(() => import('./meja/PembayaranAdmin'));
 const OpsConsoleView = lazy(() => import('./OpsConsoleView'));
 const PathyTranscriptsView = lazy(() => import('./PathyTranscriptsView'));
 const PathyAiView = lazy(() => import('./PathyAiView'));
-const ActivityLogView = lazy(() => import('./ActivityLogView'));
+const JejakAdmin = lazy(() => import('./meja/JejakAdmin'));
 const ProductConfigAdmin = lazy(() => import('./ProductConfigAdmin'));
 const FinancialAdmin = lazy(() => import('./FinancialAdmin'));
 const CommissionLedger = lazy(() => import('./CommissionLedger'));
@@ -404,7 +404,7 @@ const AdminPortal = ({
       case 'pathy_ai':         return <PathyAiView currentUser={currentUser} />;
       case 'wa_crm':           return <AdminWaCrmView />;
       case 'email_crm':        return <AdminEmailCrmView />;
-      case 'activity_log':     return <ActivityLogView />;
+      case 'activity_log':     return <JejakAdmin />;
       case 'signup_log':       return <LogPendaftaranAdmin />;
       case 'security':         return <KeamananAdmin />;
       case 'settings':         return <SettingsErrorBoundary><PengaturanAdmin peran={String(userRole)} /></SettingsErrorBoundary>;

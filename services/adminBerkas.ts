@@ -9,6 +9,7 @@ import { callGateway, supabase } from './db';
 import type { AdminStats, SpClaim, SpCommission, SpInsurer, SpPayment, SpPolicyOrder, SpTierChangeRequest } from './dbTypes';
 import type { DokumenBerkas } from './berkas';
 import type { LogPendaftaran } from './logPendaftaran';
+import type { HalamanJejak, SaringJejak, SasaranJejak } from './jejak';
 import type { SpB2BBatch, SpB2BSubmissionInsurerAssignment } from './b2bBulk';
 import { addCommission } from './commissions';
 import { addNotification } from './notifications';
@@ -156,6 +157,15 @@ export async function mintaLogPendaftaran(hari: number): Promise<LogPendaftaran>
   }
   const isi = data as Partial<LogPendaftaran> | null;
   return { events: isi?.events ?? [], people: isi?.people ?? {}, full: isi?.full !== false };
+}
+
+/** Satu halaman jejak aktivitas. Server yang menyaring sesuai peran pemanggilnya. */
+export async function mintaJejak(p: { q?: string; sasaran?: SasaranJejak | null; jenis?: SaringJejak; sebelum?: number }): Promise<HalamanJejak> {
+  const d = await minta<Partial<HalamanJejak> | null>('admin_trail', {
+    ...(p.q ? { q: p.q } : {}), ...(p.sasaran ? { focus_type: p.sasaran.type, focus_id: p.sasaran.id } : {}),
+    ...(p.jenis && p.jenis !== 'SEMUA' ? { kind: p.jenis } : {}), ...(p.sebelum ? { before: p.sebelum } : {}),
+  }, 'Jejak aktivitas belum bisa dimuat.');
+  return { rows: d?.rows ?? [], more: d?.more === true, focus: d?.focus ?? null, choices: d?.choices ?? [], summary: d?.summary ?? null };
 }
 
 export interface TimMarketing { id: string; name: string; jumlah_agen: number; agen_produktif: number }

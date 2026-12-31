@@ -63,7 +63,7 @@ const EMPTY_CONSENT: Record<CustomerConsentKey, boolean> = CUSTOMER_CONSENT_ITEM
   {} as Record<CustomerConsentKey, boolean>,
 );
 
-const PAID_MESSAGE = 'Order ini sudah dibayar. Polis dikirim ke email dan WhatsApp Anda setelah terbit.';
+const PAID_MESSAGE = 'Order ini sudah dibayar. Polis dikirim ke email Anda setelah terbit.';
 
 const PHOTO_STATUS_LABEL: Record<string, string> = {
   LOLOS: 'Lolos',
@@ -157,7 +157,7 @@ const PublicSppaPage: React.FC<Props> = ({ token }) => {
     }
     if (r.consent && !r.error) {
       const msg = paidNeedsConsent
-        ? 'Persetujuan Anda tersimpan. Order ini sudah dibayar, jadi tidak ada langkah lagi. Polis dikirim ke email dan WhatsApp Anda setelah terbit.'
+        ? 'Persetujuan Anda tersimpan. Order ini sudah dibayar, jadi tidak ada langkah lagi. Polis dikirim ke email Anda setelah terbit.'
         : r.paymentState === 'WAITING_REVIEW'
           ? 'Persetujuan Anda tersimpan. Pembayaran dibuka setelah perusahaan asuransi selesai meninjau. Agen Anda akan mengabari.'
           : r.paymentState === 'PAID'

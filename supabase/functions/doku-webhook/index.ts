@@ -2,6 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { logB2BActivity } from '../_shared/b2bActivityLog.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
+import { trailHeaders } from '../_shared/trail.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
 import { dispatchPaymentEmails, dispatchInsurerReviewEmail } from '../_shared/emailNotify.ts';
 
@@ -57,7 +58,7 @@ Deno.serve(async (req) => {
     const SUPABASE_URL          = Deno.env.get('SUPABASE_URL')          ?? '';
     const SUPABASE_SERVICE_KEY  = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
 
-    const supabaseConfig = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabaseConfig = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, { global: { headers: trailHeaders({ source: 'fn:doku-webhook' }) } });
 
     // Read secrets from Vault (fall back to env vars for local dev)
     let DOKU_WEBHOOK_TOKEN = Deno.env.get('DOKU_WEBHOOK_TOKEN') ?? '';
@@ -667,7 +668,7 @@ Deno.serve(async (req) => {
       const SUPABASE_URL_ = Deno.env.get('SUPABASE_URL') ?? '';
       const SERVICE_KEY_ = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
       if (SUPABASE_URL_ && SERVICE_KEY_) {
-        const admin = createClient(SUPABASE_URL_, SERVICE_KEY_);
+        const admin = createClient(SUPABASE_URL_, SERVICE_KEY_, { global: { headers: trailHeaders({ source: 'fn:doku-webhook' }) } });
         await admin.from('sp_admin_notifications').insert({
           type: 'WEBHOOK_PROCESSING_ERROR',
           title: 'Webhook Doku gagal diproses setelah pembayaran tercatat',
