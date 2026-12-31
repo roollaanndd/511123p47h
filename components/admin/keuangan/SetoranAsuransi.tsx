@@ -2,6 +2,7 @@
 // selalu dari buku: di sini orang hanya memilih polis mana yang ikut.
 import React, { useMemo, useState } from 'react';
 import { buatPermintaan, mintaPengaturan, mintaUmur, pratinjauPermintaan } from '../../../services/akuntansi/api';
+import { bolehCatat } from '../../../services/akuntansi/kalimat';
 import type { AturanAsuransi, JenisPermintaan, Pratinjau, Umur } from '../../../services/akuntansi/tipe';
 import { umurPerAsuransi } from '../../../services/akuntansi/laporan';
 import { hariIniWib, tanggalPendek } from '../../../services/akuntansi/periode';
@@ -51,7 +52,7 @@ const Isi: React.FC = () => {
   const [pilih, setPilih] = useState<Set<string>>(new Set());
   const [buka, setBuka] = useState<Umur[] | null>(null);
   const [penuh, setPenuh] = useState<Set<string>>(new Set());
-  const m = useMuat(async () => { const [premi, komisi, atur] = await Promise.all([mintaUmur('UTANG_PREMI'), mintaUmur('PIUTANG_KOMISI'), mintaPengaturan()]); return { premi, komisi, aturan: new Map(atur.insurers.map((a) => [a.insurer_id, a])) }; }, 'setoran');
+  const m = useMuat(async () => { const [premi, komisi, atur] = await Promise.all([mintaUmur('UTANG_PREMI'), mintaUmur('PIUTANG_KOMISI'), mintaPengaturan()]); return { premi, komisi, bisa: bolehCatat(atur.my_level), aturan: new Map(atur.insurers.map((a) => [a.insurer_id, a])) }; }, 'setoran');
   const list = useMemo(() => (m.data ? m.data[sisi].filter((u) => u.amount !== 0) : []), [m.data, sisi]);
   const grup = useMemo(() => umurPerAsuransi(list), [list]);
   const komisi = useMemo(() => new Map((m.data?.komisi ?? []).map((k) => [k.order_id, k.amount])), [m.data]);
@@ -77,11 +78,11 @@ const Isi: React.FC = () => {
           <section key={g.insurer_id} className="mj-lbr ku-asuransi" aria-label={g.nama}>
             <header>
               <div><h2>{g.nama}</h2><p>{uang.penuh(g.total)}, {g.order} polis. {hari ? `Tenggat ${hari} hari setelah polis terbit.` : 'Tenggatnya belum diisi di pengaturan.'}</p></div>
-              <div className="mj-aksi">
+              {m.data!.bisa && <div className="mj-aksi">
                 {dipilih.length > 0
                   ? <><Tombol kecil jenis="polos" onClick={() => tandai([])}>Batal pilih</Tombol><Tombol kecil jenis="utama" onClick={() => setBuka(dipilih)}>{sisi === 'premi' ? 'Setor' : 'Terima'} {uang.ringkas(jml(dipilih))}</Tombol></>
                   : <>{lewat.length > 0 && lewat.length < bebas.length && <Tombol kecil jenis="polos" onClick={() => tandai(bebas)}>Pilih semua</Tombol>}<Tombol kecil disabled={!bebas.length} onClick={() => tandai(usul)}>{lewat.length ? `Pilih ${lewat.length} yang lewat tenggat` : 'Pilih semua'}</Tombol></>}
-              </div>
+              </div>}
             </header>
             <div>
               <div className="ku-umur" role="img" aria-label={`Sampai 7 hari ${uang.penuh(g.ember[0])}, 8 sampai 30 hari ${uang.penuh(g.ember[1])}, 31 sampai 60 hari ${uang.penuh(g.ember[2])}, lebih dari 60 hari ${uang.penuh(g.ember[3])}`}>{g.ember.map((n, i) => <i key={i} style={{ flexGrow: n, display: n ? undefined : 'none' }} />)}</div>
@@ -89,7 +90,7 @@ const Isi: React.FC = () => {
             <div className="mj-kartu ku-daftar-centang" data-rata="">
               {tampil.map((u) => (
                 <label key={u.order_id} className="ku-centang">
-                  <input type="checkbox" disabled={u.pending} checked={pilih.has(u.order_id)} onChange={() => setPilih((s) => { const n = new Set(s); if (!n.delete(u.order_id)) n.add(u.order_id); return n; })} />
+                  <input type="checkbox" disabled={u.pending || !m.data!.bisa} checked={pilih.has(u.order_id)} onChange={() => setPilih((s) => { const n = new Set(s); if (!n.delete(u.order_id)) n.add(u.order_id); return n; })} />
                   <span>{u.client_name ?? u.order_number}<small>{[u.order_number, u.amount < 0 ? 'polis batal, mengurangi setoran' : `terbit ${tanggalPendek(u.since)}`].filter(Boolean).join(', ')}{u.pending ? ', menunggu persetujuan' : ''}{u.overdue && <span className="mj-telat">, lewat {u.days - (hari ?? 0)} hari</span>}</small></span><strong>{uang.penuh(u.amount)}</strong>
                 </label>
               ))}

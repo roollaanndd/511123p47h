@@ -113,7 +113,7 @@ describe('Berkas mutasi', () => {
 });
 
 describe('Pengaturan pembukuan', () => {
-  const pengaturan = { insurers: [{ insurer_id: 'ins', insurer_name: 'Asuransi Contoh', premium_to: null, commission_mode: null, remit_days: null, commission_days: null, pph23_rate: 0, vat_rate: 0 }], periods: [{ month: '2027-01-01', status: 'DITUTUP' }], people: [{ user_id: 'u2', name: 'Tono', role: 'FINANCE', level: 'BUAT', active: true, effective: 2 }, { user_id: SAYA, name: 'Pemilik', role: 'MASTER_ADMIN', level: null, active: true, effective: 4 }] };
+  const pengaturan = { my_level: 4, insurers: [{ insurer_id: 'ins', insurer_name: 'Asuransi Contoh', premium_to: null, commission_mode: null, remit_days: null, commission_days: null, pph23_rate: 0, vat_rate: 0 }], periods: [{ month: '2027-01-01', status: 'DITUTUP' }], people: [{ user_id: 'u2', name: 'Tono', role: 'FINANCE', level: 'BUAT', active: true, effective: 2 }, { user_id: SAYA, name: 'Pemilik', role: 'MASTER_ADMIN', level: null, active: true, effective: 4 }] };
   beforeEach(() => { api.mintaPengaturan.mockResolvedValue(pengaturan); });
   it('peran FINANCE tidak pernah ditawari hak menyetujui', async () => {
     api.aturOrang.mockResolvedValue({}); pasang(<PengaturanPembukuan />);
@@ -133,7 +133,7 @@ describe('Setoran dan komisi', () => {
   it('memilih yang lewat tenggat, melihat hitungannya, baru mengirim', async () => {
     const u = (n: number, overdue: boolean) => ({ order_id: `o${n}`, order_number: `ORD-${n}`, client_name: `Nasabah ${n}`, policy_number: null, insurer_id: 'ins', insurer_name: 'Asuransi Contoh', amount: 1_000_000, since: '2027-02-01', days: overdue ? 30 : 2, due: null, overdue, pending: false });
     api.mintaUmur.mockImplementation(async (w: string) => (w === 'UTANG_PREMI' ? [u(1, true), u(2, false)] : []));
-    api.mintaPengaturan.mockResolvedValue({ insurers: [{ insurer_id: 'ins', insurer_name: 'Asuransi Contoh', premium_to: 'SUREPATH', commission_mode: 'TERPISAH', remit_days: 14, commission_days: 30, pph23_rate: 0, vat_rate: 0 }], periods: [], people: [] });
+    api.mintaPengaturan.mockResolvedValue({ my_level: 4, insurers: [{ insurer_id: 'ins', insurer_name: 'Asuransi Contoh', premium_to: 'SUREPATH', commission_mode: 'TERPISAH', remit_days: 14, commission_days: 30, pph23_rate: 0, vat_rate: 0 }], periods: [], people: [] });
     api.pratinjauPermintaan.mockResolvedValue({ lines: [], amount: 1_000_000, need_approvals: 2, need_senior: true }); api.buatPermintaan.mockResolvedValue({ id: 'r' });
     pasang(<SetoranAsuransi />);
     fireEvent.click(await screen.findByRole('button', { name: 'Pilih 1 yang lewat tenggat' }));

@@ -4,7 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { ArrowRight, FileUp } from 'lucide-react';
 import { batalkanCocok, cariUlang, cocokkanMutasi, mintaButir, mintaMutasi, mintaRingkasan, simpanMutasi } from '../../../services/akuntansi/api';
 import type { ButirTerbuka, MutasiBaris, Rekening } from '../../../services/akuntansi/tipe';
-import { NAMA_KELOMPOK } from '../../../services/akuntansi/kalimat';
+import { bolehCatat, NAMA_KELOMPOK } from '../../../services/akuntansi/kalimat';
 import { hariIniWib, namaTanggal, tanggalPendek } from '../../../services/akuntansi/periode';
 import { bacaBerkasMutasi } from '../../../services/akuntansi/bacaBerkas';
 import { SKOR_YAKIN } from '../../../supabase/functions/_shared/accounting/cocok';
@@ -116,7 +116,7 @@ const Rincian: React.FC<{ l: MutasiBaris; butir: ButirTerbuka[]; sibuk: string; 
   );
 };
 
-const BarisMutasi: React.FC<{ l: MutasiBaris; butir: Map<string, ButirTerbuka>; sibuk: string; onSetuju: () => void; onBuka: () => void }> = ({ l, butir, sibuk, onSetuju, onBuka }) => {
+const BarisMutasi: React.FC<{ l: MutasiBaris; butir: Map<string, ButirTerbuka>; sibuk: string; bisa: boolean; onSetuju: () => void; onBuka: () => void }> = ({ l, butir, sibuk, bisa, onSetuju, onBuka }) => {
   const uang = useUang();
   const s = l.suggestion, yakin = !!s && s.skor >= SKOR_YAKIN;
   const isi = s?.butir.map((b) => butir.get(b.id)).filter((x): x is ButirTerbuka => !!x) ?? [];
@@ -126,10 +126,10 @@ const BarisMutasi: React.FC<{ l: MutasiBaris; butir: Map<string, ButirTerbuka>; 
       <div className="ku-mut__bank"><b>{l.description}</b><small>{tanggalPendek(l.date)}, {NAMA_KELOMPOK[l.category].toLowerCase()}</small></div>
       <div className="ku-mut__nilai" data-masuk={l.amount > 0 ? '' : undefined}>{l.amount > 0 ? '+' : '-'}{uang.penuh(Math.abs(l.amount))}</div>
       <div className="ku-mut__saran" data-nada={!s ? 'kosong' : yakin ? undefined : 'emas'}><b>{judul}</b><small>{s ? s.alasan.join('. ') : l.status === 'DITAHAN' ? 'Tersimpan sebagai belum dikenali.' : 'Pathy tidak menebak bila tidak yakin.'}</small></div>
-      <div className="ku-mut__aksi">
+      {bisa && <div className="ku-mut__aksi">
         {s && (s.aksi !== 'PASANGKAN' || isi.length === s.butir.length) && <Tombol kecil jenis={yakin ? 'utama' : undefined} sibuk={sibuk === l.id} disabled={!!sibuk && sibuk !== l.id} onClick={onSetuju}>Setujui</Tombol>}
         <Tombol kecil jenis={s ? 'polos' : undefined} disabled={!!sibuk} onClick={onBuka}>{s ? 'Ubah' : 'Pilih sendiri'}</Tombol>
-      </div>
+      </div>}
     </div>
   );
 };
@@ -145,10 +145,10 @@ const Isi: React.FC<{ onMenu: (id: string) => void }> = ({ onMenu }) => {
   const [unggah, setUnggah] = useState(false);
   const [buka, setBuka] = useState<MutasiBaris | null>(null);
   const [selesai, setSelesai] = useState(false), [arsip, setArsip] = useState(false);
-  const [semua, setSemua] = useState(false);
+  const [semua, setSemua] = useState(false), [panjang, setPanjang] = useState(false);
   const peta = useMemo(() => new Map((m.data?.butir ?? []).map((b) => [b.id, b])), [m.data]);
   if (!m.data) return <div className="mj-wadah mj-hal"><BelumAda m={m} angka label="Memuat mutasi bank" /></div>;
-  const { rekening, mutasi, butir, tingkat, saya, batas } = m.data, belumPasti = rekening.reduce((n, r) => n + (r.unconfirmed ?? 0), 0);
+  const { rekening, mutasi, butir, tingkat, saya, batas } = m.data, belumPasti = rekening.reduce((n, r) => n + (r.unconfirmed ?? 0), 0), bisa = bolehCatat(tingkat);
   if (!rekening.length) return <div className="mj-wadah mj-hal"><Grup><Kosong ikon="bank" judul="Belum ada rekening bank" isi="Daftarkan rekening SurePath dulu. Yang disimpan hanya empat angka terakhirnya." tombol={{ label: 'Buka pengaturan pembukuan', onPilih: () => onMenu('acc_settings'), utama: true }} /></Grup></div>;
   const baris = mutasi.rows.filter((l) => !bank || l.bank_account_id === bank);
   const lengkap = (l: MutasiBaris) => !!l.suggestion && (l.suggestion.aksi !== 'PASANGKAN' || l.suggestion.butir.every((b) => peta.has(b.id)));
@@ -162,18 +162,21 @@ const Isi: React.FC<{ onMenu: (id: string) => void }> = ({ onMenu }) => {
     const jadi = await lakukan('semua', async () => { let n = 0; for (const l of yakin) { await cocokkanMutasi(l.id, l.suggestion!.aksi, l.suggestion!.butir, l.suggestion!.skor); n++; } return n; }, (n) => `${n} mutasi dibukukan`);
     setSemua(false); void m.ulang(); return jadi;
   };
-  const daftar = (list: MutasiBaris[]) => list.map((l) => <BarisMutasi key={l.id} l={l} butir={peta} sibuk={sibuk} onSetuju={() => void setuju(l)} onBuka={() => setBuka(l)} />);
+  const daftar = (list: MutasiBaris[]) => list.map((l) => <BarisMutasi key={l.id} l={l} butir={peta} sibuk={sibuk} bisa={bisa} onSetuju={() => void setuju(l)} onBuka={() => setBuka(l)} />);
+  // Yang yakin cukup dilihat beberapa, supaya yang perlu keputusan tidak terdorong jauh ke bawah.
+  const tampilYakin = panjang ? yakin : yakin.slice(0, 6);
   return (
     <div className="mj-wadah mj-hal">
       {m.gagal && <GagalSegar isi="Data terbaru belum bisa dimuat. Yang tampil adalah data terakhir." label="Coba lagi" onUlang={() => void m.ulang()} />}
       <AngkaRingkas label="Rekening" angka={rekening.map((r) => ({ id: r.id, label: `${r.name}, ${r.bank_code} ${r.last4}`, nilai: r.balance === null ? 'Belum ada mutasi' : uang.ringkas(r.balance), ket: r.until ? `Sampai ${namaTanggal(r.until)}${r.open_lines ? `, ${r.open_lines} belum selesai` : ''}` : 'Unggah mutasi pertamanya', aktif: bank === r.id, onPilih: () => setBank((v) => (v === r.id ? '' : r.id)) }))} />
       <div className="mj-saring-alat ku-alat">
-        <Tombol jenis="utama" onClick={() => setUnggah(true)}><FileUp size={18} aria-hidden />Unggah mutasi</Tombol>
+        {bisa ? <Tombol jenis="utama" onClick={() => setUnggah(true)}><FileUp size={18} aria-hidden />Unggah mutasi</Tombol> : <span />}
         <div className="mj-kepala__alat"><Tombol onClick={() => setArsip(true)}>Berkas{belumPasti > 0 && <span className="ku-hitung" aria-label={`, ${belumPasti} belum dipastikan`}>{belumPasti}</span>}</Tombol><Tombol onClick={() => setSelesai(true)}>Yang sudah selesai</Tombol><AlatAdmin menyegarkan={m.memuat} diperbarui={m.pada} onUlang={() => void m.ulang()} /></div>
       </div>
-      {yakin.length > 0 && <Grup judul="Pathy yakin" hitung={yakin.length} alat={yakin.length > 1 && <Tombol kecil disabled={!!sibuk} onClick={() => setSemua(true)}>Setujui semuanya<ArrowRight size={16} aria-hidden /></Tombol>}>{daftar(yakin)}</Grup>}
+      {yakin.length > 0 && <Grup judul="Pathy yakin" hitung={yakin.length} alat={bisa && yakin.length > 1 && <Tombol kecil disabled={!!sibuk} onClick={() => setSemua(true)}>Setujui semuanya<ArrowRight size={16} aria-hidden /></Tombol>}>{daftar(tampilYakin)}{yakin.length > tampilYakin.length && <button type="button" className="ku-lagi" onClick={() => setPanjang(true)}>Lihat {yakin.length - tampilYakin.length} lainnya</button>}</Grup>}
       {ragu.length > 0 && <Grup judul="Perlu Anda pastikan" hitung={ragu.length}>{daftar(ragu)}</Grup>}
-      {kosong.length > 0 && <Grup judul="Belum ada pasangannya" hitung={kosong.length} alat={<Tombol kecil jenis="polos" sibuk={sibuk === 'ulang'} disabled={!!sibuk} onClick={async () => { if (await lakukan('ulang', cariUlang, 'Pathy sudah mencari lagi')) void m.ulang(); }}>Cari lagi</Tombol>}>{daftar(kosong)}</Grup>}
+      {kosong.length > 0 && <Grup judul="Belum ada pasangannya" hitung={kosong.length} alat={bisa && <Tombol kecil jenis="polos" sibuk={sibuk === 'ulang'} disabled={!!sibuk} onClick={async () => { if (await lakukan('ulang', cariUlang, 'Pathy sudah mencari lagi')) void m.ulang(); }}>Cari lagi</Tombol>}>{daftar(kosong)}</Grup>}
+      {mutasi.total > mutasi.rows.length && <p>Menampilkan {mutasi.rows.length} dari {mutasi.total.toLocaleString('id-ID')} mutasi yang terbuka. Sisanya muncul setelah ini selesai.</p>}
       {!baris.length && <Grup><Kosong ikon="check" judul="Semua mutasi sudah dibukukan" isi="Unggah mutasi berikutnya kapan saja. Berkas yang sama tidak akan tercatat dua kali." /></Grup>}
       <Lembar buka={unggah} onTutup={() => setUnggah(false)} judul="Unggah mutasi" labelTutup="Tutup">{unggah && <Unggah rekening={rekening} onSelesai={() => { setUnggah(false); void m.ulang(); }} />}</Lembar>
       <Lembar buka={!!buka} onTutup={() => setBuka(null)} judul="Cari pasangannya" labelTutup="Tutup">{buka && <Rincian key={buka.id} l={buka} butir={butir} sibuk={sibuk} batas={batas} onCocok={(l, a, i) => void cocok(l, a, i)} />}</Lembar>

@@ -4,7 +4,7 @@ import React, { useDeferredValue, useState } from 'react';
 import { FileSpreadsheet } from 'lucide-react';
 import { buatPermintaan, catatUnduhan, mintaJurnal } from '../../../services/akuntansi/api';
 import type { Jurnal } from '../../../services/akuntansi/tipe';
-import { NAMA_JURNAL } from '../../../services/akuntansi/kalimat';
+import { bolehCatat, NAMA_JURNAL } from '../../../services/akuntansi/kalimat';
 import { hariIniWib, namaTanggal, tanggalPendek } from '../../../services/akuntansi/periode';
 import { Baris, GagalSegar, Grup, Kosong, KotakCari, SaringKeping } from '../../shared/meja/Halaman';
 import { tanggalJam } from '../../shared/meja/format';
@@ -17,7 +17,7 @@ const IKON: Record<string, PaperIconName> = { PREMIUM_RECEIVED: 'wallet', PREMIU
 const LANGKAH = 50;
 type Saring = 'SEMUA' | 'OTOMATIS' | 'BANK' | 'MANUAL' | 'PEMBALIK';
 
-const RincianJurnal: React.FC<{ j: Jurnal; onBerubah: () => void }> = ({ j, onBerubah }) => {
+const RincianJurnal: React.FC<{ j: Jurnal; bisa: boolean; onBerubah: () => void }> = ({ j, bisa, onBerubah }) => {
   const { sibuk, lakukan } = useTindakan();
   const [balik, setBalik] = useState(false), [alasan, setAlasan] = useState('');
   const [kunci] = useState(kunciBaru);
@@ -26,7 +26,7 @@ const RincianJurnal: React.FC<{ j: Jurnal; onBerubah: () => void }> = ({ j, onBe
     <>
       <SusunanJurnal baris={j.lines.map((l) => ({ nama: l.name, debit: l.debit, kredit: l.credit }))} />
       <Data baris={[['Tanggal buku', namaTanggal(j.entry_date)], j.event_date !== j.entry_date && ['Tanggal kejadian', namaTanggal(j.event_date)], ['Asal', NAMA_JURNAL[j.kind]], j.created_by && ['Dicatat oleh', j.created_by], j.approved_by.length > 0 && j.kind !== 'BANK' && ['Disetujui oleh', j.approved_by.join(', ')], ['Dibukukan', tanggalJam(j.posted_at)], j.reversed_by && ['Dibalik oleh', j.reversed_by], ['Sidik jari', j.row_hash]]} />
-      {bisaBalik && (balik
+      {bisaBalik && bisa && (balik
         ? <div className="ku-form"><label className="mj-isian">Kenapa dibalik?<textarea rows={2} maxLength={200} value={alasan} onChange={(e) => setAlasan(e.target.value)} placeholder="Contoh: polis dibatalkan nasabah" /></label><Tombol jenis="utama" sibuk={sibuk === 'balik'} disabled={alasan.trim().length < 5} onClick={async () => { if (await lakukan('balik', () => buatPermintaan({ kind: 'PEMBALIK', date: hariIniWib(), memo: `Pembalik ${j.journal_no}: ${alasan.trim()}`.slice(0, 300), payload: { journal_id: j.id }, client_key: kunci }), 'Dikirim untuk disetujui')) onBerubah(); }}>Minta jurnal pembalik</Tombol></div>
         : <Tombol onClick={() => setBalik(true)}>Balik jurnal ini</Tombol>)}
       {!bisaBalik && !j.reversed_by && !j.reversal_of && <p>Jurnal ini mengikuti {j.kind === 'BANK' ? 'mutasi bank' : 'dompet mitra'}, jadi koreksinya dilakukan di sana.</p>}
@@ -64,7 +64,7 @@ const Isi: React.FC = () => {
         </Grup>
       ))}
       {m.data && m.data.total > m.data.rows.length && <Tombol sibuk={m.memuat} onClick={() => setBatas((n) => n + LANGKAH)}>Tampilkan lebih banyak dari {m.data.total.toLocaleString('id-ID')} jurnal</Tombol>}
-      <Lembar buka={!!buka} onTutup={() => setBuka(null)} judul={buka ? `${buka.journal_no}` : ''} labelTutup="Tutup">{buka && <RincianJurnal key={buka.id} j={buka} onBerubah={() => { setBuka(null); void m.ulang(); }} />}</Lembar>
+      <Lembar buka={!!buka} onTutup={() => setBuka(null)} judul={buka ? `${buka.journal_no}` : ''} labelTutup="Tutup">{buka && <RincianJurnal key={buka.id} j={buka} bisa={bolehCatat(m.data?.my_level ?? 0)} onBerubah={() => { setBuka(null); void m.ulang(); }} />}</Lembar>
     </div>
   );
 };

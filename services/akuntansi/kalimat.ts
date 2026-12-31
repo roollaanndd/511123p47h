@@ -75,6 +75,7 @@ export function kurangSetuju(p: Permintaan): string {
 export const NAMA_TINGKAT: Record<'LIHAT' | 'BUAT' | 'SETUJU' | 'SENIOR', string> = { LIHAT: 'Melihat', BUAT: 'Mencatat', SETUJU: 'Mencatat dan menyetujui', SENIOR: 'Penyetuju senior' };
 /** Tingkat tertinggi yang bisa diberikan untuk sebuah peran. Server menerapkan batas yang sama. */
 export const TINGKAT_PERAN: Record<string, Array<keyof typeof NAMA_TINGKAT>> = { FINANCE: ['LIHAT', 'BUAT'], ADMIN: ['LIHAT', 'BUAT', 'SETUJU'], FINANCE_MANAGER: ['LIHAT', 'BUAT', 'SETUJU'], FINANCE_DIRECTOR: ['LIHAT', 'BUAT', 'SETUJU', 'SENIOR'] };
+export const bolehCatat = (tingkat: number) => tingkat >= 2;
 export const bolehSetuju = (tingkat: number) => tingkat >= 3;
 export const bolehAtur = (tingkat: number) => tingkat >= 4;
 

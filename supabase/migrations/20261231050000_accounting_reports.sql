@@ -104,7 +104,7 @@ begin
       'lines', (select jsonb_agg(jsonb_build_object('code', l.account_code, 'name', a.name, 'debit', l.debit, 'credit', l.credit) order by l.line_no) from public.sp_acc_lines l join public.sp_acc_accounts a on a.code = l.account_code where l.journal_id = j.id)) o
     from public.sp_acc_journals j where j.entry_date between p_from and p_to and (p_kind is null or j.kind = p_kind) and (v_s is null or j.memo ilike v_s or j.journal_no ilike v_s)
     order by j.chain_no desc limit greatest(1, least(p_limit, 500)) offset greatest(0, p_offset)) x;
-  return jsonb_build_object('total', v_n, 'rows', v_rows);
+  return jsonb_build_object('total', v_n, 'rows', v_rows, 'my_level', public.sp_acc_level(p_actor));
 end $$;
 
 /* Umur utang premi ke asuransi (2120), piutang komisi dari asuransi (1210), atau premi yang masih dititipkan (2110), per order. */
@@ -364,7 +364,7 @@ create or replace function public.sp_acc_api_settings(p_actor uuid) returns json
 language plpgsql stable security definer set search_path = public, pg_temp as $$
 begin
   perform public.sp_acc_require(p_actor, 'LIHAT');
-  return jsonb_build_object(
+  return jsonb_build_object('my_level', public.sp_acc_level(p_actor),
     'people', (select coalesce(jsonb_agg(jsonb_build_object('user_id', u.id, 'name', u.name, 'role', u.role, 'level', p.level, 'active', coalesce(p.active, false), 'effective', public.sp_acc_level(u.id)) order by u.role = 'MASTER_ADMIN' desc, u.name), '[]'::jsonb) from public.sp_users u left join public.sp_acc_people p on p.user_id = u.id where u.role in ('MASTER_ADMIN','ADMIN','FINANCE','FINANCE_MANAGER','FINANCE_DIRECTOR') and u.is_suspended is not true and u.deletion_requested_at is null),
     'insurers', (select coalesce(jsonb_agg(jsonb_build_object('insurer_id', i.id, 'insurer_name', i.name, 'premium_to', coalesce(t.premium_to,'SUREPATH'), 'commission_mode', coalesce(t.commission_mode,'TERPISAH'), 'remit_days', t.remit_days, 'commission_days', t.commission_days, 'pph23_rate', coalesce(t.pph23_rate,0), 'vat_rate', coalesce(t.vat_rate,0)) order by i.name), '[]'::jsonb) from public.sp_insurers i left join public.sp_acc_insurer_terms t on t.insurer_id = i.id where i.is_active or t.insurer_id is not null),
     'periods', (select coalesce(jsonb_agg(jsonb_build_object('month', p.month, 'status', p.status, 'changed_at', p.changed_at, 'by', u.name) order by p.month desc), '[]'::jsonb) from public.sp_acc_periods p left join public.sp_users u on u.id = p.changed_by));

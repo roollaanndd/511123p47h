@@ -103,7 +103,7 @@ export const mintaArusKas = (from: string, to: string) => panggil<ArusKas>('cash
 export const mintaPer = (from: string, to: string, dim: 'ASURANSI' | 'PRODUK' | 'MITRA') => panggil<PerNama[]>('by', { ...rentang(from, to), dim });
 export const mintaUmur = (what: 'UTANG_PREMI' | 'PIUTANG_KOMISI', at?: string) => panggil<Umur[]>('aging', { what, at });
 export const mintaBukuBesar = (code: string, from: string, to: string, limit = 200, offset = 0) => panggil<BukuBesar>('ledger', { code, ...rentang(from, to), limit, offset });
-export const mintaJurnal = (p: { from: string; to: string; kind?: string; search?: string; limit?: number; offset?: number }) => panggil<{ total: number; rows: Jurnal[] }>('journals', p);
+export const mintaJurnal = (p: { from: string; to: string; kind?: string; search?: string; limit?: number; offset?: number }) => panggil<{ total: number; rows: Jurnal[]; my_level: number }>('journals', p);
 export const catatUnduhan = (laporan: string, from: string, to: string, bentuk: 'XLSX' | 'PDF') => panggil<null>('log_export', { laporan, ...rentang(from, to), bentuk }).catch(() => null);
 
 export const mintaPermintaan = (status: 'MENUNGGU' | 'SEMUA') => panggil<Permintaan[]>('requests', { status });
@@ -135,7 +135,7 @@ export async function simpanMutasi(bank: string, file: File, terbaca: HasilMutas
   return panggil('import_statement', { bank, path, file_name: file.name, statement: rentangnya ? { ...terbaca, ...rentangnya } : terbaca, ...rentangnya }, 60_000);
 }
 
-export const mintaPengaturan = () => panggil<{ insurers: AturanAsuransi[]; periods: Array<{ month: string; status: string; changed_at: string; by: string | null }>; people: OrangBuku[] }>('settings');
+export const mintaPengaturan = () => panggil<{ my_level: number; insurers: AturanAsuransi[]; periods: Array<{ month: string; status: string; changed_at: string; by: string | null }>; people: OrangBuku[] }>('settings');
 export const mintaJejak = (limit = 50, offset = 0) => panggil<{ total: number; rows: Jejak[] }>('audit', { limit, offset });
 export const aturOrang = (user_id: string, level: OrangBuku['level'], active: boolean) => panggil<null>('set_person', { user_id, level, active });
 export const tambahRekening = (p: { name: string; bank_code: string; number: string; purpose: 'TITIPAN' | 'OPERASIONAL' }) => panggil<{ id: string }>('add_bank_account', p);

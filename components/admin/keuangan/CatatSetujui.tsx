@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import { Paperclip, Plus } from 'lucide-react';
 import { batalkanPermintaan, buatPermintaan, bukaBukti, mintaPermintaan, mintaRingkasan, mintaSaldo, pratinjauPermintaan, putuskanPermintaan, unggahBukti } from '../../../services/akuntansi/api';
 import type { JenisPermintaan, Permintaan, Pratinjau, SaldoAkun } from '../../../services/akuntansi/tipe';
-import { bolehSetuju, kurangSetuju, NAMA_PERAN, NAMA_PERMINTAAN, rincianPermintaan } from '../../../services/akuntansi/kalimat';
+import { bolehCatat, bolehSetuju, kurangSetuju, NAMA_PERAN, NAMA_PERMINTAAN, rincianPermintaan } from '../../../services/akuntansi/kalimat';
 import { hariIniWib, namaBulan, namaTanggal, tanggalPendek } from '../../../services/akuntansi/periode';
 import { Baris, GagalSegar, Grup, Kosong, type BarisIsi } from '../../shared/meja/Halaman';
 import { kapan } from '../../shared/meja/format';
@@ -106,7 +106,7 @@ const Isi: React.FC = () => {
   return (
     <div className="mj-wadah mj-hal">
       {m.gagal && <GagalSegar isi="Data terbaru belum bisa dimuat. Yang tampil adalah data terakhir." label="Coba lagi" onUlang={() => void m.ulang()} />}
-      <div className="mj-saring-alat"><Tombol jenis="utama" onClick={() => setCatat(true)}><Plus size={18} aria-hidden />Catat</Tombol><div className="mj-kepala__alat"><AlatAdmin menyegarkan={m.memuat} diperbarui={m.pada} onUlang={() => void m.ulang()} /></div></div>
+      <div className="mj-saring-alat">{bolehCatat(tingkat) ? <Tombol jenis="utama" onClick={() => setCatat(true)}><Plus size={18} aria-hidden />Catat</Tombol> : <span />}<div className="mj-kepala__alat"><AlatAdmin menyegarkan={m.memuat} diperbarui={m.pada} onUlang={() => void m.ulang()} /></div></div>
       {giliran.length > 0 && <Grup judul="Menunggu Anda" hitung={giliran.length}>{giliran.map(baris)}</Grup>}
       {lain.length > 0 && <Grup judul="Menunggu orang lain" hitung={lain.length}>{lain.map(baris)}</Grup>}
       {riwayat.length > 0 && <Grup judul="Sudah diputuskan">{riwayat.map(baris)}</Grup>}
