@@ -41,6 +41,21 @@ export const STAMP_DUTY = 10000;
 // PathyChat used to carry its own `6280000000000` placeholder, so that button
 // opened a chat with a number that does not exist.
 export const SUREPATH_WHATSAPP = '6282199920300';
+// Saklar WhatsApp SurePath (v2.108.x). Selama false, semua tombol, tautan, nomor,
+// dan ajakan chat WhatsApp ke SurePath disembunyikan dan email halo@ dipakai
+// sebagai gantinya: website pemasaran (Beranda, Kontak, Produk, Kalkulator, teks
+// bantuan), layar portal nasabah ditutup, lapor klaim di Portal Perusahaan, dan
+// Pathy. Untuk menyalakan lagi: isi nomor resmi di SUREPATH_WHATSAPP_PUBLIC dan
+// ubah ke true. Tombol WhatsApp mitra untuk berbagi ke nasabah tidak memakai
+// nomor SurePath dan tidak terpengaruh saklar ini.
+export const SUREPATH_WHATSAPP_ON = false;
+export const SUREPATH_WHATSAPP_PUBLIC = SUREPATH_WHATSAPP;
+/** Tautan WhatsApp untuk website, atau null bila WhatsApp website sedang dimatikan. */
+export const surepathWhatsAppUrl = (text?: string): string | null =>
+  SUREPATH_WHATSAPP_ON
+    ? `https://wa.me/${SUREPATH_WHATSAPP_PUBLIC}${text ? `?text=${encodeURIComponent(text)}` : ''}`
+    : null;
+export const SUREPATH_EMAIL = 'halo@myinsurepath.com';
 // TODO: confirm vs OJK commission cap (typ. 15–20%)
 export const BASE_COMMISSION_PERCENT = 25; // 25% Komisi untuk semua asuransi
 
