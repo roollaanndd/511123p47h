@@ -8,6 +8,7 @@
 - **Halaman baru `/perusahaan`**: premi tiap unit dari tarif OJK, impor armada dari Excel, foto STNK dibaca AI, pemeriksaan foto survei, Kalender Armada, klaim, dan cara mulai lewat WhatsApp atau email. Masuk sitemap dan prerender.
 - **Tulisan diperiksa terhadap kode dan server**: klaim yang tidak berjalan dihapus (pembayaran online, rata-rata klaim, pelatihan online, prospek gratis, harga perjalanan, white-label), tarif OJK di blog disamakan dengan `services/ojkRates.ts`, halaman Mitra, Perusahaan Asuransi, Karir, Cara Kerja, Tentang, dan Teknologi AI ditulis ulang.
 - **Sapaan "Anda"** di semua halaman pemasaran, sesuai panduan desain §26.
+- **Keamanan dependensi**: `ws` naik ke 8.23.4 di `package-lock.json` karena ada peringatan keamanan baru untuk versi 8.23.1 (dipakai pustaka AI di server).
 - **Indeks**: lima produk "Segera hadir" dan halaman Karir tidak diindeks lagi; judul, deskripsi, `llms.txt`, dan isi `noscript` diperbarui.
 
 ### Website pemasaran: warna segar dan tulisan yang lebih ringkas
