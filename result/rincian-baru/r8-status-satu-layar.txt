@@ -80,15 +80,15 @@ Diperbarui otomatis
 
 Diajukan
 
-23 Des 2026, 04.12
+23 Des 2026, 04.19
 
 Ditinjau SurePath
 
-23 Des 2026, 04.12
+23 Des 2026, 04.19
 
 Keputusan asuransi
 
-Disetujui · 23 Des 2026, 04.12
+Disetujui · 23 Des 2026, 04.19
 
 Dibayar· sedang berjalan
 
@@ -96,7 +96,7 @@ Menunggu pembayaran
 
 Polis terbit
 
-No. POL-CONTOH-0004 · 24 Des 2026, 04.12
+No. POL-CONTOH-0004 · 24 Des 2026, 04.19
 
 Zurich Asuransi Indonesia
 Rp 4.891.624

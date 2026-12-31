@@ -22,7 +22,7 @@ shot r3-320-daftar
 shot r3-320-lembar
   ukuran r3-320 {"hal":[320,320],"gulir":null,"kartu":[280,280,806],"total":[157,157]}
 shot r3-320-satu-layar
-  ukuran r3-320 {"hal":[320,320],"gulir":[747,510],"kartu":[288,288,721],"skala":"","rapat":true,"total":[157,157]}
+  ukuran r3-320 {"hal":[320,320],"gulir":[723,510],"kartu":[288,288,697],"skala":"","rapat":true,"total":[157,157]}
   tertutup true
 shot r4-gelap-daftar
 shot r4-gelap-lembar
@@ -46,14 +46,14 @@ shot r3-safari-daftar
 shot r3-safari-lembar
   ukuran r3-safari {"hal":[390,390],"gulir":null,"kartu":[350,350,678],"total":[194,194]}
 shot r3-safari-satu-layar
-  ukuran r3-safari {"hal":[390,390],"gulir":[606,606],"kartu":[373,373,600],"skala":"scale(0.96)","rapat":true,"total":[194,194]}
+  ukuran r3-safari {"hal":[390,390],"gulir":[606,606],"kartu":[358,358,576],"skala":"","rapat":true,"total":[194,194]}
   tertutup true
   tombol: Langkah 3 dari 4 · Toyota 86 A/T TRD Pilih jaminan | Banjir | Gempa | Huru-hara (SRCC) | Terorisme | Bengkel resmi | PA pengemudi | Lihat asuransi
 shot r3-se-daftar
 shot r3-se-lembar
   ukuran r3-se {"hal":[375,375],"gulir":null,"kartu":[335,335,798],"total":[186,186]}
 shot r3-se-satu-layar
-  ukuran r3-se {"hal":[375,375],"gulir":[793,609],"kartu":[343,343,767],"skala":"","rapat":true,"total":[186,186]}
+  ukuran r3-se {"hal":[375,375],"gulir":[769,609],"kartu":[343,343,743],"skala":"","rapat":true,"total":[186,186]}
   tertutup true
   tombol: Langkah 3 dari 4 · Toyota 86 A/T TRD Pilih jaminan | Banjir | Gempa | Huru-hara (SRCC) | Terorisme | Bengkel resmi | PA pengemudi | Lihat asuransi
 shot r3-promax-daftar
@@ -85,17 +85,7 @@ shot r7-order-satu-layar
 shot r7-order-tersimpan
   tertutup true
   total di bilah 1
-  di titik total [16,796.25,112,20,"<button type=\"button\" aria-pressed=\"false\" aria-label=\"Sembunyikan estimasi komisi\" class=\"relative inline-flex max-w-full !min-h-0 items-center gap-1 whitespac"]
-  bilah locator.click: Timeout 6000ms exceeded.
-Call log:
-  - waiting for getByRole('button', { name: /lihat rincian premi$/ })
-    - locator resolved to <button type="button" aria-haspopup="dialog" aria-label="Rp 4.796.544, lihat rincian premi" class="relative inline-flex min-w-0 !min-h-0 items-center gap-0.5 text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums after:absolute after:-inset-x-2 after:-top-5 after:-bottom-1.5 after:content-['']">…</button>
-  - attempting click action
-    2 × waiting for element to be visible, enabled and stable
-      - element is visible, enabled and stable
-      - scrolling into view if needed
-      - done scrolling
-      - <button type="button" aria-pressed="false" aria-label="Sembunyikan estimasi komisi" class="relative inline-flex max-w-full !min-h-0 items-center gap-1 whitespace-nowrap text-[11px] font-semibold leading-tight text
+  di titik total [16,796.25,112,20,"<button type=\"button\" aria-haspopup=\"dialog\" aria-label=\"Rp&nbsp;4.796.544, lihat rincian premi\" class=\"relative z-10 inline-flex min-w-0 !min-h-0 items-center "]
   terbuka dari bilah 1
 shot t2-r7-order-gelap-1-pindai
 shot t2-r7-order-gelap-2-form-kosong
@@ -133,4 +123,4 @@ shot r10-web-laptop-satu-layar
   kabar Gambar tersimpan di folder unduhan.
 shot r10-web-laptop-tersimpan
   tertutup true
-OK rincian 264s
+OK rincian 253s
