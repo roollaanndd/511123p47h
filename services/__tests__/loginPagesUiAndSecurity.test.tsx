@@ -36,11 +36,17 @@ const ROOT = join(__dirname, '../..');
 const read = (rel: string) => readFileSync(join(ROOT, rel), 'utf8');
 
 describe('Login pages shared split-shell & Admin visual alignment contracts', () => {
-  it('AuthGate, AdminLogin, OperatorLogin, and InsurerLogin adopt LoginSplitShell', () => {
+  it('AuthGate and OperatorLogin share LoginSplitShell; B2B, insurer and admin have their own photo stage', () => {
     expect(read('components/AuthGate.tsx')).toMatch(/LoginSplitShell/);
-    expect(read('components/admin/AdminLogin.tsx')).toMatch(/LoginSplitShell/);
     expect(read('components/operator/OperatorLogin.tsx')).toMatch(/LoginSplitShell/);
-    expect(read('components/insurer/InsurerLogin.tsx')).toMatch(/LoginSplitShell/);
+    for (const [file, scene] of [
+      ['components/b2b/B2BLogin.tsx', 'armada'],
+      ['components/insurer/InsurerLogin.tsx', 'meja'],
+      ['components/admin/AdminLogin.tsx', 'kabut'],
+    ]) {
+      expect(read(file)).toContain(`<PortalStage scene="${scene}"`);
+      expect(read(file)).not.toMatch(/LoginSplitShell/);
+    }
   });
 
   it('non-B2B login screens have no legacy orange-tail gradient CTA or sub-11px text-[10px]', () => {
@@ -91,7 +97,7 @@ describe('AdminLogin, OperatorLogin, InsurerLogin, PublicAppChooser & AppSelecto
 
     expect(screen.getByRole('heading', { name: /Admin Portal/i })).toBeTruthy();
     expect(screen.getByLabelText(/^Email$/i)).toBeTruthy();
-    expect(screen.getByLabelText(/^Password$/i)).toBeTruthy();
+    expect(screen.getByLabelText(/^Kata sandi$/i)).toBeTruthy();
     expect(screen.getByRole('button', { name: /show password|tampilkan kata sandi/i })).toBeTruthy();
   });
 

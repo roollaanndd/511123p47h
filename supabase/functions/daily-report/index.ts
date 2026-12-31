@@ -166,28 +166,35 @@ Deno.serve(async (req) => {
     const uniqueRecipients = [...new Set(recipients)];
     const mailCfg = emailConfigFor(RESEND_KEY);
     if (mailCfg && uniqueRecipients.length > 0) {
+      const rows = [
+        { label: 'Premi terbayar', value: fmtIDR(gwpToday), emphasis: true },
+        { label: 'Pembayaran sukses', value: String(payments.length) },
+        { label: 'Order masuk', value: String(ordersSubmitted) },
+        { label: 'Polis terbit', value: String(ordersIssued) },
+        { label: 'Order lunas &gt;24 jam belum terbit', value: String(slaBreachCount), emphasis: slaBreachCount > 0 },
+        { label: 'Nominal pembayaran tidak cocok', value: String(mismatchPaymentsCount), emphasis: mismatchPaymentsCount > 0 },
+        { label: 'Tinjauan asuransi tertunda &gt;24 jam', value: String(overdueReviewsCount), emphasis: overdueReviewsCount > 0 },
+        { label: 'Agen baru', value: String(newAgents.length) },
+        { label: 'Nasabah baru', value: String(newCustomers.length) },
+        { label: 'Klien korporat', value: String(newB2B.length) },
+        { label: 'Klaim hari ini', value: String(claimsToday.length) },
+        { label: 'Agen aktif (total)', value: totalAgents.toLocaleString('id-ID') },
+        { label: 'Total nasabah', value: totalCustomers.toLocaleString('id-ID') },
+      ];
+      const text = [
+        'Laporan harian SurePath', `${dateStr} · ${timeStr} WIB`, '',
+        ...rows.map((r) => `${r.label.replace('&gt;', '>')}: ${r.value}`), '',
+        'Buka dashboard: https://myinsurepath.com/admin',
+      ].join('\n');
       const html = renderEmail({
+        design: 'laporan',
         title: `Laporan harian SurePath — ${dateStr}`,
-        preheader: `${dateStr} ${timeStr} WIB · ${payments.length} pembayaran, ${ordersSubmitted} order masuk, ${slaBreachCount} SLA >24j.`,
-        eyebrow: 'Ringkasan harian & rekonsiliasi',
+        preheader: `${dateStr} ${timeStr} WIB · ${payments.length} pembayaran, ${ordersSubmitted} order masuk, ${slaBreachCount} polis menunggu terbit &gt;24 jam.`,
+        eyebrow: 'Ringkasan harian &amp; rekonsiliasi',
         heading: 'Laporan harian SurePath',
         intro: `${dateStr} · ${timeStr} WIB`,
         blocks: [
-          dataTableBlock([
-            { label: 'GWP terbayar', value: fmtIDR(gwpToday), emphasis: true },
-            { label: 'Pembayaran sukses', value: String(payments.length) },
-            { label: 'Order masuk', value: String(ordersSubmitted) },
-            { label: 'Polis terbit', value: String(ordersIssued) },
-            { label: 'Order lunas >24 jam belum terbit', value: String(slaBreachCount), emphasis: slaBreachCount > 0 },
-            { label: 'Mismatch pembayaran (AMOUNT_MISMATCH)', value: String(mismatchPaymentsCount), emphasis: mismatchPaymentsCount > 0 },
-            { label: 'Review asuransi tertunda (>24 jam)', value: String(overdueReviewsCount), emphasis: overdueReviewsCount > 0 },
-            { label: 'Agen baru', value: String(newAgents.length) },
-            { label: 'Nasabah baru', value: String(newCustomers.length) },
-            { label: 'Klien korporat', value: String(newB2B.length) },
-            { label: 'Klaim hari ini', value: String(claimsToday.length) },
-            { label: 'Agen aktif (total)', value: totalAgents.toLocaleString('id-ID') },
-            { label: 'Total nasabah', value: totalCustomers.toLocaleString('id-ID') },
-          ]),
+          dataTableBlock(rows, 'laporan'),
           buttonBlock('https://myinsurepath.com/admin', 'Buka dashboard'),
         ],
       });
@@ -196,6 +203,7 @@ Deno.serve(async (req) => {
           to: uniqueRecipients,
           subject: `📊 Laporan Harian SurePath — ${dateStr}`,
           html,
+          text,
           idempotencyKey: `daily-report:${dateStr}`,
           tags: [{ name: 'flow', value: 'daily-report' }],
         });

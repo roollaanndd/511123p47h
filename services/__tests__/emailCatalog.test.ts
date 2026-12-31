@@ -36,11 +36,12 @@ describe('katalog', () => {
     expect(r.html).toContain('PT Ruang Proteksi Indonesia');
     expect(r.html).not.toMatch(/\{\{|\}\}/);      // tidak ada variabel tersisa
     expect(r.html).not.toMatch(/gradient|<script/i);
-    // Gambar yang diizinkan hanya dari domain SurePath sendiri (hero + maskot Pathy pada email non-OTP).
+    // Gambar hanya dari domain SurePath sendiri: satu ilustrasi, dan paling banyak satu Pathy.
     const imgs = r.html.match(/<img\b[^>]*>/gi) ?? [];
-    expect(imgs.length).toBe((def.hero ? 1 : 0) + (def.locked ? 0 : 1));
+    expect(imgs[0]).toContain(`/email/kartu-${r.design}-`);
+    expect(imgs.length).toBeLessThanOrEqual(2);
     for (const tag of imgs) {
-      expect(tag).toMatch(/src="https:\/\/myinsurepath\.com\/(?:email\/hero-[a-z]+|art\/mascot\/pathy-(?:wave|celebrate))\.png"/);
+      expect(tag).toMatch(/src="https:\/\/surepath-two\.vercel\.app\/email\/(?:kartu-[a-z]+-\d+\.jpg|pathy-(?:sapa|senang)\.png)"/);
     }
     expect(r.text).not.toMatch(/\{\{|\}\}/);
     expect(r.text).toContain('Tim SurePath');

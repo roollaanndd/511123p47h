@@ -3,8 +3,9 @@
 This document is the entry point for taking over, deploying, and operating the
 SurePath platform. It assumes no prior context.
 
-**Current version: v1.23.0** (2026-07-07). See `docs/CHANGELOG.md` for the full
-version history.
+**Current version:** see `APP_VERSION` in `src/version.ts`. See `docs/CHANGELOG.md`
+for the full version history. The portal descriptions below were written at v1.23.0;
+the customer app is closed for now (`docs/PORTAL_NASABAH.md`).
 
 ---
 
@@ -168,7 +169,7 @@ See `docs/SECURITY_POLICY.md` for the full policy. Summary of the last audit:
 | `docs/AUTH_FLOW.md` | Authentication flows |
 | `docs/DEPLOYMENT.md` | Deploy runbook |
 | `docs/SECURITY_POLICY.md` | Security policy & controls |
-| `docs/DESIGN_SYSTEM.md` | UI tokens & components |
+| `docs/DESIGN_SYSTEM.md` | The single design guide for every surface |
 | `docs/CHANGELOG.md` | Version history |
 
 ---

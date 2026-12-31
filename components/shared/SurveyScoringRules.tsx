@@ -9,6 +9,7 @@ import { ChevronDown, ListChecks } from 'lucide-react';
 import {
   PASS_THRESHOLD,
   SCORING_FORMULA_LINES,
+  RATING_BANDS,
   SCORING_VERSION,
   ruleGroupsForDisplay,
 } from '../../supabase/functions/_shared/surveyPhotoRules';
@@ -70,6 +71,20 @@ const SurveyScoringRules: React.FC<SurveyScoringRulesProps> = ({ defaultOpen = f
                   <li key={line} className="text-2xs leading-relaxed text-neutral-600 dark:text-neutral-300">{line}</li>
                 ))}
               </ul>
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-neutral-900 dark:text-neutral-100">Peringkat</p>
+                <ul className="divide-y divide-neutral-100 dark:divide-white/10">
+                  {RATING_BANDS.map((b) => (
+                    <li key={b.rating} className="flex items-start justify-between gap-3 py-1.5">
+                      <span className="min-w-0">
+                        <span className="block text-2xs font-semibold leading-snug text-neutral-800 dark:text-neutral-200">{b.rating} · {b.label}</span>
+                        <span className="block text-2xs leading-snug text-neutral-500 dark:text-neutral-400">{b.meaning}</span>
+                      </span>
+                      <span className="shrink-0 text-2xs font-bold tabular-nums text-neutral-900 dark:text-neutral-100">{b.range}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
               {GROUPS.map((g) => (
                 <div key={g.group} className="space-y-1">
                   <p className="text-xs font-bold text-neutral-900 dark:text-neutral-100">

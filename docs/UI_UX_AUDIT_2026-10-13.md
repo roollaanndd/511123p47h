@@ -1,5 +1,7 @@
 # SurePath UI/UX Audit — 13 October 2026
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §15 dan §18.
+
 ## Scope and evidence
 
 Reviewed the role portal entry components and shared navigation sources in the repository:

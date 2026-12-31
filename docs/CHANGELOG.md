@@ -1,5 +1,54 @@
 # SurePath - Changelog
 
+## v2.106.0 - 2026-12-31
+
+### Layar masuk B2B, asuransi, dan admin: masing-masing punya layarnya sendiri
+
+Permintaan pemilik 31 Des 2026 ("terapkan itu ke login yang lainnya, sesuaikan jika mengakses dari laptop, harus mempunyai login screen masing-masing"). Layar masuk mitra tetap seperti v2.102.0.
+
+- **B2B, "Armada"** (`FleetArt.tsx`): foto udara lahan parkir sepenuh layar, formulirnya di petak yang kosong. Menyorot mobil menunjukkan nomor unitnya; menekannya menandai mobil itu dan mengirim gelombang hijau ke seluruh armada. Gelombang yang sama berjalan selama menunggu server, dan berkedip kuning bila ditolak.
+- **Asuransi, "Meja kerja"** (`DeskArt.tsx`): berkas pengajuan di atas meja kayu, dan formulirnya selembar kertas di sampingnya. Empat centang tertulis saat dibuka. Cap DISETUJUI turun setelah kodenya diterima server, lingkaran kuning tergambar di kolom keputusan bila ditolak.
+- **Admin, "Kabut pagi"** (`MistArt.tsx`): hutan berkabut dengan jam besar, seperti layar kunci komputer. Kabutnya menipis saat kolom diisi dan terbuka saat berhasil. Layarnya tidak menyebut isi portalnya.
+- **Disusun untuk laptop dulu**: kolomnya utuh tanpa menggulir mulai 1280 x 600 sampai 1920 x 1080, lalu susunan sendiri untuk tablet dan HP.
+- **Foto**: tiga foto berlisensi bebas (Unsplash), AVIF 13 sampai 199 KB menurut layarnya dan mulai diunduh bersama kode layarnya. Tanpa merek mobil. Asal dan perubahannya di `public/art/LICENSE.md`.
+- **Diperbaiki**: tombol Google di layar admin hilang setelah membuka "Lupa kata sandi?" lalu kembali. Kode dari email di B2B dan admin diperiksa sendiri begitu lengkap, seperti di Apps Mitra. Huruf halaman admin kini dari server sendiri, bukan Google Fonts.
+- **Tidak berubah**: cara masuk, pemeriksaan peran, batas percobaan, kode, server, dan database.
+- **Uji**: `loginPortal.test.tsx`, `loginPagesUiAndSecurity`, `b2bLoginMotion`, `tests/portalLogin.spec.ts` (enam ukuran layar). Gerak berhenti bila perangkat meminta gerak dikurangi.
+
+## v2.105.0 - 2026-12-31
+
+### Beli mobil: STNK dulu, mobil baru cukup BAST, NPWP untuk perusahaan, foto dinilai lebih lengkap
+
+- **STNK mengisi lebih banyak.** Nama pemilik di STNK kini mengisi nama pemegang polis bila masih kosong, dan pemilik berbadan usaha (PT, CV, koperasi, yayasan, Tbk) langsung memilih mode perusahaan.
+- **Mobil baru tanpa STNK cukup BAST/BSTK.** Layar pertama punya pilihan "Mobil baru, belum ada STNK?". Plat boleh kosong, 5 foto mobil tidak perlu bila BAST/BSTK masih dalam batas asuransi (OONA: 7 hari kerja), dan kartu foto dilipat menjadi "Foto mobil tidak perlu".
+- **Mobil baru yang sudah punya STNK tetap wajib 5 foto.** Aturan underwriting bersama (`hasStnk`) menjawab PHOTOS untuk kasus ini, di layar dan di server. Asuransi tanpa aturan non-survei (Astra, Tugu, Zurich saat ini) tetap meminta foto.
+- **Nasabah perusahaan memakai NPWP.** Di data nasabah ada pilihan Perorangan / Perusahaan (PT/CV). Perusahaan mengisi NPWP 15 atau 16 digit dan foto NPWP, tanpa tanggal lahir dan pekerjaan. Server menerima NPWP sebagai pengganti NIK dan tidak menyimpan NPWP di kolom NIK. SPPA, ekspor, admin dan portal asuransi menampilkan NPWP. Pilihan ini hanya muncul bila server sudah mendukungnya (`get_order_capabilities`).
+- **Penilaian foto.** Peringkat A sampai E dari skor (tanpa mengubah poin atau batas 80), daftar kondisi awal kendaraan (penyok, baret, lecet) untuk asuransi, baca antar foto kini mencakup sisi kiri, dan foto yang persis sama di order lain dicari dengan sidik SHA-256 sehingga tetap tertangkap walau hash visual gagal.
+- **Berkas yang gagal diunggah terlihat.** Layar order terkirim menyebut berkas yang belum terunggah dan apa yang perlu dilakukan.
+- Tidak ada tabel atau kolom database baru. NPWP disimpan sebagai dokumen OTHER dengan jenis NPWP.
+
+## v2.104.1 - 2026-12-31
+
+### Email: gambar kartu dimuat dari alamat produksi di Vercel
+
+- Gambar desain email kini diambil dari situs yang sama lewat alamat produksinya di Vercel, supaya aplikasi email seperti Gmail bisa memuatnya. Tautan dan tombol tetap ke myinsurepath.com.
+
+## v2.104.0 - 2026-12-31
+
+### Email: satu desain kartu untuk tiap jenis kabar, isinya bisa diganti
+
+Permintaan pemilik 31 Des 2026: semua email selain kartu ucapan tampil lebih estetik, berbeda menurut subjeknya, dan desainnya tersimpan untuk email berikutnya.
+
+- **Sepuluh desain kertas berlapis**: polis, sambutan, pengajuan, perbaikan, pembayaran, pengingat, klaim, keamanan, kabar, dan laporan. Susunannya sama, ilustrasi dan warnanya berbeda.
+- **Terpasang di semua email otomatis**, laporan harian, email pengajuan ke asuransi, dan enam surat bawaan Supabase Auth. Subjek, penerima, dan aturan kirimnya tidak berubah, dan tidak ada data baru di dalam email.
+- **Desain dipilih sendiri** dari jenis emailnya. Kabar order ke Admin dan pengumuman mengikuti kata di subjeknya. Email baru yang belum didaftarkan juga selalu mendapat desain.
+- **Admin, menu Email**: desain kartu bisa diganti per template dan per pengumuman, di samping teks yang sudah bisa diubah. Pratinjaunya langsung mengikuti.
+- **Tetap terbaca** saat gambar diblokir: judul, rincian, kode, dan tombol semuanya teks. Tidak ada pelacak atau gambar dari luar domain SurePath. Penolakan dan kode keamanan memakai kartu yang tenang.
+- **Tidak bisa menahan kiriman**: kalau kartunya gagal dirakit, isinya tetap terkirim sebagai email polos. Laporan harian dan email pengajuan ke asuransi kini juga membawa versi teks.
+- **Laporan harian** memakai istilah sehari-hari di emailnya, misalnya "Nominal pembayaran tidak cocok".
+- **Satu sumber**: surat Auth, template Resend untuk email manual, dan surat sekali kirim dibuat dari desain yang sama (`scripts/build-email-templates.ts`). Panduannya di `docs/EMAIL_DESIGN.md`.
+- **Uji**: `emailDesigns.test.ts` (desain tiap email, kata di subjek, kontras, ukuran, gambar, escape), `adminEmailCrmView.test.tsx`, dan uji email yang sudah ada.
+
 ## v2.102.0 - 2026-12-31
 
 ### Apps Mitra: layar depan dan layar masuk baru dengan foto asli

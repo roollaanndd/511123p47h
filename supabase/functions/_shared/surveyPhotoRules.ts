@@ -200,3 +200,62 @@ export const SURVEY_AI_DISCLAIMER =
   + 'underwriting. Keputusan akhir ada pada underwriter perusahaan asuransi setelah '
   + 'pemeriksaan oleh manusia. Data berkas (EXIF) berasal dari perangkat pengguna dan '
   + 'bisa dihapus atau dipalsukan.';
+
+// ── v2.105.0 — peringkat foto survei (A sampai E) ─────────────────────────────
+//
+// Peringkat hanya membaca skor dan status yang sudah dihitung dari tabel poin;
+// ia tidak mengubah poin, batas lulus, atau keputusan. Jadi foto yang sama
+// selalu mendapat peringkat yang sama, dan peringkat bisa dihitung di layar
+// untuk hasil lama sekalipun.
+
+export const RATING_VERSION = 'peringkat-foto-v1';
+
+export type SurveyRating = 'A' | 'B' | 'C' | 'D' | 'E';
+
+export interface SurveyRatingBand {
+  rating: SurveyRating;
+  label: string;
+  /** Rentang skor, untuk tabel aturan. */
+  range: string;
+  meaning: string;
+}
+
+export const RATING_BANDS: readonly SurveyRatingBand[] = [
+  { rating: 'A', label: 'Sangat baik', range: '95–100', meaning: 'Lolos. Foto lengkap, asli, tanpa temuan berarti.' },
+  { rating: 'B', label: 'Baik', range: '88–94', meaning: 'Lolos dengan catatan kecil, mis. lecet ringan atau tanpa cap tanggal.' },
+  { rating: 'C', label: 'Cukup', range: '80–87', meaning: 'Lolos di batas bawah. Underwriter sebaiknya melihat catatannya.' },
+  { rating: 'D', label: 'Ditolak', range: 'di bawah 80', meaning: 'Ditolak otomatis. Ganti foto yang dipotong poinnya lalu nilai ulang.' },
+  { rating: 'E', label: 'Ditolak langsung', range: 'temuan tolak', meaning: 'Plat/rangka beda, kendaraan beda, foto dipakai ulang, atau penanda AI.' },
+];
+
+/** Peringkat dari status dan skor; null bila foto belum dapat dinilai. */
+export function ratingFor(status: string, score: number, hasHardReject = false): SurveyRatingBand | null {
+  if (status === 'BELUM_DAPAT_DINILAI') return null;
+  const band = (r: SurveyRating) => RATING_BANDS.find((b) => b.rating === r)!;
+  if (hasHardReject) return band('E');
+  if (status === 'DITOLAK' || score < PASS_THRESHOLD) return band('D');
+  if (score >= 95) return band('A');
+  if (score >= 88) return band('B');
+  return band('C');
+}
+
+/** Kode kerusakan; temuannya dicatat sebagai kondisi awal kendaraan. */
+export const DAMAGE_CODES: readonly RuleCode[] = ['DAMAGE_LIGHT', 'DAMAGE_MEDIUM', 'DAMAGE_HEAVY'];
+
+export interface DamageNote {
+  slot: string | null;
+  severity: 'RINGAN' | 'SEDANG' | 'BERAT';
+  detail: string;
+}
+
+/**
+ * Kondisi awal kendaraan dari potongan kerusakan: penyok, baret, lecet yang
+ * terlihat di foto survei. Binder OONA mengecualikan kerusakan yang sudah ada
+ * sebelum polis, jadi daftar ini disimpan dan ditunjukkan ke asuransi.
+ */
+export function damageNotesFrom(deductions: ReadonlyArray<{ code: string; slot: string | null; detail: string }>): DamageNote[] {
+  const sev: Record<string, DamageNote['severity']> = { DAMAGE_LIGHT: 'RINGAN', DAMAGE_MEDIUM: 'SEDANG', DAMAGE_HEAVY: 'BERAT' };
+  return deductions
+    .filter((d) => d.code in sev)
+    .map((d) => ({ slot: d.slot, severity: sev[d.code], detail: d.detail }));
+}

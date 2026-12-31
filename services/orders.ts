@@ -356,3 +356,26 @@ export async function updateLifeApplicationStatus(
   if (error) { console.error('updateLifeApplicationStatus:', error); return false; }
   return true;
 }
+
+// v2.105.0 — kemampuan server create_policy_order. Server lama (sebelum
+// v2.105.0) belum menerima pemegang polis perusahaan dengan NPWP, jadi wizard
+// menanyakannya dulu dan menyembunyikan pilihan itu bila belum didukung.
+export interface OrderCapabilities {
+  companyHolderNpwp: boolean;
+}
+
+let capabilitiesPromise: Promise<OrderCapabilities> | null = null;
+
+export function getOrderCapabilities(): Promise<OrderCapabilities> {
+  if (!capabilitiesPromise) {
+    capabilitiesPromise = callGateway('get_order_capabilities')
+      .then(({ data, error }) => {
+        const d = (!error && data && typeof data === 'object') ? data as Record<string, unknown> : {};
+        return { companyHolderNpwp: d.company_holder_npwp === true };
+      })
+      .catch(() => ({ companyHolderNpwp: false }));
+    // Jawaban "tidak" boleh ditanyakan ulang nanti (server bisa diperbarui).
+    capabilitiesPromise.then((c) => { if (!c.companyHolderNpwp) capabilitiesPromise = null; }).catch(() => { capabilitiesPromise = null; });
+  }
+  return capabilitiesPromise;
+}
