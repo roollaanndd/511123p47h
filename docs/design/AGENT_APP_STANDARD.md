@@ -177,6 +177,15 @@ Permintaan pemilik 30 Desember 2026: layar beli mobil dirapikan, dan mitra yang 
 - Panduan penunjuk menunggu sampai kartunya tertutup, lalu melanjutkan sendiri.
 - Ajakan main (v2.111.0): paling cepat 4 jam setelah aplikasi pertama dibuka atau setelah pop-up lain, dan sekali lagi seminggu kemudian hanya bila gamenya belum pernah dimainkan. Tombolnya ke menu Game.
 
+### 0.0.14 Kartu premi di ringkasan penawaran (v2.110.1)
+
+Pemilik 31 Desember 2026: kotak premi berwarna hitam tidak menarik. Penggantinya `ui/QuotePremiumCard.tsx`, gayanya di `agent-bukit.css` bagian 12.
+
+- **Tidak ada kartu hitam atau abu pekat** di Apps Mitra, juga untuk angka. Angka utama tampil di langit hijau dengan bukit kertas, sekeluarga dengan kepala Beranda dan Dompet.
+- **Satu angka besar per layar.** Premi dasar dan potongan diskon tampil sebagai baris di lembar putih, bukan sebagai huruf kecil di samping angkanya, dan hanya bila angkanya berbeda dari angka besar.
+- **Kartunya tidak menghitung.** Angka dan batas diskon datang dari `AgentQuoteBuilder`. Ringkasan produk baru memakai kartu yang sama, dengan kolom tambahan lewat `children`.
+- Layar beli kendaraan tetap memakai baris total di bilah bawah. Kartu ini tidak dipasang di sana supaya layar beli tidak ramai.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).
