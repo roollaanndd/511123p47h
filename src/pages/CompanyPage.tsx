@@ -47,7 +47,7 @@ const CompanyPage: React.FC<SitePageProps> = (props) => {
     <SiteLayout {...props} active="perusahaan">
 
       <PageHero
-        eyebrow={t('Untuk perusahaan', 'For companies')}
+        eyebrow={t('Untuk bank, fintech, perusahaan pembiayaan, dan pemilik armada', 'For banks, fintechs, finance companies, and fleet owners')}
         title={t('Asuransi armada tanpa menghitung manual.', 'Fleet insurance without manual sums.')}
         lead={t('Portal Perusahaan menghitung premi tiap kendaraan dari tarif OJK, membaca STNK, memeriksa foto, dan meneruskan berkas ke perusahaan asuransi mitra. Anda tinggal memilih dan memantau.', 'The Company Portal prices every vehicle from OJK rates, reads STNKs, checks photos, and passes the file to a partner insurer. You choose and keep track.')}
         actions={<>

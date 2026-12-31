@@ -246,8 +246,8 @@ const PAGES: Record<string, SeoDescriptor> = {
     path: '/perusahaan',
     title: 'Asuransi Kendaraan Armada untuk Perusahaan | SurePath',
     description:
-      'Portal Perusahaan SurePath: premi tiap kendaraan dari tarif OJK saat Anda mengisi, impor armada dari Excel, STNK dibaca AI, foto diperiksa, dan polis dari perusahaan asuransi mitra.',
-    keywords: 'asuransi armada, asuransi kendaraan perusahaan, asuransi fleet, asuransi mobil perusahaan, asuransi alat berat',
+      'Untuk bank, fintech, perusahaan pembiayaan, dan pemilik armada: premi tiap kendaraan dari tarif OJK saat Anda mengisi, impor armada dari Excel, STNK dibaca AI, foto diperiksa, dan polis dari perusahaan asuransi mitra.',
+    keywords: 'asuransi armada, asuransi kendaraan perusahaan, asuransi kendaraan leasing, asuransi kendaraan pembiayaan, asuransi fleet, asuransi mobil perusahaan, asuransi alat berat',
     jsonLd: breadcrumb([{ name: 'Beranda', path: '/' }, { name: 'Untuk Perusahaan', path: '/perusahaan' }]),
   },
   '/products': {

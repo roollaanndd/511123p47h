@@ -28,7 +28,7 @@ const HomePage: React.FC<SitePageProps> = (props) => {
     {
       href: '/perusahaan', ikon: 'toko', tint: 'linear-gradient(135deg,#E4F4D0,#F3FAEA)',
       title: t('Untuk perusahaan', 'For companies'),
-      desc: t('Hitung premi armada, ajukan banyak unit sekaligus, dan pantau polis serta klaim di Portal Perusahaan.', 'Price a fleet, submit many vehicles at once, and track policies and claims in the Company Portal.'),
+      desc: t('Untuk bank, fintech, perusahaan pembiayaan, dan pemilik armada: hitung premi, ajukan banyak unit sekaligus, dan pantau polis serta klaim di Portal Perusahaan.', 'For banks, fintechs, finance companies, and fleet owners: price vehicles, submit many at once, and track policies and claims in the Company Portal.'),
       cta: t('Lihat Portal Perusahaan', 'See the Company Portal'),
     },
     {
