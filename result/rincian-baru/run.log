@@ -1,8 +1,8 @@
 shot r1-hitung-daftar
 shot r1-hitung-lembar
-  ukuran r1-hitung {"hal":[390,390],"gulir":null,"kartu":[350,350,741],"total":[194,194]}
+  ukuran r1-hitung {"hal":[390,390],"gulir":null,"kartu":[350,350,678],"total":[194,194]}
 shot r1-hitung-satu-layar
-  ukuran r1-hitung {"hal":[390,390],"gulir":[821,756],"kartu":[358,358,741],"total":[194,194]}
+  ukuran r1-hitung {"hal":[390,390],"gulir":[786,786],"kartu":[358,358,643],"total":[194,194]}
   berkas Rincian-premi-Zurich-Asuransi-Indonesia-Toyota-86-AT-TRD-2023.png
   kabar Gambar tersimpan di folder unduhan.
 shot r1-hitung-tersimpan
@@ -11,24 +11,24 @@ shot r1-tersimpan-hitungan
   tombol: Langkah 3 dari 4 · Toyota 86 A/T TRD Pilih jaminan | Banjir | Gempa | Huru-hara (SRCC) | Terorisme | Bengkel resmi | PA pengemudi | Lihat asuransi
 shot r2-semua-daftar
 shot r2-semua-lembar
-  ukuran r2-semua {"hal":[390,390],"gulir":null,"kartu":[350,350,790],"total":[194,194]}
+  ukuran r2-semua {"hal":[390,390],"gulir":null,"kartu":[350,350,764],"total":[194,194]}
 shot r2-semua-satu-layar
-  ukuran r2-semua {"hal":[390,390],"gulir":[833,756],"kartu":[358,358,753],"total":[194,194]}
+  ukuran r2-semua {"hal":[390,390],"gulir":[786,786],"kartu":[358,358,729],"total":[194,194]}
   berkas Rincian-premi-OONA-Insurance-Toyota-86-AT-TRD-2023.png
   kabar Gambar tersimpan di folder unduhan.
 shot r2-semua-tersimpan
   tertutup true
 shot r3-320-daftar
 shot r3-320-lembar
-  ukuran r3-320 {"hal":[320,320],"gulir":null,"kartu":[280,280,775],"total":[157,157]}
+  ukuran r3-320 {"hal":[320,320],"gulir":null,"kartu":[280,280,806],"total":[157,157]}
 shot r3-320-satu-layar
-  ukuran r3-320 {"hal":[320,320],"gulir":[833,480],"kartu":[288,288,753],"total":[157,157]}
+  ukuran r3-320 {"hal":[320,320],"gulir":[747,510],"kartu":[288,288,721],"total":[157,157]}
   tertutup true
 shot r4-gelap-daftar
 shot r4-gelap-lembar
-  ukuran r4-gelap {"hal":[390,390],"gulir":null,"kartu":[350,350,741],"total":[194,194]}
+  ukuran r4-gelap {"hal":[390,390],"gulir":null,"kartu":[350,350,678],"total":[194,194]}
 shot r4-gelap-satu-layar
-  ukuran r4-gelap {"hal":[390,390],"gulir":[821,756],"kartu":[358,358,741],"total":[194,194]}
+  ukuran r4-gelap {"hal":[390,390],"gulir":[786,786],"kartu":[358,358,643],"total":[194,194]}
   berkas Rincian-premi-Asuransi-Tugu-Pratama-Toyota-86-AT-TRD-2023.png
   kabar Gambar tersimpan di folder unduhan.
 shot r4-gelap-tersimpan
@@ -51,7 +51,7 @@ shot t2-r7-order-4-foto
 shot t2-r7-order-5-nasabah
 shot r7-order-ringkasan
 shot r7-order-satu-layar
-  ukuran r7-order {"hal":[390,390],"gulir":[756,756],"kartu":[358,358,634],"total":[194,194]}
+  ukuran r7-order {"hal":[390,390],"gulir":[786,786],"kartu":[358,358,599],"total":[194,194]}
   berkas Rincian-premi-OONA-Insurance-Toyota-ALL-NEW-AVANZA-13-E-CVT-2023.png
   kabar Gambar tersimpan di folder unduhan.
 shot r7-order-tersimpan
@@ -75,26 +75,26 @@ shot t2-r7-order-gelap-5-nasabah
 shot r7-order-gelap-ringkasan
 shot r8-status
 shot r8-status-satu-layar
-  ukuran r8-status {"hal":[390,390],"gulir":[824,756],"kartu":[358,358,744],"total":[194,194]}
+  ukuran r8-status {"hal":[390,390],"gulir":[786,786],"kartu":[358,358,648],"total":[194,194]}
   berkas Rincian-premi-Zurich-Asuransi-Indonesia-Toyota-Avanza-13-E-CVT-2023.png
   kabar Gambar tersimpan di folder unduhan.
 shot r8-status-tersimpan
   tertutup true
 shot r9-penawaran
 shot r9-penawaran-satu-layar
-  ukuran r9-penawaran {"hal":[390,390],"gulir":[756,756],"kartu":[358,358,604],"total":[194,194]}
+  ukuran r9-penawaran {"hal":[390,390],"gulir":[786,786],"kartu":[358,358,569],"total":[194,194]}
   tertutup true
 shot r10-web-hp-form
 shot r10-web-hp-hasil
 shot r10-web-hp-satu-layar
-  ukuran r10-web-hp {"hal":[390,390],"gulir":[748,748],"kartu":[358,358,498],"total":[194,194]}
+  ukuran r10-web-hp {"hal":[390,390],"gulir":[778,778],"kartu":[358,358,466],"total":[194,194]}
   tertutup true
 shot r10-web-laptop-form
 shot r10-web-laptop-hasil
 shot r10-web-laptop-satu-layar
-  ukuran r10-web-laptop {"hal":[1440,1440],"gulir":[804,804],"kartu":[400,400,478],"total":[194,194]}
+  ukuran r10-web-laptop {"hal":[1440,1440],"gulir":[834,834],"kartu":[400,400,466],"total":[194,194]}
   berkas Rincian-premi-Mobil-penumpang.png
   kabar Gambar tersimpan di folder unduhan.
 shot r10-web-laptop-tersimpan
   tertutup true
-OK rincian 236s
+OK rincian 233s

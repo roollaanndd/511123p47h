@@ -66,13 +66,17 @@ All Risk · 1 tahun
 
 Harga pertanggungan Rp 212.800.000
 
-Premi dasar 2,19%, wilayah 2
+Premi dasar
+2,19%, wilayah 2
 Rp 4.660.320
-Banjir dan angin topan 0,15%
+Banjir dan angin topan
+0,15%
 Rp 319.200
-Gempa bumi dan tsunami 0,12%
+Gempa bumi dan tsunami
+0,12%
 Rp 255.360
-Huru-hara dan kerusuhan 0,05%
+Huru-hara dan kerusuhan
+0,05%
 Rp 106.400
 Biaya polis
 Rp 50.000

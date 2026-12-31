@@ -66,17 +66,23 @@ All Risk · 1 tahun
 
 Harga pertanggungan Rp 212.800.000
 
-Premi dasar 2,19%, wilayah 2
+Premi dasar
+2,19%, wilayah 2
 Rp 4.660.320
-Bengkel resmi 0,2%
+Bengkel resmi
+0,2%
 Rp 425.600
-Banjir dan angin topan 0,15%
+Banjir dan angin topan
+0,15%
 Rp 319.200
-Gempa bumi dan tsunami 0,12%
+Gempa bumi dan tsunami
+0,12%
 Rp 255.360
-Huru-hara dan kerusuhan 0,05%
+Huru-hara dan kerusuhan
+0,05%
 Rp 106.400
-Terorisme dan sabotase 0,05%
+Terorisme dan sabotase
+0,05%
 Rp 106.400
 Kecelakaan diri pengemudi
 Rp 50.000
@@ -86,7 +92,8 @@ Bea materai
 Rp 10.000
 Biaya layanan aplikasi
 Rp 6.000
-Diskon 5%
+Diskon
+5%
 −Rp 296.164
 
 Total bayar
@@ -131,17 +138,23 @@ All Risk · 1 tahun
 
 Harga pertanggungan Rp 212.800.000
 
-Premi dasar 2,19%, wilayah 2
+Premi dasar
+2,19%, wilayah 2
 Rp 4.660.320
-Bengkel resmi 0,2%
+Bengkel resmi
+0,2%
 Rp 425.600
-Banjir dan angin topan 0,15%
+Banjir dan angin topan
+0,15%
 Rp 319.200
-Gempa bumi dan tsunami 0,12%
+Gempa bumi dan tsunami
+0,12%
 Rp 255.360
-Huru-hara dan kerusuhan 0,05%
+Huru-hara dan kerusuhan
+0,05%
 Rp 106.400
-Terorisme dan sabotase 0,05%
+Terorisme dan sabotase
+0,05%
 Rp 106.400
 Kecelakaan diri pengemudi
 Rp 50.000
@@ -151,7 +164,8 @@ Bea materai
 Rp 10.000
 Biaya layanan aplikasi
 Rp 6.000
-Diskon 5%
+Diskon
+5%
 −Rp 296.164
 
 Total bayar
