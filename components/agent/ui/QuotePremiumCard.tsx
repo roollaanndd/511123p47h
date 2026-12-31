@@ -54,7 +54,7 @@ const QuotePremiumCard: React.FC<QuotePremiumCardProps> = ({
           </p>
         )}
         <div className="agb-premi__hills" aria-hidden="true">
-          <img className="agb-premi__sun" src="/art/bukit/matahari.webp" alt="" width={72} height={72} decoding="async" />
+          <img className="agb-premi__sun" src="/art/bukit/matahari.webp" alt="" width={48} height={48} decoding="async" />
           <div className="agb-premi__hill"><AgPaperEdge shape={3} /></div>
           <div className="agb-premi__hill"><AgPaperEdge shape={1} /></div>
         </div>

@@ -1463,16 +1463,17 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
   overflow: hidden;
   border-radius: 24px;
   background: var(--spc-surface);
-  box-shadow: var(--agk-e2);
+  box-shadow: var(--agk-e1);
 }
 .ag-app .agb-premi__sky {
   position: relative;
   padding: 1rem 1.25rem 3.25rem;
   color: #FFFFFF;
   background:
-    radial-gradient(60% 80% at 88% 78%, rgba(242, 193, 78, 0.24), transparent 72%),
+    radial-gradient(52% 70% at 88% 96%, rgba(242, 193, 78, 0.22), transparent 72%),
     linear-gradient(180deg, #14552F, #1B6A3B);
 }
+.ag-app .agb-premi__sky > p { position: relative; z-index: 1; }
 .ag-app .agb-premi__label { font-size: 0.9375rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
 .ag-app .agb-premi__amount {
   display: flex;
@@ -1481,22 +1482,22 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
   column-gap: 0.375rem;
   margin-top: 0.25rem;
   font-family: 'Sora', 'Inter', sans-serif;
-  font-size: min(2.375rem, 9.6vw);
+  font-size: min(2.375rem, 9vw);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.ag-app .agb-premi__amount small { font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; color: rgba(255, 255, 255, 0.86); }
+.ag-app .agb-premi__amount small { font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; color: rgba(255, 255, 255, 0.92); }
 .ag-app .agb-premi__amount[data-size="m"] { font-size: min(1.9375rem, 7.8vw); }
 .ag-app .agb-premi__amount[data-size="s"] { font-size: min(1.5rem, 6.2vw); }
-.ag-app .agb-premi__meta { margin-top: 0.25rem; font-size: 0.875rem; line-height: 1.45; color: rgba(255, 255, 255, 0.86); overflow-wrap: anywhere; }
+.ag-app .agb-premi__meta { margin-top: 0.25rem; font-size: 0.875rem; line-height: 1.45; color: rgba(255, 255, 255, 0.92); overflow-wrap: anywhere; }
 .ag-app .agb-premi__meta > span { display: inline-block; max-width: 100%; }
 
 .ag-app .agb-premi__hills { position: absolute; inset: auto 0 0; height: 4.25rem; pointer-events: none; }
 /* Matahari terbit: separuhnya di balik bukit, supaya tidak menyentuh teks. */
-.ag-app .agb-premi__sun { position: absolute; right: 1.25rem; bottom: -0.125rem; width: 4.5rem; height: auto; }
+.ag-app .agb-premi__sun { position: absolute; right: 1.5rem; bottom: 0.5rem; width: 3rem; height: auto; }
 .ag-app .agb-premi__hill { position: absolute; inset: auto 0 0; background: var(--agb-fill); }
 .ag-app .agb-premi__hill:nth-of-type(1) { --agb-fill: #2C7C42; height: 1.25rem; }
 .ag-app .agb-premi__hill:nth-of-type(2) { --agb-fill: #8DC63F; height: 0.5rem; }
@@ -1538,7 +1539,7 @@ html.dark .ag-app .agb-premi { background: #1C1E1D; }
 html.dark .ag-app .agb-premi__sheet { --agb-fill: #1C1E1D; }
 html.dark .ag-app .agb-premi__sky {
   background:
-    radial-gradient(60% 80% at 88% 78%, rgba(242, 193, 78, 0.18), transparent 72%),
+    radial-gradient(52% 70% at 88% 96%, rgba(242, 193, 78, 0.16), transparent 72%),
     linear-gradient(180deg, #0F4326, #14532F);
 }
 html.dark .ag-app .agb-premi__hill:nth-of-type(1) { --agb-fill: #226437; }
