@@ -51,6 +51,10 @@ verify_jwt = false
 [functions.renewal-reminder-cron]
 verify_jwt = false
 
+# Kabar pengiriman email dari Resend. Tanda tangannya diperiksa sendiri (docs/JEJAK.md).
+[functions.resend-webhook]
+verify_jwt = false
+
 # ── Selebihnya: JWT diverifikasi platform lebih dulu ──────────────────────────
 
 [functions.pathy-agent]

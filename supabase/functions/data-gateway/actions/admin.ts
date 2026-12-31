@@ -17,7 +17,8 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
     // Dibaca CMS. Admin-only: isi tabel ini adalah siapa-melakukan-apa untuk
     // SELURUH pengguna, jadi aksesnya sama ketatnya dengan daftar pengguna.
     case 'admin_activity_log': {
-        if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        // Memuat email dan alamat IP semua pengguna: admin inti saja, sama dengan menunya.
+        if (!caller.isCoreAdmin) return json({ error: 'Forbidden: core admin only' }, 403);
         const rawLimit = Number(params.limit ?? 200);
         const safeLimit = Number.isFinite(rawLimit) ? Math.max(1, Math.min(Math.trunc(rawLimit), 1000)) : 200;
         let q = db
@@ -42,7 +43,8 @@ export async function handleAdminAction(action: string, ctx: GatewayContext): Pr
     // Ringkasan per pengguna: menjawab "siapa paling aktif dan sedang apa"
     // tanpa menarik ribuan baris ke browser.
     case 'admin_activity_summary': {
-        if (!caller.isAdmin) return json({ error: 'Forbidden: admin only' }, 403);
+        // Memuat email dan alamat IP semua pengguna: admin inti saja, sama dengan menunya.
+        if (!caller.isCoreAdmin) return json({ error: 'Forbidden: core admin only' }, 403);
         const sinceIso = String(
           params.since ?? new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString(),
         );

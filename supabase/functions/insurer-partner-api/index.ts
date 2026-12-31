@@ -22,6 +22,7 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { checkRateLimit } from '../_shared/rateLimit.ts';
+import { trailFetch, type TrailWho } from '../_shared/trail.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
 import { toInsurerOrders } from '../_shared/insurerView.ts';
 import { dispatchOrderOutcomeEmails } from '../_shared/emailNotify.ts';
@@ -182,7 +183,9 @@ Deno.serve(async (req) => {
     return json({ error: 'Unauthorized: valid Partner API key (sp_ins_live_...) required' }, 401);
   }
 
-  const db = createClient(SUPABASE_URL, SERVICE_KEY);
+  // Pelaku di jejak: perusahaan asuransi pemilik kunci, dikenal setelah diperiksa.
+  const who: TrailWho = { source: 'api:insurer' };
+  const db = createClient(SUPABASE_URL, SERVICE_KEY, { global: { fetch: trailFetch(() => who) } });
   const keyHash = await sha256Hex(rawKey);
 
   const { data: cfg, error: cfgErr } = await db
@@ -196,6 +199,7 @@ Deno.serve(async (req) => {
   }
 
   const insurerId = String(cfg.insurer_id);
+  Object.assign(who, { insurer: insurerId, role: 'INSURANCE_ADMIN', label: `kunci ${cfg.partner_key_prefix ?? 'API'}` });
 
   // ── 2. Rate Limit per insurer ─────────────────────────────────────────────
   const allowed = await checkRateLimit(db, `insurer:${insurerId}`, 'insurer_partner_api', HOURLY_LIMIT);

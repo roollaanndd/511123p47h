@@ -1,9 +1,11 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
+import { cronAllowed } from '../_shared/cronAuth.ts';
+import { trailHeaders } from '../_shared/trail.ts';
 import { sendEmail, emailConfigFor } from '../_shared/email.ts';
 import { renderEmail, dataTableBlock, buttonBlock } from '../_shared/emailLayout.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
+import { whatsappReady } from '../_shared/waReady.ts';
 import { fetchWithTimeout, redactSecretUrl } from '../_shared/fetchWithTimeout.ts';
 
 // Admin daily digest — new users, orders, claims, payments, plus Operations SLA
@@ -12,7 +14,7 @@ import { fetchWithTimeout, redactSecretUrl } from '../_shared/fetchWithTimeout.t
 // Fonnte via send-whatsapp) so admins get it on their preferred channel.
 // Called by Supabase cron (see cron.job daily-report), never from a browser.
 //
-// Auth: requires Authorization: Bearer <CRON_SECRET>. A custom request header
+// Auth: the secret in Vault, checked by _shared/cronAuth.ts. A custom request header
 // such as x-supabase-cron is not proof of origin because any caller can spoof it.
 // Configure CRON_SECRET in Supabase and in the scheduled invocation.
 
@@ -29,25 +31,20 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok');
 
   // Fail closed when the secret is missing or the caller cannot prove possession.
-  const authHeader = req.headers.get('authorization') ?? '';
-  const providedSecret = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
-  const secretOk = CRON_SECRET !== '' && await timingSafeEqualStr(providedSecret, CRON_SECRET);
-  if (!secretOk) {
+  const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { global: { headers: trailHeaders({ source: 'cron:daily-report' }) } });
+  if (!(await cronAllowed(db, req.headers, CRON_SECRET))) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), {
       status: 401, headers: { 'Content-Type': 'application/json' },
     });
   }
 
   try {
-    const SUPABASE_URL   = Deno.env.get('SUPABASE_URL') ?? '';
-    const SUPABASE_KEY   = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
     const BOT_TOKEN      = Deno.env.get('TELEGRAM_BOT_TOKEN') ?? '';
     const CHAT_ID        = Deno.env.get('TELEGRAM_ADMIN_CHAT_ID') ?? '';
     const RESEND_KEY     = Deno.env.get('RESEND_API_KEY') ?? Deno.env.get('RESEND_KEY') ?? '';
     const ADMIN_EMAIL    = Deno.env.get('ADMIN_DIGEST_EMAIL') ?? '';
     const ADMIN_WHATSAPP = Deno.env.get('ADMIN_DIGEST_WHATSAPP') ?? '';
 
-    const db  = createClient(SUPABASE_URL, SUPABASE_KEY);
     const now = new Date();
     const nowISO = now.toISOString();
     const todayStart = new Date(now);
@@ -164,6 +161,10 @@ Deno.serve(async (req) => {
       ...adminRows.map((r) => r.email).filter((v): v is string => Boolean(v)),
     ];
     const uniqueRecipients = [...new Set(recipients)];
+    // Segel jejak ikut terkirim ke kotak masuk admin. Bila suatu hari isi jejak
+    // diubah berikut segelnya, angka di email ini tidak lagi cocok.
+    const { data: trail } = await db.rpc('sp_trail_state');
+    const seal = String(trail?.hash ?? '');
     const mailCfg = emailConfigFor(RESEND_KEY);
     if (mailCfg && uniqueRecipients.length > 0) {
       const rows = [
@@ -180,10 +181,12 @@ Deno.serve(async (req) => {
         { label: 'Klaim hari ini', value: String(claimsToday.length) },
         { label: 'Agen aktif (total)', value: totalAgents.toLocaleString('id-ID') },
         { label: 'Total nasabah', value: totalCustomers.toLocaleString('id-ID') },
+        ...(seal ? [{ label: 'Jejak aktivitas', value: `${trail.intact ? 'Utuh' : 'Perlu diperiksa'} · segel ${seal.slice(0, 16)}`, emphasis: !trail.intact }] : []),
       ];
       const text = [
         'Laporan harian SurePath', `${dateStr} · ${timeStr} WIB`, '',
         ...rows.map((r) => `${r.label.replace('&gt;', '>')}: ${r.value}`), '',
+        ...(seal ? [`Segel jejak lengkap: ${seal}`, ''] : []),
         'Buka dashboard: https://myinsurepath.com/admin',
       ].join('\n');
       const html = renderEmail({
@@ -205,7 +208,7 @@ Deno.serve(async (req) => {
           html,
           text,
           idempotencyKey: `daily-report:${dateStr}`,
-          tags: [{ name: 'flow', value: 'daily-report' }],
+          tags: [{ name: 'flow', value: 'daily-report' }, { name: 'design', value: 'laporan' }],
         });
         channels.email = { ok: true, status: mail.status, recipients: uniqueRecipients.length };
       } catch (e) {
@@ -226,7 +229,8 @@ Deno.serve(async (req) => {
       .filter(Boolean);
     const uniqueWaPhones = [...new Set([...envWaPhones, ...adminWaPhones])];
 
-    if (uniqueWaPhones.length > 0) {
+    // Selama belum ada pengirim, ringkasannya cukup lewat email dan Telegram.
+    if (uniqueWaPhones.length > 0 && await whatsappReady(db, (k) => Deno.env.get(k))) {
       const waBrief = [
         `📊 *Briefing Harian SurePath*`,
         `📅 ${dateStr} · ${timeStr} WIB`,
@@ -257,7 +261,7 @@ Deno.serve(async (req) => {
       }
       channels.whatsapp = { ok: true, recipients: uniqueWaPhones.length };
     } else {
-      channels.whatsapp = { ok: false, skipped: 'no admin whatsapp recipients' };
+      channels.whatsapp = { ok: false, skipped: uniqueWaPhones.length ? 'no whatsapp sender connected' : 'no admin whatsapp recipients' };
     }
 
     return new Response(JSON.stringify({

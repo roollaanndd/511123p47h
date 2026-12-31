@@ -3,6 +3,7 @@ import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth, adminOnly } from '../_shared/auth.ts';
 import { sendEmail, emailConfigFor, EmailError } from '../_shared/email.ts';
 import { buttonBlock, dataTableBlock, linkHtml, paragraphBlock, renderEmail } from '../_shared/emailLayout.ts';
+import { orderTag } from '../_shared/trail.ts';
 
 Deno.serve(async (req) => {
   const CORS = corsHeaders(req.headers.get('origin'));
@@ -124,7 +125,10 @@ Deno.serve(async (req) => {
         html,
         text,
         idempotencyKey: `insurer-email:${order_number}`,
-        tags: [{ name: 'flow', value: 'insurer-email' }],
+        tags: [
+          { name: 'flow', value: 'insurer-email' }, { name: 'design', value: 'pengajuan' },
+          ...(orderTag(order_number) ? [{ name: 'order', value: orderTag(order_number) }] : []),
+        ],
       });
       return json({ success: true, email_id: sent.id });
     } catch (e) {

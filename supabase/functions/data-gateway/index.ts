@@ -62,6 +62,8 @@ import { handleSignupEmailAction } from './actions/signupEmail.ts';
 import { handleEmailUnsubscribeAction } from './actions/emailUnsubscribe.ts';
 import { handleAccountDeletionAction } from './actions/accountDeletion.ts';
 import { handleSppaAction } from './actions/sppa.ts';
+import { handleTrailAction } from './actions/trail.ts';
+import { bindTrailWho, keepAlive, noteTrail, readNote, refusalNote, sourceForRole, trailFetch, type TrailWho } from '../_shared/trail.ts';
 import { sendCatalogEmail as sendCatalogEmailShared } from '../_shared/emailNotify.ts';
 import { decoyAccess, handleDecoyRoute, withHoneytoken, DECOY_ROUTES } from '../_shared/security.ts';
 import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
@@ -135,6 +137,8 @@ Deno.serve(async (req) => {
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
 
+  // Diisi begitu ada, supaya kegagalan yang tak terduga pun tercatat.
+  let failed: (() => void) | null = null;
   try {
     const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
     const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -166,7 +170,12 @@ Deno.serve(async (req) => {
     const { action, params = {} } = parsed;
     if (!action) return json({ error: 'Missing action' }, 400);
 
-    const db = createClient(SUPABASE_URL, SERVICE_KEY);
+    // Jejak (v2.108.0): setiap permintaan ke database menyebut pelakunya. Isinya
+    // dilengkapi setelah pemanggil dikenali di bawah.
+    const who: TrailWho = { source: 'gateway', request: requestId };
+    const db = createClient(SUPABASE_URL, SERVICE_KEY, { global: { fetch: trailFetch(() => who) } });
+    bindTrailWho(db, who);
+    failed = () => { const n = refusalNote(String(action), 500, who); if (n) noteTrail(db, n); };
 
     // Rate limiting helper — sourced from the shared module (also used by
     // standalone AI/OCR edge functions outside this gateway).
@@ -177,7 +186,7 @@ Deno.serve(async (req) => {
     const logActivity = (insurerId: string | null, orderId: string | null, logAction: string, details: Record<string, unknown> = {}): void => {
       const ip = clientIpFromHeaders((h) => req.headers.get(h));
       const userAgent = req.headers.get('user-agent')?.slice(0, 255) ?? null;
-      db.from('sp_insurer_activity_log').insert({ insurer_id: insurerId, order_id: orderId, action: logAction, details: { ...details, ip, user_agent: userAgent }, ip_address: ip, user_agent: userAgent }).then(() => {}, () => {});
+      keepAlive(db.from('sp_insurer_activity_log').insert({ insurer_id: insurerId, order_id: orderId, action: logAction, details: { ...details, ip, user_agent: userAgent }, ip_address: ip, user_agent: userAgent }));
     };
 
     // ── Jejak aktivitas per pengguna (v2.5.14) ──────────────────────────
@@ -212,7 +221,7 @@ Deno.serve(async (req) => {
         // ditulis lalu ditanggung admin menyaringnya.
         if (isNoiseAction(action)) return;
         const p = params as Record<string, unknown>;
-        db.from('sp_activity_log').insert({
+        keepAlive(db.from('sp_activity_log').insert({
           actor_id:    actor?.spUser?.id ?? null,
           actor_email: actor?.email || null,
           actor_role:  actor?.role ?? null,
@@ -225,7 +234,9 @@ Deno.serve(async (req) => {
           detail:      withFailureDetail(buildActivityDetail(p), failure),
           ip:          reqIp,
           user_agent:  reqUserAgent,
-        }).then(() => {}, () => {});
+        }));
+        const refused = status === 'OK' ? null : refusalNote(action, httpStatus, who);
+        if (refused) noteTrail(db, refused);
       } catch { /* never let auditing break the call it is auditing */ }
     };
 
@@ -308,6 +319,7 @@ Deno.serve(async (req) => {
       const ownerId = spUser?.id ?? authId;
       const ownerIds = [...new Set([ownerId, authId].filter(Boolean))];
       caller = { authId, email, spUser: spUser ?? null, role: spUser?.role ?? null, isAdmin: ADMIN_ROLES.includes(spUser?.role ?? ''), isCoreAdmin: CORE_ADMIN_ROLES.includes(spUser?.role ?? ''), isRateAdmin: RATE_ADMIN_ROLES.includes(spUser?.role ?? ''), isFinanceAdmin: FINANCE_ROLES.includes(spUser?.role ?? ''), insurerId, userMetadata, ownerId, ownerIds, emailConfirmedAt };
+      Object.assign(who, { actor: ownerId || null, role: caller.role, label: caller.isAdmin ? email : null, insurer: insurerId, source: sourceForRole(caller.role) });
     }
 
     // ── v2.9.17: akun B2B yang dinonaktifkan admin ─────────────────────────
@@ -430,6 +442,7 @@ Deno.serve(async (req) => {
       await handleAgentKycAction(action, ctx) ??
       await handleAccountDeletionAction(action, ctx) ??
       await handleSppaAction(action, ctx) ??
+      await handleTrailAction(action, ctx) ??
       await handleWorkshopPartnersAction(action, ctx) ??
       await handleContactLeadsAction(action, ctx) ??
       await handleMiscAction(action, ctx);
@@ -439,6 +452,8 @@ Deno.serve(async (req) => {
       // Pengawas baca/ekspor massal — fire-and-forget, hanya mengamati hasil
       // yang sukses; tidak pernah mengubah atau menggagalkan respons.
       if (result.status < 400) {
+        const read = readNote(action, params as Record<string, unknown>, result.body, who);
+        if (read) noteTrail(db, read);
         watchBulkRead(
           { db, sendTelegram, actorId: caller?.spUser?.id ?? null, actorEmail: caller?.email || null, actorRole: caller?.role ?? null, ip: reqIp },
           action,
@@ -456,6 +471,7 @@ Deno.serve(async (req) => {
     // internal lain. Detail lengkap tetap dicatat di log dengan request id yang
     // sama, jadi dukungan teknis masih bisa melacaknya.
     console.error(`[${requestId}] unhandled error`, e);
+    failed?.();
     return json({ error: 'Internal error', code: 'INTERNAL_ERROR', request_id: requestId }, 500);
   }
 });
