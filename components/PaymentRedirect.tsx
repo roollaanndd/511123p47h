@@ -111,7 +111,7 @@ const PaymentRedirect: React.FC<Props> = ({ status }) => {
         {isSuccess && verifyState !== 'timeout' && (
           <div className="bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-100 dark:border-emerald-800/30 rounded-2xl p-4 mb-8 text-left space-y-2">
             <p className="text-xs font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-2">Langkah Selanjutnya</p>
-            {['Tim kami akan mereview order dalam 1×24 jam.', 'Anda akan menerima notifikasi via WhatsApp.', 'Polis digital tersedia di aplikasi setelah disetujui.'].map((s, i) => (
+            {['Tim kami akan mereview order dalam 1×24 jam.', 'Kabarnya kami kirim ke email Anda.', 'Polis digital tersedia di aplikasi setelah disetujui.'].map((s, i) => (
               <div key={i} className="flex items-start gap-2 text-xs text-emerald-700 dark:text-emerald-300">
                 <span className="w-4 h-4 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0 text-[9px] font-black mt-0.5">{i + 1}</span>
                 {s}

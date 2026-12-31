@@ -18,11 +18,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { timingSafeEqualStr } from '../_shared/timingSafe.ts';
 import { corsHeaders } from '../_shared/cors.ts';
 import { sendCatalogEmail } from '../_shared/emailNotify.ts';
 import { insurerContact, submissionVars, type InsurerContact } from '../_shared/orderParties.ts';
 import { dispatchAutomatedWhatsApp } from '../_shared/waNotify.ts';
+import { cronAllowed } from '../_shared/cronAuth.ts';
+import { trailHeaders } from '../_shared/trail.ts';
 
 Deno.serve(async (req) => {
   // This function is cron-triggered (auth via x-cron-secret below), not
@@ -31,16 +32,6 @@ Deno.serve(async (req) => {
   // stray browser probe doesn't get a blanket-allow response.
   const CORS = corsHeaders(req.headers.get('origin'));
   if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
-
-  // Fail closed if CRON_SECRET is missing or does not match the caller's secret.
-  const cronSecret = Deno.env.get('CRON_SECRET') ?? '';
-  const providedSecret = req.headers.get('x-cron-secret') ?? '';
-  if (!cronSecret || !(await timingSafeEqualStr(providedSecret, cronSecret))) {
-    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-      status: 401,
-      headers: { ...CORS, 'Content-Type': 'application/json' },
-    });
-  }
 
   const SUPABASE_URL = Deno.env.get('SUPABASE_URL') ?? '';
   const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
@@ -53,7 +44,14 @@ Deno.serve(async (req) => {
     });
   }
 
-  const db = createClient(SUPABASE_URL, SERVICE_KEY);
+  const db = createClient(SUPABASE_URL, SERVICE_KEY, { global: { headers: trailHeaders({ source: 'cron:insurer-reminder' }) } });
+  // Fail closed: only the schedule's own secret opens this function.
+  if (!(await cronAllowed(db, req.headers, Deno.env.get('CRON_SECRET') ?? ''))) {
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...CORS, 'Content-Type': 'application/json' },
+    });
+  }
   const now = new Date();
   const results = {
     reminders_sent: 0,

@@ -33,6 +33,7 @@
 | [DATA_GATEWAY.md](DATA_GATEWAY.md) | Pola edge `data-gateway` (akses data service_role) |
 | [DATABASE_STATE.md](DATABASE_STATE.md) | Keadaan skema/tabel Supabase saat ini |
 | [DATABASE_PROTECTION.md](DATABASE_PROTECTION.md) | Aturan perlindungan database (RLS, deny-all, migrasi) |
+| [JEJAK.md](JEJAK.md) | Jejak aktivitas: apa yang dicatat, segel, lama simpan, dan cara menambah kejadian |
 | [AUTH_FLOW.md](AUTH_FLOW.md) | Alur autentikasi & verifikasi (OTP) |
 | [API_REFERENCE.md](API_REFERENCE.md) | Referensi API/edge function |
 | [APP_FLOWCHART.md](APP_FLOWCHART.md) | Diagram alur layar |

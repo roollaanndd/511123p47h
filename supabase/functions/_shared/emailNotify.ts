@@ -19,11 +19,12 @@ import {
   sendEmail, emailConfigFromEnv, emailConfigFor, type EmailConfig,
 } from './email.ts';
 import {
-  EMAIL_CATALOG_BY_KEY, renderCatalogEmail, sanitizeOverride,
+  EMAIL_CATALOG_BY_KEY, catalogDesign, renderCatalogEmail, sanitizeOverride,
   type EmailTemplateOverride,
 } from './emailCatalog.ts';
 import { adminEmails, insurerContact, submissionVars } from './orderParties.ts';
 import { lastRevision, maskContacts } from './orderRevision.ts';
+import { orderTag, trailHeaders } from './trail.ts';
 
 export const EMAIL_CONFIG_KEY = 'email_crm_config';
 /** Batas aman paket gratis Resend (100/hari). Dapat diubah admin. */
@@ -97,6 +98,9 @@ export interface CatalogSendResult {
   error?: string;
 }
 
+/** Klien server untuk pekerjaan email; jejaknya menyebut fungsi ini. */
+const emailDb = (url: string, key: string) => createClient(url, key, { global: { headers: trailHeaders({ source: 'fn:email' }) } });
+
 async function logRow(db: any, row: Record<string, unknown>) {
   try {
     await db.from('sp_email_log').insert(row);
@@ -114,6 +118,10 @@ export async function sendCatalogEmail(o: CatalogSendOptions): Promise<CatalogSe
 
   const crm = o.crmConfig ?? await loadEmailCrmConfig(o.db);
   const stored = crm.templates[o.key];
+  const ref = {
+    order_number: orderTag(o.vars.no_order) || null,
+    design: catalogDesign(def, { ...(stored ?? {}), ...(o.overrideText ?? {}) }, o.vars),
+  };
   const bypass = o.force === true || def.locked;
   if (!bypass) {
     if (crm.paused) return { ok: false, skipped: 'paused' };
@@ -121,7 +129,7 @@ export async function sendCatalogEmail(o: CatalogSendOptions): Promise<CatalogSe
     if (!def.flow.startsWith('insurer') && !def.submission && (await sentToday(o.db)) >= crm.dailyCap) {
       // Kode login, email insurer dan kabar pengajuan (ke Admin, mitra, nasabah) tetap lewat; yang ditahan hanya yang bisa menunggu.
       await logRow(o.db, {
-        template_key: o.key, flow: def.flow, to_email: to, subject: def.defaults.subject,
+        template_key: o.key, flow: def.flow, to_email: to, subject: def.defaults.subject, ...ref,
         status: 'SKIPPED', error: 'Batas kirim harian tercapai', campaign: o.campaign ?? null,
         created_by: o.createdBy ?? null,
       });
@@ -138,11 +146,14 @@ export async function sendCatalogEmail(o: CatalogSendOptions): Promise<CatalogSe
       to, subject, html: rendered.html, text: rendered.text,
       flow: def.flow,
       idempotencyKey: o.idempotencyKey,
-      tags: [{ name: 'flow', value: def.flow }, { name: 'template', value: def.key }],
+      tags: [
+        { name: 'flow', value: def.flow }, { name: 'template', value: def.key }, { name: 'design', value: ref.design },
+        ...(ref.order_number ? [{ name: 'order', value: ref.order_number }] : []),
+      ],
       headers: o.headers,
     });
     await logRow(o.db, {
-      template_key: o.key, flow: def.flow, to_email: to, subject, status: 'SENT',
+      template_key: o.key, flow: def.flow, to_email: to, subject, ...ref, status: 'SENT',
       resend_id: res.id || null, campaign: o.campaign ?? null, created_by: o.createdBy ?? null,
     });
     return { ok: true, id: res.id };
@@ -150,7 +161,7 @@ export async function sendCatalogEmail(o: CatalogSendOptions): Promise<CatalogSe
     const e = err as { status?: number; message?: string };
     console.error('[email-crm] gagal', o.key, e?.status ?? 0);
     await logRow(o.db, {
-      template_key: o.key, flow: def.flow, to_email: to, subject, status: 'FAILED',
+      template_key: o.key, flow: def.flow, to_email: to, subject, ...ref, status: 'FAILED',
       error: String(e?.message ?? 'unknown').slice(0, 200), campaign: o.campaign ?? null,
       created_by: o.createdBy ?? null,
     });
@@ -181,7 +192,7 @@ export function dispatchAutomatedEmail(a: AutoEmail): void {
   );
   const job = (async () => {
     try {
-      const db = createClient(url, sk);
+      const db = emailDb(url, sk);
       await sendCatalogEmail({ db, key: a.key, to, vars, idempotencyKey: a.idempotencyKey });
     } catch (err) {
       console.error('[email-crm] dispatch gagal', a.key, (err as { name?: string })?.name ?? '');
@@ -223,7 +234,7 @@ export function dispatchPaymentEmails(p: PaymentEmailInput): void {
   const idKey = p.orderNumber || p.orderId || '';
   const job = (async () => {
     try {
-      const db = createClient(url, sk);
+      const db = emailDb(url, sk);
       const { data: o } = p.orderId
         ? await db.from('sp_policy_orders').select('order_number, client_name, vehicle_details').eq('id', p.orderId).maybeSingle()
         : { data: null };
@@ -274,7 +285,7 @@ export function dispatchInsurerReviewEmail(p: { orderId: string; reviewUrl?: str
   if (!url || !sk || !p.orderId || !p.reviewUrl) return;
   const job = (async () => {
     try {
-      const db = createClient(url, sk);
+      const db = emailDb(url, sk);
       const { data: order } = await db.from('sp_policy_orders')
         .select('order_number, client_name, product_name, total_premium, insurer_id, vehicle_details')
         .eq('id', p.orderId).maybeSingle();
@@ -311,7 +322,7 @@ function inBackground(label: string, work: (db: any) => Promise<void>): void {
   const sk = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   if (!url || !sk) return;
   const job = (async () => {
-    try { await work(createClient(url, sk)); }
+    try { await work(emailDb(url, sk)); }
     catch (e) { console.warn(`[${label}]`, e instanceof Error ? e.message : e); }
   })();
   (globalThis as { EdgeRuntime?: { waitUntil?: (p: Promise<unknown>) => void } })

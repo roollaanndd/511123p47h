@@ -10,6 +10,7 @@
 // numbers never come from the client; only the categorical judgment calls
 // (zone/vehicle class/commercial body — things a human can see and
 // override in the review grid) do.
+import { setTrailWho } from '../../_shared/trail.ts';
 import type { GatewayContext, ActionResult } from './types.ts';
 import {
   calcBulkPremium, calcBulkTotals, isValidIsoDate, addMonthsToIsoDate,
@@ -80,20 +81,26 @@ function fleetUnitForUw(it: ClientItemInput): FleetUnitForUw {
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
+async function lookUpInsurerToken(db: GatewayContext['db'], token: string) {
   if (!UUID_RE.test(token)) return { data: null, error: null as { message: string } | null };
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
   const tokenHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, '0')).join('');
   const byHash = await db.from('sp_insurer_auth_tokens')
-    .select('id, insurer_id, expires_at')
+    .select('id, insurer_id, email, expires_at')
     .eq('token_hash', tokenHash)
     .maybeSingle();
   if (!byHash.error) return byHash;
   if (!/token_hash/i.test(byHash.error.message ?? '')) return byHash;
   return db.from('sp_insurer_auth_tokens')
-    .select('id, insurer_id, expires_at')
+    .select('id, insurer_id, email, expires_at')
     .eq('token', token)
     .maybeSingle();
+}
+/** Token yang sah juga mengenalkan pemanggilnya ke jejak (_shared/trail.ts). */
+async function findInsurerAuthToken(db: GatewayContext['db'], token: string) {
+  const found = await lookUpInsurerToken(db, token);
+  if (found.data) setTrailWho(db, { role: 'INSURANCE_ADMIN', label: found.data.email ?? null, insurer: found.data.insurer_id ?? null, source: 'app:insurer' });
+  return found;
 }
 
 const VEHICLE_CLASSES: VehicleClass[] = ['MOTORCYCLE', 'CAR', 'HEAVY_EQUIPMENT'];

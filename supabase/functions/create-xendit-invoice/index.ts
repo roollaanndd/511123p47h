@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
+import { trailCaller } from '../_shared/trail.ts';
 import { createOrReuseOrderInvoice } from '../_shared/xenditOrderInvoice.ts';
 
 // ─── Create Xendit Invoice ───────────────────────────────────────────────────
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
     }
 
     // ── Fetch the order from the DB (service_role bypasses RLS) ────────────
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, trailCaller('fn:create-xendit-invoice', caller));
     const { data: order, error: orderErr } = await supabase
       .from('sp_policy_orders')
       .select('id, agent_id, client_id')
