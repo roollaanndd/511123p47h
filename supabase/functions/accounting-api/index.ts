@@ -66,7 +66,7 @@ Deno.serve(async (req) => {
       simpan: async (path, isi, jenis) => { const { error } = await db.storage.from(EMBER).upload(path, isi, { contentType: TIPE[jenis], upsert: true }); if (error) throw new Tolak('ACC_FILE_INVALID'); },
       hapus: async (path) => { const { error } = await db.storage.from(EMBER).remove([path]); if (error) console.error('accounting-api', 'unggahan sementara tidak terhapus'); },
     },
-    sidik: async (x) => hex(await crypto.subtle.digest('SHA-256', x)),
+    sidik: async (x) => hex(await crypto.subtle.digest('SHA-256', x as Uint8Array<ArrayBuffer>)),
     sidikRahasia: async (teks) => {
       const kc = await crypto.subtle.importKey('raw', new TextEncoder().encode(kunci), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
       return hex(await crypto.subtle.sign('HMAC', kc, new TextEncoder().encode(teks)));
