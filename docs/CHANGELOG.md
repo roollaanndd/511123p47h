@@ -1,5 +1,20 @@
 # SurePath - Changelog
 
+## v2.106.0 - 2026-12-31
+
+### Layar masuk B2B, asuransi, dan admin: masing-masing punya layarnya sendiri
+
+Permintaan pemilik 31 Des 2026 ("terapkan itu ke login yang lainnya, sesuaikan jika mengakses dari laptop, harus mempunyai login screen masing-masing"). Layar masuk mitra tetap seperti v2.102.0.
+
+- **B2B, "Armada"** (`FleetArt.tsx`): foto udara lahan parkir sepenuh layar, formulirnya di petak yang kosong. Menyorot mobil menunjukkan nomor unitnya; menekannya menandai mobil itu dan mengirim gelombang hijau ke seluruh armada. Gelombang yang sama berjalan selama menunggu server, dan berkedip kuning bila ditolak.
+- **Asuransi, "Meja kerja"** (`DeskArt.tsx`): berkas pengajuan di atas meja kayu, dan formulirnya selembar kertas di sampingnya. Empat centang tertulis saat dibuka. Cap DISETUJUI turun setelah kodenya diterima server, lingkaran kuning tergambar di kolom keputusan bila ditolak.
+- **Admin, "Kabut pagi"** (`MistArt.tsx`): hutan berkabut dengan jam besar, seperti layar kunci komputer. Kabutnya menipis saat kolom diisi dan terbuka saat berhasil. Layarnya tidak menyebut isi portalnya.
+- **Disusun untuk laptop dulu**: kolomnya utuh tanpa menggulir mulai 1280 x 600 sampai 1920 x 1080, lalu susunan sendiri untuk tablet dan HP.
+- **Foto**: tiga foto berlisensi bebas (Unsplash), AVIF 13 sampai 199 KB menurut layarnya dan mulai diunduh bersama kode layarnya. Tanpa merek mobil. Asal dan perubahannya di `public/art/LICENSE.md`.
+- **Diperbaiki**: tombol Google di layar admin hilang setelah membuka "Lupa kata sandi?" lalu kembali. Kode dari email di B2B dan admin diperiksa sendiri begitu lengkap, seperti di Apps Mitra. Huruf halaman admin kini dari server sendiri, bukan Google Fonts.
+- **Tidak berubah**: cara masuk, pemeriksaan peran, batas percobaan, kode, server, dan database.
+- **Uji**: `loginPortal.test.tsx`, `loginPagesUiAndSecurity`, `b2bLoginMotion`, `tests/portalLogin.spec.ts` (enam ukuran layar). Gerak berhenti bila perangkat meminta gerak dikurangi.
+
 ## v2.105.0 - 2026-12-31
 
 ### Beli mobil: STNK dulu, mobil baru cukup BAST, NPWP untuk perusahaan, foto dinilai lebih lengkap
