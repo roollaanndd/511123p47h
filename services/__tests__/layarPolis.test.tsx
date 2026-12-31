@@ -63,12 +63,12 @@ describe('Layar Polis', () => {
     await buka(Array.from({ length: 8 }, (_, i) => order(String(i), i === 7 ? 'Zaki Contoh' : `Klien ${i}`, { status: 'CANCELLED' })));
     await screen.findByRole('heading', { name: 'Selesai 8' });
     expect(baris(/^Selesai/).filter((x) => x.includes('Dibatalkan'))).toHaveLength(5);
-    fireEvent.change(screen.getByPlaceholderText('Cari nama, plat, atau nomor'), { target: { value: 'zaki' } });
+    fireEvent.change(screen.getByPlaceholderText('Cari nama atau plat'), { target: { value: 'zaki' } });
     expect(baris(/^Selesai/)).toHaveLength(1);
-    fireEvent.change(screen.getByPlaceholderText('Cari nama, plat, atau nomor'), { target: { value: '' } });
+    fireEvent.change(screen.getByPlaceholderText('Cari nama atau plat'), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Tampilkan semua 8' }));
     expect(baris(/^Selesai/)).toHaveLength(8);
-    fireEvent.change(screen.getByPlaceholderText('Cari nama, plat, atau nomor'), { target: { value: 'tidak ada' } });
+    fireEvent.change(screen.getByPlaceholderText('Cari nama atau plat'), { target: { value: 'tidak ada' } });
     expect(screen.getByText('Order tidak ditemukan')).toBeTruthy();
   });
 

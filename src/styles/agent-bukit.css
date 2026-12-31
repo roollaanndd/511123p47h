@@ -1002,6 +1002,7 @@ html.dark .ag-app .agb-jalan__kartu { background: #1C1E1D; }
 .ag-app .agb-polis__judul { margin: 0 0 0.5rem; padding-left: 0.25rem; font-size: 0.875rem; font-weight: 600; line-height: 1.4; color: var(--spc-text-2); }
 .ag-app .agb-polis__kartu { overflow: hidden; border-radius: 20px; background: #FFFFFF; box-shadow: var(--agk-e1); }
 .ag-app .agb-polis__ujung { flex-shrink: 0; max-width: 9.5rem; text-align: right; }
+@media (max-width: 374px) { .ag-app .agb-polis__ujung { max-width: 6.75rem; } }
 .ag-app .agb-polis__premi { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; color: var(--spc-text); }
 .ag-app .agb-polis__kata, .ag-app .agb-polis__waktu { display: block; margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.35; color: var(--spc-text-2); }
 .ag-app .agb-polis__kata[data-nada="tindak"], .ag-app .agb-polis__kata[data-nada="telat"] { font-weight: 600; color: #187038; }

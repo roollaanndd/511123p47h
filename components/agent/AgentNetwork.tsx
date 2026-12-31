@@ -355,7 +355,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       {/* ── Downline Tree (2 levels) ────────────────────────────────────── */}
       {!unknown && <div>
         <h3 className="text-base font-bold mb-3" style={{ color: 'var(--ag-ink)' }}>
-          {t('My network', 'Jaringan saya')} ({l1Count + l2Count} {t('agents', 'agen')})
+          {t('My network', 'Jaringan saya')} ({l1Count + l2Count} {t('partners', 'mitra')})
         </h3>
 
         {downlines.length === 0 ? (

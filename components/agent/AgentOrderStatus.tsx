@@ -847,7 +847,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
         <AgSearchInput
           value={search}
           onChange={setSearch}
-          placeholder={t('Search name, plate, or number', 'Cari nama, plat, atau nomor')}
+          placeholder={t('Search name or plate', 'Cari nama atau plat')}
           className="flex-1"
         />
         <button
