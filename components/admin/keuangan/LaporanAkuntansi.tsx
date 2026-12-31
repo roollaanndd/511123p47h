@@ -130,7 +130,7 @@ const TabelUmur: React.FC<{ judul: string; list: Umur[] }> = ({ judul, list }) =
   const grup = umurPerAsuransi(list), jumlah = [0, 1, 2, 3].map((i) => grup.reduce((n, g) => n + g.ember[i], 0));
   return (
     <section className="mj-tumpuk"><h3>{judul}</h3>
-      {!grup.length ? <p className="mj-sepi">Tidak ada.</p> : <div className="ku-tabel-w"><table className="ku-tabel"><thead><tr><th scope="col">Asuransi</th>{EMBER.map((e) => <th key={e} scope="col" data-uang="">{e}</th>)}<th scope="col" data-uang="">Jumlah</th></tr></thead><tbody>
+      {!grup.length ? <p className="mj-sepi">Tidak ada.</p> : <div className="ku-tabel-w"><table className="ku-tabel" data-rata=""><thead><tr><th scope="col">Asuransi</th>{EMBER.map((e) => <th key={e} scope="col" data-uang="">{e}</th>)}<th scope="col" data-uang="">Jumlah</th></tr></thead><tbody>
         {grup.map((g) => <tr key={g.insurer_id}><th scope="row">{g.nama}<small>{g.order} polis</small></th>{g.ember.map((n, i) => <td key={i} data-uang="">{n ? uang.penuh(n) : ''}</td>)}<td data-uang="">{uang.penuh(g.total)}</td></tr>)}
         <tr data-akhir=""><th scope="row">Jumlah</th>{jumlah.map((n, i) => <td key={i} data-uang="">{n ? uang.penuh(n) : ''}</td>)}<td data-uang="">{uang.penuh(jumlah.reduce((a, b) => a + b, 0))}</td></tr>
       </tbody></table></div>}

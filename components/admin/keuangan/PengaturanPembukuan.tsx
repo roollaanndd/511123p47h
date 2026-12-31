@@ -13,6 +13,7 @@ import { Data, Riwayat, Tombol } from '../../shared/meja/Meja';
 import { barisKirim, barisKosong, BelumAda, EditorJurnal, IsianUang, kunciBaru, PenyediaMasukUlang, useMuat, useTindakan, useUang } from './bersama';
 
 const persen = (n: number) => (n ? `${(n * 100).toLocaleString('id-ID', { maximumFractionDigits: 2 })}%` : '');
+const isiPersen = (n: number) => (n ? String(Number((n * 100).toFixed(4))).replace('.', ',') : '');
 const SISA: Record<string, (n: unknown) => string> = {
   bulan_belum_selesai: () => 'Bulannya belum selesai.', bulan_sebelumnya_terbuka: (n) => `Tutup ${namaBulan(String(n))} dulu.`, kejadian: (n) => `${n} transaksi belum bisa dibukukan.`, mutasi: (n) => `${n} mutasi bank belum dicocokkan.`,
   sebelum_buku: () => 'Bulan ini sebelum pembukuan dimulai.', mutasi_belum_dipastikan: (n) => `${n} berkas mutasi belum dipastikan orang kedua.`,
@@ -36,8 +37,10 @@ const FormRekening: React.FC<{ onSelesai: () => void }> = ({ onSelesai }) => {
 const FormAsuransi: React.FC<{ a: AturanAsuransi; onSelesai: () => void }> = ({ a, onSelesai }) => {
   const { sibuk, lakukan } = useTindakan();
   const [kunci] = useState(kunciBaru);
-  const [isi, setIsi] = useState({ ...a, pph: a.pph23_rate ? String(a.pph23_rate * 100).replace('.', ',') : '', ppn: a.vat_rate ? String(a.vat_rate * 100).replace('.', ',') : '' });
-  const angka = (s: string) => { const n = Number(s.replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= 20 ? n / 100 : 0; };
+  const [isi, setIsi] = useState({ ...a, pph: isiPersen(a.pph23_rate), ppn: isiPersen(a.vat_rate) });
+  // Isian yang tidak terbaca tidak pernah diam-diam menjadi 0 persen.
+  const angka = (s: string) => { const n = Number(s.trim().replace(',', '.')); return Number.isFinite(n) && n >= 0 && n <= 20 ? Number((n / 100).toFixed(6)) : null; };
+  const salah = angka(isi.pph) === null || angka(isi.ppn) === null;
   const hari = (s: string) => { const n = parseInt(s, 10); return Number.isFinite(n) && n > 0 ? Math.min(n, 180) : null; };
   return (
     <form className="ku-form" onSubmit={async (e) => { e.preventDefault(); if (await lakukan('as', () => buatPermintaan({ kind: 'ATURAN_ASURANSI', date: hariIniWib(), memo: `Aturan ${a.insurer_name}`, client_key: kunci, payload: { insurer_id: a.insurer_id, premium_to: isi.premium_to, commission_mode: isi.commission_mode, ...(isi.remit_days ? { remit_days: isi.remit_days } : {}), ...(isi.commission_days ? { commission_days: isi.commission_days } : {}), pph23_rate: angka(isi.pph), vat_rate: angka(isi.ppn) } }), 'Dikirim untuk disetujui')) onSelesai(); }}>
@@ -49,7 +52,8 @@ const FormAsuransi: React.FC<{ a: AturanAsuransi; onSelesai: () => void }> = ({ 
         <label className="mj-isian">PPh 23 atas komisi, %<input inputMode="decimal" value={isi.pph} onChange={(e) => setIsi({ ...isi, pph: e.target.value })} /><small>Isi sesuai arahan konsultan pajak</small></label>
         <label className="mj-isian">PPN atas komisi, %<input inputMode="decimal" value={isi.ppn} onChange={(e) => setIsi({ ...isi, ppn: e.target.value })} /><small>Isi sesuai arahan konsultan pajak</small></label>
       </div>
-      <Tombol jenis="utama" type="submit" sibuk={sibuk === 'as'}>Kirim untuk disetujui</Tombol>
+      {salah && <div className="mj-galat" role="alert">Persennya diisi angka, paling besar 20.</div>}
+      <Tombol jenis="utama" type="submit" disabled={salah} sibuk={sibuk === 'as'}>Kirim untuk disetujui</Tombol>
     </form>
   );
 };
@@ -121,7 +125,7 @@ const FormOrang: React.FC<{ o: OrangBuku; onSelesai: () => void }> = ({ o, onSel
     <div className="ku-form">
       <p>{NAMA_PERAN[o.role] ?? 'Admin'}. Pastikan Anda mengenal orangnya, karena akses ini menyentuh uang perusahaan.</p>
       <fieldset className="mj-isian"><legend>Yang boleh dilakukan</legend><div className="mj-keping">{pilihan.map((t) => <button key={t} type="button" aria-pressed={tingkat === t} onClick={() => setTingkat(t)}>{NAMA_TINGKAT[t]}</button>)}</div></fieldset>
-      <div className="mj-aksi"><Tombol jenis="utama" sibuk={sibuk === 'simpan'} onClick={() => void simpan(true)}>Simpan</Tombol>{o.active && <Tombol jenis="bahaya" sibuk={sibuk === 'cabut'} onClick={() => void simpan(false)}>Cabut aksesnya</Tombol>}</div>
+      <div className="mj-aksi"><Tombol jenis="utama" sibuk={sibuk === 'simpan'} onClick={() => void simpan(true)}>Simpan</Tombol>{o.active && <Tombol sibuk={sibuk === 'cabut'} onClick={() => void simpan(false)}>Cabut aksesnya</Tombol>}</div>
     </div>
   );
 };
