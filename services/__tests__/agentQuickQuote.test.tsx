@@ -86,7 +86,7 @@ describe('Hitung cepat (Apps Mitra)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Asuransi A, total/ }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByText('Biaya polis')).toBeTruthy();
-    // v2.112.0: rinciannya satu lembar berlogo asuransi pilihan, tanpa komisi di dalamnya.
+    // v2.113.0: rinciannya satu lembar berlogo asuransi pilihan, tanpa komisi di dalamnya.
     const slip = within(sheet).getByRole('region', { name: 'Rincian premi' });
     expect(within(slip).getByText(/Total bayar/)).toBeTruthy();
     expect(slip.textContent).not.toMatch(/komisi|koin/i);

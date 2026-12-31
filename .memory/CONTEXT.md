@@ -8,6 +8,13 @@
 - Layar masuk B2B, asuransi, dan Admin punya tempat isian di §21.2 sampai §21.4. PR yang menayangkannya mengisinya.
 - Sejak v2.100.1: portal nasabah ditutup sementara (`docs/PORTAL_NASABAH.md`). v2.101.0: ajakan memasang di website. v2.102.0: layar masuk mitra dengan foto. v2.104.0: email sepuluh desain (`docs/EMAIL_DESIGN.md`).
 
+## 1 Jan 2027 — v2.113.0 Rincian premi satu lembar
+
+- Pemilik (31 Des): rincian premi elegan, detail, berlogo asuransi, satu layar utuh, bisa diunduh jadi gambar. Semua layar memakai `components/shared/premium/PremiumSlip.tsx` dengan isi dari `buildPremiumSlip` (`services/premiumSlip.ts`). Jangan membuat daftar komponen premi sendiri di layar baru (§0.0.15 standar Apps Mitra).
+- Gambarnya (`services/premiumSlipImage.ts`) digambar terpisah dari CSS. Mengubah susunan lembar berarti mengubah keduanya.
+- Nama nasabah, pelat, KTP, NPWP, nomor telepon, dan komisi tidak pernah masuk ke lembar atau gambarnya.
+- Kalkulator website dan aplikasi memakai `services/ojkRates.ts`. Jangan menaruh tabel tarif lain di `src/`.
+
 ## 31 Des 2026 — v2.110.1 Kartu premi
 
 - Pemilik: kotak premi hitam tidak menarik. Diganti `ui/QuotePremiumCard.tsx` (§0.0.14 standar Apps Mitra). Jangan memakai kartu hitam untuk angka di Apps Mitra.

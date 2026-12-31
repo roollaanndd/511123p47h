@@ -1,4 +1,4 @@
-// Rincian premi SurePath (v2.112.0): satu tampilan untuk kalkulator, penawaran,
+// Rincian premi SurePath (v2.113.0): satu tampilan untuk kalkulator, penawaran,
 // order polis, dan website.
 //
 //   PremiumSlipCard   lembarnya: logo asuransi, kendaraan, setiap komponen, total.

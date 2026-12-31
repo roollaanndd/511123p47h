@@ -1,4 +1,4 @@
-// Gambar unduhan lembar rincian premi (v2.112.0).
+// Gambar unduhan lembar rincian premi (v2.113.0).
 //
 // Digambar di perangkat pengguna dengan kanvas, tanpa paket tambahan dan tanpa
 // panggilan server selain memuat logo asuransinya. Semua teks diambil dari

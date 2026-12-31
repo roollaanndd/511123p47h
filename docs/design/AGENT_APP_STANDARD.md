@@ -186,6 +186,17 @@ Pemilik 31 Desember 2026: kotak premi berwarna hitam tidak menarik. Penggantinya
 - **Kartunya tidak menghitung.** Angka dan batas diskon datang dari `AgentQuoteBuilder`. Ringkasan produk baru memakai kartu yang sama, dengan kolom tambahan lewat `children`.
 - Layar beli kendaraan tetap memakai baris total di bilah bawah. Kartu ini tidak dipasang di sana supaya layar beli tidak ramai.
 
+### 0.0.15 Lembar rincian premi (v2.113.0)
+
+Pemilik 31 Desember 2026: rincian premi di kalkulator dan order polis dibuat elegan, detail, berlogo asuransi, satu layar utuh, dan bisa diunduh sebagai gambar. Komponennya `components/shared/premium/PremiumSlip.tsx`, isinya `services/premiumSlip.ts`.
+
+- **Satu lembar, tiga pintu.** `PremiumSlipCard` untuk layar yang memang membahas premi (Hitung cepat, Kalkulator), `PremiumSlipPeek` untuk layar yang padat (langkah akhir order, rincian order), `PremiumSlipOpen` atau total di bilah bawah untuk layar yang angkanya sudah besar (Buat penawaran). Semuanya membuka lembar satu layar yang sama.
+- **Setiap komponen satu baris.** Premi dasar, bengkel resmi, banjir, gempa, huru-hara, dan seterusnya tidak digabung. Persennya di samping namanya, bukan di baris kedua. Jumlah barisnya selalu sama dengan totalnya.
+- **Muat satu layar.** Lembarnya dirapatkan, lalu diperkecil sampai 85%. Lebih kecil dari itu hurufnya sulit dibaca, jadi lembarnya digulir.
+- **Tombol di bawah**, dekat ibu jari: tutup di kiri, unduh di tengah. Kepala lembar tidak ditutupi tombol.
+- **Logo di kartu putih** 156 x 78 px yang bertumpu di tepi bukit, juga di mode gelap, supaya warna resminya tidak berubah. Tanpa logo: huruf depannya.
+- **Gambarnya untuk dikirim ke nasabah**, jadi komisi, nama nasabah, pelat, dan nomor telepon tidak ada di sana.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).

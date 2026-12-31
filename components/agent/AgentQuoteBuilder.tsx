@@ -643,7 +643,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     ? (insurerQuotePricing?.totalPremium ?? 0)
     : Math.max(0, basePremium - discountAmount);
 
-  // v2.112.0 — lembar rincian premi. v2.27.0: setiap komponen satu baris.
+  // v2.113.0 — lembar rincian premi. v2.27.0: setiap komponen satu baris.
   const quoteSlip = vehiclePremiumBreakdown && insurerQuotePricing
     ? buildPremiumSlip({
         lang: lang === Language.EN ? 'en' : 'id',

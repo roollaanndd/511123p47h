@@ -1,5 +1,21 @@
 # SurePath - Changelog
 
+## v2.113.0 - 2027-01-01
+
+### Rincian premi satu lembar, berlogo asuransi, bisa diunduh sebagai gambar
+
+Permintaan pemilik 31 Des 2026: rincian premi di kalkulator dan order polis lebih elegan, detail, menampilkan logo asuransi yang dipilih, satu bagian dalam satu layar utuh, dan bisa diunduh menjadi gambar.
+
+- **Satu lembar untuk semua layar** (`components/shared/premium/`): logo asuransi, kendaraan, harga pertanggungan, setiap komponen satu baris dengan persennya, biaya, diskon, lalu total. Dipakai di Hitung cepat, Kalkulator, Buat penawaran, langkah akhir order, rincian order, dan kalkulator website.
+- **Satu layar utuh**: lembarnya dirapatkan lalu diperkecil paling banyak 15% sampai muat tanpa menggulir. Di HP yang sangat kecil lembarnya tetap bisa digulir, supaya hurufnya terbaca.
+- **Unduh gambar**: PNG lebar 1080 piksel, dibuat di perangkat dari data yang sama. Di iPhone lewat lembar bagikan (Simpan Gambar), di Android dan laptop langsung terunduh. Tidak memuat nama nasabah, nomor polisi, KTP, NPWP, nomor telepon, atau komisi mitra.
+- **Jumlahnya selalu cocok**: bila jumlah baris berbeda dari total yang ditagih, selisihnya ditulis sebagai baris sendiri.
+- **Logo**: dari data asuransi, lalu logo resmi di `public/insurer-logos`, lalu huruf depannya. Tidak ada logo tebakan.
+- **Kalkulator website** memakai hitungan tarif OJK yang sama dengan aplikasi (`services/ojkRates.ts`) beserta biaya polis dan materai. Sebelumnya tabelnya sendiri, jadi angkanya bisa berbeda dari aplikasi. Keterangan wilayahnya ikut disamakan.
+- **Order lebih dari satu tahun**: premi tahun berikutnya tidak lagi tertulis sebagai tambahan usia mobil.
+- Rumus premi, diskon, dan komisi tidak berubah. Tidak ada perubahan server, database, atau paket baru.
+- **Uji**: `premiumSlip.test.tsx`, `agentQuickQuote.test.tsx`.
+
 ## v2.112.0 - 2027-01-01
 
 ### Operator bekerja di Admin, tanpa urusan uang

@@ -1,4 +1,4 @@
-// v2.112.0 — satu lembar rincian premi untuk kalkulator, penawaran, dan order,
+// v2.113.0 — satu lembar rincian premi untuk kalkulator, penawaran, dan order,
 // beserta gambar unduhannya.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';

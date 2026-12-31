@@ -1144,7 +1144,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   };
 
   /**
-   * v2.112.0 — lembar rincian premi untuk langkah ringkasan dan bilah bawah.
+   * v2.113.0 — lembar rincian premi untuk langkah ringkasan dan bilah bawah.
    * v2.27.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung) dan
    * jumlahnya sama dengan total yang ditagih.
    */

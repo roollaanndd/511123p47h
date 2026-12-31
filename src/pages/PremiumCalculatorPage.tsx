@@ -10,7 +10,7 @@ import { PremiumSlipCard, PremiumSlipOpen } from '../../components/shared/premiu
 import SiteLayout from './site/SiteLayout';
 import { SitePageProps } from './site/siteKit';
 
-// v2.112.0: tarifnya dari services/ojkRates, sama dengan Apps Mitra (dulu tabel
+// v2.113.0: tarifnya dari services/ojkRates, sama dengan Apps Mitra (dulu tabel
 // sendiri di sini yang angkanya berbeda), dan rinciannya memakai lembar yang sama.
 const NO_ADDONS = { flood: false, earthquake: false, riot: false, tplLimit: 0, paDriver: false, paPassengerSeats: 0 };
 const ZONE_OF: Record<WilayahKey, Zone> = { wilayah1: 1, wilayah2: 2, wilayah3: 3 };

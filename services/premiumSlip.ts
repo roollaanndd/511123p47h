@@ -1,4 +1,4 @@
-// Lembar rincian premi (v2.112.0): satu bentuk data untuk layar dan gambarnya.
+// Lembar rincian premi (v2.113.0): satu bentuk data untuk layar dan gambarnya.
 //
 // Kalkulator, penawaran, dan order memanggil buildPremiumSlip dengan baris yang
 // sudah dihitung buildPremiumLines. Layar (components/shared/premium) dan gambar
