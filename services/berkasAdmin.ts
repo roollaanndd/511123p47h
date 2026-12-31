@@ -49,6 +49,8 @@ export interface MitraBaru {
   created_at: string;
   agreement?: { agreement_no?: string | null; full_name?: string | null; ktp_number?: string | null; accepted_at?: string | null } | null;
 }
+/** Satu baris di daftar mitra: pendaftarannya, dan apakah sudah disetujui. */
+export type MitraDaftar = MitraBaru & { verified?: boolean | null };
 export type PengajuanAdmin = SumberPengajuan & { tugas: SpB2BSubmissionInsurerAssignment[] };
 
 export type BerkasAdmin =
@@ -448,3 +450,23 @@ export function susunBerkasAdmin(d: SumberAdmin, now = Date.now()): BerkasAdmin[
 export const perluDibayar = (b: Pick<Berkas, 'perlu'>): boolean => b.perlu === 'setujui-tarik' || b.perlu === 'cairkan' || b.perlu === 'bayar-klaim';
 
 export const menungguAdmin = (list: Berkas[], now = Date.now()) => list.filter((b) => kelompokBerkas(b, 'sp', now) === 'anda');
+
+/* ── Operator ────────────────────────────────────────────────────────────── */
+
+export const PERAN_OPERATOR = 'OPERATOR';
+
+/**
+ * Berkas yang sama dari sisi Operator. Operator meninjau order, memeriksa klaim,
+ * dan memeriksa mitra. Menerbitkan polis, memutus klaim, dan membayarnya milik
+ * Admin, jadi gilirannya bukan "Anda" lagi. Batasnya dijaga server:
+ * supabase/functions/_shared/operatorScope.ts.
+ */
+export function untukOperator(list: BerkasAdmin[]): BerkasAdmin[] {
+  return list.map((b) => {
+    const keAdmin = (status: string) => ({ ...b, giliran: 'admin' as const, perlu: null, status, batasJam: undefined }) as BerkasAdmin;
+    if (b.perlu === 'terbitkan') return keAdmin('Menunggu polis terbit');
+    if (b.perlu === 'bayar-klaim') return keAdmin('Menunggu pembayaran');
+    if (b.perlu === 'klaim' && (b.sumber as KlaimAdmin).status === 'UNDER_REVIEW') return keAdmin('Menunggu keputusan Admin');
+    return b;
+  });
+}

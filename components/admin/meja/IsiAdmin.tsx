@@ -2,11 +2,11 @@
 // (v2.94.0). Yang berat (dokumen, pembayaran, unit) baru dimuat saat tabnya
 // dibuka. Tautan dokumen privat dibuat per buka dan berlaku lima menit.
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Copy, Download } from 'lucide-react';
+import { Copy, Download, Send } from 'lucide-react';
 import { Language } from '../../../types';
 import { createReviewToken, resolveDocumentUrl } from '../../../services/supabaseService';
 import { adminGetB2BBulkSourceUrl, type SpB2BBatch } from '../../../services/b2bBulk';
-import { dokumenPengajuan, pembayaranOrder, profilMitra, tautanB2B, type ProfilMitra } from '../../../services/adminBerkas';
+import { dokumenPengajuan, kirimKeAsuransi, pembayaranOrder, profilMitra, tautanB2B, type ProfilMitra } from '../../../services/adminBerkas';
 import { listAdminOrderDocuments, orderDocumentLabel, orderDocumentUrl, type ExportableOrder } from '../../../services/orderExport';
 import { downloadSppaPdf } from '../../../services/sppaPdf';
 import { publishAndDownloadQuotation } from '../../../services/quotationService';
@@ -31,7 +31,8 @@ import { UnitBatch } from '../../b2b/meja/UnitBatch';
 import { useToast } from '../../ui/Toast';
 import SurveyPhotoVerificationPanel from '../SurveyPhotoVerificationPanel';
 import { lastRevision, readInsurerRequest } from '../../../supabase/functions/_shared/orderRevision';
-import { namaTier } from './PanelAdmin';
+import { namaTier, useOperator } from './PanelAdmin';
+import { FotoVerifikasi } from './FotoVerifikasi';
 
 type Kejadian = { pada?: string | null; siapa: string; apa: string };
 const urutKejadian = (semua: Kejadian[]): KejadianBerkas[] =>
@@ -161,7 +162,8 @@ const PembayaranOrder: React.FC<{ o: OrderAdmin }> = ({ o }) => {
 
 const DokumenOrder: React.FC<{ o: OrderAdmin }> = ({ o }) => {
   const toast = useToast();
-  const [sibuk, setSibuk] = useState<'sppa' | 'penawaran' | 'ulasan' | null>(null);
+  const operator = useOperator();
+  const [sibuk, setSibuk] = useState<'sppa' | 'penawaran' | 'ulasan' | 'asuransi' | null>(null);
   const kendaraan = o.vehicle_type === 'CAR' || o.vehicle_type === 'MOTORCYCLE' || o.coverage_type === 'COMPREHENSIVE' || o.coverage_type === 'TLO';
   const unduh = async (apa: 'sppa' | 'penawaran') => {
     setSibuk(apa);
@@ -180,12 +182,22 @@ const DokumenOrder: React.FC<{ o: OrderAdmin }> = ({ o }) => {
     try { await navigator.clipboard.writeText(url); toast.success('Tautan ulasan tersalin. Berlaku 7 hari dan hanya bisa dipakai sekali.'); }
     catch { toast.info(`Browser menolak menyalin. Tautannya: ${url}`, { duration: 15000 }); }
   };
+  // Tautan ulasan bisa memutus atas nama asuransi, jadi Operator tidak menyalinnya:
+  // server yang mengirimnya ke alamat asuransi order ini.
+  const kirim = async () => {
+    setSibuk('asuransi');
+    try { await kirimKeAsuransi(o.id); toast.success(`Order terkirim ke ${o.insurer_name ?? 'asuransinya'}.`); }
+    catch (e) { toast.error(e instanceof Error ? e.message : 'Order belum terkirim. Coba lagi.'); }
+    finally { setSibuk(null); }
+  };
+  const bisaDikirim = ['SUBMITTED', 'UNDER_REVIEW', 'APPROVED'].includes(o.status);
   return (
     <>
       <div className="mj-aksi" style={{ marginBottom: 6 }}>
         {kendaraan && <Tombol kecil onClick={() => void unduh('sppa')} sibuk={sibuk === 'sppa'}>{sibuk !== 'sppa' && <Download size={16} aria-hidden />}Unduh SPPA</Tombol>}
-        <Tombol kecil onClick={() => void unduh('penawaran')} sibuk={sibuk === 'penawaran'}>{sibuk !== 'penawaran' && <Download size={16} aria-hidden />}Unduh penawaran</Tombol>
-        {['SUBMITTED', 'UNDER_REVIEW', 'APPROVED'].includes(o.status) && (
+        {operator && bisaDikirim && o.insurer_id && <Tombol kecil onClick={() => void kirim()} sibuk={sibuk === 'asuransi'}>{sibuk !== 'asuransi' && <Send size={16} aria-hidden />}Kirim ke asuransi</Tombol>}
+        {!operator && <Tombol kecil onClick={() => void unduh('penawaran')} sibuk={sibuk === 'penawaran'}>{sibuk !== 'penawaran' && <Download size={16} aria-hidden />}Unduh penawaran</Tombol>}
+        {!operator && bisaDikirim && (
           <Tombol kecil onClick={() => void salinUlasan()} sibuk={sibuk === 'ulasan'}>{sibuk !== 'ulasan' && <Copy size={16} aria-hidden />}Salin tautan ulasan</Tombol>
         )}
       </div>
@@ -390,7 +402,7 @@ const riwayatPengajuan = ({ pengajuan: s, tugas }: PengajuanAdmin) => urutKejadi
 
 /* ── Pemilih tab ─────────────────────────────────────────────────────────── */
 
-export function tabAdmin(b: Berkas, ctx: { semua: Berkas[]; onBuka: (id: string) => void; muatUlang: () => void }): TabBerkas[] {
+export function tabAdmin(b: Berkas, ctx: { semua: Berkas[]; onBuka: (id: string) => void; muatUlang: () => void; operator?: boolean }): TabBerkas[] {
   switch (b.jenis) {
     case 'order': {
       const o = b.sumber as OrderAdmin;
@@ -399,9 +411,9 @@ export function tabAdmin(b: Berkas, ctx: { semua: Berkas[]; onBuka: (id: string)
         { id: 'dokumen', label: 'Dokumen', isi: <DokumenOrder key={b.id} o={o} /> },
         ...(o.vehicle_type !== 'MOTORCYCLE' && o.order_number ? [{
           id: 'periksa', label: 'Pemeriksaan',
-          isi: <SurveyPhotoVerificationPanel key={b.id} orderNumber={o.order_number} vehicleDetails={o.vehicle_details} productName={o.product_name} clientName={o.client_name} onUpdated={ctx.muatUlang} />,
+          isi: <SurveyPhotoVerificationPanel key={b.id} orderNumber={o.order_number} vehicleDetails={o.vehicle_details} productName={o.product_name} clientName={o.client_name} onUpdated={ctx.muatUlang} tanpaNilaiUlang={ctx.operator} />,
         }] : []),
-        { id: 'bayar', label: 'Pembayaran', isi: <PembayaranOrder key={b.id} o={o} /> },
+        ...(ctx.operator ? [] : [{ id: 'bayar', label: 'Pembayaran', isi: <PembayaranOrder key={b.id} o={o} /> }]),
         { id: 'riwayat', label: 'Riwayat', isi: <Riwayat kejadian={riwayatOrder(o)} kosong="Belum ada kejadian." /> },
       ];
     }
@@ -452,10 +464,10 @@ export function tabAdmin(b: Berkas, ctx: { semua: Berkas[]; onBuka: (id: string)
         { id: 'data', label: 'Data', isi: <DataMitra m={m} /> },
         {
           id: 'dokumen', label: 'Dokumen',
-          isi: <DokPrivat key={b.id} kunci={b.id} kosong="Mitra belum mengunggah foto." ambil={async () => [
+          isi: <><DokPrivat key={b.id} kunci={b.id} kosong="Mitra belum mengunggah foto pendaftaran." ambil={async () => [
             ...(m.ktp_document_url ? [{ id: 'ktp', nama: 'Foto KTP', ket: 'Lihat ukuran penuh', foto: true, tautan: () => resolveDocumentUrl(m.ktp_document_url) }] : []),
             ...(m.profile_photo_url ? [{ id: 'profil', nama: 'Foto diri', ket: 'Lihat ukuran penuh', foto: true, tautan: () => resolveDocumentUrl(m.profile_photo_url) }] : []),
-          ]} />,
+          ]} /><FotoVerifikasi agentId={m.id} /></>,
         },
       ];
     }

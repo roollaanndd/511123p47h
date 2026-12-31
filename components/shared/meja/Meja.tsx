@@ -137,7 +137,7 @@ export const JalurTahap: React.FC<{ berkas: Berkas; label: string }> = ({ berkas
   </ol>
 );
 
-const HURUF: Record<PihakBerkas, string> = { b2b: 'K', ins: 'A', sp: 'S', mitra: 'M', nasabah: 'N', bank: 'B' };
+const HURUF: Record<PihakBerkas, string> = { b2b: 'K', ins: 'A', sp: 'S', admin: 'S', mitra: 'M', nasabah: 'N', bank: 'B' };
 /** Siapa saja yang terlibat dan siapa yang sedang memegang giliran. */
 export const PihakTerlibat: React.FC<{ berkas: Berkas; pihak: PihakBerkas[] }> = ({ berkas, pihak }) => {
   const { sisi, lang } = useMeja();

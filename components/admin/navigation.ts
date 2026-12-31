@@ -165,12 +165,12 @@ export type AdminMenuItem =
 export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   // OVERVIEW
   { id: '_sep1', isSeparator: true, groupLabel: 'Overview',           roles: ALL_ROLES },
-  { id: 'dashboard',        label: 'Dashboard', roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE] },
+  { id: 'dashboard',        label: 'Dashboard', roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.OPERATOR] },
   { id: 'ops_console',      label: 'Konsol Operasi',           roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE] },
   { id: 'analytics',        label: 'Analitik',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE] },
   // v2.8.0 — antrean prospek form kontak publik (gap analysis: fitur operator
   // yang belum tercermin di admin; backend list/update_contact_leads sudah ada).
-  { id: 'contact_leads',    label: 'Prospek Kontak',            roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
+  { id: 'contact_leads',    label: 'Prospek Kontak',            roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.OPERATOR] },
   // NASABAH & TRANSAKSI
   // Menu cleanup 2026-10-26 (before→after map in the redesign report):
   //  - 'users' (BizAdminView) removed — duplicate directory; its partner
@@ -189,14 +189,14 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   //  - 'inventory' (honest "module not connected" stub) removed from nav — a
   //    dead-end menu item; the component stays for future re-wiring.
   { id: '_sep3', isSeparator: true, groupLabel: 'Polis & Klaim',      roles: ALL_ROLES },
-  { id: 'policy_orders',    label: 'Pesanan Polis',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
-  { id: 'approvals',        label: 'Review Polis',  roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
-  { id: 'claims_admin',     label: 'Antrean Klaim',     roles: [UserRole.MASTER_ADMIN] },
+  { id: 'policy_orders',    label: 'Pesanan Polis',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.OPERATOR] },
+  { id: 'approvals',        label: 'Review Polis',  roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.OPERATOR] },
+  { id: 'claims_admin',     label: 'Antrean Klaim',     roles: [UserRole.MASTER_ADMIN, UserRole.OPERATOR] },
   { id: 'endorsements',     label: 'Endorsement',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'documents',        label: 'Dokumen',       roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   // MITRA & KOMISI
   { id: '_sep4', isSeparator: true, groupLabel: 'Mitra & Komisi',     roles: ALL_ROLES },
-  { id: 'agents',           label: 'Manajemen Mitra',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
+  { id: 'agents',           label: 'Manajemen Mitra',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.OPERATOR] },
   { id: 'agent_agreements', label: 'Perjanjian Mitra',     roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'tnc_admin',        label: 'Syarat & Ketentuan',   roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'commission_ledger',label: 'Buku Komisi',           roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },

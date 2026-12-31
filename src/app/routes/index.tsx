@@ -30,7 +30,7 @@ const HomePage = lazy(() => import('../../../src/pages/HomePage'));
 //     before every portal catch-all (App.tsx 567–613)
 //   • the Admin CMS claims ANY pathname for a signed-in admin (line 636),
 //     BEFORE select-app (647) — the selector never reached an admin
-//   • /operatorapp resolves login-vs-portal internally (620 + 688 + 709)
+//   • /operatorapp hanya meneruskan ke /admin (aplikasi Operator dilebur ke Admin)
 //   • the AuthGate entry gate runs for signed-out /login//custapp//agapps
 //   • /b2bapps signed-out gets its own B2BLogin (same precedence tier as the
 //     AuthGate entry gate, added 2026-11-05 — previously unhandled entirely)
@@ -102,11 +102,12 @@ export const AppRoutes: React.FC<AppRouteProps> = (props) => {
   const isolation = AppIsolationGuard(props);
   if (isolation) return isolation;
 
+  // Alamat lama aplikasi Operator diteruskan ke Admin, sebelum catch-all-nya.
+  const operator = OperatorRoutes(props);
+  if (operator) return operator;
+
   const admin = AdminRoutes(props);
   if (admin) return withSwitcher(admin);
-
-  const operator = OperatorRoutes(props);
-  if (operator) return withSwitcher(operator);
 
   const authGate = AuthEntryRoutes(props);
   if (authGate) return authGate;

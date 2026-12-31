@@ -18,6 +18,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { BarChart3, Building2, ChevronLeft, ChevronRight, ExternalLink, LogOut, RefreshCw, ShieldAlert } from 'lucide-react';
 import { UserRole } from '../../types';
 import { kelompokBerkas, type JenisBerkas } from '../../services/berkas';
+import { PERAN_OPERATOR } from '../../services/berkasAdmin';
 import { getAdminNotifications, markAdminNotificationRead, type SpAdminNotification } from '../../services/supabaseService';
 import { useToast } from '../ui/Toast';
 import { SurePathLogo } from '../Navbar';
@@ -25,6 +26,7 @@ import { APPS } from '../shared/AppSwitcher';
 import { IconStyleProvider } from '../shared/iconStyle';
 import { scrollPortalToTop } from '../shared/scrollReset';
 import { applyDarkMode, readDarkMode } from '../shared/theme';
+import PlatformBroadcastBanner from '../shared/PlatformBroadcastBanner';
 import ScreenWatermark, { maskIdentity } from '../shared/dna/ScreenWatermark';
 import { OverlayPortal } from '../ui/OverlayPortal';
 import PortalFrame, { type LabelRangka } from '../shared/meja/PortalFrame';
@@ -53,6 +55,7 @@ const LogPendaftaranAdmin = lazy(() => import('./meja/LogPendaftaranAdmin'));
 const PengaturanAdmin = lazy(() => import('./meja/PengaturanAdmin'));
 const AgentManagementView = lazy(() => import('./AdminViews').then(m => ({ default: m.AgentManagementView })));
 const UserManagementView = lazy(() => import('./AdminViews').then(m => ({ default: m.UserManagementView })));
+const MitraOperator = lazy(() => import('./meja/MitraOperator'));
 const PembayaranAdmin = lazy(() => import('./meja/PembayaranAdmin'));
 const OpsConsoleView = lazy(() => import('./OpsConsoleView'));
 const PathyTranscriptsView = lazy(() => import('./PathyTranscriptsView'));
@@ -157,6 +160,7 @@ const AdminPortal = ({
   // Hanya Master Admin yang boleh membuka Portal Asuransi (server memeriksa lagi)
   // dan berpindah ke aplikasi SurePath lain.
   const bolehAsuransi = userRole === UserRole.MASTER_ADMIN;
+  const operator = userRole === PERAN_OPERATOR;
   const pindahAplikasi = useCallback((path: string) => { if (navigate) navigate(path); else window.location.assign(path); }, [navigate]);
   usePintasanCari(() => setCariBuka(true));
 
@@ -179,14 +183,15 @@ const AdminPortal = ({
   }, []);
   const allowedKey = useMemo(() => {
     const bawaan = MENU_ITEMS.filter(m => !m.isSeparator && m.roles.includes(userRole)).map(m => m.id);
-    if (userRole === UserRole.MASTER_ADMIN || permsVersion < 0) return bawaan.sort().join(',');
+    // Menu Operator tidak bisa ditambah dari matriks izin: servernya juga menolak.
+    if (userRole === UserRole.MASTER_ADMIN || operator || permsVersion < 0) return bawaan.sort().join(',');
     try {
       const perms: Record<string, string[]> = JSON.parse(localStorage.getItem('SP_ROLE_PERMISSIONS') ?? '{}');
       const allowed = perms[userRole];
       if (allowed?.length) return MENU_ITEMS.filter(m => !m.isSeparator && allowed.includes(m.id)).map(m => m.id).sort().join(',');
     } catch { /* izin tersimpan rusak: pakai bawaan */ }
     return bawaan.sort().join(',');
-  }, [userRole, permsVersion]);
+  }, [userRole, operator, permsVersion]);
   const izin = useMemo<ReadonlySet<string>>(() => new Set(allowedKey ? allowedKey.split(',') : []), [allowedKey]);
 
   // ── Alamat ────────────────────────────────────────────────────────────────
@@ -239,7 +244,7 @@ const AdminPortal = ({
   }, [activeTab]);
 
   // ── Pekerjaan ─────────────────────────────────────────────────────────────
-  const { berkas, data, punyaSumber, memuat, menyegarkan, gagalUntuk, belum, diperbarui, muat } = useBerkasAdmin(izin);
+  const { berkas, data, punyaSumber, memuat, menyegarkan, gagalUntuk, belum, diperbarui, muat } = useBerkasAdmin(izin, operator);
   const anda = useMemo(() => berkas.filter(b => kelompokBerkas(b, 'sp') === 'anda'), [berkas]);
   const hitung = useCallback((id: string) => {
     if (id === 'dashboard') return anda.length;
@@ -318,12 +323,12 @@ const AdminPortal = ({
   const menuCari = useMemo(() => menuUntukCari(izin), [izin]);
   const aksiCari = useMemo<AksiCari[]>(() => [
     { id: 'segarkan', label: 'Perbarui data', ikon: RefreshCw, onPilih: muat },
-    { id: 'angka', label: 'Angka bisnis', ikon: BarChart3, onPilih: () => pergi('dashboard', { lihat: 'angka' }) },
+    ...(operator ? [] : [{ id: 'angka', label: 'Angka bisnis', ikon: BarChart3, onPilih: () => pergi('dashboard', { lihat: 'angka' }) }]),
     ...(bolehAsuransi ? [
       { id: 'asuransi', label: 'Buka Portal Asuransi', ikon: Building2, onPilih: () => setAsuransiBuka(true) },
       ...APLIKASI_LAIN.map(a => ({ id: `app-${a.id}`, label: `Buka ${a.id_}`, ikon: a.Icon, onPilih: () => pindahAplikasi(a.path) })),
     ] : []),
-  ], [muat, pergi, bolehAsuransi, pindahAplikasi]);
+  ], [muat, pergi, bolehAsuransi, operator, pindahAplikasi]);
 
   // ── Tangkapan layar dan cetak (v2.8.8) ────────────────────────────────────
   // Pencegah di tingkat tampilan, bukan pengaman: keamanan sesungguhnya ada di
@@ -365,7 +370,7 @@ const AdminPortal = ({
   const isiMeja = { nama, berkas, buka: alamat.berkas, memuat, menyegarkan, gagal: gagalUntuk(activeTab), diperbarui, onUlang: muat };
   // Satu halaman angka: dari Beranda, dari menu Angka bisnis, dan sebagai Beranda
   // bagi peran yang tidak punya pekerjaan berkas.
-  const angkaBisnis = activeTab === 'analytics' || (activeTab === 'dashboard' && (alamat.lihat === 'angka' || !punyaSumber));
+  const angkaBisnis = !operator && (activeTab === 'analytics' || (activeTab === 'dashboard' && (alamat.lihat === 'angka' || !punyaSumber)));
   const kelolaB2B = activeTab === 'b2b' && alamat.lihat === 'kelola';
   const isiMenu = () => {
     switch (activeTab) {
@@ -430,6 +435,9 @@ const AdminPortal = ({
   };
 
   const renderContent = () => {
+    // Menu di luar izin tidak pernah digambar, juga tidak sekejap sebelum pindah
+    // ke Beranda: menggambarnya sudah meminta datanya ke server.
+    if (activeTab !== 'dashboard' && !izin.has(activeTab)) return null;
     if (activeTab === 'dashboard' && !angkaBisnis) {
       return <BerandaAdmin {...isiMeja} belum={belum} onBuka={bukaBerkas} onAngka={() => { if (izin.has('analytics')) pergi('analytics'); else pergi('dashboard', { lihat: 'angka' }); scrollPortalToTop(); }} />;
     }
@@ -450,6 +458,7 @@ const AdminPortal = ({
         />
       );
     }
+    if (operator && activeTab === 'agents') return <MitraOperator onBerkas={(id) => { bukaBerkas(id); scrollPortalToTop(); }} />;
     return (
       <>
         {kelolaB2B
@@ -492,6 +501,7 @@ const AdminPortal = ({
         onKembali={alamat.berkas ? () => pergi(activeTab) : alamat.lihat ? () => pilihMenu(activeTab) : null}
       >
         <PenyediaAdmin value={konteks}>
+          {operator && <PlatformBroadcastBanner target="operator" wrapperClassName="pb-3" />}
           <AnimatePresence mode="wait" initial={false}>
             <motion.div
               key={kunciHal}

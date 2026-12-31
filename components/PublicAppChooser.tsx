@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, BriefcaseBusiness, Building2, ShieldCheck, UserRound, ChevronLeft } from 'lucide-react';
+import { ArrowRight, BriefcaseBusiness, Building2, UserRound, ChevronLeft } from 'lucide-react';
 import { AdminStyles, triggerAdminRipple } from './admin/dashboard/ui';
 import { isCustomerPortalOpen } from '../services/customerPortal';
 
@@ -14,7 +14,6 @@ type AppChoice = {
 const ALL_CHOICES: AppChoice[] = [
   { href: '/custapp', title: 'Nasabah', tag: 'Personal', description: 'Beli polis, ajukan klaim, dan pantau perlindungan.', Icon: UserRound },
   { href: '/agapps', title: 'Mitra', tag: 'Agen Resmi', description: 'Kelola nasabah, buat penawaran, dan pantau komisi.', Icon: BriefcaseBusiness },
-  { href: '/operatorapp', title: 'Operator', tag: 'Internal Ops', description: 'Kelola verifikasi, klaim, dan antrean layanan.', Icon: ShieldCheck },
   { href: '/admin', title: 'Admin', tag: 'Command Center', description: 'Kelola produk, pengguna, dan operasional platform.', Icon: Building2 },
 ];
 
@@ -23,7 +22,7 @@ const ALL_CHOICES: AppChoice[] = [
 const choices = () => ALL_CHOICES.filter((c) => c.href !== '/custapp' || isCustomerPortalOpen());
 
 // v2.28.0 — the store app (Capacitor build) only carries the two consumer
-// apps. Operator, Admin, B2B and Insurer stay on the web, so the native
+// apps. Admin, B2B and Insurer stay on the web, so the native
 // chooser shows Nasabah and Mitra only and drops the links to the website
 // and the other portals (store review rejects an app whose entry screen
 // leads into staff tools or out to a marketing site).

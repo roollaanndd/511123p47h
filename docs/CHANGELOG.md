@@ -1,5 +1,20 @@
 # SurePath - Changelog
 
+## v2.109.0 - 2026-12-31
+
+### Operator bekerja di Admin, tanpa urusan uang
+
+Pilihan pemilik 30 Des 2026: aplikasi Operator yang terpisah dilebur ke Admin.
+
+- **Satu tempat kerja**: akun Operator masuk lewat `/admin` dan memakai Meja kerja yang sama dengan Admin, dengan lima menu: Beranda, Order polis, Klaim, Prospek kontak, dan Daftar mitra. Alamat lama `/operatorapp` diteruskan ke sana, jadi bookmark dan ikon di HP tetap jalan.
+- **Order**: meninjau, menyetujui, menolak, dan mengirim ke asuransi. Penerbitan polis dikerjakan Admin; ordernya tampil sebagai "Menunggu Admin".
+- **Klaim**: mencocokkan berkas, meminta dokumen, lalu meneruskan ke Admin untuk diputuskan.
+- **Mitra**: daftar mitra dengan pencarian, pendaftaran, dan pemeriksaan tiga foto verifikasi (KTP, selfie, buku tabungan). Pemeriksaan foto ini sekarang juga ada di berkas mitra untuk Admin.
+- **Uang**: pembayaran, penarikan, komisi, dan angka bisnis dikerjakan Admin dan Keuangan. Batasnya dijaga server (`_shared/operatorScope.ts`), bukan hanya menu.
+- Menu Admin di luar izin sebuah akun tidak lagi digambar sekejap sebelum kembali ke Beranda.
+- **Pemasangan**: web lebih dulu, lalu `data-gateway`, lalu migrasi `20261231090000`. Berkas aplikasi Operator yang lama dihapus di rilis terpisah setelah ini stabil.
+- **Uji**: `operatorScope`, `operatorDiAdmin`, `appIsolation`, `portalNasabah`.
+
 ## v2.107.0 - 2026-12-31
 
 ### Beli mobil: layar lebih lega dan panduan untuk mitra baru

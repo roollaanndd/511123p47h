@@ -7,7 +7,7 @@
 // dibuka peran ini tidak pernah diminta ke server.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IZIN_SUMBER, NAMA_SUMBER, muatSumber, sumberUntuk, type KunciSumber } from '../../../services/adminBerkas';
-import { susunBerkasAdmin, type BerkasAdmin, type SumberAdmin } from '../../../services/berkasAdmin';
+import { susunBerkasAdmin, untukOperator, type BerkasAdmin, type SumberAdmin } from '../../../services/berkasAdmin';
 
 // Pemuatan berkala sengaja jarang: notifikasi admin yang diperiksa tiap menit
 // (AdminPortal) memicu pemuatan begitu ada yang baru. Server menghitung setiap
@@ -51,7 +51,7 @@ export function gagalDiMenu(menu: string, sumber: KunciSumber[], rusak: KunciSum
   return isi ? { isi, sebagian: punya.some((k) => !rusak.includes(k)) } : null;
 }
 
-export function useBerkasAdmin(izin: ReadonlySet<string>): DataBerkasAdmin {
+export function useBerkasAdmin(izin: ReadonlySet<string>, operator = false): DataBerkasAdmin {
   const kunciIzin = sumberUntuk(izin).join(',');
   const sumber = useMemo(() => (kunciIzin ? (kunciIzin.split(',') as KunciSumber[]) : []), [kunciIzin]);
   const [data, setData] = useState<SumberAdmin>({});
@@ -111,7 +111,7 @@ export function useBerkasAdmin(izin: ReadonlySet<string>): DataBerkasAdmin {
     return () => { window.clearInterval(jam); document.removeEventListener('visibilitychange', terlihat); };
   }, [muat, sumber.length]);
 
-  const berkas = useMemo(() => susunBerkasAdmin(data, kini), [data, kini]);
+  const berkas = useMemo(() => { const semua = susunBerkasAdmin(data, kini); return operator ? untukOperator(semua) : semua; }, [data, kini, operator]);
   const belum = useMemo(() => new Set(gagal.filter((k) => !pernah.has(k))), [gagal, pernah]);
   const gagalUntuk = useCallback((menu: string) => gagalDiMenu(menu, sumber, gagal), [sumber, gagal]);
   return { berkas, data, punyaSumber: sumber.length > 0, memuat, menyegarkan, gagalUntuk, belum, diperbarui, muat: useCallback(() => { void muat(); }, [muat]) };
