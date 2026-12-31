@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowLeft, Shield, Car, CheckCircle } from 'lucide-react';
 import { Language } from '../../types';
-import { SUREPATH_WHATSAPP } from '../../constants';
+import { SUREPATH_EMAIL, SUREPATH_WHATSAPP_ON, surepathWhatsAppUrl } from '../../constants';
 import { isCustomerPortalOpen } from '../../services/customerPortal';
 import SiteLayout from './site/SiteLayout';
 import { SitePageProps } from './site/siteKit';
@@ -141,13 +141,13 @@ export default function PremiumCalculatorPage(props: Props) {
     });
     localStorage.setItem('sp_calc_leads', JSON.stringify(existing));
 
-    // Open WhatsApp
+    // Lewat WhatsApp bila WhatsApp website menyala, kalau tidak lewat email ke tim.
     const coverageLabel = coverage === 'allRisk' ? 'All Risk' : 'TLO';
     const wilayahLabel = wilayahOptions.find(w => w.key === wilayah)?.label ?? wilayah;
-    const text = encodeURIComponent(
-      `Halo SurePath, saya ${leadName} ingin tanya asuransi mobil ${coverageLabel} harga Rp${hargaJuta}juta di ${wilayahLabel}`
-    );
-    window.open(`https://wa.me/${SUREPATH_WHATSAPP}?text=${text}`, '_blank');
+    const text = `Halo SurePath, saya ${leadName} ingin tanya asuransi mobil ${coverageLabel} harga Rp${hargaJuta}juta di ${wilayahLabel}`;
+    const waHref = surepathWhatsAppUrl(text);
+    if (waHref) window.open(waHref, '_blank');
+    else window.location.href = `mailto:${SUREPATH_EMAIL}?subject=${encodeURIComponent(`Penawaran asuransi mobil ${coverageLabel}`)}&body=${encodeURIComponent(`${text}\nNo. HP: ${leadWa}`)}`;
     setStep('success');
   }
 
@@ -392,7 +392,9 @@ export default function PremiumCalculatorPage(props: Props) {
                 {t('Dapatkan penawaran resmi dari agen SurePath', 'Get an official quote from a SurePath agent')}
               </h3>
               <p style={{ margin: '0 0 16px', fontSize: 13, color: '#4A504C' }}>
-                {t('Isi data berikut dan kami akan menghubungi kamu via WhatsApp.', 'Fill in the details below and we will contact you via WhatsApp.')}
+                {SUREPATH_WHATSAPP_ON
+                  ? t('Isi data berikut dan kami akan menghubungi kamu via WhatsApp.', 'Fill in the details below and we will contact you via WhatsApp.')
+                  : t('Isi data berikut, lalu kirim lewat email ke tim kami.', 'Fill in the details below, then send them to our team by email.')}
               </p>
 
               {step === 'success' ? (
@@ -423,7 +425,7 @@ export default function PremiumCalculatorPage(props: Props) {
                   </div>
                   <div>
                     <label style={{ display: 'block', fontSize: 13, fontWeight: 500, marginBottom: 6, color: '#4A504C' }}>
-                      {t('No. WhatsApp', 'WhatsApp Number')}
+                      {SUREPATH_WHATSAPP_ON ? t('No. WhatsApp', 'WhatsApp Number') : t('No. HP', 'Phone number')}
                     </label>
                     <input
                       type="tel"

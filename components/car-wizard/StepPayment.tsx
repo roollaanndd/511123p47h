@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Check, Clock, Loader2, ShieldCheck, Lock, Info } from 'lucide-react';
 import { formatIDR } from './WizardUI';
 import { ClayCard } from '../ui';
+import { SUREPATH_EMAIL } from '../../constants';
 
 interface StepPaymentProps {
   premiumBreakdown: any;
@@ -91,7 +92,7 @@ const StepPayment: React.FC<StepPaymentProps> = ({ premiumBreakdown, onPaymentSu
                         <ol className="text-[0.6rem] text-amber-700 dark:text-amber-300 space-y-1 list-decimal list-inside">
                            <li>Transfer ke BCA a.n. <strong>PT Ruang Proteksi Indonesia</strong> — <strong>5730-807-807</strong></li>
                            <li>Cantumkan <strong>Nomor QS</strong> sebagai berita transfer</li>
-                           <li>Simpan bukti transfer, kirim ke agen atau WhatsApp SurePath</li>
+                           <li>Simpan bukti transfer, kirim ke agen atau email {SUREPATH_EMAIL}</li>
                         </ol>
                         <p className="text-[0.55rem] text-amber-600 dark:text-amber-400 italic pt-1">
                            Pembayaran BUKAN otomatis menjamin coverage aktif. Coverage aktif hanya jika polis resmi dari asuransi sudah terbit.

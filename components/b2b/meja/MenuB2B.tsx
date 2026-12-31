@@ -4,7 +4,7 @@
 // isinya. Berkas terbuka di sebelah daftarnya dengan panel dan tab yang sama,
 // jadi pekerjaan yang bisa selesai di Beranda juga bisa selesai di sini.
 import React, { useMemo } from 'react';
-import { MessageCircle, Plus, RefreshCw } from 'lucide-react';
+import { Mail, MessageCircle, Plus, RefreshCw } from 'lucide-react';
 import { Language } from '../../../types';
 import type { SpB2BBatch, SpNotification } from '../../../services/supabaseService';
 import { penawaranBisaDiterima, type Berkas, type LangBerkas, type SumberPengajuan } from '../../../services/berkas';
@@ -20,7 +20,7 @@ import { tabB2B } from './IsiB2B';
 import { useLaporKlaim } from './konteksKlaim';
 import { tujuanAjukanLagi } from '../menuB2B';
 import type { B2BClaim } from '../../../services/b2bClaims';
-import { SUREPATH_WHATSAPP } from '../../../constants';
+import { SUREPATH_EMAIL, SUREPATH_WHATSAPP_ON, surepathWhatsAppUrl } from '../../../constants';
 
 interface Props {
   menu: B2BMenuBerkas;
@@ -63,6 +63,10 @@ const MenuB2B: React.FC<Props> = ({
   const toast = useToast();
 
   const lapor = useLaporKlaim();
+  // Lapor klaim sebelum portal klaim aktif: WhatsApp bila saklar WhatsApp SurePath
+  // menyala (constants.ts), kalau tidak lewat email dengan perusahaan di subjek.
+  const klaimPesan = t(`Halo SurePath, saya dari ${perusahaan} ingin melaporkan klaim.`, `Hello SurePath, I am from ${perusahaan} and would like to report a claim.`);
+  const klaimWa = surepathWhatsAppUrl(klaimPesan);
 
   const isi = useMemo(() => (menu === 'batches'
     ? berkas.filter((b) => b.jenis === 'batch')
@@ -121,7 +125,9 @@ const MenuB2B: React.FC<Props> = ({
         { id: 'batal', label: t('Tidak disetujui', 'Not approved'), cocok: (b) => b.batal },
       ],
       ikon: 'claims', kosong: klaimAktif === false
-        ? [t('Lapor klaim lewat portal segera aktif', 'Claims in the portal are coming soon'), t('Sementara itu, laporkan lewat WhatsApp SurePath. Siapkan pelat nomor, tanggal dan lokasi kejadian, foto kerusakan, serta surat laporan polisi bila ada.', 'Until then, report through SurePath on WhatsApp. Have the plate number, date and place, photos of the damage, and any police report ready.')]
+        ? [t('Lapor klaim lewat portal segera aktif', 'Claims in the portal are coming soon'), (SUREPATH_WHATSAPP_ON
+          ? t('Sementara itu, laporkan lewat WhatsApp SurePath. Siapkan pelat nomor, tanggal dan lokasi kejadian, foto kerusakan, serta surat laporan polisi bila ada.', 'Until then, report through SurePath on WhatsApp. Have the plate number, date and place, photos of the damage, and any police report ready.')
+          : t(`Sementara itu, laporkan lewat email ke ${SUREPATH_EMAIL}. Sertakan pelat nomor, tanggal dan lokasi kejadian, foto kerusakan, serta surat laporan polisi bila ada.`, `Until then, report by email to ${SUREPATH_EMAIL}. Include the plate number, date and place, photos of the damage, and any police report.`))]
         : [t('Belum ada klaim', 'No claims yet'), pantau ? t('Klaim dari klien akan muncul di sini.', 'Client claims will show here.') : t('Bila unit Anda mengalami kejadian, laporkan di sini. Anda bisa melihat sampai mana klaimnya diperiksa.', 'If something happens to one of your units, report it here. You can follow how far the review has come.')],
       buat: ['claims', t('Lapor klaim', 'Report a claim')],
     },
@@ -158,7 +164,9 @@ const MenuB2B: React.FC<Props> = ({
           <div className="mj-aksi">
             {pantau ? <Tombol onClick={onUlang}>{t('Perbarui', 'Refresh')}</Tombol>
               : menu === 'claims' && klaimAktif === false
-                ? <a className="mj-b" data-jenis="utama" href={`https://wa.me/${SUREPATH_WHATSAPP}?text=${encodeURIComponent(t(`Halo SurePath, saya dari ${perusahaan} ingin melaporkan klaim.`, `Hello SurePath, I am from ${perusahaan} and would like to report a claim.`))}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden />{t('Lapor lewat WhatsApp', 'Report on WhatsApp')}</a>
+                ? (klaimWa
+                  ? <a className="mj-b" data-jenis="utama" href={klaimWa} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden />{t('Lapor lewat WhatsApp', 'Report on WhatsApp')}</a>
+                  : <a className="mj-b" data-jenis="utama" href={`mailto:${SUREPATH_EMAIL}?subject=${encodeURIComponent(t(`Lapor klaim: ${perusahaan}`, `Claim report: ${perusahaan}`))}&body=${encodeURIComponent(klaimPesan)}`}><Mail size={18} aria-hidden />{t('Lapor lewat email', 'Report by email')}</a>)
                 : buat(true)}
           </div>
         </div>
