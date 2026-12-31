@@ -2,14 +2,16 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  bacaPopup, catatPopup, halamanWebBoleh, kunciPopup, layarSibuk, pilihPopup, TAHUN_BARU, type KeadaanPopup,
+  bacaPopup, catatPembukaan, catatPopup, halamanWebBoleh, JEDA, KUNCI_BUKA, kunciPopup, layarSibuk, pernahMain, pilihPopup, TAHUN_BARU, ULANG_GAME, type KeadaanPopup,
 } from '../popupIklan';
+import { GAMBAR_GAME } from '../../components/shared/iklan/AdeganGame';
 import { GAMBAR_TAHUN_BARU } from '../../components/shared/iklan/AdeganTahunBaru';
+import { AGENT_GAMES } from '../../components/agent/game/registry';
 
 const HP = 'Mozilla/5.0 (Linux; Android 14; SM-A155F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36';
 const satuJan = Date.parse('2027-01-01T09:00:00+07:00');
 const k = (ubah: Partial<KeadaanPopup> = {}): KeadaanPopup => ({
-  tempat: 'web', path: '/', search: '', referrer: '', halamanKe: 1, ua: HP, otomatis: false, catatan: {}, now: satuJan, ...ubah,
+  tempat: 'web', path: '/', search: '', referrer: '', halamanKe: 1, ua: HP, otomatis: false, catatan: {}, sudahMain: false, now: satuJan, ...ubah,
 });
 const id = (ubah?: Partial<KeadaanPopup>) => pilihPopup(k(ubah))?.id ?? null;
 
@@ -52,6 +54,40 @@ describe('ucapan Tahun Baru', () => {
   });
 });
 
+describe('ajakan main', () => {
+  const tb = kunciPopup('tahun-baru', 'app');
+  const game = kunciPopup('game', 'app');
+  const app = (ubah: Partial<KeadaanPopup>) => id({ tempat: 'app', path: '/agapps', ...ubah });
+
+  it('menyusul ucapan Tahun Baru setelah jedanya, bukan di pembukaan yang sama', () => {
+    expect(app({ catatan: { [tb]: { n: 1, at: satuJan - JEDA + 1 } } })).toBeNull();
+    expect(app({ catatan: { [tb]: { n: 1, at: satuJan - JEDA } } })).toBe('game');
+  });
+
+  it('tidak menyapa mitra yang baru pertama kali membuka aplikasi', () => {
+    const nanti = TAHUN_BARU.selesai + 1;
+    expect(app({ now: nanti })).toBeNull();
+    expect(app({ now: nanti, catatan: { [KUNCI_BUKA]: { n: 1, at: nanti - 60_000 } } })).toBeNull();
+    expect(app({ now: nanti, catatan: { [KUNCI_BUKA]: { n: 1, at: nanti - JEDA } } })).toBe('game');
+  });
+
+  it('sekali lagi seminggu kemudian hanya bila belum pernah main, lalu selesai', () => {
+    const now = TAHUN_BARU.selesai + 1;
+    const c = (n: number, at: number) => ({ [KUNCI_BUKA]: { n: 1, at: 0 }, [game]: { n, at } });
+    expect(app({ now, catatan: c(1, now - ULANG_GAME + 1) })).toBeNull();
+    expect(app({ now, catatan: c(1, now - ULANG_GAME) })).toBe('game');
+    expect(app({ now, catatan: c(1, now - ULANG_GAME), sudahMain: true })).toBeNull();
+    expect(app({ now, catatan: c(2, now - 9 * ULANG_GAME) })).toBeNull();
+  });
+
+  it('tidak pernah di website, juga lewat alamat', () => {
+    const now = TAHUN_BARU.selesai + 1;
+    expect(id({ now, catatan: { [KUNCI_BUKA]: { n: 1, at: 0 } } })).toBeNull();
+    expect(id({ now, search: '?popup=game' })).toBeNull();
+    expect(pilihPopup(k({ now, tempat: 'app', path: '/agapps', search: '?popup=game' }))).toEqual({ id: 'game', diminta: true });
+  });
+});
+
 describe('catatan di perangkat', () => {
   beforeEach(() => localStorage.clear());
   afterEach(() => localStorage.clear());
@@ -64,6 +100,15 @@ describe('catatan di perangkat', () => {
     expect(bacaPopup()).toEqual({});
     localStorage.setItem('sp_popup_iklan', '{"x":{"n":"1"},"y":null}');
     expect(bacaPopup()).toEqual({});
+  });
+
+  it('mengingat pembukaan pertama saja, dan tahu gamenya pernah dimainkan', () => {
+    catatPembukaan(100);
+    catatPembukaan(200);
+    expect(bacaPopup()).toEqual({ [KUNCI_BUKA]: { n: 1, at: 100 } });
+    expect(pernahMain()).toBe(false);
+    localStorage.setItem('surepath:agent-game:ular:a1', '{"version":1}');
+    expect(pernahMain()).toBe(true);
   });
 });
 
@@ -82,8 +127,14 @@ describe('menunggu giliran', () => {
 describe('ringan', () => {
   it('semua gambar adegannya ada dan jumlahnya di bawah 200 KB', () => {
     const akar = join(__dirname, '../../public');
-    for (const g of GAMBAR_TAHUN_BARU) expect(existsSync(join(akar, g)), g).toBe(true);
-    expect(GAMBAR_TAHUN_BARU.reduce((n, g) => n + statSync(join(akar, g)).size, 0)).toBeLessThan(200 * 1024);
+    for (const daftar of [GAMBAR_TAHUN_BARU, GAMBAR_GAME]) {
+      for (const g of daftar) expect(existsSync(join(akar, g)), g).toBe(true);
+      expect(daftar.reduce((n, g) => n + statSync(join(akar, g)).size, 0)).toBeLessThan(200 * 1024);
+    }
+  });
+  it('jumlah game di kalimat dan di lantai ubinnya mengikuti daftar game', () => {
+    expect(readFileSync(join(__dirname, '../../components/shared/iklan/PopupGame.tsx'), 'utf8')).toContain(`ada ${AGENT_GAMES.length} game singkat`);
+    expect(GAMBAR_GAME.filter(g => g.includes('/ubin-'))).toHaveLength(AGENT_GAMES.length);
   });
   it('gerak berhenti bila perangkat memintanya', () => {
     const css = readFileSync(join(__dirname, '../../src/styles/popup-iklan.css'), 'utf8');

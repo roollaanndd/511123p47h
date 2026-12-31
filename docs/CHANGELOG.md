@@ -1,5 +1,18 @@
 # SurePath - Changelog
 
+## v2.111.0 - 2026-12-31
+
+### Pop-up ajakan main di Apps Mitra
+
+Permintaan pemilik 31 Des 2026: pop-up bergaya iklan yang memberi tahu ada game yang bisa dimainkan, hanya di aplikasi.
+
+- **Adegannya** satu taman kertas dari gambar game yang sudah ada: huruf "MAIN DULU" dibalik seperti Tebak Kata, balok ditumpuk, kuda catur mengambil bidak, ular makan mangga lalu kancil tertawa, dan ubin kedelapan menutup barisnya. Delapan ubin, delapan game. Tidak ada gambar baru yang diunduh selain 97 KB yang juga dipakai gamenya.
+- **Tombolnya** "Buka Game" langsung ke menu Game. Menutup sendiri setelah 10 detik, dengan cara tutup yang sama seperti ucapan Tahun Baru.
+- **Kapan tampil**: hanya di Beranda, paling cepat 4 jam setelah aplikasi pertama kali dibuka atau setelah pop-up lain. Sekali lagi seminggu kemudian hanya bila gamenya belum pernah dimainkan di HP itu, lalu tidak pernah lagi.
+- Tidak menjanjikan hadiah. Tidak ada perubahan server atau database.
+- `/agapps?popup=game` membukanya untuk dilihat.
+- **Uji**: `popupIklan`, `popupIklanKartu`, `tests/popupIklan.spec.ts`.
+
 ## v2.110.1 - 2026-12-31
 
 ### Apps Mitra: kotak premi hitam di Buat penawaran diganti
