@@ -1,7 +1,6 @@
 // Kartu premi di ringkasan penawaran (menggantikan kotak hitam).
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import React from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import QuotePremiumCard, { type QuotePremiumCardProps } from '../../components/agent/ui/QuotePremiumCard';
