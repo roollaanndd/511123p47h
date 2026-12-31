@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest';
 import {
-  OFFLINE_ERRORS, OFFLINE_POLICY_AGENT_ENTRY, cleanReading, drawnFor, exceptionRate, missingForSubmit, offlineEarnings, offlineError, policyKey, productRate,
+  OFFLINE_ERRORS, cleanReading, drawnFor, exceptionRate, missingForSubmit, offlineEarnings, offlineError, policyKey, productRate,
   readOfflineFields, reviewWarnings, totalPremium,
 } from '../../supabase/functions/_shared/offlinePolicy.ts';
 import { computeAgentEarnings } from '../../supabase/functions/_shared/agentEarnings.ts';
@@ -141,7 +141,7 @@ function dbPalsu(tabel: Record<string, Baris[]>, rpc: (fn: string, a: Baris) => 
   return { log, db: { from: dari, rpc: async (fn: string, a: Baris) => { log.push({ rpc: fn, a }); const r = rpc(fn, a); return { data: r.data ?? null, error: r.error ?? null }; }, storage: { from: (b: string) => ({ upload: async (path: string) => { log.push({ upload: b, path }); return { error: null }; }, createSignedUrl: async (path: string, ttl: number) => ({ data: { signedUrl: `https://contoh.test/${path}?ttl=${ttl}` }, error: null }), download: async () => ({ data: null, error: { message: 'x' } }), remove: async () => ({}), getPublicUrl: (p: string) => ({ data: { publicUrl: p } }) }) } } };
 }
 const kasus = (x: Baris = {}): Baris => ({
-  ...ISIAN, id: KASUS, case_number: 'PM-26-000001', source: 'ADMIN', status: 'APPROVED', version: 3, total_premium: 11_560_000, commission_rate: 0.1, commission_rate_source: 'PRODUCT', commission_amount: 700_000, coin_rate: 0.02, coin_reward: 24_000,
+  ...ISIAN, id: KASUS, case_number: 'PM-26-000001', status: 'APPROVED', version: 3, total_premium: 11_560_000, commission_rate: 0.1, commission_rate_source: 'PRODUCT', commission_amount: 700_000, coin_rate: 0.02, coin_reward: 24_000,
   insurer_commission_rate: 0.15, insurer_income_rate: 0.02, created_by: STAF, edited_by: STAF, submitted_by: STAF, decided_by: BOS, order_id: ORDER, decision_note: 'catatan dalam', cancel_reason: null, ...x,
 });
 const isiDb = (c = kasus()): Record<string, Baris[]> => ({
@@ -270,67 +270,37 @@ describe('gateway: uang dan berkas', () => {
   });
 });
 
-describe('gateway: mitra melapor sendiri', () => {
-  const kosong = (): Record<string, Baris[]> => ({ ...isiDb(), sp_offline_policies: [] as Baris[], sp_offline_policy_documents: [] as Baris[], sp_offline_policy_events: [] as Baris[] });
-  const LAPORAN = { client_name: 'PT Contoh', product_line: 'PROPERTY', policy_number: 'PAR-77', object_name: 'Toko', start_date: '2026-12-01', request_key: KUNCI };
-  const lapor = (x: Baris = {}) => kasus({ source: 'AGENT', status: 'REPORTED', created_by: AGEN, edited_by: null, submitted_by: null, order_id: null, version: 1, ...x });
-  it('terbuka untuk mitra, tetap tertutup untuk peran lain', async () => {
-    expect(OFFLINE_POLICY_AGENT_ENTRY).toBe(true);
-    expect((await panggil('agent_list_offline_policies', 'AGENT')).body.data.can_report).toBe(true);
-    for (const peran of ['ADMIN', 'OPERATOR', 'INSURANCE_ADMIN', 'CUSTOMER']) expect((await panggil('agent_report_offline_policy', peran, LAPORAN)).status, peran).toBe(403);
-  });
-  it('laporan selalu atas nama mitra itu sendiri, tanpa komisi atau status kiriman browser', async () => {
-    const isi = kosong(); const db = dbPalsu(isi);
-    const r = await panggil('agent_report_offline_policy', 'AGENT', { ...LAPORAN, agent_id: LAIN, status: 'APPROVED', source: 'ADMIN', commission_rate: 0.3, commission_amount: 9_000_000, coin_reward: 99_999, base_premium: 1_000_000_000 }, db);
-    expect(r.status).toBe(200);
-    expect(isi.sp_offline_policies[0]).toMatchObject({ agent_id: AGEN, created_by: AGEN, source: 'AGENT', status: 'REPORTED', policy_number: 'PAR-77' });
-    for (const k of ['commission_rate', 'commission_amount', 'coin_reward', 'order_id']) expect(isi.sp_offline_policies[0][k] ?? null, k).toBeNull();
-    expect(Number(isi.sp_offline_policies[0].base_premium ?? 0)).toBe(0);
-    expect(r.log.some((x) => x.rpc)).toBe(false);
-    expect(isi.sp_admin_notifications).toHaveLength(1);
-    await panggil('agent_report_offline_policy', 'AGENT', LAPORAN, db);
-    expect(isi.sp_offline_policies).toHaveLength(1);
-  });
-  it('nomor yang sudah ia laporkan ditolak, nomor milik mitra lain tidak dibocorkan', async () => {
-    const isi = { ...kosong(), sp_offline_policies: [lapor({ policy_number: 'PAR 77' })] };
-    expect((await panggil('agent_report_offline_policy', 'AGENT', LAPORAN, dbPalsu(isi))).body.code).toBe('POLICY_DUPLICATE');
-    expect((await panggil('agent_report_offline_policy', 'AGENT', LAPORAN, dbPalsu({ ...kosong(), sp_offline_policies: [lapor({ policy_number: 'PAR 77', agent_id: LAIN, created_by: LAIN })] }))).status).toBe(200);
-  });
-  it('komisi dan koin tidak dijanjikan sebelum disetujui', async () => {
-    for (const status of ['REPORTED', 'NEEDS_AGENT', 'SUBMITTED', 'RETURNED']) {
-      const isi = () => dbPalsu(isiDb(lapor({ status })));
-      const satu = (await panggil('agent_get_offline_policy', 'AGENT', { id: KASUS }, isi())).body.data;
-      const daftar = (await panggil('agent_list_offline_policies', 'AGENT', {}, isi())).body.data.rows[0];
-      for (const c of [satu, daftar]) for (const k of ['commission_rate', 'commission_amount', 'coin_reward']) expect(c[k], `${status} ${k}`).toBeNull();
+describe('gateway: hanya admin yang mencatat', () => {
+  const lewat = (x: Baris) => dbPalsu(isiDb(kasus({ order_id: null, version: 1, ...x })));
+  it('mitra tidak punya jalan membuat, mengubah, atau mengunggah', async () => {
+    // Keputusan pemilik, 31 Desember 2026: yang membuat atau menambahkan adalah admin SurePath.
+    for (const aksi of ['agent_report_offline_policy', 'agent_answer_offline_policy']) expect(await handleOfflinePolicyAction(aksi, {} as never), aksi).toBeNull();
+    for (const status of ['DRAFT', 'SUBMITTED', 'RETURNED']) {
+      const db = lewat({ status });
+      expect((await panggil('admin_save_offline_policy', 'AGENT', { ...ISIAN, request_key: KUNCI }, db)).status).toBe(403);
+      expect((await panggil('offline_policy_upload', 'AGENT', { id: KASUS, kind: 'POLICY', mime_type: 'application/pdf', file_b64: btoa('%PDF-1.7\n%%EOF') }, db)).status).toBe(403);
+      expect((await panggil('offline_policy_read', 'AGENT', { document_id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }, db)).status).toBe(403);
+      expect(db.log).toEqual([]);
     }
   });
-  it('menjawab permintaan SurePath mengembalikan laporan ke admin', async () => {
-    const isi = isiDb(lapor({ status: 'NEEDS_AGENT' })); const db = dbPalsu(isi);
-    expect((await panggil('agent_answer_offline_policy', 'AGENT', { id: KASUS, note: ' ' }, db)).body.code).toBe('OFFLINE_ANSWER_EMPTY');
-    expect((await panggil('agent_answer_offline_policy', 'AGENT', { id: KASUS, note: 'Bukan punya saya' }, db, LAIN)).status).toBe(404);
-    expect((await panggil('agent_answer_offline_policy', 'AGENT', { id: KASUS, note: 'Teleponnya 0812 contoh' }, db)).status).toBe(200);
-    expect(isi.sp_offline_policies[0]).toMatchObject({ status: 'REPORTED', version: 2 });
-    expect(isi.sp_offline_policy_events.at(-1)).toMatchObject({ kind: 'ANSWERED', actor_id: AGEN });
-    expect((await panggil('agent_answer_offline_policy', 'AGENT', { id: KASUS, note: 'Sekali lagi' }, db)).body.code).toBe('OFFLINE_WRONG_STATUS');
+  it('komisi dan koin tidak dijanjikan sebelum disetujui', async () => {
+    for (const status of ['SUBMITTED', 'RETURNED']) {
+      const satu = (await panggil('agent_get_offline_policy', 'AGENT', { id: KASUS }, lewat({ status }))).body.data;
+      const daftar = (await panggil('agent_list_offline_policies', 'AGENT', {}, lewat({ status }))).body.data.rows[0];
+      for (const c of [satu, daftar]) {
+        expect(c.status).toBe('SUBMITTED');
+        for (const k of ['commission_rate', 'commission_amount', 'coin_reward']) expect(c[k], `${status} ${k}`).toBeNull();
+      }
+    }
   });
-  it('mitra hanya mengunggah berkas laporannya, dan terkunci setelah diajukan', async () => {
-    const f = (x: Baris) => ({ id: KASUS, kind: 'POLICY', mime_type: 'application/pdf', file_b64: btoa('%PDF-1.7\n%%EOF'), ...x });
-    const db = (x: Baris = {}) => dbPalsu(isiDb(lapor(x)));
-    expect((await panggil('offline_policy_upload', 'AGENT', f({}), db())).status).toBe(200);
-    expect((await panggil('offline_policy_upload', 'AGENT', f({ kind: 'PAYMENT_PROOF' }), db())).status).toBe(200);
-    expect((await panggil('offline_policy_upload', 'AGENT', f({ kind: 'INVOICE' }), db())).status).toBe(400);
-    expect((await panggil('offline_policy_upload', 'AGENT', f({}), db(), LAIN)).status).toBe(404);
-    expect((await panggil('offline_policy_upload', 'AGENT', f({}), db({ status: 'SUBMITTED' }))).body.code).toBe('OFFLINE_LOCKED');
-  });
-  it('catatan admin yang ditutup tidak muncul di aplikasi mitra', async () => {
-    const isi = () => dbPalsu(isiDb(kasus({ status: 'REJECTED', order_id: null })));
-    expect((await panggil('agent_list_offline_policies', 'AGENT', {}, isi())).body.data.rows).toEqual([]);
+  it('catatan yang ditolak atau ditutup tidak muncul di aplikasi mitra', async () => {
+    const isi = () => lewat({ status: 'REJECTED' });
+    expect((await panggil('agent_list_offline_policies', 'AGENT', {}, isi())).body.data).toEqual({ rows: [] });
     expect((await panggil('agent_get_offline_policy', 'AGENT', { id: KASUS }, isi())).status).toBe(404);
-    expect((await panggil('agent_list_offline_policies', 'AGENT', {}, dbPalsu(isiDb(lapor({ status: 'REJECTED' }))))).body.data.rows).toHaveLength(1);
   });
-  it('menutup laporan lewat fungsi database, dengan versi dan alasan', async () => {
-    const r = await panggil('admin_close_offline_policy', 'ADMIN', { id: KASUS, version: 1, note: 'Bukan polis SurePath' }, dbPalsu(isiDb(lapor())));
-    expect(r.log.find((x) => x.rpc)).toMatchObject({ rpc: 'sp_offline_close', a: { p_case: KASUS, p_actor: STAF, p_version: 1, p_note: 'Bukan polis SurePath' } });
-    expect((await panggil('admin_close_offline_policy', 'AGENT', { id: KASUS, version: 1, note: 'coba' }, dbPalsu(isiDb(lapor())))).status).toBe(403);
+  it('menutup catatan lewat fungsi database, dengan versi dan alasan', async () => {
+    const r = await panggil('admin_close_offline_policy', 'ADMIN', { id: KASUS, version: 1, note: 'Tidak jadi dipakai' }, lewat({ status: 'DRAFT' }));
+    expect(r.log.find((x) => x.rpc)).toMatchObject({ rpc: 'sp_offline_close', a: { p_case: KASUS, p_actor: STAF, p_version: 1, p_note: 'Tidak jadi dipakai' } });
+    expect((await panggil('admin_close_offline_policy', 'AGENT', { id: KASUS, version: 1, note: 'coba' }, lewat({ status: 'DRAFT' }))).status).toBe(403);
   });
 });

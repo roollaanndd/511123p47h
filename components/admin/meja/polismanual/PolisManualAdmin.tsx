@@ -40,7 +40,7 @@ const PolisManualAdmin: React.FC<{ peran: string }> = ({ peran }) => {
   useEffect(() => { window.scrollTo?.({ top: 0 }); }, [layar]);
 
   /** Giliran saya: melengkapi, memutuskan, atau memastikan pembayaran yang dicatat orang lain. */
-  const giliran = useCallback((r: OfflineRow) => ['REPORTED', 'RETURNED', 'DRAFT'].includes(r.status) || (penyetuju && !r.mine && ['SUBMITTED', 'CANCEL_REQUESTED'].includes(r.status)) || (r.status === 'APPROVED' && r.payments_waiting_me > 0), [penyetuju]);
+  const giliran = useCallback((r: OfflineRow) => ['RETURNED', 'DRAFT'].includes(r.status) || (penyetuju && !r.mine && ['SUBMITTED', 'CANCEL_REQUESTED'].includes(r.status)) || (r.status === 'APPROVED' && r.payments_waiting_me > 0), [penyetuju]);
   const terlihat = useMemo(() => {
     const q = kata.trim().toLowerCase();
     return (rows ?? []).filter((r) => (saring === 'semua' || (saring === 'anda' ? giliran(r) : golongan(r) === saring))

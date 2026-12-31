@@ -43,9 +43,8 @@ create table if not exists public.sp_offline_policies (
   case_number text not null unique
     default ('PM-' || to_char(now() at time zone 'Asia/Jakarta', 'YYMM') || '-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 6))),
   request_key uuid not null unique,
-  source text not null check (source in ('ADMIN', 'AGENT')),
   status text not null default 'DRAFT'
-    check (status in ('DRAFT', 'REPORTED', 'NEEDS_AGENT', 'SUBMITTED', 'RETURNED', 'APPROVED', 'REJECTED', 'CANCEL_REQUESTED', 'CANCELLED')),
+    check (status in ('DRAFT', 'SUBMITTED', 'RETURNED', 'APPROVED', 'REJECTED', 'CANCEL_REQUESTED', 'CANCELLED')),
   version integer not null default 1,
 
   agent_id uuid not null references public.sp_users(id),
@@ -119,7 +118,7 @@ create table if not exists public.sp_offline_policies (
     commission_amount = greatest(0, round((coalesce(base_premium, 0) + addon_premium) * commission_rate) - discount_amount)),
   constraint offline_coin_math check (coin_reward is null or
     coin_reward = floor((coalesce(base_premium, 0) + addon_premium) * coin_rate / 1000)),
-  constraint offline_complete check (status in ('DRAFT', 'REPORTED', 'NEEDS_AGENT', 'RETURNED', 'REJECTED') or (
+  constraint offline_complete check (status in ('DRAFT', 'RETURNED', 'REJECTED') or (
     insurer_id is not null and policy_key is not null and object_name is not null and sum_insured is not null
     and start_date is not null and end_date is not null and issued_date is not null and base_premium > 0
     and payee is not null and commission_amount is not null and coin_reward is not null
@@ -214,19 +213,25 @@ create trigger sp_offline_policies_no_delete before delete on public.sp_offline_
 drop trigger if exists sp_offline_documents_no_delete on public.sp_offline_policy_documents;
 create trigger sp_offline_documents_no_delete before delete on public.sp_offline_policy_documents for each row execute function public.sp_offline_append_only();
 
--- Berkas yang sudah diajukan hanya berubah lewat fungsi di bawah.
+-- Hanya admin dan keuangan SurePath yang membuat berkas; mitra menerimanya di
+-- aplikasi. Berkas yang sudah diajukan hanya berubah lewat fungsi di bawah.
 create or replace function public.sp_offline_case_guard()
 returns trigger language plpgsql set search_path to 'public', 'pg_temp' as $$
 begin
+  if tg_op = 'INSERT' then
+    if coalesce(public.sp_offline_role(new.created_by), '') not in ('MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR') or new.status <> 'DRAFT' then
+      raise exception 'OFFLINE_FORBIDDEN' using errcode = 'P0001';
+    end if;
+    return new;
+  end if;
   if coalesce(current_setting('app.offline_policy', true), '') = 'on' then
     new.updated_at := now();
     return new;
   end if;
-  if old.status not in ('DRAFT', 'REPORTED', 'NEEDS_AGENT', 'RETURNED')
-     or new.status not in ('DRAFT', 'REPORTED', 'NEEDS_AGENT', 'RETURNED')
+  if old.status not in ('DRAFT', 'RETURNED')
+     or new.status not in ('DRAFT', 'RETURNED')
      or new.order_id is distinct from old.order_id
      or new.decided_by is distinct from old.decided_by
-     or new.source is distinct from old.source
      or new.created_by is distinct from old.created_by then
     raise exception 'OFFLINE_LOCKED' using errcode = 'P0001', hint = 'Berkas ini sudah diajukan. Kembalikan dulu sebelum diubah.';
   end if;
@@ -234,7 +239,7 @@ begin
   return new;
 end $$;
 drop trigger if exists sp_offline_case_guard on public.sp_offline_policies;
-create trigger sp_offline_case_guard before update on public.sp_offline_policies for each row execute function public.sp_offline_case_guard();
+create trigger sp_offline_case_guard before insert or update on public.sp_offline_policies for each row execute function public.sp_offline_case_guard();
 
 -- Order dari berkas ini tidak bisa diubah nilainya dari menu lain. Namanya
 -- sengaja mendahului sp_orders_payment_lifecycle menurut abjad.
@@ -353,7 +358,7 @@ begin
   select * into c from sp_offline_policies where id = p_case for update;
   if c.id is null then raise exception 'OFFLINE_NOT_FOUND' using errcode = 'P0001'; end if;
   if c.version <> p_version then raise exception 'OFFLINE_CHANGED' using errcode = 'P0001'; end if;
-  if c.status not in ('DRAFT', 'REPORTED', 'RETURNED') then raise exception 'OFFLINE_WRONG_STATUS' using errcode = 'P0001'; end if;
+  if c.status not in ('DRAFT', 'RETURNED') then raise exception 'OFFLINE_WRONG_STATUS' using errcode = 'P0001'; end if;
   if c.policy_key is null then raise exception 'OFFLINE_INCOMPLETE' using errcode = 'P0001'; end if;
   if c.agent_id = p_actor then raise exception 'OFFLINE_FORBIDDEN' using errcode = 'P0001'; end if;
   perform public.sp_offline_check_duplicate(c);
@@ -492,13 +497,9 @@ begin
       decided_by = p_actor, decided_at = now(), decision_note = btrim(p_note), version = version + 1
      where id = c.id returning * into c;
     insert into sp_offline_policy_events (case_id, actor_id, kind, visibility, note)
-    values (c.id, p_actor, case p_decision when 'RETURN' then 'RETURNED' else 'REJECTED' end, case p_decision when 'RETURN' then 'INTERNAL' else 'ALL' end, btrim(p_note));
+    values (c.id, p_actor, case p_decision when 'RETURN' then 'RETURNED' else 'REJECTED' end, 'INTERNAL', btrim(p_note));
     if p_decision = 'REJECT' then
       update sp_payments set status = 'FAILED', decision_note = 'Berkas polis ditolak', updated_at = now() where offline_case_id = c.id and status = 'PENDING';
-      if c.source = 'AGENT' then
-        insert into sp_notifications (agent_id, type, title, body, metadata)
-        values (c.agent_id, 'SYSTEM', 'Laporan polis tidak diterima', 'Laporan atas nama ' || c.client_name || ' tidak diterima: ' || btrim(p_note), jsonb_build_object('offline_case_id', c.id, 'link', 'orders'));
-      end if;
     end if;
     perform set_config('app.offline_policy', '', true);
     return c;
@@ -553,8 +554,7 @@ begin
   return c;
 end $$;
 
--- Menutup berkas yang belum diajukan: laporan mitra yang bukan milik SurePath,
--- atau catatan yang tidak jadi dipakai. Belum ada uang, jadi cukup satu orang,
+-- Menutup berkas yang belum diajukan dan tidak jadi dipakai. Belum ada uang, jadi cukup satu orang,
 -- dengan alasan. Berkasnya tetap tersimpan dan nomor polisnya bebas lagi.
 create or replace function public.sp_offline_close(p_case uuid, p_actor uuid, p_version integer, p_note text)
 returns public.sp_offline_policies language plpgsql security definer set search_path to 'public', 'pg_temp' as $$
@@ -565,7 +565,7 @@ begin
   end if;
   select * into c from sp_offline_policies where id = p_case for update;
   if c.id is null then raise exception 'OFFLINE_NOT_FOUND' using errcode = 'P0001'; end if;
-  if c.status not in ('DRAFT', 'REPORTED', 'NEEDS_AGENT', 'RETURNED') then raise exception 'OFFLINE_WRONG_STATUS' using errcode = 'P0001'; end if;
+  if c.status not in ('DRAFT', 'RETURNED') then raise exception 'OFFLINE_WRONG_STATUS' using errcode = 'P0001'; end if;
   if c.version <> p_version then raise exception 'OFFLINE_CHANGED' using errcode = 'P0001'; end if;
   if length(btrim(coalesce(p_note, ''))) < 5 then raise exception 'OFFLINE_REASON_REQUIRED' using errcode = 'P0001'; end if;
   perform set_config('app.offline_policy', 'on', true);
@@ -574,11 +574,7 @@ begin
    where id = c.id returning * into c;
   update sp_payments set status = 'FAILED', decision_note = 'Berkas polis ditutup', updated_at = now() where offline_case_id = c.id and status = 'PENDING';
   insert into sp_offline_policy_events (case_id, actor_id, kind, visibility, note)
-  values (c.id, p_actor, case c.source when 'AGENT' then 'REJECTED' else 'CLOSED' end, case c.source when 'AGENT' then 'ALL' else 'INTERNAL' end, btrim(p_note));
-  if c.source = 'AGENT' then
-    insert into sp_notifications (agent_id, type, title, body, metadata)
-    values (c.agent_id, 'SYSTEM', 'Laporan polis tidak diterima', 'Laporan atas nama ' || c.client_name || ' tidak diterima: ' || btrim(p_note), jsonb_build_object('offline_case_id', c.id, 'link', 'orders'));
-  end if;
+  values (c.id, p_actor, 'CLOSED', 'INTERNAL', btrim(p_note));
   perform set_config('app.offline_policy', '', true);
   return c;
 end $$;

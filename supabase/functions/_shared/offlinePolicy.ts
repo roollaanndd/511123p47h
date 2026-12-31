@@ -11,9 +11,6 @@
 // sebagai pengecualian dengan alasan dan diputuskan orang kedua.
 import { computeAgentEarnings, premiumBase, type AgentEarnings } from './agentEarnings.ts';
 
-/** Mitra melaporkan penutupan sendiri dari aplikasinya. Menunggu keputusan pemilik. */
-export const OFFLINE_POLICY_AGENT_ENTRY = true;
-
 export const PRODUCT_LINES = {
   PROPERTY: { label: 'Properti dan kebakaran', objek: 'Nama bangunan atau usaha', alamat: true },
   CAR: { label: 'Mobil', objek: 'Merek, model, dan pelat', alamat: false },
@@ -34,8 +31,9 @@ export const CHANNELS = { WHATSAPP: 'WhatsApp', EMAIL: 'Email', TELEPON: 'Telepo
 export const DOCUMENT_KINDS = { POLICY: 'Polis', PAYMENT_PROOF: 'Bukti bayar', INVOICE: 'Tagihan', CORRESPONDENCE: 'Surat atau chat', OTHER: 'Lainnya' } as const;
 export type DocumentKind = keyof typeof DOCUMENT_KINDS;
 
-export type OfflineStatus = 'DRAFT' | 'REPORTED' | 'NEEDS_AGENT' | 'SUBMITTED' | 'RETURNED' | 'APPROVED' | 'REJECTED' | 'CANCEL_REQUESTED' | 'CANCELLED';
-export const EDITABLE: readonly OfflineStatus[] = ['DRAFT', 'REPORTED', 'NEEDS_AGENT', 'RETURNED'];
+export type OfflineStatus = 'DRAFT' | 'SUBMITTED' | 'RETURNED' | 'APPROVED' | 'REJECTED' | 'CANCEL_REQUESTED' | 'CANCELLED';
+export const EDITABLE: readonly OfflineStatus[] = ['DRAFT', 'RETURNED'];
+/** Hanya peran ini yang membuat catatan. Mitra menerima hasilnya di aplikasi. */
 export const ENTRY_ROLES = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
 export const APPROVER_ROLES = ['MASTER_ADMIN', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
 export const EXCEPTION_APPROVER_ROLES = ['MASTER_ADMIN', 'FINANCE_DIRECTOR'];

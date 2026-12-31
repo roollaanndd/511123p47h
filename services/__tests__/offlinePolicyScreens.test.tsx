@@ -18,7 +18,7 @@ import { ToastProvider } from '../../components/ui/Toast';
 import { Language } from '../../types';
 
 const dasar = {
-  id: 'k1', case_number: 'PM-26-000001', source: 'ADMIN', status: 'SUBMITTED', version: 2, order_id: null, client_name: 'PT Contoh Sejahtera', client_phone: null, client_email: null, product_line: 'PROPERTY', product_name: 'Property All Risk',
+  id: 'k1', case_number: 'PM-26-000001', status: 'SUBMITTED', version: 2, order_id: null, client_name: 'PT Contoh Sejahtera', client_phone: null, client_email: null, product_line: 'PROPERTY', product_name: 'Property All Risk',
   insurer_id: 'i1', insurer_name: 'Asuransi Contoh', policy_number: 'PAR-1', object_name: 'Gudang contoh', object_address: 'Jl. Contoh 1', sum_insured: 5_000_000_000, start_date: '2026-12-01', end_date: '2027-12-01', issued_date: '2026-12-02',
   base_premium: 10_000_000, addon_premium: 0, policy_cost: 50_000, stamp_duty: 10_000, other_fees: 0, discount_amount: 0, payee: 'SUREPATH', total_premium: 10_060_000, commission_rate: 0.1, commission_rate_source: 'PRODUCT', commission_rate_reason: null, commission_amount: 1_000_000,
   coin_rate: 0.02, coin_reward: 20_000, insurer_commission_rate: 0.15, hold_until_insurer_pays: false, submitted_at: '2026-12-03T00:00:00Z', decided_at: null, decision_note: null, cancel_reason: null, created_at: '2026-12-02T00:00:00Z', updated_at: '2026-12-03T00:00:00Z',
@@ -33,7 +33,7 @@ const selesai = {
   drawn: { parts: [{ withdrawal_id: 'w1', amount: 600_000, requested_at: '2026-12-20T03:00:00Z', disbursed_at: '2026-12-21T03:00:00Z', status: 'DISBURSED' }], left: 400_000 },
   can: { ...dasar.can, decide: false, pay: false, cancel: true },
 };
-const baris = (c: typeof dasar | typeof selesai, x: object = {}) => ({ id: c.id, case_number: c.case_number, source: c.source, status: c.status, client_name: c.client_name, product_line: c.product_line, policy_number: c.policy_number, insurer_name: c.insurer_name, agent: c.agent, total_premium: c.total_premium, paid_total: c.paid_total, commission_amount: c.commission_amount, coin_reward: c.coin_reward, payments_waiting: 0, payments_waiting_me: 0, mine: false, issued_date: c.issued_date, created_at: c.created_at, updated_at: c.updated_at, order: c.order, ...x });
+const baris = (c: typeof dasar | typeof selesai, x: object = {}) => ({ id: c.id, case_number: c.case_number, status: c.status, client_name: c.client_name, product_line: c.product_line, policy_number: c.policy_number, insurer_name: c.insurer_name, agent: c.agent, total_premium: c.total_premium, paid_total: c.paid_total, commission_amount: c.commission_amount, coin_reward: c.coin_reward, payments_waiting: 0, payments_waiting_me: 0, mine: false, issued_date: c.issued_date, created_at: c.created_at, updated_at: c.updated_at, order: c.order, ...x });
 let jawab: Record<string, unknown>;
 beforeEach(() => {
   jawab = {};
@@ -148,77 +148,40 @@ describe('Apps Mitra', () => {
     expect(screen.getByText('Menunggu premi lunas')).toBeTruthy();
     expect(screen.getByText(/6\.000\.000 lagi/)).toBeTruthy();
   });
-  it('tombol lapor hanya ada bila server membukanya, dan gagal muat tidak mengganggu', async () => {
-    jawab.agent_list_offline_policies = { rows: [], can_report: false };
-    const { container } = render(<OfflinePending lang={Language.ID} />);
-    await act(async () => { await Promise.resolve(); });
-    expect(container.innerHTML).toBe('');
-    cleanup();
-    jawab.agent_list_offline_policies = { rows: [], can_report: true };
+  it('polis yang sedang diperiksa tampil sebagai kabar, tanpa tombol membuat atau melapor', async () => {
+    jawab.agent_list_offline_policies = { rows: [{ ...dasar, commission_amount: null, coin_reward: null }] };
+    jawab.agent_get_offline_policy = { ...dasar, commission_amount: null, coin_reward: null, can: undefined };
     render(<OfflinePending lang={Language.ID} />);
-    expect(await screen.findByRole('button', { name: /Laporkan penutupan/ })).toBeTruthy();
-    cleanup();
+    fireEvent.click(await screen.findByRole('button', { name: /PT Contoh Sejahtera/ }));
+    expect(screen.getAllByRole('button', { name: /PT Contoh Sejahtera/ })).toHaveLength(1);
+    expect(await screen.findByText('Tim SurePath sedang memeriksa polis ini')).toBeTruthy();
+    expect(screen.getByText('Dicatat SurePath')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /lapor|catat|tambah|kirim|unggah/i })).toBeNull();
+    expect(document.querySelector('input, textarea, select')).toBeNull();
+  });
+  it('tanpa polis manual tidak ada apa pun, dan gagal muat tidak mengganggu', async () => {
     // Layar Polis tidak boleh ikut mati bila server lama, kosong, atau berbentuk lain.
-    for (const aneh of [{ error: 'Unknown action' }, null, [], {}, { rows: null, can_report: 'ya' }]) {
-      cleanup();
+    for (const aneh of [{ rows: [] }, { error: 'Unknown action' }, null, [], {}, { rows: null, can_report: true }]) {
       jawab.agent_list_offline_policies = aneh;
-      const lagi = render(<OfflinePending lang={Language.ID} />);
+      const { container } = render(<OfflinePending lang={Language.ID} />);
       await act(async () => { await Promise.resolve(); await Promise.resolve(); });
-      expect(lagi.container.innerHTML, JSON.stringify(aneh)).toBe('');
+      expect(container.innerHTML, JSON.stringify(aneh)).toBe('');
+      cleanup();
     }
   });
 });
 
-describe('mitra melapor', () => {
-  const PDF = () => new File(['%PDF-1.7'], 'polis.pdf', { type: 'application/pdf' });
-  const laporan = { ...dasar, source: 'AGENT', status: 'REPORTED', order: null, commission_rate: null, commission_amount: null, coin_reward: null, insurer_name: null, total_premium: 0, documents: [], can: undefined };
-  const isiLaporan = async () => {
-    render(<OfflinePending lang={Language.ID} />);
-    fireEvent.click(await screen.findByRole('button', { name: /Laporkan penutupan/ }));
-    const lembar = await screen.findByRole('dialog');
-    fireEvent.change(within(lembar).getByLabelText('Nama tertanggung'), { target: { value: 'PT Contoh Sejahtera' } });
-    fireEvent.change(within(lembar).getByLabelText('Nomor polis'), { target: { value: 'PAR-1' } });
-    fireEvent.change(lembar.querySelector('input[type=file]')!, { target: { files: [PDF()] } });
-    return lembar;
-  };
-  it('tidak menanyakan premi atau komisi', async () => {
-    jawab.agent_list_offline_policies = { rows: [], can_report: true };
-    const lembar = await isiLaporan();
-    expect(within(lembar).queryByLabelText(/premi|komisi|koin/i)).toBeNull();
-  });
-  it('berkas yang gagal terkirim diulang tanpa membuat laporan kedua', async () => {
-    jawab.agent_list_offline_policies = { rows: [], can_report: true };
-    jawab.agent_report_offline_policy = laporan; jawab.agent_get_offline_policy = laporan;
-    jawab.offline_policy_upload = { error: 'Berkas belum tersimpan. Coba lagi.' };
-    const lembar = await isiLaporan();
-    fireEvent.click(within(lembar).getByRole('button', { name: 'Kirim ke SurePath' }));
-    expect(await screen.findByText(/Laporan Anda sudah masuk, berkasnya belum/)).toBeTruthy();
-    jawab.offline_policy_upload = { id: 'd9' };
-    fireEvent.click(within(lembar).getByRole('button', { name: 'Kirim ke SurePath' }));
-    await waitFor(() => expect(gateway.mock.calls.filter(([a]) => a === 'offline_policy_upload')).toHaveLength(2));
-    expect(gateway.mock.calls.filter(([a]) => a === 'agent_report_offline_policy')).toHaveLength(1);
-  });
-  it('permintaan SurePath tampil dan bisa dijawab', async () => {
-    jawab.agent_get_offline_policy = { ...laporan, status: 'NEEDS_AGENT', events: [{ ...dasar.events[0], kind: 'ASKED_AGENT', note: 'Mohon kirim bukti bayar premi' }] };
-    jawab.agent_answer_offline_policy = laporan;
-    render(<OfflinePolicySheet sumber={{ id: 'k1', judul: 'PT Contoh Sejahtera' }} lang={Language.ID} onClose={() => {}} />);
-    expect((await screen.findAllByText('Mohon kirim bukti bayar premi')).length).toBeGreaterThan(0);
-    const kirim = screen.getByRole('button', { name: 'Kirim ke SurePath' }) as HTMLButtonElement;
-    expect(kirim.disabled).toBe(true);
-    fireEvent.change(screen.getByRole('textbox', { name: 'Jawaban Anda' }), { target: { value: 'Sudah dibayar kemarin' } });
-    fireEvent.click(kirim);
-    await waitFor(() => expect(gateway).toHaveBeenCalledWith('agent_answer_offline_policy', { id: 'k1', note: 'Sudah dibayar kemarin', document_id: null }));
-    expect(await screen.findByText('Tim SurePath sedang memeriksa polis ini')).toBeTruthy();
-  });
-  it('admin menolak laporan dengan alasan', async () => {
-    const c = { ...dasar, source: 'AGENT', status: 'REPORTED', missing: [{ key: 'insurer_id', label: 'Asuransi' }], can: { ...dasar.can, edit: true, decide: false } };
-    jawab.admin_list_offline_policies = [baris(c as unknown as typeof dasar)]; jawab.admin_get_offline_policy = c; jawab.admin_close_offline_policy = { ...c, status: 'REJECTED', decision_note: 'Polis ini sudah tercatat', can: { ...c.can, edit: false } };
-    admin('ADMIN');
-    fireEvent.click(await screen.findByRole('button', { name: /PT Contoh Sejahtera/ }));
-    fireEvent.click(await screen.findByRole('button', { name: /Tolak laporan ini/ }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Polis ini sudah tercatat' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Tolak laporan' }));
-    await waitFor(() => expect(gateway).toHaveBeenCalledWith('admin_close_offline_policy', { id: 'k1', version: 2, note: 'Polis ini sudah tercatat' }));
-    expect(await screen.findByText('Laporan mitra ditolak')).toBeTruthy();
-  });
+it('admin menutup catatan yang tidak jadi dipakai dengan alasan', async () => {
+  const c = { ...dasar, status: 'DRAFT', submitted_at: null, missing: [{ field: 'insurer_id', label: 'Asuransi' }], can: { ...dasar.can, edit: true, decide: false } };
+  jawab.admin_list_offline_policies = [baris(c as typeof dasar)]; jawab.admin_get_offline_policy = c;
+  jawab.admin_close_offline_policy = { ...c, status: 'REJECTED', decision_note: 'Polis ini sudah tercatat', can: { ...c.can, edit: false } };
+  admin('ADMIN');
+  fireEvent.click(await screen.findByRole('button', { name: /PT Contoh Sejahtera/ }));
+  expect(await screen.findByText('Masih kurang: asuransi.')).toBeTruthy();
+  expect(screen.queryByText(/lapor|Tanya mitra/i)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /Tutup catatan ini/ }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Polis ini sudah tercatat' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tutup catatan' }));
+  await waitFor(() => expect(gateway).toHaveBeenCalledWith('admin_close_offline_policy', { id: 'k1', version: 2, note: 'Polis ini sudah tercatat' }));
+  expect(await screen.findByText('Catatan ditutup')).toBeTruthy();
 });

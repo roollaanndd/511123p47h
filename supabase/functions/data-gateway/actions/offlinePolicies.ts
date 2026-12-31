@@ -1,7 +1,6 @@
 // offlinePolicies.ts — polis yang ditutup di luar aplikasi.
 //
-// Berkas dicatat admin (atau dilaporkan mitra bila OFFLINE_POLICY_AGENT_ENTRY),
-// disetujui orang kedua, lalu menjadi satu order terbit. Semua langkah yang
+// Berkas hanya dicatat admin atau keuangan SurePath, disetujui orang kedua, lalu menjadi satu order terbit. Semua langkah yang
 // menyentuh uang atau status dikerjakan fungsi database sp_offline_* yang
 // memeriksa ulang peran, dua orang, versi, dan polis ganda dalam satu transaksi.
 // Berkasnya ada di bucket privat offline-policy-docs dan hanya dibuka lewat
@@ -14,8 +13,8 @@ import { jakartaDate, pickFinanceTerms, type FinanceTerms } from '../../_shared/
 import { fetchChatCompletion, resolveAiProvider } from '../../_shared/aiProvider.ts';
 import {
   APPROVER_ROLES, CHANNELS, DOCUMENT_KINDS, EDITABLE, ENTRY_ROLES, EXCEPTION_APPROVER_ROLES, FILE_MIMES, MAX_FILE_BYTES,
-  OFFLINE_POLICY_AGENT_ENTRY, PAYERS, READ_PROMPT, cleanReading, drawnFor, exceptionRate, missingForSubmit, offlineEarnings, offlineError,
-  policyKey, productRate, readOfflineFields, reviewWarnings, totalPremium, type OfflineFields, type OfflineRate, type OfflineStatus,
+  PAYERS, READ_PROMPT, cleanReading, drawnFor, exceptionRate, missingForSubmit, offlineEarnings, offlineError,
+  productRate, readOfflineFields, reviewWarnings, totalPremium, type OfflineFields, type OfflineRate, type OfflineStatus,
 } from '../../_shared/offlinePolicy.ts';
 
 const BUCKET = 'offline-policy-docs';
@@ -34,7 +33,7 @@ const gagal = (e: unknown): ActionResult => {
 };
 const id = (v: unknown): string | null => (UUID.test(String(v ?? '')) ? String(v) : null);
 
-const AGENT_COLS = 'id, case_number, source, status, client_name, client_phone, product_line, product_name, insurer_id, policy_number, object_name, object_address, sum_insured, start_date, end_date, issued_date, base_premium, addon_premium, policy_cost, stamp_duty, other_fees, discount_amount, total_premium, payee, commission_rate, commission_amount, coin_rate, coin_reward, hold_until_insurer_pays, order_id, decision_note, cancel_reason, version, created_at, updated_at';
+const AGENT_COLS = 'id, case_number, status, client_name, client_phone, product_line, product_name, insurer_id, policy_number, object_name, object_address, sum_insured, start_date, end_date, issued_date, base_premium, addon_premium, policy_cost, stamp_duty, other_fees, discount_amount, total_premium, payee, commission_rate, commission_amount, coin_rate, coin_reward, hold_until_insurer_pays, order_id, decision_note, cancel_reason, version, created_at, updated_at';
 const DOC_COLS = 'id, kind, file_name, mime, size_bytes, sha256, status, created_at, uploaded_by';
 
 /** Tarif komisi, koin, dan komisi asuransi yang berlaku untuk isian ini. */
@@ -81,10 +80,8 @@ async function catat(db: GatewayContext['db'], caseId: string, actor: string | n
   if (error) console.error('[offlinePolicies] linimasa gagal dicatat:', error.message);
 }
 
-/** Draf dan catatan admin yang tidak jadi dipakai bukan urusan mitra. */
-const urusanMitra = (c: Baris) => c.status !== 'DRAFT' && !(c.source === 'ADMIN' && c.status === 'REJECTED');
-/** Yang boleh dikirim mitra untuk laporannya sendiri. */
-const BERKAS_MITRA = ['POLICY', 'PAYMENT_PROOF', 'OTHER'];
+/** Draf dan catatan yang ditolak atau tidak jadi dipakai bukan urusan mitra. */
+const urusanMitra = (c: Baris) => !['DRAFT', 'REJECTED'].includes(c.status);
 
 /** Langkah di dalam tim SurePath tidak ditampilkan ke mitra sebagai status tersendiri. */
 function untukMitra(c: Baris): Baris {
@@ -92,7 +89,7 @@ function untukMitra(c: Baris): Baris {
   const { created_by: _pembuat, ...x } = c;
   // Angkanya masih bisa berubah sebelum disetujui, jadi belum dijanjikan ke mitra.
   const pasti = ['APPROVED', 'CANCELLED'].includes(status);
-  return { ...x, ...(pasti ? {} : { commission_rate: null, commission_amount: null, coin_rate: null, coin_reward: null }), status, decision_note: status === 'REJECTED' ? c.decision_note : null, cancel_reason: status === 'CANCELLED' ? c.cancel_reason : null };
+  return { ...x, ...(pasti ? {} : { commission_rate: null, commission_amount: null, coin_rate: null, coin_reward: null }), status, decision_note: null, cancel_reason: status === 'CANCELLED' ? c.cancel_reason : null };
 }
 
 /** Berkas lengkap untuk satu layar. Mitra tidak pernah menerima catatan internal atau komisi SurePath. */
@@ -181,8 +178,8 @@ async function salinPolis(db: GatewayContext['db'], caseId: string, orderId: str
 const AKSI = new Set([
   'admin_list_offline_policies', 'admin_get_offline_policy', 'admin_quote_offline_policy', 'admin_save_offline_policy', 'admin_submit_offline_policy',
   'admin_decide_offline_policy', 'admin_add_offline_payment', 'admin_decide_offline_payment', 'admin_release_offline_commission',
-  'admin_request_cancel_offline_policy', 'admin_decide_cancel_offline_policy', 'admin_add_offline_note', 'admin_ask_agent_offline_policy', 'admin_close_offline_policy',
-  'agent_list_offline_policies', 'agent_get_offline_policy', 'agent_report_offline_policy', 'agent_answer_offline_policy',
+  'admin_request_cancel_offline_policy', 'admin_decide_cancel_offline_policy', 'admin_add_offline_note', 'admin_close_offline_policy',
+  'agent_list_offline_policies', 'agent_get_offline_policy',
   'offline_policy_upload', 'offline_policy_document_url', 'offline_policy_read',
 ]);
 
@@ -220,7 +217,7 @@ export async function handleOfflinePolicyAction(action: string, ctx: GatewayCont
   switch (action) {
     case 'admin_list_offline_policies': {
       const { data, error } = await db.from('sp_offline_policies')
-        .select('id, case_number, source, status, client_name, product_line, policy_number, insurer_id, agent_id, total_premium, commission_amount, coin_reward, commission_rate_source, created_by, edited_by, submitted_by, submitted_at, decided_at, issued_date, order_id, created_at, updated_at')
+        .select('id, case_number, status, client_name, product_line, policy_number, insurer_id, agent_id, total_premium, commission_amount, coin_reward, commission_rate_source, created_by, edited_by, submitted_by, submitted_at, decided_at, issued_date, order_id, created_at, updated_at')
         .order('created_at', { ascending: false }).limit(300);
       if (error) return gagal(error);
       const rows = (data ?? []) as Baris[];
@@ -246,9 +243,9 @@ export async function handleOfflinePolicyAction(action: string, ctx: GatewayCont
 
     case 'agent_list_offline_policies': {
       const { data, error } = await db.from('sp_offline_policies').select(AGENT_COLS).eq('agent_id', me)
-        .not('status', 'in', '("DRAFT")').order('created_at', { ascending: false }).limit(100);
+        .not('status', 'in', '("DRAFT","REJECTED")').order('created_at', { ascending: false }).limit(100);
       if (error) return gagal(error);
-      return json({ data: { rows: (data ?? []).filter(urusanMitra).map(untukMitra), can_report: OFFLINE_POLICY_AGENT_ENTRY } });
+      return json({ data: { rows: (data ?? []).filter(urusanMitra).map(untukMitra) } });
     }
 
     case 'admin_get_offline_policy': return tampil(String(p.id ?? ''));
@@ -280,7 +277,7 @@ export async function handleOfflinePolicyAction(action: string, ctx: GatewayCont
         if (!key) return json({ error: 'request_key wajib' }, 400);
         const { data: ada } = await db.from('sp_offline_policies').select('id, created_by').eq('request_key', key).maybeSingle();
         if (ada) return ada.created_by === me ? tampil(ada.id) : tolak('OFFLINE_FORBIDDEN');
-        const { data, error } = await db.from('sp_offline_policies').insert({ ...isi, request_key: key, source: 'ADMIN', status: 'DRAFT', created_by: me, replaces_id: id(p.replaces_id) }).select('id').single();
+        const { data, error } = await db.from('sp_offline_policies').insert({ ...isi, request_key: key, status: 'DRAFT', created_by: me, replaces_id: id(p.replaces_id) }).select('id').single();
         if (error) return gagal(error);
         await catat(db, data.id, me, 'CREATED', { visibility: 'INTERNAL' });
         return tampil(data.id);
@@ -288,7 +285,7 @@ export async function handleOfflinePolicyAction(action: string, ctx: GatewayCont
       const c = await ambil(p.id);
       if (apakahJawaban(c)) return c;
       if (!EDITABLE.includes(c.status)) return tolak('OFFLINE_LOCKED');
-      const { data, error } = await db.from('sp_offline_policies').update({ ...isi, version: c.version + 1, ...(c.status === 'NEEDS_AGENT' ? { status: 'REPORTED' } : {}) })
+      const { data, error } = await db.from('sp_offline_policies').update({ ...isi, version: c.version + 1 })
         .eq('id', c.id).eq('version', Number(p.version)).select('id').maybeSingle();
       if (error) return gagal(error);
       if (!data) return tolak('OFFLINE_CHANGED');
@@ -392,20 +389,6 @@ export async function handleOfflinePolicyAction(action: string, ctx: GatewayCont
       return error ? gagal(error) : tampil(c.id);
     }
 
-    case 'admin_ask_agent_offline_policy': {
-      const c = await ambil(p.id);
-      if (apakahJawaban(c)) return c;
-      const note = String(p.note ?? '').trim().slice(0, 500);
-      if (c.status !== 'REPORTED') return tolak('OFFLINE_WRONG_STATUS');
-      if (note.length < 5) return tolak('OFFLINE_REASON_REQUIRED');
-      const { data, error } = await db.from('sp_offline_policies').update({ status: 'NEEDS_AGENT', version: c.version + 1 }).eq('id', c.id).eq('version', c.version).select('id').maybeSingle();
-      if (error) return gagal(error);
-      if (!data) return tolak('OFFLINE_CHANGED');
-      await catat(db, c.id, me, 'ASKED_AGENT', { note });
-      await db.from('sp_notifications').insert({ agent_id: c.agent_id, type: 'SYSTEM', title: 'Laporan polis perlu dilengkapi', body: note, metadata: { offline_case_id: c.id, link: 'orders' } }).then(() => {}, () => {});
-      return tampil(c.id);
-    }
-
     case 'admin_close_offline_policy': {
       const c = await ambil(p.id);
       if (apakahJawaban(c)) return c;
@@ -413,53 +396,14 @@ export async function handleOfflinePolicyAction(action: string, ctx: GatewayCont
       return r.stop ?? tampil(c.id);
     }
 
-    // Mitra menjawab permintaan SurePath, dengan kalimat, berkas, atau keduanya.
-    case 'agent_answer_offline_policy': {
-      const c = await ambil(p.id);
-      if (apakahJawaban(c)) return c;
-      if (c.status !== 'NEEDS_AGENT') return tolak('OFFLINE_WRONG_STATUS');
-      const note = String(p.note ?? '').trim().slice(0, 500), doc = id(p.document_id);
-      const { data: berkasnya } = doc ? await db.from('sp_offline_policy_documents').select('id').eq('id', doc).eq('case_id', c.id).eq('status', 'READY').maybeSingle() : { data: null };
-      if (note.length < 3 && !berkasnya) return json({ error: 'Tulis jawabannya atau pilih berkasnya dulu.', code: 'OFFLINE_ANSWER_EMPTY' }, 400);
-      const { data, error } = await db.from('sp_offline_policies').update({ status: 'REPORTED', version: c.version + 1 }).eq('id', c.id).eq('version', c.version).select('id').maybeSingle();
-      if (error) return gagal(error);
-      if (!data) return tolak('OFFLINE_CHANGED');
-      await catat(db, c.id, me, 'ANSWERED', { note: note || null, document_id: berkasnya?.id ?? null });
-      await db.from('sp_admin_notifications').insert({ type: 'OFFLINE_POLICY_REPORTED', title: 'Mitra sudah menjawab', body: `Laporan ${c.case_number} bisa dilanjutkan di menu Polis manual.`, metadata: { case_id: c.id } }).then(() => {}, () => {});
-      return tampil(c.id);
-    }
-
-    // Mitra melapor: beberapa kolom saja, sisanya dilengkapi tim SurePath.
-    case 'agent_report_offline_policy': {
-      if (!OFFLINE_POLICY_AGENT_ENTRY) return json({ error: 'Pelaporan dari aplikasi belum dibuka. Kirim polisnya ke tim SurePath.', code: 'OFFLINE_AGENT_CLOSED' }, 403);
-      const key = id(p.request_key);
-      if (!key) return json({ error: 'request_key wajib' }, 400);
-      const { data: ada } = await db.from('sp_offline_policies').select('id, agent_id').eq('request_key', key).maybeSingle();
-      if (ada) return ada.agent_id === me ? tampil(ada.id) : tolak('OFFLINE_FORBIDDEN');
-      if (!(await ctx.checkRateLimit(`offline-report:${me}`, 20))) return json({ error: 'Terlalu banyak laporan dalam satu jam. Coba lagi nanti.' }, 429);
-      const { fields, errors } = readOfflineFields({
-        agent_id: me, client_name: p.client_name, client_phone: p.client_phone, product_line: p.product_line, insurer_id: p.insurer_id,
-        policy_number: p.policy_number, object_name: p.object_name, start_date: p.start_date,
-      }, today);
-      if (!fields.policy_number) errors.policy_number ??= 'Isi nomor polis.';
-      if (Object.keys(errors).length) return json({ error: 'Periksa lagi isian yang ditandai.', code: 'OFFLINE_FIELDS', fields: errors }, 400);
-      // Hanya polisnya sendiri yang diperiksa di sini, supaya nomor polis mitra lain tidak bisa ditebak.
-      const { data: milik } = await db.from('sp_offline_policies').select('id, status, source, policy_number').eq('agent_id', me).limit(500);
-      if ((milik ?? []).some((x: Baris) => !['REJECTED', 'CANCELLED', 'DRAFT'].includes(x.status) && policyKey(x.policy_number) === policyKey(fields.policy_number))) return tolak('POLICY_DUPLICATE');
-      const { data, error } = await db.from('sp_offline_policies').insert({ ...fields, request_key: key, source: 'AGENT', status: 'REPORTED', created_by: me }).select('id, case_number').single();
-      if (error) return gagal(error);
-      await catat(db, data.id, me, 'REPORTED', { note: p.note ? String(p.note).trim().slice(0, 500) : null });
-      await db.from('sp_admin_notifications').insert({ type: 'OFFLINE_POLICY_REPORTED', title: 'Mitra melaporkan penutupan', body: `Laporan ${data.case_number} menunggu dilengkapi di menu Polis manual.`, metadata: { case_id: data.id } }).then(() => {}, () => {});
-      return tampil(data.id);
-    }
-
     // ── Berkas ─────────────────────────────────────────────────────────────
     case 'offline_policy_upload': {
+      if (!admin) return tolak('OFFLINE_FORBIDDEN');
       const c = await ambil(p.id);
       if (apakahJawaban(c)) return c;
       const kind = String(p.kind ?? ''), mime = String(p.mime_type ?? '').toLowerCase(), b64 = typeof p.file_b64 === 'string' ? p.file_b64 : '';
-      if (!(kind in DOCUMENT_KINDS) || (mitra && !BERKAS_MITRA.includes(kind)) || !FILE_MIMES.includes(mime)) return json({ error: 'Berkasnya harus PDF atau foto (JPG, PNG, WebP).' }, 400);
-      if (['REJECTED', 'CANCELLED'].includes(c.status) || (kind === 'POLICY' && !EDITABLE.includes(c.status)) || (mitra && !['REPORTED', 'NEEDS_AGENT'].includes(c.status))) return tolak('OFFLINE_LOCKED');
+      if (!(kind in DOCUMENT_KINDS) || !FILE_MIMES.includes(mime)) return json({ error: 'Berkasnya harus PDF atau foto (JPG, PNG, WebP).' }, 400);
+      if (['REJECTED', 'CANCELLED'].includes(c.status) || (kind === 'POLICY' && !EDITABLE.includes(c.status))) return tolak('OFFLINE_LOCKED');
       if (!b64 || b64.length > Math.ceil(MAX_FILE_BYTES / 3) * 4 + 8) return json({ error: 'Ukuran berkas paling besar 10 MB.' }, 400);
       if (!(await ctx.checkRateLimit(`offline-upload:${me}`, 60))) return json({ error: 'Terlalu banyak unggahan dalam satu jam. Coba lagi nanti.' }, 429);
       let bytes: Uint8Array;
@@ -479,8 +423,8 @@ export async function handleOfflinePolicyAction(action: string, ctx: GatewayCont
         case_id: c.id, kind, path, file_name: namaBerkas, mime: foto?.mime ?? mime, size_bytes: isi.length, sha256: sidik, status: 'READY', uploaded_by: me, uploaded_role: caller.role, ready_at: new Date().toISOString(),
       }).select('id').single();
       if (error) { await db.storage.from(BUCKET).remove([path]).catch(() => {}); return gagal(error); }
-      await catat(db, c.id, me, 'DOCUMENT', { document_id: data.id, visibility: kind === 'POLICY' || mitra ? 'ALL' : 'INTERNAL', data: { kind } });
-      return json({ data: { id: data.id, already: false, reused: admin && (sama ?? []).length > 0 } });
+      await catat(db, c.id, me, 'DOCUMENT', { document_id: data.id, visibility: kind === 'POLICY' ? 'ALL' : 'INTERNAL', data: { kind } });
+      return json({ data: { id: data.id, already: false, reused: (sama ?? []).length > 0 } });
     }
 
     case 'offline_policy_document_url': {

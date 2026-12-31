@@ -24,10 +24,10 @@ insert into sp_insurers (id, code, name) values ('00000000-0000-0000-0000-000000
 -- Berkas properti: premi 10 juta + perluasan 2 juta, biaya 60 ribu, diskon 500 ribu.
 -- Komisi = 12 juta x 15% - 500 ribu = 1.300.000. Koin = 12 juta x 10% / 1000 = 1.200.
 create function pg_temp.berkas(p_id uuid, p_no text, p_tahan boolean default false, p_agen uuid default '00000000-0000-0000-0000-0000000000a1') returns void language sql as $$
-  insert into sp_offline_policies (id, request_key, source, agent_id, created_by, edited_by, client_name, product_line, product_name, insurer_id, policy_number, object_name, object_address,
+  insert into sp_offline_policies (id, request_key, agent_id, created_by, edited_by, client_name, product_line, product_name, insurer_id, policy_number, object_name, object_address,
     sum_insured, start_date, end_date, issued_date, base_premium, addon_premium, policy_cost, stamp_duty, discount_amount, payee,
     commission_rate, commission_rate_source, commission_rate_reason, commission_amount, coin_rate, coin_reward, insurer_commission_rate, hold_until_insurer_pays)
-  values (p_id, gen_random_uuid(), 'ADMIN', p_agen, '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', 'PT Contoh Uji', 'PROPERTY', 'Property All Risk',
+  values (p_id, gen_random_uuid(), p_agen, '00000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', 'PT Contoh Uji', 'PROPERTY', 'Property All Risk',
     '00000000-0000-0000-0000-0000000000b1', p_no, 'Gudang contoh', 'Jl. Contoh 1', 5000000000, '2026-12-20', '2027-12-20', '2026-12-19', 10000000, 2000000, 50000, 10000, 500000, 'SUREPATH',
     0.15, 'EXCEPTION', 'Tarif properti belum ada di Produk', 1300000, 0.10, 1200, 0.25, p_tahan);
   insert into sp_offline_policy_documents (case_id, kind, path, file_name, mime, status, uploaded_by) values
@@ -128,39 +128,27 @@ select (sp_offline_submit('00000000-0000-0000-0000-0000000000c4','00000000-0000-
 select (sp_offline_decide('00000000-0000-0000-0000-0000000000c4','00000000-0000-0000-0000-000000000001',5,'REJECT','Bukan polis dari SurePath')).status;
 select pg_temp.berkas('00000000-0000-0000-0000-0000000000c5', 'PAR/2026/0004');
 
-\echo '== 6. Laporan mitra'
--- Mitra a1 melapor; admin 02 melengkapi dan mengajukan; Master Admin 01 menyetujui.
-insert into sp_offline_policies (id, request_key, source, status, agent_id, created_by, client_name, product_line, policy_number, object_name) values
-  ('00000000-0000-0000-0000-0000000000e1', gen_random_uuid(), 'AGENT', 'REPORTED', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a1', 'PT Lapor Uji', 'PROPERTY', 'PAR/2026/0101', 'Toko contoh'),
-  ('00000000-0000-0000-0000-0000000000e2', gen_random_uuid(), 'AGENT', 'REPORTED', '00000000-0000-0000-0000-0000000000a1', '00000000-0000-0000-0000-0000000000a1', 'PT Bukan Kami', 'PROPERTY', 'PAR/2026/0102', 'Toko contoh');
-insert into sp_offline_policy_documents (case_id, kind, path, file_name, mime, status, uploaded_by) values
-  ('00000000-0000-0000-0000-0000000000e1', 'POLICY', 'e1/polis.pdf', 'polis.pdf', 'application/pdf', 'READY', '00000000-0000-0000-0000-0000000000a1');
-select pg_temp.ditolak($$ select sp_offline_submit('00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-0000000000a1',1) $$, 'OFFLINE_FORBIDDEN', 'mitra tidak bisa mengajukan sendiri');
-select pg_temp.ditolak($$ select sp_offline_submit('00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-000000000002',1) $$, 'OFFLINE_INCOMPLETE', 'laporan yang belum dilengkapi admin tidak bisa diajukan');
-select pg_temp.sama((select count(*) from sp_policy_orders where policy_number = 'PAR/2026/0101'), 0::bigint, 'laporan mitra belum menjadi produksi');
-update sp_offline_policies set edited_by = '00000000-0000-0000-0000-000000000002', product_name = 'Property All Risk', insurer_id = '00000000-0000-0000-0000-0000000000b1', object_address = 'Jl. Contoh 1',
-  sum_insured = 5000000000, start_date = '2026-12-20', end_date = '2027-12-20', issued_date = '2026-12-19', base_premium = 10000000, addon_premium = 2000000, policy_cost = 50000, stamp_duty = 10000, discount_amount = 500000, payee = 'SUREPATH',
-  commission_rate = 0.15, commission_rate_source = 'EXCEPTION', commission_rate_reason = 'Tarif properti belum ada di Produk', commission_amount = 1300000, coin_rate = 0.10, coin_reward = 1200, insurer_commission_rate = 0.25, version = 2
- where id = '00000000-0000-0000-0000-0000000000e1';
-select (sp_offline_submit('00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-000000000003',2)).status;
-select pg_temp.ditolak($$ select sp_offline_decide('00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-0000000000a1',3,'APPROVE',null) $$, 'OFFLINE_FORBIDDEN', 'mitra tidak bisa menyetujui laporannya');
-create temp table saldo_awal as select coalesce((select balance from sp_agent_wallets where agent_id='00000000-0000-0000-0000-0000000000a1'), 0) as n;
-select (sp_offline_decide('00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-000000000001',3,'APPROVE',null)).status;
-select pg_temp.sama((select status || '/' || commission_amount || '/' || entry_source || '/' || agent_id from sp_policy_orders where policy_number = 'PAR/2026/0101'), 'ISSUED/1300000/OFFLINE/00000000-0000-0000-0000-0000000000a1', 'setelah disetujui masuk produksi mitra yang melapor');
-select pg_temp.sama((select coalesce((select balance from sp_agent_wallets where agent_id='00000000-0000-0000-0000-0000000000a1'), 0) - n from saldo_awal), 0::bigint, 'komisi belum masuk sebelum premi lunas');
-select pg_temp.ditolak($$ select sp_offline_close('00000000-0000-0000-0000-0000000000e1','00000000-0000-0000-0000-000000000002',4,'Sudah tidak dipakai') $$, 'OFFLINE_WRONG_STATUS', 'polis yang sudah disetujui tidak bisa ditutup begitu saja');
-select pg_temp.ditolak($$ select sp_offline_close('00000000-0000-0000-0000-0000000000e2','00000000-0000-0000-0000-000000000004',1,'Bukan polis SurePath') $$, 'OFFLINE_FORBIDDEN', 'operator tidak bisa menolak laporan');
-select pg_temp.ditolak($$ select sp_offline_close('00000000-0000-0000-0000-0000000000e2','00000000-0000-0000-0000-000000000002',1,'x') $$, 'OFFLINE_REASON_REQUIRED', 'menolak laporan wajib beralasan');
-select (sp_offline_close('00000000-0000-0000-0000-0000000000e2','00000000-0000-0000-0000-000000000002',1,'Bukan polis SurePath')).status;
-select pg_temp.sama((select count(*) from sp_notifications where agent_id='00000000-0000-0000-0000-0000000000a1' and title='Laporan polis tidak diterima'), 1::bigint, 'mitra diberi tahu alasannya');
-select pg_temp.sama((select visibility from sp_offline_policy_events where case_id='00000000-0000-0000-0000-0000000000e2' and kind='REJECTED'), 'ALL', 'alasan penolakan terlihat mitra');
+\echo '== 6. Hanya admin yang membuat'
+-- Mitra a1, operator 04, dan akun yang tidak dikenal ditolak database, siapa pun yang meminta.
+create function pg_temp.buat(p_oleh uuid, p_status text default 'DRAFT') returns void language sql as $$
+  insert into sp_offline_policies (request_key, status, agent_id, created_by, client_name, product_line, policy_number)
+  values (gen_random_uuid(), p_status, '00000000-0000-0000-0000-0000000000a1', p_oleh, 'PT Coba Uji', 'PROPERTY', 'PAR/2026/0101') $$;
+select pg_temp.ditolak($$ select pg_temp.buat('00000000-0000-0000-0000-0000000000a1') $$, 'OFFLINE_FORBIDDEN', 'mitra tidak bisa membuat catatan');
+select pg_temp.ditolak($$ select pg_temp.buat('00000000-0000-0000-0000-000000000004') $$, 'OFFLINE_FORBIDDEN', 'operator tidak bisa membuat catatan');
+select pg_temp.ditolak($$ select pg_temp.buat('00000000-0000-0000-0000-000000000002', 'APPROVED') $$, 'OFFLINE_FORBIDDEN', 'catatan baru selalu mulai dari draf');
+select pg_temp.sama((select count(*) from sp_offline_policies where policy_number = 'PAR/2026/0101'), 0::bigint, 'tidak ada catatan yang tersisa');
+select pg_temp.ditolak($$ select sp_offline_submit('00000000-0000-0000-0000-0000000000c5','00000000-0000-0000-0000-0000000000a1',1) $$, 'OFFLINE_FORBIDDEN', 'mitra tidak bisa mengajukan');
+select pg_temp.ditolak($$ select sp_offline_close('00000000-0000-0000-0000-0000000000c1','00000000-0000-0000-0000-000000000002',(select version from sp_offline_policies where id='00000000-0000-0000-0000-0000000000c1'),'Sudah tidak dipakai') $$, 'OFFLINE_WRONG_STATUS', 'polis yang sudah disetujui tidak bisa ditutup begitu saja');
+select pg_temp.ditolak($$ select sp_offline_close('00000000-0000-0000-0000-0000000000c5','00000000-0000-0000-0000-000000000004',1,'Tidak jadi dipakai') $$, 'OFFLINE_FORBIDDEN', 'operator tidak bisa menutup catatan');
+select pg_temp.ditolak($$ select sp_offline_close('00000000-0000-0000-0000-0000000000c5','00000000-0000-0000-0000-000000000002',1,'x') $$, 'OFFLINE_REASON_REQUIRED', 'menutup catatan wajib beralasan');
 select (sp_offline_close('00000000-0000-0000-0000-0000000000c5','00000000-0000-0000-0000-000000000002',1,'Tidak jadi dipakai')).status;
-select pg_temp.sama((select visibility from sp_offline_policy_events where case_id='00000000-0000-0000-0000-0000000000c5' and kind='CLOSED'), 'INTERNAL', 'draf admin yang ditutup tidak terlihat mitra');
+select pg_temp.sama((select visibility from sp_offline_policy_events where case_id='00000000-0000-0000-0000-0000000000c5' and kind='CLOSED'), 'INTERNAL', 'draf yang ditutup tidak terlihat mitra');
+select pg_temp.sama((select visibility from sp_offline_policy_events where case_id='00000000-0000-0000-0000-0000000000c4' and kind='REJECTED'), 'INTERNAL', 'catatan yang ditolak tidak terlihat mitra');
 
 \echo '== 7. Hak akses'
 set role authenticated;
 select pg_temp.ditolak($$ select * from sp_offline_policies $$, 'permission denied', 'pengguna biasa tidak bisa membaca tabel');
-select pg_temp.ditolak($$ select sp_offline_close('00000000-0000-0000-0000-0000000000c5','00000000-0000-0000-0000-000000000001',1,'coba coba') $$, 'permission denied', 'pengguna biasa tidak bisa menutup laporan');
+select pg_temp.ditolak($$ select sp_offline_close('00000000-0000-0000-0000-0000000000c5','00000000-0000-0000-0000-000000000001',1,'coba coba') $$, 'permission denied', 'pengguna biasa tidak bisa menutup catatan');
 select pg_temp.ditolak($$ select sp_offline_decide('00000000-0000-0000-0000-0000000000c5','00000000-0000-0000-0000-000000000001',1,'APPROVE',null) $$, 'permission denied', 'pengguna biasa tidak bisa memanggil fungsi');
 reset role;
 \echo 'SEMUA UJI LULUS'

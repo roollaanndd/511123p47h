@@ -37,17 +37,17 @@ Tidak ada yang dihapus. Pembatalan diminta satu orang dan disetujui orang lain, 
 
 Tabelnya tertutup untuk pengguna biasa. Semua langkah yang menyentuh uang atau status dikerjakan fungsi `sp_offline_*` dalam satu transaksi.
 
-## Mitra melapor sendiri
+## Siapa yang mencatat
 
-Terbuka atas keputusan pemilik, 31 Desember 2026: mitra dan admin sama-sama boleh memulai.
+Hanya admin dan keuangan SurePath yang membuat catatan, atas keputusan pemilik 31 Desember 2026. Mitra tidak bisa membuat, melapor, mengubah, atau mengunggah. Server menolaknya, dan database menolak catatan yang pembuatnya bukan peran pencatat.
 
-1. Mitra membuka Polis, lalu Laporkan penutupan: berkas polis, nama tertanggung, jenis, nomor polis, dan tanggal mulai. Angka premi dan komisi tidak ditanyakan dan diabaikan bila dikirim.
-2. Admin melengkapi dari berkasnya. Bila ada yang kurang, admin memakai Tanya mitra, dan mitra menjawab dengan kalimat, berkas, atau keduanya. Laporan yang bukan milik SurePath ditolak dengan alasan yang dilihat mitra (`sp_offline_close`).
-3. Orang kedua menyetujui, sama seperti catatan admin. Baru setelah itu polis masuk produksi, dan komisi serta koin cair saat premi lunas.
+Yang mitra lihat di Apps Mitra, menu Polis:
 
-Sebelum disetujui mitra tidak melihat nominal komisi dan koin. Mitra yang melapor tidak pernah bisa menyetujui. Untuk menutup pintu ini, ubah `OFFLINE_POLICY_AGENT_ENTRY` di `supabase/functions/_shared/offlinePolicy.ts` menjadi `false` lalu deploy `data-gateway`.
+- Setelah diajukan: polisnya dengan status "Sedang diperiksa", tanpa nominal komisi dan koin karena angkanya masih bisa berubah.
+- Setelah disetujui: order biasa bertanda "Dicatat SurePath", lengkap dengan premi, komisi, koin, dan linimasanya.
+- Draf, catatan yang ditolak, dan catatan yang ditutup tidak terlihat mitra.
 
-Draf admin yang tidak jadi dipakai ditutup dengan fungsi yang sama. Draf itu tidak terlihat mitra.
+Draf yang tidak jadi dipakai ditutup dengan `sp_offline_close` dan alasannya. Catatannya tetap tersimpan, dan nomor polisnya bebas lagi.
 
 ## Memasang
 

@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertTriangle, ArrowLeft, Check, Pencil, Plus } from 'lucide-react';
 import {
-  addOfflineNote, addOfflinePayment, askAgentOffline, closeOfflinePolicy, decideCancelOffline, decideOfflinePayment, decideOfflinePolicy, getOfflinePolicy, offlineState,
+  addOfflineNote, addOfflinePayment, closeOfflinePolicy, decideCancelOffline, decideOfflinePayment, decideOfflinePolicy, getOfflinePolicy, offlineState,
   releaseOfflineCommission, requestCancelOffline, submitOfflinePolicy, uploadOfflineDocument, type OfflineCase, type OfflinePayment,
 } from '../../../../services/offlinePolicies';
 import { CHANNELS, PAYERS, PRODUCT_LINES } from '../../../../supabase/functions/_shared/offlinePolicy';
@@ -17,7 +17,7 @@ import { maskAmount } from '../../../../services/opsInsurerSecurity';
 import { useSamarAdmin } from '../samarAdmin';
 import { DaftarBerkas, Jatuhkan, Kolom, Linimasa, Uang, hariIni, kalimat, koin, persen } from './bagian';
 
-type Buka = '' | 'bayar' | 'kabar' | 'batal' | 'lepas' | 'kembali' | 'tolak' | 'tanya' | 'tutup' | 'tolakBayar';
+type Buka = '' | 'bayar' | 'kabar' | 'batal' | 'lepas' | 'kembali' | 'tolak' | 'tutup' | 'tolakBayar';
 const TAHAP = ['Dicatat', 'Disetujui', 'Premi lunas', 'Komisi masuk', 'Ditarik'];
 function tahapKe(c: OfflineCase): number {
   if (!c.order) return c.status === 'SUBMITTED' ? 1 : 0;
@@ -65,8 +65,8 @@ const LembarBayar: React.FC<{ c: OfflineCase; buka: boolean; onTutup: () => void
   );
 };
 
-/** Lembar satu alasan, dipakai kembalikan, tolak, tanya mitra, dan tolak pembayaran. */
-const LembarAlasan: React.FC<{ buka: boolean; judul: string; ket: string; tombol: string; bahaya?: boolean; label?: string; siap: string[]; onTutup: () => void; onKirim: (alasan: string) => Promise<void> }> = ({ buka, judul, ket, tombol, bahaya, label = 'Alasan', siap, onTutup, onKirim }) => {
+/** Lembar satu alasan, dipakai kembalikan, tolak, tutup catatan, dan tolak pembayaran. */
+const LembarAlasan: React.FC<{ buka: boolean; judul: string; ket: string; tombol: string; bahaya?: boolean; siap: string[]; onTutup: () => void; onKirim: (alasan: string) => Promise<void> }> = ({ buka, judul, ket, tombol, bahaya, siap, onTutup, onKirim }) => {
   const [v, setV] = useState('');
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState('');
@@ -77,7 +77,7 @@ const LembarAlasan: React.FC<{ buka: boolean; judul: string; ket: string; tombol
       <div className="mj-tumpuk">
         <p className="mj-hal__catatan">{ket}</p>
         <div className="mj-keping" role="group" aria-label="Kalimat siap pakai">{siap.map((x) => <button key={x} type="button" aria-pressed={v === x} onClick={() => setV(x)}>{x}</button>)}</div>
-        <label className="mj-isian">{label}<textarea rows={3} maxLength={500} value={v} onChange={(e) => setV(e.target.value)} /></label>
+        <label className="mj-isian">Alasan<textarea rows={3} maxLength={500} value={v} onChange={(e) => setV(e.target.value)} /></label>
         <Galat>{galat}</Galat>
       </div>
     </Lembar>
@@ -151,16 +151,14 @@ const RincianPolis: React.FC<{ id: string; onKembali: () => void; onUbah: (c: Of
       );
     }
     if (can.edit) {
-      const laporan = c.status === 'REPORTED';
       return (
-        <Kertas lapis judul={laporan ? 'Laporan mitra, lengkapi dulu' : c.status === 'RETURNED' ? 'Perlu diperbaiki' : c.status === 'NEEDS_AGENT' ? 'Menunggu mitra melengkapi' : 'Belum diajukan'}>
+        <Kertas lapis judul={c.status === 'RETURNED' ? 'Perlu diperbaiki' : 'Belum diajukan'}>
           {c.status === 'RETURNED' && c.decision_note && <p>{c.people?.decided}: {c.decision_note}</p>}
           <p>{c.missing?.length ? `Masih kurang: ${c.missing.map((m) => m.label.toLowerCase()).join(', ')}.` : 'Isiannya lengkap dan siap diajukan ke orang kedua.'}</p>
           <Galat>{galat}</Galat>
           <div className="mj-aksi">
             {c.missing?.length ? null : <Tombol jenis="utama" sibuk={sibuk === 'ajukan'} disabled={!!sibuk} onClick={() => void jalankan('ajukan', () => submitOfflinePolicy(c.id, c.version), 'Diajukan ke penyetuju.')}>Ajukan ke penyetuju</Tombol>}
-            <Tombol jenis={c.missing?.length ? 'utama' : undefined} onClick={() => onUbah(c)}><Pencil size={17} aria-hidden />{laporan ? 'Lengkapi' : 'Ubah isian'}</Tombol>
-            {laporan && <Tombol onClick={() => setBuka('tanya')}>Tanya mitra</Tombol>}
+            <Tombol jenis={c.missing?.length ? 'utama' : undefined} onClick={() => onUbah(c)}><Pencil size={17} aria-hidden />Ubah isian</Tombol>
           </div>
         </Kertas>
       );
@@ -198,7 +196,7 @@ const RincianPolis: React.FC<{ id: string; onKembali: () => void; onUbah: (c: Of
         </Kertas>
       );
     }
-    return <Kertas judul={c.source === 'AGENT' ? 'Laporan mitra ditolak' : `Catatan ${st.label.toLowerCase()}`}><p>{c.decision_note}</p></Kertas>;
+    return <Kertas judul={`Catatan ${st.label.toLowerCase()}`}><p>{c.decision_note}</p></Kertas>;
   };
 
   return (
@@ -231,20 +229,19 @@ const RincianPolis: React.FC<{ id: string; onKembali: () => void; onUbah: (c: Of
             ]} />
             <Seksi judul="Berkas"><DaftarBerkas berkas={c.documents} kosong="Belum ada berkas." /></Seksi>
           </section>
-          {can.edit && <Tombol jenis="polos" onClick={() => setBuka('tutup')}>{c.source === 'AGENT' ? 'Bukan polis SurePath? Tolak laporan ini' : 'Tidak jadi dipakai? Tutup catatan ini'}</Tombol>}
+          {can.edit && <Tombol jenis="polos" onClick={() => setBuka('tutup')}>Tidak jadi dipakai? Tutup catatan ini</Tombol>}
           {can.cancel && <Tombol jenis="polos" onClick={() => setBuka('batal')}>Ada yang salah? Batalkan catatan ini</Tombol>}
         </div>
         <section className="mj-lbr" aria-label="Yang sudah terjadi">
-          <header><div><h2>Yang sudah terjadi</h2><p>Dari laporan sampai komisi ditarik.</p></div><Tombol kecil onClick={() => setBuka('kabar')}><Plus size={16} aria-hidden />Kabar</Tombol></header>
+          <header><div><h2>Yang sudah terjadi</h2><p>Dari pencatatan sampai komisi ditarik.</p></div><Tombol kecil onClick={() => setBuka('kabar')}><Plus size={16} aria-hidden />Kabar</Tombol></header>
           <Linimasa c={c} />
         </section>
       </div>
 
       <LembarBayar c={c} buka={buka === 'bayar'} onTutup={() => setBuka('')} onSelesai={(x) => terima(x, 'Pembayaran dicatat. Orang lain yang memastikan.')} />
       <LembarAlasan buka={buka === 'kembali'} judul="Kembalikan ke pencatat" ket="Pencatat memperbaiki lalu mengajukan lagi. Mitra tidak melihat alasan ini." tombol="Kembalikan" siap={['Angka premi tidak sama dengan polis', 'Berkas polis kurang jelas', 'Tarif komisi perlu alasan lebih lengkap']} onTutup={() => setBuka('')} onKirim={async (v) => terima(await decideOfflinePolicy(c.id, c.version, 'RETURN', v), 'Dikembalikan ke pencatat.')} />
-      <LembarAlasan buka={buka === 'tolak'} judul="Tolak catatan ini" ket={c.source === 'AGENT' ? 'Mitra melihat alasan ini dan bisa melapor lagi.' : 'Nomor polisnya bisa dicatat lagi nanti.'} tombol="Tolak" bahaya siap={['Polis ini bukan ditutup lewat SurePath', 'Berkas polis tidak sah']} onTutup={() => setBuka('')} onKirim={async (v) => terima(await decideOfflinePolicy(c.id, c.version, 'REJECT', v), 'Catatan ditolak.')} />
-      <LembarAlasan buka={buka === 'tutup'} judul={c.source === 'AGENT' ? 'Tolak laporan ini' : 'Tutup catatan ini'} ket={c.source === 'AGENT' ? 'Mitra melihat alasan ini dan bisa melapor lagi.' : 'Catatannya tetap tersimpan, dan nomor polisnya bisa dicatat lagi.'} tombol={c.source === 'AGENT' ? 'Tolak laporan' : 'Tutup catatan'} bahaya siap={c.source === 'AGENT' ? ['Polis ini bukan ditutup lewat SurePath', 'Polis ini sudah tercatat'] : ['Polis ini sudah tercatat', 'Nasabah tidak jadi menutup polis']} onTutup={() => setBuka('')} onKirim={async (v) => terima(await closeOfflinePolicy(c.id, c.version, v), c.source === 'AGENT' ? 'Laporan ditolak.' : 'Catatan ditutup.')} />
-      <LembarAlasan buka={buka === 'tanya'} judul="Tanya mitra" ket="Mitra menerima kabar di aplikasinya." tombol="Kirim ke mitra" label="Yang ditanyakan" siap={['Mohon kirim foto polis yang lebih jelas', 'Mohon kirim bukti bayar premi']} onTutup={() => setBuka('')} onKirim={async (v) => terima(await askAgentOffline(c.id, v), 'Pertanyaan dikirim ke mitra.')} />
+      <LembarAlasan buka={buka === 'tolak'} judul="Tolak catatan ini" ket="Nomor polisnya bisa dicatat lagi nanti." tombol="Tolak" bahaya siap={['Polis ini bukan ditutup lewat SurePath', 'Berkas polis tidak sah']} onTutup={() => setBuka('')} onKirim={async (v) => terima(await decideOfflinePolicy(c.id, c.version, 'REJECT', v), 'Catatan ditolak.')} />
+      <LembarAlasan buka={buka === 'tutup'} judul="Tutup catatan ini" ket="Catatannya tetap tersimpan, dan nomor polisnya bisa dicatat lagi." tombol="Tutup catatan" bahaya siap={['Polis ini sudah tercatat', 'Nasabah tidak jadi menutup polis']} onTutup={() => setBuka('')} onKirim={async (v) => terima(await closeOfflinePolicy(c.id, c.version, v), 'Catatan ditutup.')} />
       <LembarAlasan buka={buka === 'tolakBayar'} judul="Pembayaran belum masuk" ket={`${rupiah(ditolak?.amount)} tidak dihitung sebagai premi.`} tombol="Tandai belum masuk" siap={['Belum terlihat di mutasi rekening', 'Jumlahnya tidak sama dengan bukti']} onTutup={() => setBuka('')} onKirim={async (v) => { if (ditolak) terima(await decideOfflinePayment(ditolak.id, false, v), 'Pembayaran ditandai belum masuk.'); }} />
       <Lembar buka={buka === 'kabar'} onTutup={() => setBuka('')} judul="Catat kabar" labelTutup="Tutup" kaki={<Tombol jenis="utama" sibuk={sibuk === 'kabar'} disabled={kabar.note.trim().length < 3} onClick={() => void jalankan('kabar', () => addOfflineNote({ id: c.id, ...kabar }), 'Kabar dicatat.').then(() => setKabar((x) => ({ ...x, note: '' })))}>Simpan</Tombol>}>
         <div className="mj-tumpuk">

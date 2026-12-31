@@ -80,7 +80,7 @@ export const DaftarBerkas: React.FC<{ berkas: OfflineDocument[]; kosong?: string
 };
 
 const PENTING = new Set(['APPROVED', 'PREMIUM_PAID', 'EARNINGS_CREDITED', 'CANCELLED', 'REJECTED']);
-/** Semua yang terjadi pada polis ini, dari laporan sampai komisi ditarik, dalam satu urutan. */
+/** Semua yang terjadi pada polis ini, dari pencatatan sampai komisi ditarik, dalam satu urutan. */
 export const Linimasa: React.FC<{ c: OfflineCase }> = ({ c }) => {
   const isi = useMemo(() => [
     ...c.events.map((e) => ({ id: `e${e.id}`, urut: e.id, at: e.at, tgl: e.occurred_on, teks: offlineEventText(e), oleh: e.by, catatan: e.note, internal: e.visibility === 'INTERNAL', lewat: e.channel && e.kind === 'NOTE' ? CHANNELS[e.channel as keyof typeof CHANNELS] : null, penting: PENTING.has(e.kind) })),
