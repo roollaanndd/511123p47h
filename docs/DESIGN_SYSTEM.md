@@ -278,6 +278,7 @@ Yang tertulis di sini mengalahkan tips, selera, dan skill desain mana pun. Tamba
 
 | Tanggal | Keputusan |
 |---|---|
+| 31 Des 2026 | Pengajuan dimulai dari satu pintu, di Portal B2B dan di Apps Mitra |
 | 31 Des 2026 | Ucapan Tahun Baru dan ajakan main game tampil sebagai pop-up bergaya iklan: bergerak, menutup sendiri, dan bisa ditutup manual. Ucapan di website dan aplikasi, game hanya di aplikasi |
 | 31 Des 2026 | Layar masuk memakai foto asli yang interaktif. Tiap portal punya layarnya sendiri, dan yang untuk laptop dirancang untuk laptop |
 | 31 Des 2026 | Semua email memakai desain kartu menurut jenis kabarnya, dan desainnya tersimpan untuk email berikutnya |
@@ -548,7 +549,7 @@ Kolom isian selalu putih pekat, juga di dalam panel kaca. Jangan memakai `filter
 ### 17.4 Stepper (`GlassStepper`)
 - `<ol>` dengan `aria-current="step"`; selesai = centang, aktif = lingkaran hijau, berhenti = silang merah dan teks. Langkah selesai bisa dipilih untuk kembali, langkah depan tidak bisa dilompati.
 - Di ponsel labelnya diganti satu baris "Langkah N dari M · nama".
-- Dipakai di Impor Massal, Pengajuan Lain, dan Order Unit B2B (`StepFlowShell appearance="glass"`). Layar baru di Meja kerja memakai `.mj-jalur--form`; Apps Mitra memakai `steps` di `useFocusBar`.
+- Dipakai di formulir B2B: banyak kendaraan, minta penawaran, dan satu kendaraan (`StepFlowShell appearance="glass"`). Layar baru di Meja kerja memakai `.mj-jalur--form`; Apps Mitra memakai `steps` di `useFocusBar`.
 
 ### 17.5 Kerangka (`GlassSkeleton`)
 Bentuknya mengikuti isi asli, satu `role="status"` per kerangka dengan teks "Memuat …", dan bentuknya `aria-hidden`. Meja kerja memakai `Kerangka` dan `.mj-skel`.
@@ -580,6 +581,10 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 - **Formulir berlangkah di lembar** (v2.90.0, `LaporKlaim.tsx`): langkahnya di `.mj-jalur--form`, tombol Kembali dan Lanjut di kaki lembar, galat di bawah kolomnya, dan langkah terakhir selalu ringkasan sebelum dikirim. Isian tidak hilang bila lembarnya ditutup. Foto memakai `UnggahFoto` dengan pratinjau, hapus, dan coba lagi per foto.
 - Formulir tidak ditampilkan bila datanya gagal dimuat. Tombol simpan aktif hanya bila ada perubahan.
 - Dua penawaran atau lebih dibandingkan di `BandingPenawaran` (tabel berdampingan, kolom pertama diam saat digeser).
+
+- **Satu pintu untuk membuat** (v2.113.0): Portal B2B punya satu menu "Buat pengajuan" (`B2BBuat.tsx`). Pilihannya menyebut apa yang dilindungi, bukan nama formulirnya, dan tiap baris satu tombol. Formulir baru ditambah di `PILIHAN_BUAT` (`components/b2b/menuB2B.ts`), bukan sebagai baris menu.
+- **Rel menu paling banyak sepuluh baris.** Halaman yang serumpun berbagi satu baris dan berpindah lewat pemilih di kepala halaman (`.mj-serumpun--tetap`): Order, Permintaan, dan Penawaran di Riwayat; Klaim saya dan Bengkel rekanan di Klaim; Profil dan Riwayat aktivitas di Profil. Semuanya tetap beralamat sendiri dan tetap muncul di pencarian.
+- **Isian yang belum dikirim disimpan** 7 hari di perangkat (`services/b2bOrderDraft.ts`), hanya kendaraan dan perlindungannya. Nama, kontak, nomor polisi, nomor rangka, dan foto tidak pernah ditulis ke perangkat.
 
 ### 18.3 Aksi
 - Aksi utama hanya satu per panel. Keputusan yang tidak bisa ditarik melewati satu langkah kepastian di panel yang sama, tanpa dialog tambahan.
@@ -615,7 +620,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 |---|---|---|
 | Latar | Kanvas `#F5F5F5`, kartu putih, tanpa kehijauan | `agent-clean.css` |
 | Kepala bukit | Hanya Beranda, Dompet, Komisi, dan Profil. Satu angka atau nama besar di langit hijau tua | `ui/BukitHero.tsx`, `AgHeroScene` |
-| Bar bawah | Punggung bukit yang naik di bawah menu aktif. Lima menu: Beranda, Polis, Jual, Dompet, Profil. Jual adalah matahari emas dan membuka kamera STNK | `AgDock`, `ui/DockHills.tsx`, `agent-nav.css` |
+| Bar bawah | Punggung bukit yang naik di bawah menu aktif. Lima menu: Beranda, Polis, Jual, Dompet, Profil. Jual adalah matahari emas, satu-satunya pintu menjual: kamera STNK dulu, lalu Hitung cepat, Penawaran PDF, dan Kalkulator di bawahnya (`PintuJual.tsx`, v2.113.0) | `AgDock`, `ui/DockHills.tsx`, `agent-nav.css` |
 | Bar atas | Pathy, notifikasi, akun. Di alur jual berganti menjadi judul, langkah, dan tombol kembali | `AgTopBar`, `useFocusBar` |
 | Kartu Foto STNK | Hijau mengilap, seluruh bingkainya tombol kamera. Pengecualian yang disengaja | `StnkScanHero` |
 | Kartu premi | Ringkasan penawaran: angka di langit hijau, bukit kertas, lalu lembar putih berisi rincian dan kolom diskon. Tidak ada kotak hitam (keputusan pemilik 31 Des 2026) | `ui/QuotePremiumCard.tsx` |
@@ -624,6 +629,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 
 **Yang khas di sini**
 - Hari ini dulu: hal yang butuh tindakan muncul sebelum fitur umum, masing-masing satu tombol.
+- Beranda tidak menawarkan jalan kedua untuk menjual atau menghitung. Tiga aksi (Jual polis, Tarik, Komisi) dan satu Menu cepat berisi delapan fitur.
 - Emas `#8A5C0C` hanya untuk uang yang menunggu. Komisi yang siap ditarik putih di langit.
 - Peringkat tidak menampilkan nama, tier, atau nominal mitra lain.
 - Klaim selalu menjawab "giliran siapa".

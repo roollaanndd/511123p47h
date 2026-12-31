@@ -33,10 +33,10 @@ describe('Pintu ke game', () => {
 
   it('satu ikon Game di menu Beranda dan kartu di Order terkirim, tidak di nav bar bawah', () => {
     const home = read('components/agent/AgentHome.tsx');
-    const tools = home.slice(home.indexOf('const tools:'), home.indexOf('];', home.indexOf('const tools:')));
-    expect(tools).toContain("target: 'game'");
-    expect(tools.match(/\{ id: '/g)).toHaveLength(4);
-    expect(home).toContain("{ id: 'clients',      label");
+    const menuCepat = home.slice(home.indexOf('const features:'), home.indexOf('];', home.indexOf('const features:')));
+    expect(menuCepat.match(/\{ id: 'game'/g)).toHaveLength(1);
+    expect(menuCepat.match(/\{ id: '/g)).toHaveLength(8);
+    expect(menuCepat).toContain("{ id: 'clients',      label");
     expect(home).not.toContain('WaitCard');
     expect(read('components/agent/VehicleUnderwritingWizard.tsx').match(/<WaitCard /g)).toHaveLength(1);
     const portal = read('components/agent/AgentPortal.tsx');

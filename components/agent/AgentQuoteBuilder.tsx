@@ -29,6 +29,7 @@ import { calcPremium as calcOjkPremium, getZone, getBaseRateByBand, getVehicleCa
 import VehicleUnderwritingWizard from './VehicleUnderwritingWizard';
 import AgentOrderStatus from './AgentOrderStatus';
 import LifeInsuranceWizard from './LifeInsuranceWizard';
+import PintuJual from './PintuJual';
 import AgentPremiumCalculator, { type AgentCalculatorPrefill } from './AgentPremiumCalculator';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
 import AgStepHeader from './ui/AgStepHeader';
@@ -68,6 +69,8 @@ interface Props {
   initialClientId?: string | null;
   /** Game "Sambil menunggu" di layar Order terkirim. */
   onPlay?: () => void;
+  /** Pindah layar dari pintu Jual: hitung, penawaran, kalkulator, dan kembali ke pintunya. */
+  onNavigate?: (tujuan: string) => void;
 }
 
 type ProductType = 'CAR' | 'MOTORCYCLE' | 'TRAVEL' | 'PA' | 'MPAR';
@@ -148,7 +151,7 @@ const calcPremium = (product: ProductType, inputs: any, addonState?: AddonState)
 };
 
 const AgentQuoteBuilder: React.FC<Props> = ({
-  agentId, clients, lang, onBack, agent, initialIntent = null, initialProduct = null, initialClientId = null, onPlay,
+  agentId, clients, lang, onBack, agent, initialIntent = null, initialProduct = null, initialClientId = null, onPlay, onNavigate,
 }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const toast = useToast();
@@ -160,6 +163,10 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   const soonNames = [
     ...PRODUCTS.filter(p => isSoon(p.type)).map(p => (lang === Language.EN ? p.enLabel : p.idLabel)),
     ...(isSoon('LIFE') ? [t('Life Insurance', 'Asuransi Jiwa')] : []),
+  ];
+  const otherNames = [
+    ...PRODUCTS.filter(p => p.type !== 'CAR' && p.type !== 'MOTORCYCLE' && !isSoon(p.type)).map(p => (lang === Language.EN ? p.enLabel : p.idLabel)),
+    ...(isSoon('LIFE') ? [] : [t('Life Insurance', 'Asuransi Jiwa')]),
   ];
   const autoAdvanceTimerRef = useRef<number | null>(null);
 
@@ -411,6 +418,8 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
   useEffect(() => {
     if (!agentId || draftRestoredForAgent !== agentId) return;
+    // Alur jual bukan penawaran: membukanya tidak boleh menimpa draf yang ada.
+    if (quoteMode === 'beli') return;
     if (step === 'success' || (!product && step === 'product')) {
       clearQuoteDraft(agentId);
       setDraftSavedAt(null);
@@ -509,12 +518,13 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   };
   const laneTitle = quoteTab === 'orders' ? t('My orders', 'Order saya')
     : journeyIntent === 'calculator' ? t('Premium calculator', 'Kalkulator premi')
-    : journeyIntent === 'buy' ? t('Buy a policy', 'Beli polis')
+    : journeyIntent === 'buy' ? t('Other products', 'Produk lain')
     : flowTitle.product;
   const inBar = useFocusBar(vehicleWizardType || activeProduct ? null : {
     title: quoting ? flowTitle[step] : laneTitle,
     eyebrow: quoting ? t('New quote', 'Buat penawaran') : undefined,
-    onBack: quoting ? () => handleQuoteBack() : undefined,
+    // Kalkulator, penawaran, dan produk lain dibuka dari pintu Jual, jadi mundurnya ke sana.
+    onBack: quoting ? () => handleQuoteBack() : quoteTab === 'orders' ? () => setQuoteTab('new') : onNavigate ? () => onNavigate('quotes') : undefined,
     // Jumlah langkahnya baru pasti setelah produknya dipilih.
     steps: quoteTab === 'new' && journeyIntent === 'quote' && step !== 'product' ? { labels: activeStepLabels, current: shellStepIdx, onSelect: (i) => handleQuoteStepSelect(i) } : undefined,
   });
@@ -552,6 +562,9 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           insurerProductId: selectedInsurerProduct?.id,
         } : undefined}
         nested={!openedToBuy || convertQuoteToPurchase}
+        jalanLain={openedToBuy && !convertQuoteToPurchase && onNavigate
+          ? (jenis) => <PintuJual lang={lang} jenis={jenis} produkLain={otherNames} onNavigate={onNavigate} />
+          : undefined}
         onBack={() => setVehicleWizardType(null)}
         onDone={onBack}
         onPlay={onPlay}
@@ -969,14 +982,13 @@ const AgentQuoteBuilder: React.FC<Props> = ({
 
   return (
     <div className="sp-agent-quote bg-gray-50 dark:bg-ds-dk-bg min-h-screen px-3 sm:px-4 pt-3 pb-24 max-w-2xl mx-auto space-y-3 font-sora">
-      {/* Top 3-Lane Intent Switcher + Compact Orders Pill */}
-      {!quoting && (
+      {/* Kalkulator dan Penawaran berpindah dari sini; menjual dimulai di pintu Jual. */}
+      {!quoting && journeyIntent !== 'buy' && (
       <div className="flex items-center gap-2">
         <div role="tablist" aria-label={t('Choose journey', 'Pilih alur kerja')} className="ag-segbar min-w-0 flex-1">
           {([
             { id: 'calculator', label: t('Calculator', 'Kalkulator') },
             { id: 'quote', label: t('Quote', 'Penawaran') },
-            { id: 'buy', label: t('Buy Policy', 'Beli Polis') },
           ] as const).map(lane => {
             const active = quoteTab === 'new' && journeyIntent === lane.id;
             return (
@@ -1039,10 +1051,8 @@ const AgentQuoteBuilder: React.FC<Props> = ({
       {quoteTab === 'new' && journeyIntent === 'buy' && (
         <section className="ag-glass p-4" aria-labelledby="buy-lane-title">
           <h2 id="buy-lane-title" className="ag-title">{t('What are you selling?', 'Polis apa yang dijual?')}</h2>
-          <p className="ag-caption mt-1">{t('Start with a photo of the client’s STNK. The rest fills itself in.', 'Mulai dari foto STNK klien, sisanya terisi sendiri.')}</p>
           <div className="agb-sell mt-4">
-            {PRODUCTS.filter(p => !isSoon(p.type)).map(p => {
-              const isVehicle = p.type === 'CAR' || p.type === 'MOTORCYCLE';
+            {PRODUCTS.filter(p => p.type !== 'CAR' && p.type !== 'MOTORCYCLE' && !isSoon(p.type)).map(p => {
               return (
                 <button
                   key={p.type}
@@ -1051,8 +1061,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                     triggerAgRipple(e);
                     setQuoteMode('beli');
                     setConvertQuoteToPurchase(false);
-                    if (p.type === 'CAR' || p.type === 'MOTORCYCLE') setVehicleWizardType(p.type);
-                    else ready.beforeOrder(() => setActiveProduct(`buy_${p.type}`));
+                    ready.beforeOrder(() => setActiveProduct(`buy_${p.type}`));
                   }}
                   className="agb-sell__card ag-press ag-ripple"
                 >
@@ -1060,7 +1069,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                   <span className="min-w-0">
                     <span className="agb-sell__title">{lang === Language.EN ? p.enLabel : p.idLabel}</span>
                     <span className="agb-sell__hint">
-                      {isVehicle ? t('Start with the STNK', 'Mulai dari foto STNK') : lang === Language.EN ? p.enDesc : p.idDesc}
+                      {lang === Language.EN ? p.enDesc : p.idDesc}
                     </span>
                   </span>
                 </button>

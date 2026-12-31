@@ -11,10 +11,11 @@ import type { SpB2BBatch, SpNotification } from '../../services/supabaseService'
 import { berjalan, type Berkas, type LangBerkas } from '../../services/berkas';
 import PolicyReportExportMenu from '../shared/PolicyReportExportMenu';
 import Meja, { Tombol, type AngkaMeja } from '../shared/meja/Meja';
-import { PaperIcon, type PaperIconName } from '../shared/meja/ikon';
+import { PaperIcon } from '../shared/meja/ikon';
 import { rupiahRingkas } from '../shared/meja/format';
 import { PanelB2B } from './meja/PanelB2B';
 import { tabB2B } from './meja/IsiB2B';
+import { tujuanAjukanLagi } from './menuB2B';
 import { b2bBerkasPath } from './b2bRoutes';
 import { laporanBatch } from './meja/laporanB2B';
 
@@ -62,11 +63,6 @@ const B2BDashboard: React.FC<Props> = ({
   }, [berkas, bulkBatches, en, t]);
 
   const jam = lastUpdatedAt ? new Date(lastUpdatedAt).toLocaleTimeString(en ? 'en-GB' : 'id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
-  const mulai: Array<{ id: string; ikon: PaperIconName; judul: string; isi: string }> = [
-    { id: 'new-unit', ikon: 'car', judul: t('Order one unit', 'Order satu unit'), isi: t('Enter the vehicle, see the price, order.', 'Isi data mobil, lihat harga, lalu order.') },
-    { id: 'new-bulk', ikon: 'box', judul: t('Import a fleet', 'Impor banyak unit'), isi: t('Upload one Excel file for the whole fleet.', 'Unggah satu file Excel untuk seluruh armada.') },
-    { id: 'new-single', ikon: 'document', judul: t('Other request', 'Pengajuan lain'), isi: t('Project bonds and employee health.', 'Jaminan proyek dan kesehatan karyawan.') },
-  ];
 
   return (
     <Meja
@@ -90,20 +86,14 @@ const B2BDashboard: React.FC<Props> = ({
           <h2>{pantau ? t('No client has ordered yet', 'Belum ada klien yang order') : t('Your workspace is ready', 'Meja kerja Anda sudah siap')}</h2>
           <p>{pantau
             ? t('Client orders and requests will show here.', 'Order dan pengajuan klien akan muncul di sini.')
-            : t('Start with one of these. Every step after that can be followed and finished on this page.', 'Mulai dari salah satu ini. Semua langkah sesudahnya bisa dilihat dan diselesaikan di halaman ini.')}</p>
+            : t('Create your first request. Every step after that can be followed and finished on this page.', 'Buat pengajuan pertama Anda. Semua langkah sesudahnya bisa dilihat dan diselesaikan di halaman ini.')}</p>
           {!pantau && (
-            <div className="mj-mulai">
-              {mulai.map((m) => (
-                <button key={m.id} type="button" onClick={() => onNavigate(m.id)}>
-                  <PaperIcon name={m.ikon} size={44} /><span><b>{m.judul}</b><small>{m.isi}</small></span>
-                </button>
-              ))}
-            </div>
+            <div className="mj-aksi"><Tombol jenis="utama" onClick={() => onNavigate('new')}>{t('Create a request', 'Buat pengajuan')}</Tombol></div>
           )}
           {pantau && <Tombol onClick={onRefresh}>{t('Refresh', 'Perbarui')}</Tombol>}
         </div>
       )}
-      panel={(b) => <PanelB2B b={b} clientId={clientId} perusahaan={pantau ? String((b.sumber as { pengajuan?: { company_name?: string } }).pengajuan?.company_name ?? perusahaan) : perusahaan} bahasa={lang} onAjukan={() => onNavigate('new-single')} />}
+      panel={(b) => <PanelB2B b={b} clientId={clientId} perusahaan={pantau ? String((b.sumber as { pengajuan?: { company_name?: string } }).pengajuan?.company_name ?? perusahaan) : perusahaan} bahasa={lang} onAjukan={() => onNavigate(tujuanAjukanLagi(b))} />}
       tab={(b) => tabB2B(b, { bahasa: lang, clientId, perusahaan, notifikasi, sisi })}
     />
   );

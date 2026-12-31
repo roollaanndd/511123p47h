@@ -132,8 +132,8 @@ describe('Menu Penawaran di Portal B2B', () => {
     const pergi = vi.fn();
     render(<Klien menu="quotes" submissions={[pengajuan]} onNavigate={pergi} />);
     expect(screen.getByText('Belum ada penawaran')).toBeTruthy();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Ajuan baru' })[0]);
-    expect(pergi).toHaveBeenCalledWith('new-single');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Buat pengajuan' })[0]);
+    expect(pergi).toHaveBeenCalledWith('new');
   });
 
   it('paling hemat hanya dari yang masih bisa dipilih, dan butuh pembanding', () => {

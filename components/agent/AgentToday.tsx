@@ -152,7 +152,7 @@ const AgentToday: React.FC<Props> = ({ agentId, lang, onNavigate, draftProduct, 
             title={t(`${product(draftProduct)} quote draft`.trim(), `Draf penawaran ${product(draftProduct)}`.trim())}
             hint={t('Saved on this phone', 'Tersimpan di HP ini')}
             action={t('Continue', 'Lanjutkan')}
-            onPress={() => onNavigate('quotes')}
+            onPress={() => onNavigate('quotes:quote')}
           />
         )}
         {pendingCount > 0 && (
