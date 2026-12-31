@@ -778,10 +778,10 @@ index 0000000..03e4e68
 +] as const;
 diff --git a/components/shared/premium/PremiumSlip.tsx b/components/shared/premium/PremiumSlip.tsx
 new file mode 100644
-index 0000000..d2c5a72
+index 0000000..fb0d16b
 --- /dev/null
 +++ b/components/shared/premium/PremiumSlip.tsx
-@@ -0,0 +1,257 @@
+@@ -0,0 +1,297 @@
 +// Rincian premi SurePath (v2.112.0): satu tampilan untuk kalkulator, penawaran,
 +// order polis, dan website.
 +//
@@ -792,7 +792,7 @@ index 0000000..d2c5a72
 +//
 +// Murni tampilan. Isinya dibuat buildPremiumSlip (services/premiumSlip.ts), dan
 +// gambar unduhannya memakai data yang sama (services/premiumSlipImage.ts).
-+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
++import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 +import { ChevronRight, Download, Share2, X } from 'lucide-react';
 +import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 +import { OverlayPortal } from '../../ui/OverlayPortal';
@@ -851,7 +851,7 @@ index 0000000..d2c5a72
 +        <dl className="rp__rows">
 +          {slip.rows.map((row, i) => (
 +            <div key={row.key} data-first={i === 0 || blockOf(slip.rows[i - 1]) !== blockOf(row) || undefined} data-save={row.group === 'discount' || undefined}>
-+              <dt>{row.label}{row.basis && <> <small>{row.basis}</small></>}</dt>
++              <dt><span>{row.label}</span>{row.basis && <> <small>{row.basis}</small></>}</dt>
 +              <dd>{row.value}</dd>
 +            </div>
 +          ))}
@@ -865,6 +865,46 @@ index 0000000..d2c5a72
 +      </footer>
 +    </section>
 +  );
++};
++
++/** Di bawah ukuran ini hurufnya terlalu kecil: lebih baik lembarnya digulir. */
++const SMALLEST = 0.85;
++
++/**
++ * Lembarnya muat satu layar: dirapatkan dulu, lalu diperkecil sedikit demi
++ * sedikit. Lebarnya ikut ditambah supaya tepi lembar tetap di tempatnya.
++ */
++const OneScreen: React.FC<{ content: string; children: React.ReactNode }> = ({ content, children }) => {
++  const frame = useRef<HTMLDivElement>(null);
++  const sheet = useRef<HTMLDivElement>(null);
++  useLayoutEffect(() => {
++    const [outer, inner] = [frame.current, sheet.current];
++    const area = outer?.closest<HTMLElement>('.rp-view__scroll');
++    if (!outer || !inner || !area) return undefined;
++    const place = (scale: number) => {
++      inner.style.width = scale < 1 ? `${100 / scale}%` : '';
++      inner.style.transform = scale < 1 ? `scale(${scale})` : '';
++      const height = inner.offsetHeight * scale;
++      outer.style.height = scale < 1 ? `${Math.ceil(height)}px` : '';
++      return height;
++    };
++    const settle = () => {
++      const space = getComputedStyle(area);
++      const room = area.clientHeight - (parseFloat(space.paddingTop) || 0) - (parseFloat(space.paddingBottom) || 0);
++      outer.removeAttribute('data-tight');
++      if (place(1) <= room) return;
++      outer.setAttribute('data-tight', '');
++      for (let step = 100; step >= SMALLEST * 100; step -= 1) if (place(step / 100) <= room) return;
++      place(1);
++    };
++    settle();
++    void document.fonts?.ready?.then(settle);
++    if (typeof ResizeObserver === 'undefined') return undefined;
++    const watch = new ResizeObserver(settle);
++    watch.observe(area);
++    return () => watch.disconnect();
++  }, [content]);
++  return <div ref={frame} className="rp-fit"><div ref={sheet} className="rp-fit__sheet">{children}</div></div>;
 +};
 +
 +type Making = { blob: Blob | null; failed: boolean };
@@ -958,9 +998,6 @@ index 0000000..d2c5a72
 +            initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
 +            transition={{ duration: reduce ? 0 : 0.18 }}
 +          >
-+            <button type="button" className="rp-view__close" onClick={onClose} aria-label={t('Tutup rincian premi', 'Close the breakdown')}>
-+              <X size={20} strokeWidth={2} aria-hidden="true" />
-+            </button>
 +            <div className="rp-view__scroll">
 +              <motion.div
 +                className="rp-view__page"
@@ -969,17 +1006,20 @@ index 0000000..d2c5a72
 +              >
 +                {byHand
 +                  ? <><h3 id={titleId} className="sr-only">{shown.title}</h3><img className="rp-view__image" src={byHand} alt={slipShareText(shown)} /></>
-+                  : <PremiumSlipCard slip={shown} titleId={titleId} />}
++                  : <OneScreen content={JSON.stringify(shown)}><PremiumSlipCard slip={shown} titleId={titleId} /></OneScreen>}
 +              </motion.div>
 +            </div>
 +            <div className="rp-view__bar">
 +              <div className="rp-view__buttons">
++                <button type="button" className="rp-btn" data-close onClick={onClose} aria-label={t('Tutup rincian premi', 'Close the breakdown')}>
++                  <X size={20} strokeWidth={2} aria-hidden="true" />
++                </button>
 +                <button type="button" className="rp-btn" onClick={() => void download()} disabled={!blob && !failed} aria-busy={!blob && !failed || undefined}>
 +                  <Download size={19} strokeWidth={2} aria-hidden="true" />{failed ? t('Buat gambar lagi', 'Make the image again') : t('Unduh gambar', 'Download image')}
 +                </button>
 +                {!viaSheet && canShare && (
 +                  <button type="button" className="rp-btn" data-quiet onClick={() => void share()}>
-+                    <Share2 size={18} strokeWidth={2} aria-hidden="true" />{t('Bagikan', 'Share')}
++                    <Share2 size={18} strokeWidth={2} aria-hidden="true" /><span>{t('Bagikan', 'Share')}</span>
 +                  </button>
 +                )}
 +              </div>
@@ -1041,10 +1081,10 @@ index 0000000..d2c5a72
 +};
 diff --git a/components/shared/premium/premium-slip.css b/components/shared/premium/premium-slip.css
 new file mode 100644
-index 0000000..0ac7491
+index 0000000..3a3111e
 --- /dev/null
 +++ b/components/shared/premium/premium-slip.css
-@@ -0,0 +1,149 @@
+@@ -0,0 +1,155 @@
 +/* Rincian premi SurePath (v2.112.0). Satu lembar kertas untuk kalkulator,
 + * penawaran, order polis, dan website: langit hijau dan bukit di kepala, logo
 + * asuransi di tepinya, setiap komponen satu baris, total di lembar mint.
@@ -1087,11 +1127,11 @@ index 0000000..0ac7491
 +.rp__sky {
 +  position: relative;
 +  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
-+  height: 92px; padding: 1rem 1.5rem 0;
++  height: 88px; padding: 0.875rem 1.25rem 0;
 +  color: #FFFFFF;
 +  background: radial-gradient(48% 84% at 86% 78%, rgba(242, 193, 78, 0.26), transparent 74%), linear-gradient(180deg, #14552F, #1B6A3B);
 +}
-+.rp[data-insurer] .rp__sky { height: 112px; }
++.rp[data-insurer] .rp__sky { height: 106px; }
 +.rp__title { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; color: inherit; }
 +.rp__date { font-size: 0.8125rem; font-weight: 500; line-height: 1.4; color: rgba(255, 255, 255, 0.92); }
 +.rp__sun { position: absolute; right: 1.25rem; bottom: 14px; width: 44px; height: 44px; }
@@ -1101,12 +1141,12 @@ index 0000000..0ac7491
 +html.dark .ag-app .rp__hill { --rp-fill: #226437; }
 +html.dark .ag-app .rp__hill + .rp__hill { --rp-fill: #6A9A35; }
 +
-+.rp__sheet { --rp-fill: var(--rp-sheet); position: relative; padding: 0.75rem 1.5rem 1.5rem; background: var(--rp-sheet); }
++.rp__sheet { --rp-fill: var(--rp-sheet); position: relative; padding: 0.75rem 1.25rem 1.375rem; background: var(--rp-sheet); }
 +.rp__sheet > .rp-edge { bottom: calc(100% - 7px); }
 +.rp__who { position: relative; text-align: center; }
 +.rp-logo {
 +  display: flex; align-items: center; justify-content: center;
-+  width: 156px; height: 78px; margin: -72px auto 0.875rem; padding: 12px 16px;
++  width: 156px; height: 78px; margin: -70px auto 0.75rem; padding: 12px 16px;
 +  border-radius: 20px; background: #FFFFFF;
 +  box-shadow: 0 0 0 1px rgba(12, 40, 22, 0.05), 0 10px 26px -10px rgba(12, 40, 22, 0.34);
 +}
@@ -1119,17 +1159,20 @@ index 0000000..0ac7491
 +.rp__fact { font-size: 0.8125rem; font-weight: 500; line-height: 1.5; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
 +
 +.rp__rows { margin-top: 0.75rem !important; }
-+.rp__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.875rem; padding-block: 0.3125rem; font-size: 0.9375rem; line-height: 1.35; }
++.rp__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.625rem; padding-block: 0.3125rem; font-size: 0.90625rem; line-height: 1.35; }
 +.rp__rows > div[data-first] { margin-top: 0.4375rem; padding-top: 0.75rem; border-top: 1px solid var(--rp-line); }
 +.rp__rows > div:first-child { margin-top: 0; }
-+.rp__rows dt { min-width: 0; font-weight: 500; color: var(--rp-text); }
-+.rp__rows small { display: inline-block; margin-left: 0.25rem; font-size: 0.8125rem; font-weight: 500; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
++.rp__rows dt { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.4375rem; min-width: 0; font-weight: 500; color: var(--rp-text); }
++.rp__rows small { font-size: 0.8125rem; font-weight: 500; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
 +.rp__rows dd { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--rp-ink); }
 +.rp__rows > div[data-save] :is(dt, dd, small) { font-weight: 600; color: var(--rp-forest); }
-+.rp[data-many] .rp__rows > div { padding-block: 0.1875rem; font-size: 0.875rem; }
-+.rp[data-many] .rp__rows > div[data-first] { padding-top: 0.5625rem; }
++.rp[data-many] .rp__rows > div, .rp-fit[data-tight] .rp__rows > div { padding-block: 0.1875rem; }
++.rp[data-many] .rp__rows > div[data-first], .rp-fit[data-tight] .rp__rows > div[data-first] { padding-top: 0.5625rem; }
++.rp-fit[data-tight] .rp__sheet { padding-bottom: 1rem; }
++.rp-fit[data-tight] .rp__foot { padding-block: 0.375rem 0.875rem; }
++.rp-fit[data-tight] .rp__brand { margin-top: 0.4375rem !important; }
 +
-+.rp__foot { --rp-fill: var(--rp-mint); position: relative; padding: 0.625rem 1.5rem 1.125rem; background: var(--rp-mint); }
++.rp__foot { --rp-fill: var(--rp-mint); position: relative; padding: 0.5rem 1.25rem 1rem; background: var(--rp-mint); }
 +.rp__total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 0.75rem; }
 +.rp__total > span { font-size: 0.9375rem; font-weight: 600; color: var(--rp-ink); }
 +.rp__total > strong { font-family: 'Sora', 'Inter', sans-serif; font-size: clamp(1.375rem, 7.6vw, 1.875rem); font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--rp-total); }
@@ -1142,16 +1185,16 @@ index 0000000..0ac7491
 +
 +/* ── Satu layar penuh ── */
 +.rp-view { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--rp-page); outline: none; }
-+.rp-view__close {
-+  position: absolute; z-index: 2; top: max(0.625rem, env(safe-area-inset-top)); right: 0.875rem;
-+  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px;
-+  color: var(--rp-ink); background: var(--rp-sheet); box-shadow: 0 0 0 1px var(--rp-line), 0 6px 16px -8px rgba(12, 40, 22, 0.28);
-+  cursor: pointer; transition: transform 140ms ease-out;
++.rp-view__scroll {
++  flex: 1; min-height: 0; display: flex; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
++  padding: calc(env(safe-area-inset-top) + 0.75rem) 1rem 0.875rem;
++  -webkit-mask-image: linear-gradient(#000 calc(100% - 14px), transparent); mask-image: linear-gradient(#000 calc(100% - 14px), transparent);
 +}
-+.rp-view__scroll { flex: 1; min-height: 0; display: flex; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(max(0.625rem, env(safe-area-inset-top)) + 54px) 1rem 1rem; }
 +.rp-view__page { width: 100%; max-width: 25rem; margin: auto; }
++/* Lembar yang tinggi dirapatkan lalu diperkecil sedikit sampai muat satu layar. */
++.rp-fit__sheet { transform-origin: 0 0; }
 +.rp-view__image { display: block; width: 100%; height: auto; border-radius: 20px; -webkit-touch-callout: default; user-select: auto; }
-+.rp-view__bar { flex-shrink: 0; padding: 0.25rem 1rem max(0.75rem, env(safe-area-inset-bottom)); }
++.rp-view__bar { flex-shrink: 0; padding: 0 1rem max(0.875rem, env(safe-area-inset-bottom)); }
 +.rp-view__buttons { display: flex; gap: 0.625rem; width: 100%; max-width: 25rem; margin-inline: auto; }
 +.rp-btn {
 +  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
@@ -1161,8 +1204,10 @@ index 0000000..0ac7491
 +  cursor: pointer; transition: transform 140ms ease-out, filter 140ms ease-out, opacity 140ms ease-out;
 +}
 +.rp-btn[data-quiet] { flex: 0 1 auto; color: var(--rp-forest); background: var(--rp-sheet); box-shadow: inset 0 0 0 1px var(--rp-line); }
++.rp-btn[data-close] { flex: 0 0 52px; padding: 0; color: var(--rp-ink); background: var(--rp-sheet); box-shadow: inset 0 0 0 1px var(--rp-line); }
 +.rp-btn:disabled { opacity: 0.55; cursor: default; }
-+.rp-view__note { min-height: 1.25rem; margin: 0.5rem 0 0; text-align: center; font-size: 0.8125rem; font-weight: 500; line-height: 1.5; color: var(--rp-soft); }
++.rp-view__note { margin: 0; text-align: center; font-size: 0.8125rem; font-weight: 500; line-height: 1.5; color: var(--rp-soft); }
++.rp-view__note:not(:empty) { margin-top: 0.4375rem; }
 +
 +/* ── Tombol dan ringkasan yang membukanya ── */
 +.rp-open {
@@ -1184,15 +1229,16 @@ index 0000000..0ac7491
 +.rp-peek__more { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 44px; padding: 0.5rem 0.875rem; font-size: 0.875rem; font-weight: 600; line-height: 1.35; color: var(--rp-forest); background: var(--rp-mint); }
 +.rp-peek__more svg { flex-shrink: 0; }
 +
-+:is(.rp-btn, .rp-open, .rp-view__close):active:not(:disabled) { transform: scale(0.97); }
++:is(.rp-btn, .rp-open):active:not(:disabled) { transform: scale(0.97); }
 +.rp-peek:active { transform: scale(0.985); }
-+:is(.rp-btn, .rp-open, .rp-peek, .rp-view__close):focus-visible { outline: 3px solid rgba(24, 112, 56, 0.45); outline-offset: 2px; }
++:is(.rp-btn, .rp-open, .rp-peek):focus-visible { outline: 3px solid rgba(24, 112, 56, 0.45); outline-offset: 2px; }
 +@media (max-width: 359px) {
-+  .rp__sky, .rp__sheet, .rp__foot { padding-inline: 1.125rem; }
++  .rp__sky, .rp__sheet, .rp__foot { padding-inline: 1.0625rem; }
++  .rp-btn[data-quiet] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 +  .rp-logo[data-small] { width: 68px; height: 52px; }
 +}
 +@media (prefers-reduced-motion: reduce) {
-+  .rp-btn, .rp-open, .rp-peek, .rp-view__close { transition: none; }
++  .rp-btn, .rp-open, .rp-peek { transition: none; }
 +}
 diff --git a/services/premiumLines.ts b/services/premiumLines.ts
 index b035c92..21e8999 100644
@@ -1289,10 +1335,10 @@ index b035c92..21e8999 100644
    const diff = stored - result.total;
 diff --git a/services/premiumSlip.ts b/services/premiumSlip.ts
 new file mode 100644
-index 0000000..67e0b66
+index 0000000..8cc0240
 --- /dev/null
 +++ b/services/premiumSlip.ts
-@@ -0,0 +1,208 @@
+@@ -0,0 +1,207 @@
 +// Lembar rincian premi (v2.112.0): satu bentuk data untuk layar dan gambarnya.
 +//
 +// Kalkulator, penawaran, dan order memanggil buildPremiumSlip dengan baris yang
@@ -1452,9 +1498,8 @@ index 0000000..67e0b66
 +
 +  const years = Math.max(1, Math.round(input.termYears ?? 1));
 +  const facts = [
-+    [input.coverage, `${years} ${en ? (years > 1 ? 'years' : 'year') : 'tahun'}`].filter(Boolean).join(' · '),
++    [input.coverage, `${years} ${en ? (years > 1 ? 'years' : 'year') : 'tahun'}`, input.period].filter(Boolean).join(' · '),
 +    input.sumInsured && input.sumInsured > 0 ? `${en ? 'Sum insured' : 'Harga pertanggungan'} ${slipRupiah(input.sumInsured)}` : '',
-+    input.period ?? '',
 +    input.reference ? `${en ? 'Order' : 'No. order'} ${input.reference}` : '',
 +  ].filter(Boolean);
 +
@@ -1503,7 +1548,7 @@ index 0000000..67e0b66
 +  [slip.title, slip.subject, slip.insurer?.name].filter(Boolean).join(', ') + `. ${slip.totalLabel} ${slip.totalValue}.`;
 diff --git a/services/premiumSlipImage.ts b/services/premiumSlipImage.ts
 new file mode 100644
-index 0000000..b0dd08f
+index 0000000..a30ea18
 --- /dev/null
 +++ b/services/premiumSlipImage.ts
 @@ -0,0 +1,272 @@
@@ -1521,7 +1566,7 @@ index 0000000..b0dd08f
 +const SCALE = 2.7;
 +const M = 20;
 +const CARD = W - M * 2;
-+const PAD = 24;
++const PAD = 20;
 +const LEFT = M + PAD;
 +const RIGHT = W - M - PAD;
 +const SORA = 'Sora, Inter, sans-serif';
@@ -1626,7 +1671,7 @@ index 0000000..b0dd08f
 +/** Menggambar seluruh lembar dan mengembalikan tingginya. `height` 0 = hanya mengukur. */
 +function paint(ctx: CanvasRenderingContext2D, slip: PremiumSlip, art: Assets, height: number): number {
 +  const bottom = height ? height - M : 4000;
-+  const sky = M + (slip.insurer ? 112 : 92);
++  const sky = M + (slip.insurer ? 106 : 88);
 +
 +  if (height) {
 +    const paper = ctx.createLinearGradient(0, 0, 0, height);
@@ -1667,19 +1712,19 @@ index 0000000..b0dd08f
 +
 +  ctx.fillStyle = '#FFFFFF';
 +  ctx.font = `600 17px ${SORA}`;
-+  ctx.fillText(slip.title, LEFT, M + 33);
++  ctx.fillText(slip.title, LEFT, M + 32);
 +  ctx.font = `500 13px ${INTER}`;
 +  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
 +  ctx.textAlign = 'right';
-+  ctx.fillText(slip.date, RIGHT, M + 32);
++  ctx.fillText(slip.date, RIGHT, M + 31);
 +  ctx.textAlign = 'left';
 +
 +  let y: number;
 +  if (slip.insurer) {
-+    logoTile(ctx, slip.insurer.name, art.logo, M + 52);
++    logoTile(ctx, slip.insurer.name, art.logo, M + 48);
 +    ctx.fillStyle = INK;
 +    ctx.font = `700 18px ${SORA}`;
-+    y = centered(ctx, slip.insurer.name, M + 158, 24);
++    y = centered(ctx, slip.insurer.name, M + 152, 24);
 +    ctx.fillStyle = TEXT;
 +    ctx.font = `600 14.5px ${INTER}`;
 +    y = centered(ctx, slip.subject, y - 1, 20);
@@ -1705,7 +1750,7 @@ index 0000000..b0dd08f
 +    const save = row.group === 'discount';
 +    ctx.font = `600 14.5px ${INTER}`;
 +    const valueWidth = ctx.measureText(row.value).width;
-+    const room = RIGHT - LEFT - valueWidth - 14;
++    const room = RIGHT - LEFT - valueWidth - 10;
 +    ctx.fillStyle = save ? FOREST : INK;
 +    ctx.textAlign = 'right';
 +    ctx.fillText(row.value, RIGHT, y + 20);
@@ -1719,8 +1764,8 @@ index 0000000..b0dd08f
 +      const lastWidth = ctx.measureText(label[label.length - 1]).width;
 +      ctx.font = `500 12.5px ${INTER}`;
 +      ctx.fillStyle = save ? FOREST : SOFT;
-+      const inline = lastWidth + 8 + ctx.measureText(row.basis).width <= room;
-+      if (inline) ctx.fillText(row.basis, LEFT + lastWidth + 8, y + 20 + (used - 1) * 19);
++      const inline = lastWidth + 7 + ctx.measureText(row.basis).width <= room;
++      if (inline) ctx.fillText(row.basis, LEFT + lastWidth + 7, y + 20 + (used - 1) * 19);
 +      else { ctx.fillText(row.basis, LEFT, y + 20 + used * 18); used += 1; }
 +    }
 +    y += 31 + (used - 1) * 18;
