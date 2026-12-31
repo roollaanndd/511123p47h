@@ -603,6 +603,43 @@ const scenes = {
     }
     server.closeAllConnections(); server.close();
   },
+  // Kotak premi hitam diganti kartu kertas (v2.111.0): sebelum dan sesudah.
+  async v311Premi(open) {
+    const SIAP = { sp_website_config: [{ id: 9, section_key: 'product_availability', headline: null, is_visible: true, extra_json: { products: { TRAVEL: { status: 'live', criteria: { partner: true, regulator: true, pricing: true, documents: true, claims: true, flow_tested: true } } } }, updated_at: iso(1) }] };
+    const draf = (o = {}) => ({ 'surepath:agent-quote-draft:uji-AGENT': JSON.stringify({ version: 1, agentId: 'uji-AGENT', step: 'client', product: 'CAR', quoteMode: 'penawaran', selectedClientId: 'n-1', selectedInsurerId: 'ins-oona', carInputs: { province: 'DKI Jakarta', brand: 'Toyota', model: 'Avanza', year: 2023, price: 212800000, coverage: 'COMPREHENSIVE' }, updatedAt: iso(2), ...o }) });
+    const ukur = async (page, id) => console.log('  lebar', await page.evaluate(i => { const c = document.getElementById(i)?.closest('.agb-premi, .bg-slate-900'); return JSON.stringify({ hal: [document.documentElement.scrollWidth, innerWidth], kartu: c && [c.scrollWidth, c.clientWidth, c.offsetHeight], premi: c?.querySelector('.agb-premi__amount') && [c.querySelector('.agb-premi__amount').scrollWidth, c.querySelector('.agb-premi__amount').clientWidth] }); }, id));
+    const tengah = async (page, id) => { await page.evaluate(i => { const c = document.getElementById(i)?.closest('.agb-premi, .bg-slate-900'); c?.scrollIntoView({ block: 'center' }); }, id); await page.waitForTimeout(500); };
+    for (const [n, opts] of [['390', {}], ['320', { device: KECIL }], ['gelap', { dark: true }], ['besar', { car: 98765432100 }]]) {
+      const { car, ...rest } = opts;
+      const { page, ctx } = await open('/agapps#penawaran', { role: 'AGENT', hour: 9, ...rest, seed: draf(car ? { carInputs: { province: 'DKI Jakarta', brand: 'Mercedes-Benz', model: 'S-Class', year: 2024, price: car, coverage: 'COMPREHENSIVE' } } : {}) });
+      await page.waitForTimeout(6000);
+      const isi = page.locator('#agent-quote-discount-quote');
+      for (let i = 0; i < 6 && !(await isi.count()); i += 1) {
+        const lanjut = page.getByRole('button', { name: /^(Data Kendaraan|Data Nasabah|Lihat Penawaran|Lanjutkan)/ }).first();
+        if (!(await lanjut.count())) { await buttons(page); await shot(page, `v311-${n}-macet${i}`); break; }
+        if (await lanjut.isDisabled()) { const logo = page.getByRole('button', { name: /OONA/i }).first(); if (await logo.count()) await jsClick(logo); const nama = page.getByLabel(/Nama/).first(); if (await nama.count() && !(await nama.inputValue())) await nama.fill('Siti Rahmawati'); await page.waitForTimeout(600); }
+        if (await lanjut.isDisabled()) { await buttons(page); await shot(page, `v311-${n}-terkunci${i}`, { tall: true }); break; }
+        await lanjut.click(); await page.waitForTimeout(1600);
+      }
+      if (await isi.count()) {
+        await page.waitForTimeout(1200); await page.evaluate(() => window.scrollTo(0, 0)); await shot(page, `v311-${n}-layar`, { tall: n === '390' });
+        await isi.click(); await page.keyboard.type('5'); await isi.blur(); await page.waitForTimeout(900);
+        console.log('  diskon', await isi.inputValue(), await page.locator('#agent-quote-discount-quote-note').innerText());
+        await tengah(page, 'agent-quote-discount-quote'); await shot(page, `v311-${n}-diskon`); await ukur(page, 'agent-quote-discount-quote');
+        await isi.click(); await page.waitForTimeout(400); await shot(page, `v311-${n}-fokus`);
+        await isi.fill('99'); await page.waitForTimeout(700); console.log('  batas', await isi.inputValue());
+      }
+      await ctx.close();
+    }
+    for (const [n, opts] of [['390', {}], ['gelap', { dark: true }]]) {
+      const { page, ctx } = await open('/agapps#penawaran', { role: 'AGENT', hour: 9, ...opts, tables: SIAP, seed: draf({ step: 'summary', product: 'TRAVEL' }) });
+      await page.waitForTimeout(6500);
+      const isi = page.locator('#agent-quote-discount');
+      if (!(await isi.count())) { await buttons(page); await shot(page, `v311-jalan-${n}-macet`, { tall: true }); await ctx.close(); continue; }
+      await isi.fill('10'); await page.waitForTimeout(900); await tengah(page, 'agent-quote-discount'); await shot(page, `v311-jalan-${n}`); await ukur(page, 'agent-quote-discount');
+      await ctx.close();
+    }
+  },
   async v298Contoh() {
     const { createServer } = await import('node:http');
     const { readFileSync, existsSync } = await import('node:fs');

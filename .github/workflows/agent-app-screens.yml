@@ -15,10 +15,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: hidup-baru
-            ref: 7ecb05cd37bc53978b1fa6d1a81b8f1b9e3d1d1e
-            patch: hidup.patch
-            only: v298Contoh
+          - version: premi-lama
+            ref: 9d1583927f327aa7dcb23eb8852ffb69f18ba3d2
+            only: v311Premi
+          - version: premi-baru
+            ref: 9d1583927f327aa7dcb23eb8852ffb69f18ba3d2
+            patch: premi.patch
+            only: v311Premi
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }
