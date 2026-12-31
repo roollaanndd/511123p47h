@@ -14,6 +14,7 @@ export const MENU: Record<string, RincianMenu> = {
   dashboard: { label: 'Beranda', ket: 'Semua yang menunggu keputusan SurePath.', ikon: 'home', kata: 'dashboard ringkasan' },
   policy_orders: { label: 'Order polis', ket: 'Tinjau, putuskan, dan terbitkan polis.', ikon: 'policy', kata: 'pesanan review antrean sppa' },
   approvals: { label: 'Order polis', ket: 'Tinjau, putuskan, dan terbitkan polis.', ikon: 'policy', kata: 'pesanan review antrean sppa' },
+  offline_policies: { label: 'Polis manual', ket: 'Polis yang ditutup di luar aplikasi, dicatat lengkap dengan komisi dan koinnya.', ikon: 'document', kata: 'offline properti upload catat produksi penutupan' },
   claims_admin: { label: 'Klaim', ket: 'Klaim nasabah dan klien armada.', ikon: 'claims' },
   endorsements: { label: 'Perubahan polis', ket: 'Permintaan ganti alamat, pelat, atau nilai pertanggungan.', ikon: 'endorsements', kata: 'endorsement endorsemen' },
   documents: { label: 'Dokumen', ket: 'Dokumen nasabah dan polis yang tersimpan.', ikon: 'document' },
@@ -23,7 +24,7 @@ export const MENU: Record<string, RincianMenu> = {
   payments: { label: 'Pembayaran premi', ket: 'Pembayaran premi yang masuk lewat Xendit.', ikon: 'wallet', kata: 'invoice tagihan' },
   withdrawals: { label: 'Penarikan mitra', ket: 'Penarikan saldo mitra, dari persetujuan sampai cair.', ikon: 'withdraw', kata: 'tarik saldo cair komisi' },
   commission_ledger: { label: 'Buku komisi', ket: 'Komisi mitra per polis.', ikon: 'commission' },
-  manual_credit: { label: 'Tambah komisi manual', ket: 'Catat komisi dan koin untuk polis yang dibuat di luar aplikasi.', ikon: 'coin', kata: 'kredit manual' },
+  manual_credit: { label: 'Tambah komisi manual', ket: 'Komisi atau koin tambahan tanpa polis baru. Polis yang ditutup di luar aplikasi dicatat di menu Polis manual.', ikon: 'coin', kata: 'kredit manual' },
   credit_approvals: { label: 'Setujui komisi manual', ket: 'Permintaan komisi manual yang menunggu Master Admin.', ikon: 'check', kata: 'approval kredit manual' },
   financial: { label: 'Laporan keuangan', ket: 'Pemasukan, komisi, dan laporan per periode.', ikon: 'trend' },
   agents: { label: 'Daftar mitra', ket: 'Kelola mitra, tier, dan akses akunnya.', ikon: 'network', kata: 'manajemen mitra agen' },
@@ -58,7 +59,7 @@ type Susunan = Array<string | { id: string; label: string; ikon: PaperIconName; 
 /** Urutan rel. Setiap id di navigation.ts muncul tepat sekali (dijaga test). */
 export const SUSUNAN: Array<{ grup: string; isi: Susunan }> = [
   { grup: '', isi: ['dashboard'] },
-  { grup: 'Pekerjaan', isi: ['policy_orders', 'approvals', 'claims_admin', 'endorsements', 'b2b', 'contact_leads', 'documents'] },
+  { grup: 'Pekerjaan', isi: ['policy_orders', 'approvals', 'offline_policies', 'claims_admin', 'endorsements', 'b2b', 'contact_leads', 'documents'] },
   {
     grup: 'Keuangan',
     isi: ['payments', 'withdrawals', { id: 'komisi', label: 'Komisi', ikon: 'commission', anak: ['commission_ledger', 'manual_credit', 'credit_approvals'] }, 'financial'],

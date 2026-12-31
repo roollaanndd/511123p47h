@@ -31,6 +31,7 @@
 | [TECHNICAL_SPEC.md](TECHNICAL_SPEC.md) | Spesifikasi teknis implementasi |
 | [CMS_ARCHITECTURE.md](CMS_ARCHITECTURE.md) | Arsitektur CMS Admin |
 | [DATA_GATEWAY.md](DATA_GATEWAY.md) | Pola edge `data-gateway` (akses data service_role) |
+| [POLIS_MANUAL.md](POLIS_MANUAL.md) | Polis yang ditutup di luar aplikasi: alur, aturan uang, koreksi, dan cara memasang |
 | [DATABASE_STATE.md](DATABASE_STATE.md) | Keadaan skema/tabel Supabase saat ini |
 | [DATABASE_PROTECTION.md](DATABASE_PROTECTION.md) | Aturan perlindungan database (RLS, deny-all, migrasi) |
 | [JEJAK.md](JEJAK.md) | Jejak aktivitas: apa yang dicatat, segel, lama simpan, dan cara menambah kejadian |

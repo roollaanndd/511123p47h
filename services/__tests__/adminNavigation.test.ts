@@ -35,7 +35,7 @@ describe('navigasi Admin CMS', () => {
     expect(new Set(ALL_CHILD_IDS).size).toBe(ALL_CHILD_IDS.length);
     expect([...ALL_CHILD_IDS].sort()).toEqual([...LEGACY_LEAF_IDS].sort());
 
-    expect(ALL_CHILD_IDS).toHaveLength(41); // +signup_log (v2.99.0), +account_deletions (v2.28.0), +email_crm (v2.11.0), +b2b_plans (v2.9.1), +workshops (v2.9.19), +wa_crm (v2.9.30)
+    expect(ALL_CHILD_IDS).toHaveLength(42); // +offline_policies, +signup_log (v2.99.0), +account_deletions (v2.28.0), +email_crm (v2.11.0), +b2b_plans (v2.9.1), +workshops (v2.9.19), +wa_crm (v2.9.30)
   });
 
   it('setiap section punya minimal satu view', () => {

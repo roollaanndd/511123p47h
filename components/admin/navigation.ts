@@ -41,7 +41,7 @@ export const ADMIN_NAV: NavGroup[] = [
       // v2.62.0 (Fase 2 usulan admin) — Antrean Review, Pesanan Polis dan
       // Dokumen dulu tiga menu untuk antrean polis yang sama. Sekarang satu
       // section "Antrean Kerja" dengan tab, di grup Hari Ini.
-      { id: 'queue', label: 'Antrean Kerja', childIds: ['approvals', 'policy_orders', 'documents', 'endorsements'] },
+      { id: 'queue', label: 'Antrean Kerja', childIds: ['approvals', 'policy_orders', 'offline_policies', 'documents', 'endorsements'] },
     ],
   },
   {
@@ -108,7 +108,7 @@ export interface VisibleGroup {
 export const LEGACY_LEAF_IDS = [
   'dashboard', 'ops_console', 'analytics', 'contact_leads',
   'user_mgmt', 'account_deletions', 'payments', 'withdrawals',
-  'policy_orders', 'approvals', 'claims_admin', 'endorsements', 'documents',
+  'policy_orders', 'offline_policies', 'approvals', 'claims_admin', 'endorsements', 'documents',
   'agents', 'agent_agreements', 'tnc_admin', 'commission_ledger', 'manual_credit', 'credit_approvals', 'b2b', 'workshops',
   'product_config', 'tier_promo', 'insurers', 'ojk_rates', 'b2b_fleet_rates', 'b2b_plans', 'financial',
   'vehicle_pricelist', 'website_editor', 'portal_icons', 'ai_admin', 'ai_finance',
@@ -191,6 +191,9 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   { id: '_sep3', isSeparator: true, groupLabel: 'Polis & Klaim',      roles: ALL_ROLES },
   { id: 'policy_orders',    label: 'Pesanan Polis',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'approvals',        label: 'Review Polis',  roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
+  // Polis yang ditutup di luar aplikasi. Peran sama dengan ENTRY_ROLES di
+  // _shared/offlinePolicy.ts; OPERATOR tidak menyentuh uang.
+  { id: 'offline_policies', label: 'Polis Manual',  roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR] },
   { id: 'claims_admin',     label: 'Antrean Klaim',     roles: [UserRole.MASTER_ADMIN] },
   { id: 'endorsements',     label: 'Endorsement',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'documents',        label: 'Dokumen',       roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },

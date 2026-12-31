@@ -257,6 +257,28 @@ pengguna auth, jadi mitranya tampil di CMS tapi tidak pernah bisa masuk. Ia
 dibiarkan apa adanya untuk pemanggil lama; untuk mitra baru pakai
 `admin_create_mitra`.
 
+### Polis manual (`actions/offlinePolicies.ts`)
+
+Polis yang ditutup di luar aplikasi, dicatat sebagai satu order terbit. Alur dan aturannya: `docs/POLIS_MANUAL.md`. Migrasi `20270101090000_offline_policies.sql` harus dipasang sebelum fungsi ini dideploy.
+
+| Action | Siapa | Isi |
+|---|---|---|
+| `admin_list_offline_policies`, `admin_get_offline_policy` | MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR | Daftar dan satu catatan lengkap; `can` berisi langkah yang boleh diambil pemanggil |
+| `admin_quote_offline_policy` | sama | Hitung total premi, komisi, dan koin tanpa menyimpan |
+| `admin_save_offline_policy` | sama | Simpan isian. `request_key` untuk catatan baru, `id` + `version` untuk perubahan |
+| `admin_submit_offline_policy` | sama | Ajukan ke orang kedua |
+| `admin_decide_offline_policy` | MASTER_ADMIN, FINANCE_MANAGER, FINANCE_DIRECTOR | `APPROVE`, `RETURN`, atau `REJECT`. Tarif di luar menu Produk hanya MASTER_ADMIN dan FINANCE_DIRECTOR |
+| `admin_add_offline_payment`, `admin_decide_offline_payment` | peran pencatat | Premi yang dibayar beserta buktinya, lalu dipastikan orang lain |
+| `admin_release_offline_commission` | peran pencatat, bukan yang mengajukan | Komisi dari asuransi sudah masuk, komisi mitra yang ditahan cair |
+| `admin_request_cancel_offline_policy`, `admin_decide_cancel_offline_policy` | pencatat, lalu penyetuju | Pembatalan yang membalik komisi dan koin |
+| `admin_add_offline_note` | peran pencatat | Kabar di linimasa, bisa dibuka untuk mitra |
+| `agent_list_offline_policies`, `agent_get_offline_policy` | AGENT, miliknya sendiri | Hanya membaca. Tanpa draf, catatan yang ditolak, catatan internal, nama staf, bukti bayar, atau komisi SurePath |
+| `admin_close_offline_policy` | peran pencatat | Tutup draf yang belum diajukan. Alasan wajib |
+| `offline_policy_upload`, `offline_policy_read` | peran pencatat | Unggah (isi berkas diperiksa, paling besar 10 MB), dan Pathy membaca foto polis |
+| `offline_policy_document_url` | pencatat; AGENT untuk berkas polisnya sendiri | Tautan 5 menit |
+
+`commission_amount`, `coin_reward`, `total_premium`, status, dan pelaku yang dikirim browser diabaikan.
+
 ### Pendapatan per asuransi untuk finance (v2.20.0 — `actions/financeRevenue.ts`)
 
 Aksi baca untuk MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER,

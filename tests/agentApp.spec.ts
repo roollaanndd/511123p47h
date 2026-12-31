@@ -99,6 +99,9 @@ const RESPONSES: Record<string, unknown> = {
   get_user_profile: { ...AGENT },
   get_my_orders: [order(1, 'ISSUED'), order(2, 'SUBMITTED'), order(3, 'APPROVED')],
   get_my_payments: [],
+  agent_list_offline_policies: { rows: [
+    { id: 'of1', status: 'SUBMITTED', order_id: null, client_name: 'CV Contoh Uji', product_line: 'PROPERTY', policy_number: 'PAR-E2E-1' },
+  ] },
   get_my_notifications: [
     { id: 'n1', title: 'Order disetujui', body: 'SP-E2E-1001 disetujui.', read: false, created_at: iso(1), type: 'ORDER_UPDATE' },
   ],

@@ -113,6 +113,9 @@ export const TRAIL_READS: Readonly<Record<string, ReadRule>> = {
   admin_list_payments: { event: 'data_viewed', what: 'daftar pembayaran' },
   admin_list_withdrawals: { event: 'data_viewed', what: 'daftar penarikan' },
   admin_list_commissions: { event: 'data_viewed', what: 'daftar komisi' },
+  admin_list_offline_policies: { event: 'data_viewed', what: 'daftar polis manual' },
+  admin_get_offline_policy: { event: 'data_viewed', what: 'polis manual' },
+  offline_policy_document_url: { event: 'document_viewed', what: 'berkas polis manual' },
   admin_activity_log: { event: 'data_viewed', what: 'aktivitas per pengguna' },
   admin_trail: { event: 'data_viewed', what: 'jejak aktivitas' },
   documents_signed_url: { event: 'document_viewed', what: 'dokumen' },
@@ -146,7 +149,7 @@ export function readNote(action: string, params: Record<string, unknown>, body: 
   const order = uuid(params.order_id) ?? uuid(params.policy_id);
   const batch = uuid(params.batch_id) ?? uuid(params.submission_id);
   const agent = uuid(params.agent_id) ?? uuid(params.user_id);
-  const target = order ?? batch ?? agent ?? uuid(params.claim_id) ?? uuid(params.document_id) ?? uuid(params.focus_id) ?? '';
+  const target = order ?? batch ?? agent ?? uuid(params.claim_id) ?? uuid(params.document_id) ?? uuid(params.focus_id) ?? uuid(params.case_id) ?? '';
   const rows = rowsIn(body);
   const note: TrailNote = {
     kind: r.event === 'data_exported' ? 'EKSPOR' : 'BACA', event: r.event, order_id: order, batch_id: batch, agent_id: agent,

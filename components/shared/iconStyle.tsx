@@ -39,6 +39,7 @@ export const LINE_ICON: Record<string, LucideIcon> = {
   withdrawals: ArrowDownToLine,
   policy_orders: FileText,
   policy: FileText,
+  offline_policies: FilePen,
   approvals: ClipboardCheck,
   claims_admin: ShieldAlert,
   claims: ShieldAlert,

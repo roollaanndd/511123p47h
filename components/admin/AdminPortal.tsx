@@ -53,6 +53,7 @@ const LogPendaftaranAdmin = lazy(() => import('./meja/LogPendaftaranAdmin'));
 const PengaturanAdmin = lazy(() => import('./meja/PengaturanAdmin'));
 const AgentManagementView = lazy(() => import('./AdminViews').then(m => ({ default: m.AgentManagementView })));
 const UserManagementView = lazy(() => import('./AdminViews').then(m => ({ default: m.UserManagementView })));
+const PolisManualAdmin = lazy(() => import('./meja/polismanual/PolisManualAdmin'));
 const PembayaranAdmin = lazy(() => import('./meja/PembayaranAdmin'));
 const OpsConsoleView = lazy(() => import('./OpsConsoleView'));
 const PathyTranscriptsView = lazy(() => import('./PathyTranscriptsView'));
@@ -384,6 +385,7 @@ const AdminPortal = ({
       case 'commission_ledger':return <CommissionLedger />;
       case 'manual_credit':    return <ManualCommissionRequestView />;
       case 'credit_approvals': return <ManualCommissionApprovalView />;
+      case 'offline_policies': return <PolisManualAdmin peran={String(userRole)} />;
       case 'payments':         return <PembayaranAdmin onBerkas={izin.has('policy_orders') ? (id) => { bukaBerkas(id); scrollPortalToTop(); } : undefined} />;
       case 'documents':        return <DocumentsAdminView />;
       case 'b2b':              return <B2BAdminView />;
@@ -488,7 +490,7 @@ const AdminPortal = ({
         onAkun={() => setAkunBuka(true)} onKeluar={onLogout} onCari={() => setCariBuka(true)} onKabar={() => { setKabarBuka(true); muatKabar(); }} kabarBaru={kabarBaru}
         gelap={false} alamatMenu={pathForLeaf} lipat={{ tutup: collapsedGroups, onGanti: gantiLipat }}
         kaki={bolehAsuransi ? <button type="button" className="mj-rel__item" onClick={() => setAsuransiBuka(true)}><Building2 size={18} aria-hidden /><span>Portal Asuransi</span><ExternalLink size={15} aria-hidden /></button> : undefined}
-        tanpaGeser={['website_editor', 'settings', 'product_config', 'tnc_admin', 'manual_credit', 'email_crm', 'wa_crm', 'ai_admin', 'ai_finance', 'pathy_ai']}
+        tanpaGeser={['offline_policies', 'website_editor', 'settings', 'product_config', 'tnc_admin', 'manual_credit', 'email_crm', 'wa_crm', 'ai_admin', 'ai_finance', 'pathy_ai']}
         onKembali={alamat.berkas ? () => pergi(activeTab) : alamat.lihat ? () => pilihMenu(activeTab) : null}
       >
         <PenyediaAdmin value={konteks}>

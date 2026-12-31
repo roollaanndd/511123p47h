@@ -24,6 +24,7 @@ import { createPolicyShareLink, buildPolicyShareMessage, buildPolicyWhatsAppUrl 
 import {
   buildSppaShareMessage, buildSppaWhatsAppUrl, consentStatusLabel, createSppaLink, readConsentRecord, requiresSppaConsent,
 } from '../../services/sppaConsent';
+import { DicatatSurePath, OfflinePending, OfflinePolicySheet } from './AgentOfflinePolicy';
 import { OrderAddFiles, OrderFixPanel, orderFixState } from './AgentOrderFix';
 import { reasonOf, revisionNeeded } from '../../supabase/functions/_shared/orderRevision';
 
@@ -792,6 +793,8 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
     let overdueCount = 0;
     for (const o of orders) {
       if (o.status !== 'APPROVED' && o.status !== 'ISSUED') continue;
+      // Premi polis manual dibayar di luar aplikasi dan dicatat tim SurePath.
+      if (o.entry_source === 'OFFLINE') continue;
       const b = computeOrderBillingState(o, payments[o.id]);
       if (b.isPayable && b.amountDue > 0) {
         totalAmount += b.amountDue;
@@ -812,6 +815,8 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
           {onCreate && <AgButton size="sm" icon="plus" onClick={onCreate}>{t('New quote', 'Buat penawaran')}</AgButton>}
         </div>
       )}
+
+      {!loading && <OfflinePending lang={lang} refreshTick={refreshTick} />}
 
       {/* Order yang ditolak atau diminta melengkapi: gilirannya di mitra. */}
       {!loading && toFix.length > 0 && filter !== 'FIX' && (
@@ -935,7 +940,8 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
         <div className="space-y-3">
           {visible.map(order => {
             const meta = orderView(order);
-            const vehicleIconId = order.vehicle_type === 'MOTORCYCLE' ? 'product' : 'car_protection';
+            const manual = order.entry_source === 'OFFLINE';
+            const vehicleIconId = manual && !['CAR', 'MOTORCYCLE'].includes(order.vehicle_type ?? '') ? 'policy' : order.vehicle_type === 'MOTORCYCLE' ? 'product' : 'car_protection';
             return (
               <button
                 key={order.id}
@@ -952,7 +958,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
                     <ChevronRight size={13} className="text-slate-400 flex-shrink-0" />
                   </div>
                   <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2 truncate">
-                    {order.order_number} · {order.vehicle_details?.make} {order.vehicle_details?.model}
+                    {order.order_number} · {manual ? order.product_name : `${order.vehicle_details?.make ?? ''} ${order.vehicle_details?.model ?? ''}`}
                   </p>
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className={`inline-flex items-center gap-1 text-2xs font-bold px-2.5 py-0.5 rounded-full ${meta.color}`}>
@@ -962,7 +968,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
                     <span className="ag-num text-xs font-bold text-slate-900 dark:text-white">{formatIDR(order.total_premium)}</span>
                     {(() => {
                       const b = computeOrderBillingState(order, payments[order.id]);
-                      if (!b.isPaid && !b.isPayable) return null;
+                      if (!b.isPaid && (manual || !b.isPayable)) return manual ? <span className="text-2xs font-bold text-amber-700 dark:text-amber-400">{t('Premium pending', 'Premi belum lunas')}</span> : null;
                       if (b.isPaid) return (
                         <span className="text-2xs font-bold text-brand-700 dark:text-emerald-400 flex items-center gap-0.5">
                           <CheckCircle size={10} /> {t('Paid', 'Lunas')}
@@ -979,6 +985,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
                         </span>
                       );
                     })()}
+                    {manual && <DicatatSurePath lang={lang} />}
                     {order.policy_document_url && (
                       <span className="text-2xs font-bold text-brand-700 dark:text-brand-300 flex items-center gap-0.5">
                         <Download size={10} /> {t('Download', 'Unduh')}
@@ -1005,8 +1012,22 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
         </div>
       )}
 
+      <OfflinePolicySheet
+        sumber={selected?.entry_source === 'OFFLINE' ? { order_id: selected.id, judul: selected.client_name } : null}
+        lang={lang}
+        onClose={() => setSelected(null)}
+        refreshTick={refreshTick}
+        aksi={selected?.policy_document_url && selected.status === 'ISSUED' ? (
+          <div className="space-y-3">
+            <SecureDocLink url={selected.policy_document_url} className="ag-press flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-brand-700 text-xs font-bold text-white hover:bg-brand-800">
+              <Download size={15} />{t('Download e-policy', 'Unduh e-polis')}
+            </SecureDocLink>
+            <PolicyShareActions key={selected.id} order={selected} lang={lang} />
+          </div>
+        ) : null}
+      />
       <OrderSheet
-        order={selected}
+        order={selected?.entry_source === 'OFFLINE' ? null : selected}
         lang={lang}
         onClose={() => setSelected(null)}
         payment={selected ? payments[selected.id] : undefined}

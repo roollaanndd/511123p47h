@@ -23,6 +23,7 @@
 import type { GatewayContext, ActionResult } from './types.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
+import { offlineError } from '../../_shared/offlinePolicy.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 const CAN_REQUEST = ['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR'];
@@ -96,6 +97,9 @@ export async function handleManualCommissionAction(
         })
         .select('*')
         .single();
+      // Polis yang sudah dicatat utuh di Polis manual tidak dikredit dua kali.
+      const ganda = offlineError(insErr?.message);
+      if (ganda) return json({ error: ganda.message, code: ganda.code }, ganda.status);
       if (insErr) { const _err = safeError(insErr); return json(_err.body, _err.status); }
 
       // Notifikasi admin — muncul di lonceng CMS. MASTER_ADMIN melihat
@@ -240,6 +244,8 @@ export async function handleManualCommissionAction(
         .eq('status', 'PENDING') // optimistic concurrency
         .select('*')
         .single();
+      const ganda = offlineError(aErr?.message);
+      if (ganda) return json({ error: ganda.message, code: ganda.code }, ganda.status);
       if (aErr || !approved) {
         return json({ error: aErr?.message ?? 'Gagal menandai permintaan sebagai APPROVED (sudah diputuskan oleh pihak lain?)' }, 409);
       }
@@ -257,7 +263,6 @@ export async function handleManualCommissionAction(
         status: 'PAID',
         paid_at: nowIso,
         created_at: nowIso,
-        updated_at: nowIso,
       }).select('id').maybeSingle();
 
       // 2) Kredit wallet via RPC. Reference: id permintaan manual ini.
