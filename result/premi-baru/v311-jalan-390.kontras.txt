@@ -1,0 +1,4 @@
+2.57 | Asuransi Perjalanan | 15px | 255,255,255 di 153,166,138 | agb-premi__subject
+2.29 | Estimasi premi | 14px | 241,243,239 di 153,166,138 | agb-premi__label
+2.57 | RpNaN | 37.44px | 255,255,255 di 153,166,138 | agb-premi__amount
+4.42 | BCA 5730-807-807 | 11px | 115,115,115 di 243,249,240 | text-[10px] leading-snug text-slate-500 dark:text-slate-400 mt-0.5 text-left line-clamp-2 
