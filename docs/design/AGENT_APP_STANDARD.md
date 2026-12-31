@@ -170,7 +170,13 @@ Permintaan pemilik 30 Desember 2026: layar beli mobil dirapikan, dan mitra yang 
 - **Tidak mengganggu**: lapisan di luar sorotan putih 55% tanpa kabur dan tidak menahan sentuhan; gelembung di atas atau di bawah elemennya, tidak pernah di atasnya, dan tidak tampil bila tidak ada tempat. Sembunyi saat papan ketik terbuka, saat ada lembar atau dialog, dan diam tanpa denyut bila gerak dikurangi. Kalimatnya diumumkan pembaca layar lewat `aria-live` tanpa merebut fokus, dan elemen yang disorot menunjuk ke kalimat itu dengan `aria-describedby`.
 - **Langkah 1 lebih lega**: perluasan, bengkel resmi, TPL, dan kecelakaan diri pindah ke satu baris "Perlindungan tambahan" yang membuka lembar, lengkap dengan total bayar yang ikut berubah. Profil risiko underwriting tampil ringkas dengan semua nilainya tertulis, dan terbuka sendiri untuk mobil baru karena tanggal BSTK menentukan perlu foto atau tidak.
 
-### 0.0.13 Kartu premi di ringkasan penawaran (v2.108.2)
+### 0.0.13 Pop-up bergaya iklan (v2.110.0)
+
+- Hanya di Beranda yang sudah selesai dimuat, tanpa lembar, laci, atau panduan lain yang terbuka (`PemutarPopup` di `AgentPortal.tsx`, aturannya di `services/popupIklan.ts`).
+- Paling banyak satu setiap aplikasi dibuka. Bila pop-up tampil, `AgentInstallNudge` menunggu pembukaan berikutnya; kartu pasang di Beranda tetap ada.
+- Panduan penunjuk menunggu sampai kartunya tertutup, lalu melanjutkan sendiri.
+
+### 0.0.14 Kartu premi di ringkasan penawaran (v2.110.1)
 
 Pemilik 31 Desember 2026: kotak premi berwarna hitam tidak menarik. Penggantinya `ui/QuotePremiumCard.tsx`, gayanya di `agent-bukit.css` bagian 12.
 
