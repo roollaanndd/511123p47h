@@ -108,9 +108,10 @@ describe('Beranda dua wajah', () => {
     expect(container.querySelector('.agb-stats')).toBeNull();
     expect(screen.queryByText('Kinerja Anda')).toBeNull();
     expect(screen.queryByText('Belum ada komisi')).toBeNull();
-    // Produk tetap bisa dibuka langsung.
-    fireEvent.click(screen.getByRole('button', { name: 'Beli polis Motor' }));
-    expect(onNavigate).toHaveBeenCalledWith('quotes:buy:MOTORCYCLE');
+    // Satu pintu jual (v2.113.0): motor dan alat hitung ada di dalamnya, bukan di Beranda.
+    expect(screen.queryByRole('button', { name: /^Beli polis/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Klien' }));
+    expect(onNavigate).toHaveBeenCalledWith('clients');
   });
 
   it('puts the first sale above the account review once orders are open', () => {
@@ -170,7 +171,7 @@ describe('Hari ini', () => {
     expect(offer.getAttribute('rel')).toContain('noopener');
     expect(decodeURIComponent(offer.getAttribute('href') ?? '')).not.toMatch(/CAR|undefined|null/);
     fireEvent.click(screen.getByRole('button', { name: 'Lanjutkan' }));
-    expect(onNavigate).toHaveBeenCalledWith('quotes');
+    expect(onNavigate).toHaveBeenCalledWith('quotes:quote');
     fireEvent.click(screen.getByRole('button', { name: 'Lihat komisi yang menunggu' }));
     expect(onNavigate).toHaveBeenCalledWith('commission');
   });

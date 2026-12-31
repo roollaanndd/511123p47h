@@ -1,5 +1,37 @@
 # SurePath - Changelog
 
+## v2.114.0 - 2027-01-01
+
+### Layar Polis menurut giliran, dan kata sehari-hari di Apps Mitra
+
+Pilihan pemilik 31 Des 2026: layar Polis dirapikan dan istilahnya diganti kata sehari-hari.
+
+- **Polis** kini tiga kelompok: Giliran Anda, Menunggu pihak lain, dan Selesai. Tiap baris menyebut satu hal: Perbaiki, Bayar tagihan, Minta persetujuan, Diperiksa asuransi, atau Polis terbit. Order yang ditolak menampilkan alasannya langsung di daftar. Aturannya satu di `services/giliranOrder.ts`.
+- **Tagihan** hanya dihitung dari order yang sudah disetujui atau terbit, dalam satu kartu dengan batas bayar terdekat dan yang sudah lewat. Order yang masih diperiksa tidak lagi ditandai "Tagihan".
+- Yang selesai dilipat sampai lima baris. Pencarian menampilkan semuanya. Penyaring status dan dua kotak peringatan di atas daftar dihapus karena isinya sudah ada di Giliran Anda.
+- Tombol di atas daftar menjadi **Jual polis** dan membuka pintu yang sama dengan bar bawah.
+- **Istilah**: Komisi tim (override), Anda ajak dan Mereka ajak (downline), Ubah polis (endorsemen), All Risk (COMPREHENSIVE), Nilai yang dilindungi, Bayar paling lambat. Riwayat dompet lama ikut diterjemahkan di `lib/dompet.ts` tanpa mengubah datanya. Daftar kata di `docs/DESIGN_SYSTEM.md` §26. Naskah perjanjian mitra tidak disentuh.
+- **Uji**: `giliranOrder.test.ts`, `layarPolis.test.tsx`, `istilahMitra.test.ts`.
+
+## v2.113.0 - 2027-01-01
+
+### Satu pintu pengajuan di Portal B2B dan Apps Mitra
+
+Pilihan pemilik 31 Des 2026: pengajuan dimulai dari satu tempat, bukan dari empat menu atau belasan ubin.
+
+**Portal B2B**
+- **Buat pengajuan** menggantikan empat menu (Kalkulator & Penawaran, Order Unit, Impor Massal, Pengajuan Lain). Pilihannya menyebut yang dilindungi: satu kendaraan, banyak kendaraan, armada dengan syarat khusus, hitung premi dulu, jaminan proyek, dan kesehatan karyawan. Formulir dan hitungannya tidak berubah.
+- **Menu samping dari 17 menjadi 10.** Order, Permintaan, dan Penawaran berbagi Riwayat; Bengkel rekanan ada di Klaim; Riwayat aktivitas ada di Profil. Alamat lama tetap berlaku dan semua halaman tetap bisa dicari.
+- **Order satu kendaraan tersimpan sendiri** 7 hari di perangkat dan bisa dilanjutkan dari Buat pengajuan. Yang disimpan hanya kendaraan dan perlindungannya, tanpa nama, nomor polisi, atau foto. Keluar akun menghapusnya.
+- Tombol kembali di formulir menuju Buat pengajuan, dan "ajukan lagi" membuka formulir jenis yang sama.
+
+**Apps Mitra**
+- **Jual** di bar bawah langsung membuka kamera STNK. Hitung cepat, penawaran PDF, dan kalkulator tarif ada di bawahnya, dan tombol kembali dari ketiganya menuju pintu yang sama.
+- **Beranda** punya tiga aksi (Jual polis, Tarik, Komisi) dan satu Menu cepat berisi delapan fitur. Ubin produk dan alat hitung yang berulang dihapus.
+- **Perbaikan**: membuka alur jual tidak lagi menimpa draf penawaran yang tersimpan, dan "Lanjutkan" di Hari ini langsung membuka drafnya.
+
+**Uji**: `satuPintuB2B.test.tsx`, `pintuJual.test.tsx`, `tests/carBuyJourney.spec.ts`, `tests/agentApp.spec.ts`.
+
 ## v2.112.0 - 2027-01-01
 
 ### Operator bekerja di Admin, tanpa urusan uang

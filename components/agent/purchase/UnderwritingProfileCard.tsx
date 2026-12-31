@@ -146,7 +146,7 @@ const UnderwritingProfileCard: React.FC<Props> = ({
           <AgIcon name="document" paper size={30} managedId={false} />
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="font-sora text-sm font-bold text-neutral-900 dark:text-white">Profil risiko underwriting</p>
+              <p className="font-sora text-sm font-bold text-neutral-900 dark:text-white">Pertanyaan dari asuransi</p>
               {!complete && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
                   <AlertTriangle size={11} /> Perlu dilengkapi
@@ -155,7 +155,7 @@ const UnderwritingProfileCard: React.FC<Props> = ({
             </div>
             <p className="text-xs leading-relaxed text-neutral-600 dark:text-neutral-300 mt-0.5">
               {isOpen
-                ? 'Dipakai untuk mencocokkan syarat underwriting & OJK tiap asuransi. Isi sesuai kondisi sebenarnya.'
+                ? 'Dipakai untuk mencocokkan syarat tiap asuransi. Isi sesuai kondisi sebenarnya.'
                 : summary}
             </p>
             {!isOpen && (

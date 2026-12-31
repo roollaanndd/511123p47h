@@ -127,7 +127,7 @@ test.use({ launchOptions: LOCAL_CHROME ? { executablePath: LOCAL_CHROME } : {} }
 const SEGMENT_SCREENS: Array<[string, string, string, string]> = [
   ['claims', 'Polis', 'Bagian Polis', 'Klaim'],
   ['renewals', 'Polis', 'Bagian Polis', 'Perpanjangan'],
-  ['endorsements', 'Polis', 'Bagian Polis', 'Endorsemen'],
+  ['endorsements', 'Polis', 'Bagian Polis', 'Ubah polis'],
   ['leaderboard', 'Dompet', 'Bagian Dompet', 'Peringkat'],
 ];
 const HASH_SCREENS: Array<[string, string]> = [['clients', 'klien'], ['network', 'jaringan']];

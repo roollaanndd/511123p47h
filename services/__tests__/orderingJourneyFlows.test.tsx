@@ -224,9 +224,11 @@ describe('Architectural separation & zero-regression contracts across Agent & B2
     expect(src).toContain('Math.max(0, Math.min(maxDiscPct, rawPct))');
   });
 
-  it('B2BPortal exposes dedicated Kalkulator & Penawaran (new-quote) alongside Order Unit (new-unit)', () => {
+  it('B2BPortal keeps the premium calculator (new-quote) apart from ordering (new-unit), both behind one door', () => {
     const portal = read('components/b2b/B2BPortal.tsx');
+    const pintu = read('components/b2b/menuB2B.ts');
     expect(portal).toContain("'new-quote'");
-    expect(portal).toMatch(/Kalkulator & Penawaran/);
+    expect(pintu).toMatch(/tuju: 'new-unit'.*'Satu kendaraan'/);
+    expect(pintu).toMatch(/tuju: 'new-quote'.*'Hitung premi dulu'.*'Lihat harganya dan unduh penawaran, tanpa order'/);
   });
 });

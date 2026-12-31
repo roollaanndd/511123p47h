@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { CheckCircle, CircleHelp, Download, ChevronRight, RefreshCw, CreditCard, Loader2, ExternalLink, Copy, Check, AlertTriangle, Calendar, MessageCircle, Link2, XCircle } from 'lucide-react';
+import { CircleHelp, Download, RefreshCw, CreditCard, Loader2, ExternalLink, Copy, Check, AlertTriangle, Calendar, MessageCircle, Link2, XCircle } from 'lucide-react';
 import { getStatusMeta } from '../../lib/statusMeta';
 import { Language } from '../../types';
 import {
@@ -16,22 +16,18 @@ import { SecureDocLink } from '../shared/SecureDoc';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import type { SurveyScore } from '../../services/surveyPhotoVerification';
 import { AgentArtKeyframes } from './AgentArt';
-import { AgBottomSheet, AgButton, AgEmpty, AgListSkeleton, AgLoadError, AgSearchInput, AgSegmentedTabs, type AgTabOption } from './ui/kit';
-import ModuleIcon from '../shared/ModuleIcon';
+import { AgBottomSheet, AgButton, AgEmpty, AgIcon, AgListSkeleton, AgLoadError, AgRow, AgSearchInput } from './ui/kit';
 import { supabase } from '../../services/db';
 import { getOrderTimeline, isFinalOrder, type OrderTimeline, type TimelineStep, type TimelineStepKey } from '../../services/orderTimeline';
 import { createPolicyShareLink, buildPolicyShareMessage, buildPolicyWhatsAppUrl } from '../../services/policyShare';
 import {
-  buildSppaShareMessage, buildSppaWhatsAppUrl, consentStatusLabel, createSppaLink, readConsentRecord, requiresSppaConsent,
+  buildSppaShareMessage, buildSppaWhatsAppUrl, consentStatusLabel, createSppaLink, requiresSppaConsent,
 } from '../../services/sppaConsent';
+import {
+  batasBayar, giliranOrder, JUDUL_KELOMPOK, menungguSppa as awaitingSppa, urutGiliran, type DuaKata, type KelompokOrder,
+} from '../../services/giliranOrder';
 import { OrderAddFiles, OrderFixPanel, orderFixState } from './AgentOrderFix';
-import { reasonOf, revisionNeeded } from '../../supabase/functions/_shared/orderRevision';
-
-/** Order SPPA wizard yang belum punya persetujuan nasabah/atestasi agen. */
-function awaitingSppa(order: { vehicle_details?: unknown }): boolean {
-  const vd = order.vehicle_details as Record<string, unknown> | null | undefined;
-  return requiresSppaConsent(vd) && !readConsentRecord(vd?.sppa_consent);
-}
+import { reasonOf } from '../../supabase/functions/_shared/orderRevision';
 
 interface Props {
   agentId: string;
@@ -246,7 +242,7 @@ const PolicyShareActions: React.FC<{ order: SpPolicyOrder; lang: Language }> = (
           className={`flex items-center justify-center gap-2 h-12 rounded-2xl font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-700 ${waHref ? '' : 'opacity-50 pointer-events-none'}`}
         >
           {linkLoading ? <Loader2 size={14} className="animate-spin motion-reduce:animate-none" /> : <MessageCircle size={14} />}
-          {t('Send via WhatsApp', 'Kirim via WhatsApp')}
+          {t('Send on WhatsApp', 'Kirim lewat WhatsApp')}
         </motion.a>
         <motion.button
           type="button"
@@ -256,7 +252,7 @@ const PolicyShareActions: React.FC<{ order: SpPolicyOrder; lang: Language }> = (
           className="flex items-center justify-center gap-2 h-12 rounded-2xl font-bold text-xs bg-brand-500/10 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 disabled:opacity-50"
         >
           {copied === 'ok' ? <Check size={14} /> : <Link2 size={14} />}
-          {copied === 'ok' ? t('Link copied', 'Tautan disalin') : t('Copy e-policy link', 'Salin link e-polis')}
+          {copied === 'ok' ? t('Link copied', 'Tautan disalin') : t('Copy e-policy link', 'Salin tautan e-polis')}
         </motion.button>
       </div>
       <p className="text-2xs" role="status" aria-live="polite" style={{ color: 'var(--ag-ink2)' }}>
@@ -275,6 +271,12 @@ const PolicyShareActions: React.FC<{ order: SpPolicyOrder; lang: Language }> = (
   );
 };
 
+/** Kode perlindungan dari server dalam kata yang dipakai mitra. */
+const namaPerlindungan = (kode?: string | null): string => {
+  const k = String(kode ?? '').toUpperCase();
+  return k === 'COMPREHENSIVE' || k === 'ALL_RISK' ? 'All Risk' : k === 'TLO' || k === 'TOTAL_LOSS_ONLY' ? 'TLO' : kode || '-';
+};
+
 // ── Detail Sheet ─────────────────────────────────────────────────────────────
 
 const OrderSheet: React.FC<{
@@ -290,6 +292,7 @@ const OrderSheet: React.FC<{
   onStale?: () => void;
 }> = ({ order, lang, onClose, payment, onPay, paying, refreshTick = 0, onStale }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
+  const p = (x: DuaKata) => x[lang === Language.EN ? 0 : 1];
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Foto kendaraan kini diarsipkan pada bucket privat order-documents
@@ -387,7 +390,7 @@ const OrderSheet: React.FC<{
                   style={{ color: 'var(--ag-ink2)' }}
                 >
                   {copiedKey === 'order' ? <Check size={11} className="text-green-600 dark:text-green-400" /> : <Copy size={11} />}
-                  {copiedKey === 'order' ? t('Copied', 'Disalin') : t('Copy No.', 'Salin No.')}
+                  {copiedKey === 'order' ? t('Copied', 'Disalin') : t('Copy order no.', 'Salin nomor order')}
                 </button>
               )}
               {order.policy_number && (
@@ -397,7 +400,7 @@ const OrderSheet: React.FC<{
                   className="ag-press inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-2xs font-semibold bg-brand-500/10 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300"
                 >
                   {copiedKey === 'policy' ? <Check size={11} /> : <Copy size={11} />}
-                  {copiedKey === 'policy' ? t('Copied', 'Disalin') : t('Copy Policy', 'Salin Polis')}
+                  {copiedKey === 'policy' ? t('Copied', 'Disalin') : t('Copy policy no.', 'Salin nomor polis')}
                 </button>
               )}
             </div>
@@ -427,15 +430,15 @@ const OrderSheet: React.FC<{
               [t('Client', 'Klien'), order.client_name],
               [t('Vehicle', 'Kendaraan'), `${v.make ?? ''} ${v.model ?? ''} ${v.year ?? ''}`.trim() || '-'],
               [t('Plate', 'Plat'), v.plate ?? '-'],
-              [t('Coverage', 'Pertanggungan'), order.coverage_type],
-              [t('Sum Insured', 'Harga Pertanggungan'), formatIDR(order.sum_insured)],
+              [t('Coverage', 'Perlindungan'), namaPerlindungan(order.coverage_type)],
+              [t('Insured value', 'Nilai yang dilindungi'), formatIDR(order.sum_insured)],
               // v2.53.0 — tanggal efektif dan akhir pertanggungan.
-              [t('Policy period', 'Periode polis'), order.start_date
-                ? `${new Date(`${String(order.start_date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })} s/d ${order.end_date ? new Date(`${String(order.end_date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}`
+              [t('Policy period', 'Masa berlaku'), order.start_date
+                ? `${new Date(`${String(order.start_date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })} sampai ${order.end_date ? new Date(`${String(order.end_date).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '-'}`
                 : '-'],
               [t('Zone', 'Zona'), `Zona ${order.zone}`],
-              [t('OJK Rate', 'Tarif OJK'), order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
-              [t('Total Premium', 'Total Premi'), formatIDR(order.total_premium)],
+              [t('OJK rate', 'Tarif OJK'), order.ojk_rate ? `${(order.ojk_rate * 100).toLocaleString(lang === Language.EN ? 'en-US' : 'id-ID', { maximumFractionDigits: 2 })}%` : '-'],
+              [t('Total premium', 'Total premi'), formatIDR(order.total_premium)],
             ].map(([k, val]) => (
               <div key={k} className="flex justify-between py-2.5 border-b border-slate-100 dark:border-white/5">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{k}</span>
@@ -468,7 +471,7 @@ const OrderSheet: React.FC<{
                   <p className={`text-3xl font-bold tabular-nums ${order.ai_score >= 80 ? 'text-brand-700 dark:text-emerald-400' : 'text-ds-amber'}`}>
                     {order.ai_score}
                   </p>
-                  <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 mt-1">AI Survey Score</p>
+                  <p className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 mt-1">{t('Photo check score', 'Nilai pemeriksaan foto')}</p>
                 </div>
               );
             }
@@ -500,7 +503,7 @@ const OrderSheet: React.FC<{
               }`}>
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-neutral-600 dark:text-neutral-300 flex items-center gap-1.5">
-                    <CreditCard size={13} /> {t('Premium Billing (30-Day Term)', 'Tagihan Premi (Termin 30 Hari)')}
+                    <CreditCard size={13} /> {t('Premium bill', 'Tagihan premi')}
                   </p>
                   <span className={`text-2xs font-bold px-2 py-0.5 rounded-full ${
                     billing.isPaid
@@ -509,7 +512,7 @@ const OrderSheet: React.FC<{
                       ? 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300'
                       : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'
                   }`}>
-                    {billing.label}
+                    {p(billing.isPaid ? (billing.status === 'WAIVED' ? ['Waived', 'Dibebaskan'] : ['Paid', 'Lunas']) : batasBayar(billing) ?? ['Not paid yet', 'Belum dibayar'])}
                   </span>
                 </div>
 
@@ -517,7 +520,7 @@ const OrderSheet: React.FC<{
                   <p className="text-xs text-neutral-600 dark:text-neutral-300 flex items-center gap-1.5">
                     <Calendar size={12} className="shrink-0" />
                     <span>
-                      {t('Due date', 'Jatuh tempo')}: <strong className="tabular-nums">{formatShortIdDate(billing.dueAt)}</strong>
+                      {t('Pay by', 'Bayar paling lambat')} <strong className="tabular-nums">{formatShortIdDate(billing.dueAt)}</strong>
                       {' · '}
                       <strong className="tabular-nums">{formatIDR(billing.amountDue)}</strong>
                     </span>
@@ -526,13 +529,13 @@ const OrderSheet: React.FC<{
 
                 {billing.isPaid ? (
                   <p className="text-sm font-bold text-brand-700 dark:text-emerald-400">
-                    ✓ {t('Premium Paid', 'Premi Telah Dilunasi')}
+                    ✓ {t('Premium paid', 'Premi sudah lunas')}
                     {payment?.paid_at && ` · ${new Date(payment.paid_at).toLocaleDateString('id-ID')}`}
                   </p>
                 ) : payment?.status === 'PENDING' && safeInvoiceHref ? (
                   <div className="flex flex-col gap-2">
                     <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold">
-                      {t('Invoice created — awaiting payment', 'Invoice aktif — menunggu pembayaran')}
+                      {t('The bill is ready and waiting for payment', 'Tagihan sudah dibuat dan menunggu dibayar')}
                     </p>
                     <a
                       href={safeInvoiceHref}
@@ -541,18 +544,18 @@ const OrderSheet: React.FC<{
                       className="ag-press flex items-center gap-2 text-xs font-bold text-white bg-amber-600 hover:bg-amber-700 rounded-xl px-4 h-12 justify-center"
                     >
                       <ExternalLink size={13} />
-                      {t('Continue Payment', 'Lanjutkan Pembayaran')}
+                      {t('Continue paying', 'Lanjutkan pembayaran')}
                     </a>
                   </div>
                 ) : awaitingSppa(order) ? (
                   <div className="flex flex-col gap-2">
                     <p className="text-xs text-amber-800 dark:text-amber-300 font-semibold">
-                      {t('Waiting for the customer to approve the SPPA', 'Menunggu nasabah menyetujui SPPA')}
+                      {t('Waiting for the client to approve the insurance application (SPPA)', 'Menunggu nasabah menyetujui surat permohonan asuransi (SPPA)')}
                     </p>
                     <p className="text-2xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
                       {t(
-                        'The customer reads and approves the SPPA through the link, then pays via Xendit.',
-                        'Nasabah membaca dan menyetujui SPPA lewat tautan, lalu membayar lewat Xendit.',
+                        'The client reads and approves it through your link, then pays.',
+                        'Nasabah membaca dan menyetujuinya lewat tautan dari Anda, lalu membayar.',
                       )}
                     </p>
                     <button
@@ -562,7 +565,7 @@ const OrderSheet: React.FC<{
                       className="ag-press w-full flex items-center justify-center gap-2 h-12 bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50 rounded-xl font-bold text-xs transition-colors"
                     >
                       {paying ? <Loader2 size={13} className="animate-spin" /> : <MessageCircle size={13} />}
-                      {paying ? t('Preparing link…', 'Menyiapkan tautan…') : t('Send SPPA via WhatsApp', 'Kirim SPPA via WhatsApp')}
+                      {paying ? t('Preparing link…', 'Menyiapkan tautan…') : t('Send SPPA on WhatsApp', 'Kirim SPPA lewat WhatsApp')}
                     </button>
                   </div>
                 ) : (
@@ -579,7 +582,7 @@ const OrderSheet: React.FC<{
                       className="ag-press w-full flex items-center justify-center gap-2 h-12 bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50 rounded-xl font-bold text-xs transition-colors"
                     >
                       {paying ? <Loader2 size={13} className="animate-spin" /> : <CreditCard size={13} />}
-                      {paying ? t('Creating Invoice…', 'Membuat Invoice…') : t('Pay Premium Now', 'Bayar Tagihan Premi')}
+                      {paying ? t('Creating the bill…', 'Menyiapkan tagihan…') : t('Pay the bill', 'Bayar tagihan')}
                     </button>
                   </div>
                 )}
@@ -593,7 +596,7 @@ const OrderSheet: React.FC<{
               className="ag-press w-full flex items-center justify-center gap-2 h-12 bg-brand-700 text-white hover:bg-brand-800 rounded-2xl font-bold text-xs"
             >
               <Download size={15} />
-              {t('Download e-Policy PDF', 'Unduh e-Polis PDF')} — {order.policy_number}
+              {t('Download e-policy', 'Unduh e-polis')} {order.policy_number}
             </SecureDocLink>
           )}
 
@@ -608,7 +611,39 @@ const OrderSheet: React.FC<{
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
-type OrderFilter = 'ALL' | 'FIX' | 'SUBMITTED' | 'UNDER_REVIEW' | 'ISSUED' | 'REJECTED' | 'CANCELLED';
+/** Yang sudah selesai dilipat supaya giliran mitra tidak terdorong ke bawah. */
+const SELESAI_TAMPIL = 5;
+const URUTAN: readonly KelompokOrder[] = ['anda', 'menunggu', 'selesai'];
+
+/** Satu order di daftar: siapa, kendaraannya, preminya, dan satu tindakan atau keadaannya. */
+const BarisOrder: React.FC<{ order: SpPolicyOrder; payment?: SpPayment; lang: Language; onOpen: () => void }> = ({ order, payment, lang, onOpen }) => {
+  const g = giliranOrder(order, payment);
+  const p = (x: DuaKata) => x[lang === Language.EN ? 0 : 1];
+  const v = order.vehicle_details;
+  const kendaraan = [v?.make, v?.model].filter(Boolean).join(' ');
+  // Yang harus diperbaiki langsung menyebut alasannya; lainnya cukup kendaraannya.
+  const alasan = orderFixState(order).needed ? reasonOf(order) : '';
+  return (
+    <AgRow
+      icon={order.vehicle_type === 'MOTORCYCLE' ? 'motor' : 'car'}
+      title={order.client_name || order.order_number}
+      subtitle={alasan || (
+        <>
+          <span className="block truncate">{v?.plate || kendaraan || order.product_name}</span>
+          <span className="block truncate">{v?.plate ? kendaraan || order.order_number : order.order_number}</span>
+        </>
+      )}
+      trailing={(
+        <span className="agb-polis__ujung">
+          <span className="agb-polis__premi ag-num">{formatIDR(order.total_premium)}</span>
+          <span className="agb-polis__kata" data-nada={g.nada}>{p(g.kata)}</span>
+          {g.waktu && <span className="agb-polis__waktu" data-nada={g.nada}>{p(g.waktu)}</span>}
+        </span>
+      )}
+      onClick={onOpen}
+    />
+  );
+};
 
 const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null, onCreate }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
@@ -617,7 +652,7 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
   const [loading, setLoading] = useState(true);
   // Gagal muat tidak boleh tampil sebagai "belum ada order".
   const [loadError, setLoadError] = useState(false);
-  const [filter, setFilter] = useState<OrderFilter>('ALL');
+  const [selesaiPenuh, setSelesaiPenuh] = useState(false);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<SpPolicyOrder | null>(null);
   const [payments, setPayments] = useState<Record<string, SpPayment>>({});
@@ -755,52 +790,32 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
     return () => { cancelled = true; };
   }, [focusOrderId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toFix = useMemo(() => orders.filter(o => revisionNeeded(o)), [orders]);
-
-  const filterOptions: Array<AgTabOption<OrderFilter>> = useMemo(() => [
-    { id: 'ALL',          label: t('All', 'Semua'),            count: orders.length },
-    ...(toFix.length > 0 ? [{ id: 'FIX' as const, label: t('To fix', 'Perlu diperbaiki'), count: toFix.length }] : []),
-    { id: 'SUBMITTED',    label: t('Pending', 'Menunggu'),     count: orders.filter(o => o.status === 'SUBMITTED').length },
-    { id: 'UNDER_REVIEW', label: t('Review', 'Review'),        count: orders.filter(o => o.status === 'UNDER_REVIEW').length },
-    { id: 'ISSUED',       label: t('Issued', 'Terbit'),        count: orders.filter(o => o.status === 'ISSUED').length },
-    { id: 'REJECTED',     label: t('Rejected', 'Ditolak'),     count: orders.filter(o => o.status === 'REJECTED').length },
-    { id: 'CANCELLED',    label: t('Cancelled', 'Dibatalkan'), count: orders.filter(o => o.status === 'CANCELLED').length },
-  ], [orders, toFix, lang]);
-
-  // Order terakhir yang perlu diperbaiki sudah dikirim ulang: saringannya ikut hilang.
-  useEffect(() => { if (filter === 'FIX' && !loading && toFix.length === 0) setFilter('ALL'); }, [filter, loading, toFix.length]);
-
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return orders.filter(o => {
-      if (filter === 'FIX' ? !revisionNeeded(o) : filter !== 'ALL' && o.status !== filter) return false;
-      if (!q) return true;
-      return (
-        (o.client_name ?? '').toLowerCase().includes(q) ||
-        (o.order_number ?? '').toLowerCase().includes(q) ||
-        (o.policy_number ?? '').toLowerCase().includes(q) ||
-        (o.vehicle_details?.make ?? '').toLowerCase().includes(q) ||
-        (o.vehicle_details?.model ?? '').toLowerCase().includes(q) ||
-        (o.vehicle_details?.plate ?? '').toLowerCase().includes(q)
-      );
-    });
-  }, [orders, filter, search]);
+    if (!q) return orders;
+    return orders.filter(o => [
+      o.client_name, o.order_number, o.policy_number, o.vehicle_details?.make, o.vehicle_details?.model, o.vehicle_details?.plate,
+    ].some(x => String(x ?? '').toLowerCase().includes(q)));
+  }, [orders, search]);
 
-  const outstandingSummary = useMemo(() => {
-    let totalAmount = 0;
-    let count = 0;
-    let overdueCount = 0;
-    for (const o of orders) {
-      if (o.status !== 'APPROVED' && o.status !== 'ISSUED') continue;
-      const b = computeOrderBillingState(o, payments[o.id]);
-      if (b.isPayable && b.amountDue > 0) {
-        totalAmount += b.amountDue;
-        count++;
-        if (b.isOverdue) overdueCount++;
-      }
-    }
-    return { totalAmount, count, overdueCount };
+  const kelompok = useMemo(() => {
+    const isi: Record<KelompokOrder, SpPolicyOrder[]> = { anda: [], menunggu: [], selesai: [] };
+    visible.forEach(o => isi[giliranOrder(o, payments[o.id]).kelompok].push(o));
+    isi.anda = urutGiliran(isi.anda, payments);
+    return isi;
+  }, [visible, payments]);
+
+  // Yang belum dibayar, dari order yang sudah disetujui atau terbit. Mengikuti
+  // seluruh daftar, bukan hasil pencarian.
+  const tagihan = useMemo(() => {
+    const belum = orders
+      .filter(o => ['APPROVED', 'ISSUED'].includes(String(o.status ?? '').toUpperCase()))
+      .map(o => computeOrderBillingState(o, payments[o.id]))
+      .filter(b => b.isPayable && b.amountDue > 0);
+    const dekat = belum.map(b => b.dueAt).filter((x): x is string => !!x).sort((a, b) => Date.parse(a) - Date.parse(b))[0];
+    return { jumlah: belum.length, total: belum.reduce((n, b) => n + b.amountDue, 0), telat: belum.filter(b => b.isOverdue).length, dekat };
   }, [orders, payments]);
+  const kataDua = (x: DuaKata) => x[lang === Language.EN ? 0 : 1];
 
   return (
     <div className="font-sora">
@@ -809,68 +824,22 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
       {(loading || loadError || orders.length > 0) && (
         <div className="mb-4 flex min-h-[44px] items-center justify-between gap-3">
           <h2 className="ag-title">{orders.length > 0 ? t(`${orders.length} orders`, `${orders.length} order`) : t('Your orders', 'Order Anda')}</h2>
-          {onCreate && <AgButton size="sm" icon="plus" onClick={onCreate}>{t('New quote', 'Buat penawaran')}</AgButton>}
+          {onCreate && <AgButton size="sm" icon="plus" onClick={onCreate}>{t('Sell a policy', 'Jual polis')}</AgButton>}
         </div>
       )}
 
-      {/* Order yang ditolak atau diminta melengkapi: gilirannya di mitra. */}
-      {!loading && toFix.length > 0 && filter !== 'FIX' && (
-        <button
-          type="button"
-          onClick={() => { if (toFix.length === 1) setSelected(toFix[0]); else setFilter('FIX'); }}
-          className="ag-press mb-4 flex min-h-[56px] w-full items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-left dark:border-rose-500/30 dark:bg-rose-500/10"
-        >
-          <AlertTriangle size={18} className="shrink-0 text-rose-700 dark:text-rose-300" aria-hidden />
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-bold text-rose-900 dark:text-rose-200">
-              {toFix.length === 1 ? t(`${toFix[0].client_name}: this order needs you`, `Order ${toFix[0].client_name} perlu Anda perbaiki`) : t(`${toFix.length} orders need you`, `${toFix.length} order perlu Anda perbaiki`)}
+      {tagihan.jumlah > 0 && (
+        <section className="agb-polis__tagihan" aria-label={t('Unpaid bills', 'Tagihan belum dibayar')}>
+          <AgIcon name="commission" paper size={44} managedId={false} />
+          <p className="min-w-0 flex-1">
+            <span className="agb-polis__total ag-num">{formatIDR(tagihan.total)}</span>
+            <span className="agb-polis__ket">
+              {t(`${tagihan.jumlah} ${tagihan.jumlah === 1 ? 'bill' : 'bills'} not paid yet`, `${tagihan.jumlah} tagihan belum dibayar`)}
+              {tagihan.telat === 0 && tagihan.dekat && t(`, the first by ${formatShortIdDate(tagihan.dekat)}`, `, paling dekat ${formatShortIdDate(tagihan.dekat)}`)}
             </span>
-            <span className="block text-xs text-ds-ink2">{t('Read the reason, fix it, then resubmit.', 'Baca alasannya, perbaiki, lalu kirim ulang.')}</span>
-          </span>
-          <ChevronRight size={16} className="shrink-0 text-rose-700 dark:text-rose-300" aria-hidden />
-        </button>
-      )}
-
-      {/* 30-Day Agent Outstanding Billing Banner */}
-      {!loading && outstandingSummary.count > 0 && (
-        <div className={`mb-4 rounded-2xl border p-4 flex items-start gap-3 ${
-          outstandingSummary.overdueCount > 0
-            ? 'border-rose-200 bg-rose-50 dark:border-rose-500/30 dark:bg-rose-500/10'
-            : 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10'
-        }`}>
-          <AlertTriangle
-            size={18}
-            className={`shrink-0 mt-0.5 ${
-              outstandingSummary.overdueCount > 0
-                ? 'text-rose-600 dark:text-rose-400'
-                : 'text-amber-700 dark:text-amber-300'
-            }`}
-          />
-          <div className="flex-1 min-w-0">
-            <p className={`text-xs font-bold ${
-              outstandingSummary.overdueCount > 0
-                ? 'text-rose-900 dark:text-rose-200'
-                : 'text-amber-900 dark:text-amber-200'
-            }`}>
-              {t('Outstanding Premium Billing (30-Day Term)', 'Tagihan Outstanding Agen (Termin 30 Hari)')}
-            </p>
-            <p className={`text-sm font-bold tabular-nums mt-0.5 ${
-              outstandingSummary.overdueCount > 0
-                ? 'text-rose-700 dark:text-rose-300'
-                : 'text-amber-800 dark:text-amber-200'
-            }`}>
-              {formatIDR(outstandingSummary.totalAmount)} · {outstandingSummary.count} {t('policy(ies)', 'polis')}
-              {outstandingSummary.overdueCount > 0 && (
-                <span className="ml-1.5 text-xs font-bold">
-                  ({outstandingSummary.overdueCount} {t('overdue', 'lewat jatuh tempo')})
-                </span>
-              )}
-            </p>
-            <p className="text-xs text-neutral-600 dark:text-neutral-300 mt-1">
-              {t('Tap any approved/issued order below to pay before the 30-day due date.', 'Ketuk polis disetujui/terbit di bawah untuk melunasi sebelum jatuh tempo 30 hari sejak tanggal order.')}
-            </p>
-          </div>
-        </div>
+            {tagihan.telat > 0 && <span className="agb-polis__ket" data-nada="telat">{t(`${tagihan.telat} past the payment date`, `${tagihan.telat} sudah lewat batas bayar`)}</span>}
+          </p>
+        </section>
       )}
 
       {/* Search + Refresh, baru berguna setelah ada order */}
@@ -878,27 +847,18 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
         <AgSearchInput
           value={search}
           onChange={setSearch}
-          placeholder={t('Search client, order no., or plate…', 'Cari klien, no. order, atau plat…')}
+          placeholder={t('Search name or plate', 'Cari nama atau plat')}
           className="flex-1"
         />
         <button
           type="button"
-          onClick={load}
+          onClick={() => void load()}
           aria-label={t('Refresh orders', 'Muat ulang order')}
           className="ag-iconbtn ag-press shrink-0"
         >
           <RefreshCw size={15} className={loading ? 'animate-spin motion-reduce:animate-none' : ''} />
         </button>
       </div>}
-
-      {/* Animated Filter row */}
-      {(loading || orders.length > 0) && <AgSegmentedTabs
-        options={filterOptions}
-        value={filter}
-        onChange={setFilter}
-        layoutId="ag-order-filter"
-        className="mb-4"
-      />}
 
       {loadError && !loading && (
         <AgLoadError
@@ -909,84 +869,47 @@ const AgentOrderStatus: React.FC<Props> = ({ agentId, lang, focusOrderId = null,
           onRetry={() => void load()}
         />
       )}
-      {loading ? (
+      {loading && orders.length === 0 ? (
         <AgListSkeleton label={t('Loading orders…', 'Memuat order…')} />
       ) : loadError && orders.length === 0 ? null : orders.length === 0 ? (
         <div className="ag-glass overflow-hidden">
           <AgEmpty
             scene="penawaran"
             title={t('No orders yet', 'Belum ada order')}
-            body={t('Every quote you submit shows its progress here, from review to issued policy.', 'Setiap penawaran yang Anda ajukan terlihat jalannya di sini, dari ditinjau sampai polis terbit.')}
-            action={onCreate ? { label: t('New quote', 'Buat penawaran'), icon: 'plus', onClick: onCreate } : undefined}
+            body={t('Every policy you sell shows its progress here, from review to issued.', 'Setiap polis yang Anda jual terlihat jalannya di sini, dari diperiksa sampai terbit.')}
+            action={onCreate ? { label: t('Sell a policy', 'Jual polis'), icon: 'plus', onClick: onCreate } : undefined}
           />
         </div>
       ) : visible.length === 0 ? (
         <div className="ag-glass overflow-hidden">
           <AgEmpty
             icon="search"
-            title={search ? t('No matching orders', 'Order tidak ditemukan') : t('Nothing with this status', 'Tidak ada order dengan status ini')}
-            body={search
-              ? t('Try another client name, order number, or plate.', 'Coba kata kunci nama klien, nomor order, atau plat lain.')
-              : t('Pick another status or show everything.', 'Pilih status lain atau tampilkan semuanya.')}
-            action={{ label: t('Show all', 'Tampilkan semua'), onClick: () => { setSearch(''); setFilter('ALL'); } }}
+            title={t('No matching orders', 'Order tidak ditemukan')}
+            body={t('Try another client name, order number, or plate.', 'Coba nama klien, nomor order, atau plat lain.')}
+            action={{ label: t('Show all', 'Tampilkan semua'), onClick: () => setSearch('') }}
           />
         </div>
       ) : (
-        <div className="space-y-3">
-          {visible.map(order => {
-            const meta = orderView(order);
-            const vehicleIconId = order.vehicle_type === 'MOTORCYCLE' ? 'product' : 'car_protection';
+        <div className="space-y-6">
+          {URUTAN.map(k => {
+            const isi = kelompok[k];
+            if (isi.length === 0) return null;
+            // Pencarian menampilkan semua yang cocok, juga yang sudah selesai.
+            const dilipat = k === 'selesai' && !selesaiPenuh && !search.trim() && isi.length > SELESAI_TAMPIL;
             return (
-              <button
-                key={order.id}
-                type="button"
-                onClick={() => setSelected(order)}
-                className="ag-press w-full text-left bg-white dark:bg-white/5 border border-slate-100 dark:border-white/10 rounded-[20px] p-4 flex items-start gap-3 shadow-sm"
-              >
-                <div className="w-10 h-10 rounded-2xl bg-slate-100 dark:bg-white/10 flex items-center justify-center flex-shrink-0">
-                  <ModuleIcon id={vehicleIconId} size={30} />
+              <section key={k} aria-labelledby={`agb-polis-${k}`}>
+                <h3 id={`agb-polis-${k}`} className="agb-polis__judul">{kataDua(JUDUL_KELOMPOK[k])} <span className="ag-num">{isi.length}</span></h3>
+                <div className="agb-polis__kartu">
+                  {(dilipat ? isi.slice(0, SELESAI_TAMPIL) : isi).map(o => (
+                    <BarisOrder key={o.id} order={o} payment={payments[o.id]} lang={lang} onOpen={() => setSelected(o)} />
+                  ))}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2 mb-1">
-                    <p className="font-bold text-sm truncate">{order.client_name}</p>
-                    <ChevronRight size={13} className="text-slate-400 flex-shrink-0" />
-                  </div>
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-2 truncate">
-                    {order.order_number} · {order.vehicle_details?.make} {order.vehicle_details?.model}
-                  </p>
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`inline-flex items-center gap-1 text-2xs font-bold px-2.5 py-0.5 rounded-full ${meta.color}`}>
-                      <meta.Icon size={10} />
-                      {lang === Language.EN ? meta.en : meta.id}
-                    </span>
-                    <span className="ag-num text-xs font-bold text-slate-900 dark:text-white">{formatIDR(order.total_premium)}</span>
-                    {(() => {
-                      const b = computeOrderBillingState(order, payments[order.id]);
-                      if (!b.isPaid && !b.isPayable) return null;
-                      if (b.isPaid) return (
-                        <span className="text-2xs font-bold text-brand-700 dark:text-emerald-400 flex items-center gap-0.5">
-                          <CheckCircle size={10} /> {t('Paid', 'Lunas')}
-                        </span>
-                      );
-                      if (b.isOverdue) return (
-                        <span className="text-2xs font-bold text-rose-600 dark:text-rose-400 flex items-center gap-0.5">
-                          <AlertTriangle size={10} /> {b.label}
-                        </span>
-                      );
-                      return (
-                        <span className="text-2xs font-bold text-amber-700 dark:text-amber-400 flex items-center gap-0.5">
-                          <CreditCard size={10} /> {b.label}
-                        </span>
-                      );
-                    })()}
-                    {order.policy_document_url && (
-                      <span className="text-2xs font-bold text-brand-700 dark:text-brand-300 flex items-center gap-0.5">
-                        <Download size={10} /> {t('Download', 'Unduh')}
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </button>
+                {dilipat && (
+                  <button type="button" className="agb-polis__lagi ag-press" onClick={() => setSelesaiPenuh(true)}>
+                    {t(`Show all ${isi.length}`, `Tampilkan semua ${isi.length}`)}
+                  </button>
+                )}
+              </section>
             );
           })}
         </div>

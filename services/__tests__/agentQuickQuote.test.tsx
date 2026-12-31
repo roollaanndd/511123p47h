@@ -125,12 +125,12 @@ describe('Hitung cepat (Apps Mitra)', () => {
     expect(await screen.findByText('Wizard pembelian')).toBeTruthy();
   });
 
-  it('terdaftar di Beranda, menu, alamat layar, dan wizard menerima foto STNK', () => {
+  it('terdaftar di pintu Jual, menu, alamat layar, dan wizard menerima foto STNK', () => {
     const portal = read('components/agent/AgentPortal.tsx');
     expect(portal).toMatch(/case 'quick':/);
     expect(portal).toMatch(/id: 'quick'/);
     expect(read('components/agent/agentRoutes.ts')).toMatch(/quick: 'hitung-cepat'/);
-    expect(read('components/agent/AgentHome.tsx')).toMatch(/target: 'quick'/);
+    expect(read('components/agent/PintuJual.tsx')).toMatch(/id: 'quick'/);
     const wizard = read('components/agent/VehicleUnderwritingWizard.tsx');
     expect(wizard).toMatch(/useState<File \| null>\(initialQuote\?\.stnkFile \?\? null\)/);
     expect(wizard).toMatch(/from '..\/..\/services\/agentFees'/);

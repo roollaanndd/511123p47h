@@ -195,7 +195,7 @@ describe('Agent Car Purchase Redesign — OJK Prudence, Flow, Admin Sync & Secur
 
   it('enforces direct Car/Motorcycle entry routing, deliberate Step 2 selection, capped Step 4 discount, mobile photo removal, safe URL handling, and Clear v3 hygiene', () => {
     const home = read('components/agent/AgentHome.tsx');
-    expect(home).toContain('quotes:buy:${p.productCode}');
+    expect(home).toContain("target: 'quotes:buy:CAR'");
 
     const portal = read('components/agent/AgentPortal.tsx');
     expect(portal).toContain("rawTarget.startsWith('quotes:buy:')");

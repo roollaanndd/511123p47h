@@ -37,10 +37,11 @@ Permintaan pemilik 24 Desember 2026: tampilan lama lebih disukai, tetapi hierark
 
 Tahap 2 proposal UI/UX yang disetujui pemilik 24 Desember 2026. Aturan gayanya di `agent-bukit.css` §8 dan §9.
 
-- **Beranda punya dua wajah.** Mitra baru (belum ada polis, komisi, dan saldo) melihat satu kartu langkah berikutnya dan produk yang bisa dijual, tanpa angka nol. Mitra aktif melihat "Hari ini, N hal" (`AgentToday`): perpanjangan, draf, komisi menunggu, masing-masing satu tombol. Data yang gagal dimuat tidak pernah dianggap mitra baru.
+- **Beranda punya dua wajah.** Mitra baru (belum ada polis, komisi, dan saldo) melihat satu kartu langkah berikutnya, tanpa angka nol. Mitra aktif melihat "Hari ini, N hal" (`AgentToday`): perpanjangan, draf, komisi menunggu, masing-masing satu tombol. Data yang gagal dimuat tidak pernah dianggap mitra baru.
 - **Pathy ada di bar atas** (`AgTopBar.onPathy`), bukan tombol mengambang. Jangan menaruh apa pun mengambang di atas isi layar selain dock.
 - **Alur jual memakai satu jalan mundur.** Layar beralur memanggil `useFocusBar({ title, onBack })`; judul dan tombol kembali pindah ke bar atas, dan layar tidak menggambar tombol kembali kedua. `AgStepHeader` untuk rel langkah berlabel.
 - **Jual polis dibuka dengan kamera** (`StnkScanHero`, dipakai juga di Hitung cepat). Formulir muncul setelah STNK terbaca atau setelah "Tanpa STNK, isi data kendaraan sendiri".
+- **Satu pintu Jual** (v2.113.0, `PintuJual.tsx`). Tombol Jual di bar bawah membuka kamera STNK, dengan pilihan Mobil atau Motor di atasnya. Di bawah kartunya ada "Klien baru tanya harga?": Hitung cepat (mobil), Buat penawaran PDF, Kalkulator tarif OJK, dan Produk lain bila sudah dijual. Mundur dari ketiganya kembali ke pintu ini. Jangan menambah ubin menjual atau menghitung di Beranda.
 - **Pilih asuransi**: harga yang sama ditulis sekali di atas; baris hanya memuat yang membedakan; rincian hanya di baris terpilih. Angka di baris wajib sama dengan total di bilah bawah.
 - **Order terkirim** adalah layar sendiri dengan satu tombol utama: kirim tautan pembayaran ke nasabah. Bila gagal terkirim, data tetap ada dan bisa diperiksa lalu dikirim lagi.
 
@@ -262,11 +263,12 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 ## 3. Urutan Beranda (baku)
 
 1. Kepala bukit (saldo dan sapaan) dengan bar atas: Pathy, notifikasi, akun
-2. Baris aksi: Jual polis, Tarik, Riwayat, Klaim (mitra aktif saja)
+2. Baris aksi: Jual polis, Tarik, Komisi (mitra aktif saja)
 3. Kartu "Jual polis pertama Anda" (mitra baru), atau langkah akun yang belum selesai
 4. "Hari ini, N hal" (`AgentToday`): perpanjangan, draf, komisi menunggu
-5. Pilihan Produk dan Menu cepat, lalu kartu "Sambil menunggu"
-6. Angka bulan ini, Kinerja Anda, promo, Komisi terbaru (mitra aktif saja)
+5. Angka bulan ini (mitra aktif saja)
+6. Menu cepat: delapan fitur, tanpa tab dan tanpa ubin produk
+7. Promo, Kinerja Anda, Komisi terbaru (mitra aktif saja)
 
 Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
 
@@ -278,6 +280,7 @@ Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
 | Lencana komisi di kartu produk | Selesai (tarif riil milik mitra) |
 | Blok "Hari ini" | Selesai (perpanjangan, draf, komisi menunggu dalam satu daftar, `AgentToday`, v2.76.0) |
 | Asisten berlabel yang tidak menutupi konten | Selesai: Pathy di bar atas (v2.76.0) |
+| Daftar Polis menurut giliran, satu tindakan per baris | Ada sejak v2.114.0 (`services/giliranOrder.ts`) |
 | Satu kolom cari di atas ("Cari klien, polis, plat") | **Belum**; kandidat PR berikutnya |
 | Banner carousel kecil (target bulanan, tantangan tier) | **Belum**; kandidat PR berikutnya |
 

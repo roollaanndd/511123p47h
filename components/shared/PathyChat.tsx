@@ -235,7 +235,7 @@ const AGENT_TAPS: QuickReply[] = [
     id: 'followup',
     chipEn: 'Draft a WhatsApp reply', chipId: 'Tulis balasan',
     promptEn: 'Draft a WhatsApp follow-up message for a client who has not been followed up yet.',
-    promptId: 'Buatkan draf pesan WhatsApp follow-up untuk nasabah yang belum di-follow-up.',
+    promptId: 'Buatkan pesan WhatsApp untuk nasabah yang belum saya hubungi lagi.',
   },
   {
     id: 'commission',
@@ -463,7 +463,7 @@ const FollowupCard: React.FC<{ data: any; en: boolean }> = ({ data, en }) => {
   };
 
   return (
-    <CardShell title={t('Draft pesan follow-up', 'Follow-up draft')}>
+    <CardShell title={t('Pesan untuk klien', 'Message for the client')}>
       <p className="text-2xs text-slate-500">{t('Untuk', 'For')}: <span className="font-bold text-slate-700 dark:text-slate-200">{data?.client_name}</span></p>
       <textarea
         value={text}
@@ -586,7 +586,7 @@ const PathyCardView: React.FC<{
       return (
         <CardShell title={t('Briefing pagi', 'Morning briefing')}>
           <Row
-            label={t('Pipeline menunggu tindak lanjut', 'Pipeline awaiting follow-up')}
+            label={t('Menunggu tindak lanjut Anda', 'Waiting for your follow-up')}
             value={<span className="text-brand-700 dark:text-brand-400">{String(d.pending ?? 0)}</span>}
           />
           {rank > 0 && total > 0 && (
@@ -594,10 +594,10 @@ const PathyCardView: React.FC<{
           )}
           <button type="button"
             onClick={() => onAsk?.(
-              t('Tampilkan pipeline yang belum di-follow-up dan draf balasannya.', 'Show the pipeline awaiting follow-up and draft replies for it.'),
+              t('Tampilkan penawaran dan order yang perlu saya tindak lanjuti, lalu siapkan pesannya.', 'Show the quotes and orders I need to follow up, and draft the messages.'),
             )}
             className="w-full py-2 rounded-xl text-xs font-semiboldr text-brand-700 dark:text-brand-300 bg-brand-500/10 ring-1 ring-inset ring-brand-500/20 active:scale-[0.98] transition-transform">
-            {t('Bantu saya follow-up sekarang', 'Help me follow up now')}
+            {t('Siapkan pesannya', 'Prepare the messages')}
           </button>
           <p className="text-2xs text-slate-400 leading-snug">
             {t('Dibangun dari datamu sendiri — angka uang tetap aman di halaman Ledger.',

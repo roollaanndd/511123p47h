@@ -14,6 +14,7 @@ import {
   type SpInsurer,
 } from '../../services/supabaseService';
 import { moduleIcon } from '../shared/ModuleIcon';
+import type { ProdukAjuan } from './menuB2B';
 import { B2BGlass, B2BButton, B2BPill, B2B_ICON_STROKE, B2BSkeleton } from './dashboard/ui';
 
 /** Max preferred insurers a client can request — more than this and the
@@ -25,9 +26,11 @@ interface Props {
   client: any;
   onDone: () => void;
   lang: Language;
+  /** Produk yang sudah dipilih di halaman Buat pengajuan: langkah memilih produk dilewati. */
+  produkAwal?: ProdukAjuan | null;
 }
 
-type ProductType = 'FLEET_MV' | 'BONDING' | 'GROUP_HEALTH';
+type ProductType = ProdukAjuan;
 
 const INPUT = 'w-full rounded-xl border border-neutral-200 bg-white/80 px-4 py-2.5 text-sm text-neutral-900 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 focus:border-emerald-400 transition-all';
 const LABEL = 'block text-2xs font-bold text-neutral-500 mb-1.5';
@@ -36,6 +39,12 @@ const PRODUCT_LABEL: Record<string, string> = {
   FLEET_MV:     'Armada Kendaraan',
   BONDING:      'Surety Bond',
   GROUP_HEALTH: 'Kesehatan Kumpulan',
+};
+
+const JUDUL_AJUAN: Record<ProductType, readonly [string, string]> = {
+  FLEET_MV:     ['Quote for a fleet', 'Penawaran armada'],
+  BONDING:      ['Quote for a project bond', 'Penawaran jaminan proyek'],
+  GROUP_HEALTH: ['Quote for employee health', 'Penawaran kesehatan karyawan'],
 };
 
 interface DocReq { key: string; en: string; id: string; }
@@ -72,13 +81,14 @@ const STEPS: Array<{ en: string; id: string }> = [
 // domain and 2+ char TLD. Keeps obvious typos (e.g. `a@b`) from passing.
 const EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
 
-const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) => {
+const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang, produkAwal = null }) => {
   const t = (en: string, id: string) => lang === Language.EN ? en : id;
   const reduce = useReducedMotion();
 
-  const [step, setStep] = useState(0);
+  const langkahAwal = produkAwal ? 1 : 0;
+  const [step, setStep] = useState(langkahAwal);
   const [direction, setDirection] = useState(1);
-  const [productType, setProductType] = useState<ProductType | null>(null);
+  const [productType, setProductType] = useState<ProductType | null>(produkAwal);
   const [company, setCompany] = useState({
     company_name: client?.company_name ?? '',
     pic_name: client?.name ?? '',
@@ -683,19 +693,19 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
     <div className="max-w-4xl mx-auto">
       <div className="mb-5">
         <h1 className="text-2xl font-black text-neutral-900" style={{ letterSpacing: '-0.025em' }}>
-          {t('New B2B Submission', 'Pengajuan Baru')}
+          {produkAwal ? t(JUDUL_AJUAN[produkAwal][0], JUDUL_AJUAN[produkAwal][1]) : t('Request a quote', 'Minta penawaran')}
         </h1>
         <p className="text-sm text-neutral-500 mt-1">
-          {t('Submit a single corporate insurance request.',
-             'Ajukan permintaan asuransi korporat satuan (Armada, Surety Bond, atau Kesehatan Kumpulan).')}
+          {t('Tell us what you need. SurePath finds the quotes and shows them in Activity.',
+             'Isi kebutuhannya. SurePath mencarikan penawarannya, dan hasilnya muncul di Riwayat.')}
         </p>
       </div>
       <B2BGlass className="p-6 lg:p-8">
         {/* Stepper kaca 6 langkah (v2.57.0) */}
         <GlassStepper
           className="mb-6"
-          steps={STEPS.map((st) => (lang === Language.EN ? st.en : st.id))}
-          current={step}
+          steps={STEPS.slice(langkahAwal).map((st) => (lang === Language.EN ? st.en : st.id))}
+          current={step - langkahAwal}
           ariaLabel={t('Submission steps', 'Langkah pengajuan')}
         />
 
@@ -729,7 +739,7 @@ const B2BNewSubmission: React.FC<Props> = ({ clientId, client, onDone, lang }) =
         )}
 
         <div className="flex gap-3 mt-6 pt-5 border-t border-neutral-200/70">
-          {step > 0 && (
+          {step > langkahAwal && (
             <B2BButton variant="ghost" icon={ChevronLeft} onClick={handleBack}>
               {t('Back', 'Kembali')}
             </B2BButton>

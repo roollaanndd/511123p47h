@@ -1,4 +1,4 @@
-// Alur "Beli Polis · Kendaraan Roda 4" di Apps Mitra (/agapps), lebar ponsel.
+// Alur jual polis mobil di Apps Mitra (/agapps), lebar ponsel.
 //
 // Uji ini berjalan dengan backend ditiru (pola yang sama dengan
 // agentApp.spec.ts) dan menyimpan foto layar tiap langkah ke
@@ -187,8 +187,7 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   const installSheet = page.getByRole('dialog', { name: /Pasang aplikasi/ });
   if (await installSheet.isVisible().catch(() => false)) await page.keyboard.press('Escape');
   await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
-  await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
-  await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
+  // v2.113.0: Jual langsung membuka kamera STNK, tanpa memilih tab dan jenis dulu.
   // v2.76.0: jual polis dibuka dengan kartu Foto STNK. Tes ini mengisi sendiri.
   await expect(page.getByRole('button', { name: 'Buka kamera untuk memotret STNK' })).toBeVisible({ timeout: 15_000 });
   await shot(page, '00-foto-stnk');
@@ -266,8 +265,6 @@ test('mobil baru tanpa STNK: BAST saja, lalu nasabah perusahaan dengan NPWP', as
   const installSheet = page.getByRole('dialog', { name: /Pasang aplikasi/ });
   if (await installSheet.isVisible().catch(() => false)) await page.keyboard.press('Escape');
   await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
-  await page.getByRole('tab', { name: /Beli Polis/ }).first().click();
-  await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
 
   await expect(page.getByText('Mobil baru, belum ada STNK?')).toBeVisible({ timeout: 15_000 });
   await shot(page, '10-mobil-baru-pilihan');
@@ -343,12 +340,7 @@ test('panduan mitra baru: menunjuk tombol asli, pindah sendiri, bisa dilewati, i
 
   // Kembali ke alur jual: titik STNK yang belum dikerjakan muncul lagi.
   if (!(await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).isVisible().catch(() => false))) {
-    const buyTab = page.getByRole('tab', { name: /Beli Polis/ }).first();
-    if (!(await buyTab.isVisible().catch(() => false))) {
-      await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
-    }
-    await buyTab.click();
-    await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
+    await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
   }
   await expect(bubble).toContainText('memotret STNK', { timeout: 15_000 });
   await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).click();

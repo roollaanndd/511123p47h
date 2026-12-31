@@ -317,7 +317,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           )}
         </div>
         <p className="agb-note ag-num">
-          {t('Joined', 'Bergabung')} {joinedAt ?? '—'} · {downlineCount} downline
+          {t('Joined', 'Bergabung')} {joinedAt ?? '—'} · {downlineCount} {t('team members', 'anggota tim')}
         </p>
       </BukitHero>
 
@@ -447,10 +447,10 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
           <AgSection title={t('Business', 'Bisnis')} className="mx-4 mt-6" index={4}>
             <AgGlass className="overflow-hidden">
               {([
-                { id: 'network', label: t('Agent network', 'Jaringan Agen'), icon: 'network', tone: 'leaf', managedId: 'network' },
-                { id: 'leaderboard', label: t('Leaderboard', 'Papan Peringkat'), icon: 'rank', tone: 'sun', managedId: 'tier_promo' },
-                { id: 'renewals', label: t('Policy renewals', 'Perpanjangan Polis'), icon: 'renewals', tone: 'sun', managedId: 'renewal' },
-                { id: 'endorsements', label: t('Policy changes', 'Perubahan Polis'), icon: 'endorsements', tone: 'plum', managedId: 'endorsements' },
+                { id: 'network', label: t('Partner network', 'Jaringan mitra'), icon: 'network', tone: 'leaf', managedId: 'network' },
+                { id: 'leaderboard', label: t('Ranking', 'Peringkat'), icon: 'rank', tone: 'sun', managedId: 'tier_promo' },
+                { id: 'renewals', label: t('Policy renewals', 'Perpanjangan polis'), icon: 'renewals', tone: 'sun', managedId: 'renewal' },
+                { id: 'endorsements', label: t('Policy changes', 'Ubah polis'), icon: 'endorsements', tone: 'plum', managedId: 'endorsements' },
               ] as const).map(item => (
                 <ProfileRow key={item.id} icon={item.icon} tone={item.tone} managedId={item.managedId} title={item.label} onClick={() => onNavigate(item.id)} />
               ))}
@@ -459,7 +459,7 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
       )}
 
       {/* Referral Link */}
-      <AgSection title="Link Rekrutmen" className="mx-4 mt-6" index={6}>
+      <AgSection title={t('Invite a partner', 'Ajak mitra baru')} className="mx-4 mt-6" index={6}>
         <AgGlass className="p-4 space-y-3">
           <div className="flex items-center gap-2 rounded-2xl py-1.5 pl-3.5 pr-1.5" style={{ background: 'var(--ag-surface2)', border: '1px solid var(--ag-hairline)' }}>
             <p className="text-xs font-mono flex-1 truncate" style={{ color: 'var(--ag-ink2)' }}>
@@ -467,12 +467,12 @@ const AgentProfile: React.FC<Props> = ({ agent, agentId, lang, onLogout, onNavig
             </p>
             <button type="button"
               onClick={() => { navigator.clipboard.writeText(`https://myinsurepath.com?ref=${profile?.agent_code}`); }}
-              className="ag-iconbtn ag-press shrink-0" aria-label="Salin link"
+              className="ag-iconbtn ag-press shrink-0" aria-label={t('Copy link', 'Salin tautan')}
             >
               <AgIcon name="copy" size={16} />
             </button>
           </div>
-          <p className="ag-caption">Bagikan link ini untuk merekrut agen baru di bawah Anda.</p>
+          <p className="ag-caption">{t('Partners who register with this link join your team.', 'Mitra yang mendaftar lewat tautan ini masuk ke tim Anda.')}</p>
         </AgGlass>
       </AgSection>
 

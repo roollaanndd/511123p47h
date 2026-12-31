@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ledgerNote } from '../../lib/dompet';
 import { Copy, Check, Share2, ChevronDown, ChevronUp, ChevronRight } from 'lucide-react';
 import AgIcon from './ui/AgIcon';
 import { Language } from '../../types';
@@ -215,7 +216,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       <AgentArtKeyframes />
       <AgentHero
         title={t('Partner Network', 'Jaringan Mitra')}
-        subtitle={t('Invite new partners and track the override from their sales.', 'Undang mitra baru dan pantau override dari penjualan mereka.')}
+        subtitle={t('Invite new partners and see the commission from their sales.', 'Ajak mitra baru dan lihat komisi dari penjualan mereka.')}
         art={<AgArt name="hero-network" width={156} className="ag-herocard__art" />}
         tone="forest"
       />
@@ -235,8 +236,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
           <div className="grid grid-cols-3 gap-2">
             {[
               { label: t('Coins', 'Koin'), value: `${(tierCfg.coin_bonus_rate * 100).toFixed(0)}% premi` },
-              { label: t('L1 Override', 'Override L1'), value: `${(tierCfg.l1_override_rate * 100).toFixed(0)}%` },
-              { label: t('L2 Override', 'Override L2'), value: tierCfg.l2_override_rate > 0 ? `${(tierCfg.l2_override_rate * 100).toFixed(0)}%` : '—' },
+              { label: t('From your invites', 'Dari yang Anda ajak'), value: `${(tierCfg.l1_override_rate * 100).toFixed(0)}%` },
+              { label: t('From their invites', 'Dari yang mereka ajak'), value: tierCfg.l2_override_rate > 0 ? `${(tierCfg.l2_override_rate * 100).toFixed(0)}%` : '—' },
             ].map(({ label, value }) => (
               <div
                 key={label}
@@ -250,8 +251,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
           </div>
           <p className="text-xs mt-3 leading-snug" style={{ color: 'var(--ag-ink3)' }}>
             {t(
-              'Override is % of downline\'s commission. Coins are a % of premium set by your tier.',
-              'Override dihitung dari komisi downline. Koin dihitung dari premi sesuai tier Anda.',
+              'Team commission is a share of what your team earns. Coins are a share of the premium, set by your tier.',
+              'Komisi tim dihitung dari komisi mereka. Koin dihitung dari premi sesuai tier Anda.',
             )}
           </p>
         </AgGlass>
@@ -264,8 +265,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             <p className="text-sm font-bold" style={{ color: 'var(--ag-ink)' }}>{tierCfg?.name ?? 'Standard'}</p>
             <p className="text-xs" style={{ color: 'var(--ag-ink3)' }}>
               {t(
-                `${((tierCfg?.l1_override_rate ?? 0.02) * 100).toFixed(0)}% override on L1 downline commission.`,
-                `${((tierCfg?.l1_override_rate ?? 0.02) * 100).toFixed(0)}% override dari komisi downline L1.`,
+                `${((tierCfg?.l1_override_rate ?? 0.02) * 100).toFixed(0)}% on top of the commission of partners you invited.`,
+                `${((tierCfg?.l1_override_rate ?? 0.02) * 100).toFixed(0)}% dari komisi mitra yang Anda ajak.`,
               )}
             </p>
           </div>
@@ -329,15 +330,15 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
         <div className="flex justify-between mt-4 pt-4 border-t border-white/20">
           <div className="text-center">
             <p className="ag-num text-2xl font-bold">{unknown ? '–' : l1Count}</p>
-            <p className="ag-dna-vault__label">{t('L1 downlines', 'Downline L1')}</p>
+            <p className="ag-dna-vault__label">{t('You invited', 'Anda ajak')}</p>
           </div>
           <div className="text-center">
             <p className="ag-num text-2xl font-bold">{unknown ? '–' : l2Count}</p>
-            <p className="ag-dna-vault__label">{t('L2 downlines', 'Downline L2')}</p>
+            <p className="ag-dna-vault__label">{t('They invited', 'Mereka ajak')}</p>
           </div>
           <div className="text-center">
             <p className="ag-num text-lg font-bold">{unknown ? '–' : formatIDR(totalOverride)}</p>
-            <p className="ag-dna-vault__label">{t('Total override', 'Total override')}</p>
+            <p className="ag-dna-vault__label">{t('Team commission', 'Komisi tim')}</p>
           </div>
         </div>
       </div>
@@ -354,7 +355,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       {/* ── Downline Tree (2 levels) ────────────────────────────────────── */}
       {!unknown && <div>
         <h3 className="text-base font-bold mb-3" style={{ color: 'var(--ag-ink)' }}>
-          {t('My network', 'Jaringan saya')} ({l1Count + l2Count} {t('agents', 'agen')})
+          {t('My network', 'Jaringan saya')} ({l1Count + l2Count} {t('partners', 'mitra')})
         </h3>
 
         {downlines.length === 0 ? (
@@ -363,8 +364,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
               icon="network"
               title={t('No partners in your network yet', 'Belum ada mitra di jaringan Anda')}
               body={t(
-                'Partners who register with your link appear here, and you earn an override when their policies are issued.',
-                'Mitra yang mendaftar lewat tautan Anda tampil di sini. Anda mendapat override saat polis mereka terbit.',
+                'Partners who register with your link appear here, and you earn team commission when their policies are issued.',
+                'Mitra yang mendaftar lewat tautan Anda tampil di sini. Anda mendapat komisi tim saat polis mereka terbit.',
               )}
               action={referralCode ? { label: t('Share link', 'Bagikan tautan'), onClick: shareWhatsApp } : undefined}
             />
@@ -403,7 +404,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                       <div className="text-right flex-shrink-0">
                         <p className="text-xs font-bold text-ds-ink">{l1Orders.length} {t('policies', 'polis')}</p>
                         <p className="text-2xs text-ds-ink font-bold ag-num">{formatIDR(l1GWP)}</p>
-                        <p className="text-2xs text-ds-ink3">{t('GWP this month', 'GWP bulan ini')}</p>
+                        <p className="text-2xs text-ds-ink3">{t('Premium this month', 'Premi bulan ini')}</p>
                       </div>
 
                       {/* Expand toggle (only if has L2) */}
@@ -413,8 +414,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                           onClick={() => setExpanded(prev => ({ ...prev, [dl.id]: !isOpen }))}
                           aria-expanded={isOpen}
                           aria-label={isOpen
-                            ? t(`Hide ${dl.name}'s downlines`, `Tutup downline ${dl.name}`)
-                            : t(`Show ${dl.name}'s downlines`, `Lihat downline ${dl.name}`)}
+                            ? t(`Hide ${dl.name}'s team`, `Tutup tim ${dl.name}`)
+                            : t(`Show ${dl.name}'s team`, `Lihat tim ${dl.name}`)}
                           className="ag-iconbtn ag-press !w-11 !h-11 shrink-0"
                         >
                           {isOpen
@@ -459,7 +460,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                     {/* L2 count hint */}
                     {dl2Count > 0 && !isOpen && (
                       <p className="mt-2 ml-13 text-2xs text-ds-ink3 pl-1">
-                        +{dl2Count} {t('indirect downline', 'downline tidak langsung')}
+                        +{dl2Count} {t('partners they invited', 'mitra yang mereka ajak')}
                       </p>
                     )}
                   </AgGlass>
@@ -473,17 +474,17 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
       {/* ── Override Commission History ─────────────────────────────────── */}
       {(downlines.length > 0 || overrideTxns.length > 0) && <div>
         <h3 className="text-base font-bold mb-3" style={{ color: 'var(--ag-ink)' }}>
-          {t('Override commission history', 'Riwayat komisi override')}
+          {t('Team commission history', 'Riwayat komisi tim')}
         </h3>
 
         {overrideTxns.length === 0 ? (
           <AgGlass strong>
             <AgEmpty
               icon="commission"
-              title={t('No override commissions yet', 'Belum ada komisi override')}
+              title={t('No team commission yet', 'Belum ada komisi tim')}
               body={t(
-                'Override is credited when a downline\'s policy is issued.',
-                'Override masuk saat polis dari downline Anda terbit.',
+                'It arrives when a policy sold by your team is issued.',
+                'Masuk saat polis yang dijual tim Anda terbit.',
               )}
             />
           </AgGlass>
@@ -492,7 +493,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             {overrideTxns.slice(0, 15).map(tx => (
               <AgRow
                 key={tx.id}
-                title={tx.description ?? t('Override commission', 'Komisi override')}
+                title={ledgerNote(tx) || t('Team commission', 'Komisi tim')}
                 subtitle={fmtDate(tx.created_at)}
                 trailing={<span className="ag-num text-sm font-bold shrink-0" style={{ color: 'var(--ag-green-ink)' }}>+{formatIDR(tx.amount)}</span>}
               />
@@ -510,7 +511,7 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
           className="w-full min-h-[52px] flex items-center justify-between px-4 py-3 ag-press"
         >
           <span className="text-base font-bold" style={{ color: 'var(--ag-ink)' }}>
-            {t('How override works', 'Cara kerja override')}
+            {t('How team commission works', 'Cara kerja komisi tim')}
           </span>
           {howOpen ? <ChevronUp size={16} className="text-ds-ink3" aria-hidden="true" /> : <ChevronDown size={16} className="text-ds-ink3" aria-hidden="true" />}
         </button>
@@ -524,8 +525,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
                   <tr>
                     <th className="text-left text-ds-ink3 font-bold pb-2 pr-3">{t('Tier', 'Tier')}</th>
                     <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('Coins', 'Koin')}</th>
-                    <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('L1 Override', 'Override L1')}</th>
-                    <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('L2 Override', 'Override L2')}</th>
+                    <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('Your invites', 'Yang Anda ajak')}</th>
+                    <th className="text-center text-ds-ink3 font-bold pb-2 px-2">{t('Their invites', 'Yang mereka ajak')}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-ds-border">
@@ -550,8 +551,8 @@ const AgentNetwork: React.FC<Props> = ({ agentId, lang, agent }) => {
             </div>
 
             <div className="text-xs text-ds-ink3 space-y-1.5 pt-1">
-              <p>• {t('Override is calculated from downline\'s commission amount (not from premium).', 'Override dihitung dari jumlah komisi downline (bukan dari premi).')}</p>
-              <p>• {t('Max 2 downline layers. L3 and beyond receive no override.', 'Maksimal 2 lapisan downline. L3 ke bawah tidak mendapat override.')}</p>
+              <p>• {t('Team commission is calculated from their commission, not from the premium.', 'Komisi tim dihitung dari komisi mereka, bukan dari premi.')}</p>
+              <p>• {t('It covers partners you invited and partners they invited, no further.', 'Berlaku untuk mitra yang Anda ajak dan yang mereka ajak, tidak lebih jauh.')}</p>
               <p>• {t('Coins per sale are a % of premium set by your tier (1 coin = Rp1,000).', 'Koin per penjualan = % dari premi sesuai tier Anda (1 koin = Rp1.000).')}</p>
               <p>• {t('Tiers are assigned by SurePath business managers.', 'Tier ditetapkan oleh manajer bisnis SurePath.')}</p>
             </div>
