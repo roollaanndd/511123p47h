@@ -246,7 +246,7 @@ test.describe('Apps Mitra — UI/UX', () => {
     expect(errs, `error konsol nyata di apps mitra:\n${errs.join('\n')}`).toHaveLength(0);
   });
 
-  test('tab Jual membuka alur pembuatan penawaran', async ({ page }, testInfo) => {
+  test('tab Jual membuka kamera STNK, dan penawaran ada di bawahnya', async ({ page }, testInfo) => {
     await installMocks(page);
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
     await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
@@ -254,8 +254,14 @@ test.describe('Apps Mitra — UI/UX', () => {
     await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
     await page.waitForTimeout(1200);
     await testInfo.attach('tab-Jual.png', { body: await page.screenshot(), contentType: 'image/png' });
-    // Sesuatu harus berubah — bukan tab yang diam.
-    await expect(page.locator('body')).not.toHaveText('', { timeout: 10_000 });
+    // v2.110.0 — satu pintu: menjual lebih dulu, menghitung dan menawarkan di bawahnya.
+    await expect(page.getByRole('button', { name: 'Buka kamera untuk memotret STNK' })).toBeVisible({ timeout: 15_000 });
+    const pintu = page.getByRole('region', { name: 'Klien baru tanya harga?' });
+    await pintu.getByRole('button', { name: /Kalkulator tarif OJK/ }).click();
+    await expect(page.getByRole('tab', { name: 'Kalkulator', exact: true })).toBeVisible({ timeout: 15_000 });
+    // Mundur kembali ke pintunya, bukan ke Beranda.
+    await page.locator('.ag-topbar [data-leading="back"]').click();
+    await expect(page.getByRole('button', { name: 'Buka kamera untuk memotret STNK' })).toBeVisible({ timeout: 15_000 });
   });
 
   test('mitra BARU langsung di Beranda; perjanjian baru diminta sebelum order — fail-closed', async ({ page }, testInfo) => {

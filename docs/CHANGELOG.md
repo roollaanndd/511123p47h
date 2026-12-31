@@ -1,5 +1,24 @@
 # SurePath - Changelog
 
+## v2.110.0 - 2026-12-31
+
+### Satu pintu pengajuan di Portal B2B dan Apps Mitra
+
+Pilihan pemilik 31 Des 2026: pengajuan dimulai dari satu tempat, bukan dari empat menu atau belasan ubin.
+
+**Portal B2B**
+- **Buat pengajuan** menggantikan empat menu (Kalkulator & Penawaran, Order Unit, Impor Massal, Pengajuan Lain). Pilihannya menyebut yang dilindungi: satu kendaraan, banyak kendaraan, armada dengan syarat khusus, hitung premi dulu, jaminan proyek, dan kesehatan karyawan. Formulir dan hitungannya tidak berubah.
+- **Menu samping dari 17 menjadi 10.** Order, Permintaan, dan Penawaran berbagi Riwayat; Bengkel rekanan ada di Klaim; Riwayat aktivitas ada di Profil. Alamat lama tetap berlaku dan semua halaman tetap bisa dicari.
+- **Order satu kendaraan tersimpan sendiri** 7 hari di perangkat dan bisa dilanjutkan dari Buat pengajuan. Yang disimpan hanya kendaraan dan perlindungannya, tanpa nama, nomor polisi, atau foto. Keluar akun menghapusnya.
+- Tombol kembali di formulir menuju Buat pengajuan, dan "ajukan lagi" membuka formulir jenis yang sama.
+
+**Apps Mitra**
+- **Jual** di bar bawah langsung membuka kamera STNK. Hitung cepat, penawaran PDF, dan kalkulator tarif ada di bawahnya, dan tombol kembali dari ketiganya menuju pintu yang sama.
+- **Beranda** punya tiga aksi (Jual polis, Tarik, Komisi) dan satu Menu cepat berisi delapan fitur. Ubin produk dan alat hitung yang berulang dihapus.
+- **Perbaikan**: membuka alur jual tidak lagi menimpa draf penawaran yang tersimpan, dan "Lanjutkan" di Hari ini langsung membuka drafnya.
+
+**Uji**: `satuPintuB2B.test.tsx`, `pintuJual.test.tsx`, `tests/carBuyJourney.spec.ts`, `tests/agentApp.spec.ts`.
+
 ## v2.108.0 - 2026-12-31
 
 ### Jejak aktivitas: satu catatan untuk email, pengajuan, uang, akses, dan pengaturan
