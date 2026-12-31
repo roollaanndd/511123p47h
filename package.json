@@ -73,7 +73,7 @@
     "serialize-javascript": "^7.1.4",
     "qs": "^6.16.0",
     "minimatch": "^11.0.1",
-    "tar": "^8.0.5"
+    "tar": "^8.2.3"
   },
   "devDependencies": {
     "@capacitor/cli": "^8.4.3",
