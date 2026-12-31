@@ -8,7 +8,7 @@
 //   - Sesi yang ditinggalkan dikunci: peringatan 25 menit, keluar 30 menit
 
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { RefreshCw, Sun, Moon, LayoutGrid, MessageCircle } from 'lucide-react';
+import { ChevronLeft, RefreshCw, Sun, Moon, LayoutGrid, MessageCircle } from 'lucide-react';
 import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import { Language, UserRole } from '../../types';
 import {
@@ -49,7 +49,10 @@ import B2BFleetCalendar from './B2BFleetCalendar';
 import type { B2BUnitDraft } from './B2BUnitOrder';
 import { getB2BClaims, type B2BClaim } from '../../services/b2bClaims';
 import { KonteksLapor, type TujuanLapor } from './meja/konteksKlaim';
+import { clearB2BOrderDraft, loadB2BOrderDraft } from '../../services/b2bOrderDraft';
+import { indukMenuB2B, PILIHAN_BUAT, produkDariTujuan, SERUMPUN_B2B, serumpunB2B, type DuaBahasa, type ProdukAjuan } from './menuB2B';
 
+const B2BBuat           = lazy(() => import('./B2BBuat'));
 const B2BNewSubmission  = lazy(() => import('./B2BNewSubmission'));
 const B2BUnitOrder      = lazy(() => import('./B2BUnitOrder'));
 const B2BBulkImport     = lazy(() => import('./B2BBulkImport'));
@@ -75,7 +78,7 @@ interface Props {
 type Section =
   | 'dashboard'
   | 'fleet'
-  | 'new-quote' | 'new-unit' | 'new-single' | 'new-bulk'
+  | 'new' | 'new-quote' | 'new-unit' | 'new-single' | 'new-bulk'
   | 'submissions' | 'batches'
   | 'quotes' | 'claims'
   | 'workshops'
@@ -130,7 +133,9 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       const current = activeIdRef.current;
       if (section !== current && wizardDirtyRef.current && WIZARD_SECTIONS.includes(current)) {
         // Tombol kembali browser tidak bisa menunggu modal; pakai dialog bawaan.
-        if (!window.confirm('Tinggalkan halaman ini? Data order yang sudah Anda isi belum dikirim dan akan hilang.')) {
+        if (!window.confirm(current === 'new-unit'
+          ? 'Tinggalkan halaman ini? Data nasabah dan foto yang belum dikirim akan hilang.'
+          : 'Tinggalkan halaman ini? Data order yang sudah Anda isi belum dikirim dan akan hilang.')) {
           window.history.pushState({ spB2BSection: current }, '', b2bPathForSection(current));
           return;
         }
@@ -143,6 +148,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
   const [unitOrderDraft, setUnitOrderDraft] = useState<Partial<B2BUnitDraft> | null>(null);
+  // Produk yang dipilih di halaman Buat pengajuan; formulirnya langsung mulai di sana.
+  const [produkAjuan, setProdukAjuan] = useState<ProdukAjuan | null>(null);
   const [darkMode, setDarkMode] = useDarkMode();
   const [submissions, setSubmissions] = useState<SpB2BSubmission[]>([]);
   const [quotes, setQuotes] = useState<SpB2BQuote[]>([]);
@@ -315,8 +322,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const selectNow = (id: string) => {
     if (id.startsWith('berkas:')) { setBukaBerkas(id.slice('berkas:'.length)); setActiveId('dashboard'); return; }
     setBukaBerkas(null);
-    if (id === 'new-order' || id === 'new-unit') { setUnitOrderDraft(null); setActiveId('new-unit'); return; }
-    if (id === 'history')   { setActiveId('batches'); return; }
+    if (id === 'new-unit') setUnitOrderDraft(null);
+    if (id.startsWith('new-single')) { setProdukAjuan(produkDariTujuan(id)); setActiveId('new-single'); return; }
     // Menu yang tidak dikenal (mis. WA CRM yang sudah dicabut) → Dashboard.
     setActiveId((B2B_SECTIONS as readonly string[]).includes(id) ? id as Section : 'dashboard');
   };
@@ -344,39 +351,17 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   const klaimMenunggu = useMemo(() => berkas.filter(b => b.jenis === 'klaim' && kelompokBerkas(b, sisi) === 'anda').length, [berkas, sisi]);
   const unreadNotifCount = notifications.filter(n => !n.read).length;
 
+  const p = (x: DuaBahasa) => x[lang === Language.EN ? 0 : 1];
+  // Sepuluh tujuan. Halaman lain dibuka dari pintunya: lihat menuB2B.ts.
   const nav: B2BNavItem[] = useMemo(() => [
     { id: 'dashboard', label: t('Home', 'Beranda'), icon: ikonKertas('home'), badge: menungguAnda, groupLabel: t('Overview', 'Ikhtisar') },
     { id: 'fleet', label: t('Fleet Calendar', 'Kalender Armada'), icon: ikonKertas('calendar'), groupLabel: t('Overview', 'Ikhtisar') },
     { id: 'analytics', label: t('Analytics', 'Analitik'), icon: ikonKertas('trend'), groupLabel: t('Overview', 'Ikhtisar') },
-    {
-      id: 'new-order',
-      label: t('Create order', 'Buat order'),
-      icon: ikonKertas('quote'),
-      featured: true,
-      groupLabel: t('Create', 'Aksi'),
-      children: [
-        { id: 'new-quote',  label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: ikonKertas('calculator') },
-        { id: 'new-unit',   label: t('Unit (Vehicle)', 'Order Unit'), icon: ikonKertas('car') },
-        { id: 'new-bulk',   label: t('Bulk Import', 'Impor Massal'), icon: ikonKertas('box') },
-        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: ikonKertas('document') },
-      ],
-    },
-    {
-      id: 'history',
-      label: t('Activity', 'Riwayat'),
-      icon: ikonKertas('history'),
-      groupLabel: t('Operations', 'Operasional'),
-      children: [
-        { id: 'batches',     label: t('Orders & Batches', 'Order Unit & Batch'), icon: ikonKertas('history') },
-        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: ikonKertas('document') },
-        { id: 'quotes',      label: t('Quotes', 'Penawaran'), icon: ikonKertas('quote') },
-      ],
-    },
+    { id: 'new', label: t('Create a request', 'Buat pengajuan'), icon: ikonKertas('quote'), featured: true, groupLabel: t('Create', 'Aksi') },
+    { id: 'batches', label: t('Activity', 'Riwayat'), icon: ikonKertas('history'), groupLabel: t('Operations', 'Operasional') },
     { id: 'claims', label: t('Claims', 'Klaim'), icon: ikonKertas('claims'), badge: klaimMenunggu, groupLabel: t('Operations', 'Operasional') },
     { id: 'payments', label: t('Payments', 'Pembayaran'), icon: ikonKertas('wallet'), groupLabel: t('Operations', 'Operasional') },
     { id: 'documents', label: t('Documents', 'Dokumen'), icon: ikonKertas('policy'), groupLabel: t('Operations', 'Operasional') },
-    { id: 'workshops', label: t('Workshop directory', 'Direktori Bengkel'), icon: ikonKertas('settings'), groupLabel: t('Operations', 'Operasional') },
-    { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ikonKertas('history'), groupLabel: t('Account', 'Akun') },
     { id: 'faq', label: t('Help & FAQ', 'Bantuan & FAQ'), icon: ikonKertas('help'), groupLabel: t('Account', 'Akun') },
     { id: 'profile', label: t('Profile & Security', 'Profil & Keamanan'), icon: ikonKertas('profile'), groupLabel: t('Account', 'Akun') },
   ], [menungguAnda, klaimMenunggu, lang]);
@@ -393,30 +378,21 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
       ],
     },
     {
-      id: 'batches', label: t('Activity', 'Riwayat'), icon: ikonKertas('history'), matches: ['batches', 'submissions', 'quotes', 'claims'],
+      id: 'batches', label: t('Activity', 'Riwayat'), icon: ikonKertas('history'), matches: ['batches', 'claims'],
       shortcuts: [
-        { id: 'batches', label: t('Orders & Batches', 'Order Unit & Batch'), icon: ikonKertas('history') },
-        { id: 'submissions', label: t('Requests', 'Pengajuan'), icon: ikonKertas('document') },
-        { id: 'quotes', label: t('Quotes', 'Penawaran'), icon: ikonKertas('quote') },
+        ...SERUMPUN_B2B[0].isi.map(a => ({ id: a.id, label: p(a.nama ?? a.label), icon: ikonKertas(a.ikon) })),
         { id: 'claims', label: t('Claims', 'Klaim'), icon: ikonKertas('claims') },
       ],
     },
     {
-      id: 'new-unit', label: t('Create', 'Buat'), icon: ikonKertas('quote'), featured: true,
-      matches: ['new-unit', 'new-quote', 'new-bulk', 'new-single'],
-      shortcuts: [
-        { id: 'new-quote', label: t('Calculator & Quote', 'Kalkulator & Penawaran'), icon: ikonKertas('calculator') },
-        { id: 'new-unit', label: t('Unit Order', 'Order Unit'), icon: ikonKertas('car') },
-        { id: 'new-bulk', label: t('Bulk Import', 'Impor Massal'), icon: ikonKertas('box') },
-        { id: 'new-single', label: t('Other Request', 'Pengajuan Lain'), icon: ikonKertas('document') },
-      ],
+      id: 'new', label: t('Create', 'Buat'), icon: ikonKertas('quote'), featured: true, matches: ['new'],
+      shortcuts: PILIHAN_BUAT.filter(x => x.grup === 'kendaraan').map(x => ({ id: x.tuju, label: p(x.judul), icon: ikonKertas(x.ikon) })),
     },
     {
       id: 'payments', label: t('Payments', 'Bayar'), icon: ikonKertas('wallet'), matches: ['payments', 'documents'],
       shortcuts: [
         { id: 'payments', label: t('Payments', 'Pembayaran'), icon: ikonKertas('wallet') },
         { id: 'documents', label: t('Documents', 'Dokumen'), icon: ikonKertas('policy') },
-        { id: 'audit', label: t('Activity Log', 'Riwayat Aktivitas'), icon: ikonKertas('history') },
       ],
     },
     { id: 'more', label: t('More', 'Lainnya'), icon: LayoutGrid, matches: [], opensMenu: true },
@@ -457,14 +433,16 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     keluar: t('Log out', 'Keluar'),
   }), [lang]);
 
-  const menuCari: MenuCari[] = useMemo(() => nav.flatMap(item => (item.children?.length
-    ? item.children.map(c => ({ id: c.id, label: c.label, grup: item.label, ikon: c.icon ?? item.icon }))
-    : [{ id: item.id, label: item.label, grup: item.groupLabel ?? '', ikon: item.icon }])), [nav]);
+  // Pencarian mengenal semua halaman, termasuk yang tidak punya baris di rel.
+  const menuCari: MenuCari[] = useMemo(() => [
+    ...nav.map(item => ({ id: item.id, label: item.label, grup: item.groupLabel ?? '', ikon: item.icon })),
+    ...(isMaster ? [] : PILIHAN_BUAT.map(x => ({ id: x.tuju, label: p(x.judul), grup: t('Create a request', 'Buat pengajuan'), ikon: ikonKertas(x.ikon) }))),
+    ...SERUMPUN_B2B.flatMap(s => s.isi.filter(a => !nav.some(n => n.id === a.id)).map(a => ({ id: a.id, label: p(a.nama ?? a.label), grup: p(s.induk), ikon: ikonKertas(a.ikon) }))),
+  ], [nav, isMaster, lang]);
 
   const aksiCari: AksiCari[] = useMemo(() => [
     ...(isMaster ? [] : [
-      { id: 'order', label: t('Order a unit', 'Order unit baru'), ikon: ikonKertas('car'), onPilih: () => handleSelect('new-unit') },
-      { id: 'impor', label: t('Import a fleet from Excel', 'Impor armada dari Excel'), ikon: ikonKertas('box'), onPilih: () => handleSelect('new-bulk') },
+      { id: 'buat', label: t('Create a request', 'Buat pengajuan'), ikon: ikonKertas('quote'), onPilih: () => handleSelect('new') },
       ...(klaimAktif ? [{ id: 'lapor', label: t('Report a claim', 'Lapor klaim'), ikon: ikonKertas('claims'), onPilih: () => setLapor({ buka: true, tujuan: {} }) }] : []),
     ]),
     { id: 'pathy', label: t('Ask Pathy', 'Tanya Pathy'), ikon: MessageCircle, onPilih: openPathy },
@@ -543,7 +521,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
   }, [loadKlaim]);
   /** Menu yang isinya milik satu klien: Master Admin diberi tahu di mana melihatnya. */
   const pantau = (judul: string, isi: string, tombol?: { label: string; onPilih: () => void }) => (
-    <Halaman judul={judul}><Grup><Kosong ikon="lock" judul={t('Milik akun klien', 'Belongs to a client account')} isi={isi} tombol={tombol} /></Grup></Halaman>
+    <Halaman judul={judul}><Grup><Kosong ikon="lock" judul={t('Belongs to a client account', 'Milik akun klien')} isi={isi} tombol={tombol} /></Grup></Halaman>
   );
 
   const tunggu = <div className="mj-wadah mj-hal"><Kerangka angka label={t('Loading', 'Memuat')} /></div>;
@@ -552,12 +530,12 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     if (isMaster) {
       const diAdmin = t('To see this for every client, open the Admin dashboard, then B2B.', 'Untuk melihatnya di semua klien, buka Dashboard Admin, lalu B2B.');
       if (activeId === 'new-quote') {
-        return pantau(t('Calculator & Quote', 'Kalkulator & Penawaran'),
+        return pantau(t('Work out the premium', 'Hitung premi'),
           t('Quotes are made from a client account, because the price uses that client\'s rates and data.', 'Penawaran dibuat dari akun klien, karena harganya memakai tarif dan data klien itu.'),
           { label: t('See client quotes', 'Lihat penawaran klien'), onPilih: () => handleSelect('quotes') });
       }
-      if (activeId === 'new-unit' || activeId === 'new-single' || activeId === 'new-bulk') {
-        return pantau(t('Create order', 'Buat order'), t('Orders and requests are made from a client account.', 'Order dan pengajuan dibuat dari akun klien.'),
+      if (activeId === 'new' || activeId === 'new-unit' || activeId === 'new-single' || activeId === 'new-bulk') {
+        return pantau(t('Create a request', 'Buat pengajuan'), t('Orders and requests are made from a client account.', 'Order dan pengajuan dibuat dari akun klien.'),
           { label: t('See client requests', 'Lihat pengajuan klien'), onPilih: () => handleSelect('submissions') });
       }
       if (activeId === 'fleet') return pantau(t('Fleet Calendar', 'Kalender Armada'), diAdmin);
@@ -602,6 +580,15 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
             onRefresh={muatUlang}
           />
         );
+      case 'new':
+        return (
+          <Suspense fallback={tunggu}>
+            <B2BBuat
+              clientId={client?.id ?? ''} lang={lang} onNavigate={handleSelect}
+              onLanjutkan={() => { setUnitOrderDraft(loadB2BOrderDraft(client?.id)?.values ?? null); setActiveId('new-unit'); }}
+            />
+          </Suspense>
+        );
       case 'new-quote':
         return (
           <Suspense fallback={<B2BPageSkeleton variant="form" />}>
@@ -610,6 +597,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               clientId={client?.id ?? ''}
               client={client}
               onDone={() => handleSelect('dashboard')}
+              onBack={() => handleSelect('new')}
               onDirtyChange={handleWizardDirty}
               onUpgradeToOrder={(draft) => {
                 setUnitOrderDraft(draft);
@@ -629,6 +617,7 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
               clientId={client?.id ?? ''}
               client={client}
               onDone={() => guardLeave(() => { setUnitOrderDraft(null); void loadData(); selectNow('batches'); })}
+              onBack={() => handleSelect('new')}
               onDirtyChange={handleWizardDirty}
               lang={lang}
             />
@@ -638,6 +627,8 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         return (
           <Suspense fallback={<B2BPageSkeleton variant="form" />}>
             <B2BNewSubmission
+              key={produkAjuan ?? 'pilih'}
+              produkAwal={produkAjuan}
               clientId={client?.id ?? ''}
               client={client}
               onDone={() => { void loadData(); handleSelect('submissions'); }}
@@ -731,6 +722,25 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
     }
   };
 
+  // Halaman yang berbagi satu baris di rel saling berpindah dari sini, dan
+  // formulir selalu bisa kembali ke pintunya. Dengan satu berkas terbuka di HP,
+  // berkas itu punya tombol kembalinya sendiri.
+  const serumpun = bukaBerkas ? null : serumpunB2B(activeId);
+  const kepalaSerumpun = serumpun ? (
+    <nav className="mj-serumpun mj-serumpun--tetap" aria-label={p(serumpun.induk)}>
+      {serumpun.isi.map(a => (
+        <a
+          key={a.id} href={b2bPathForSection(a.id)} aria-current={a.id === activeId ? 'page' : undefined}
+          onClick={(e) => { if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return; e.preventDefault(); handleSelect(a.id); }}
+        >{p(a.label)}</a>
+      ))}
+    </nav>
+  ) : activeId === 'new-bulk' || activeId === 'new-single' ? (
+    <button type="button" className="mj-b mj-kembali" data-kecil data-jenis="polos" onClick={() => handleSelect('new')}>
+      <ChevronLeft size={17} aria-hidden />{t('Create a request', 'Buat pengajuan')}
+    </button>
+  ) : null;
+
   return (
     <B2BToastProvider>
       <div
@@ -742,25 +752,26 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         <PortalFrame
           portal={isMaster ? t('B2B monitor', 'Pantau B2B') : 'Portal B2B'}
           menu={nav}
-          aktif={activeId}
+          aktif={indukMenuB2B(activeId)}
           onPilih={handleSelect}
           tabs={mobileTabs}
           labelTab={mobileLabels}
           label={labelRangka}
           akun={{ nama: displayName, ket: userCode, inisial: initials, pihak: isMaster ? 'sp' : 'b2b' }}
           onAkun={() => handleSelect('profile')}
-          onKeluar={onLogout}
+          onKeluar={() => { clearB2BOrderDraft(client?.id); onLogout(); }}
           onCari={() => setCariBuka(true)}
           onKabar={() => { setNotifOpen(true); void loadNotifications(); }}
           kabarBaru={unreadNotifCount}
           gelap={darkMode}
           onTema={() => setDarkMode(!darkMode)}
           onTanya={openPathy}
-          tanpaGeser={SWIPE_EXCLUDE}
+          tanpaGeser={SWIPE_EXCLUDE.includes(activeId) ? [indukMenuB2B(activeId)] : undefined}
           onKembali={bukaBerkas ? () => setBukaBerkas(null) : null}
         >
           <PlatformBroadcastBanner target="b2b" className="mb-4 max-w-7xl mx-auto" />
           <PageTransition pageKey={activeId}>
+            {kepalaSerumpun}
             <KonteksLapor.Provider value={bukaLapor}>{renderContent()}</KonteksLapor.Provider>
           </PageTransition>
         </PortalFrame>
@@ -784,10 +795,15 @@ const B2BPortal: React.FC<Props> = ({ client, onLogout, lang }) => {
         <B2BConfirmModal
           open={pendingLeave !== null}
           title={t('Leave this order?', 'Tinggalkan order ini?')}
-          description={t(
-            'The details you entered have not been sent and will be lost.',
-            'Data yang sudah Anda isi belum dikirim dan akan hilang.',
-          )}
+          description={pendingLeave && activeId === 'new-unit' && loadB2BOrderDraft(client?.id)
+            ? t(
+              'The vehicle and its cover are saved on this device for 7 days, so you can continue from Create a request. Customer details and photos are not saved.',
+              'Kendaraan dan perlindungannya tersimpan 7 hari di perangkat ini, jadi bisa dilanjutkan dari Buat pengajuan. Data nasabah dan foto tidak ikut tersimpan.',
+            )
+            : t(
+              'The details you entered have not been sent and will be lost.',
+              'Data yang sudah Anda isi belum dikirim dan akan hilang.',
+            )}
           confirmLabel={t('Leave', 'Tinggalkan')}
           cancelLabel={t('Keep editing', 'Lanjut mengisi')}
           variant="danger"

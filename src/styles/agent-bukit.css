@@ -525,7 +525,7 @@ html .ag-app .aqq-hero .ag-btn--glass { color: #FFFFFF; background: rgba(255, 25
 .ag-app .ag-home-sheet > .ag-notices + * { margin-top: 1.25rem; }
 .ag-app .ag-home-sheet > .ag-notices:empty { display: none; }
 
-.ag-app .agb-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.25rem; padding: 0 0.75rem; }
+.ag-app .agb-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.25rem; padding: 0 0.75rem; }
 .ag-app .agb-action { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; min-width: 0; }
 .ag-app .agb-action__icon {
   display: grid;
@@ -575,7 +575,6 @@ html.dark .ag-app .agb-stats { background: #1C1E1D; }
   box-shadow: var(--agk-e1);
 }
 html.dark .ag-app .ag-home-sheet .ag-ovo-grid-card.ag-dna-grid { background: #1C1E1D; }
-.ag-app .ag-home-tabs { margin: 0 0.25rem; }
 .ag-app .ag-dna-tile { gap: 0.5rem; }
 .ag-app .ag-dna-tile__label { font-size: 0.8125rem; font-weight: 500; line-height: 1.3; color: var(--spc-text); }
 
@@ -992,6 +991,10 @@ html.dark .ag-app .agb-read { background: #1C1E1D; }
 .ag-app .agb-read dd { font-weight: 600; }
 .ag-app .agb-read dd[data-empty="true"] { font-weight: 500; color: var(--ag-gold-700); }
 html.dark .ag-app .agb-read dd[data-empty="true"] { color: #F0C46A; }
+/* Jalan lain di pintu Jual: baris di satu kertas, di bawah kartu Foto STNK. */
+.ag-app .agb-jalan { padding-top: 0.75rem; }
+.ag-app .agb-jalan__kartu { margin-top: 0.625rem; overflow: hidden; border-radius: 20px; background: #FFFFFF; box-shadow: var(--agk-e1); }
+html.dark .ag-app .agb-jalan__kartu { background: #1C1E1D; }
 .ag-app .agb-source__icon { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 12px; color: var(--spc-text-2); background: var(--agk-fill); }
 .ag-app .agb-source[data-done="true"] .agb-source__icon { color: var(--agk-choice-ink); background: var(--agk-choice); }
 .ag-app .agb-source__title { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.3; color: var(--spc-text); }

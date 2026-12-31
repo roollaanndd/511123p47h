@@ -34,6 +34,7 @@ vi.mock('../../components/agent/AgentToday', () => ({
 
 import OnboardingFlow from '../../components/OnboardingFlow';
 import AgIcon, { AG_ICON_MANAGED_ID } from '../../components/agent/ui/AgIcon';
+import PintuJual from '../../components/agent/PintuJual';
 import AgentHome from '../../components/agent/AgentHome';
 import PortalIconManager from '../../components/admin/PortalIconManager';
 
@@ -136,16 +137,16 @@ describe('Pillar 2 — Agent Apps Icons ↔ Admin Dashboard PortalIconManager Li
     });
   });
 
-  it('reflects Admin Dashboard custom icons across AgentHome 2×2 Quick Launch, Product Rail, and Hero Actions', async () => {
+  it('reflects Admin Dashboard custom icons across the quick menu, hero actions, and the Jual door', async () => {
     setMockIcons({
       ojk_rates: 'https://cdn.surepath.test/icon-ojk.png',
-      moto_protection: 'https://cdn.surepath.test/icon-moto.png',
+      claims: 'https://cdn.surepath.test/icon-claims.png',
       withdraw: 'https://cdn.surepath.test/icon-withdraw.png',
       pathy: 'https://cdn.surepath.test/icon-pathy.png',
     });
 
     const { container } = render(
-      <AgentHome
+      <><AgentHome
         agent={{ name: 'Raka Pratama', verified: true }}
         agentId="agent-1"
         stats={{ policiesCount: 5, clientsCount: 8, totalCommissionMonth: 1_200_000 }}
@@ -153,13 +154,15 @@ describe('Pillar 2 — Agent Apps Icons ↔ Admin Dashboard PortalIconManager Li
         onNavigate={vi.fn()}
         lang={Language.ID}
         walletBalance={900_000}
-      />,
+      />
+      {/* v2.110.0: kalkulator tarif pindah dari Beranda ke pintu Jual. */}
+      <PintuJual lang={Language.ID} jenis="CAR" produkLain={[]} onNavigate={vi.fn()} /></>,
     );
 
     await waitFor(() => {
       const srcs = Array.from(container.querySelectorAll('img')).map((img) => img.getAttribute('src'));
       expect(srcs).toContain('https://cdn.surepath.test/icon-ojk.png');
-      expect(srcs).toContain('https://cdn.surepath.test/icon-moto.png');
+      expect(srcs).toContain('https://cdn.surepath.test/icon-claims.png');
       expect(srcs).toContain('https://cdn.surepath.test/icon-withdraw.png');
       expect(srcs).toContain('https://cdn.surepath.test/icon-pathy.png');
     });

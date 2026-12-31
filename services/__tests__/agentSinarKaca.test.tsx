@@ -71,13 +71,14 @@ describe('Apps Mitra: mode terang dan gelap', () => {
 describe('Beranda', () => {
   const home = read('components/agent/AgentHome.tsx');
 
-  it('reads top to bottom: balance, actions, news, today, this month, then products', () => {
+  it('reads top to bottom: balance, actions, news, today, this month, then the quick menu', () => {
     const order = [
-      '<BukitHero', 'className="agb-actions', '{notices}', '<AgentToday', 'className="agb-stats', 'className="ag-home-tabs"',
+      '<BukitHero', 'className="agb-actions', '{notices}', '<AgentToday', 'className="agb-stats', "aria-label={t('Quick menu', 'Menu cepat')}",
     ].map(x => home.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
-    expect(home).toContain("t('Quick menu', 'Menu cepat')");
+    // v2.110.0: produk dan alat hitung pindah ke pintu Jual, jadi tinggal satu menu tanpa tab.
+    expect(home).not.toContain('ag-home-tabs');
   });
 
   it('has no top pill rail anywhere (v2.47.0 Rapi penuh)', () => {

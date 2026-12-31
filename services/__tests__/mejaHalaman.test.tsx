@@ -166,7 +166,7 @@ describe('Portal B2B: Profil dan Bantuan', () => {
     render(<B2BFaq lang={Language.ID} onNavigate={pindah} />);
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'excel' } });
     fireEvent.click(screen.getByRole('button', { name: 'Bagaimana memasukkan banyak kendaraan sekaligus?' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Buka Impor Massal' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Unggah banyak kendaraan' }));
     expect(pindah).toHaveBeenCalledWith('new-bulk');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } });
     expect(screen.getByText('Tidak ada jawaban dengan kata itu')).toBeTruthy();

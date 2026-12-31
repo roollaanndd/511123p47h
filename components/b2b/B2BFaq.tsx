@@ -23,7 +23,7 @@ const AKUN: Pasangan = ['Akun', 'Account'];
 
 const ISI: Butir[] = [
   {
-    id: 'unit', kelompok: ORDER, menu: ['new-unit', 'Buka Order Unit', 'Open unit order'],
+    id: 'unit', kelompok: ORDER, menu: ['new-unit', 'Mulai satu kendaraan', 'Start with one vehicle'],
     tanya: ['Kendaraan apa saja yang bisa saya order?', 'Which vehicles can I order cover for?'],
     jawab: [
       'Mobil, motor, dan alat berat. Mobil dan motor bisa memakai perlindungan menyeluruh atau kerugian total (TLO), alat berat hanya TLO. Polis berlaku 6 bulan atau 1 tahun, dan mobil baru bisa sampai 3 tahun bila asuransinya mendukung.',
@@ -31,11 +31,11 @@ const ISI: Butir[] = [
     ],
   },
   {
-    id: 'impor', kelompok: ORDER, menu: ['new-bulk', 'Buka Impor Massal', 'Open bulk import'],
+    id: 'impor', kelompok: ORDER, menu: ['new-bulk', 'Unggah banyak kendaraan', 'Upload many vehicles'],
     tanya: ['Bagaimana memasukkan banyak kendaraan sekaligus?', 'How do I add many vehicles at once?'],
     jawab: [
-      'Pakai Impor Massal. Unduh template Excel, isi, lalu unggah kembali (.xlsx, .xls, atau .csv, paling besar 10 MB). Anda mencocokkan kolomnya, memeriksa premi tiap unit, lalu mengirimnya sebagai satu order.',
-      'Use Bulk Import. Download the Excel template, fill it in, and upload it (.xlsx, .xls, or .csv, up to 10 MB). You match the columns, check the premium for each unit, then submit it as one order.',
+      'Di Buat pengajuan, pilih Banyak kendaraan. Unduh template Excel, isi, lalu unggah kembali (.xlsx, .xls, atau .csv, paling besar 10 MB). Anda mencocokkan kolomnya, memeriksa premi tiap unit, lalu mengirimnya sebagai satu order.',
+      'In Create a request, choose Many vehicles. Download the Excel template, fill it in, and upload it (.xlsx, .xls, or .csv, up to 10 MB). You match the columns, check the premium for each unit, then submit it as one order.',
     ],
   },
   {
@@ -55,15 +55,15 @@ const ISI: Butir[] = [
     ],
   },
   {
-    id: 'pengajuan', kelompok: TAWARAN, menu: ['new-single', 'Buat pengajuan', 'Make a request'],
+    id: 'pengajuan', kelompok: TAWARAN, menu: ['new', 'Buat pengajuan', 'Create a request'],
     tanya: ['Bagaimana mengajukan jaminan proyek atau kesehatan karyawan?', 'How do I request a project bond or employee health cover?'],
     jawab: [
-      'Pakai Pengajuan Lain. Anda bisa memilih sampai 3 asuransi dan melampirkan dokumen pendukung. SurePath meneruskannya, dan penawaran yang masuk tampil di menu Penawaran.',
-      'Use Other Request. You can choose up to 3 insurers and attach supporting documents. SurePath passes it on, and quotes appear in the Quotes menu.',
+      'Di Buat pengajuan, pilih Jaminan proyek atau Kesehatan karyawan. Anda bisa memilih sampai 3 asuransi dan melampirkan dokumen pendukung. SurePath meneruskannya, dan penawaran yang masuk tampil di Riwayat, bagian Penawaran masuk.',
+      'In Create a request, choose Project bond or Employee health. You can choose up to 3 insurers and attach supporting documents. SurePath passes it on, and quotes appear in Activity, under Quotes received.',
     ],
   },
   {
-    id: 'banding', kelompok: TAWARAN, menu: ['quotes', 'Buka Penawaran', 'Open Quotes'],
+    id: 'banding', kelompok: TAWARAN, menu: ['quotes', 'Buka Penawaran masuk', 'Open Quotes received'],
     tanya: ['Bagaimana membandingkan beberapa penawaran?', 'How do I compare several quotes?'],
     jawab: [
       'Buka pengajuannya. Semua penawaran tampil berdampingan: premi, nilai pertanggungan, dan masa berlakunya. Anda menerima satu penawaran dari sana.',
@@ -90,8 +90,8 @@ const ISI: Butir[] = [
     id: 'laporan', kelompok: BAYAR, menu: ['batches', 'Buka daftar order', 'Open the order list'],
     tanya: ['Bagaimana mengunduh laporan?', 'How do I download a report?'],
     jawab: [
-      'Tombol laporan ada di Beranda dan di menu Order Unit & Batch, dalam bentuk Excel, CSV, atau PDF. Daftar kendaraan satu order ada di tab Unit pada order itu.',
-      'The report button is on Home and in Orders & Batches, as Excel, CSV, or PDF. The vehicle list of one order is in that order\'s Units tab.',
+      'Tombol laporan ada di Beranda dan di menu Riwayat, bagian Order, dalam bentuk Excel, CSV, atau PDF. Daftar kendaraan satu order ada di tab Unit pada order itu.',
+      'The report button is on Home and in Activity, under Orders, as Excel, CSV, or PDF. The vehicle list of one order is in that order\'s Units tab.',
     ],
   },
   {

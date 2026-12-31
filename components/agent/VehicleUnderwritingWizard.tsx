@@ -109,6 +109,8 @@ interface Props {
    * langkah pertama kembali ke sana. Tanpa ini tombol kiri menutup alurnya.
    */
   nested?: boolean;
+  /** Jalan lain di layar pertama saat dibuka dari pintu Jual (PintuJual.tsx). */
+  jalanLain?: (jenis: VehicleType) => React.ReactNode;
 }
 
 // ─── Plate Codes (Indonesian regional plate → OJK province) ──────────────────
@@ -315,6 +317,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   onDone = onBack,
   onPlay,
   nested = false,
+  jalanLain,
 }) => {
   const reduceMotion = useReducedMotion();
   const dayPart = useDayPart();
@@ -1441,6 +1444,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
               <span>{scanProblem}</span>
             </div>
           )}
+          {!stnkScanning && jalanLain?.(vehicleType)}
           <p className="aqq-note">
             <ShieldCheck size={18} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
             <span>Foto STNK disimpan bersama order ini. Semua data yang terbaca tetap bisa Anda ubah.</span>

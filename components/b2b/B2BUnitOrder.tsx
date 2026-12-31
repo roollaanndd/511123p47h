@@ -76,6 +76,7 @@ import {
   type QuotationPaymentSelection,
 } from '../../services/quotationPayment';
 import QuotationPaymentSelector from '../shared/QuotationPaymentSelector';
+import { clearB2BOrderDraft, saveB2BOrderDraft } from '../../services/b2bOrderDraft';
 
 // v2.9.15 — ikon kustom admin. Kuncinya identik dengan CLAY_ICON_OPTIONS dan
 // validasi gateway; fallback Building2 bila data lama belum punya ikon.
@@ -126,7 +127,9 @@ interface Props {
   lang: Language;
   /** 'order' = 5-step single-screen official unit order (default); 'quote' = 2-step quick calculator & quotation. */
   mode?: 'order' | 'quote';
-  /** Optional draft carried over from Kalkulator & Penawaran into Order Unit. */
+  /** Tombol kembali di langkah pertama; tanpa ini dipakai `onDone`. */
+  onBack?: () => void;
+  /** Optional draft carried over from Hitung premi, or resumed from this device (services/b2bOrderDraft.ts). */
   initialDraft?: Partial<B2BUnitDraft> | null;
   /** 1-tap upgrade from Quote mode into Order Unit carrying all entered state. */
   onUpgradeToOrder?: (draft: B2BUnitDraft) => void;
@@ -185,6 +188,7 @@ const B2BUnitOrder: React.FC<Props> = ({
   clientId,
   client,
   onDone,
+  onBack,
   lang,
   mode = 'order',
   initialDraft = null,
@@ -792,6 +796,20 @@ const B2BUnitOrder: React.FC<Props> = ({
     addons,
     nasabahName,
   });
+
+  // Order yang belum dikirim tersimpan di perangkat ini, tanpa data pribadi.
+  const draftKey = isQuoteMode ? '' : JSON.stringify([
+    vehicleClass, vehicleCondition, effectiveCoverage, make, model, modelYear, zoneOverride, financingValue, otr, commercialBody,
+    startDate, tenorMonths, discountPct, discountShown, planId, preferredInsurerId, addons,
+  ]);
+  useEffect(() => {
+    if (!draftKey) return;
+    if (batchResult) { clearB2BOrderDraft(clientId); return; }
+    const timer = window.setTimeout(() => { saveB2BOrderDraft(clientId, buildCurrentDraft()); }, 400);
+    return () => window.clearTimeout(timer);
+    // `draftKey` sudah mewakili semua isian yang disimpan.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draftKey, batchResult, clientId]);
 
   const handleDownloadProposal = async () => {
     if (!preferredInsurer) {
@@ -1771,13 +1789,13 @@ const B2BUnitOrder: React.FC<Props> = ({
 
   return (
     <StepFlowShell
-      intentLabel={isQuoteMode ? t('Calculator & Quote', 'Kalkulator & Penawaran') : t('Unit Order', 'Order Unit')}
+      intentLabel={isQuoteMode ? t('Work out the premium', 'Hitung premi') : t('One vehicle', 'Satu kendaraan')}
       intentTone={isQuoteMode ? 'amber' : 'emerald'}
       title={currentStepDef.title}
       subtitle={currentStepDef.subtitle}
       steps={activeStepDefs.map(s => s.label)}
       currentStep={clampedStep}
-      onBack={() => (clampedStep === 0 ? onDone() : setWizardStep(s => Math.max(0, s - 1)))}
+      onBack={() => (clampedStep === 0 ? (onBack ?? onDone)() : setWizardStep(s => Math.max(0, s - 1)))}
       onStepSelect={idx => setWizardStep(idx)}
       onNext={handlePrimaryNext}
       nextLabel={

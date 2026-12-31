@@ -18,6 +18,7 @@ import { laporanBatch } from './laporanB2B';
 import { PanelB2B } from './PanelB2B';
 import { tabB2B } from './IsiB2B';
 import { useLaporKlaim } from './konteksKlaim';
+import { tujuanAjukanLagi } from '../menuB2B';
 import type { B2BClaim } from '../../../services/b2bClaims';
 import { SUREPATH_WHATSAPP } from '../../../constants';
 
@@ -71,9 +72,11 @@ const MenuB2B: React.FC<Props> = ({
       ? berkas.filter((b) => b.jenis === 'pengajuan')
       : berkas.filter((b) => b.jenis === 'pengajuan' && sumberAjuan(b).penawaran.length > 0).map((b) => barisPenawaran(b, en))), [berkas, menu, en]);
 
+  // Satu pintu: semua yang baru dimulai dari halaman Buat pengajuan.
+  const BUAT: [string, string] = ['new', t('Buat pengajuan', 'Create a request')];
   const TATA: Record<B2BMenuBerkas, { judul: string; cari: string; saring: SaringMenu[]; tabAwal?: string; ikon: PaperIconName; kosong: [string, string]; buat: [string, string] }> = {
     batches: {
-      judul: t('Order unit dan batch', 'Unit orders and batches'), cari: t('Cari nomor order, polis, atau asuransi', 'Search order, policy, or insurer'),
+      judul: t('Order kendaraan', 'Vehicle orders'), cari: t('Cari nomor order, polis, atau asuransi', 'Search order, policy, or insurer'),
       saring: [
         { id: 'tagihan', label: t('Buat tagihan', 'Create invoice'), cocok: (b) => b.perlu === 'tagihan' },
         { id: 'bayar', label: t('Harus dibayar', 'To pay'), cocok: (b) => b.perlu === 'bayar' },
@@ -82,10 +85,10 @@ const MenuB2B: React.FC<Props> = ({
         { id: 'batal', label: t('Dibatalkan', 'Cancelled'), cocok: (b) => b.batal },
       ],
       ikon: 'box', kosong: [t('Belum ada order', 'No orders yet'), pantau ? t('Order klien akan muncul di sini.', 'Client orders will show here.') : t('Order satu unit, atau impor seluruh armada dari satu file Excel.', 'Order one unit, or import a whole fleet from one Excel file.')],
-      buat: ['new-unit', t('Order baru', 'New order')],
+      buat: BUAT,
     },
     submissions: {
-      judul: t('Pengajuan', 'Requests'), cari: t('Cari jenis, proyek, atau lokasi', 'Search type, project, or location'),
+      judul: t('Permintaan penawaran', 'Quote requests'), cari: t('Cari jenis, proyek, atau lokasi', 'Search type, project, or location'),
       saring: [
         { id: 'sp', label: t('Disiapkan SurePath', 'With SurePath'), cocok: (b) => b.giliran === 'sp' && b.tahap < 3 },
         { id: 'ins', label: t('Ditinjau asuransi', 'Under review'), cocok: (b) => b.giliran === 'ins' },
@@ -94,11 +97,11 @@ const MenuB2B: React.FC<Props> = ({
         { id: 'terima', label: t('Diterima', 'Accepted'), cocok: (b) => b.tahap >= 3 },
         { id: 'batal', label: t('Tidak dilanjutkan', 'Not continued'), cocok: (b) => b.batal },
       ],
-      ikon: 'document', kosong: [t('Belum ada pengajuan', 'No requests yet'), pantau ? t('Pengajuan klien akan muncul di sini.', 'Client requests will show here.') : t('Ajukan armada besar, jaminan proyek, atau kesehatan karyawan. SurePath mencarikan penawarannya.', 'Request a large fleet, a project bond, or employee health. SurePath finds the quotes.')],
-      buat: ['new-single', t('Ajuan baru', 'New request')],
+      ikon: 'document', kosong: [t('Belum ada permintaan penawaran', 'No quote requests yet'), pantau ? t('Pengajuan klien akan muncul di sini.', 'Client requests will show here.') : t('Ajukan armada besar, jaminan proyek, atau kesehatan karyawan. SurePath mencarikan penawarannya.', 'Request a large fleet, a project bond, or employee health. SurePath finds the quotes.')],
+      buat: BUAT,
     },
     quotes: {
-      judul: t('Penawaran', 'Quotes'), cari: t('Cari asuransi atau jenis pengajuan', 'Search insurer or request type'), tabAwal: 'tawaran',
+      judul: t('Penawaran masuk', 'Quotes received'), cari: t('Cari asuransi atau jenis pengajuan', 'Search insurer or request type'), tabAwal: 'tawaran',
       saring: [
         { id: 'putus', label: t('Perlu diputuskan', 'To decide'), cocok: (b) => b.perlu === 'tawaran' },
         { id: 'terima', label: t('Diterima', 'Accepted'), cocok: (b) => b.tahap >= 3 },
@@ -106,7 +109,7 @@ const MenuB2B: React.FC<Props> = ({
         { id: 'batal', label: t('Tidak dilanjutkan', 'Not continued'), cocok: (b) => b.batal },
       ],
       ikon: 'quote', kosong: [t('Belum ada penawaran', 'No quotes yet'), pantau ? t('Penawaran untuk klien akan muncul di sini.', 'Quotes for clients will show here.') : t('Harga dari asuransi muncul di sini setelah pengajuan Anda ditinjau.', 'Prices from insurers show here once your request has been reviewed.')],
-      buat: ['new-single', t('Ajuan baru', 'New request')],
+      buat: BUAT,
     },
     claims: {
       judul: t('Klaim', 'Claims'), cari: t('Cari pelat, nomor klaim, atau polis', 'Search plate, claim number, or policy'),
@@ -160,7 +163,7 @@ const MenuB2B: React.FC<Props> = ({
           </div>
         </div>
       )}
-      panel={(b) => <PanelB2B b={b} clientId={clientId} perusahaan={pantau && b.jenis === 'pengajuan' ? sumberAjuan(b).pengajuan.company_name : pantau && b.jenis === 'klaim' ? (b as Berkas<B2BClaim>).sumber.company_name ?? perusahaan : perusahaan} bahasa={lang} onAjukan={() => onNavigate('new-single')} />}
+      panel={(b) => <PanelB2B b={b} clientId={clientId} perusahaan={pantau && b.jenis === 'pengajuan' ? sumberAjuan(b).pengajuan.company_name : pantau && b.jenis === 'klaim' ? (b as Berkas<B2BClaim>).sumber.company_name ?? perusahaan : perusahaan} bahasa={lang} onAjukan={() => onNavigate(tujuanAjukanLagi(b))} />}
       tab={(b) => tabB2B(b, { bahasa: lang, clientId, perusahaan, notifikasi, sisi })}
     />
   );

@@ -109,8 +109,8 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
     expect(onNavigate).toHaveBeenCalledWith('commission');
 
     // Feature grid button triggers pointer ripple & navigates.
-    // Tahap 2 DNA: Klaim ada di tab kedua (v2.41.0: "Menu cepat").
-    fireEvent.click(screen.getByRole('tab', { name: /^Menu cepat$/i }));
+    // v2.110.0: Menu cepat tampil langsung, tanpa tab di atasnya.
+    expect(screen.queryByRole('tab')).toBeNull();
     const klaimBtn = screen.getByRole('button', { name: /^Klaim$/i });
     fireEvent.click(klaimBtn);
     expect(klaimBtn.classList.contains('is-rippling')).toBe(true);
