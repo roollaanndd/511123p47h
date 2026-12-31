@@ -1,0 +1,60 @@
+shot r1-hitung-daftar
+shot r1-hitung-lembar
+  ukuran r1-hitung {"hal":[390,390],"gulir":null,"kartu":null}
+  (versi lama, tidak ada satu layar)
+shot r1-tersimpan-hitungan
+  tombol: Langkah 3 dari 4 · Toyota 86 A/T TRD Pilih jaminan | Banjir | Gempa | Huru-hara (SRCC) | Terorisme | Bengkel resmi | PA pengemudi | Lihat asuransi
+shot r2-semua-daftar
+shot r2-semua-lembar
+  ukuran r2-semua {"hal":[390,390],"gulir":null,"kartu":null}
+  (versi lama, tidak ada satu layar)
+shot r3-320-daftar
+shot r3-320-lembar
+  ukuran r3-320 {"hal":[320,320],"gulir":null,"kartu":null}
+  (versi lama, tidak ada satu layar)
+shot r4-gelap-daftar
+shot r4-gelap-lembar
+  ukuran r4-gelap {"hal":[390,390],"gulir":null,"kartu":null}
+  (versi lama, tidak ada satu layar)
+shot r5-tanpa-logo-daftar
+shot r5-tanpa-logo-lembar
+  ukuran r5-tanpa-logo {"hal":[390,390],"gulir":null,"kartu":null}
+  (versi lama, tidak ada satu layar)
+shot r6-kalkulator
+shot t2-r7-order-1-pindai
+shot t2-r7-order-2-form-kosong
+shot t2-r7-order-2-form-terisi
+shot t2-r7-order-3-asuransi
+shot t2-r7-order-3-asuransi-pilih
+shot t2-r7-order-4-foto-kosong
+shot t2-r7-order-4-foto
+  patch name,phone,ktp 1
+  patch email,birthDate,occupation,postalCode 1
+  patch private_use,info_true 1
+shot t2-r7-order-5-nasabah
+shot r7-order-ringkasan
+  (versi lama, tidak ada satu layar)
+  total di bilah 0
+shot t2-r7-order-gelap-1-pindai
+shot t2-r7-order-gelap-2-form-kosong
+shot t2-r7-order-gelap-2-form-terisi
+shot t2-r7-order-gelap-3-asuransi
+shot t2-r7-order-gelap-3-asuransi-pilih
+shot t2-r7-order-gelap-4-foto-kosong
+shot t2-r7-order-gelap-4-foto
+  patch name,phone,ktp 1
+  patch email,birthDate,occupation,postalCode 1
+  patch private_use,info_true 1
+shot t2-r7-order-gelap-5-nasabah
+shot r7-order-gelap-ringkasan
+shot r8-status
+  (versi lama, tidak ada satu layar)
+shot r9-penawaran
+  (versi lama, tidak ada satu layar)
+shot r10-web-hp-form
+shot r10-web-hp-hasil
+  (versi lama, tidak ada satu layar)
+shot r10-web-laptop-form
+shot r10-web-laptop-hasil
+  (versi lama, tidak ada satu layar)
+OK rincian 167s

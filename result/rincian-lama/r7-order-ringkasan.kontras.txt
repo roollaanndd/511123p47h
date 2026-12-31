@@ -1,0 +1,1 @@
+4.39 | Gratis | 11px | 115,115,115 di 242,248,238 | text-[11px] text-neutral-500 dark:text-neutral-400

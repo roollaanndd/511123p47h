@@ -1,0 +1,2 @@
+4.49 | Dibayar | 12px | 180,83,9 di 242,242,242 | text-xs font-bold text-amber-700 dark:text-amber-300
+4.49 | · sedang berjalan | 11px | 180,83,9 di 242,242,242 | ml-1.5 text-2xs font-semibold
