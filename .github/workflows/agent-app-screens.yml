@@ -15,10 +15,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - version: premi-baru
-            ref: 9d1583927f327aa7dcb23eb8852ffb69f18ba3d2
+          - version: rincian-lama
+            ref: e3f1bb4c92d6d9ec9659d97459cc89c06e0b7810
+            only: rincian
+          - version: rincian-baru
+            ref: e3f1bb4c92d6d9ec9659d97459cc89c06e0b7810
             patch: premi.patch
-            only: v311Premi
+            only: rincian
     steps:
       - uses: actions/checkout@v4
         with: { path: tool, persist-credentials: false }

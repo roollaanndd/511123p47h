@@ -93,7 +93,7 @@ async function open(path, { role, device = PHONE, profile = {}, dark = false, fa
   const user = role ? { ...person(role), ...profile } : null;
   const json = (status, body) => ({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
   // Hanya huruf publik Google yang boleh diambil dari luar; sisanya diputus.
-  await page.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), r => (/^fonts\.(googleapis|gstatic)\.com$/.test(new URL(r.request().url()).hostname) ? r.continue() : r.abort()));
+  await page.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), r => (/^fonts\.(googleapis|gstatic)\.com$/.test(new URL(r.request().url()).hostname) || (r.request().method() === 'GET' && /\/storage\/v1\/object\/public\/insurer-logos\//.test(r.request().url())) ? r.continue() : r.abort()));
   await page.routeWebSocket(/supabase/, () => {});
   await page.route('**/auth/v1/**', r => r.fulfill(json(200, /\/user(\?|$)/.test(r.request().url()) && user ? { id: user.id, aud: 'authenticated', role: 'authenticated', email: user.email, app_metadata: {}, user_metadata: {}, created_at: iso(90) } : { user: null, session: null })));
   await page.route('**/functions/v1/**', r => {
@@ -279,7 +279,7 @@ const bukaJual = async page => {
   await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
   await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).waitFor({ timeout: 25000 });
 };
-async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = false, sampaiAsuransi = false } = {}) {
+async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = false, sampaiAsuransi = false, diNasabah = null } = {}) {
   const { page, sent } = await agent(open, '', { hour: 9, ...opts });
   const S = (n, o) => shot(page, `t2-${tag}-${n}`, o);
   const atas = () => page.evaluate(() => { document.activeElement?.blur(); window.scrollTo(0, 0); for (const e of document.querySelectorAll('main, .overflow-y-auto')) e.scrollTo(0, 0); });
@@ -325,6 +325,7 @@ async function jual(open, tag, opts, { semua = false, gagal = false, sembunyi = 
   await patch(page, ['email', 'birthDate', 'occupation', 'postalCode'], { email: 'budi@contoh.id', birthDate: '1990-03-10', occupation: 'Karyawan Swasta', address: 'Jl. Contoh No. 1', city: 'Jakarta Selatan', postalCode: '12000' });
   await patch(page, ['private_use', 'info_true'], { private_use: true, not_ride_hailing_or_rental: true, no_existing_damage: true, no_running_claims: true, info_true: true });
   await S('5-nasabah', { tall: true });
+  if (diNasabah) { await diNasabah(page); return; }
   if (semua) await buttons(page);
   await jsClick(page.getByRole('button', { name: /^Ajukan SPPA|^Kirim Order|^Buat Order/ }).last());
   await page.waitForTimeout(3500);
@@ -604,6 +605,91 @@ const scenes = {
     server.closeAllConnections(); server.close();
   },
   // Kotak premi hitam diganti kartu kertas (v2.111.0): sebelum dan sesudah.
+  // Rincian premi (v2.112.0): layar yang sama sebelum dan sesudah, plus gambar unduhannya.
+  async rincian(open) {
+    const LOGO = { oona: 'https://uyjgeteelnswphyzkjwi.supabase.co/storage/v1/object/public/insurer-logos/oona/logo-1797477828323.png?v=1797477829', tugu: '/insurer-logos/tugu.png', zai: '/insurer-logos/zurich.png', baru: null };
+    const PRODUK = DATA.list_purchasable_insurer_products.map(p => ({ ...p, sp_insurers: { ...p.sp_insurers, logo_url: LOGO[p.id.slice(5)] } }));
+    const AKSI = { list_purchasable_insurer_products: { data: PRODUK }, list_active_insurers: { data: PRODUK.map(p => p.sp_insurers) } };
+    const baru = page => page.getByRole('button', { name: /satu layar|Rincian lengkap|unduh gambarnya/ });
+    const lebar = async (page, n) => console.log('  ukuran', n, await page.evaluate(() => { const v = document.querySelector('.rp-view__scroll'); const c = document.querySelector('.rp-view .rp') ?? document.querySelector('.rp'); return JSON.stringify({ hal: [document.documentElement.scrollWidth, innerWidth], gulir: v && [v.scrollHeight, v.clientHeight], kartu: c && [c.scrollWidth, c.clientWidth, c.offsetHeight], total: c?.querySelector('strong') && [c.querySelector('strong').scrollWidth, c.querySelector('strong').clientWidth] }); }));
+    // Buka satu layar, foto, lalu unduh gambar sungguhannya.
+    const satuLayar = async (page, n, { unduh = true, ke = 0 } = {}) => {
+      const b = baru(page).nth(ke);
+      if (!(await b.count())) { console.log('  (versi lama, tidak ada satu layar)'); return; }
+      await b.scrollIntoViewIfNeeded(); await b.click(); await page.locator('.rp-view').waitFor();
+      const tombol = page.locator('.rp-view').getByRole('button', { name: 'Unduh gambar' });
+      await page.waitForFunction(() => { const e = [...document.querySelectorAll('.rp-view .rp-btn')][0]; return e && !e.disabled; }, null, { timeout: 15000 }).catch(() => console.log('  gambar tidak siap'));
+      await page.waitForTimeout(500); await shot(page, `${n}-satu-layar`); await lebar(page, n);
+      if (unduh) {
+        const [d] = await Promise.all([page.waitForEvent('download', { timeout: 12000 }).catch(() => null), tombol.click()]);
+        if (d) { console.log('  berkas', d.suggestedFilename()); await d.saveAs(`${OUT}/${n}-unduhan.png`); } else console.log('  tidak ada unduhan');
+        await page.waitForTimeout(400); console.log('  kabar', await page.locator('.rp-view__note').innerText()); await shot(page, `${n}-tersimpan`);
+      }
+      await page.keyboard.press('Escape'); await page.waitForTimeout(500); console.log('  tertutup', (await page.locator('.rp-view').count()) === 0);
+    };
+    const cepat = async (n, opts, { asuransi = /Zurich Asuransi/, semua = false, harga = '212800000', unduh = true } = {}) => {
+      const { page, ctx } = await open('/agapps#hitung-cepat', { role: 'AGENT', hour: 9, actions: AKSI, ...opts });
+      await page.getByRole('button', { name: /Tanpa STNK/ }).waitFor({ timeout: 45000 }); await page.waitForTimeout(1500);
+      await jsClick(page.getByRole('button', { name: /Tanpa STNK/ })); await page.waitForTimeout(900);
+      await page.getByLabel('Merek').selectOption('Toyota'); await page.waitForTimeout(200);
+      await page.getByLabel('Tipe').selectOption({ index: 3 }); await page.getByLabel('Tahun').selectOption('2023').catch(() => page.getByLabel('Tahun').fill('2023'));
+      await page.getByLabel('Nomor polisi').fill('B 1234 SPT'); await page.getByLabel('Harga pertanggungan').fill(harga); await page.waitForTimeout(300);
+      await jsClick(page.getByRole('button', { name: /Pilih jaminan/i })); await page.waitForTimeout(900);
+      for (const nama of semua ? [/Banjir/, /Gempa/, /SRCC|Huru/, /Teror/, /[Bb]engkel/, /[Pp]engemudi/] : [/Banjir/, /Gempa/, /SRCC|Huru/]) { const b = page.getByRole('button', { name: nama }).first(); if (await b.count()) await jsClick(b); else console.log('  tidak ada', String(nama)); }
+      if (semua) { await buttons(page); for (const l of await page.locator('select').all()) { const o = await l.locator('option').allInnerTexts(); if (o.some(x => /juta|25\.000\.000/.test(x))) await l.selectOption({ index: Math.min(2, o.length - 1) }); } }
+      await page.waitForTimeout(700); await jsClick(page.getByRole('button', { name: /Lihat asuransi/i })); await page.waitForTimeout(1500);
+      await shot(page, `${n}-daftar`);
+      await jsClick(page.getByRole('button', { name: asuransi }).first()); await page.waitForTimeout(1200);
+      if (semua) { const d = page.getByRole('button', { name: '5%', exact: true }); if (await d.count()) { await jsClick(d); await page.waitForTimeout(500); } }
+      await shot(page, `${n}-lembar`, { tall: true }); await lebar(page, n);
+      await satuLayar(page, n, { unduh });
+      return { page, ctx };
+    };
+    { const { page, ctx } = await cepat('r1-hitung', {}); await page.getByLabel('Nama nasabah').fill('Budi Santoso'); await jsClick(page.getByRole('button', { name: /Simpan hitungan/ })); await page.waitForTimeout(1800); await shot(page, 'r1-tersimpan-hitungan'); await ctx.close(); }
+    { const { ctx } = await cepat('r2-semua', {}, { asuransi: /OONA/, semua: true }); await ctx.close(); }
+    { const { ctx } = await cepat('r3-320', { device: KECIL }, { unduh: false }); await ctx.close(); }
+    { const { ctx } = await cepat('r4-gelap', { dark: true }, { asuransi: /Tugu/ }); await ctx.close(); }
+    { const { ctx } = await cepat('r5-tanpa-logo', {}, { asuransi: /Asuransi Contoh/ }).catch(e => { console.log('  r5', e.message.slice(0, 120)); return { ctx: { close() {} } }; }); await ctx.close(); }
+    // iPhone: ketukan yang sama harus membuka lembar bagikan dengan berkas gambar.
+    { const { page, ctx } = await open('/agapps#penawaran', { role: 'AGENT', hour: 9, actions: AKSI, device: { ...PHONE, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1' } });
+      await page.waitForTimeout(4500);
+      await page.evaluate(() => { window.__bagi = []; Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true }); Object.defineProperty(navigator, 'share', { value: async d => { window.__bagi.push([d.files?.[0]?.name, d.files?.[0]?.type, d.files?.[0]?.size, navigator.userActivation?.isActive]); }, configurable: true }); });
+      const kal = page.getByRole('tab', { name: 'Kalkulator' }); if (await kal.count()) { await kal.click(); await page.waitForTimeout(900); }
+      const pro = page.getByLabel(/Merek/).first(); if (await pro.count()) { await pro.selectOption('Toyota'); await page.waitForTimeout(200); await page.getByLabel(/Model/).first().selectOption({ index: 3 }).catch(() => {}); }
+      await page.waitForTimeout(900); await shot(page, 'r6-kalkulator', { tall: true });
+      if (await baru(page).count()) { await baru(page).first().click(); await page.waitForTimeout(1800); await shot(page, 'r6-iphone-satu-layar'); await page.locator('.rp-view').getByRole('button', { name: 'Unduh gambar' }).click(); await page.waitForTimeout(500); console.log('  lembar bagikan', JSON.stringify(await page.evaluate(() => window.__bagi)));
+        await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true }); }); await page.locator('.rp-view').getByRole('button', { name: 'Unduh gambar' }).click(); await page.waitForTimeout(700); await shot(page, 'r6-iphone-tekan-lama'); }
+      await ctx.close(); }
+    // Order polis: langkah nasabah, lalu rinciannya.
+    for (const [n, opts] of [['r7-order', {}], ['r7-order-gelap', { dark: true }]]) await jual(open, n, { actions: AKSI, ...opts }, { diNasabah: async page => {
+      const lima = page.getByRole('button', { name: '5%', exact: true }); if (await lima.count()) { await jsClick(lima); await page.waitForTimeout(500); }
+      const k = page.locator('.rp-peek, [aria-expanded]').filter({ hasText: /Lihat \d+ komponen|Rincian premi & diskon/ }).first();
+      if (await k.count()) { await k.scrollIntoViewIfNeeded(); await page.evaluate(() => scrollBy(0, 160)); await page.waitForTimeout(500); if (!(await page.locator('.rp-peek').count())) { await k.click(); await page.waitForTimeout(800); } }
+      await shot(page, `${n}-ringkasan`, { tall: true });
+      if (n === 'r7-order') { await satuLayar(page, n); const bar = page.getByRole('button', { name: /lihat rincian premi$/ }); console.log('  total di bilah', await bar.count()); if (await bar.count()) { await bar.click(); await page.waitForTimeout(900); console.log('  terbuka dari bilah', await page.locator('.rp-view').count()); } }
+    } }).catch(e => console.log('  order', e.message.slice(0, 200)));
+    // Status order.
+    { const nilai = { sum_insured: 212800000, ojk_rate: 0.0219, base_premium: 4660320, addons: { flood: true, riot: true, tplLimit: 0 }, addon_premium: 425600, admin_fee: 50000, stamp_duty: 10000, application_fee: 0, discount_rate: 0.05, discount_amount: 254296, total_premium: 4891624, insurer_id: 'ins-zai', insurer_name: 'Zurich Asuransi Indonesia' };
+      const { page, ctx } = await agent(open, '', { hour: 9, actions: { ...AKSI, get_my_orders: { data: ORDERS.map(o => ({ ...o, ...nilai })) } } });
+      await dockOf(page).getByText('Polis', { exact: true }).click(); await page.waitForTimeout(1500);
+      await page.getByText('Dewi Lestari').first().click(); await page.waitForTimeout(1200); await shot(page, 'r8-status', { tall: true });
+      await satuLayar(page, 'r8-status'); await ctx.close(); }
+    // Buat penawaran.
+    { const { page, ctx } = await open('/agapps#penawaran', { role: 'AGENT', hour: 9, actions: AKSI, tables: { sp_insurer_products: [{ insurer_id: 'ins-tugu', product_type: 'CAR', is_active: true }] }, seed: { 'surepath:agent-quote-draft:uji-AGENT': JSON.stringify({ version: 1, agentId: 'uji-AGENT', step: 'client', product: 'CAR', quoteMode: 'penawaran', selectedClientId: 'n-1', selectedInsurerId: 'ins-tugu', carInputs: { province: 'DKI Jakarta', brand: 'Toyota', model: 'Avanza', year: 2023, price: 212800000, coverage: 'COMPREHENSIVE' }, updatedAt: iso(2) }) } });
+      await page.waitForTimeout(6000); const isi = page.locator('#agent-quote-discount-quote');
+      for (let i = 0; i < 6 && !(await isi.count()); i += 1) { const l = page.getByRole('button', { name: /^(Data Kendaraan|Data Nasabah|Lihat Penawaran|Lanjutkan)/ }).first(); if (!(await l.count()) || await l.isDisabled()) { await buttons(page); break; } await l.click(); await page.waitForTimeout(1600); }
+      if (await isi.count()) { await isi.fill('5'); await page.waitForTimeout(900); await page.evaluate(() => scrollTo(0, 0)); await shot(page, 'r9-penawaran'); await satuLayar(page, 'r9-penawaran', { unduh: false }); } else await shot(page, 'r9-macet', { tall: true });
+      await ctx.close(); }
+    // Website.
+    for (const [n, device] of [['r10-web-hp', PHONE], ['r10-web-laptop', DESK]]) {
+      const { page, ctx } = await open('/kalkulator', { device });
+      await page.waitForTimeout(5000); await page.keyboard.press('Escape');
+      const h = page.getByRole('button', { name: /Hitung Premi/ }).last();
+      if (!(await h.count())) { await buttons(page); await shot(page, `${n}-macet`, { tall: true }); await ctx.close(); continue; }
+      await shot(page, `${n}-form`); await jsClick(h); await page.waitForTimeout(1200); await page.evaluate(() => scrollTo(0, 0)); await shot(page, `${n}-hasil`, { tall: true });
+      await satuLayar(page, n, { unduh: n === 'r10-web-laptop' }); await ctx.close();
+    }
+  },
   async v311Premi(open) {
     const SIAP = { sp_website_config: [{ id: 9, section_key: 'product_availability', headline: null, is_visible: true, extra_json: { products: { TRAVEL: { status: 'live', criteria: { partner: true, regulator: true, pricing: true, documents: true, claims: true, flow_tested: true } } } }, updated_at: iso(1) }] };
     const PERUSAHAAN = { actions: { list_active_insurers: { data: [{ id: 'ins-oona', name: 'OONA Insurance', code: 'OONA', logo_url: '/logo-full.png', is_active: true, sort_order: 1 }] } }, tables: { sp_insurer_products: [{ insurer_id: 'ins-oona', product_type: 'CAR', is_active: true }] } };

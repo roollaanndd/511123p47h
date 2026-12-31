@@ -1,362 +1,2094 @@
+diff --git a/components/agent/AgentOrderStatus.tsx b/components/agent/AgentOrderStatus.tsx
+index 312cf41..d679623 100644
+--- a/components/agent/AgentOrderStatus.tsx
++++ b/components/agent/AgentOrderStatus.tsx
+@@ -9,6 +9,11 @@ import {
+ } from '../../services/supabaseService';
+ import { createXenditInvoice } from '../../services/paymentService';
+ import { resolveDocumentUrl } from '../../services/supabaseService';
++import { listActiveInsurers } from '../../services/insurers';
++import type { SpInsurer } from '../../services/dbTypes';
++import { buildStoredOrderLines } from '../../services/premiumLines';
++import { buildPremiumSlip } from '../../services/premiumSlip';
++import { PremiumSlipPeek } from '../shared/premium/PremiumSlip';
+ import { safeAgentUrl } from '../../services/agentSecurity';
+ import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
+ import { formatIDR } from '../car-wizard/WizardUI';
+@@ -363,6 +368,38 @@ const OrderSheet: React.FC<{
+   const v    = order?.vehicle_details ?? {};
+   const safeInvoiceHref = safeAgentUrl(payment?.invoice_url);
+ 
++  // ── Rincian premi (v2.112.0): barisnya dari angka order yang tersimpan ──
++  const [insurers, setInsurers] = useState<SpInsurer[]>([]);
++  const insurerId = order?.insurer_id ?? null;
++  useEffect(() => {
++    if (!insurerId || insurers.length) return undefined;
++    let cancelled = false;
++    void listActiveInsurers().then(rows => { if (!cancelled) setInsurers(rows); }).catch(() => { /* namanya tetap tampil tanpa logo */ });
++    return () => { cancelled = true; };
++  }, [insurerId, insurers.length]);
++  const slip = useMemo(() => {
++    if (!order || !(order.total_premium > 0) || !['COMPREHENSIVE', 'TLO'].includes(order.coverage_type)) return null;
++    const insurer = insurers.find(i => i.id === order.insurer_id);
++    const { lines, total } = buildStoredOrderLines(order);
++    const day = (iso?: string) => iso ? new Date(`${String(iso).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
++    const car = order.vehicle_details ?? {};
++    return buildPremiumSlip({
++      kind: 'order',
++      lang: lang === Language.EN ? 'en' : 'id',
++      insurer: { name: insurer?.name ?? order.insurer_name, code: insurer?.code, logoUrl: insurer?.logo_url },
++      vehicle: `${car.make ?? ''} ${car.model ?? ''} ${car.year ?? ''}`.trim() || order.product_name,
++      coverage: order.coverage_type === 'TLO' ? 'TLO' : 'All Risk',
++      sumInsured: order.sum_insured,
++      termYears: order.start_date && order.end_date ? Math.max(1, Math.round((Date.parse(order.end_date) - Date.parse(order.start_date)) / (365.25 * 86_400_000))) : 1,
++      zone: order.zone,
++      period: order.start_date && order.end_date ? `${day(order.start_date)} s/d ${day(order.end_date)}` : undefined,
++      reference: order.order_number,
++      lines,
++      total,
++      date: order.created_at ? new Date(order.created_at) : undefined,
++    });
++  }, [order, insurers, lang]);
++
+   return (
+     <AgBottomSheet
+       open={!!order}
+@@ -422,6 +459,11 @@ const OrderSheet: React.FC<{
+             onRetry={() => void fetchTimeline()}
+           />
+ 
++          {slip && (
++            <PremiumSlipPeek slip={slip} lang={lang === Language.EN ? 'en' : 'id'}
++              hint={paidOrder ? t('Premium paid', 'Premi sudah dibayar') : t('Total premium', 'Total premi')} />
++          )}
++
+           <div className="space-y-1.5">
+             {[
+               [t('Client', 'Klien'), order.client_name],
+@@ -435,7 +477,7 @@ const OrderSheet: React.FC<{
+                 : '-'],
+               [t('Zone', 'Zona'), `Zona ${order.zone}`],
+               [t('OJK Rate', 'Tarif OJK'), order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
+-              [t('Total Premium', 'Total Premi'), formatIDR(order.total_premium)],
++              ...(slip ? [] : [[t('Total Premium', 'Total Premi'), formatIDR(order.total_premium)]]),
+             ].map(([k, val]) => (
+               <div key={k} className="flex justify-between py-2.5 border-b border-slate-100 dark:border-white/5">
+                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{k}</span>
+diff --git a/components/agent/AgentPremiumCalculator.tsx b/components/agent/AgentPremiumCalculator.tsx
+index b7db6a5..b8a1885 100644
+--- a/components/agent/AgentPremiumCalculator.tsx
++++ b/components/agent/AgentPremiumCalculator.tsx
+@@ -5,7 +5,9 @@ import React, { useMemo, useState } from 'react';
+ import { FileText, ShoppingBag, ChevronDown } from 'lucide-react';
+ import { AgChip, AgGlass, AgSegmentedTabs, AgTile } from './ui/kit';
+ import { Language } from '../../types';
+-import { formatIDR } from '../car-wizard/WizardUI';
++import { PremiumSlipCard, PremiumSlipOpen } from '../shared/premium/PremiumSlip';
++import { buildPremiumLines } from '../../services/premiumLines';
++import { buildPremiumSlip } from '../../services/premiumSlip';
+ import { calcPremium as calcOjkPremium, getZone, PROVINCES } from '../../services/ojkRates';
+ import {
+   VEHICLE_BRANDS, getModelsForBrand, getMarketValueForYear,
+@@ -76,6 +78,31 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
+     return calcOjkPremium(vehicleType, coverage, price, zone, addons);
+   }, [vehicleType, coverage, price, province, zone, addons]);
+ 
++  // Rincian tarif OJK yang sedang dihitung. Asuransinya belum dipilih di sini,
++  // jadi lembarnya menyebut kendaraannya saja.
++  const slip = useMemo(() => {
++    if (!breakdown) return null;
++    return buildPremiumSlip({
++      lang: lang === Language.EN ? 'en' : 'id',
++      vehicle: brand ? `${brand} ${model} ${year}` : vehicleType === 'CAR' ? (lang === Language.EN ? 'Car' : 'Mobil') : (lang === Language.EN ? 'Motorbike' : 'Motor'),
++      coverage: coverage === 'TLO' ? 'TLO' : 'All Risk',
++      sumInsured: price,
++      zone,
++      lines: buildPremiumLines({
++        sumInsured: price,
++        coverage,
++        baseRate: breakdown.rate,
++        basePremium: breakdown.basePremium,
++        addonsDetail: breakdown.addonsDetail,
++        tplLimit: addons.tplLimit,
++        paPassengerSeats: addons.paPassengerSeats,
++        adminFee: breakdown.adminFee,
++        stampDuty: breakdown.stampDuty,
++      }).lines,
++      total: breakdown.total,
++    });
++  }, [breakdown, lang, brand, model, year, vehicleType, coverage, price, zone, addons.tplLimit, addons.paPassengerSeats]);
++
+   const activeAddonCount =
+     (addons.flood ? 1 : 0) +
+     (addons.earthquake ? 1 : 0) +
+@@ -330,39 +357,24 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
+       </AgGlass>
+ 
+       {/* Hasil langsung + serah terima ke Penawaran / Beli Polis */}
+-      <section className="ag-dna-vault" aria-live="polite" aria-label={t('Premium estimate', 'Perkiraan premi')}>
+-        <span className="ag-dna-vault__sheen" aria-hidden="true" />
+-        <p className="ag-dna-vault__eyebrow">
+-          {t('Estimated premium per year (OJK rate)', 'Perkiraan premi per tahun (tarif OJK)')}
+-        </p>
+-        <p className="ag-display ag-dna-vault__amount mt-1.5">
+-          {breakdown ? formatIDR(breakdown.total) : 'Rp 0'}
+-        </p>
+-        {breakdown ? (
+-          <div className="ag-dna-vault__grid">
+-            <div className="ag-dna-vault__stat">
+-              <p className="ag-dna-vault__label">{t('Base premium', 'Premi dasar')}</p>
+-              <p className="ag-dna-vault__value">{formatIDR(breakdown.basePremium)}</p>
+-              <p className="ag-dna-vault__label mt-0.5">{t('Rate', 'Tarif')} {(breakdown.rate * 100).toFixed(2)}%</p>
+-            </div>
+-            <div className="ag-dna-vault__stat">
+-              <p className="ag-dna-vault__label">{t('Extensions', 'Perluasan')}</p>
+-              <p className="ag-dna-vault__value">{breakdown.addonPremium > 0 ? `+${formatIDR(breakdown.addonPremium)}` : 'Rp 0'}</p>
+-              <p className="ag-dna-vault__label mt-0.5">{t(`${activeAddonCount} selected`, `${activeAddonCount} dipilih`)}</p>
+-            </div>
+-          </div>
++      <section className="space-y-3" aria-live="polite" aria-label={t('Premium estimate', 'Perkiraan premi')}>
++        {slip ? (
++          <>
++            <PremiumSlipCard slip={slip} />
++            <PremiumSlipOpen slip={slip} lang={lang === Language.EN ? 'en' : 'id'} label={t('Open full screen, download image', 'Buka satu layar, unduh gambarnya')} />
++          </>
+         ) : (
+-          <p className="ag-dna-vault__meta mt-2">
++          <p className="ag-glass p-4 text-sm" style={{ color: 'var(--ag-ink2)' }}>
+             {t('Enter the province and sum insured to see the premium.', 'Isi provinsi dan nilai pertanggungan untuk melihat premi.')}
+           </p>
+         )}
+ 
+-        <div className="grid grid-cols-2 gap-2 mt-4">
++        <div className="grid grid-cols-2 gap-2">
+           <button
+             type="button"
+             disabled={!breakdown}
+             onClick={() => onStartQuote(buildPrefill())}
+-            className="ag-dna-vault__ghost ag-press"
++            className="ag-btn ag-btn--glass ag-press !px-3"
+           >
+             <FileText size={16} aria-hidden="true" /> {t('Create quote', 'Buat penawaran')}
+           </button>
+@@ -370,7 +382,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
+             type="button"
+             disabled={!breakdown}
+             onClick={() => onStartPurchase(buildPrefill())}
+-            className="ag-dna-vault__cta ag-press !mt-0"
++            className="ag-btn ag-btn--primary ag-press !px-3"
+           >
+             <ShoppingBag size={16} aria-hidden="true" /> {t('Buy policy', 'Beli polis')}
+           </button>
 diff --git a/components/agent/AgentQuoteBuilder.tsx b/components/agent/AgentQuoteBuilder.tsx
-index 46c42bd..c5184fa 100644
+index c5184fa..5cd508d 100644
 --- a/components/agent/AgentQuoteBuilder.tsx
 +++ b/components/agent/AgentQuoteBuilder.tsx
-@@ -32,6 +32,7 @@ import LifeInsuranceWizard from './LifeInsuranceWizard';
- import AgentPremiumCalculator, { type AgentCalculatorPrefill } from './AgentPremiumCalculator';
- import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
- import AgStepHeader from './ui/AgStepHeader';
-+import QuotePremiumCard from './ui/QuotePremiumCard';
+@@ -35,8 +35,9 @@ import AgStepHeader from './ui/AgStepHeader';
+ import QuotePremiumCard from './ui/QuotePremiumCard';
  import { useFocusBar } from './ui/focusBar';
  import { usePartnerReady, whatsAppLink, type PartnerContact } from './ready/partnerReady';
- import { PremiumLinesList } from '../shared/PremiumLinesList';
-@@ -601,6 +602,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
-     return {};
-   };
+-import { PremiumLinesList } from '../shared/PremiumLinesList';
++import { PremiumSlipOpen } from '../shared/premium/PremiumSlip';
+ import { buildPremiumLines } from '../../services/premiumLines';
++import { buildPremiumSlip } from '../../services/premiumSlip';
+ import TravelInsuranceWizard from '../TravelInsuranceWizard';
+ import PAInsuranceWizard from '../PAInsuranceWizard';
+ import MPARInsuranceWizard from '../MPARInsuranceWizard';
+@@ -642,6 +643,34 @@ const AgentQuoteBuilder: React.FC<Props> = ({
+     ? (insurerQuotePricing?.totalPremium ?? 0)
+     : Math.max(0, basePremium - discountAmount);
  
-+  const pctLocale = lang === Language.EN ? 'en-US' : 'id-ID';
-   const isVehicleQuickQuote = quoteMode === 'penawaran' && (product === 'CAR' || product === 'MOTORCYCLE');
-   // v2.20.0 — penawaran cepat memakai aturan underwriting yang sama dengan
-   // pembelian. Data yang belum ditanyakan di penawaran diasumsikan: mobil
-@@ -1684,52 +1686,23 @@ const AgentQuoteBuilder: React.FC<Props> = ({
-                 </div>
-               </StepInfoDrawer>
++  // v2.112.0 — lembar rincian premi. v2.27.0: setiap komponen satu baris.
++  const quoteSlip = vehiclePremiumBreakdown && insurerQuotePricing
++    ? buildPremiumSlip({
++        lang: lang === Language.EN ? 'en' : 'id',
++        insurer: selectedInsurer ? { name: selectedInsurer.name, code: selectedInsurer.code, logoUrl: selectedInsurer.logo_url } : null,
++        vehicle: `${carInputs.brand} ${carInputs.model} ${carInputs.year}`,
++        coverage: carInputs.coverage === 'TLO' ? 'TLO' : 'All Risk',
++        sumInsured: carInputs.price,
++        zone: getZone(carInputs.province),
++        lines: buildPremiumLines({
++          sumInsured: carInputs.price,
++          coverage: carInputs.coverage,
++          baseRate: vehiclePremiumBreakdown.rate,
++          basePremium: vehiclePremiumBreakdown.basePremium - vehiclePremiumBreakdown.loadingAmount,
++          loadingPct: vehiclePremiumBreakdown.loadingPct,
++          loadingAmount: vehiclePremiumBreakdown.loadingAmount,
++          addonsDetail: vehiclePremiumBreakdown.addonsDetail,
++          tplLimit: addons.tplLimit,
++          paPassengerSeats: addons.paPassengerSeats,
++          adminFee: insurerQuotePricing.policyCost,
++          stampDuty: insurerQuotePricing.insurerStampDuty,
++          discountAmount: insurerQuotePricing.discountAmount,
++          discountRate: insurerQuotePricing.discountRate,
++        }).lines,
++        total: insurerQuotePricing.totalPremium,
++      })
++    : null;
++
+   const canProceedClient = customerName.trim().length > 0;
  
--              {/* Compact Hero Premium & Discount Card */}
--              <div
--                className="rounded-2xl p-4 text-white bg-slate-900 dark:bg-white/10 dark:border dark:border-white/10 shadow-sm space-y-2.5"
--              >
--                <div className="flex items-start justify-between gap-2">
--                  <div>
--                    <p className="text-2xs font-black uppercase tracking-widest text-brand-300">
--                      {carInputs.brand} {carInputs.model} ({carInputs.year})
--                    </p>
--                    <p className="text-xs text-white/80">
--                      {clientName || t('Prospective customer', 'Calon nasabah')} · {formatIDR(carInputs.price)} · Rate {((vehiclePremiumBreakdown?.rate ?? getBaseRateByBand(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.coverage, getZone(carInputs.province), getVehicleCategory(carInputs.price), 'MID')) * 100).toFixed(2)}%
--                    </p>
--                  </div>
--                  <div className="flex items-center gap-1.5 shrink-0">
--                    <label htmlFor="agent-quote-discount-quote" className="text-2xs font-bold text-white/75">
--                      {t('Disc %', 'Diskon %')}
--                    </label>
--                    <input
--                      id="agent-quote-discount-quote"
--                      type="number"
--                      min="0"
--                      max={isVehicleQuickQuote ? discountCapPercent : 15}
--                      step="0.5"
--                      inputMode="decimal"
--                      value={discountRate}
--                      onChange={event => setDiscountRate(Math.min(isVehicleQuickQuote ? discountCapPercent : 15, Math.max(0, Number(event.target.value) || 0)))}
--                      className="w-16 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-right text-xs font-black text-white focus:outline-none focus:ring-2 focus:ring-brand-400/50"
--                      aria-describedby="agent-quote-discount-quote-note"
--                    />
--                  </div>
--                </div>
+   // Lanjut dari step client → ringkasan. Jika nama + HP belum tersimpan di CRM,
+@@ -1702,32 +1731,13 @@ const AgentQuoteBuilder: React.FC<Props> = ({
+                 discountNote={`${t('Max', 'Maks')} ${discountCapPercent.toLocaleString(pctLocale, { maximumFractionDigits: 1 })}% · ${t('indicative', 'indikatif')}`}
+                 discountId="agent-quote-discount-quote"
+                 onDiscountChange={raw => setDiscountRate(Math.min(isVehicleQuickQuote ? discountCapPercent : 15, Math.max(0, Number(raw) || 0)))}
+-              />
 -
--                <div className="flex items-end justify-between gap-2 pt-2 border-t border-white/10">
--                  <div>
--                    <p className="text-2xs font-bold uppercase tracking-wider text-white/70">{t('Est. Annual Premium', 'Est. Premi Tahunan')}</p>
--                    <p className="text-2xl font-black tracking-tight tabular-nums">{formatIDR(premium)}</p>
--                  </div>
--                  <div className="text-right text-2xs text-white/75 space-y-0.5">
--                    <p>{t('Base premium', 'Premi dasar')}: {formatIDR(basePremium)}</p>
--                    {discountAmount > 0 && <p className="text-brand-300">Diskon {discountRate}%: −{formatIDR(discountAmount)}</p>}
--                    <p id="agent-quote-discount-quote-note" className="text-[10px] text-white/55">
--                      Maks {discountCapPercent.toFixed(1)}% · indikatif
--                    </p>
--                  </div>
--                </div>
--              </div>
-+              {/* Kartu premi dan diskon. Angka dan batasnya dari hitungan di atas. */}
-+              <QuotePremiumCard
-+                premiumLabel={`${t('Est. premium for', 'Estimasi premi')} ${carInputs.brand} ${carInputs.model} (${carInputs.year})`}
-+                unit={t('/year', '/tahun')}
-+                meta={[clientName || t('Prospective customer', 'Calon nasabah'), formatIDR(carInputs.price), `Rate ${((vehiclePremiumBreakdown?.rate ?? getBaseRateByBand(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.coverage, getZone(carInputs.province), getVehicleCategory(carInputs.price), 'MID')) * 100).toLocaleString(pctLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`]}
-+                premium={premium}
-+                basePremiumLabel={t('Base premium', 'Premi dasar')}
-+                basePremium={basePremium}
-+                discountAmount={discountAmount}
-+                discountRate={discountRate}
-+                discountMax={isVehicleQuickQuote ? discountCapPercent : 15}
-+                discountLabel={t('Customer discount', 'Diskon untuk nasabah')}
-+                discountRowLabel={`${t('Discount', 'Diskon')} ${discountRate.toLocaleString(pctLocale)}%`}
-+                discountNote={`${t('Max', 'Maks')} ${discountCapPercent.toLocaleString(pctLocale, { maximumFractionDigits: 1 })}% · ${t('indicative', 'indikatif')}`}
-+                discountId="agent-quote-discount-quote"
-+                onDiscountChange={raw => setDiscountRate(Math.min(isVehicleQuickQuote ? discountCapPercent : 15, Math.max(0, Number(raw) || 0)))}
-+              />
- 
-               {vehiclePremiumBreakdown && insurerQuotePricing && (
-                 <StepInfoDrawer title={t('Detailed premium breakdown', 'Rincian premi lengkap')} summary={`${t('Gross', 'Bruto')} ${formatIDR(insurerQuotePricing.grossPremium)}`}>
-@@ -1804,45 +1777,31 @@ const AgentQuoteBuilder: React.FC<Props> = ({
-           {/* ─── STEP SUMMARY: Non-vehicle Quick Quote (Travel / PA / MPAR) ─── */}
-           {step === 'summary' && product && (
-             <div className="space-y-3">
--              <div
--                className="rounded-2xl p-4 text-white bg-slate-900 dark:bg-white/10 dark:border dark:border-white/10 shadow-sm space-y-3"
-+              <QuotePremiumCard
-+                premiumLabel={(p => `${t('Est. premium for', 'Estimasi premi')} ${p ? t(p.enLabel, p.idLabel) : product}`)(PRODUCTS.find(p => p.type === product))}
-+                premium={premium}
-+                basePremiumLabel={t('Base premium', 'Premi dasar')}
-+                basePremium={basePremium}
-+                discountAmount={discountAmount}
-+                discountRate={discountRate}
-+                discountMax={15}
-+                discountLabel={t('Customer discount', 'Diskon untuk nasabah')}
-+                discountRowLabel={`${t('Discount', 'Diskon')} ${discountRate.toLocaleString(pctLocale)}%`}
-+                discountNote={t('Max 15% · indicative estimate', 'Maks 15% · estimasi indikatif')}
-+                discountId="agent-quote-discount"
-+                onDiscountChange={raw => setDiscountRate(Math.min(15, Math.max(0, Number(raw) || 0)))}
-               >
--                <div className="flex items-center justify-between gap-2">
--                  <div>
--                    <p className="text-2xs font-black uppercase tracking-widest text-brand-300">{t('Quote Summary', 'Ringkasan Penawaran')} · {product}</p>
--                    <p className="text-2xl font-black tabular-nums mt-0.5">{formatIDR(premium)}</p>
--                  </div>
--                  <div className="flex items-center gap-1.5">
--                    <label htmlFor="agent-quote-discount" className="text-2xs font-bold text-white/75">{t('Disc %', 'Diskon %')}</label>
--                    <input
--                      id="agent-quote-discount"
--                      type="number"
--                      min="0"
--                      max="15"
--                      step="0.5"
--                      inputMode="decimal"
--                      value={discountRate}
--                      onChange={event => setDiscountRate(Math.min(15, Math.max(0, Number(event.target.value) || 0)))}
--                      className="w-16 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-right text-xs font-black text-white focus:outline-none focus:ring-2 focus:ring-brand-400/50"
--                      aria-describedby="agent-quote-discount-note"
--                    />
--                  </div>
--                </div>
--                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-white/10">
-+                <div className="agb-premi__name">
-+                  <label htmlFor="agent-quote-customer">{t('Customer name (optional)', 'Nama calon nasabah (opsional)')}</label>
-                   <input
-+                    id="agent-quote-customer"
-                     type="text"
-                     value={customerName}
-                     onChange={e => setCustomerName(e.target.value)}
--                    placeholder={t('Customer name (optional)', 'Nama calon nasabah (opsional)')}
--                    className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white placeholder:text-white/50 focus:outline-none"
-+                    autoComplete="off"
-                   />
--                  <div className="text-right text-2xs text-white/75 self-center">
--                    <span>{t('Base premium', 'Premi dasar')}: {formatIDR(basePremium)}</span>
--                    {discountAmount > 0 && <span className="ml-2 text-brand-300">−{formatIDR(discountAmount)}</span>}
--                    <p id="agent-quote-discount-note" className="text-[10px] text-white/55">{t('Max 15% indicative estimate', 'Maks 15% estimasi indikatif')}</p>
--                  </div>
-                 </div>
--              </div>
+-              {vehiclePremiumBreakdown && insurerQuotePricing && (
+-                <StepInfoDrawer title={t('Detailed premium breakdown', 'Rincian premi lengkap')} summary={`${t('Gross', 'Bruto')} ${formatIDR(insurerQuotePricing.grossPremium)}`}>
+-                  {/* v2.27.0 — setiap komponen premi tampil sebagai baris sendiri. */}
+-                  <PremiumLinesList
+-                    lines={buildPremiumLines({
+-                      sumInsured: carInputs.price,
+-                      coverage: carInputs.coverage,
+-                      baseRate: vehiclePremiumBreakdown.rate,
+-                      basePremium: vehiclePremiumBreakdown.basePremium - vehiclePremiumBreakdown.loadingAmount,
+-                      loadingPct: vehiclePremiumBreakdown.loadingPct,
+-                      loadingAmount: vehiclePremiumBreakdown.loadingAmount,
+-                      addonsDetail: vehiclePremiumBreakdown.addonsDetail,
+-                      tplLimit: addons.tplLimit,
+-                      paPassengerSeats: addons.paPassengerSeats,
+-                      adminFee: insurerQuotePricing.policyCost,
+-                      stampDuty: insurerQuotePricing.insurerStampDuty,
+-                      discountAmount: insurerQuotePricing.discountAmount,
+-                      discountRate: insurerQuotePricing.discountRate,
+-                    }).lines}
+-                    total={insurerQuotePricing.totalPremium}
+-                    totalLabel={t('Total premium', 'Total premi')}
+-                  />
+-                </StepInfoDrawer>
+-              )}
++              >
++                {quoteSlip && (
++                  <div className="mt-3.5">
++                    <PremiumSlipOpen slip={quoteSlip} lang={lang === Language.EN ? 'en' : 'id'} />
++                  </div>
++                )}
 +              </QuotePremiumCard>
  
                <QuotationPaymentSelector
                  value={paymentSelection}
-diff --git a/components/agent/ui/QuotePremiumCard.tsx b/components/agent/ui/QuotePremiumCard.tsx
+diff --git a/components/agent/VehicleUnderwritingWizard.tsx b/components/agent/VehicleUnderwritingWizard.tsx
+index 0934f55..c50eb74 100644
+--- a/components/agent/VehicleUnderwritingWizard.tsx
++++ b/components/agent/VehicleUnderwritingWizard.tsx
+@@ -42,8 +42,9 @@ import { combineTermBreakdowns } from '../../services/policyTermPricing';
+ import { safeAgentUrl } from '../../services/agentSecurity';
+ import { stripAgentContactFromClient } from '../../supabase/functions/_shared/clientContact';
+ import { formatIDR } from '../car-wizard/WizardUI';
+-import { PremiumLinesList } from '../shared/PremiumLinesList';
++import { PremiumSlipPeek, usePremiumSlip } from '../shared/premium/PremiumSlip';
+ import { buildPremiumLines } from '../../services/premiumLines';
++import { buildPremiumSlip } from '../../services/premiumSlip';
+ import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
+ import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
+ import SurveyPhotoFindings from '../shared/SurveyPhotoFindings';
+@@ -1142,6 +1143,46 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
+     };
+   };
+ 
++  /**
++   * v2.112.0 — lembar rincian premi untuk langkah ringkasan dan bilah bawah.
++   * v2.27.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung) dan
++   * jumlahnya sama dengan total yang ditagih.
++   */
++  const orderSlip = () => {
++    const breakdown = pricedBreakdown();
++    const priced = agentPricing(breakdown);
++    return buildPremiumSlip({
++      insurer: selectedInsurerProduct
++        ? { name: selectedInsurerProduct.insurer_name, code: selectedInsurerProduct.insurer_code, logoUrl: selectedInsurerProduct.insurer_logo_url }
++        : null,
++      vehicle: `${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`,
++      coverage: coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO',
++      sumInsured,
++      termYears,
++      zone,
++      period: step >= 4 ? `${formatDateId(policyStart)} s/d ${formatDateId(policyEnd)}` : undefined,
++      lines: buildPremiumLines({
++        sumInsured,
++        coverage: coverageType,
++        baseRate: breakdown.rate,
++        basePremium: breakdown.basePremium - breakdown.loadingAmount,
++        loadingPct: breakdown.loadingPct,
++        loadingAmount: breakdown.loadingAmount,
++        addonsDetail: breakdown.addonsDetail,
++        tplLimit: addons.tplLimit,
++        paPassengerSeats: addons.paPassengerSeats,
++        adminFee: breakdown.adminFee,
++        stampDuty: breakdown.stampDuty,
++        applicationFee: AGENT_APPLICATION_FEE,
++        deliveryFee,
++        discountAmount: priced.discountAmount,
++        discountRate: priced.discountRateApplied,
++        termYears,
++      }).lines,
++      total: priced.payable,
++    });
++  };
++
+   // Step 2: Pilih Asuransi — must carry the exact insurer product that the agent selected.
+   const canProceedStep2 = Boolean(
+     !loadingProducts &&
+@@ -2520,7 +2561,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
+     const discountAmt = priced.discountAmount;
+     const commAmt = Math.round(priced.premiumBase * priced.effectiveCommRate);
+     const coins = Math.floor(priced.premiumBase * tierCoinRate / 1000);
+-    const grandTotal = priced.payable;
+     const quickDiscountPcts = Array.from(
+       new Set([0, 5, 10, 15, maxDiscPct].filter(p => p >= 0 && p <= maxDiscPct)),
+     ).sort((a, b) => a - b);
+@@ -2544,25 +2584,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
+           ? 'Review manual admin'
+           : 'Foto terverifikasi';
+ 
+-    const premiumLines = buildPremiumLines({
+-      sumInsured,
+-      coverage: coverageType,
+-      baseRate: breakdown.rate,
+-      basePremium: breakdown.basePremium - breakdown.loadingAmount,
+-      loadingPct: breakdown.loadingPct,
+-      loadingAmount: breakdown.loadingAmount,
+-      addonsDetail: breakdown.addonsDetail,
+-      tplLimit: addons.tplLimit,
+-      paPassengerSeats: addons.paPassengerSeats,
+-      adminFee: breakdown.adminFee,
+-      stampDuty: breakdown.stampDuty,
+-      applicationFee: AGENT_APPLICATION_FEE,
+-      deliveryFee,
+-      discountAmount: discountAmt,
+-      discountRate: priced.discountRateApplied,
+-      termYears,
+-    }).lines;
+-
+     return (
+       <div className="space-y-4" data-coach-done="holder">
+         {/* Unified Customer Input Card — NO old/new customer split */}
+@@ -2749,7 +2770,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
+             </div>
+ 
+             <p className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-snug">
+-              Diskon dipotong langsung dari komisi mitra dan diverifikasi ulang oleh server saat pengajuan.
++              Maksimal {maxDiscPct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%, sama dengan komisi produk ini. Diskon dipotong langsung dari komisi mitra dan diverifikasi ulang oleh server saat pengajuan.
+             </p>
+           </SectionCard>
+         )}
+@@ -2769,47 +2790,20 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
+             <p className="text-2xs text-neutral-500 dark:text-neutral-400">
+               {surveyStatusLabel}
+             </p>
++            <p className="text-2xs text-neutral-500 dark:text-neutral-400">
++              {name}, kode {code}{cat ? `, kategori ${cat}` : ''}
++            </p>
+           </div>
+ 
+-          <div className="flex flex-wrap items-center gap-1.5">
+-            <span className="inline-flex items-center gap-1 bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-200 font-semibold text-2xs px-2.5 py-0.5 rounded-full">
+-              <FileText className="w-3 h-3" /> {code} — {name}
+-            </span>
+-            {selectedInsurerProduct && (
+-              <span className="inline-flex items-center bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 font-semibold text-2xs px-2.5 py-0.5 rounded-full">
+-                {selectedInsurerProduct.insurer_name ?? selectedInsurerProduct.insurer_code}
+-              </span>
+-            )}
+-            <ZoneBadge zone={zone} />
+-          </div>
+-
+-          <div className="rounded-xl bg-neutral-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
+-            <div>
+-              <p className="text-2xs font-medium text-neutral-500 dark:text-neutral-400">
+-                Total bayar · polis {termYears > 1 ? `${termYears} tahun, ` : ''}{formatDateId(policyStart)} s/d {formatDateId(policyEnd)}
+-              </p>
+-              <p className="text-xl font-bold text-neutral-900 dark:text-white tabular-nums">
+-                {formatIDR(grandTotal)}
+-              </p>
+-              {discountAmt > 0 && (
+-                <p className="text-2xs text-brand-700 dark:text-brand-300 font-semibold tabular-nums">
+-                  Sudah dipotong diskon {currentDiscPct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}% (-{formatIDR(discountAmt)})
+-                </p>
+-              )}
+-            </div>
+-            <div className="text-right text-2xs text-neutral-500 dark:text-neutral-400 tabular-nums">
+-              <p>Tarif OJK <strong className="text-neutral-800 dark:text-neutral-200">{(breakdown.rate * 100).toFixed(2)}%</strong></p>
+-              {cat && <p>Kategori {cat}</p>}
+-            </div>
+-          </div>
++          <PremiumSlipPeek
++            slip={orderSlip()}
++            hint={discountAmt > 0
++              ? `Sudah dipotong diskon ${currentDiscPct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
++              : `Total bayar, polis ${termYears} tahun`}
++          />
+ 
+-          {breakdown.loadingAmount > 0 && (
+-            <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 px-3 py-2 flex items-center justify-between">
+-              <span className="text-2xs font-semibold text-amber-800 dark:text-amber-200">
+-                Loading usia kendaraan {breakdown.loadingPct}% · sudah termasuk di total
+-              </span>
+-              <span className="text-xs font-bold text-amber-800 dark:text-amber-200 ag-num tabular-nums">+{formatIDR(breakdown.loadingAmount)}</span>
+-            </div>
++          {maxDisc <= 0 && (
++            <p className="text-2xs text-neutral-500 dark:text-neutral-400">Produk ini belum bisa diberi diskon.</p>
+           )}
+ 
+           {selectedEvaluation && selectedEvaluation.findings.length > 0 && (
+@@ -2931,22 +2925,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
+           )}
+         </SectionCard>
+ 
+-        {/* Collapsible full fee breakdown & discount policy note */}
+-        <StepInfoDrawer
+-          title="Rincian premi & diskon"
+-          summary={`${premiumLines.length} komponen, total ${formatIDR(grandTotal)}`}
+-        >
+-          {/* v2.27.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung)
+-              dan jumlahnya sama dengan Total Premi di atas. */}
+-          <PremiumLinesList lines={premiumLines} total={grandTotal} />
+-          {/* v2.27.0 — diskon maks. = komisi produk (maks. 25%), dibiayai dari komisi agen. */}
+-          <p className="mt-2 pt-2 border-t border-neutral-100 dark:border-white/10 text-[11px] text-neutral-500 dark:text-neutral-400">
+-            {maxDisc > 0
+-              ? `Diskon maksimal ${(maxDisc * 100).toFixed(0)}%, sama dengan komisi produk ini. Setiap diskon yang Anda berikan mengurangi komisi Anda.`
+-              : 'Produk ini belum bisa diberi diskon.'}
+-          </p>
+-        </StepInfoDrawer>
+-
+         {/* v2.35.0 — yang masih kurang sebelum order bisa diajukan */}
+         <AnimatePresence initial={false}>
+           {step4Missing.length > 0 && (
+@@ -3224,6 +3202,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
+     : [];
+   const lowestTotal = listTotals.length > 0 ? Math.min(...listTotals) : null;
+   const pricesDiffer = listTotals.some(v => v !== lowestTotal);
++  // Total di bilah bawah membuka rinciannya di setiap langkah setelah asuransi dipilih.
++  const barSlip = usePremiumSlip(stickyPricing && step < 5 ? orderSlip() : null);
+   const stickyCommAmt = stickyPricing ? Math.round(stickyPricing.premiumBase * stickyPricing.effectiveCommRate) : null;
+ 
+   // Judul dan tombol mundur ada di bar atas aplikasi. Di layar pertama dan
+@@ -3272,6 +3252,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
+             ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : lowestTotal ?? estimateTotal ?? 0))
+             : undefined
+         }
++        onLivePremium={stickyPricing && step < 5 ? barSlip.open : undefined}
+         livePremiumSub={selectedInsurerProduct?.insurer_name ?? (coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}
+         livePremiumExtra={
+           stickyCommAmt !== null && step < 5 ? (
+@@ -3290,6 +3271,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
+       >
+         {renderCurrentStep()}
+       </StepFlowShell>
++      {barSlip.viewer}
+     </div>
+   );
+ };
+diff --git a/components/agent/quick/AgentQuickQuote.tsx b/components/agent/quick/AgentQuickQuote.tsx
+index 838cc5f..478b1ac 100644
+--- a/components/agent/quick/AgentQuickQuote.tsx
++++ b/components/agent/quick/AgentQuickQuote.tsx
+@@ -19,7 +19,8 @@ import { getAgentQuotes, saveQuote } from '../../../services/commissions';
+ import { PROVINCES, TPL_OPTIONS, getZone, type AddOns, type CoverageType } from '../../../services/ojkRates';
+ import { listWords, missingVehicleFields, vehicleFromStnk, vehicleValue } from '../../../services/stnkVehicle';
+ import { useMyTierCoinRate } from '../../../hooks/useMyTierCoinRate';
+-import { PremiumLinesList } from '../../shared/PremiumLinesList';
++import { PremiumSlipCard, PremiumSlipOpen, PremiumSlipPeek } from '../../shared/premium/PremiumSlip';
++import { buildPremiumSlip } from '../../../services/premiumSlip';
+ import { useToast } from '../../ui';
+ import VehicleUnderwritingWizard from '../VehicleUnderwritingWizard';
+ import {
+@@ -522,7 +523,7 @@ const AgentQuickQuote: React.FC<Props> = ({
+           {view === 'saved' && saved && (
+             <SavedView
+               data={saved.data}
+-              livePayable={liveSaved?.payable ?? null}
++              livePrice={liveSaved}
+               notice={notice}
+               agentName={agent?.name ?? ''}
+               agentCode={agent?.agent_code ?? ''}
+@@ -537,6 +538,7 @@ const AgentQuickQuote: React.FC<Props> = ({
+ 
+       <DetailSheet
+         open={Boolean(detailProduct && detailPrice)}
++        vehicle={vehicle}
+         price={detailPrice}
+         discountRate={discountRate}
+         onDiscount={setDiscountRate}
+@@ -958,8 +960,20 @@ const InsurersView: React.FC<{
+ 
+ /* ══ Rincian (lembar bawah) ════════════════════════════════════════════════ */
+ 
++/** Lembar rincian dari hitungan yang tampil; angka dan barisnya tidak dihitung ulang. */
++const slipOf = (price: QuickQuotePrice, vehicle: Pick<QuickQuoteVehicle, 'brand' | 'model' | 'year'>) => buildPremiumSlip({
++  insurer: { name: price.product.insurer_name, code: price.product.insurer_code, logoUrl: price.product.insurer_logo_url },
++  vehicle: `${vehicle.brand} ${vehicle.model} ${vehicle.year}`,
++  coverage: coverageLabel(price.breakdown.coverageType),
++  sumInsured: price.breakdown.sumInsured,
++  zone: price.breakdown.zone,
++  lines: price.lines,
++  total: price.payable,
++});
++
+ const DetailSheet: React.FC<{
+   open: boolean;
++  vehicle: QuickQuoteVehicle;
+   price: QuickQuotePrice | null;
+   discountRate: number;
+   onDiscount: (r: number) => void;
+@@ -972,26 +986,23 @@ const DetailSheet: React.FC<{
+   onSave: () => void;
+   onBuy: () => void;
+   onClose: () => void;
+-}> = ({ open, price, discountRate, onDiscount, customerName, onCustomerName, customerPhone, onCustomerPhone, matchedClientName, saving, onSave, onBuy, onClose }) => {
++}> = ({ open, vehicle, price, discountRate, onDiscount, customerName, onCustomerName, customerPhone, onCustomerPhone, matchedClientName, saving, onSave, onBuy, onClose }) => {
+   const cap = price ? productDiscountCap(price.product) : 0;
+   const steps = useMemo(() => {
+     if (cap <= 0) return [];
+     const base = [0, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.25].filter(s => s < cap - 1e-9);
+     return [...base, cap];
+   }, [cap]);
++  const slip = price ? slipOf(price, vehicle) : null;
+   const notes = price?.evaluation.findings.filter(f => f.severity !== 'DECLINE').map(f => f.message) ?? [];
+   return (
+     <AgBottomSheet open={open} onClose={onClose}
+-      title={price?.product.insurer_name ?? 'Rincian premi'}
+-      subtitle={price ? `${coverageLabel(price.breakdown.coverageType)} · harga pertanggungan ${rp(price.breakdown.sumInsured)}` : undefined}>
+-      {price && (
++      title="Hitungan Anda">
++      {price && slip && (
+         <div className="aqq space-y-4">
+-          <div className="aqq-card !p-0">
+-            <div className="px-4 pt-4">
+-              <p className="ag-caption">Total bayar nasabah</p>
+-              <p className="aqq-num text-[28px] font-extrabold leading-tight tracking-[-0.02em]"><AgCountUp value={price.payable} format={rp} durationMs={280} /></p>
+-            </div>
+-            <PremiumLinesList lines={price.lines} total={price.payable} totalLabel="Total bayar" className="px-4 pb-4 pt-2" />
++          <div className="space-y-3">
++            <PremiumSlipCard slip={slip} />
++            <PremiumSlipOpen slip={slip} label="Buka satu layar, unduh gambarnya" />
+           </div>
+ 
+           {steps.length > 0 && (
+@@ -1053,7 +1064,7 @@ const DetailSheet: React.FC<{
+ 
+ const SavedView: React.FC<{
+   data: QuickQuoteData;
+-  livePayable: number | null;
++  livePrice: QuickQuotePrice | null;
+   notice: { tone: 'warn' | 'danger'; text: string } | null;
+   agentName: string;
+   agentCode: string;
+@@ -1061,13 +1072,24 @@ const SavedView: React.FC<{
+   onEdit: () => void;
+   onNew: () => void;
+   onCopied: () => void;
+-}> = ({ data, livePayable, notice, agentName, agentCode, onBuy, onEdit, onNew, onCopied }) => {
++}> = ({ data, livePrice, notice, agentName, agentCode, onBuy, onEdit, onNew, onCopied }) => {
+   const reduce = useReducedMotion();
+   const ready = usePartnerReady();
+   const textFor = (from: PartnerContact) =>
+     buildQuickQuoteShareText(data, { customerName: data.customer_name, agentName: from.name || agentName, agentCode, agentPhone: from.phone });
+   const extras = addonSummary(data.addons);
+   const unavailable = notice?.tone === 'danger';
++  // Hitungan yang disimpan tetap punya rinciannya walau harga terbarunya belum terbaca.
++  const slip = livePrice ? slipOf(livePrice, data.vehicle) : buildPremiumSlip({
++    insurer: { name: data.insurer.name, code: data.insurer.code, logoUrl: data.insurer.logo_url },
++    vehicle: `${data.vehicle.brand} ${data.vehicle.model} ${data.vehicle.year}`,
++    coverage: coverageLabel(data.coverage),
++    sumInsured: data.vehicle.sumInsured,
++    zone: data.vehicle.province ? getZone(data.vehicle.province) : null,
++    lines: data.pricing.lines,
++    total: data.pricing.payable,
++    date: data.saved_at ? new Date(data.saved_at) : undefined,
++  });
+   const copy = () => ready.askContact(async from => {
+     try { await navigator.clipboard?.writeText(textFor(from)); onCopied(); } catch { /* clipboard ditolak: tidak apa-apa */ }
+   });
+@@ -1092,18 +1114,10 @@ const SavedView: React.FC<{
+         </div>
+       )}
+ 
++      <PremiumSlipPeek slip={slip} hint={`${coverageLabel(data.coverage)}${extras.length ? ` + ${extras.join(', ')}` : ''}, per tahun`} />
++
+       <section className="aqq-card" aria-label="Ringkasan hitungan">
+-        <div className="flex items-start justify-between gap-3">
+-          <div className="min-w-0">
+-            <p className="text-[15px] font-bold">{data.insurer.name ?? 'Asuransi'}</p>
+-            <p className="ag-caption">{coverageLabel(data.coverage)}{extras.length ? ` + ${extras.join(', ')}` : ''}</p>
+-          </div>
+-          <div className="shrink-0 text-right">
+-            <p className="aqq-num text-[20px] font-bold"><AgCountUp value={livePayable ?? data.pricing.payable} format={rp} /></p>
+-            <p className="ag-caption">per tahun</p>
+-          </div>
+-        </div>
+-        <dl className="aqq-readout mt-4">
++        <dl className="aqq-readout">
+           <div><dt>Kendaraan</dt><dd>{data.vehicle.brand} {data.vehicle.model} {data.vehicle.year}</dd></div>
+           <div><dt>Nomor polisi</dt><dd>{data.vehicle.plate || '-'}</dd></div>
+           <div><dt>Harga pertanggungan</dt><dd className="aqq-num">{rp(data.vehicle.sumInsured)}</dd></div>
+diff --git a/components/agent/ui/BukitHero.tsx b/components/agent/ui/BukitHero.tsx
+index 609c302..b040b7b 100644
+--- a/components/agent/ui/BukitHero.tsx
++++ b/components/agent/ui/BukitHero.tsx
+@@ -13,6 +13,7 @@
+ // melaju.py), tepi halamannya SVG supaya warnanya ikut mode terang dan gelap.
+ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+ import { useScrollChrome } from '../../shared/nav';
++import { PAPER_EDGES } from '../../shared/paperEdges';
+ 
+ export type DayPart = 'pagi' | 'siang' | 'sore' | 'malam';
+ 
+@@ -58,17 +59,11 @@ export function warmHeroArt(tierLayers: number, part: DayPart = currentPart()):
+ }
+ 
+ /* Tepi kertas: satu gelombang dan dua bayangan tipis di belakangnya. */
+-const EDGES = [
+-  'M0 16 C48 5 104 3 164 12 S292 31 390 13 V40 H0 Z',
+-  'M0 9 C70 22 132 27 202 18 S330 4 390 14 V40 H0 Z',
+-  'M0 19 C60 26 118 20 178 11 S306 5 390 20 V40 H0 Z',
+-  'M0 12 C56 3 126 8 196 19 S326 24 390 9 V40 H0 Z',
+-] as const;
+ export const AgPaperEdge: React.FC<{ shape?: 0 | 1 | 2 | 3 }> = ({ shape = 0 }) => (
+   <svg className="agb-edge" viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+-    <path className="agb-edge__far" d={EDGES[shape]} transform="translate(0 -5)" />
+-    <path className="agb-edge__near" d={EDGES[shape]} transform="translate(0 -2)" />
+-    <path className="agb-edge__sheet" d={EDGES[shape]} />
++    <path className="agb-edge__far" d={PAPER_EDGES[shape]} transform="translate(0 -5)" />
++    <path className="agb-edge__near" d={PAPER_EDGES[shape]} transform="translate(0 -2)" />
++    <path className="agb-edge__sheet" d={PAPER_EDGES[shape]} />
+   </svg>
+ );
+ 
+diff --git a/components/shared/PremiumLinesList.tsx b/components/shared/PremiumLinesList.tsx
+deleted file mode 100644
+index accadf9..0000000
+--- a/components/shared/PremiumLinesList.tsx
++++ /dev/null
+@@ -1,43 +0,0 @@
+-import React from 'react';
+-import { formatIDR } from '../car-wizard/WizardUI';
+-import type { PremiumLine } from '../../services/premiumLines';
+-
+-/**
+- * v2.27.0 — rincian premi per baris. Setiap komponen (premi dasar, banjir,
+- * huru-hara, bengkel resmi, biaya polis, materai, dst.) tampil sendiri,
+- * tidak digabung, dan jumlah semua baris sama dengan total yang ditagih.
+- */
+-export const PremiumLinesList: React.FC<{
+-  lines: PremiumLine[];
+-  total?: number;
+-  totalLabel?: string;
+-  className?: string;
+-}> = ({ lines, total, totalLabel = 'Total bayar', className = '' }) => (
+-  <div className={`divide-y divide-slate-100 dark:divide-white/10 text-xs ${className}`}>
+-    {lines.map((line) => (
+-      <div key={line.key} className="flex items-start justify-between gap-3 py-1.5">
+-        <div className="min-w-0">
+-          <p className={line.group === 'discount' ? 'text-brand-700 dark:text-brand-300 font-semibold' : 'text-slate-600 dark:text-slate-300'}>
+-            {line.label}
+-          </p>
+-          {line.note && <p className="text-[11px] leading-4 text-slate-400">{line.note}</p>}
+-        </div>
+-        <span
+-          className={`shrink-0 tabular-nums font-semibold ${
+-            line.group === 'discount' ? 'text-brand-700 dark:text-brand-300' : 'text-slate-700 dark:text-slate-200'
+-          }`}
+-        >
+-          {line.amount < 0 ? `− ${formatIDR(-line.amount)}` : line.amount === 0 ? 'Termasuk' : formatIDR(line.amount)}
+-        </span>
+-      </div>
+-    ))}
+-    {total !== undefined && (
+-      <div className="flex items-center justify-between gap-3 pt-2.5 pb-1">
+-        <span className="text-[13px] font-bold text-slate-900 dark:text-white">{totalLabel}</span>
+-        <span className="text-[13px] font-black tabular-nums text-slate-900 dark:text-white">{formatIDR(total)}</span>
+-      </div>
+-    )}
+-  </div>
+-);
+-
+-export default PremiumLinesList;
+diff --git a/components/shared/StepFlowShell.tsx b/components/shared/StepFlowShell.tsx
+index 34de61d..334c9a3 100644
+--- a/components/shared/StepFlowShell.tsx
++++ b/components/shared/StepFlowShell.tsx
+@@ -7,7 +7,7 @@
+ // - Smooth horizontal transitions respecting prefers-reduced-motion.
+ // - Clickable completed step pills so users can jump back without losing state.
+ import React, { useEffect, useRef, useState } from 'react';
+-import { ChevronLeft, ChevronRight, ChevronDown, Info, Check } from 'lucide-react';
++import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Info, Check } from 'lucide-react';
+ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+ import { GlassStepper } from './glass/GlassStepper';
+ import { GlassSkeletonCard } from './glass/GlassSkeleton';
+@@ -80,6 +80,8 @@ export interface StepFlowShellProps {
+   livePremiumLabel?: string;
+   /** Formatted live premium string (e.g. "Rp 5.400.000"). */
+   livePremiumValue?: string;
++  /** Buka rincian premi saat angkanya dipilih. Kosong = hanya teks. */
++  onLivePremium?: () => void;
+   /** Optional small sub-caption below live premium (e.g. selected plan / coverage). */
+   livePremiumSub?: string;
+   /** Optional compact inline widget beside live premium (e.g. privacy-toggleable commission pill). */
+@@ -131,6 +133,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
+   secondaryActions,
+   livePremiumLabel,
+   livePremiumValue,
++  onLivePremium,
+   livePremiumSub,
+   livePremiumExtra,
+   hideFooter = false,
+@@ -343,9 +346,22 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
+                   {livePremiumLabel ?? (lang === 'EN' ? 'Est. premium' : 'Est. premi')}
+                 </p>
+                 <div className="flex items-baseline gap-1.5">
+-                  <p className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums truncate">
+-                    {livePremiumValue}
+-                  </p>
++                  {onLivePremium ? (
++                    <button
++                      type="button"
++                      onClick={onLivePremium}
++                      aria-haspopup="dialog"
++                      aria-label={lang === 'EN' ? `${livePremiumValue}, see the breakdown` : `${livePremiumValue}, lihat rincian premi`}
++                      className="relative inline-flex min-w-0 !min-h-0 items-center gap-0.5 text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums after:absolute after:-inset-x-2 after:-top-5 after:-bottom-1.5 after:content-['']"
++                    >
++                      <span className="truncate">{livePremiumValue}</span>
++                      <ChevronUp size={16} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />
++                    </button>
++                  ) : (
++                    <p className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums truncate">
++                      {livePremiumValue}
++                    </p>
++                  )}
+                   {livePremiumSub && (
+                     <span className="hidden sm:inline text-2xs font-medium text-neutral-500 dark:text-neutral-400 truncate">
+                       · {livePremiumSub}
+diff --git a/components/shared/paperEdges.ts b/components/shared/paperEdges.ts
 new file mode 100644
-index 0000000..85910ee
+index 0000000..03e4e68
 --- /dev/null
-+++ b/components/agent/ui/QuotePremiumCard.tsx
-@@ -0,0 +1,99 @@
-+// Kartu premi di ringkasan penawaran (Hitung cepat kendaraan, Perjalanan, PA,
-+// dan MPAR). Menggantikan kotak hitam lama: langit hijau dengan bukit kertas
-+// yang turun ke lembar putih, satu keluarga dengan kepala Beranda dan Dompet.
++++ b/components/shared/paperEdges.ts
+@@ -0,0 +1,8 @@
++/** Tepi kertas berlapis, viewBox 390 × 40. Dipakai kepala layar Apps Mitra,
++ *  lembar rincian premi, dan gambar unduhannya. */
++export const PAPER_EDGES = [
++  'M0 16 C48 5 104 3 164 12 S292 31 390 13 V40 H0 Z',
++  'M0 9 C70 22 132 27 202 18 S330 4 390 14 V40 H0 Z',
++  'M0 19 C60 26 118 20 178 11 S306 5 390 20 V40 H0 Z',
++  'M0 12 C56 3 126 8 196 19 S326 24 390 9 V40 H0 Z',
++] as const;
+diff --git a/components/shared/premium/PremiumSlip.tsx b/components/shared/premium/PremiumSlip.tsx
+new file mode 100644
+index 0000000..d2c5a72
+--- /dev/null
++++ b/components/shared/premium/PremiumSlip.tsx
+@@ -0,0 +1,257 @@
++// Rincian premi SurePath (v2.112.0): satu tampilan untuk kalkulator, penawaran,
++// order polis, dan website.
 +//
-+// Murni tampilan. Angkanya datang dari pemanggil dan tidak dihitung di sini;
-+// batas diskon tetap dijaga di onDiscountChange milik pemanggil.
-+import React, { useId } from 'react';
-+import { formatIDR } from '../../car-wizard/WizardUI';
-+import { AgCountUp, heroAmountSize } from './kit';
-+import { AgPaperEdge } from './BukitHero';
++//   PremiumSlipCard   lembarnya: logo asuransi, kendaraan, setiap komponen, total.
++//   PremiumSlipViewer lembar yang sama memenuhi satu layar, dengan tombol unduh.
++//   PremiumSlipPeek   ringkasnya untuk layar yang padat; dipilih, lembarnya terbuka.
++//   PremiumSlipOpen   tombol "Lihat rincian" untuk kartu yang sudah punya total.
++//
++// Murni tampilan. Isinya dibuat buildPremiumSlip (services/premiumSlip.ts), dan
++// gambar unduhannya memakai data yang sama (services/premiumSlipImage.ts).
++import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
++import { ChevronRight, Download, Share2, X } from 'lucide-react';
++import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
++import { OverlayPortal } from '../../ui/OverlayPortal';
++import { insurerInitials, slipFileName, slipShareText, type PremiumSlip, type PremiumSlipRow, type SlipInsurer, type SlipLang } from '../../../services/premiumSlip';
++import { canShareImage, openShareSheet, saveImage } from '../../../services/shareImage';
++import { isNativeShell } from '../../../services/appViewport';
++import { isAndroid, isIos } from '../../../services/pwaInstall';
++import { PAPER_EDGES } from '../paperEdges';
++import './premium-slip.css';
 +
-+export interface QuotePremiumCardProps {
-+  /** Apa yang dihitung, misalnya "Estimasi premi Toyota Avanza (2022)". */
-+  premiumLabel: string;
-+  /** Satuan di belakang angka, misalnya "/tahun". */
-+  unit?: string;
-+  /** Keterangan di bawah angka; tiap butir tidak terpotong di tengah. */
-+  meta?: string[];
-+  premium: number;
-+  basePremiumLabel: string;
-+  basePremium: number;
-+  discountAmount: number;
-+  discountRate: number;
-+  discountMax: number;
-+  discountLabel: string;
-+  discountRowLabel: string;
-+  discountNote: string;
-+  /** id kolom diskon; keterangannya memakai `${discountId}-note`. */
-+  discountId: string;
-+  onDiscountChange: (raw: string) => void;
-+  /** Kolom tambahan di lembar putih, misalnya nama calon nasabah. */
-+  children?: React.ReactNode;
-+}
++const Edge: React.FC<{ shape: 0 | 1 | 2 | 3 }> = ({ shape }) => (
++  <svg className="rp-edge" viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
++    <path d={PAPER_EDGES[shape]} transform="translate(0 -5)" className="rp-edge__far" />
++    <path d={PAPER_EDGES[shape]} transform="translate(0 -2)" className="rp-edge__near" />
++    <path d={PAPER_EDGES[shape]} className="rp-edge__sheet" />
++  </svg>
++);
 +
-+const QuotePremiumCard: React.FC<QuotePremiumCardProps> = ({
-+  premiumLabel, unit, meta = [], premium, basePremiumLabel, basePremium, discountAmount,
-+  discountRate, discountMax, discountLabel, discountRowLabel, discountNote, discountId, onDiscountChange, children,
-+}) => {
-+  const labelId = useId();
-+  const noteId = `${discountId}-note`;
-+  // Tanpa diskon, premi dasar sama dengan angka besarnya: tidak diulang.
-+  const showRows = discountAmount > 0 || basePremium !== premium;
++/** Logo asuransi yang dipilih; huruf depannya bila logonya belum ada atau gagal dimuat. */
++export const SlipLogo: React.FC<{ insurer: SlipInsurer; small?: boolean }> = ({ insurer, small }) => {
++  const [failed, setFailed] = useState<string | null>(null);
++  const src = insurer.logoUrl && insurer.logoUrl !== failed ? insurer.logoUrl : null;
 +  return (
-+    <section className="agb-premi" aria-labelledby={labelId}>
-+      <div className="agb-premi__sky">
-+        <p id={labelId} className="agb-premi__label">{premiumLabel}</p>
-+        <p className="agb-premi__amount" data-size={heroAmountSize(premium)}>
-+          <span><AgCountUp value={premium} format={formatIDR} durationMs={300} /></span>
-+          {unit && <small>{unit}</small>}
-+        </p>
-+        {meta.length > 0 && (
-+          <p className="agb-premi__meta">
-+            {meta.map((item, i) => <React.Fragment key={`${i}-${item}`}>{i > 0 && ' · '}<span>{item}</span></React.Fragment>)}
-+          </p>
-+        )}
-+        <div className="agb-premi__hills" aria-hidden="true">
-+          <img className="agb-premi__sun" src="/art/bukit/matahari.webp" alt="" width={48} height={48} decoding="async" />
-+          <div className="agb-premi__hill"><AgPaperEdge shape={3} /></div>
-+          <div className="agb-premi__hill"><AgPaperEdge shape={1} /></div>
++    <span className="rp-logo" data-small={small || undefined}>
++      {src
++        ? <img src={src} alt={`Logo ${insurer.name}`} decoding="async" draggable={false} onError={() => setFailed(src)} />
++        : <span aria-hidden="true">{insurerInitials(insurer.name)}</span>}
++    </span>
++  );
++};
++
++/** Premi dan perluasannya satu blok; biaya dan diskon masing-masing dipisah garis. */
++const blockOf = (row: PremiumSlipRow) => (row.group === 'extension' ? 'premium' : row.group);
++const totalSize = (text: string) => (text.length > 16 ? 's' : text.length > 13 ? 'm' : undefined);
++
++export const PremiumSlipCard: React.FC<{ slip: PremiumSlip; titleId?: string }> = ({ slip, titleId }) => {
++  const ownId = useId();
++  const id = titleId ?? ownId;
++  return (
++    <section className="rp" aria-labelledby={id} data-insurer={slip.insurer ? true : undefined} data-many={slip.rows.length > 9 || undefined}>
++      <header className="rp__sky">
++        <h3 id={id} className="rp__title">{slip.title}</h3>
++        <p className="rp__date">{slip.date}</p>
++        <img className="rp__sun" src="/art/bukit/matahari.webp" alt="" aria-hidden="true" width={44} height={44} decoding="async" />
++        <span className="rp__hill" aria-hidden="true"><Edge shape={3} /></span>
++        <span className="rp__hill" aria-hidden="true"><Edge shape={1} /></span>
++      </header>
++      <div className="rp__sheet">
++        <Edge shape={0} />
++        <div className="rp__who">
++          {slip.insurer && <SlipLogo insurer={slip.insurer} />}
++          {slip.insurer && <p className="rp__insurer">{slip.insurer.name}</p>}
++          <p className={slip.insurer ? 'rp__subject' : 'rp__insurer'}>{slip.subject}</p>
++          {slip.facts.map(fact => <p key={fact} className="rp__fact">{fact}</p>)}
 +        </div>
++        <dl className="rp__rows">
++          {slip.rows.map((row, i) => (
++            <div key={row.key} data-first={i === 0 || blockOf(slip.rows[i - 1]) !== blockOf(row) || undefined} data-save={row.group === 'discount' || undefined}>
++              <dt>{row.label}{row.basis && <> <small>{row.basis}</small></>}</dt>
++              <dd>{row.value}</dd>
++            </div>
++          ))}
++        </dl>
 +      </div>
-+      <div className="agb-premi__sheet">
-+        <AgPaperEdge shape={0} />
-+        {showRows && (
-+          <dl className="agb-premi__rows">
-+            <div><dt>{basePremiumLabel}</dt><dd>{formatIDR(basePremium)}</dd></div>
-+            {discountAmount > 0 && (
-+              <div data-tone="save"><dt>{discountRowLabel}</dt><dd>−{formatIDR(discountAmount)}</dd></div>
-+            )}
-+          </dl>
-+        )}
-+        <div className="agb-premi__field">
-+          <div className="min-w-0">
-+            <label htmlFor={discountId}>{discountLabel}</label>
-+            <p id={noteId}>{discountNote}</p>
-+          </div>
-+          <span className="agb-premi__input">
-+            <input
-+              id={discountId}
-+              type="number"
-+              min="0"
-+              max={discountMax}
-+              step="0.5"
-+              inputMode="decimal"
-+              value={discountRate}
-+              onFocus={event => event.currentTarget.select()}
-+              onChange={event => onDiscountChange(event.target.value)}
-+              aria-describedby={noteId}
-+            />
-+            <span aria-hidden="true">%</span>
-+          </span>
-+        </div>
-+        {children}
-+      </div>
++      <footer className="rp__foot">
++        <Edge shape={2} />
++        <p className="rp__total"><span>{slip.totalLabel}</span> <strong data-size={totalSize(slip.totalValue)}>{slip.totalValue}</strong></p>
++        {slip.notes.map(note => <p key={note} className="rp__note">{note}</p>)}
++        <p className="rp__brand"><img src="/logo-sm.png" alt="" aria-hidden="true" width={15} height={17} decoding="async" />{slip.madeWith}</p>
++      </footer>
 +    </section>
 +  );
 +};
 +
-+export default QuotePremiumCard;
-diff --git a/src/styles/agent-bukit.css b/src/styles/agent-bukit.css
-index 2f63efb..638d44b 100644
---- a/src/styles/agent-bukit.css
-+++ b/src/styles/agent-bukit.css
-@@ -1452,3 +1452,98 @@ html.dark .ag-app .agb-need__bar > i { background: #8DC63F; }
-   .agb-deal__foot { padding-inline: 1rem; }
- }
- @media (prefers-reduced-motion: reduce) { .agb-deal__tick { animation: none; } }
++type Making = { blob: Blob | null; failed: boolean };
 +
-+/* ── 12. Kartu premi di ringkasan penawaran ─────────────────────────────────
-+ * Pengganti kotak hitam: angkanya di langit hijau, bukit kertas turun ke
-+ * lembar putih yang memuat rincian dan kolom diskon. Komponennya di
-+ * components/agent/ui/QuotePremiumCard.tsx. */
-+.ag-app .agb-premi {
-+  position: relative;
-+  isolation: isolate;
-+  overflow: hidden;
-+  border-radius: 24px;
-+  background: var(--spc-surface);
-+  box-shadow: var(--agk-e1);
++/** Lembar rincian memenuhi satu layar, dengan unduh dan bagikan. */
++export const PremiumSlipViewer: React.FC<{ open: boolean; slip: PremiumSlip | null; onClose: () => void; lang?: SlipLang }> = ({ open, slip, onClose, lang = 'id' }) => {
++  const t = (id: string, en: string) => (lang === 'en' ? en : id);
++  const reduce = useReducedMotion();
++  const titleId = useId();
++  const panel = useRef<HTMLDivElement>(null);
++  // Isi terakhir tetap tampil selama lembarnya menutup.
++  const [shown, setShown] = useState<PremiumSlip | null>(slip);
++  useEffect(() => { if (open && slip) setShown(slip); }, [open, slip]);
++  // Gambarnya disiapkan begitu lembar terbuka: di iPhone lembar bagikan hanya
++  // boleh dibuka langsung dari ketukan, jadi tidak bisa menunggu gambar dibuat.
++  const [made, setMade] = useState<Making>({ blob: null, failed: false });
++  const [attempt, setAttempt] = useState(0);
++  const [note, setNote] = useState('');
++  const [byHand, setByHand] = useState<string | null>(null);
++  const key = open && slip ? JSON.stringify(slip) : '';
++
++  useEffect(() => {
++    if (!key) return undefined;
++    let cancelled = false;
++    setMade({ blob: null, failed: false });
++    setNote('');
++    const source = JSON.parse(key) as PremiumSlip;
++    void import('../../../services/premiumSlipImage')
++      .then(m => m.renderPremiumSlip(source))
++      .then(blob => { if (!cancelled) setMade({ blob, failed: false }); })
++      .catch(() => { if (!cancelled) setMade({ blob: null, failed: true }); });
++    return () => { cancelled = true; };
++  }, [key, attempt]);
++
++  useEffect(() => () => { if (byHand) URL.revokeObjectURL(byHand); }, [byHand]);
++
++  useEffect(() => {
++    if (!open) { setByHand(null); return undefined; }
++    const before = document.activeElement as HTMLElement | null;
++    panel.current?.focus({ preventScroll: true });
++    const onKey = (e: KeyboardEvent) => {
++      if (e.key === 'Escape') { e.stopPropagation(); onClose(); return; }
++      if (e.key !== 'Tab' || !panel.current) return;
++      const stops = [...panel.current.querySelectorAll<HTMLElement>('button:not(:disabled)')];
++      if (!stops.length) return;
++      const [first, last] = [stops[0], stops[stops.length - 1]];
++      const at = document.activeElement;
++      if (e.shiftKey ? at === first || at === panel.current : at === last) {
++        e.preventDefault();
++        (e.shiftKey ? last : first).focus();
++      }
++    };
++    window.addEventListener('keydown', onKey, true);
++    return () => { window.removeEventListener('keydown', onKey, true); before?.focus?.({ preventScroll: true }); };
++  }, [open, onClose]);
++
++  const { blob, failed } = made;
++  const fileName = shown ? slipFileName(shown) : 'Rincian-premi.png';
++  // iPhone dan aplikasi toko menyimpan gambar lewat lembar bagikan ("Simpan Gambar").
++  const viaSheet = isNativeShell() || isIos();
++  const canShare = Boolean(blob && canShareImage(blob, fileName));
++
++  const download = async () => {
++    if (failed) { setAttempt(n => n + 1); return; }
++    if (!blob || !shown) return;
++    if (viaSheet) {
++      const result = await openShareSheet(blob, fileName);
++      if (result !== 'failed') { setNote(''); return; }
++      if (isNativeShell()) { setNote(t('Gambar belum bisa disimpan. Coba lagi.', 'Could not save the image. Try again.')); return; }
++      // iPhone tanpa lembar bagikan: tampilkan gambarnya, tekan lama untuk menyimpan.
++      setByHand(URL.createObjectURL(blob));
++      setNote(t('Tekan lama gambarnya, lalu pilih Simpan ke Foto.', 'Press and hold the image, then choose Save to Photos.'));
++      return;
++    }
++    setNote(saveImage(blob, fileName) === 'saved'
++      ? t(isAndroid() ? 'Gambar tersimpan di folder Download.' : 'Gambar tersimpan di folder unduhan.', 'Image saved to your downloads.')
++      : t('Gambar belum bisa disimpan. Coba lagi.', 'Could not save the image. Try again.'));
++  };
++  const share = async () => {
++    if (!blob || !shown) return;
++    const result = await openShareSheet(blob, fileName, slipShareText(shown));
++    setNote(result === 'failed' ? t('Belum bisa dibagikan. Unduh gambarnya dulu.', 'Could not share it. Download the image first.') : '');
++  };
++
++  return (
++    <OverlayPortal>
++      <AnimatePresence>
++        {open && shown && (
++          <motion.div
++            ref={panel} tabIndex={-1} className="rp-view" role="dialog" aria-modal="true" aria-labelledby={titleId}
++            initial={reduce ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
++            transition={{ duration: reduce ? 0 : 0.18 }}
++          >
++            <button type="button" className="rp-view__close" onClick={onClose} aria-label={t('Tutup rincian premi', 'Close the breakdown')}>
++              <X size={20} strokeWidth={2} aria-hidden="true" />
++            </button>
++            <div className="rp-view__scroll">
++              <motion.div
++                className="rp-view__page"
++                initial={reduce ? false : { y: 28, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={reduce ? undefined : { y: 18 }}
++                transition={{ duration: reduce ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}
++              >
++                {byHand
++                  ? <><h3 id={titleId} className="sr-only">{shown.title}</h3><img className="rp-view__image" src={byHand} alt={slipShareText(shown)} /></>
++                  : <PremiumSlipCard slip={shown} titleId={titleId} />}
++              </motion.div>
++            </div>
++            <div className="rp-view__bar">
++              <div className="rp-view__buttons">
++                <button type="button" className="rp-btn" onClick={() => void download()} disabled={!blob && !failed} aria-busy={!blob && !failed || undefined}>
++                  <Download size={19} strokeWidth={2} aria-hidden="true" />{failed ? t('Buat gambar lagi', 'Make the image again') : t('Unduh gambar', 'Download image')}
++                </button>
++                {!viaSheet && canShare && (
++                  <button type="button" className="rp-btn" data-quiet onClick={() => void share()}>
++                    <Share2 size={18} strokeWidth={2} aria-hidden="true" />{t('Bagikan', 'Share')}
++                  </button>
++                )}
++              </div>
++              <p className="rp-view__note" role="status">
++                {note || (failed
++                  ? t('Gambarnya belum bisa dibuat. Rinciannya tetap benar.', 'The image could not be made. The figures are still correct.')
++                  : viaSheet ? t('Pilih Simpan Gambar, atau langsung kirim ke WhatsApp.', 'Choose Save Image, or send it straight to WhatsApp.') : '')}
++              </p>
++            </div>
++          </motion.div>
++        )}
++      </AnimatePresence>
++    </OverlayPortal>
++  );
++};
++
++/** Buka lembar satu layar dari tombol mana pun. */
++export function usePremiumSlip(slip: PremiumSlip | null, lang?: SlipLang): { open: () => void; viewer: React.ReactNode } {
++  const [shown, setShown] = useState(false);
++  const close = useCallback(() => setShown(false), []);
++  return { open: () => setShown(true), viewer: <PremiumSlipViewer open={shown && slip !== null} slip={slip} onClose={close} lang={lang} /> };
 +}
-+.ag-app .agb-premi__sky {
++
++export const PremiumSlipOpen: React.FC<{ slip: PremiumSlip | null; label?: string; lang?: SlipLang; className?: string }> = ({ slip, label, lang = 'id', className = '' }) => {
++  const { open, viewer } = usePremiumSlip(slip, lang);
++  return (
++    <>
++      <button type="button" className={`rp-open ${className}`} onClick={open} disabled={!slip} aria-haspopup="dialog">
++        <Download size={18} strokeWidth={2} aria-hidden="true" />{label ?? (lang === 'en' ? 'Full breakdown and image' : 'Rincian lengkap dan gambarnya')}
++      </button>
++      {viewer}
++    </>
++  );
++};
++
++/** Ringkasan satu kartu: logo, total, dan jalan ke rincian lengkapnya. */
++export const PremiumSlipPeek: React.FC<{ slip: PremiumSlip; hint?: React.ReactNode; lang?: SlipLang }> = ({ slip, hint, lang = 'id' }) => {
++  const { open, viewer } = usePremiumSlip(slip, lang);
++  const count = slip.rows.length;
++  return (
++    <>
++      <button type="button" className="rp-peek" onClick={open} aria-haspopup="dialog">
++        <span className="rp-peek__top">
++          {slip.insurer && <SlipLogo insurer={slip.insurer} small />}
++          <span className="rp-peek__text">
++            <span className="rp-peek__label">{slip.insurer?.name ?? slip.subject}</span>
++            <strong className="rp-peek__total">{slip.totalValue}</strong>
++            {hint && <span className="rp-peek__hint">{hint}</span>}
++          </span>
++        </span>
++        <span className="rp-peek__more">
++          {lang === 'en' ? `See all ${count} items, download as an image` : `Lihat ${count} komponen, unduh gambarnya`}
++          <ChevronRight size={18} strokeWidth={2} aria-hidden="true" />
++        </span>
++      </button>
++      {viewer}
++    </>
++  );
++};
+diff --git a/components/shared/premium/premium-slip.css b/components/shared/premium/premium-slip.css
+new file mode 100644
+index 0000000..0ac7491
+--- /dev/null
++++ b/components/shared/premium/premium-slip.css
+@@ -0,0 +1,149 @@
++/* Rincian premi SurePath (v2.112.0). Satu lembar kertas untuk kalkulator,
++ * penawaran, order polis, dan website: langit hijau dan bukit di kepala, logo
++ * asuransi di tepinya, setiap komponen satu baris, total di lembar mint.
++ * Gambar unduhannya (services/premiumSlipImage.ts) mengikuti susunan ini. */
++.rp, .rp-view, .rp-peek, .rp-open {
++  --rp-sheet: #FFFFFF;
++  --rp-mint: #EFF6E7;
++  --rp-ink: #1C1C1C;
++  --rp-text: #2B2B2B;
++  --rp-soft: #56605A;
++  --rp-line: #E4E8E1;
++  --rp-forest: #187038;
++  --rp-total: #135A2D;
++  --rp-page: linear-gradient(180deg, #E6F0DC, #F6F9F3);
++  --rp-shadow: 0 1px 1px rgba(12, 40, 22, 0.05), 0 14px 34px -16px rgba(12, 40, 22, 0.28);
++  font-family: 'Inter', system-ui, sans-serif;
++  text-align: left;
++}
++html.dark .ag-app :is(.rp, .rp-view, .rp-peek, .rp-open) {
++  --rp-sheet: #1C1E1D;
++  --rp-mint: #20291F;
++  --rp-ink: #F3F4F6;
++  --rp-text: #E3E7E2;
++  --rp-soft: #A9B3AB;
++  --rp-line: rgba(255, 255, 255, 0.10);
++  --rp-forest: #A9D77C;
++  --rp-total: #C5E88F;
++  --rp-page: linear-gradient(180deg, #101A13, #0D110E);
++  --rp-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -20px rgba(0, 0, 0, 0.28);
++}
++
++.rp { position: relative; isolation: isolate; overflow: hidden; width: 100%; max-width: 30rem; margin-inline: auto; border-radius: 26px; background: var(--rp-sheet); color: var(--rp-text); box-shadow: var(--rp-shadow); }
++.rp :is(h3, p, dl, dd) { margin: 0; }
++
++.rp-edge { position: absolute; left: 0; bottom: calc(100% - 1px); display: block; width: 100%; height: 16px; pointer-events: none; }
++.rp-edge__far { fill: rgba(4, 34, 16, 0.07); }
++.rp-edge__near { fill: rgba(4, 34, 16, 0.13); }
++.rp-edge__sheet { fill: var(--rp-fill); }
++
++.rp__sky {
 +  position: relative;
-+  padding: 1rem 1.25rem 3.25rem;
++  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
++  height: 92px; padding: 1rem 1.5rem 0;
 +  color: #FFFFFF;
-+  background:
-+    radial-gradient(52% 70% at 88% 96%, rgba(242, 193, 78, 0.22), transparent 72%),
-+    linear-gradient(180deg, #14552F, #1B6A3B);
++  background: radial-gradient(48% 84% at 86% 78%, rgba(242, 193, 78, 0.26), transparent 74%), linear-gradient(180deg, #14552F, #1B6A3B);
 +}
-+.ag-app .agb-premi__sky > p { position: relative; z-index: 1; }
-+.ag-app .agb-premi__label { font-size: 0.9375rem; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
-+.ag-app .agb-premi__amount {
-+  display: flex;
-+  flex-wrap: wrap;
-+  align-items: baseline;
-+  column-gap: 0.375rem;
-+  margin-top: 0.25rem;
-+  font-family: 'Sora', 'Inter', sans-serif;
-+  font-size: min(2.375rem, 9vw);
-+  font-weight: 700;
-+  line-height: 1.15;
-+  letter-spacing: -0.03em;
-+  font-variant-numeric: tabular-nums;
-+  white-space: nowrap;
++.rp[data-insurer] .rp__sky { height: 112px; }
++.rp__title { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; color: inherit; }
++.rp__date { font-size: 0.8125rem; font-weight: 500; line-height: 1.4; color: rgba(255, 255, 255, 0.92); }
++.rp__sun { position: absolute; right: 1.25rem; bottom: 14px; width: 44px; height: 44px; }
++.rp__hill { --rp-fill: #2C7C42; position: absolute; inset: auto 0 0; height: 20px; background: var(--rp-fill); }
++.rp__hill + .rp__hill { --rp-fill: #8DC63F; height: 7px; }
++html.dark .ag-app .rp__sky { background: radial-gradient(48% 84% at 86% 78%, rgba(242, 193, 78, 0.18), transparent 74%), linear-gradient(180deg, #0F4326, #14532F); }
++html.dark .ag-app .rp__hill { --rp-fill: #226437; }
++html.dark .ag-app .rp__hill + .rp__hill { --rp-fill: #6A9A35; }
++
++.rp__sheet { --rp-fill: var(--rp-sheet); position: relative; padding: 0.75rem 1.5rem 1.5rem; background: var(--rp-sheet); }
++.rp__sheet > .rp-edge { bottom: calc(100% - 7px); }
++.rp__who { position: relative; text-align: center; }
++.rp-logo {
++  display: flex; align-items: center; justify-content: center;
++  width: 156px; height: 78px; margin: -72px auto 0.875rem; padding: 12px 16px;
++  border-radius: 20px; background: #FFFFFF;
++  box-shadow: 0 0 0 1px rgba(12, 40, 22, 0.05), 0 10px 26px -10px rgba(12, 40, 22, 0.34);
 +}
-+.ag-app .agb-premi__amount small { font-size: 0.9375rem; font-weight: 600; letter-spacing: 0; color: rgba(255, 255, 255, 0.92); }
-+.ag-app .agb-premi__amount[data-size="m"] { font-size: min(1.9375rem, 7.8vw); }
-+.ag-app .agb-premi__amount[data-size="s"] { font-size: min(1.5rem, 6.2vw); }
-+.ag-app .agb-premi__meta { margin-top: 0.25rem; font-size: 0.875rem; line-height: 1.45; color: rgba(255, 255, 255, 0.92); overflow-wrap: anywhere; }
-+.ag-app .agb-premi__meta > span { display: inline-block; max-width: 100%; }
++.rp-logo img { display: block; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
++.rp-logo > span { font-family: 'Sora', 'Inter', sans-serif; font-size: 2.125rem; font-weight: 700; line-height: 1; letter-spacing: 0.01em; color: #187038; }
++.rp-logo[data-small] { flex-shrink: 0; width: 84px; height: 56px; margin: 0; padding: 8px; border-radius: 14px; box-shadow: 0 0 0 1px rgba(12, 40, 22, 0.10); }
++.rp-logo[data-small] > span { font-size: 1.375rem; }
++.rp__insurer { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.125rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; color: var(--rp-ink); text-wrap: balance; }
++.rp__subject { font-size: 0.9375rem; font-weight: 600; line-height: 1.4; color: var(--rp-text); text-wrap: balance; }
++.rp__fact { font-size: 0.8125rem; font-weight: 500; line-height: 1.5; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
 +
-+.ag-app .agb-premi__hills { position: absolute; inset: auto 0 0; height: 4.25rem; pointer-events: none; }
-+/* Matahari terbit: separuhnya di balik bukit, supaya tidak menyentuh teks. */
-+.ag-app .agb-premi__sun { position: absolute; right: 1.5rem; bottom: 0.5rem; width: 3rem; height: auto; }
-+.ag-app .agb-premi__hill { position: absolute; inset: auto 0 0; background: var(--agb-fill); }
-+.ag-app .agb-premi__hill:nth-of-type(1) { --agb-fill: #2C7C42; height: 1.25rem; }
-+.ag-app .agb-premi__hill:nth-of-type(2) { --agb-fill: #8DC63F; height: 0.5rem; }
-+.ag-app .agb-premi .agb-edge { position: absolute; left: 0; bottom: calc(100% - 1px); height: 1.125rem; }
++.rp__rows { margin-top: 0.75rem !important; }
++.rp__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.875rem; padding-block: 0.3125rem; font-size: 0.9375rem; line-height: 1.35; }
++.rp__rows > div[data-first] { margin-top: 0.4375rem; padding-top: 0.75rem; border-top: 1px solid var(--rp-line); }
++.rp__rows > div:first-child { margin-top: 0; }
++.rp__rows dt { min-width: 0; font-weight: 500; color: var(--rp-text); }
++.rp__rows small { display: inline-block; margin-left: 0.25rem; font-size: 0.8125rem; font-weight: 500; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
++.rp__rows dd { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--rp-ink); }
++.rp__rows > div[data-save] :is(dt, dd, small) { font-weight: 600; color: var(--rp-forest); }
++.rp[data-many] .rp__rows > div { padding-block: 0.1875rem; font-size: 0.875rem; }
++.rp[data-many] .rp__rows > div[data-first] { padding-top: 0.5625rem; }
 +
-+.ag-app .agb-premi__sheet { --agb-fill: var(--spc-surface); position: relative; padding: 0.375rem 1.25rem 1rem; background: var(--agb-fill); }
-+.ag-app .agb-premi__sheet > .agb-edge { height: 1rem; }
-+.ag-app .agb-premi__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-block: 0.375rem; font-size: 0.9375rem; line-height: 1.4; }
-+.ag-app .agb-premi__rows dt { color: var(--spc-text-2); }
-+.ag-app .agb-premi__rows dd { flex-shrink: 0; margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--spc-text); }
-+.ag-app .agb-premi__rows [data-tone="save"] :is(dt, dd) { font-weight: 600; color: var(--agk-choice-ink); }
++.rp__foot { --rp-fill: var(--rp-mint); position: relative; padding: 0.625rem 1.5rem 1.125rem; background: var(--rp-mint); }
++.rp__total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 0.75rem; }
++.rp__total > span { font-size: 0.9375rem; font-weight: 600; color: var(--rp-ink); }
++.rp__total > strong { font-family: 'Sora', 'Inter', sans-serif; font-size: clamp(1.375rem, 7.6vw, 1.875rem); font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--rp-total); }
++.rp__total > strong[data-size='m'] { font-size: clamp(1.25rem, 6.6vw, 1.625rem); }
++.rp__total > strong[data-size='s'] { font-size: clamp(1.0625rem, 5.4vw, 1.375rem); }
++.rp__note { font-size: 0.8125rem; font-weight: 500; line-height: 1.45; color: var(--rp-soft); }
++.rp__total + .rp__note { margin-top: 0.5rem !important; }
++.rp__brand { display: flex; align-items: center; gap: 0.4375rem; margin-top: 0.625rem !important; font-size: 0.8125rem; font-weight: 600; color: var(--rp-forest); }
++.rp__brand img { width: 15px; height: auto; }
 +
-+.ag-app .agb-premi__field { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-+.ag-app .agb-premi__rows + .agb-premi__field { margin-top: 0.375rem; padding-top: 0.75rem; border-top: 1px solid var(--agk-line); }
-+.ag-app .agb-premi :is(.agb-premi__field, .agb-premi__name) label { display: block; font-size: 0.9375rem; font-weight: 600; line-height: 1.35; color: var(--spc-text); }
-+.ag-app .agb-premi__field p { margin-top: 0.125rem; font-size: 0.8125rem; line-height: 1.4; color: var(--spc-text-2); font-variant-numeric: tabular-nums; }
-+.ag-app .agb-premi__input { position: relative; flex-shrink: 0; width: 6.25rem; }
-+.ag-app .agb-premi__input > span { position: absolute; right: 0.875rem; top: 50%; transform: translateY(-50%); font-size: 1.0625rem; font-weight: 600; color: var(--spc-text-2); pointer-events: none; }
-+.ag-app .agb-premi input {
-+  width: 100%;
-+  height: 3rem;
-+  padding-inline: 0.875rem;
-+  border: 1px solid var(--spc-border-strong);
-+  border-radius: 14px;
-+  font-size: 1.0625rem;
-+  color: var(--spc-text);
-+  background: var(--spc-surface);
-+  outline: none;
-+  transition: border-color 160ms ease-out, box-shadow 160ms ease-out;
++/* ── Satu layar penuh ── */
++.rp-view { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--rp-page); outline: none; }
++.rp-view__close {
++  position: absolute; z-index: 2; top: max(0.625rem, env(safe-area-inset-top)); right: 0.875rem;
++  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px;
++  color: var(--rp-ink); background: var(--rp-sheet); box-shadow: 0 0 0 1px var(--rp-line), 0 6px 16px -8px rgba(12, 40, 22, 0.28);
++  cursor: pointer; transition: transform 140ms ease-out;
 +}
-+.ag-app .agb-premi__input input { padding-right: 2.125rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; appearance: textfield; -moz-appearance: textfield; }
-+.ag-app .agb-premi__input input::-webkit-inner-spin-button,
-+.ag-app .agb-premi__input input::-webkit-outer-spin-button { margin: 0; -webkit-appearance: none; }
-+.ag-app .agb-premi input:focus { border-color: #187038; box-shadow: 0 0 0 4px rgba(24, 112, 56, 0.16); }
-+.ag-app .agb-premi__name { margin-top: 0.875rem; }
-+.ag-app .agb-premi__name label { margin-bottom: 0.375rem; }
-+
-+html.dark .ag-app .agb-premi { background: #1C1E1D; }
-+html.dark .ag-app .agb-premi__sheet { --agb-fill: #1C1E1D; }
-+html.dark .ag-app .agb-premi__sky {
-+  background:
-+    radial-gradient(52% 70% at 88% 96%, rgba(242, 193, 78, 0.16), transparent 72%),
-+    linear-gradient(180deg, #0F4326, #14532F);
++.rp-view__scroll { flex: 1; min-height: 0; display: flex; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(max(0.625rem, env(safe-area-inset-top)) + 54px) 1rem 1rem; }
++.rp-view__page { width: 100%; max-width: 25rem; margin: auto; }
++.rp-view__image { display: block; width: 100%; height: auto; border-radius: 20px; -webkit-touch-callout: default; user-select: auto; }
++.rp-view__bar { flex-shrink: 0; padding: 0.25rem 1rem max(0.75rem, env(safe-area-inset-bottom)); }
++.rp-view__buttons { display: flex; gap: 0.625rem; width: 100%; max-width: 25rem; margin-inline: auto; }
++.rp-btn {
++  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
++  min-height: 52px; padding-inline: 1.125rem; border: 0; border-radius: 16px;
++  font: inherit; font-size: 1rem; font-weight: 600; white-space: nowrap; color: #FFFFFF; background: #187038;
++  box-shadow: 0 1px 1px rgba(12, 40, 22, 0.12), 0 12px 22px -12px rgba(24, 112, 56, 0.6);
++  cursor: pointer; transition: transform 140ms ease-out, filter 140ms ease-out, opacity 140ms ease-out;
 +}
-+html.dark .ag-app .agb-premi__hill:nth-of-type(1) { --agb-fill: #226437; }
-+html.dark .ag-app .agb-premi__hill:nth-of-type(2) { --agb-fill: #6A9A35; }
-+html.dark .ag-app .agb-premi__sun { filter: brightness(0.92); }
-+html.dark .ag-app .agb-premi input { border-color: rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.05); }
-+html.dark .ag-app .agb-premi input:focus { border-color: #B7DE80; box-shadow: 0 0 0 4px rgba(183, 222, 128, 0.2); }
++.rp-btn[data-quiet] { flex: 0 1 auto; color: var(--rp-forest); background: var(--rp-sheet); box-shadow: inset 0 0 0 1px var(--rp-line); }
++.rp-btn:disabled { opacity: 0.55; cursor: default; }
++.rp-view__note { min-height: 1.25rem; margin: 0.5rem 0 0; text-align: center; font-size: 0.8125rem; font-weight: 500; line-height: 1.5; color: var(--rp-soft); }
++
++/* ── Tombol dan ringkasan yang membukanya ── */
++.rp-open {
++  display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; min-height: 48px; padding-inline: 1rem;
++  border: 0; border-radius: 14px; font: inherit; font-size: 0.9375rem; font-weight: 600; color: var(--rp-forest); background: var(--rp-mint);
++  cursor: pointer; transition: transform 140ms ease-out, opacity 140ms ease-out;
++}
++.rp-open:disabled { opacity: 0.55; cursor: default; }
++.rp-peek {
++  display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 20px;
++  color: var(--rp-text); background: var(--rp-sheet); box-shadow: 0 0 0 1px var(--rp-line), 0 10px 24px -18px rgba(12, 40, 22, 0.30);
++  cursor: pointer; transition: transform 160ms ease-out;
++}
++.rp-peek__top { display: flex; align-items: center; gap: 0.875rem; padding: 0.875rem; }
++.rp-peek__text { display: grid; min-width: 0; }
++.rp-peek__label { font-size: 0.875rem; font-weight: 600; line-height: 1.35; color: var(--rp-text); overflow-wrap: anywhere; }
++.rp-peek__total { font-family: 'Sora', 'Inter', sans-serif; font-size: min(1.5rem, 6.4vw); font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--rp-ink); }
++.rp-peek__hint { font-size: 0.8125rem; font-weight: 500; line-height: 1.4; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
++.rp-peek__more { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 44px; padding: 0.5rem 0.875rem; font-size: 0.875rem; font-weight: 600; line-height: 1.35; color: var(--rp-forest); background: var(--rp-mint); }
++.rp-peek__more svg { flex-shrink: 0; }
++
++:is(.rp-btn, .rp-open, .rp-view__close):active:not(:disabled) { transform: scale(0.97); }
++.rp-peek:active { transform: scale(0.985); }
++:is(.rp-btn, .rp-open, .rp-peek, .rp-view__close):focus-visible { outline: 3px solid rgba(24, 112, 56, 0.45); outline-offset: 2px; }
++@media (max-width: 359px) {
++  .rp__sky, .rp__sheet, .rp__foot { padding-inline: 1.125rem; }
++  .rp-logo[data-small] { width: 68px; height: 52px; }
++}
++@media (prefers-reduced-motion: reduce) {
++  .rp-btn, .rp-open, .rp-peek, .rp-view__close { transition: none; }
++}
+diff --git a/services/premiumLines.ts b/services/premiumLines.ts
+index b035c92..21e8999 100644
+--- a/services/premiumLines.ts
++++ b/services/premiumLines.ts
+@@ -13,6 +13,7 @@ import {
+   type PremiumBreakdown,
+   type Zone,
+ } from './ojkRates';
++import { termSchedule, toIsoDate } from '../supabase/functions/_shared/policyTerm';
+ 
+ export type PremiumLineGroup = 'premium' | 'extension' | 'fee' | 'discount';
+ 
+@@ -186,6 +187,13 @@ export interface StoredOrderAddonSplit {
+   authorized: boolean;
+ }
+ 
++/** Nilai pertanggungan tiap tahun polis yang tersimpan (v2.53.0: maks. 3 tahun, menyusut per tahun). */
++function storedYears(order: { start_date?: string | null; end_date?: string | null }, si: number): number[] {
++  const [start, end] = [toIsoDate(order.start_date), toIsoDate(order.end_date)];
++  const years = start && end ? Math.round((Date.parse(end) - Date.parse(start)) / (365.25 * 86_400_000)) : 1;
++  return start && years > 1 && years <= 5 ? termSchedule(start, years, si).map(y => y.sumInsured) : [si];
++}
++
+ /**
+  * Hitung ulang rincian perluasan untuk pesanan yang sudah tersimpan. Rincian
+  * hanya dipakai bila jumlahnya sama (selisih ≤ Rp 2) dengan addon_premium
+@@ -198,6 +206,8 @@ export function splitStoredOrderAddons(order: {
+   coverage_type?: string | null;
+   zone?: number | null;
+   addon_premium?: number | null;
++  start_date?: string | null;
++  end_date?: string | null;
+ }): StoredOrderAddonSplit | null {
+   const a = (order.addons && typeof order.addons === 'object' ? order.addons : null) as StoredAddons | null;
+   const si = n(order.sum_insured);
+@@ -206,7 +216,7 @@ export function splitStoredOrderAddons(order: {
+   const tplLimit = Math.max(0, n(a.tplLimit ?? a.tpl));
+   const seats = Math.max(0, Math.round(n(a.paPassengerSeats ?? (a.paPassenger ? 4 : 0))));
+   const hasAuthWorkshop = !!(a as Record<string, unknown>).authorizedWorkshop;
+-  const calc = calcPremium('CAR', coverage, si, ((order.zone as Zone) || 3), {
++  const chosen = {
+     flood: !!a.flood,
+     earthquake: !!a.earthquake,
+     riot: !!(a.riot ?? a.srcc),
+@@ -215,10 +225,15 @@ export function splitStoredOrderAddons(order: {
+     paDriver: typeof a.paDriver === 'number' ? a.paDriver > 0 : !!a.paDriver,
+     paPassengerSeats: seats,
+     authorizedWorkshop: hasAuthWorkshop,
+-  });
++  };
++  const calcs = storedYears(order, si).map(sumInsured => calcPremium('CAR', coverage, sumInsured, ((order.zone as Zone) || 3), chosen));
+   const stored = Math.round(n(order.addon_premium));
+-  if (Math.abs(calc.addonPremium - stored) > 2) return null;
+-  return { detail: calc.addonsDetail, tplLimit, paPassengerSeats: seats, authorized: !!(a.authorized || hasAuthWorkshop) };
++  if (Math.abs(calcs.reduce((sum, c) => sum + c.addonPremium, 0) - stored) > 2 * calcs.length) return null;
++  const detail = { ...calcs[0].addonsDetail };
++  for (const key of Object.keys(detail) as Array<keyof AddonsDetail>) {
++    if (calcs.length > 1) detail[key] = calcs.reduce((sum, c) => sum + n(c.addonsDetail[key]), 0);
++  }
++  return { detail, tplLimit, paPassengerSeats: seats, authorized: !!(a.authorized || hasAuthWorkshop) };
+ }
+ 
+ export interface StoredOrderForLines {
+@@ -237,6 +252,8 @@ export interface StoredOrderForLines {
+   discount_rate?: number | null;
+   total_premium?: number | null;
+   vehicle_type?: string | null;
++  start_date?: string | null;
++  end_date?: string | null;
+ }
+ 
+ /**
+@@ -255,7 +272,11 @@ export function buildStoredOrderLines(order: StoredOrderForLines): PremiumLinesR
+   let baseRate: number | undefined;
+   const isVehicle = order.vehicle_type === 'CAR' || order.vehicle_type === 'MOTORCYCLE'
+     || order.coverage_type === 'COMPREHENSIVE' || order.coverage_type === 'TLO';
+-  if (isVehicle && rate > 0 && si > 0) {
++  const yearly = storedYears(order, si);
++  if (isVehicle && yearly.length > 1) {
++    // Premi beberapa tahun lebih besar dari tarif satu tahun; itu bukan tambahan usia mobil.
++    if (rate > 0) baseRate = rate;
++  } else if (isVehicle && rate > 0 && si > 0) {
+     const expected = Math.round(si * rate);
+     if (Math.abs(base - expected) <= 2) baseRate = rate;
+     else if (base > expected) {
+@@ -282,6 +303,7 @@ export function buildStoredOrderLines(order: StoredOrderForLines): PremiumLinesR
+     deliveryFee: n(order.delivery_fee),
+     discountAmount: n(order.discount_amount),
+     discountRate: n(order.discount_rate) || undefined,
++    termYears: isVehicle ? yearly.length : 1,
+   });
+   const stored = Math.round(n(order.total_premium));
+   const diff = stored - result.total;
+diff --git a/services/premiumSlip.ts b/services/premiumSlip.ts
+new file mode 100644
+index 0000000..67e0b66
+--- /dev/null
++++ b/services/premiumSlip.ts
+@@ -0,0 +1,208 @@
++// Lembar rincian premi (v2.112.0): satu bentuk data untuk layar dan gambarnya.
++//
++// Kalkulator, penawaran, dan order memanggil buildPremiumSlip dengan baris yang
++// sudah dihitung buildPremiumLines. Layar (components/shared/premium) dan gambar
++// unduhan (premiumSlipImage.ts) menulis teks yang sama dari sini, jadi angkanya
++// tidak bisa berbeda. Tidak ada hitungan premi di berkas ini.
++//
++// Lembar ini bisa dikirim ke nasabah. Karena itu tidak ada komisi, koin, nama,
++// nomor HP, KTP, NPWP, atau nomor polisi di dalamnya.
++import { resolveOfficialInsurerLogo } from './insurerLogoPresets';
++import type { PremiumLine, PremiumLineGroup } from './premiumLines';
++
++export type SlipLang = 'id' | 'en';
++
++export interface SlipInsurer { name: string; logoUrl: string | null }
++
++export interface PremiumSlipRow {
++  key: string;
++  label: string;
++  /** Dasar hitungan singkat, misalnya "0,15%" atau "4 kursi". */
++  basis?: string;
++  amount: number;
++  /** Teks nominalnya; "Termasuk" bila tanpa biaya tambahan. */
++  value: string;
++  group: PremiumLineGroup;
++}
++
++export interface PremiumSlip {
++  /** null = asuransinya belum dipilih (kalkulator tarif OJK). */
++  insurer: SlipInsurer | null;
++  title: string;
++  date: string;
++  subject: string;
++  facts: string[];
++  rows: PremiumSlipRow[];
++  total: number;
++  totalLabel: string;
++  totalValue: string;
++  notes: string[];
++  madeWith: string;
++}
++
++export interface PremiumSlipInput {
++  insurer?: { name?: string | null; code?: string | null; logoUrl?: string | null } | null;
++  /** Kendaraan yang dihitung, tanpa nomor polisi. */
++  vehicle: string;
++  coverage: string;
++  sumInsured?: number;
++  termYears?: number;
++  /** Wilayah tarif OJK (1 sampai 3). */
++  zone?: number | string | null;
++  /** Periode polis untuk order, sudah berbentuk teks. */
++  period?: string;
++  /** Nomor order bila sudah ada. */
++  reference?: string | null;
++  lines: ReadonlyArray<Pick<PremiumLine, 'key' | 'label' | 'note' | 'amount' | 'group'>>;
++  total: number;
++  /** 'order' = angka order yang tersimpan, 'estimate' = perkiraan. */
++  kind?: 'estimate' | 'order';
++  date?: Date;
++  lang?: SlipLang;
++}
++
++const LABELS: Record<string, readonly [string, string]> = {
++  base: ['Premi dasar', 'Base premium'],
++  loading: ['Tambahan usia mobil', 'Vehicle age loading'],
++  authorized: ['Bengkel resmi', 'Authorized workshop'],
++  flood: ['Banjir dan angin topan', 'Flood and windstorm'],
++  earthquake: ['Gempa bumi dan tsunami', 'Earthquake and tsunami'],
++  riot: ['Huru-hara dan kerusuhan', 'Strike, riot, civil commotion'],
++  terrorism: ['Terorisme dan sabotase', 'Terrorism and sabotage'],
++  tpl: ['Tanggung jawab pihak ketiga', 'Third party liability'],
++  paDriver: ['Kecelakaan diri pengemudi', 'Driver personal accident'],
++  paPassenger: ['Kecelakaan diri penumpang', 'Passenger personal accident'],
++  admin: ['Biaya polis', 'Policy fee'],
++  stamp: ['Bea materai', 'Stamp duty'],
++  application: ['Biaya layanan aplikasi', 'App service fee'],
++  delivery: ['Ongkos kirim polis cetak', 'Printed policy delivery'],
++  discount: ['Diskon', 'Discount'],
++  rounding: ['Pembulatan', 'Rounding'],
++};
++
++const NBSP = '\u00a0';
++export const slipRupiah = (n: number): string => {
++  const text = `Rp${NBSP}${Math.abs(Math.round(n)).toLocaleString('id-ID')}`;
++  return n < 0 ? `−${text}` : text;
++};
++
++const shortRupiah = (raw: string, lang: SlipLang): string => {
++  const value = Number(raw.replace(/\D/g, ''));
++  return value >= 1_000_000 && value % 1_000_000 === 0
++    ? `Rp${NBSP}${(value / 1_000_000).toLocaleString('id-ID')} ${lang === 'en' ? 'million' : 'juta'}`
++    : slipRupiah(value);
++};
++
++/**
++ * Dasar hitungan yang ringkas, dibaca dari catatan baris. Dipakai juga untuk
++ * hitungan lama yang tersimpan. Catatan yang tidak dikenal tidak ditulis:
++ * catatan diskon, misalnya, menyebut komisi mitra.
++ */
++export function slipBasis(line: Pick<PremiumLine, 'key' | 'note' | 'amount'>, zone?: number | string | null, lang: SlipLang = 'id'): string | undefined {
++  const note = line.note ?? '';
++  const en = lang === 'en';
++  const rate = /^(?:Tarif OJK )?(\d[\d.,]*%)/.exec(note)?.[1];
++  const years = /jumlah (\d+) tahun/.exec(note)?.[1];
++  const parts: string[] = [];
++  if (line.key === 'base') {
++    if (rate) parts.push(rate);
++    if (rate && zone) parts.push(`${en ? 'region' : 'wilayah'} ${zone}`);
++  } else if (line.key === 'loading') {
++    if (rate) parts.push(en ? `${rate} of base` : `${rate} premi dasar`);
++  } else if (line.key === 'tpl') {
++    const limit = /Rp[\s\u00a0]?([\d.]+)/.exec(note)?.[1];
++    if (limit) parts.push(`${en ? 'up to' : 'batas'} ${shortRupiah(limit, lang)}`);
++  } else if (line.key === 'paPassenger') {
++    const seats = /^(\d+) kursi/.exec(note)?.[1];
++    if (seats) parts.push(`${seats} ${en ? 'seats' : 'kursi'}`);
++  } else if (rate && line.amount !== 0) {
++    parts.push(rate);
++  }
++  if (years && Number(years) > 1) parts.push(`${years} ${en ? 'years' : 'tahun'}`);
++  return parts.length ? parts.join(', ') : undefined;
++}
++
++export function slipDate(date: Date, lang: SlipLang = 'id'): string {
++  return date.toLocaleDateString(lang === 'en' ? 'en-GB' : 'id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
++}
++
++export function buildPremiumSlip(input: PremiumSlipInput): PremiumSlip {
++  const lang = input.lang ?? 'id';
++  const en = lang === 'en';
++  const at = en ? 1 : 0;
++  const order = input.kind === 'order';
++  const name = input.insurer?.name?.trim() || '';
++  const total = Math.round(input.total);
++
++  const rows: PremiumSlipRow[] = input.lines.map(line => ({
++    key: line.key,
++    label: LABELS[line.key]?.[at] ?? line.label,
++    basis: slipBasis(line, input.zone, lang),
++    amount: line.amount,
++    value: line.amount === 0 ? (en ? 'Included' : 'Termasuk') : slipRupiah(line.amount),
++    group: line.group,
++  }));
++  // Setiap rupiah punya barisnya: kalau jumlah baris berbeda dari total yang
++  // ditagih, selisihnya ditulis, tidak disembunyikan.
++  const gap = total - rows.reduce((sum, row) => sum + row.amount, 0);
++  if (gap !== 0) {
++    rows.push({
++      key: 'rounding',
++      label: Math.abs(gap) <= 10 ? LABELS.rounding[at] : (en ? 'System adjustment' : 'Penyesuaian hitungan'),
++      amount: gap,
++      value: slipRupiah(gap),
++      group: 'fee',
++    });
++  }
++
++  const years = Math.max(1, Math.round(input.termYears ?? 1));
++  const facts = [
++    [input.coverage, `${years} ${en ? (years > 1 ? 'years' : 'year') : 'tahun'}`].filter(Boolean).join(' · '),
++    input.sumInsured && input.sumInsured > 0 ? `${en ? 'Sum insured' : 'Harga pertanggungan'} ${slipRupiah(input.sumInsured)}` : '',
++    input.period ?? '',
++    input.reference ? `${en ? 'Order' : 'No. order'} ${input.reference}` : '',
++  ].filter(Boolean);
++
++  const usesRates = rows.some(row => row.group === 'extension' && /%/.test(row.basis ?? '')) || rows.some(row => row.key === 'base' && row.basis);
++  const notes = [
++    usesRates ? (en ? 'Percentages are of the sum insured.' : 'Persen dihitung dari harga pertanggungan.') : '',
++    order
++      ? (en ? `Figures from this order. The policy is issued by ${name || 'the insurer'}.` : `Angka dari order ini. Polis diterbitkan ${name || 'perusahaan asuransi'}.`)
++      : name
++        ? (en ? `Estimate. ${name} sets the final premium when the policy is issued.` : `Perkiraan. Premi akhir ditetapkan ${name} saat polis terbit.`)
++        : (en ? 'Estimate from OJK rates. The insurer you choose sets the final premium.' : 'Perkiraan dari tarif OJK. Premi akhir ditetapkan perusahaan asuransi yang dipilih.'),
++  ].filter(Boolean);
++
++  return {
++    insurer: name
++      ? { name, logoUrl: input.insurer?.logoUrl?.trim() || resolveOfficialInsurerLogo(input.insurer?.code, name)?.path || null }
++      : null,
++    title: en ? 'Premium breakdown' : 'Rincian premi',
++    date: slipDate(input.date ?? new Date(), lang),
++    subject: input.vehicle.replace(/\s+/g, ' ').trim(),
++    facts,
++    rows,
++    total,
++    totalLabel: en ? 'Total to pay' : 'Total bayar',
++    totalValue: slipRupiah(total),
++    notes,
++    madeWith: en ? 'Calculated on SurePath' : 'Dihitung di SurePath',
++  };
++}
++
++/** Huruf pengganti bila asuransi belum punya logo: "Asuransi Maju Jaya" jadi "MJ". */
++export function insurerInitials(name: string): string {
++  const words = name.split(/[^\p{L}\p{N}]+/u).filter(w => w && !/^(pt|tbk|asuransi|insurance|indonesia)$/i.test(w));
++  const picked = (words.length ? words : name.split(/\s+/)).filter(Boolean);
++  return (picked.length > 1 ? picked[0][0] + picked[1][0] : (picked[0] ?? 'A').slice(0, 2)).toUpperCase();
++}
++
++/** Nama berkas tanpa data nasabah: asuransi dan kendaraannya saja. */
++export function slipFileName(slip: PremiumSlip): string {
++  const slug = [slip.insurer?.name, slip.subject].filter(Boolean).join(' ')
++    .normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/[\s_]+/g, '-').slice(0, 60).replace(/-+$/, '');
++  return `Rincian-premi${slug ? `-${slug}` : ''}.png`;
++}
++
++export const slipShareText = (slip: PremiumSlip): string =>
++  [slip.title, slip.subject, slip.insurer?.name].filter(Boolean).join(', ') + `. ${slip.totalLabel} ${slip.totalValue}.`;
+diff --git a/services/premiumSlipImage.ts b/services/premiumSlipImage.ts
+new file mode 100644
+index 0000000..b0dd08f
+--- /dev/null
++++ b/services/premiumSlipImage.ts
+@@ -0,0 +1,272 @@
++// Gambar unduhan lembar rincian premi (v2.112.0).
++//
++// Digambar di perangkat pengguna dengan kanvas, tanpa paket tambahan dan tanpa
++// panggilan server selain memuat logo asuransinya. Semua teks diambil dari
++// PremiumSlip yang sama dengan yang tampil di layar, dan susunannya mengikuti
++// components/shared/premium/premium-slip.css.
++import { PAPER_EDGES } from '../components/shared/paperEdges';
++import { insurerInitials, type PremiumSlip } from './premiumSlip';
++
++/** Ukuran susunan; hasilnya 1080 piksel lebar. */
++const W = 400;
++const SCALE = 2.7;
++const M = 20;
++const CARD = W - M * 2;
++const PAD = 24;
++const LEFT = M + PAD;
++const RIGHT = W - M - PAD;
++const SORA = 'Sora, Inter, sans-serif';
++const INTER = 'Inter, system-ui, sans-serif';
++
++const INK = '#1C1C1C';
++const TEXT = '#2B2B2B';
++const SOFT = '#56605A';
++const FOREST = '#187038';
++const MINT = '#EFF6E7';
++
++interface Assets { logo: HTMLImageElement | null; brand: HTMLImageElement | null; sun: HTMLImageElement | null }
++
++const decode = (src: string): Promise<HTMLImageElement> => new Promise((resolve, reject) => {
++  const img = new Image();
++  img.onload = () => resolve(img);
++  img.onerror = () => reject(new Error('Gambar tidak termuat'));
++  img.src = src;
++});
++
++/**
++ * Logo dari penyimpanan dimuat sebagai berkas dulu, supaya kanvasnya tetap
++ * boleh disimpan. Logo yang gagal dimuat diganti huruf depan, bukan logo lain.
++ */
++async function loadLogo(url: string): Promise<HTMLImageElement | null> {
++  for (const cache of ['default', 'reload'] as const) {
++    try {
++      const res = await fetch(url, { cache });
++      if (!res.ok) continue;
++      const blob = await res.blob();
++      if (!blob.type.startsWith('image/')) continue;
++      const local = URL.createObjectURL(blob);
++      try { return await decode(local); } finally { URL.revokeObjectURL(local); }
++    } catch { /* coba sekali lagi tanpa cache, lalu pakai huruf depan */ }
++  }
++  return null;
++}
++
++/** Spasi pada "Rp 1.000" tidak bisa dipatahkan, jadi hanya spasi biasa yang dipecah. */
++function wrapLines(text: string, max: number, measure: (s: string) => number): string[] {
++  const lines: string[] = [];
++  let line = '';
++  for (const word of text.split(' ').filter(Boolean)) {
++    const next = line ? `${line} ${word}` : word;
++    if (line && measure(next) > max) { lines.push(line); line = word; } else line = next;
++  }
++  if (line) lines.push(line);
++  return lines.length ? lines : [''];
++}
++
++const quiet = (src: string) => decode(src).catch(() => null);
++
++function edge(ctx: CanvasRenderingContext2D, shape: 0 | 1 | 2 | 3, color: string, y: number, height: number, bottom: number): void {
++  const path = new Path2D(PAPER_EDGES[shape]);
++  const [sx, sy] = [CARD / 390, height / 40];
++  for (const [dy, fill] of [[-5, 'rgba(4, 34, 16, 0.07)'], [-2, 'rgba(4, 34, 16, 0.13)'], [0, color]] as const) {
++    ctx.save();
++    ctx.translate(M, y + dy * sy);
++    ctx.scale(sx, sy);
++    ctx.fillStyle = fill;
++    ctx.fill(path);
++    ctx.restore();
++  }
++  ctx.fillStyle = color;
++  ctx.fillRect(M, y + height - 0.5, CARD, bottom - y - height + 0.5);
++}
++
++/** Tulis beberapa baris di tengah; mengembalikan garis dasar berikutnya. */
++function centered(ctx: CanvasRenderingContext2D, text: string, y: number, lead: number): number {
++  const lines = wrapLines(text, CARD - PAD * 2, s => ctx.measureText(s).width);
++  ctx.textAlign = 'center';
++  lines.forEach((line, i) => ctx.fillText(line, W / 2, y + i * lead));
++  ctx.textAlign = 'left';
++  return y + lines.length * lead;
++}
++
++function logoTile(ctx: CanvasRenderingContext2D, name: string, logo: HTMLImageElement | null, y: number): void {
++  const [w, h] = [156, 78];
++  const x = (W - w) / 2;
++  ctx.save();
++  ctx.shadowColor = 'rgba(12, 40, 22, 0.22)';
++  ctx.shadowBlur = 22 * SCALE;
++  ctx.shadowOffsetY = 8 * SCALE;
++  ctx.fillStyle = '#FFFFFF';
++  ctx.beginPath();
++  ctx.roundRect(x, y, w, h, 20);
++  ctx.fill();
++  ctx.restore();
++  if (logo && logo.naturalWidth > 0) {
++    const scale = Math.min(124 / logo.naturalWidth, 54 / logo.naturalHeight);
++    const [lw, lh] = [logo.naturalWidth * scale, logo.naturalHeight * scale];
++    ctx.drawImage(logo, W / 2 - lw / 2, y + h / 2 - lh / 2, lw, lh);
++    return;
++  }
++  ctx.fillStyle = FOREST;
++  ctx.font = `700 34px ${SORA}`;
++  ctx.textAlign = 'center';
++  ctx.fillText(insurerInitials(name), W / 2, y + h / 2 + 12);
++  ctx.textAlign = 'left';
++}
++
++/** Menggambar seluruh lembar dan mengembalikan tingginya. `height` 0 = hanya mengukur. */
++function paint(ctx: CanvasRenderingContext2D, slip: PremiumSlip, art: Assets, height: number): number {
++  const bottom = height ? height - M : 4000;
++  const sky = M + (slip.insurer ? 112 : 92);
++
++  if (height) {
++    const paper = ctx.createLinearGradient(0, 0, 0, height);
++    paper.addColorStop(0, '#E6F0DC');
++    paper.addColorStop(1, '#F6F9F3');
++    ctx.fillStyle = paper;
++    ctx.fillRect(0, 0, W, height);
++    ctx.save();
++    ctx.shadowColor = 'rgba(12, 40, 22, 0.20)';
++    ctx.shadowBlur = 26 * SCALE;
++    ctx.shadowOffsetY = 9 * SCALE;
++    ctx.fillStyle = '#FFFFFF';
++    ctx.beginPath();
++    ctx.roundRect(M, M, CARD, height - M * 2, 26);
++    ctx.fill();
++    ctx.restore();
++  }
++
++  ctx.save();
++  ctx.beginPath();
++  ctx.roundRect(M, M, CARD, bottom - M, 26);
++  ctx.clip();
++
++  const dusk = ctx.createLinearGradient(0, M, 0, sky);
++  dusk.addColorStop(0, '#14552F');
++  dusk.addColorStop(1, '#1B6A3B');
++  ctx.fillStyle = dusk;
++  ctx.fillRect(M, M, CARD, sky - M + 20);
++  const glow = ctx.createRadialGradient(RIGHT - 14, sky - 22, 0, RIGHT - 14, sky - 22, 120);
++  glow.addColorStop(0, 'rgba(242, 193, 78, 0.26)');
++  glow.addColorStop(1, 'rgba(242, 193, 78, 0)');
++  ctx.fillStyle = glow;
++  ctx.fillRect(M, M, CARD, sky - M + 20);
++  if (art.sun) ctx.drawImage(art.sun, RIGHT - 38, sky - 58, 44, 44);
++  edge(ctx, 3, '#2C7C42', sky - 36, 18, bottom);
++  edge(ctx, 1, '#8DC63F', sky - 22, 18, bottom);
++  edge(ctx, 0, '#FFFFFF', sky - 10, 16, bottom);
++
++  ctx.fillStyle = '#FFFFFF';
++  ctx.font = `600 17px ${SORA}`;
++  ctx.fillText(slip.title, LEFT, M + 33);
++  ctx.font = `500 13px ${INTER}`;
++  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
++  ctx.textAlign = 'right';
++  ctx.fillText(slip.date, RIGHT, M + 32);
++  ctx.textAlign = 'left';
++
++  let y: number;
++  if (slip.insurer) {
++    logoTile(ctx, slip.insurer.name, art.logo, M + 52);
++    ctx.fillStyle = INK;
++    ctx.font = `700 18px ${SORA}`;
++    y = centered(ctx, slip.insurer.name, M + 158, 24);
++    ctx.fillStyle = TEXT;
++    ctx.font = `600 14.5px ${INTER}`;
++    y = centered(ctx, slip.subject, y - 1, 20);
++  } else {
++    ctx.fillStyle = INK;
++    ctx.font = `700 18px ${SORA}`;
++    y = centered(ctx, slip.subject, sky + 34, 24);
++  }
++  ctx.fillStyle = SOFT;
++  ctx.font = `500 13px ${INTER}`;
++  for (const fact of slip.facts) y = centered(ctx, fact, y, 19);
++  y += 4;
++
++  let group: string | null = null;
++  for (const row of slip.rows) {
++    const next = row.group === 'extension' ? 'premium' : row.group;
++    if (group !== next) {
++      ctx.fillStyle = '#E4E8E1';
++      ctx.fillRect(LEFT, y, RIGHT - LEFT, 1);
++      y += 7;
++      group = next;
++    }
++    const save = row.group === 'discount';
++    ctx.font = `600 14.5px ${INTER}`;
++    const valueWidth = ctx.measureText(row.value).width;
++    const room = RIGHT - LEFT - valueWidth - 14;
++    ctx.fillStyle = save ? FOREST : INK;
++    ctx.textAlign = 'right';
++    ctx.fillText(row.value, RIGHT, y + 20);
++    ctx.textAlign = 'left';
++    ctx.font = `${save ? 600 : 500} 14.5px ${INTER}`;
++    ctx.fillStyle = save ? FOREST : TEXT;
++    const label = wrapLines(row.label, room, s => ctx.measureText(s).width);
++    label.forEach((line, i) => ctx.fillText(line, LEFT, y + 20 + i * 19));
++    let used = label.length;
++    if (row.basis) {
++      const lastWidth = ctx.measureText(label[label.length - 1]).width;
++      ctx.font = `500 12.5px ${INTER}`;
++      ctx.fillStyle = save ? FOREST : SOFT;
++      const inline = lastWidth + 8 + ctx.measureText(row.basis).width <= room;
++      if (inline) ctx.fillText(row.basis, LEFT + lastWidth + 8, y + 20 + (used - 1) * 19);
++      else { ctx.fillText(row.basis, LEFT, y + 20 + used * 18); used += 1; }
++    }
++    y += 31 + (used - 1) * 18;
++  }
++
++  y += 14;
++  edge(ctx, 2, MINT, y, 16, bottom);
++  y += 16;
++  ctx.fillStyle = INK;
++  ctx.font = `600 15px ${INTER}`;
++  ctx.fillText(slip.totalLabel, LEFT, y + 31);
++  const labelWidth = ctx.measureText(slip.totalLabel).width;
++  let size = 29;
++  do { ctx.font = `700 ${size}px ${SORA}`; size -= 1; } while (ctx.measureText(slip.totalValue).width > RIGHT - LEFT - labelWidth - 14 && size > 15);
++  ctx.fillStyle = '#135A2D';
++  ctx.textAlign = 'right';
++  ctx.fillText(slip.totalValue, RIGHT, y + 33);
++  ctx.textAlign = 'left';
++  y += 60;
++
++  ctx.fillStyle = '#4B564F';
++  ctx.font = `500 12px ${INTER}`;
++  for (const note of slip.notes) {
++    const lines = wrapLines(note, RIGHT - LEFT, s => ctx.measureText(s).width);
++    lines.forEach((line, i) => ctx.fillText(line, LEFT, y + i * 17));
++    y += lines.length * 17;
++  }
++  y += 8;
++  if (art.brand) ctx.drawImage(art.brand, LEFT, y - 2, 15, 15 * (art.brand.naturalHeight / Math.max(1, art.brand.naturalWidth)));
++  ctx.fillStyle = FOREST;
++  ctx.font = `600 12px ${INTER}`;
++  ctx.fillText(slip.madeWith, LEFT + (art.brand ? 22 : 0), y + 11);
++  ctx.restore();
++  return y + 34 + M;
++}
++
++/** Satu gambar PNG, lebar 1080 piksel, tinggi mengikuti jumlah barisnya. */
++export async function renderPremiumSlip(slip: PremiumSlip): Promise<Blob> {
++  const canvas = document.createElement('canvas');
++  const ctx = canvas.getContext('2d');
++  if (!ctx) throw new Error('Kanvas tidak tersedia');
++  const [logo, brand, sun] = await Promise.all([
++    slip.insurer?.logoUrl ? loadLogo(slip.insurer.logoUrl) : null,
++    quiet('/logo-sm.png'),
++    quiet('/art/bukit/matahari.webp'),
++    ...[`600 17px ${SORA}`, `700 18px ${SORA}`, `500 14px ${INTER}`, `600 14px ${INTER}`].map(font => document.fonts?.load?.(font).catch(() => [])),
++  ]) as [HTMLImageElement | null, HTMLImageElement | null, HTMLImageElement | null];
++  const art: Assets = { logo, brand, sun };
++  const height = paint(ctx, slip, art, 0);
++  canvas.width = Math.round(W * SCALE);
++  canvas.height = Math.round(height * SCALE);
++  ctx.scale(SCALE, SCALE);
++  ctx.imageSmoothingQuality = 'high';
++  paint(ctx, slip, art, height);
++  return new Promise((resolve, reject) => {
++    canvas.toBlob(blob => (blob ? resolve(blob) : reject(new Error('Gambar belum bisa dibuat'))), 'image/png');
++  });
++}
+diff --git a/services/promoPoster.ts b/services/promoPoster.ts
+index f611a71..0b9e22e 100644
+--- a/services/promoPoster.ts
++++ b/services/promoPoster.ts
+@@ -10,9 +10,6 @@
+ //
+ // Kalimatnya sengaja menyebut perusahaan asuransi sebagai penerbit polis, bukan
+ // SurePath, dan tidak menjanjikan harga, diskon, atau keputusan klaim.
+-import { isNativeShell } from './appViewport';
+-import { shareFile } from './nativeBridge';
+-
+ export type PosterId = 'mobil' | 'motor' | 'perpanjangan' | 'hujan' | 'mudik' | 'baru';
+ /** penuh: foto sepenuh poster. bukit: foto di atas lembar kertas. bingkai: foto di dalam kertas berwarna. */
+ export type PosterLayout = 'penuh' | 'bukit' | 'bingkai';
+@@ -355,33 +352,5 @@ export const posterBlob = (canvas: HTMLCanvasElement): Promise<Blob> => new Prom
+   canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Poster gagal dibuat'))), 'image/jpeg', 0.92);
+ });
+ 
+-export type PosterShareResult = 'shared' | 'saved' | 'cancelled' | 'failed';
+-
+-export function savePoster(blob: Blob, fileName: string): PosterShareResult {
+-  try {
+-    const url = URL.createObjectURL(blob);
+-    const a = document.createElement('a');
+-    a.href = url;
+-    a.download = fileName;
+-    a.click();
+-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+-    return 'saved';
+-  } catch {
+-    return 'failed';
+-  }
+-}
+-
+-/** Lembar bagikan HP bila ada; kalau tidak, gambarnya diunduh. */
+-export async function sharePoster(blob: Blob, fileName: string, text: string): Promise<PosterShareResult> {
+-  if (isNativeShell()) return (await shareFile(blob, fileName)) ? 'shared' : 'failed';
+-  const file = new File([blob], fileName, { type: blob.type });
+-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
+-    try {
+-      await navigator.share({ files: [file], text });
+-      return 'shared';
+-    } catch (err) {
+-      if ((err as { name?: string })?.name === 'AbortError') return 'cancelled';
+-    }
+-  }
+-  return savePoster(blob, fileName);
+-}
++export type { ImageShareResult as PosterShareResult } from './shareImage';
++export { saveImage as savePoster, shareImage as sharePoster } from './shareImage';
+diff --git a/services/shareImage.ts b/services/shareImage.ts
+new file mode 100644
+index 0000000..9bddc62
+--- /dev/null
++++ b/services/shareImage.ts
+@@ -0,0 +1,49 @@
++// Menyimpan atau membagikan gambar yang dibuat di HP pengguna sendiri: poster
++// promosi dan lembar rincian premi. Tidak ada unggahan.
++import { isNativeShell } from './appViewport';
++import { shareFile } from './nativeBridge';
++
++export type ImageShareResult = 'shared' | 'saved' | 'cancelled' | 'failed';
++
++export function saveImage(blob: Blob, fileName: string): ImageShareResult {
++  try {
++    const url = URL.createObjectURL(blob);
++    const a = document.createElement('a');
++    a.href = url;
++    a.download = fileName;
++    a.click();
++    setTimeout(() => URL.revokeObjectURL(url), 30_000);
++    return 'saved';
++  } catch {
++    return 'failed';
++  }
++}
++
++/** Lembar bagikan HP bisa menerima berkas ini. */
++export function canShareImage(blob: Blob, fileName: string): boolean {
++  if (isNativeShell()) return true;
++  if (typeof navigator === 'undefined' || typeof navigator.canShare !== 'function' || typeof File === 'undefined') return false;
++  try {
++    return navigator.canShare({ files: [new File([blob], fileName, { type: blob.type })] });
++  } catch {
++    return false;
++  }
++}
++
++/** Lembar bagikan HP saja; 'failed' bila tidak ada, supaya pemanggil memilih jalan lain. */
++export async function openShareSheet(blob: Blob, fileName: string, text?: string): Promise<ImageShareResult> {
++  if (isNativeShell()) return (await shareFile(blob, fileName)) ? 'shared' : 'failed';
++  if (!canShareImage(blob, fileName)) return 'failed';
++  try {
++    await navigator.share({ files: [new File([blob], fileName, { type: blob.type })], ...(text ? { text } : {}) });
++    return 'shared';
++  } catch (err) {
++    return (err as { name?: string })?.name === 'AbortError' ? 'cancelled' : 'failed';
++  }
++}
++
++/** Lembar bagikan HP bila ada; kalau tidak, gambarnya diunduh. */
++export async function shareImage(blob: Blob, fileName: string, text: string): Promise<ImageShareResult> {
++  const result = await openShareSheet(blob, fileName, text);
++  return result === 'failed' && !isNativeShell() ? saveImage(blob, fileName) : result;
++}
+diff --git a/src/pages/PremiumCalculatorPage.tsx b/src/pages/PremiumCalculatorPage.tsx
+index d8c9d1b..2af711a 100755
+--- a/src/pages/PremiumCalculatorPage.tsx
++++ b/src/pages/PremiumCalculatorPage.tsx
+@@ -1,44 +1,19 @@
+-import React, { useState } from 'react';
++import React, { useMemo, useState } from 'react';
+ import { ArrowLeft, Shield, Car, CheckCircle } from 'lucide-react';
+ import { Language } from '../../types';
+ import { SUREPATH_EMAIL, SUREPATH_WHATSAPP_ON, surepathWhatsAppUrl } from '../../constants';
+ import { isCustomerPortalOpen } from '../../services/customerPortal';
++import { calcPremium, type Zone } from '../../services/ojkRates';
++import { buildPremiumLines } from '../../services/premiumLines';
++import { buildPremiumSlip } from '../../services/premiumSlip';
++import { PremiumSlipCard, PremiumSlipOpen } from '../../components/shared/premium/PremiumSlip';
+ import SiteLayout from './site/SiteLayout';
+ import { SitePageProps } from './site/siteKit';
+ 
+-// Rate batas bawah OJK per SE OJK No.06/SEOJK.05/2017
+-// [allRisk%, tlo%]
+-const OJK_RATES = {
+-  wilayah1: [ // Sumatera, Kep Riau, Bangka, NTT, Maluku, Papua
+-    [3.82, 0.47], // ≤ 125 juta
+-    [2.67, 0.65], // 125–200 juta
+-    [2.18, 0.44], // 200–400 juta
+-    [1.20, 0.53], // 400–800 juta
+-    [1.05, 0.27], // > 800 juta
+-  ],
+-  wilayah2: [ // DKI Jakarta, Banten, Jawa Barat
+-    [3.82, 0.63],
+-    [2.67, 0.63],
+-    [2.18, 0.53],
+-    [1.20, 0.53],
+-    [1.05, 0.27],
+-  ],
+-  wilayah3: [ // Jateng, Jatim, Bali, Kalimantan, Sulawesi, dll
+-    [3.18, 0.51],
+-    [2.56, 0.44],
+-    [2.18, 0.37],
+-    [1.20, 0.27],
+-    [1.05, 0.24],
+-  ],
+-};
+-
+-function getCategory(valueJuta: number): number {
+-  if (valueJuta <= 125) return 0;
+-  if (valueJuta <= 200) return 1;
+-  if (valueJuta <= 400) return 2;
+-  if (valueJuta <= 800) return 3;
+-  return 4;
+-}
++// v2.112.0: tarifnya dari services/ojkRates, sama dengan Apps Mitra (dulu tabel
++// sendiri di sini yang angkanya berbeda), dan rinciannya memakai lembar yang sama.
++const NO_ADDONS = { flood: false, earthquake: false, riot: false, tplLimit: 0, paDriver: false, paPassengerSeats: 0 };
++const ZONE_OF: Record<WilayahKey, Zone> = { wilayah1: 1, wilayah2: 2, wilayah3: 3 };
+ 
+ type WilayahKey = 'wilayah1' | 'wilayah2' | 'wilayah3';
+ type Coverage = 'allRisk' | 'tlo';
+@@ -61,9 +36,9 @@ function formatRupiah(n: number): string {
+ }
+ 
+ const wilayahOptions: { key: WilayahKey; label: string; desc: string }[] = [
+-  { key: 'wilayah1', label: 'Wilayah 1', desc: 'Sumatera, Papua, Maluku, NTT, Kep. Riau, Bangka' },
++  { key: 'wilayah1', label: 'Wilayah 1', desc: 'Sumatera, Kepulauan Riau, Bangka Belitung' },
+   { key: 'wilayah2', label: 'Wilayah 2', desc: 'Jakarta, Banten, Jawa Barat' },
+-  { key: 'wilayah3', label: 'Wilayah 3', desc: 'Jateng, Jatim, Bali, Kalimantan, Sulawesi' },
++  { key: 'wilayah3', label: 'Wilayah 3', desc: 'Jateng, DIY, Jatim, Bali, Nusa Tenggara, Kalimantan, Sulawesi, Maluku, Papua' },
+ ];
+ 
+ const inputStyle: React.CSSProperties = {
+@@ -91,9 +66,9 @@ export default function PremiumCalculatorPage(props: Props) {
+   const isEN = lang === Language.EN;
+   const t = (id: string, en: string) => (isEN ? en : id);
+   const wilayahDescEN: Record<WilayahKey, string> = {
+-    wilayah1: 'Sumatra, Papua, Maluku, East Nusa Tenggara, Riau Islands, Bangka',
++    wilayah1: 'Sumatra, Riau Islands, Bangka Belitung',
+     wilayah2: 'Jakarta, Banten, West Java',
+-    wilayah3: 'Central Java, East Java, Bali, Kalimantan, Sulawesi',
++    wilayah3: 'Central Java, Yogyakarta, East Java, Bali, Nusa Tenggara, Kalimantan, Sulawesi, Maluku, Papua',
+   };
+ 
+   // Form state
+@@ -103,20 +78,30 @@ export default function PremiumCalculatorPage(props: Props) {
+ 
+   // Results state
+   const [step, setStep] = useState<Step>('form');
+-  const [annualPremium, setAnnualPremium] = useState(0);
+-  const [rateUsed, setRateUsed] = useState(0);
+ 
+   // Lead form state
+   const [leadName, setLeadName] = useState('');
+   const [leadWa, setLeadWa] = useState('');
+ 
++  const slip = useMemo(() => {
++    const cover = coverage === 'allRisk' ? 'COMPREHENSIVE' : 'TLO';
++    const sumInsured = hargaJuta * 1_000_000;
++    const price = calcPremium('CAR', cover, sumInsured, ZONE_OF[wilayah], NO_ADDONS);
++    return buildPremiumSlip({
++      lang: isEN ? 'en' : 'id',
++      vehicle: isEN ? 'Passenger car' : 'Mobil penumpang',
++      coverage: coverage === 'allRisk' ? 'All Risk' : 'TLO',
++      sumInsured,
++      zone: ZONE_OF[wilayah],
++      lines: buildPremiumLines({
++        sumInsured, coverage: cover, baseRate: price.rate, basePremium: price.basePremium,
++        addonsDetail: price.addonsDetail, adminFee: price.adminFee, stampDuty: price.stampDuty,
++      }).lines,
++      total: price.total,
++    });
++  }, [coverage, hargaJuta, wilayah, isEN]);
++
+   function calculate() {
+-    const cat = getCategory(hargaJuta);
+-    const rates = OJK_RATES[wilayah][cat];
+-    const rate = coverage === 'allRisk' ? rates[0] : rates[1];
+-    const premium = Math.round((rate / 100) * hargaJuta * 1_000_000);
+-    setRateUsed(rate);
+-    setAnnualPremium(premium);
+     setStep('results');
+   }
+ 
+@@ -136,7 +121,7 @@ export default function PremiumCalculatorPage(props: Props) {
+       hargaJuta,
+       coverage,
+       wilayah,
+-      annualPremium,
++      annualPremium: slip.total,
+       ts: new Date().toISOString(),
+     });
+     localStorage.setItem('sp_calc_leads', JSON.stringify(existing));
+@@ -151,8 +136,6 @@ export default function PremiumCalculatorPage(props: Props) {
+     setStep('success');
+   }
+ 
+-  const wilayahLabel = wilayahOptions.find(w => w.key === wilayah)?.label ?? '';
+-
+   return (
+     <SiteLayout {...props} active="products">
+     <div style={{ position: 'relative', fontFamily: 'Inter, system-ui, sans-serif', color: '#141816', paddingTop: 80, paddingBottom: 64 }}>
+@@ -333,46 +316,12 @@ export default function PremiumCalculatorPage(props: Props) {
+         {(step === 'results' || step === 'success') && (
+           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 48 }}>
+ 
+-            {/* Premium Result Card */}
+-            <div style={{
+-              ...cardStyle,
+-              background: '#F4F9EE',
+-              border: '1px solid #CFE6A6',
+-              textAlign: 'center', padding: '28px 24px',
+-            }}>
+-              <p style={{ margin: '0 0 4px', fontSize: 13, color: '#4A504C', textTransform: 'uppercase', letterSpacing: 0.8 }}>
+-                {t('Estimasi Premi Tahunan', 'Estimated Annual Premium')}
+-              </p>
+-              <p style={{ margin: '0 0 8px', fontSize: 36, fontWeight: 800, color: GREEN, lineHeight: 1.1 }}>
+-                {formatRupiah(annualPremium)}
+-              </p>
+-              <p style={{ margin: '0 0 20px', fontSize: 16, color: '#4A504C' }}>
+-                {formatRupiah(Math.round(annualPremium / 12))} <span style={{ fontSize: 13 }}>{t('/bulan', '/month')}</span>
+-              </p>
+-
+-              {/* Summary grid */}
+-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, textAlign: 'left', marginTop: 8 }}>
+-                {[
+-                  { label: t('Tarif Digunakan', 'Rate Applied'), value: `${rateUsed.toFixed(2)}% ${t('(Tarif OJK)', '(OJK rate)')}` },
+-                  { label: t('Harga Kendaraan', 'Vehicle Value'), value: `Rp ${hargaJuta} ${t('juta', 'million')}` },
+-                  { label: t('Perlindungan', 'Coverage'), value: coverage === 'allRisk' ? 'All Risk' : 'TLO' },
+-                  { label: t('Wilayah', 'Region'), value: isEN ? wilayahLabel.replace('Wilayah', 'Region') : wilayahLabel },
+-                ].map(item => (
+-                  <div key={item.label} style={{
+-                    background: '#F6F7F6', borderRadius: 8, padding: '10px 12px',
+-                  }}>
+-                    <div style={{ fontSize: 11, color: '#6B716D', marginBottom: 3 }}>{item.label}</div>
+-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{item.value}</div>
+-                  </div>
+-                ))}
+-              </div>
+-
+-              <p style={{
+-                margin: '18px 0 0', fontSize: 11, color: '#6B716D',
+-                lineHeight: 1.6, borderTop: '1px solid #E6E8E6', paddingTop: 14,
+-              }}>
+-                {t('Estimasi berdasarkan tarif OJK (SE OJK No.06/SEOJK.05/2017).', 'Estimate based on OJK rates (SE OJK No.06/SEOJK.05/2017).')}<br />
+-                {t('Premi final ditentukan oleh perusahaan asuransi.', 'The final premium is determined by the insurance company.')}
++            {/* Rincian premi: lembar yang sama dengan Apps Mitra, bisa diunduh sebagai gambar */}
++            <div style={{ display: 'grid', gap: 12, width: '100%', maxWidth: 440, margin: '0 auto' }}>
++              <PremiumSlipCard slip={slip} />
++              <PremiumSlipOpen slip={slip} lang={isEN ? 'en' : 'id'} label={t('Buka satu layar, unduh gambarnya', 'Open full screen, download image')} />
++              <p style={{ margin: 0, textAlign: 'center', fontSize: 14, color: '#4A504C' }}>
++                {t('Setara', 'About')} {formatRupiah(Math.round(slip.total / 12))} {t('per bulan. Tarif OJK: SEOJK No. 6/SEOJK.05/2017.', 'per month. OJK rates: SEOJK No. 6/SEOJK.05/2017.')}
+               </p>
+             </div>
+ 
+diff --git a/src/pages/site/PremiumCalcWidget.tsx b/src/pages/site/PremiumCalcWidget.tsx
+index b7fe57a..946e518 100755
+--- a/src/pages/site/PremiumCalcWidget.tsx
++++ b/src/pages/site/PremiumCalcWidget.tsx
+@@ -65,9 +65,9 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
+     { key: 'wilayah3', label: isEN ? 'Region 3' : 'Wilayah 3' },
+   ];
+   const regionDesc: Record<WilayahKey, string> = {
+-    wilayah1: isEN ? 'Sumatra, Papua, Maluku, NTT' : 'Sumatera, Papua, Maluku, NTT',
++    wilayah1: isEN ? 'Sumatra, Riau Islands, Bangka Belitung' : 'Sumatera, Kepulauan Riau, Bangka Belitung',
+     wilayah2: isEN ? 'Jakarta, Banten, West Java' : 'Jakarta, Banten, Jawa Barat',
+-    wilayah3: isEN ? 'C. Java, E. Java, Bali, Kalimantan' : 'Jateng, Jatim, Bali, Kalimantan',
++    wilayah3: isEN ? 'C. Java, E. Java, Bali, Kalimantan, Sulawesi, eastern Indonesia' : 'Jateng, Jatim, Bali, Kalimantan, Sulawesi, Indonesia timur',
+   };
+ 
+   const fieldLabel: React.CSSProperties = {
