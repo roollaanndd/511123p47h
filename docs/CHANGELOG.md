@@ -1,5 +1,17 @@
 # SurePath - Changelog
 
+## v2.108.1 - 2026-12-31
+
+### Apps Mitra: kotak premi hitam di Buat penawaran diganti
+
+Permintaan pemilik 31 Des 2026: kotak premi berwarna hitam di aplikasi tidak menarik, minta diganti.
+
+- **Kartu premi** (`components/agent/ui/QuotePremiumCard.tsx`): angkanya besar di langit hijau, bukit kertas turun ke lembar putih yang memuat premi dasar, potongan diskon, dan kolom diskon. Dipakai di ringkasan penawaran kendaraan dan produk lain (Perjalanan, PA, Gadget).
+- **Kolom diskon lebih mudah dipakai**: tingginya 48 px, berlabel "Diskon untuk nasabah", batasnya tertulis di bawah label, dan isinya langsung terpilih saat diketuk. Hurufnya 17 px, jadi iPhone tidak memperbesar layar.
+- **Keterangan 10 px** di kotak lama kini 13 px, dan persennya memakai koma.
+- Hitungan premi, batas diskon, PDF, dan isi pesan tidak berubah. Tidak ada perubahan server atau database.
+- **Uji**: `quotePremiumCard.test.tsx`.
+
 ## v2.108.0 - 2026-12-31
 
 ### Jejak aktivitas: satu catatan untuk email, pengajuan, uang, akses, dan pengaturan
