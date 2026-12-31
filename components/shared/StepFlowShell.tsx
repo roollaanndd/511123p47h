@@ -352,7 +352,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                       onClick={onLivePremium}
                       aria-haspopup="dialog"
                       aria-label={lang === 'EN' ? `${livePremiumValue}, see the breakdown` : `${livePremiumValue}, lihat rincian premi`}
-                      className="relative inline-flex min-w-0 !min-h-0 items-center gap-0.5 text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums after:absolute after:-inset-x-2 after:-top-5 after:-bottom-1.5 after:content-['']"
+                      className="relative z-10 inline-flex min-w-0 !min-h-0 items-center gap-0.5 text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums after:absolute after:-inset-x-2 after:-top-5 after:-bottom-0.5 after:content-['']"
                     >
                       <span className="truncate">{livePremiumValue}</span>
                       <ChevronUp size={16} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />

@@ -158,8 +158,11 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
               <h2 className="text-base font-bold leading-tight" style={{ color: 'var(--ag-ink)' }}>
                 {t('OJK premium calculator', 'Kalkulator premi OJK')}
               </h2>
-              <p className="text-xs leading-snug" style={{ color: 'var(--ag-ink3)' }}>
-                {t('Estimate a premium without client data.', 'Perkiraan premi tanpa data nasabah.')}
+              {/* Totalnya ikut berubah di sini, jadi terlihat selagi isiannya diganti. */}
+              <p className={`ag-num mt-0.5 leading-snug ${slip ? 'text-base font-bold text-brand-700 dark:text-brand-300' : 'text-xs'}`} style={slip ? undefined : { color: 'var(--ag-ink3)' }} aria-live="polite">
+                {slip
+                  ? <>{slip.totalValue} <span className="text-xs font-medium" style={{ color: 'var(--ag-ink3)' }}>{t('per year', 'per tahun')}</span></>
+                  : t('Estimate a premium without client data.', 'Perkiraan premi tanpa data nasabah.')}
               </p>
             </div>
           </div>
@@ -357,7 +360,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
       </AgGlass>
 
       {/* Hasil langsung + serah terima ke Penawaran / Beli Polis */}
-      <section className="space-y-3" aria-live="polite" aria-label={t('Premium estimate', 'Perkiraan premi')}>
+      <section className="space-y-3" aria-label={t('Premium estimate', 'Perkiraan premi')}>
         {slip ? (
           <>
             <PremiumSlipCard slip={slip} />

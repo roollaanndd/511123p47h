@@ -239,7 +239,7 @@ export const PremiumSlipViewer: React.FC<{ open: boolean; slip: PremiumSlip | nu
                   </button>
                 )}
               </div>
-              <p className="rp-view__note" role="status">
+              <p className="rp-view__note" role="status" data-hint={(!note && !failed) || undefined}>
                 {note || (failed
                   ? t('Gambarnya belum bisa dibuat. Rinciannya tetap benar.', 'The image could not be made. The figures are still correct.')
                   : viaSheet ? t('Pilih Simpan Gambar, atau langsung kirim ke WhatsApp.', 'Choose Save Image, or send it straight to WhatsApp.') : '')}

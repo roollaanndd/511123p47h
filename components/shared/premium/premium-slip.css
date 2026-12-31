@@ -81,6 +81,9 @@ html.dark .ag-app .rp__hill + .rp__hill { --rp-fill: #6A9A35; }
 .rp__rows > div[data-save] :is(dt, dd, small) { font-weight: 600; color: var(--rp-forest); }
 .rp[data-many] .rp__rows > div, .rp-fit[data-tight] .rp__rows > div { padding-block: 0.1875rem; }
 .rp[data-many] .rp__rows > div[data-first], .rp-fit[data-tight] .rp__rows > div[data-first] { padding-top: 0.5625rem; }
+.rp-fit[data-tight] .rp[data-insurer] .rp__sky { height: 92px; }
+.rp-fit[data-tight] .rp__who .rp-logo { width: 136px; height: 64px; margin: -58px auto 0.5rem; padding: 9px 14px; border-radius: 18px; }
+.rp-fit[data-tight] .rp__rows { margin-top: 0.5rem !important; }
 .rp-fit[data-tight] .rp__sheet { padding-bottom: 1rem; }
 .rp-fit[data-tight] .rp__foot { padding-block: 0.375rem 0.875rem; }
 .rp-fit[data-tight] .rp__brand { margin-top: 0.4375rem !important; }
@@ -121,6 +124,7 @@ html.dark .ag-app .rp__hill + .rp__hill { --rp-fill: #6A9A35; }
 .rp-btn:disabled { opacity: 0.55; cursor: default; }
 .rp-view__note { margin: 0; text-align: center; font-size: 0.8125rem; font-weight: 500; line-height: 1.5; color: var(--rp-soft); }
 .rp-view__note:not(:empty) { margin-top: 0.4375rem; }
+@media (max-height: 700px) { .rp-view__note[data-hint] { display: none; } }
 
 /* ── Tombol dan ringkasan yang membukanya ── */
 .rp-open {
