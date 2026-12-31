@@ -1,3 +1,4 @@
+set local lock_timeout = '5s';
 -- Polis yang ditutup di luar aplikasi, dicatat sebagai produksi resmi.
 --
 -- Satu berkas = satu polis. Berkas diajukan satu orang dan disetujui orang lain.

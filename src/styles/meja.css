@@ -1112,3 +1112,10 @@ body:has(.mj) .sp-scrim.fixed { background: rgba(255, 255, 255, .5); -webkit-bac
 .mj-wkt--rapat li:not([data-penting]) i { left: 2px; width: 10px; height: 10px; top: 7px; background: var(--mj-jalur); }
 .mj-wkt--rapat li:not([data-penting]) b { font-weight: 500; }
 .mj-wkt--rapat small { display: block; margin-top: 2px; color: var(--mj-ink3); }
+
+/* Jejak aktivitas (v2.108.0) */
+.mj-jejak > header p { font-size: 14px; }
+.mj-jejak h2 { font-size: 21px; overflow-wrap: anywhere; }
+.mj-jejak .mj-b { flex: 0 1 auto; }
+.mj-jejak__ket { color: var(--mj-ink2); white-space: pre-line; overflow-wrap: anywhere; }
+.mj-data dd s { color: var(--mj-ink3); font-weight: 400; margin-right: 4px; }

@@ -1,7 +1,7 @@
 import React from 'react';
-import { ArrowRight, Check, Info, MessageCircle } from 'lucide-react';
+import { ArrowRight, Check, Info, Mail, MessageCircle } from 'lucide-react';
 import { Language } from '../../types';
-import { SUREPATH_WHATSAPP } from '../../constants';
+import { SUREPATH_EMAIL, surepathWhatsAppUrl } from '../../constants';
 import { isCustomerPortalOpen } from '../../services/customerPortal';
 import { PRODUCT_CONTENT, Loc } from './productInfoContent';
 import { Mascot } from '../../components/ui/Mascot';
@@ -39,17 +39,23 @@ const ProductInfoPage: React.FC<Props> = (props) => {
   const ctaLabel = comingSoon ? (isEN ? 'Join the waitlist' : 'Daftar minat') : (isEN ? 'Buy now' : 'Beli sekarang');
   const ikon = PRODUCT_IKON[productId] || 'mobil';
   // Selama portal nasabah ditutup sementara, tidak ada akun untuk membeli atau
-  // mendaftar minat sendiri, jadi tombolnya langsung ke tim di WhatsApp.
+  // mendaftar minat sendiri, jadi tombolnya langsung ke tim: lewat WhatsApp bila
+  // WhatsApp website menyala, kalau tidak lewat email.
   const selfServe = isCustomerPortalOpen();
   const waText = comingSoon
     ? (isEN ? `Hi SurePath, please let me know when ${L(name)} is available.` : `Halo SurePath, tolong kabari saya saat ${L(name)} sudah tersedia.`)
     : (isEN ? `Hi SurePath, I would like to buy ${L(name)}.` : `Halo SurePath, saya ingin membeli ${L(name)}.`);
+  const waHref = surepathWhatsAppUrl(waText);
   const cta = (openLabel: string, className = '') => (selfServe
     ? <button onClick={onSignIn} className={`sk-btn sk-btn--primary ${className}`}>{openLabel} <ArrowRight size={18} /></button>
     : (
-      <a href={`https://wa.me/${SUREPATH_WHATSAPP}?text=${encodeURIComponent(waText)}`} target="_blank" rel="noopener noreferrer" className={`sk-btn sk-btn--primary ${className}`}>
-        <MessageCircle size={18} aria-hidden /> {comingSoon ? (isEN ? 'Join the waitlist on WhatsApp' : 'Daftar minat lewat WhatsApp') : (isEN ? 'Buy with our team' : 'Beli lewat WhatsApp')}
-      </a>
+      waHref
+        ? <a href={waHref} target="_blank" rel="noopener noreferrer" className={`sk-btn sk-btn--primary ${className}`}>
+            <MessageCircle size={18} aria-hidden /> {comingSoon ? (isEN ? 'Join the waitlist on WhatsApp' : 'Daftar minat lewat WhatsApp') : (isEN ? 'Buy with our team' : 'Beli lewat WhatsApp')}
+          </a>
+        : <a href={`mailto:${SUREPATH_EMAIL}?subject=${encodeURIComponent(L(name))}&body=${encodeURIComponent(waText)}`} className={`sk-btn sk-btn--primary ${className}`}>
+            <Mail size={18} aria-hidden /> {comingSoon ? (isEN ? 'Join the waitlist by email' : 'Daftar minat lewat email') : (isEN ? 'Email our team' : 'Hubungi tim lewat email')}
+          </a>
     ));
 
   return (

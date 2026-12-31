@@ -222,6 +222,12 @@ Pakai yang sudah ada. Menyalin komponen bersama ke portal lain dengan nama baru 
 
 **Ukuran tombol**: minimal 44 px untuk disentuh, 48 px untuk aksi utama di HP, 52 px di website. Label satu baris, paling banyak tiga kata, dimulai dengan kata kerja.
 
+**Pop-up bergaya iklan** (`components/shared/iklan/`, `src/styles/popup-iklan.css`, aturannya di `services/popupIklan.ts`, v2.110.0). Satu kartu di tengah: adegan kertas yang bergerak, satu kalimat, satu tombol. Di laptop adegan dan kalimatnya berdampingan.
+- Menutup sendiri dengan hitungan yang terlihat di tombol tutup, dan selalu bisa ditutup lebih dulu lewat tombol, area luar, atau Escape. Hitungan berhenti selagi disorot, ditahan, atau dijalankan dengan papan ketik.
+- Paling banyak satu setiap kali situs atau aplikasi dibuka, tidak berulang ke orang yang sama, dan punya tanggal berhenti bila isinya musiman. Ajakan pasang mengalah dulu.
+- Tidak di layar masuk, PIN, isian, beli, atau pembayaran, dan tidak menumpuk di atas lembar lain.
+- Gambarnya diunduh setelah layar tenang, di bawah 200 KB per adegan.
+
 ### 8.1 Keadaan yang wajib ada
 
 Setiap layar yang memuat data punya semuanya, dalam urutan ini:
@@ -271,6 +277,7 @@ Yang tertulis di sini mengalahkan tips, selera, dan skill desain mana pun. Tamba
 
 | Tanggal | Keputusan |
 |---|---|
+| 31 Des 2026 | Ucapan Tahun Baru dan ajakan main game tampil sebagai pop-up bergaya iklan: bergerak, menutup sendiri, dan bisa ditutup manual. Ucapan di website dan aplikasi, game hanya di aplikasi |
 | 31 Des 2026 | Layar masuk memakai foto asli yang interaktif. Tiap portal punya layarnya sendiri, dan yang untuk laptop dirancang untuk laptop |
 | 31 Des 2026 | Semua email memakai desain kartu menurut jenis kabarnya, dan desainnya tersimpan untuk email berikutnya |
 | 30 Des 2026 | Portal nasabah ditutup sementara |
@@ -594,9 +601,14 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 - Kode dari database tidak pernah tampil mentah. Terjemahannya satu tempat: `lib/namaAdmin.ts`.
 - Angka hanya ditampilkan bila sumbernya server. Yang gagal dimuat disebut gagal, tidak ditulis nol.
 
+### 18.7 Jejak aktivitas (v2.108.0)
+- Satu layar untuk menelusuri email, pengajuan, uang, akses, dan pengaturan: `components/admin/meja/JejakAdmin.tsx`. Berkas order membukanya lewat tombol "Lihat jejak lengkap" di tab Riwayat.
+- Setiap baris adalah kalimat: siapa, melakukan apa, pada berkas mana, dan kapan. Kalimatnya disusun di satu tempat, `services/jejak.ts`; kejadian baru ditambah di sana.
+- Pelaku otomatis disebut "Sistem", bukan nama fungsi. Data rahasia tidak pernah tampil, juga tidak sebagai bintang. Layar ini hanya membaca, tanpa tombol ubah atau hapus. Isi dan aturannya di [`JEJAK.md`](JEJAK.md).
+
 ## 19. Apps Mitra (`/agapps`)
 
-**Tayang.** Bab rinci: [`design/AGENT_APP_STANDARD.md`](design/AGENT_APP_STANDARD.md). Baca §0.0 sampai §0.0.12 di sana sebelum mengubah layar di `components/agent/`. Yang di bawah ini ringkasannya.
+**Tayang.** Bab rinci: [`design/AGENT_APP_STANDARD.md`](design/AGENT_APP_STANDARD.md). Baca §0.0 sampai §0.0.14 di sana sebelum mengubah layar di `components/agent/`. Yang di bawah ini ringkasannya.
 
 | Bagian | Wujudnya | Sumber |
 |---|---|---|
@@ -605,6 +617,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 | Bar bawah | Punggung bukit yang naik di bawah menu aktif. Lima menu: Beranda, Polis, Jual, Dompet, Profil. Jual adalah matahari emas dan membuka kamera STNK | `AgDock`, `ui/DockHills.tsx`, `agent-nav.css` |
 | Bar atas | Pathy, notifikasi, akun. Di alur jual berganti menjadi judul, langkah, dan tombol kembali | `AgTopBar`, `useFocusBar` |
 | Kartu Foto STNK | Hijau mengilap, seluruh bingkainya tombol kamera. Pengecualian yang disengaja | `StnkScanHero` |
+| Kartu premi | Ringkasan penawaran: angka di langit hijau, bukit kertas, lalu lembar putih berisi rincian dan kolom diskon. Tidak ada kotak hitam (keputusan pemilik 31 Des 2026) | `ui/QuotePremiumCard.tsx` |
 | Promosi | Foto asli dengan lapisan gelap di balik tulisannya | `AgentPromoBanner.tsx`, `services/promoPoster.ts` |
 | Game | Satu ikon di menu Beranda, kertas yang sama, tanpa hadiah uang | `components/agent/game/` |
 
@@ -701,6 +714,7 @@ Berkas: `AgentCover.tsx`, `auth/PartnerStage.tsx`, `auth/PartnerShell.tsx`, `age
 | Bahasa | Indonesia dan Inggris berdampingan lewat `t('Indonesia', 'English')`. Tidak ada teks yang hanya satu bahasa |
 
 - **Ajakan memasang** (`src/pages/site/pasang/`, `services/ajakanPasang.ts`): lembar yang terbuka sendiri di HP, selalu punya jalan keluar yang jelas, dan muncul lagi setelah 1, 3, lalu 7 hari. Tidak muncul di tautan klien, halaman hukum, komputer, dan halaman pertama pengunjung dari mesin pencari.
+- **Pop-up bergaya iklan** (§8): hanya di halaman yang tidak memuat isian, dan mulai halaman kedua untuk pengunjung dari mesin pencari.
 - **Isi halaman jujur**: hanya produk yang benar bisa dibeli yang punya tombol beli. Yang lain tertulis "Segera hadir". Tanpa testimoni, angka, atau penghargaan karangan.
 - **Kecepatan**: gambar terbesar di layar pertama dimuat lebih dulu, sisanya belakangan. Hurufnya dari `/fonts/`, bukan dari luar.
 

@@ -1,0 +1,121 @@
+/* Pop-up bergaya iklan di website dan Apps Mitra (v2.110.0): rangkanya (pi-*)
+ * dan adegan Tahun Baru (tb-*). Yang bergerak hanya transform dan opacity.
+ * Tanpa gerak, setiap benda tampil di keadaan akhirnya. */
+
+.pi-tirai {
+  --pi-kartu: #fff; --pi-tinta: #171918; --pi-tinta-2: #4A4E4C; --pi-hijau: #187038;
+  position: fixed; inset: 0; z-index: 9996; display: grid; place-items: center; overflow: hidden;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: rgb(250 250 250 / .58); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  color: var(--pi-tinta); font-family: Inter, system-ui, sans-serif; animation: pi-muncul .28s ease both; -webkit-user-select: none; user-select: none;
+}
+html.dark .pi-tirai--app { --pi-kartu: #1C1F1D; --pi-tinta: #F0F2F4; --pi-tinta-2: #C6CBC7; background: rgb(18 19 21 / .56); }
+.pi-tirai.is-pergi { opacity: 0; transition: opacity .22s ease; pointer-events: none; }
+.pi-kartu {
+  position: relative; display: flex; flex-direction: column; width: min(100%, 372px); max-height: 100%; overflow: hidden; outline: none;
+  border-radius: 32px; background: var(--pi-kartu); isolation: isolate;
+  box-shadow: 0 0 0 1px rgb(16 24 20 / .05), 0 2px 6px rgb(16 24 20 / .08), 0 36px 80px -20px rgb(16 24 20 / .42);
+  animation: pi-naik .56s cubic-bezier(.3, 1.3, .5, 1) backwards; transition: transform .24s cubic-bezier(.4, 0, 1, 1);
+}
+.is-pergi .pi-kartu { transform: translateY(18px) scale(.95); }
+.pi-adegan { position: relative; flex: 0 1 auto; min-height: 0; overflow: hidden; }
+.pi-panel { position: relative; z-index: 2; flex: none; padding: 16px 22px 22px; background: var(--pi-kartu); }
+/* Tepi panel: selembar kertas putih yang menumpuk di atas adegan. */
+.pi-panel::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: 22px; background: var(--pi-kartu);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 22' preserveAspectRatio='none'%3E%3Cpath d='M0 9C50-1 96 1 150 10S270 25 360 5V22H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 22' preserveAspectRatio='none'%3E%3Cpath d='M0 9C50-1 96 1 150 10S270 25 360 5V22H0Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+}
+.pi-dari { display: flex; align-items: center; gap: 8px; margin: 0; font: 600 .875rem/1 Sora, Inter, sans-serif; letter-spacing: -.01em; color: var(--pi-tinta-2); }
+.pi-dari img { width: 20px; height: 23px; object-fit: contain; }
+.pi-kalimat { margin: 9px 0 0; font-size: 1.0625rem; line-height: 1.45; letter-spacing: -.01em; color: var(--pi-tinta); text-wrap: pretty; }
+.pi-aksi {
+  display: block; width: 100%; min-height: 52px; margin-top: 16px; padding: 0 20px; border: 0; border-radius: 16px; cursor: pointer; white-space: nowrap;
+  background: var(--pi-hijau); color: #fff; font: 600 1.0625rem Inter, system-ui, sans-serif; letter-spacing: -.01em;
+  box-shadow: 0 1px 2px rgb(15 71 36 / .3), 0 12px 22px -12px rgb(24 112 56 / .7); transition: transform .32s cubic-bezier(.34, 1.4, .64, 1), background-color .18s ease;
+}
+.pi-aksi:active { transform: scale(.97); transition-duration: .09s; }
+@media (hover: hover) { .pi-aksi:hover { background: #135A2D; } .pi-tutup:hover .pi-silang { transform: scale(1.06); } }
+
+/* Tombol tutup dengan hitungan mundurnya. */
+.pi-tutup {
+  position: absolute; z-index: 5; top: 10px; right: 10px; display: flex; align-items: center; height: 44px; padding: 0; border: 0; border-radius: 99px; cursor: pointer;
+  background: #fff; color: #2E3430; box-shadow: 0 1px 2px rgb(16 24 20 / .14), 0 8px 18px -6px rgb(16 24 20 / .4);
+}
+.pi-sisa { min-width: 34px; padding-left: 14px; font: 600 .9375rem/1 Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; text-align: center; }
+.pi-silang { position: relative; display: grid; place-items: center; width: 44px; height: 44px; transition: transform .32s cubic-bezier(.34, 1.4, .64, 1); }
+.pi-tutup:active .pi-silang { transform: scale(.88); transition-duration: .09s; }
+.pi-silang > svg:first-child:not(:only-child) { position: absolute; inset: 0; width: 44px; height: 44px; transform: rotate(-90deg); fill: none; stroke-width: 3; }
+.pi-rel { stroke: #E3E8E1; } .pi-isi { stroke: #187038; stroke-linecap: round; transition: stroke-dashoffset .1s linear; }
+.pi-tirai :focus-visible { outline: 3px solid #7DB843; outline-offset: 2px; }
+.pi-kartu:focus-visible { outline: none; }
+.pi-tutup:focus-visible { border-radius: 99px !important; }
+.pi-tersembunyi { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Adegan Tahun Baru ──────────────────────────────────────────────────── */
+.tb { position: relative; width: 100%; aspect-ratio: 360 / 436; overflow: hidden; background: #0F4724; container-type: inline-size; }
+.tb-lapis { position: absolute; display: block; height: auto; max-width: none; pointer-events: none; }
+.tb-tirai { position: absolute; left: 0; right: 0; top: 0; height: 72.25%; transform: translateY(-104%); animation: tb-tirai 1.5s 3.3s cubic-bezier(.65, 0, .3, 1) both; will-change: transform; }
+.tb-malam { transform: scaleX(-1); }
+.tb-kelip { position: absolute; width: 4.6%; margin: -2.3% 0 0 -2.3%; opacity: 0; animation: tb-kelip 2.4s ease-in-out infinite; }
+.tb-surya { animation: tb-terbit 1.7s 3.6s cubic-bezier(.3, 1.25, .5, 1) backwards; }
+.tb-awan { animation: tb-hanyut 9s 4s ease-in-out infinite alternate; }
+.tb-kembang { position: absolute; aspect-ratio: 1; margin: -9% 0 0 0; transform: translateX(-50%); }
+.tb-kembang svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; filter: drop-shadow(0 2px 2px rgb(6 28 14 / .4)); animation: tb-mekar 1.35s var(--mulai) cubic-bezier(.12, .7, .3, 1) both; }
+.tb-kembang svg + svg { animation-delay: calc(var(--mulai) + .1s); }
+.tb-judul { position: absolute; left: 0; right: 0; top: 5.6%; top: max(5.6%, 27px); margin: 0; text-align: center; color: #0F4724; font: 800 48px/1 Sora, Inter, sans-serif; font-size: 13.4cqw; letter-spacing: -.02em; text-shadow: 0 .04em 0 rgb(255 240 200 / .75), .05em .1em .12em rgb(120 52 10 / .32); }
+.tb-judul > span:not(.pi-tersembunyi) { display: block; animation: tb-huruf .75s 4.5s cubic-bezier(.3, 1.5, .5, 1) backwards; }
+.tb-judul > span:first-child { font-size: .59em; font-weight: 700; margin-bottom: .2em; letter-spacing: 0; animation-delay: 4.3s; }
+.tb-angka { animation: tb-lonjak .62s calc(4.75s + var(--i) * .09s) cubic-bezier(.35, 0, .3, 1) backwards; }
+.tb-enam { opacity: 0; animation: tb-pergi .34s 2.5s cubic-bezier(.5, 0, .9, .5) both; }
+.tb-tujuh { animation: tb-datang .56s 2.84s cubic-bezier(.2, 1.5, .5, 1) backwards, tb-lonjak .62s 5.02s cubic-bezier(.35, 0, .3, 1); }
+.tb-gelap { position: absolute; inset: 0; opacity: 0; background: linear-gradient(transparent 34%, rgb(5 26 16 / .2) 46%, rgb(5 26 16 / .5) 62%, rgb(5 26 16 / .54)); animation: tb-terang 1.3s 3.7s ease both; }
+.tb-lampu { position: absolute; border-radius: 1px; background: #FFD45C; box-shadow: 0 0 6px 2px rgb(255 212 92 / .55); opacity: 0; animation: tb-terang 1s 4s ease both; }
+.tb-mobil { position: absolute; inset: 0; animation: tb-melaju 4.1s .2s cubic-bezier(.16, .62, .3, 1) backwards; will-change: transform; }
+.tb-mobil__badan { position: absolute; left: 45.56%; top: 69.5%; width: 30.56%; aspect-ratio: 110 / 66; animation: tb-guncang .28s .2s linear 13; }
+.tb-mobil__badan > img:not(.tb-roda) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tb-roda { position: absolute; top: 50.3%; width: 24%; aspect-ratio: 1; animation: tb-putar 4.1s .2s cubic-bezier(.16, .62, .3, 1) backwards; }
+.tb-sorot { position: absolute; left: 92%; top: 26%; width: 92%; height: 70%; opacity: 0; clip-path: polygon(0 36%, 100% 0, 100% 100%, 0 56%); background: linear-gradient(90deg, rgb(255 226 140 / .72), rgb(255 226 140 / .16) 60%, transparent); animation: tb-terang 1s 3.6s ease both; }
+.tb-hujan span { position: absolute; top: -7%; height: 100%; transform: translateY(var(--diam)); animation: tb-jatuh var(--lama) var(--tunda) linear infinite backwards; }
+.tb-hujan svg { display: block; width: 100%; overflow: visible; transform: rotate(var(--putar)); filter: drop-shadow(0 1.5px 1px rgb(6 28 14 / .28)); animation: tb-melayang 2.6s ease-in-out infinite alternate; }
+
+@keyframes pi-muncul { from { opacity: 0; } }
+@keyframes pi-naik { from { opacity: 0; transform: translateY(36px) scale(.9); } }
+@keyframes tb-tirai { from { transform: translateY(0); } }
+@keyframes tb-kelip { 0%, 100% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } }
+@keyframes tb-terbit { from { transform: translateY(70%); } }
+@keyframes tb-hanyut { from { transform: translateX(-1.4%); } to { transform: translateX(1.4%); } }
+@keyframes tb-mekar { 0% { opacity: 1; transform: scale(.04) rotate(-14deg); } 48% { opacity: 1; transform: scale(.94); } 100% { opacity: 0; transform: translateY(5%) scale(1.06) rotate(3deg); } }
+@keyframes tb-huruf { from { opacity: 0; transform: translateY(46%) scale(.9); } }
+@keyframes tb-lonjak { 38% { transform: translateY(-9%) scale(1.02, 1.03); } 72% { transform: translateY(0) scale(1.03, .97); } }
+@keyframes tb-pergi { from { opacity: 1; transform: perspective(500px) rotateY(0); } 99% { opacity: 1; } to { opacity: 0; transform: perspective(500px) translateY(-7%) rotateY(-90deg); } }
+@keyframes tb-datang { from { opacity: 0; transform: perspective(500px) translateY(-7%) rotateY(90deg); } 1% { opacity: 1; } }
+@keyframes tb-terang { from { opacity: 1; } }
+@keyframes tb-melaju { from { transform: translateX(-84%); } }
+@keyframes tb-guncang { 50% { transform: translateY(-1.4%); } }
+@keyframes tb-putar { from { transform: rotate(-2200deg); } }
+@keyframes tb-jatuh { from { transform: translateY(-2%); } to { transform: translateY(110%); } }
+@keyframes tb-melayang { to { transform: rotate(calc(var(--putar) + 70deg)) translateX(60%); } }
+
+/* Layar pendek: adegannya terpotong dari bawah, tulisan dan tombolnya tetap utuh. */
+@media (max-height: 600px) { .pi-panel { padding: 10px 18px 16px; } .pi-kalimat { font-size: 1rem; margin-top: 7px; } .pi-aksi { min-height: 48px; margin-top: 12px; } }
+
+/* Laptop, tablet, dan HP yang dimiringkan: adegan dan tulisannya berdampingan. */
+@media (min-width: 760px), (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .pi-kartu { flex-direction: row; width: min(100%, 860px); max-height: min(100%, 620px); }
+  .pi-adegan { flex: 0 0 52%; }
+  .pi-panel { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 40px 44px 40px 34px; }
+  .pi-panel::before { left: auto; right: calc(100% - 1px); top: 0; bottom: 0; width: 22px; height: auto;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 360' preserveAspectRatio='none'%3E%3Cpath d='M9 0C-1 50 1 96 10 150S25 270 5 360H22V0Z'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 360' preserveAspectRatio='none'%3E%3Cpath d='M9 0C-1 50 1 96 10 150S25 270 5 360H22V0Z'/%3E%3C/svg%3E"); }
+  .pi-dari { font-size: 1rem; } .pi-dari img { width: 26px; height: 30px; }
+  .pi-kalimat { margin-top: 20px; font: 600 clamp(1.25rem, 2.3vw, 1.75rem)/1.32 Sora, Inter, sans-serif; letter-spacing: -.025em; text-wrap: balance; }
+  .pi-aksi { width: auto; align-self: flex-start; margin-top: 28px; padding: 0 26px; }
+  .pi-tutup { top: 14px; right: 14px; }
+}
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) { .pi-adegan { flex-basis: 44%; } .pi-panel { padding: 20px 24px; } .pi-kalimat { font-size: 1.0625rem; margin-top: 10px; } .pi-aksi { margin-top: 14px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .pi-tirai, .pi-tirai *, .pi-tirai *::before { animation: none !important; transition: none !important; }
+}
+@media (prefers-reduced-transparency: reduce) { .pi-tirai { background: rgb(245 245 245 / .94); -webkit-backdrop-filter: none; backdrop-filter: none; } html.dark .pi-tirai--app { background: rgb(18 19 21 / .94); } }

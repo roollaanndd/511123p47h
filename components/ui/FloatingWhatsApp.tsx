@@ -12,7 +12,7 @@ import React, { useState, useEffect } from 'react';
 import { MessageCircle, X } from 'lucide-react';
 import { useHaptic } from './useHaptic';
 import { trackEvent } from '../../src/analytics';
-import { SUREPATH_WHATSAPP } from '../../constants';
+import { SUREPATH_WHATSAPP_ON, SUREPATH_WHATSAPP_PUBLIC } from '../../constants';
 
 export interface FloatingWhatsAppProps {
   /** Phone number in international format, no + (e.g. "6281234567890") */
@@ -21,8 +21,12 @@ export interface FloatingWhatsAppProps {
   defaultMessage?: string;
 }
 
-export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = ({
-  phoneNumber = SUREPATH_WHATSAPP,
+/** Tidak tampil selama saklar WhatsApp SurePath mati (constants.ts). */
+export const FloatingWhatsApp: React.FC<FloatingWhatsAppProps> = (props) =>
+  (SUREPATH_WHATSAPP_ON ? <FloatingWhatsAppButton {...props} /> : null);
+
+const FloatingWhatsAppButton: React.FC<FloatingWhatsAppProps> = ({
+  phoneNumber = SUREPATH_WHATSAPP_PUBLIC,
   defaultMessage = 'Halo SurePath, saya mau tanya tentang asuransi mobil.',
 }) => {
   const [dismissed, setDismissed] = useState(false);

@@ -7,10 +7,11 @@ import {
 } from './siteKit';
 import '../../styles/site-kertas.css';
 import { trackEvent } from '../../analytics';
-import { SUREPATH_WHATSAPP } from '../../../constants';
+import { surepathWhatsAppUrl } from '../../../constants';
 import { openCookieSettings } from '../../../services/cookieConsent';
 import PlatformBroadcastBanner from '../../../components/shared/PlatformBroadcastBanner';
 import { usePasangWeb } from './pasang/usePasangWeb';
+import { PemutarPopup, usePopupIklan } from '../../../components/shared/iklan/usePopupIklan';
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 const NAV_LINKS = [
@@ -308,10 +309,11 @@ const QuietWhatsApp: React.FC<{ lang: Language }> = ({ lang }) => {
     window.addEventListener('scroll', fn, { passive: true });
     return () => window.removeEventListener('scroll', fn);
   }, []);
-  const msg = 'Halo SurePath, saya mau tanya tentang asuransi mobil.';
+  const href = surepathWhatsAppUrl('Halo SurePath, saya mau tanya tentang asuransi mobil.');
+  if (!href) return null;
   return (
     <a className="sk-wa" data-hidden={show ? 'false' : 'true'} aria-hidden={show ? undefined : true} tabIndex={show ? 0 : -1}
-      href={`https://wa.me/${SUREPATH_WHATSAPP}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"
+      href={href} target="_blank" rel="noopener noreferrer"
       aria-label={lang === Language.EN ? 'Chat with SurePath on WhatsApp' : 'Chat SurePath di WhatsApp'}
       onClick={() => trackEvent('whatsapp_click', { source_path: window.location.pathname })}>
       <MessageCircle size={22} />
@@ -330,7 +332,10 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
   // di dalam bingkai kertas di hero tiap halaman (kertas.tsx), jadi prop ini diabaikan.
   const { children, active, bgVideo: _bgVideo, ...page } = props;
   const th = useSiteTheme(page.darkMode);
-  const pasang = usePasangWeb(page.lang === Language.EN);
+  // Satu pop-up sekali waktu: selama ada pop-up di halaman ini, lembar pasang
+  // tidak terbuka sendiri (bilah dan tombolnya tetap ada).
+  const popup = usePopupIklan('web');
+  const pasang = usePasangWeb(page.lang === Language.EN, popup.aktif);
 
   return (
     <SiteChromeContext.Provider value={{ onInstall: pasang.onInstall, installed: pasang.terpasang }}>
@@ -344,6 +349,10 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
         <SiteFooter {...page} />
         <QuietWhatsApp lang={page.lang} />
         {pasang.node}
+        {popup.rencana && (
+          <PemutarPopup rencana={popup.rencana} tempat="web" en={page.lang === Language.EN} siap
+            onPasang={pasang.diHp ? () => { void pasang.onInstall('popup'); } : undefined} />
+        )}
       </div>
     </SiteChromeContext.Provider>
   );

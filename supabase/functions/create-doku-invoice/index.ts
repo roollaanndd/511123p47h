@@ -2,6 +2,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from '../_shared/cors.ts';
 import { verifyAuth } from '../_shared/auth.ts';
+import { trailCaller } from '../_shared/trail.ts';
 import { fetchWithTimeout } from '../_shared/fetchWithTimeout.ts';
 
 // ─── Create Doku Invoice ──────────────────────────────────────────────────────
@@ -111,7 +112,7 @@ Deno.serve(async (req) => {
       return json(CORS, { error: 'Unauthorized' }, 401);
     }
 
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY);
+    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_KEY, trailCaller('fn:create-doku-invoice', caller));
     const { data: order, error: orderErr } = await supabase
       .from('sp_policy_orders')
       .select('id, order_number, agent_id, client_id, client_name, client_phone, product_name, total_premium, status')
