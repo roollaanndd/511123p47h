@@ -52,7 +52,7 @@ const TARGET_META: Array<{
   { id: 'customer', label: 'Aplikasi Nasabah', desc: 'Untuk nasabah', icon: Users },
   { id: 'agent',    label: 'Apps Mitra',    desc: 'Untuk mitra', icon: Sparkles },
   { id: 'b2b',      label: 'Portal B2B',   desc: 'Untuk klien korporat',   icon: Building2 },
-  { id: 'operator', label: 'Aplikasi Operator', desc: 'Untuk staf operasi', icon: Headphones },
+  { id: 'operator', label: 'Admin, akun Operator', desc: 'Untuk staf operasi', icon: Headphones },
   { id: 'insurer',  label: 'Portal Asuransi',  desc: 'Untuk perusahaan asuransi', icon: ShieldCheck },
   { id: 'website',  label: 'Website',      desc: 'Halaman untuk umum', icon: Globe },
 ];

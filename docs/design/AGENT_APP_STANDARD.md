@@ -41,7 +41,7 @@ Tahap 2 proposal UI/UX yang disetujui pemilik 24 Desember 2026. Aturan gayanya d
 - **Pathy ada di bar atas** (`AgTopBar.onPathy`), bukan tombol mengambang. Jangan menaruh apa pun mengambang di atas isi layar selain dock.
 - **Alur jual memakai satu jalan mundur.** Layar beralur memanggil `useFocusBar({ title, onBack })`; judul dan tombol kembali pindah ke bar atas, dan layar tidak menggambar tombol kembali kedua. `AgStepHeader` untuk rel langkah berlabel.
 - **Jual polis dibuka dengan kamera** (`StnkScanHero`, dipakai juga di Hitung cepat). Formulir muncul setelah STNK terbaca atau setelah "Tanpa STNK, isi data kendaraan sendiri".
-- **Satu pintu Jual** (v2.110.0, `PintuJual.tsx`). Tombol Jual di bar bawah membuka kamera STNK, dengan pilihan Mobil atau Motor di atasnya. Di bawah kartunya ada "Klien baru tanya harga?": Hitung cepat (mobil), Buat penawaran PDF, Kalkulator tarif OJK, dan Produk lain bila sudah dijual. Mundur dari ketiganya kembali ke pintu ini. Jangan menambah ubin menjual atau menghitung di Beranda.
+- **Satu pintu Jual** (v2.113.0, `PintuJual.tsx`). Tombol Jual di bar bawah membuka kamera STNK, dengan pilihan Mobil atau Motor di atasnya. Di bawah kartunya ada "Klien baru tanya harga?": Hitung cepat (mobil), Buat penawaran PDF, Kalkulator tarif OJK, dan Produk lain bila sudah dijual. Mundur dari ketiganya kembali ke pintu ini. Jangan menambah ubin menjual atau menghitung di Beranda.
 - **Pilih asuransi**: harga yang sama ditulis sekali di atas; baris hanya memuat yang membedakan; rincian hanya di baris terpilih. Angka di baris wajib sama dengan total di bilah bawah.
 - **Order terkirim** adalah layar sendiri dengan satu tombol utama: kirim tautan pembayaran ke nasabah. Bila gagal terkirim, data tetap ada dan bisa diperiksa lalu dikirim lagi.
 
@@ -171,6 +171,22 @@ Permintaan pemilik 30 Desember 2026: layar beli mobil dirapikan, dan mitra yang 
 - **Tidak mengganggu**: lapisan di luar sorotan putih 55% tanpa kabur dan tidak menahan sentuhan; gelembung di atas atau di bawah elemennya, tidak pernah di atasnya, dan tidak tampil bila tidak ada tempat. Sembunyi saat papan ketik terbuka, saat ada lembar atau dialog, dan diam tanpa denyut bila gerak dikurangi. Kalimatnya diumumkan pembaca layar lewat `aria-live` tanpa merebut fokus, dan elemen yang disorot menunjuk ke kalimat itu dengan `aria-describedby`.
 - **Langkah 1 lebih lega**: perluasan, bengkel resmi, TPL, dan kecelakaan diri pindah ke satu baris "Perlindungan tambahan" yang membuka lembar, lengkap dengan total bayar yang ikut berubah. Profil risiko underwriting tampil ringkas dengan semua nilainya tertulis, dan terbuka sendiri untuk mobil baru karena tanggal BSTK menentukan perlu foto atau tidak.
 
+### 0.0.13 Pop-up bergaya iklan (v2.110.0)
+
+- Hanya di Beranda yang sudah selesai dimuat, tanpa lembar, laci, atau panduan lain yang terbuka (`PemutarPopup` di `AgentPortal.tsx`, aturannya di `services/popupIklan.ts`).
+- Paling banyak satu setiap aplikasi dibuka. Bila pop-up tampil, `AgentInstallNudge` menunggu pembukaan berikutnya; kartu pasang di Beranda tetap ada.
+- Panduan penunjuk menunggu sampai kartunya tertutup, lalu melanjutkan sendiri.
+- Ajakan main (v2.111.0): paling cepat 4 jam setelah aplikasi pertama dibuka atau setelah pop-up lain, dan sekali lagi seminggu kemudian hanya bila gamenya belum pernah dimainkan. Tombolnya ke menu Game.
+
+### 0.0.14 Kartu premi di ringkasan penawaran (v2.110.1)
+
+Pemilik 31 Desember 2026: kotak premi berwarna hitam tidak menarik. Penggantinya `ui/QuotePremiumCard.tsx`, gayanya di `agent-bukit.css` bagian 12.
+
+- **Tidak ada kartu hitam atau abu pekat** di Apps Mitra, juga untuk angka. Angka utama tampil di langit hijau dengan bukit kertas, sekeluarga dengan kepala Beranda dan Dompet.
+- **Satu angka besar per layar.** Premi dasar dan potongan diskon tampil sebagai baris di lembar putih, bukan sebagai huruf kecil di samping angkanya, dan hanya bila angkanya berbeda dari angka besar.
+- **Kartunya tidak menghitung.** Angka dan batas diskon datang dari `AgentQuoteBuilder`. Ringkasan produk baru memakai kartu yang sama, dengan kolom tambahan lewat `children`.
+- Layar beli kendaraan tetap memakai baris total di bilah bawah. Kartu ini tidak dipasang di sana supaya layar beli tidak ramai.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).
@@ -264,7 +280,7 @@ Layar baru mengikuti urutan ini: aksi dan uang dulu, edukasi belakangan.
 | Lencana komisi di kartu produk | Selesai (tarif riil milik mitra) |
 | Blok "Hari ini" | Selesai (perpanjangan, draf, komisi menunggu dalam satu daftar, `AgentToday`, v2.76.0) |
 | Asisten berlabel yang tidak menutupi konten | Selesai: Pathy di bar atas (v2.76.0) |
-| Daftar Polis menurut giliran, satu tindakan per baris | Ada sejak v2.111.0 (`services/giliranOrder.ts`) |
+| Daftar Polis menurut giliran, satu tindakan per baris | Ada sejak v2.114.0 (`services/giliranOrder.ts`) |
 | Satu kolom cari di atas ("Cari klien, polis, plat") | **Belum**; kandidat PR berikutnya |
 | Banner carousel kecil (target bulanan, tantangan tier) | **Belum**; kandidat PR berikutnya |
 

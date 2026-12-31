@@ -1,4 +1,4 @@
-// v2.111.0 — kata yang dibaca mitra adalah kata sehari-hari. Istilah kantor
+// v2.114.0 — kata yang dibaca mitra adalah kata sehari-hari. Istilah kantor
 // asuransi tidak boleh kembali ke layar Apps Mitra (docs/DESIGN_SYSTEM.md §26).
 import { describe, expect, it } from 'vitest';
 import { readdirSync, readFileSync, statSync } from 'node:fs';

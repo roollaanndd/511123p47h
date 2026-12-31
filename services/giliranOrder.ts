@@ -1,4 +1,4 @@
-// Giliran satu order di Apps Mitra (v2.111.0): siapa yang harus bergerak, apa
+// Giliran satu order di Apps Mitra (v2.114.0): siapa yang harus bergerak, apa
 // kata statusnya, dan apa satu tindakan yang ditawarkan. Aturannya sama dengan
 // berkas di Meja kerja (services/berkas.ts): Giliran Anda, Menunggu pihak lain,
 // Selesai. Murni, tanpa jaringan, supaya layar tidak menghitung sendiri.

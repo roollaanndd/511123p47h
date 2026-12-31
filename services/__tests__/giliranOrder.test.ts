@@ -1,4 +1,4 @@
-// v2.111.0 — giliran order di Apps Mitra: siapa yang bergerak dan apa katanya.
+// v2.114.0 — giliran order di Apps Mitra: siapa yang bergerak dan apa katanya.
 import { describe, expect, it } from 'vitest';
 import { batasBayar, giliranOrder, urutGiliran } from '../giliranOrder';
 import { computeOrderBillingState } from '../billingCycle';

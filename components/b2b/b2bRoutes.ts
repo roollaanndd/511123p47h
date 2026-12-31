@@ -21,7 +21,7 @@ const B2B_BERKAS = `${B2B_BASE}/berkas/`;
 // portal membuka Dashboard dan merapikan alamatnya (replaceState).
 export const B2B_SECTIONS = [
   'dashboard', 'fleet',
-  // v2.110.0: satu pintu. Empat formulirnya tetap beralamat sendiri.
+  // v2.113.0: satu pintu. Empat formulirnya tetap beralamat sendiri.
   'new', 'new-quote', 'new-unit', 'new-single', 'new-bulk',
   'submissions', 'batches', 'quotes', 'claims', 'workshops',
   'payments', 'audit', 'analytics', 'documents', 'faq', 'profile',

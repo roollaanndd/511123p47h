@@ -39,10 +39,9 @@ const baseProps = (pathname: string, currentUser: any, overrides: Partial<AppRou
   onLogout: vi.fn(),
   resolvePortalPath: (user: any) =>
     user?.role === 'B2B_CLIENT' ? '/b2bapps'
-      : user?.role === 'OPERATOR' ? '/operatorapp'
       : user?.role === 'MARKETING' ? '/marketingapp'
       : user?.role === 'AGENT' ? '/agapps'
-      : user?.role === 'MASTER_ADMIN' ? '/admin'
+      : user?.role === 'MASTER_ADMIN' || user?.role === 'OPERATOR' ? '/admin'
       : '/custapp',
   products: [],
   setProducts: vi.fn(),
@@ -68,7 +67,9 @@ describe('territoryAppForPath', () => {
   it('maps app territories', () => {
     expect(territoryAppForPath('/admin')).toBe('ADMIN');
     expect(territoryAppForPath('/admin/users')).toBe('ADMIN');
-    expect(territoryAppForPath('/operatorapp')).toBe('OPERATOR');
+    // Aplikasi Operator dilebur ke Admin; alamat lamanya ikut wilayah Admin.
+    expect(territoryAppForPath('/operatorapp')).toBe('ADMIN');
+    expect(territoryAppForPath('/operatorapp/pengajuan')).toBe('ADMIN');
     expect(territoryAppForPath('/marketingapp')).toBe('MARKETING');
     expect(territoryAppForPath('/agapps')).toBe('AGENT');
     expect(territoryAppForPath('/agentapp')).toBe('AGENT');
@@ -122,16 +123,28 @@ describe('AppIsolationGuard — other roles stay in their own app', () => {
     await waitFor(() => expect(props.navigate).toHaveBeenCalledWith('/custapp'));
   });
 
-  it('OPERATOR typing /agapps is bounced back to /operatorapp', async () => {
-    const op = { role: 'OPERATOR', name: 'Ops' };
-    const { props } = mount('/agapps', op);
-    await waitFor(() => expect(props.navigate).toHaveBeenCalledWith('/operatorapp'));
+  it('OPERATOR has one app, Admin, whatever allowed_apps still says', () => {
+    for (const allowed_apps of [undefined, ['OPERATOR'], ['OPERATOR', 'AGENT', 'CUSTOMER']]) {
+      const op = { role: 'OPERATOR', name: 'Ops', allowed_apps };
+      expect(rolePath(op)).toBe('/admin');
+      expect(hasAppAccess(op, 'ADMIN')).toBe(true);
+      for (const app of ['AGENT', 'CUSTOMER', 'MARKETING', 'B2B'] as const) {
+        expect(hasAppAccess(op, app), `${app} dengan ${allowed_apps}`).toBe(false);
+      }
+    }
+  });
+
+  it('AGENT and CUSTOMER never reach Admin through the old Operator address', async () => {
+    const { props } = mount('/operatorapp', { role: 'AGENT', name: 'Budi' });
+    await waitFor(() => expect(props.navigate).toHaveBeenCalledWith('/agapps'));
+    const cust = mount('/operatorapp', { role: 'CUSTOMER', name: 'Citra' });
+    await waitFor(() => expect(cust.props.navigate).toHaveBeenCalledWith('/custapp'));
   });
 
   it('lets each role stay on their own portal path', () => {
     stayedPut(mount('/agapps', { role: 'AGENT', name: 'Budi' }));
     stayedPut(mount('/custapp', { role: 'CUSTOMER', name: 'Citra' }));
-    stayedPut(mount('/operatorapp', { role: 'OPERATOR', name: 'Ops' }));
+    stayedPut(mount('/admin', { role: 'OPERATOR', name: 'Ops' }));
     stayedPut(mount('/marketingapp', { role: 'MARKETING', name: 'M' }));
   });
 });
@@ -151,10 +164,10 @@ describe('AppIsolationGuard — deliberate exemptions preserved', () => {
   });
 
   it('multi-app users may visit every app in their allowed list', () => {
-    const op = { role: 'OPERATOR', name: 'Ops', allowed_apps: ['OPERATOR', 'MARKETING'] };
-    stayedPut(mount('/operatorapp', op));
-    stayedPut(mount('/marketingapp', op));
-    expect(redirectedTo(mount('/agapps', op))).toBe('/operatorapp');
+    const mkt = { role: 'MARKETING', name: 'Mira', allowed_apps: ['MARKETING', 'CUSTOMER'] };
+    stayedPut(mount('/marketingapp', mkt));
+    stayedPut(mount('/custapp', mkt));
+    expect(redirectedTo(mount('/agapps', mkt))).toBe('/marketingapp');
   });
 
   it('signed-out users are untouched (entry gates own those paths)', () => {
@@ -197,7 +210,7 @@ describe('AppIsolationGuard: Admin Asuransi hanya di /insurerapp (SEC-02)', () =
   it('allowed_apps lama tidak membuka CMS atau app lain', () => {
     expect(rolePath(ins)).toBe('/insurerapp');
     expect(effectiveAppsFor(ins)).toEqual(['INSURER']);
-    for (const app of ['ADMIN', 'CUSTOMER', 'AGENT', 'OPERATOR', 'B2B'] as const) {
+    for (const app of ['ADMIN', 'CUSTOMER', 'AGENT', 'MARKETING', 'B2B'] as const) {
       expect(hasAppAccess(ins, app), app).toBe(false);
       expect(userAllowedInApp(ins, app), app).toBe(false);
     }
@@ -225,11 +238,13 @@ describe('routeHelpers — effectiveAppsFor & hasAppAccess (v2.8.9)', () => {
   });
 
   it('hibah app lain yang diberikan admin kepada agen tetap dihormati', () => {
-    expect(effectiveAppsFor({ role: 'AGENT', allowed_apps: ['AGENT', 'OPERATOR'] })).toEqual(['AGENT', 'OPERATOR']);
+    expect(effectiveAppsFor({ role: 'AGENT', allowed_apps: ['AGENT', 'MARKETING'] })).toEqual(['AGENT', 'MARKETING']);
+    // Aplikasi Operator sudah tidak ada, jadi hibah lamanya tidak membuka apa pun.
+    expect(effectiveAppsFor({ role: 'AGENT', allowed_apps: ['AGENT', 'OPERATOR'] })).toEqual(['AGENT']);
   });
 
   it('role lain tetap mendapat union role + allowed_apps', () => {
-    expect(effectiveAppsFor({ role: 'OPERATOR', allowed_apps: ['OPERATOR'] })).toEqual(['OPERATOR']);
+    expect(effectiveAppsFor({ role: 'OPERATOR', allowed_apps: ['OPERATOR'] })).toEqual(['ADMIN']);
     expect(effectiveAppsFor({ role: 'CUSTOMER', allowed_apps: ['CUSTOMER', 'MARKETING'] })).toEqual(['CUSTOMER', 'MARKETING']);
   });
 

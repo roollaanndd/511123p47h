@@ -85,6 +85,7 @@ import { needsOnboarding, onboardingKey } from '../onboardingState';
 import AgentIntroCard from './AgentIntroCard';
 import AgentWelcomeTour from './AgentWelcomeTour';
 import { AgentInstallNudge } from './AgentInstallNudge';
+import { PemutarPopup, usePopupIklan } from '../shared/iklan/usePopupIklan';
 import { readAskRecord, recordAsk } from '../../services/agentInstall';
 import { claimPortalViewportLock } from '../../services/appViewport';
 import { useTapHaptics } from '../ui/useHaptic';
@@ -880,6 +881,8 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
   };
 
   const reduceMotion = useReducedMotion();
+  // Pop-up bergaya iklan (services/popupIklan.ts): hanya di Beranda yang sudah jadi.
+  const popup = usePopupIklan('app');
 
   // v2.47.0 "Rapi penuh" — apa yang tampil di kiri atas dan di bawah judul.
   const screenLocked = !!lockedScreens(pendingVerification)[activeTab];
@@ -993,7 +996,13 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
         onStartQuote={() => handleTabChange('quotes')}
       />
       {/* Ajakan pasang aplikasi: tidak bersamaan dengan pengenalan atau kabar akun aktif. */}
-      {agreementOk !== null && !showOnboarding && !showActivated && <AgentInstallNudge userId={agent?.id} lang={lang} />}
+      {agreementOk !== null && !showOnboarding && !showActivated && !popup.aktif && <AgentInstallNudge userId={agent?.id} lang={lang} />}
+      {popup.rencana && (
+        <PemutarPopup
+          rencana={popup.rencana} tempat="app" en={lang === Language.EN} onMain={() => handleTabChange('game')}
+          siap={activeTab === 'home' && !loading && agreementOk !== null && trustRead && !showOnboarding && !showActivated && !showNotifications && !accountOpen && !pinSetup}
+        />
+      )}
 
       {/* Bar atas adaptif: bening menyatu di atas kanopi lengkung, berubah jadi kaca saat scroll */}
       <AgTopBar

@@ -108,7 +108,7 @@ describe('Beranda dua wajah', () => {
     expect(container.querySelector('.agb-stats')).toBeNull();
     expect(screen.queryByText('Kinerja Anda')).toBeNull();
     expect(screen.queryByText('Belum ada komisi')).toBeNull();
-    // Satu pintu jual (v2.110.0): motor dan alat hitung ada di dalamnya, bukan di Beranda.
+    // Satu pintu jual (v2.113.0): motor dan alat hitung ada di dalamnya, bukan di Beranda.
     expect(screen.queryByRole('button', { name: /^Beli polis/ })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Klien' }));
     expect(onNavigate).toHaveBeenCalledWith('clients');

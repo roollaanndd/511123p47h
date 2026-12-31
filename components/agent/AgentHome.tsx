@@ -47,7 +47,7 @@ interface Props {
  *
  * Mitra aktif: saldo, tiga aksi dengan satu yang utama, "Hari ini, N hal",
  * angka bulan ini, menu cepat, lalu sisanya. Menjual hanya punya satu pintu
- * (v2.110.0): "Jual polis" di sini dan "Jual" di dock membuka layar yang sama. Bukit kertasnya
+ * (v2.113.0): "Jual polis" di sini dan "Jual" di dock membuka layar yang sama. Bukit kertasnya
  * (ui/BukitHero) satu set dengan ilustrasi pengenalan. Emas hanya untuk uang
  * yang menunggu dan level Mitra. Gaya: src/styles/agent-bukit.css.
  */

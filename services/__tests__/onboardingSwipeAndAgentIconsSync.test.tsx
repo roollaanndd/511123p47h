@@ -155,7 +155,7 @@ describe('Pillar 2 — Agent Apps Icons ↔ Admin Dashboard PortalIconManager Li
         lang={Language.ID}
         walletBalance={900_000}
       />
-      {/* v2.110.0: kalkulator tarif pindah dari Beranda ke pintu Jual. */}
+      {/* v2.113.0: kalkulator tarif pindah dari Beranda ke pintu Jual. */}
       <PintuJual lang={Language.ID} jenis="CAR" produkLain={[]} onNavigate={vi.fn()} /></>,
     );
 

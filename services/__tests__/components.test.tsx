@@ -47,12 +47,14 @@ describe('AppSelector', () => {
 
   it('shows app cards for each allowed app', () => {
     render(
-      <AppSelector user={{ name: 'Test', allowed_apps: ['CUSTOMER', 'AGENT', 'OPERATOR'] }} onSelect={vi.fn()} onLogout={vi.fn()} />
+      <AppSelector user={{ name: 'Test', allowed_apps: ['CUSTOMER', 'AGENT', 'ADMIN', 'OPERATOR'] }} onSelect={vi.fn()} onLogout={vi.fn()} />
     );
     // Should show 3 app options
     expect(screen.getByText(/Customer App/i)).toBeTruthy();
     expect(screen.getByText(/Agent App/i)).toBeTruthy();
-    expect(screen.getByText(/Operator App/i)).toBeTruthy();
+    expect(screen.getByText(/Admin CMS/i)).toBeTruthy();
+    // Aplikasi Operator dilebur ke Admin: hibah lama tidak menampilkan kartu.
+    expect(screen.queryByText(/Operator App/i)).toBeNull();
   });
 });
 

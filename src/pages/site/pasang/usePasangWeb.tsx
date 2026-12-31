@@ -51,7 +51,8 @@ const Bilah: React.FC<{ en: boolean; onPasang: () => void }> = ({ en, onPasang }
   );
 };
 
-export function usePasangWeb(en: boolean) {
+/** `tahan`: ada pop-up lain di halaman ini, jadi lembarnya tidak terbuka sendiri. */
+export function usePasangWeb(en: boolean, tahan = false) {
   const { installed, canPrompt, method } = usePwaInstall();
   const [hp] = useState(isMobileView);
   const [lembar, setLembar] = useState<null | 'awal' | 'panduan'>(null);
@@ -84,7 +85,7 @@ export function usePasangWeb(en: boolean) {
       catatan: bacaCatatan(), now: Date.now(),
     });
     const unduh = setelahTenang(() => { void muatLembar(); }, 500);
-    if (!boleh) return unduh;
+    if (!boleh || tahan) return unduh;
     const buka = setelahTenang(() => {
       if (sudah.current) return;
       sudah.current = true;
@@ -97,7 +98,7 @@ export function usePasangWeb(en: boolean) {
       setLembar('awal');
     }, diminta ? 250 : 1400);
     return () => { unduh(); buka(); };
-  }, [tampil, installed, hp, jalur]);
+  }, [tampil, installed, hp, jalur, tahan]);
 
   const pasangLangsung = useCallback(async (): Promise<HasilPasang> => promptInstall(), []);
 

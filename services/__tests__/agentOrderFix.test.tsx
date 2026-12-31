@@ -125,7 +125,7 @@ describe('daftar order', () => {
   it('memakai status perbaikan dan mengarahkan ke order yang perlu dikerjakan', () => {
     const src = readFileSync(join(__dirname, '../../components/agent/AgentOrderStatus.tsx'), 'utf8');
     expect(src).toContain('orderView(order)');
-    // v2.111.0: yang perlu diperbaiki paling atas di Giliran Anda, dengan alasannya (layarPolis.test.tsx).
+    // v2.114.0: yang perlu diperbaiki paling atas di Giliran Anda, dengan alasannya (layarPolis.test.tsx).
     expect(src).toContain('orderFixState(order).needed ? reasonOf(order)');
     expect(src).toContain('<OrderFixPanel');
   });
