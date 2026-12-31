@@ -6,6 +6,7 @@
 
 - Halaman dengan alamat pribadi (review, e-polis, SPPA, penawaran) dicatat sebagai `/review/:id` dan sejenisnya, sama seperti yang dikirim ke analitik sejak Desember. Isi setelah `?` dan `#` tidak ikut disimpan.
 - Halaman biasa dan artikel blog tetap tercatat dengan alamat lengkapnya, jadi daftar halaman teratas di Admin tidak berubah.
+- Paket `ws` naik ke 8.23.4 mengikuti pemeriksaan dependensi.
 - **Uji**: `pageViewPrivacy`.
 
 ## v2.106.0 - 2026-12-31
