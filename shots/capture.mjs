@@ -611,7 +611,7 @@ const scenes = {
     const PRODUK = DATA.list_purchasable_insurer_products.map(p => ({ ...p, sp_insurers: { ...p.sp_insurers, logo_url: LOGO[p.id.slice(5)] } }));
     const AKSI = { list_purchasable_insurer_products: { data: PRODUK }, list_active_insurers: { data: PRODUK.map(p => p.sp_insurers) } };
     const baru = page => page.getByRole('button', { name: /satu layar|Rincian lengkap|unduh gambarnya/ });
-    const lebar = async (page, n) => console.log('  ukuran', n, await page.evaluate(() => { const v = document.querySelector('.rp-view__scroll'); const c = document.querySelector('.rp-view .rp') ?? document.querySelector('.rp'); return JSON.stringify({ hal: [document.documentElement.scrollWidth, innerWidth], gulir: v && [v.scrollHeight, v.clientHeight], kartu: c && [c.scrollWidth, c.clientWidth, c.offsetHeight], total: c?.querySelector('strong') && [c.querySelector('strong').scrollWidth, c.querySelector('strong').clientWidth] }); }));
+    const lebar = async (page, n) => console.log('  ukuran', n, await page.evaluate(() => { const v = document.querySelector('.rp-view__scroll'); const c = document.querySelector('.rp-view .rp') ?? document.querySelector('.rp'); return JSON.stringify({ hal: [document.documentElement.scrollWidth, innerWidth], gulir: v && [v.scrollHeight, v.clientHeight], kartu: c && [c.scrollWidth, c.clientWidth, c.offsetHeight], skala: document.querySelector('.rp-fit__sheet')?.style.transform, rapat: document.querySelector('.rp-fit')?.hasAttribute('data-tight'), total: c?.querySelector('strong') && [c.querySelector('strong').scrollWidth, c.querySelector('strong').clientWidth] }); }));
     // Buka satu layar, foto, lalu unduh gambar sungguhannya.
     const satuLayar = async (page, n, { unduh = true, ke = 0 } = {}) => {
       const b = baru(page).nth(ke);
@@ -649,13 +649,16 @@ const scenes = {
     { const { ctx } = await cepat('r2-semua', {}, { asuransi: /OONA/, semua: true }); await ctx.close(); }
     { const { ctx } = await cepat('r3-320', { device: KECIL }, { unduh: false }); await ctx.close(); }
     { const { ctx } = await cepat('r4-gelap', { dark: true }, { asuransi: /Tugu/ }); await ctx.close(); }
-    { const { ctx } = await cepat('r5-tanpa-logo', {}, { asuransi: /Asuransi Contoh/ }).catch(e => { console.log('  r5', e.message.slice(0, 120)); return { ctx: { close() {} } }; }); await ctx.close(); }
+    { const tanpa = PRODUK.map(p => p.id.slice(5) === 'tugu' ? { ...p, sp_insurers: { ...p.sp_insurers, name: 'Asuransi Maju Jaya', code: 'MAJU', logo_url: null } } : p);
+      const { ctx } = await cepat('r5-tanpa-logo', { actions: { ...AKSI, list_purchasable_insurer_products: { data: tanpa } } }, { asuransi: /Maju Jaya/ }).catch(e => { console.log('  r5', e.message.slice(0, 120)); return { ctx: { close() {} } }; }); await ctx.close(); }
+    // Layar iPhone lain: Safari dengan bilah alamat (664), iPhone SE, dan Pro Max.
+    for (const [n, viewport, semua] of [['r3-safari', { width: 390, height: 664 }, false], ['r3-se', { width: 375, height: 667 }, true], ['r3-promax', { width: 430, height: 932 }, true]]) { const { ctx } = await cepat(n, { device: { ...PHONE, viewport } }, { unduh: false, semua, asuransi: /OONA/ }); await ctx.close(); }
     // iPhone: ketukan yang sama harus membuka lembar bagikan dengan berkas gambar.
     { const { page, ctx } = await open('/agapps#penawaran', { role: 'AGENT', hour: 9, actions: AKSI, device: { ...PHONE, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1' } });
       await page.waitForTimeout(4500);
       await page.evaluate(() => { window.__bagi = []; Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true }); Object.defineProperty(navigator, 'share', { value: async d => { window.__bagi.push([d.files?.[0]?.name, d.files?.[0]?.type, d.files?.[0]?.size, navigator.userActivation?.isActive]); }, configurable: true }); });
-      const kal = page.getByRole('tab', { name: 'Kalkulator' }); if (await kal.count()) { await kal.click(); await page.waitForTimeout(900); }
-      const pro = page.getByLabel(/Merek/).first(); if (await pro.count()) { await pro.selectOption('Toyota'); await page.waitForTimeout(200); await page.getByLabel(/Model/).first().selectOption({ index: 3 }).catch(() => {}); }
+      const kal = page.getByRole('button', { name: 'Kalkulator', exact: true }).first(); if (!(await kal.count())) await buttons(page); else { await jsClick(kal); await page.waitForTimeout(3500); }
+      
       await page.waitForTimeout(900); await shot(page, 'r6-kalkulator', { tall: true });
       if (await baru(page).count()) { await baru(page).first().click(); await page.waitForTimeout(1800); await shot(page, 'r6-iphone-satu-layar'); await page.locator('.rp-view').getByRole('button', { name: 'Unduh gambar' }).click(); await page.waitForTimeout(500); console.log('  lembar bagikan', JSON.stringify(await page.evaluate(() => window.__bagi)));
         await page.evaluate(() => { Object.defineProperty(navigator, 'canShare', { value: () => false, configurable: true }); }); await page.locator('.rp-view').getByRole('button', { name: 'Unduh gambar' }).click(); await page.waitForTimeout(700); await shot(page, 'r6-iphone-tekan-lama'); }
@@ -666,7 +669,7 @@ const scenes = {
       const k = page.locator('.rp-peek, [aria-expanded]').filter({ hasText: /Lihat \d+ komponen|Rincian premi & diskon/ }).first();
       if (await k.count()) { await k.scrollIntoViewIfNeeded(); await page.evaluate(() => scrollBy(0, 160)); await page.waitForTimeout(500); if (!(await page.locator('.rp-peek').count())) { await k.click(); await page.waitForTimeout(800); } }
       await shot(page, `${n}-ringkasan`, { tall: true });
-      if (n === 'r7-order') { await satuLayar(page, n); const bar = page.getByRole('button', { name: /lihat rincian premi$/ }); console.log('  total di bilah', await bar.count()); if (await bar.count()) { await bar.click(); await page.waitForTimeout(900); console.log('  terbuka dari bilah', await page.locator('.rp-view').count()); } }
+      if (n === 'r7-order') { await satuLayar(page, n); const bar = page.getByRole('button', { name: /lihat rincian premi$/ }); console.log('  total di bilah', await bar.count()); if (await bar.count()) { console.log('  di titik total', await bar.evaluate(e => { const b = e.getBoundingClientRect(); const x = document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2); return JSON.stringify([b.x, b.y, b.width, b.height, x?.outerHTML.slice(0, 160)]); })); await bar.click({ timeout: 6000 }).catch(async e => { console.log('  bilah', e.message.slice(0, 900)); await jsClick(bar); }); await page.waitForTimeout(900); console.log('  terbuka dari bilah', await page.locator('.rp-view').count()); } }
     } }).catch(e => console.log('  order', e.message.slice(0, 200)));
     // Status order.
     { const nilai = { sum_insured: 212800000, ojk_rate: 0.0219, base_premium: 4660320, addons: { flood: true, riot: true, tplLimit: 0 }, addon_premium: 425600, admin_fee: 50000, stamp_duty: 10000, application_fee: 0, discount_rate: 0.05, discount_amount: 254296, total_premium: 4891624, insurer_id: 'ins-zai', insurer_name: 'Zurich Asuransi Indonesia' };

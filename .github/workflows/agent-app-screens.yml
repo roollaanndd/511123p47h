@@ -16,10 +16,10 @@ jobs:
       matrix:
         include:
           - version: rincian-lama
-            ref: e3f1bb4c92d6d9ec9659d97459cc89c06e0b7810
+            ref: 6bb39d7382683f6caeb00b5c21d880a7bc395a99
             only: rincian
           - version: rincian-baru
-            ref: e3f1bb4c92d6d9ec9659d97459cc89c06e0b7810
+            ref: 6bb39d7382683f6caeb00b5c21d880a7bc395a99
             patch: premi.patch
             only: rincian
     steps:

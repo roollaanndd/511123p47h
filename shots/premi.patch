@@ -1,5 +1,5 @@
 diff --git a/components/agent/AgentOrderStatus.tsx b/components/agent/AgentOrderStatus.tsx
-index 312cf41..d679623 100644
+index 312cf41..6e1c2d9 100644
 --- a/components/agent/AgentOrderStatus.tsx
 +++ b/components/agent/AgentOrderStatus.tsx
 @@ -9,6 +9,11 @@ import {
@@ -18,7 +18,7 @@ index 312cf41..d679623 100644
    const v    = order?.vehicle_details ?? {};
    const safeInvoiceHref = safeAgentUrl(payment?.invoice_url);
  
-+  // ── Rincian premi (v2.112.0): barisnya dari angka order yang tersimpan ──
++  // ── Rincian premi (v2.113.0): barisnya dari angka order yang tersimpan ──
 +  const [insurers, setInsurers] = useState<SpInsurer[]>([]);
 +  const insurerId = order?.insurer_id ?? null;
 +  useEffect(() => {
@@ -180,7 +180,7 @@ index b7db6a5..b8a1885 100644
              <ShoppingBag size={16} aria-hidden="true" /> {t('Buy policy', 'Beli polis')}
            </button>
 diff --git a/components/agent/AgentQuoteBuilder.tsx b/components/agent/AgentQuoteBuilder.tsx
-index c5184fa..5cd508d 100644
+index c5184fa..00aaf64 100644
 --- a/components/agent/AgentQuoteBuilder.tsx
 +++ b/components/agent/AgentQuoteBuilder.tsx
 @@ -35,8 +35,9 @@ import AgStepHeader from './ui/AgStepHeader';
@@ -198,7 +198,7 @@ index c5184fa..5cd508d 100644
      ? (insurerQuotePricing?.totalPremium ?? 0)
      : Math.max(0, basePremium - discountAmount);
  
-+  // v2.112.0 — lembar rincian premi. v2.27.0: setiap komponen satu baris.
++  // v2.113.0 — lembar rincian premi. v2.27.0: setiap komponen satu baris.
 +  const quoteSlip = vehiclePremiumBreakdown && insurerQuotePricing
 +    ? buildPremiumSlip({
 +        lang: lang === Language.EN ? 'en' : 'id',
@@ -270,7 +270,7 @@ index c5184fa..5cd508d 100644
                <QuotationPaymentSelector
                  value={paymentSelection}
 diff --git a/components/agent/VehicleUnderwritingWizard.tsx b/components/agent/VehicleUnderwritingWizard.tsx
-index 0934f55..c50eb74 100644
+index 0934f55..67e9e19 100644
 --- a/components/agent/VehicleUnderwritingWizard.tsx
 +++ b/components/agent/VehicleUnderwritingWizard.tsx
 @@ -42,8 +42,9 @@ import { combineTermBreakdowns } from '../../services/policyTermPricing';
@@ -289,7 +289,7 @@ index 0934f55..c50eb74 100644
    };
  
 +  /**
-+   * v2.112.0 — lembar rincian premi untuk langkah ringkasan dan bilah bawah.
++   * v2.113.0 — lembar rincian premi untuk langkah ringkasan dan bilah bawah.
 +   * v2.27.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung) dan
 +   * jumlahnya sama dengan total yang ditagih.
 +   */
@@ -778,11 +778,11 @@ index 0000000..03e4e68
 +] as const;
 diff --git a/components/shared/premium/PremiumSlip.tsx b/components/shared/premium/PremiumSlip.tsx
 new file mode 100644
-index 0000000..fb0d16b
+index 0000000..47eec52
 --- /dev/null
 +++ b/components/shared/premium/PremiumSlip.tsx
 @@ -0,0 +1,297 @@
-+// Rincian premi SurePath (v2.112.0): satu tampilan untuk kalkulator, penawaran,
++// Rincian premi SurePath (v2.113.0): satu tampilan untuk kalkulator, penawaran,
 +// order polis, dan website.
 +//
 +//   PremiumSlipCard   lembarnya: logo asuransi, kendaraan, setiap komponen, total.
@@ -1081,11 +1081,11 @@ index 0000000..fb0d16b
 +};
 diff --git a/components/shared/premium/premium-slip.css b/components/shared/premium/premium-slip.css
 new file mode 100644
-index 0000000..3a3111e
+index 0000000..7a1a605
 --- /dev/null
 +++ b/components/shared/premium/premium-slip.css
 @@ -0,0 +1,155 @@
-+/* Rincian premi SurePath (v2.112.0). Satu lembar kertas untuk kalkulator,
++/* Rincian premi SurePath (v2.113.0). Satu lembar kertas untuk kalkulator,
 + * penawaran, order polis, dan website: langit hijau dan bukit di kepala, logo
 + * asuransi di tepinya, setiap komponen satu baris, total di lembar mint.
 + * Gambar unduhannya (services/premiumSlipImage.ts) mengikuti susunan ini. */
@@ -1335,11 +1335,11 @@ index b035c92..21e8999 100644
    const diff = stored - result.total;
 diff --git a/services/premiumSlip.ts b/services/premiumSlip.ts
 new file mode 100644
-index 0000000..8cc0240
+index 0000000..cee9a55
 --- /dev/null
 +++ b/services/premiumSlip.ts
 @@ -0,0 +1,207 @@
-+// Lembar rincian premi (v2.112.0): satu bentuk data untuk layar dan gambarnya.
++// Lembar rincian premi (v2.113.0): satu bentuk data untuk layar dan gambarnya.
 +//
 +// Kalkulator, penawaran, dan order memanggil buildPremiumSlip dengan baris yang
 +// sudah dihitung buildPremiumLines. Layar (components/shared/premium) dan gambar
@@ -1548,11 +1548,11 @@ index 0000000..8cc0240
 +  [slip.title, slip.subject, slip.insurer?.name].filter(Boolean).join(', ') + `. ${slip.totalLabel} ${slip.totalValue}.`;
 diff --git a/services/premiumSlipImage.ts b/services/premiumSlipImage.ts
 new file mode 100644
-index 0000000..a30ea18
+index 0000000..4fa201d
 --- /dev/null
 +++ b/services/premiumSlipImage.ts
-@@ -0,0 +1,272 @@
-+// Gambar unduhan lembar rincian premi (v2.112.0).
+@@ -0,0 +1,273 @@
++// Gambar unduhan lembar rincian premi (v2.113.0).
 +//
 +// Digambar di perangkat pengguna dengan kanvas, tanpa paket tambahan dan tanpa
 +// panggilan server selain memuat logo asuransinya. Semua teks diambil dari
@@ -1742,6 +1742,7 @@ index 0000000..a30ea18
 +  for (const row of slip.rows) {
 +    const next = row.group === 'extension' ? 'premium' : row.group;
 +    if (group !== next) {
++      if (group) y += 4;
 +      ctx.fillStyle = '#E4E8E1';
 +      ctx.fillRect(LEFT, y, RIGHT - LEFT, 1);
 +      y += 7;
@@ -1930,7 +1931,7 @@ index 0000000..9bddc62
 +  return result === 'failed' && !isNativeShell() ? saveImage(blob, fileName) : result;
 +}
 diff --git a/src/pages/PremiumCalculatorPage.tsx b/src/pages/PremiumCalculatorPage.tsx
-index d8c9d1b..2af711a 100755
+index d8c9d1b..f35951f 100755
 --- a/src/pages/PremiumCalculatorPage.tsx
 +++ b/src/pages/PremiumCalculatorPage.tsx
 @@ -1,44 +1,19 @@
@@ -1980,7 +1981,7 @@ index d8c9d1b..2af711a 100755
 -  if (valueJuta <= 800) return 3;
 -  return 4;
 -}
-+// v2.112.0: tarifnya dari services/ojkRates, sama dengan Apps Mitra (dulu tabel
++// v2.113.0: tarifnya dari services/ojkRates, sama dengan Apps Mitra (dulu tabel
 +// sendiri di sini yang angkanya berbeda), dan rinciannya memakai lembar yang sama.
 +const NO_ADDONS = { flood: false, earthquake: false, riot: false, tplLimit: 0, paDriver: false, paPassengerSeats: 0 };
 +const ZONE_OF: Record<WilayahKey, Zone> = { wilayah1: 1, wilayah2: 2, wilayah3: 3 };
@@ -2137,3 +2138,10 @@ index b7fe57a..946e518 100755
    };
  
    const fieldLabel: React.CSSProperties = {
+diff --git a/src/version.ts b/src/version.ts
+index e92aac9..2434684 100644
+--- a/src/version.ts
++++ b/src/version.ts
+@@ -1 +1 @@
+-export const APP_VERSION = '2.112.0';
++export const APP_VERSION = '2.113.0';
