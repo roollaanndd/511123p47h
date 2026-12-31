@@ -1,27 +1,43 @@
 import React from 'react';
-import { ArrowRight, MessageSquare, Search, Shield, HeartHandshake, BarChart2, Leaf } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
-import { PageHero, PaperStage, SkReveal } from './site/kertas';
-import { SitePageProps, useT, useSiteTheme, Reveal, PromoBanners, SectionLabel, useWebsiteConfig } from './site/siteKit';
+import { PageHero, PaperStage, PaperIkon, SkReveal, PaperLeaves, IkonName, SceneName } from './site/kertas';
+import { SitePageProps, useT, useWebsiteConfig } from './site/siteKit';
+
+/* Cara kerja (v2.95). Satu alur berkas untuk tiga pihak: perusahaan atau mitra
+ * mengajukan, SurePath dan Pathy memeriksa, perusahaan asuransi memutuskan.
+ * Isinya mengikuti aturan Meja kerja (`services/berkas.ts`: setiap berkas tahu
+ * giliran siapa) dan alur order yang tayang sejak v2.100.0, termasuk perbaikan
+ * setelah ditolak. Tidak menyebut pembayaran online, yang belum aktif. */
 
 const HowItWorksPage: React.FC<SitePageProps> = (props) => {
-  const { onSignIn, lang } = props;
+  const { navigate, lang } = props;
   const t = useT(lang);
-  const th = useSiteTheme(props.darkMode);
-  const { cardBg, cardBorder, cardShadow, textMuted, textMain, videoBg2, videoBg3, accent } = th;
-
   const config = useWebsiteConfig('how_it_works');
+  const go = (path: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(path); };
 
-  const STEPS = [
-    { n: '01', icon: MessageSquare, color: accent,    title: config?.headline || t('Ceritakan Kebutuhanmu', 'Share Your Needs'), desc: t('Ceritakan kebutuhanmu ke mitra agen, atau isi sendiri langsung di aplikasi.', 'Consult your protection needs with our experienced agents or through our easy-to-use digital platform.') },
-    { n: '02', icon: Search,        color: accent, title: t('Temukan yang Tepat', 'Find the Right Fit'),        desc: t('Lihat penawaran dari asuransi mitra berizin OJK, lengkap dengan rincian biayanya, lalu pilih yang paling pas.', 'We show offers from several OJK-licensed partner insurers, with every cost itemized, so you can pick the one that fits.') },
-    { n: '03', icon: Shield,        color: accent, title: t('Terlindungi dengan Tenang', 'Protected with Ease'), desc: t('Polis terbit dari perusahaan asuransi dan tersimpan di aplikasi. Kami ingatkan saat mendekati jatuh tempo.', 'Once the insurer issues your policy, you can manage it digitally. We remain with you throughout your protection journey.') },
+  const steps: { scene: SceneName; title: string; desc: string }[] = [
+    { scene: 'stnk', title: t('Pengajuan dibuat', 'A submission is made'), desc: t('Perusahaan mengisi Portal Perusahaan atau mengunggah file armada. Mitra memotret STNK nasabah di Apps Mitra. Premi terlihat sebelum dikirim.', 'A company fills in the Company Portal or uploads a fleet file. A partner snaps the customer\u2019s STNK in the Partner app. The premium shows before sending.') },
+    { scene: 'verifikasi', title: t('SurePath memeriksa', 'SurePath checks'), desc: t('Pathy menilai foto kendaraan dengan aturan tetap. Tim SurePath memastikan dokumen lengkap dan meneruskan berkas ke perusahaan asuransi yang dipilih.', 'Pathy scores the vehicle photos against fixed rules. The SurePath team makes sure the documents are complete and passes the file to the chosen insurer.') },
+    { scene: 'pasang', title: t('Perusahaan asuransi memutuskan', 'The insurer decides'), desc: t('Perusahaan asuransi menyetujui dan mengunggah e-polis, meminta foto tambahan, atau menolak dengan alasan tertulis.', 'The insurer approves and uploads the e-policy, asks for more photos, or declines with a written reason.') },
   ];
 
-  const PILLARS = [
-    { n: '01', Icon: HeartHandshake, accent: accent,    title: t('Berpusat pada Manusia', 'Human-Centered'),   desc: t('Keputusan penting butuh pendampingan manusia. Mitra agen mendengarkan kebutuhanmu dulu sebelum menyarankan produk.', 'Important decisions need real human accompaniment. Not robots — partners who genuinely listen and care.'),    items: [t('Mitra agen yang mendampingi', 'Partner agents beside you'), t('Konsultasi gratis', 'Consultation without sales pressure'), t('Pendampingan jangka panjang', 'Long-term accompaniment')] },
-    { n: '02', Icon: BarChart2,       accent: accent, title: t('Transparan & Jujur', 'Transparent & Honest'), desc: t('Setiap produk dijelaskan lengkap, termasuk batasan dan pengecualiannya. Edukasi lebih penting daripada promosi.', 'Every product we recommend is fully explained — including its limitations. Education over promotion.'),       items: [t('Penjelasan klausa penting', 'Important clause explanations'), t('Tidak ada biaya tersembunyi', 'No hidden fees'), t('Rincian premi sebelum bayar', 'Clear periodic reports')] },
-    { n: '03', Icon: Leaf,            accent: accent, title: t('Mitra Jangka Panjang', 'Long-Term Partner'),  desc: t('Pendampingan tidak berhenti saat polis terbit. Kami mengingatkan perpanjangan dan membantu menyesuaikan perlindungan.', "Our relationship doesn't end when the policy is issued. We grow with you and ensure your protection stays relevant."), items: [t('Review polis berkala', 'Periodic policy review'), t('Notifikasi sebelum jatuh tempo', 'Pre-expiry notifications'), t('Bantuan saat mengajukan klaim', 'Adapts to life changes')] },
+  const parties: { ikon: IkonName; title: string; href: string; items: string[] }[] = [
+    { ikon: 'toko', title: t('Perusahaan', 'Companies'), href: '/perusahaan', items: [
+      t('Premi tiap unit terhitung saat mengisi', 'Each vehicle\u2019s premium appears as you type'),
+      t('Banyak unit sekaligus dari Excel', 'Many vehicles at once from Excel'),
+      t('Kalender Armada untuk perpanjangan', 'Fleet Calendar for renewals'),
+    ] },
+    { ikon: 'gadget', title: t('Mitra', 'Partners'), href: '/agents', items: [
+      t('Foto STNK mengisi data kendaraan', 'An STNK photo fills in the vehicle data'),
+      t('Bandingkan dan kirim penawaran ke nasabah', 'Compare and send quotations to customers'),
+      t('Komisi tercatat di setiap polis', 'Commission recorded on every policy'),
+    ] },
+    { ikon: 'diri', title: t('Perusahaan asuransi', 'Insurers'), href: '/partnership', items: [
+      t('Hanya berkas untuk perusahaannya sendiri', 'Only files for their own company'),
+      t('Mitra tampil dengan kode, bukan nama', 'Partners shown by code, not name'),
+      t('Setujui, minta foto, atau tolak dengan alasan', 'Approve, ask for photos, or decline with a reason'),
+    ] },
   ];
 
   return (
@@ -29,112 +45,60 @@ const HowItWorksPage: React.FC<SitePageProps> = (props) => {
 
       <PageHero
         eyebrow={t('Cara kerja', 'How it works')}
-        title={config?.headline || t('Tiga langkah menuju ketenangan pikiran.', 'Three steps to peace of mind.')}
-        lead={config?.subtitle || t('Proses yang sederhana, transparan, dan berpihak ke kamu dari awal sampai akhir.', "A simple, transparent process that's on your side from start to finish.")}
+        title={config?.headline || t('Satu berkas, tiga pihak.', 'One file, three parties.')}
+        lead={config?.subtitle || t('Setiap pengajuan di SurePath adalah satu berkas yang selalu tahu giliran siapa: pengaju, SurePath, atau perusahaan asuransi. Semua pihak melihat tahap yang sama.', 'Every submission in SurePath is one file that always knows whose turn it is: the submitter, SurePath, or the insurer. Everyone sees the same stage.')}
         video="bg2"
         videoLabel={t('Jalan berliku di perbukitan hijau', 'A winding road through green hills')}
       />
 
-      {/* ─── Steps ─── */}
-      <section className="pb-28 px-5" style={{ background: videoBg2, borderTop: `1px solid ${cardBorder}` }}>
-        <div className="max-w-6xl mx-auto pt-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {STEPS.map((step, i) => (
-              <SkReveal key={step.n} delay={i * 90}>
+      {/* ─── Alur ─── */}
+      <section className="sk-section">
+        <div className="sk-wrap">
+          <div className="grid gap-5 md:grid-cols-3">
+            {steps.map((s, i) => (
+              <SkReveal key={s.scene} delay={i * 90}>
                 <div className="sk-card p-3 h-full">
-                  <PaperStage name={(['jual', 'penawaran', 'pasang'] as const)[i]} />
+                  <PaperStage name={s.scene} />
                   <div className="px-3 pt-5 pb-3">
                     <span className="text-sm font-semibold" style={{ color: '#187038' }}>{t('Langkah', 'Step')} {i + 1}</span>
-                    <h3 className="sk-h3 mt-1">{step.title}</h3>
-                    <p className="sk-body" style={{ margin: '8px 0 0' }}>{step.desc}</p>
+                    <h3 className="sk-h3 mt-1">{s.title}</h3>
+                    <p className="sk-body" style={{ margin: '8px 0 0' }}>{s.desc}</p>
                   </div>
                 </div>
               </SkReveal>
             ))}
           </div>
+          <SkReveal>
+            <p className="sk-small mt-8 max-w-2xl">{t('Bila perusahaan asuransi menolak, alasannya tampil di berkas. Pengaju memperbaikinya dan mengirim ulang, lalu perusahaan asuransi memutuskan lagi.', 'If the insurer declines, the reason shows in the file. The submitter fixes it and resends, and the insurer decides again.')}</p>
+          </SkReveal>
         </div>
       </section>
 
-      {/* ─── Pillars / Values ─── */}
-      <section className="py-24 px-5" style={{ background: videoBg3, borderTop: `1px solid ${cardBorder}` }}>
-        <div className="max-w-7xl mx-auto">
-          <Reveal>
-            <div className="text-center mb-16">
-              <SectionLabel darkMode={props.darkMode}>{t('Nilai Kami', 'Our Values')}</SectionLabel>
-              <h2 className="font-bold leading-tight tracking-tight" style={{ fontSize: 'clamp(1.75rem,4vw,3rem)', color: textMain }}>
-                {t('Cara kami ', 'The way we ')}{t('bekerja berbeda', 'work differently')}
-              </h2>
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            {PILLARS.map((p, i) => (
-              <Reveal key={p.title} delay={i * 100}>
-                <div className="spx-card spx-sheen p-8 rounded-2xl h-full flex flex-col"
-                  style={{ background: cardBg, boxShadow: cardShadow, ['--spx-accent' as string]: p.accent }}>
-                  <div className="w-11 h-11 rounded-full flex items-center justify-center mb-5 flex-shrink-0"
-                    style={{ background: p.accent }}>
-                    <p.Icon size={20} color="#fff" />
-                  </div>
-                  <h3 className="text-lg font-bold mb-3" style={{ color: textMain }}>{p.title}</h3>
-                  <p className="text-sm leading-relaxed mb-5 flex-1" style={{ color: textMuted }}>{p.desc}</p>
-                  <ul className="space-y-2">
-                    {p.items.map(item => (
-                      <li key={item} className="flex items-center gap-2.5 text-sm">
-                        <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: p.accent }} />
-                        <span style={{ color: textMuted }}>{item}</span>
+      {/* ─── Tiap pihak ─── */}
+      <section className="sk-section sk-leafband" >
+        <PaperLeaves set="band" />
+        <div className="sk-wrap">
+          <SkReveal className="sk-head">
+            <span className="sk-eyebrow">{t('Siapa melakukan apa', 'Who does what')}</span>
+            <h2 className="sk-h2">{t('Tiap pihak punya tempatnya sendiri.', 'Each party has its own place.')}</h2>
+          </SkReveal>
+          <div className="grid gap-4 md:grid-cols-3">
+            {parties.map((p, i) => (
+              <SkReveal key={p.href} delay={i * 70}>
+                <a href={p.href} onClick={go(p.href)} className="sk-card sk-card__pad h-full flex flex-col gap-4">
+                  <PaperIkon name={p.ikon} size="sm" />
+                  <span className="sk-h3">{p.title}</span>
+                  <ul className="space-y-2 flex-1" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                    {p.items.map(x => (
+                      <li key={x} className="flex items-start gap-2.5 sk-small">
+                        <Check size={15} color="#187038" strokeWidth={3} className="mt-0.5 flex-shrink-0" />{x}
                       </li>
                     ))}
                   </ul>
-                </div>
-              </Reveal>
+                  <span className="sk-link">{t('Selengkapnya', 'Learn more')} <ArrowRight size={16} /></span>
+                </a>
+              </SkReveal>
             ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ─── Offers / Promo ─── */}
-      <section className="py-24 px-5" style={{ background: videoBg2, borderTop: `1px solid ${cardBorder}` }}>
-        <div className="max-w-7xl mx-auto">
-          <Reveal>
-            <div className="text-center mb-14">
-              <SectionLabel darkMode={props.darkMode}>{t('Penawaran & Promosi', 'Offers & Promotions')}</SectionLabel>
-              <h2 className="font-bold leading-tight tracking-tight" style={{ fontSize: 'clamp(1.75rem,4vw,3rem)', color: textMain }}>
-                {t('Program eksklusif ', 'Exclusive programs ')}{t('untuk nasabah kami', 'for our clients')}
-              </h2>
-            </div>
-          </Reveal>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Reveal delay={0}><PromoBanners onSignIn={onSignIn} /></Reveal>
-            <Reveal delay={100}>
-              <div className="spx-card spx-grid spx-sheen rounded-2xl h-full flex flex-col overflow-hidden" style={{ minHeight: 300, background: accent, ['--spx-accent' as string]: accent }}>
-                <div className="spx-grid-tex" style={{ ['--spx-accent' as string]: '#ffffff' }} />
-                <div className="p-8 flex flex-col flex-1 justify-center">
-                  <p style={{ fontSize: '0.6875rem', fontWeight: 800, color: 'rgba(255,255,255,0.6)', marginBottom: 14 }}>
-                    {t('MULAI SEKARANG', 'START NOW')}
-                  </p>
-                  <h3 className="text-2xl font-bold leading-tight mb-4" style={{ color: '#ffffff' }}>
-                    {t('Pertama kali', 'First time')}{' '}
-                    <span style={{ color: 'rgba(255,255,255,0.75)' }}>{t('bersama SurePath?', 'with SurePath?')}</span>
-                  </h3>
-                  <p className="text-sm leading-relaxed mb-6" style={{ color: 'rgba(255,255,255,0.8)' }}>
-                    {t('Mulai dengan konsultasi gratis bersama mitra agen, tanpa kewajiban membeli.', 'Start with a free 30-minute consultation. No commitment, no pressure.')}
-                  </p>
-                  <ul className="space-y-2 mb-7">
-                    {[t('Analisis kebutuhan perlindunganmu', 'Analyze your protection needs'), t('Perbandingan produk yang relevan', 'Relevant product comparison'), t('Estimasi biaya yang transparan', 'Transparent cost estimate')].map(item => (
-                      <li key={item} className="flex items-center gap-2 text-sm" style={{ color: 'rgba(255,255,255,0.85)' }}>
-                        <div className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: 'rgba(255,255,255,0.6)' }} />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                  <button onClick={onSignIn}
-                    className="self-start flex items-center gap-2 px-6 py-3 rounded-xl text-sm font-bold transition-all hover:scale-[1.03]"
-                    style={{ background: 'rgba(255,255,255,0.2)', color: '#ffffff', backdropFilter: 'blur(8px)' }}>
-                    {t('Jadwalkan Konsultasi', 'Schedule Consultation')} <ArrowRight size={14} />
-                  </button>
-                </div>
-              </div>
-            </Reveal>
           </div>
         </div>
       </section>

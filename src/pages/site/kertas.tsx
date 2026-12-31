@@ -57,7 +57,7 @@ export const PaperIkon: React.FC<{ name: IkonName; size?: 'sm' | 'md' | 'lg'; al
 );
 
 // ─── Adegan kertas Apps Mitra (dipakai ulang di website) ──────────────────────
-export type SceneName = 'jual' | 'stnk' | 'komisi' | 'penawaran' | 'pasang' | 'verifikasi';
+export type SceneName = 'jual' | 'stnk' | 'komisi' | 'penawaran' | 'pasang' | 'verifikasi' | 'klaim' | 'klien' | 'peringkat';
 export const PaperStage: React.FC<{ name: SceneName; alt?: string; className?: string; eager?: boolean }> = ({ name, alt = '', className = '', eager }) => (
   <div className={`sk-stage ${className}`.trim()}>
     <img

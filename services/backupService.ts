@@ -59,9 +59,9 @@ async function collectSupabase(): Promise<Record<string, unknown[]>> {
   // gagal, backup dibatalkan, bukan disimpan setengah jadi.
   const { callGateway } = await import('./db');
   const { data, error } = await callGateway('admin_backup_export', {});
-  if (error || !data) throw new Error(error || 'Ekspor backup ditolak server.');
+  if (error || !data) throw new Error(error || 'Server menolak membuat salinan.');
   const tables = (data as { tables?: Record<string, unknown[]> }).tables;
-  if (!tables || typeof tables !== 'object') throw new Error('Jawaban ekspor backup tidak terbaca.');
+  if (!tables || typeof tables !== 'object') throw new Error('Jawaban server tidak terbaca.');
   return tables;
 }
 
@@ -80,11 +80,13 @@ export interface BackupMeta {
 }
 
 export async function listBackups(): Promise<BackupMeta[]> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('backups')
     .select('id, label, backup_type, row_counts, tables_list, backup_size_bytes, checksum, created_at')
     .order('created_at', { ascending: false })
     .limit(30);
+  // Daftar kosong berarti belum ada salinan; gagal memuat bukan daftar kosong.
+  if (error) throw new Error(error.message);
   return (data as BackupMeta[]) ?? [];
 }
 
@@ -131,12 +133,12 @@ export async function performBackup(passphrase: string): Promise<BackupResult> {
 }
 
 export async function downloadBackup(backupId: number | string): Promise<void> {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('backups')
     .select('label, payload, row_counts, encrypted_data, created_at')
     .eq('id', Number(backupId))
     .single();
-  if (!data) return;
+  if (error || !data) throw new Error(error?.message ?? 'Salinan ini tidak ditemukan.');
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

@@ -10,6 +10,13 @@ vi.mock('../../routes/RevampedPortalLoader', () => ({
   RevampedPortalLoader: () => <div data-testid="loader" />,
 }));
 
+// Aturan isolasi diuji dengan portal nasabah terbuka; keadaan tertutup ada di
+// portalNasabah.test.tsx.
+vi.mock('../customerPortal', async (orig) => ({
+  ...(await orig<typeof import('../customerPortal')>()),
+  isCustomerPortalOpen: () => true,
+}));
+
 import { AppIsolationGuard, territoryAppForPath, userAllowedInApp } from '../../src/app/routes/isolation';
 import { effectiveAppsFor, hasAppAccess, rolePath } from '../../src/app/routeHelpers';
 import type { AppRouteProps } from '../../src/app/routeHelpers';

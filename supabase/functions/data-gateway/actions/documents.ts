@@ -4,9 +4,11 @@
 // image re-encoding and ownership enforcement. The separate registry action
 // records metadata; downloads use signed URLs after access validation.
 
+import { writeOrder } from './orderWrite.ts';
 import type { GatewayContext, ActionResult } from './types.ts';
 
 import { safeError } from '../../_shared/errorMap.ts';
+import { stripAgentEarnings } from '../../_shared/fieldFilter.ts';
 import { matchesFileSignature, normalizeRasterImage } from '../../_shared/fileUploadSecurity.ts';
 import { isB2BStaff } from '../../_shared/b2bAccess.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
@@ -135,7 +137,7 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
       const isRaster = mime.startsWith('image/');
       if (bytes.length > maxBytes) return json({ error: `Berkas melebihi batas ${maxBytes / 1024 / 1024} MB.` }, 400);
       const normalized = isRaster
-        ? await normalizeRasterImage(bytes, mime, { maxBytes, maxPixels: 12_000_000, maxEdge: 2400 })
+        ? await normalizeRasterImage(bytes, mime, { maxBytes, maxPixels: 12_000_000 })
         : null;
       if (isRaster && !normalized) return json({ error: 'Berkas bukan gambar valid atau ukurannya tidak didukung.' }, 400);
       if (!isRaster) {
@@ -244,7 +246,7 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
         if (!orderNumber) return json({ error: 'order_number required' }, 400);
 
         const { data: order, error: ordErr } = await db.from('sp_policy_orders')
-          .select('id, order_number, agent_id, client_id, vehicle_details, vehicle_image_url')
+          .select('id, order_number, agent_id, client_id, status, vehicle_details, vehicle_image_url')
           .eq('order_number', orderNumber)
           .maybeSingle();
         if (ordErr) { const _err = safeError(ordErr); return json(_err.body, _err.status); }
@@ -253,6 +255,10 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
         const isOwner = caller.ownerIds.includes(String(order.agent_id))
           || (order.client_id != null && caller.ownerIds.includes(String(order.client_id)));
         if (!isOwner && !caller.isAdmin) return json({ error: 'Forbidden: bukan pemilik order ini' }, 403);
+        // Asuransi menyetujui berdasarkan dokumen yang sudah dilihatnya.
+        if (!caller.isAdmin && ['APPROVED', 'ISSUED', 'CANCELLED'].includes(String(order.status))) {
+          return json({ error: 'Order ini sudah diputuskan. Kirim dokumen tambahannya ke tim SurePath.', code: 'ORDER_DECIDED' }, 409);
+        }
 
         const rawDocs = Array.isArray(params.docs) ? (params.docs as DocInput[]) : [];
         if (rawDocs.length === 0) return json({ error: 'docs required' }, 400);
@@ -289,73 +295,73 @@ export async function handleDocumentsAction(action: string, ctx: GatewayContext)
 
         // 2) Tulis URL ke vehicle_details agar 5 portal pembaca lama langsung
         //    menampilkan dokumen tanpa perubahan apa pun di sisi mereka.
-        const vd: Record<string, unknown> = {
-          ...((order.vehicle_details ?? {}) as Record<string, unknown>),
-        };
-        for (const r of rows) {
-          const canonical = r.url as string | null
-            ?? `/storage/v1/object/order-documents/${r.path}`;
-          switch (r.doc_type) {
-            case 'STNK':
-              vd.stnk_url = canonical;
-              break;
-            case 'SURVEY_AUDIT_REPORT':
-              vd.survey_report_url = canonical;
-              break;
-            case 'KTP':
-              vd.ktp_url = canonical;
-              break;
-            case 'OTHER':
-              if (String((r.meta as any)?.kind ?? '') === 'BSTK') vd.bstk_url = canonical;
-              else if (String((r.meta as any)?.kind ?? '') === 'PRIOR_POLICY') vd.prior_policy_url = canonical;
-              break;
-            case 'SURVEY_PHOTO': {
-              const arr = Array.isArray(vd.survey_photos) ? [...(vd.survey_photos as unknown[])] : [];
-              const slot = String((r.meta as any)?.slot ?? `photo-${arr.length + 1}`);
-              const entry = { slot, url: canonical };
-              const idx = arr.findIndex((p: any) => p?.slot === slot);
-              if (idx >= 0) arr[idx] = entry; else arr.push(entry);
-              vd.survey_photos = arr;
-              break;
-            }
-            case 'VEHICLE_PHOTO': {
-              const arr = Array.isArray(vd.survey_photos) ? [...(vd.survey_photos as unknown[])] : [];
-              const slot = String((r.meta as any)?.slot ?? `photo-${arr.length + 1}`);
-              const entry = { slot, url: canonical };
-              const idx = arr.findIndex((p: any) => p?.slot === slot);
-              if (idx >= 0) arr[idx] = entry; else arr.push(entry);
-              vd.survey_photos = arr;
-              break;
+        //    Lewat writeOrder: vehicle_details juga ditulis keputusan asuransi dan
+        //    perbaikan mitra, jadi berkas tidak boleh menimpa tulisan yang lebih baru.
+        const front = rows.find((r) => isFrontPhoto(r));
+        const frontUrl = front
+          ? (front.url as string | null) ?? `/storage/v1/object/order-documents/${front.path}`
+          : null;
+        const written = await writeOrder(db, order.id, async (fresh) => {
+          const vd: Record<string, unknown> = {
+            ...((fresh.vehicle_details ?? {}) as Record<string, unknown>),
+          };
+          for (const r of rows) {
+            const canonical = r.url as string | null
+              ?? `/storage/v1/object/order-documents/${r.path}`;
+            switch (r.doc_type) {
+              case 'STNK':
+                vd.stnk_url = canonical;
+                break;
+              case 'SURVEY_AUDIT_REPORT':
+                vd.survey_report_url = canonical;
+                break;
+              case 'KTP':
+                vd.ktp_url = canonical;
+                break;
+              case 'OTHER':
+                if (String((r.meta as any)?.kind ?? '') === 'BSTK') vd.bstk_url = canonical;
+                else if (String((r.meta as any)?.kind ?? '') === 'PRIOR_POLICY') vd.prior_policy_url = canonical;
+                break;
+              case 'SURVEY_PHOTO': {
+                const arr = Array.isArray(vd.survey_photos) ? [...(vd.survey_photos as unknown[])] : [];
+                const slot = String((r.meta as any)?.slot ?? `photo-${arr.length + 1}`);
+                const entry = { slot, url: canonical };
+                const idx = arr.findIndex((p: any) => p?.slot === slot);
+                if (idx >= 0) arr[idx] = entry; else arr.push(entry);
+                vd.survey_photos = arr;
+                break;
+              }
+              case 'VEHICLE_PHOTO': {
+                const arr = Array.isArray(vd.survey_photos) ? [...(vd.survey_photos as unknown[])] : [];
+                const slot = String((r.meta as any)?.slot ?? `photo-${arr.length + 1}`);
+                const entry = { slot, url: canonical };
+                const idx = arr.findIndex((p: any) => p?.slot === slot);
+                if (idx >= 0) arr[idx] = entry; else arr.push(entry);
+                vd.survey_photos = arr;
+                break;
+              }
             }
           }
+
+          // Foto survei berubah → hasil verifikasi AI lama tidak berlaku lagi.
+          // verify-survey-photos dijalankan ulang oleh klien/admin setelahnya.
+          if (rows.some((r) => r.doc_type === 'SURVEY_PHOTO' || r.doc_type === 'VEHICLE_PHOTO')) {
+            delete vd.photo_verification;
+          }
+          return { patch: { vehicle_details: vd, ...(frontUrl ? { vehicle_image_url: frontUrl } : {}) } };
+        });
+        if (!written.ok) {
+          if ('stop' in written) return written.stop;
+          const _err = safeError(written.error); return json(_err.body, _err.status);
         }
 
-        // Foto survei berubah → hasil verifikasi AI lama tidak berlaku lagi.
-        // verify-survey-photos dijalankan ulang oleh klien/admin setelahnya.
-        if (rows.some((r) => r.doc_type === 'SURVEY_PHOTO' || r.doc_type === 'VEHICLE_PHOTO')) {
-          delete vd.photo_verification;
-        }
-
-        const update: Record<string, unknown> = {
-          vehicle_details: vd,
-          updated_at: new Date().toISOString(),
-        };
-        const front = rows.find((r) => isFrontPhoto(r));
-        if (front) {
-          update.vehicle_image_url = (front.url as string | null)
-            ?? `/storage/v1/object/order-documents/${front.path}`;
-        }
-
-        const { error: updErr } = await db.from('sp_policy_orders')
-          .update(update)
-          .eq('id', order.id);
-        if (updErr) { const _err = safeError(updErr); return json(_err.body, _err.status); }
-
+        // Nasabah order mitra tidak menerima permintaan asuransi dan jejak perbaikannya.
+        const [seen] = caller.isAdmin ? [written.after] : stripAgentEarnings([written.after], caller.ownerIds);
         return json({
           data: {
             attached: rows.length,
-            vehicle_details: vd,
-            vehicle_image_url: update.vehicle_image_url ?? order.vehicle_image_url ?? null,
+            vehicle_details: seen.vehicle_details,
+            vehicle_image_url: written.after.vehicle_image_url ?? null,
           },
         });
       }

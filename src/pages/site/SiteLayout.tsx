@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { ChevronRight, ChevronDown, Menu, X, Globe, Mail, Building2, MessageCircle, Download } from 'lucide-react';
 import { Language } from '../../../types';
 import {
@@ -11,60 +11,19 @@ import { trackEvent } from '../../analytics';
 import { SUREPATH_WHATSAPP } from '../../../constants';
 import { openCookieSettings } from '../../../services/cookieConsent';
 import PlatformBroadcastBanner from '../../../components/shared/PlatformBroadcastBanner';
-import { usePwaInstall, promptInstall, isMobileView, isInstallOfferSnoozed, snoozeInstallOffer } from '../../../services/pwaInstall';
-
-// ─── PWA install state hook ───────────────────────────────────────────────────
-//
-// This used to keep its own `beforeinstallprompt` listener. SiteLayout ships in
-// a lazy chunk, so that listener attached seconds after the browser had already
-// fired the event — the prompt was always missed here, and the Install button
-// fell through to a how-to modal that only creates a browser shortcut. The
-// prompt is now captured in index.html and read from services/pwaInstall.ts.
-const usePwa = () => {
-  const { installed, canPrompt, method } = usePwaInstall();
-  const [pwaVisible, setPwaVisible] = useState(false);
-  const [installSheet, setInstallSheet] = useState(false);
-  const teasedRef = useRef(false);
-
-  useEffect(() => {
-    // Soft bottom banner on mobile once a real one-tap install is available.
-    // The shared snooze: InstallPrompt's sheet renders on this same homepage,
-    // so "later" there must silence this banner too.
-    if (teasedRef.current || installed || !canPrompt || !isMobileView() || isInstallOfferSnoozed()) return;
-    teasedRef.current = true;
-    const id = setTimeout(() => setPwaVisible(true), 4000);
-    return () => clearTimeout(id);
-  }, [installed, canPrompt]);
-
-  const installPwa = async () => {
-    const outcome = await promptInstall();
-    setPwaVisible(false);
-    if (outcome === 'unavailable') setInstallSheet(true);
-  };
-
-  const dismissBanner = () => { snoozeInstallOffer(); setPwaVisible(false); };
-
-  return {
-    pwaVisible,
-    // Hide the navbar Install button once it is installed — and on browsers
-    // that cannot install at all, where the button could only ever apologise.
-    pwaInstalled: installed || method === 'unsupported',
-    installSheet, setInstallSheet, dismissBanner, installPwa,
-    handleInstallClick: installPwa,
-  };
-};
+import { usePasangWeb } from './pasang/usePasangWeb';
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 const NAV_LINKS = [
   { path: '/',             id: 'home',         label: ['Home', 'Home'] as const },
-  { path: '/products',     id: 'products',     label: ['Produk', 'Products'] as const },
+  { path: '/perusahaan',   id: 'perusahaan',   label: ['Perusahaan', 'Companies'] as const },
+  { path: '/agents',       id: 'agents',       label: ['Mitra', 'Partners'] as const },
+  { path: '/partnership',  id: 'partnership',  label: ['Perusahaan Asuransi', 'Insurers'] as const },
   { path: '/ai',           id: 'ai',           label: ['Teknologi AI', 'AI Technology'] as const },
-  { path: '/how-it-works', id: 'how-it-works', label: ['Cara Kerja', 'How It Works'] as const },
   { path: '/about',        id: 'about',        label: ['Tentang', 'About'] as const },
-  { path: '/blog',         id: 'blog',         label: ['Blog', 'Blog'] as const },
 ];
 
-const SiteNav: React.FC<SitePageProps & { active?: string; onInstall: () => void; installed: boolean }> = ({ onSignIn, navigate, lang, setLang, active, onInstall, installed }) => {
+const SiteNav: React.FC<SitePageProps & { active?: string; onInstall: (dari?: string) => void; installed: boolean; pasangDiDepan: boolean }> = ({ onSignIn, navigate, lang, setLang, active, onInstall, installed, pasangDiDepan }) => {
   const t = useT(lang);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -122,8 +81,15 @@ const SiteNav: React.FC<SitePageProps & { active?: string; onInstall: () => void
               {t('Masuk', 'Sign in')}
             </button>
           </span>
+          {/* Di HP, memasang aplikasi adalah langkah utamanya; Masuk tetap ada di
+              sebelahnya (di layar tersempit: di dalam menu). */}
           <span className="contents md:hidden">
-            <button onClick={onSignIn} className="sk-btn sk-btn--primary sk-btn--sm">
+            {pasangDiDepan && (
+              <button onClick={() => onInstall('header')} className="sk-btn sk-btn--primary sk-btn--sm sk-nav__pasang">
+                {t('Pasang', 'Install')}
+              </button>
+            )}
+            <button onClick={onSignIn} className={`sk-btn sk-btn--sm ${pasangDiDepan ? 'sk-btn--ghost sk-nav__pasang sk-nav__masuk' : 'sk-btn--primary'}`}>
               {t('Masuk', 'Sign in')}
             </button>
           </span>
@@ -153,7 +119,7 @@ const SiteNav: React.FC<SitePageProps & { active?: string; onInstall: () => void
           </a>
           <div className="grid grid-cols-2 gap-2 p-2 pt-3">
             {!installed && (
-              <button onClick={() => { setMenuOpen(false); onInstall(); }} className="sk-btn sk-btn--ghost">
+              <button onClick={() => { setMenuOpen(false); onInstall('menu'); }} className="sk-btn sk-btn--ghost">
                 <Download size={16} /> {t('Pasang', 'Install')}
               </button>
             )}
@@ -210,23 +176,22 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
     };
   }, [lang]);
   const columns = [
-    { title: t('Produk', 'Products'), links: [
-      { label: t('Asuransi Kendaraan', 'Car Insurance'),    path: '/product/car' },
-      { label: t('Asuransi Perjalanan', 'Travel Insurance'), path: '/product/travel' },
-      { label: t('Kecelakaan Diri', 'Personal Accident'),    path: '/product/pa' },
-      { label: t('Proteksi Barang', 'Property Protection'),  path: '/product/property' },
-      { label: t('Kesehatan', 'Health'),                     path: '/product/health' },
-      { label: t('Proteksi Iklim', 'Climate Shield'),        path: '/product/climate' },
+    { title: t('Untuk', 'For'), links: [
+      { label: t('Perusahaan', 'Companies'),                   path: '/perusahaan' },
+      { label: t('Mitra', 'Partners'),                         path: '/agents' },
+      { label: t('Perusahaan asuransi', 'Insurers'),           path: '/partnership' },
+      { label: t('Portal Perusahaan', 'Company Portal'),       path: '/b2bapps' },
+      { label: t('Apps Mitra', 'Partner App'),                 path: '/agapps' },
     ]},
-    { title: t('Perusahaan', 'Company'), links: [
+    { title: t('SurePath', 'SurePath'), links: [
       { label: t('Tentang Kami', 'About Us'),      path: '/about' },
       { label: t('Cara Kerja', 'How It Works'),    path: '/how-it-works' },
       { label: t('Teknologi AI', 'AI Technology'), path: '/ai' },
-      { label: t('Hubungi Kami', 'Contact Us'),    path: '/contact' },
-      { label: t('Karir', 'Careers'),              path: '/careers' },
+      { label: t('Asuransi Kendaraan', 'Vehicle Insurance'), path: '/product/car' },
+      { label: t('Semua produk', 'All products'),  path: '/products' },
+      { label: t('Kalkulator Premi', 'Premium Calculator'), path: '/kalkulator' },
       { label: t('Blog', 'Blog'),                  path: '/blog' },
-      { label: t('Program Mitra', 'Partner Program'), path: '/agents' },
-      { label: t('Portal Mitra B2B', 'B2B Partner Portal'), path: '/b2bapps' },
+      { label: t('Hubungi Kami', 'Contact Us'),    path: '/contact' },
     ]},
     { title: t('Legal', 'Legal'), links: [
       { label: t('Kebijakan Privasi', 'Privacy Policy'),       path: '/privacy' },
@@ -234,7 +199,6 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
       { label: t('Keamanan Data', 'Data Security'),            path: '/security' },
       { label: t('Kebijakan Cookie', 'Cookie Policy'),         path: '/cookie' },
       { label: t('Pembatalan & Refund', 'Cancellation & Refunds'), path: '/refund' },
-      { label: t('Kemitraan', 'Partnership'),                  path: '/partnership' },
     ]},
   ];
 
@@ -251,7 +215,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
               </span>
             </div>
             <p className="sk-body" style={{ margin: 0 }}>
-              {t('Beli asuransi nggak ribet. Platform teknologi yang bantu kamu membandingkan dan membeli asuransi dari perusahaan asuransi mitra berizin OJK.', 'Buying insurance, minus the hassle. A technology platform that helps you compare and buy insurance from OJK-licensed partner insurers.')}
+              {t('Platform teknologi untuk mengajukan asuransi kendaraan bagi perusahaan dan mitra, dengan polis dari perusahaan asuransi berizin OJK.', 'A technology platform for submitting vehicle insurance for companies and partners, with policies from OJK-licensed insurers.')}
             </p>
             <a href="mailto:halo@myinsurepath.com" className="inline-flex items-center gap-2 text-[15px] font-medium w-fit" style={{ color: '#C6E69A' }}>
               <Mail size={16} /> halo@myinsurepath.com
@@ -366,19 +330,20 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
   // di dalam bingkai kertas di hero tiap halaman (kertas.tsx), jadi prop ini diabaikan.
   const { children, active, bgVideo: _bgVideo, ...page } = props;
   const th = useSiteTheme(page.darkMode);
-  const pwa = usePwa();
+  const pasang = usePasangWeb(page.lang === Language.EN);
 
   return (
-    <SiteChromeContext.Provider value={{ onInstall: pwa.handleInstallClick, installed: pwa.pwaInstalled }}>
+    <SiteChromeContext.Provider value={{ onInstall: pasang.onInstall, installed: pasang.terpasang }}>
       <div className="sk-root relative isolate min-h-screen" style={{ background: page.darkMode ? th.sectionBg1 : '#ffffff', color: th.textMain }}>
         <SectionBackground darkMode={page.darkMode} />
-        <SiteNav {...page} active={active} onInstall={pwa.handleInstallClick} installed={pwa.pwaInstalled} />
+        <SiteNav {...page} active={active} onInstall={pasang.onInstall} installed={pasang.terpasang} pasangDiDepan={pasang.diHp} />
         <main className="relative z-10">
           <PlatformBroadcastBanner target="website" wrapperClassName="max-w-6xl mx-auto px-4 pt-20 relative z-20" />
           {children}
         </main>
         <SiteFooter {...page} />
         <QuietWhatsApp lang={page.lang} />
+        {pasang.node}
       </div>
     </SiteChromeContext.Provider>
   );

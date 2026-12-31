@@ -107,7 +107,7 @@ const B2BFleetRateAdmin: React.FC = () => {
   const handleDuplicate = async () => {
     if (!form) return;
     const result = await adminSaveB2BFleetRateSet({ version: `${form.version}-draft`, source_reference: form.source_reference, rates: form.rates, notes: form.notes });
-    if (result) { flash('Draft baru dibuat.'); load(); } else { toastUi.error('Gagal membuat draft.'); }
+    if (result) { flash('Draf baru dibuat.'); load(); } else { toastUi.error('Draf belum bisa dibuat.'); }
   };
 
   const handleActivate = async () => {
@@ -118,7 +118,7 @@ const B2BFleetRateAdmin: React.FC = () => {
 
   const handleDelete = async () => {
     if (!form || form.is_active) return;
-    const ok = await confirm({ title: 'Hapus Versi Rate?', description: `Versi "${form.version}" akan dihapus permanen.`, confirmLabel: 'Hapus', cancelLabel: 'Batal' });
+    const ok = await confirm({ title: 'Hapus versi tarif?', description: `Versi "${form.version}" akan dihapus permanen.`, confirmLabel: 'Hapus', cancelLabel: 'Batal' });
     if (!ok) return;
     const deleted = await adminDeleteB2BFleetRateSet(form.id);
     if (deleted) { toastUi.success('Dihapus.'); setSelectedId(null); load(); } else { toastUi.error('Gagal menghapus.'); }
@@ -128,7 +128,7 @@ const B2BFleetRateAdmin: React.FC = () => {
     const draft = emptyDraft();
     draft.version = `fleet-draft-${new Date().toISOString().slice(0, 10)}`;
     const result = await adminSaveB2BFleetRateSet(draft as any);
-    if (result) { flash('Draft kosong dibuat.'); load(); } else { toastUi.error('Gagal membuat draft.'); }
+    if (result) { flash('Draf kosong dibuat.'); load(); } else { toastUi.error('Draf belum bisa dibuat.'); }
   };
 
   if (loading) {
@@ -145,7 +145,7 @@ const B2BFleetRateAdmin: React.FC = () => {
           <button onClick={load} className="w-9 h-9 rounded-full bg-ds-card2 border border-ds-border flex items-center justify-center text-ds-ink3 hover:text-ds-ink transition-all">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
-          <button onClick={handleNewBlank} className={secondaryBtn}>+ Versi Baru</button>
+          <button onClick={handleNewBlank} className={secondaryBtn}>Versi baru</button>
         </div>
       </div>
 
@@ -169,22 +169,22 @@ const B2BFleetRateAdmin: React.FC = () => {
               s.id === selectedId ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-ds-card2 text-ds-ink3 border-ds-border hover:bg-ds-card2'
             }`}
           >
-            {s.version} {s.is_active && '· AKTIF'}
+            {s.version} {s.is_active && '· aktif'}
           </button>
         ))}
       </div>
 
       {!form ? (
-        <div className="text-center py-20 text-ds-ink3 text-sm font-bold">Belum ada rate set. Pilih "+ Versi Baru" untuk mulai.</div>
+        <div className="text-center py-20 text-ds-ink3 text-sm font-bold">Belum ada versi tarif. Pilih "Versi baru" untuk mulai.</div>
       ) : (
         <>
           <div className="flex items-center gap-2 flex-wrap">
             <button onClick={handleSave} disabled={saving} className={primaryBtn}>
-              <span className="flex items-center gap-1.5"><Save size={13} /> Simpan Perubahan</span>
+              <span className="flex items-center gap-1.5"><Save size={13} /> Simpan</span>
             </button>
-            {!form.is_active && <button onClick={handleActivate} className={secondaryBtn}>Jadikan Aktif</button>}
+            {!form.is_active && <button onClick={handleActivate} className={secondaryBtn}>Jadikan aktif</button>}
             <button onClick={handleDuplicate} className={secondaryBtn}>
-              <span className="flex items-center gap-1.5"><Copy size={13} /> Duplikat sebagai Draft</span>
+              <span className="flex items-center gap-1.5"><Copy size={13} /> Salin jadi draf</span>
             </button>
             {!form.is_active && (
               <button onClick={handleDelete} className="text-rose-700 dark:text-rose-300 hover:text-rose-300 text-xs font-black uppercase tracking-widest px-4 py-2.5 flex items-center gap-1.5">
@@ -193,7 +193,7 @@ const B2BFleetRateAdmin: React.FC = () => {
             )}
           </div>
 
-          <Card title="Info Versi">
+          <Card title="Tentang versi ini">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <SectionLabel>Versi</SectionLabel>
@@ -204,7 +204,7 @@ const B2BFleetRateAdmin: React.FC = () => {
                 <input className={inputCls} value={form.source_reference} onChange={e => setForm(f => f && { ...f, source_reference: e.target.value })} />
               </div>
               <div>
-                <SectionLabel>Berlaku Efektif</SectionLabel>
+                <SectionLabel>Berlaku mulai</SectionLabel>
                 <input type="date" className={inputCls} value={form.effective_date?.slice(0, 10)} onChange={e => setForm(f => f && { ...f, effective_date: e.target.value })} />
               </div>
             </div>
@@ -214,7 +214,7 @@ const B2BFleetRateAdmin: React.FC = () => {
             </div>
           </Card>
 
-          <Card title="Pickup/Truk — TLO Batas Bawah per Zona" sub="Mobil barang/komersial (pickup, truk, van) — bukan tabel kategori mobil penumpang">
+          <Card title="Pickup dan truk: TLO batas bawah per zona" sub="Khusus kendaraan barang. Mobil penumpang memakai menu Tarif OJK">
             <div className="grid grid-cols-3 gap-3">
               {ZONES.map(z => (
                 <div key={z}>
@@ -230,7 +230,7 @@ const B2BFleetRateAdmin: React.FC = () => {
             </div>
           </Card>
 
-          <Card title="Alat Berat" sub="Tarif flat — bukan tarif OJK kendaraan bermotor, hasil negosiasi block business">
+          <Card title="Alat berat" sub="Tarif tetap hasil kesepakatan, bukan tarif OJK">
             <div className="flex items-center gap-1 max-w-xs">
               <input type="number" step="0.01" className={`${inputCls} text-right`}
                 value={(form.rates.heavyEquipmentRate * 100).toFixed(2)}
@@ -239,10 +239,10 @@ const B2BFleetRateAdmin: React.FC = () => {
             </div>
           </Card>
 
-          <Card title="Diskon" sub="Motor &amp; mobil maks. 25%, alat berat 15% (kebijakan pemilik)">
+          <Card title="Diskon" sub="Motor dan mobil paling tinggi 25%, alat berat 15%">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <SectionLabel>Motor &amp; Mobil</SectionLabel>
+                <SectionLabel>Motor dan mobil</SectionLabel>
                 <div className="flex items-center gap-1">
                   <input type="number" step="1" className={`${inputCls} text-right`}
                     value={(form.rates.discountRateStandard * 100).toFixed(0)}
@@ -251,7 +251,7 @@ const B2BFleetRateAdmin: React.FC = () => {
                 </div>
               </div>
               <div>
-                <SectionLabel>Alat Berat</SectionLabel>
+                <SectionLabel>Alat berat</SectionLabel>
                 <div className="flex items-center gap-1">
                   <input type="number" step="1" className={`${inputCls} text-right`}
                     value={(form.rates.discountRateHeavy * 100).toFixed(0)}
@@ -262,7 +262,7 @@ const B2BFleetRateAdmin: React.FC = () => {
             </div>
           </Card>
 
-          <Card title="Biaya Admin Polis (IDR)" sub="Flat per unit — ditambahkan setelah diskon">
+          <Card title="Biaya admin polis (Rp)" sub="Per unit, ditambahkan setelah diskon">
             <div className="grid grid-cols-3 gap-3">
               <div>
                 <SectionLabel>Motor</SectionLabel>
@@ -271,13 +271,13 @@ const B2BFleetRateAdmin: React.FC = () => {
                   onChange={e => setRates({ adminFeeMotorcycle: parseInt(e.target.value) || 0 })} />
               </div>
               <div>
-                <SectionLabel>Mobil / Pickup / Truk</SectionLabel>
+                <SectionLabel>Mobil, pickup, truk</SectionLabel>
                 <input type="number" className={`${inputCls} text-right`}
                   value={form.rates.adminFeeCar}
                   onChange={e => setRates({ adminFeeCar: parseInt(e.target.value) || 0 })} />
               </div>
               <div>
-                <SectionLabel>Alat Berat</SectionLabel>
+                <SectionLabel>Alat berat</SectionLabel>
                 <input type="number" className={`${inputCls} text-right`}
                   value={form.rates.adminFeeHeavy}
                   onChange={e => setRates({ adminFeeHeavy: parseInt(e.target.value) || 0 })} />
@@ -285,7 +285,7 @@ const B2BFleetRateAdmin: React.FC = () => {
             </div>
           </Card>
 
-          <Card title="Premi Minimum (IDR)" sub="Lantai premi bruto sebelum diskon — mencegah unit bernilai pembiayaan sangat kecil dikenai premi di bawah batas wajar">
+          <Card title="Premi minimum (Rp)" sub="Batas terendah premi sebelum diskon, untuk unit yang nilainya sangat kecil">
             <div className="max-w-xs">
               <input type="number" className={`${inputCls} text-right`}
                 value={form.rates.minPremiumGross}

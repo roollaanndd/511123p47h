@@ -113,9 +113,9 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage, i
     <div className="space-y-4 rounded-[20px] border border-ds-border bg-ds-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="text-xs font-black uppercase tracking-widest text-ds-ink">Aturan Underwriting & T&C</p>
+          <p className="text-xs font-black uppercase tracking-widest text-ds-ink">Aturan penerimaan</p>
           <p className="mt-0.5 text-2xs text-ds-ink3">
-            Dipakai wizard Agent App untuk menentukan asuransi ini bisa dibeli, perlu review, atau ditolak.
+            Dipakai Apps Mitra untuk menentukan apakah asuransi ini bisa dibeli, perlu ditinjau, atau ditolak.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -141,8 +141,8 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage, i
           Belum ada aturan: produk selalu dianggap memenuhi syarat (hanya batas usia kendaraan di atas yang berlaku).
           {' '}
           {resolvePriorPolicyWaiver({ insurer_name: insurerName }).enabled
-            ? 'Copy polis sebelumnya diterima dari asuransi mana pun (bawaan produk OONA). Aktifkan aturan untuk mengubahnya.'
-            : 'Copy polis sebelumnya tidak diterima. Aktifkan aturan untuk mengaturnya.'}
+            ? 'Polis sebelumnya diterima dari asuransi mana pun (bawaan produk OONA). Aktifkan aturan untuk mengubahnya.'
+            : 'Polis sebelumnya tidak diterima. Aktifkan aturan untuk mengaturnya.'}
         </p>
       ) : (
         <div key={revision} className="space-y-4">
@@ -152,7 +152,7 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage, i
               className={inputCls}
               defaultValue={rules?.source ?? ''}
               onChange={e => update({ source: e.target.value || null })}
-              placeholder="mis. Binder OONA 2026"
+              placeholder="Misalnya Binder OONA 2026"
             />
           </div>
 
@@ -163,13 +163,13 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage, i
                 onChange={e => update({ max_sum_insured: numOrNull(e.target.value) })} />
             </div>
             <div>
-              <label className={labelCls}>Review underwriter di atas (Rp)</label>
+              <label className={labelCls}>Ditinjau asuransi bila di atas (Rp)</label>
               <input className={inputCls} inputMode="numeric" defaultValue={rules?.refer_sum_insured_above ?? ''}
                 onChange={e => update({ refer_sum_insured_above: numOrNull(e.target.value) })} />
             </div>
             {UW_VEHICLE_CLASSES.map(c => (
               <div key={c.value}>
-                <label className={labelCls}>Maks. usia · {c.label} (thn)</label>
+                <label className={labelCls}>Maks. usia · {c.label} (tahun)</label>
                 <input className={inputCls} inputMode="numeric" defaultValue={rules?.max_age?.[c.value] ?? ''}
                   onChange={e => update({ max_age: { ...(rules?.max_age ?? {}), [c.value]: numOrNull(e.target.value) } })} />
               </div>
@@ -236,7 +236,7 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage, i
 
           <div>
             <div className="mb-1 flex items-center justify-between">
-              <p className={labelCls}>Loading usia kendaraan</p>
+              <p className={labelCls}>Tambahan tarif menurut usia</p>
               <button
                 type="button"
                 onClick={() => update({ age_loadings: [...loadings, { vehicle_class: 'ALL', from_age: 6, to_age: 10, rate_pct: 5, per_year: true }] })}
@@ -245,7 +245,7 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage, i
                 <Plus size={12} /> Tambah
               </button>
             </div>
-            {loadings.length === 0 && <p className="text-2xs text-ds-ink3">Tanpa loading.</p>}
+            {loadings.length === 0 && <p className="text-2xs text-ds-ink3">Tanpa tambahan tarif.</p>}
             <div className="space-y-2">
               {loadings.map((l, i) => (
                 <div key={i} className="grid grid-cols-[1.4fr_repeat(3,0.8fr)_auto_auto] items-center gap-2">
@@ -258,19 +258,19 @@ const UnderwritingRulesEditor: React.FC<Props> = ({ value, onChange, coverage, i
                     onChange={e => setLoading(i, { from_age: Number(e.target.value) || 0 })} />
                   <input aria-label="Sampai usia" className={inputCls} inputMode="numeric" value={l.to_age}
                     onChange={e => setLoading(i, { to_age: Number(e.target.value) || 0 })} />
-                  <input aria-label="Rate persen" className={inputCls} inputMode="decimal" value={l.rate_pct}
+                  <input aria-label="Tarif persen" className={inputCls} inputMode="decimal" value={l.rate_pct}
                     onChange={e => setLoading(i, { rate_pct: Number(e.target.value) || 0 })} />
                   <label className="inline-flex items-center gap-1 text-2xs text-ds-ink2">
                     <input type="checkbox" checked={l.per_year} onChange={e => setLoading(i, { per_year: e.target.checked })} />
-                    per thn
+                    per tahun
                   </label>
-                  <button type="button" aria-label="Hapus loading" onClick={() => update({ age_loadings: loadings.filter((_, idx) => idx !== i) })}
+                  <button type="button" aria-label="Hapus tambahan tarif" onClick={() => update({ age_loadings: loadings.filter((_, idx) => idx !== i) })}
                     className="text-ds-ink3 hover:text-rose-600"><Trash2 size={14} /></button>
                 </div>
               ))}
             </div>
             <p className="mt-1 text-2xs text-ds-ink3">
-              Kolom: kelas, dari usia, sampai usia, rate % dari premi dasar. "per thn" = rate dikalikan jumlah tahun dalam rentang.
+              Isinya: kelas, dari usia, sampai usia, dan tarif % dari premi dasar. "Per tahun" berarti tarifnya dikalikan jumlah tahun.
             </p>
           </div>
 

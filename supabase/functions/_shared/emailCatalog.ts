@@ -12,21 +12,25 @@
 //     disisipkan, hanya `**tebal**` yang diubah menjadi <strong>;
 //   - nilai variabel selalu di-escape; subjek dibersihkan dari CR/LF;
 //   - tombol hanya dirender bila URL-nya https://;
-//   - template `locked` (kode OTP/keamanan) tidak bisa dimatikan.
+//   - template `locked` (kode OTP/keamanan) tidak bisa dimatikan;
+//   - tampilannya dari emailDesigns.ts (jenis email ke desain) dan
+//     emailLayout.ts (susunan kartu). Template baru cukup didaftarkan di sini
+//     dan di DESIGN_BY_TEMPLATE; kalau lupa, desainnya mengikuti kata di subjek.
 //
 // Nada penulisan: hangat, jelas, tidak berlebihan. Satu hal utama per email,
 // kalimat pendek, "Anda" (bukan "kamu"), tanpa emoji dan tanpa seruan berlebih.
 
 import {
-  renderEmail, paragraphBlock, buttonBlock, calloutBlock, tokenBlock, dataTableBlock,
+  renderEmail, paragraphBlock, buttonBlock, calloutBlock, tokenBlock, dataTableBlock, linkHtml, plainEmail,
 } from './emailLayout.ts';
+import { isDesignKey, pickDesign, type EmailDesignKey } from './emailDesigns.ts';
 
 // Salinan lokal (bukan impor dari email.ts) supaya modul ini bebas Deno dan
 // lolos tsc/vitest di sisi Node.
 const escapeHtml = (s: string): string =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c] ?? c));
 
-export type EmailAudience = 'Nasabah' | 'Agen' | 'Insurer' | 'Pengguna';
+export type EmailAudience = 'Nasabah' | 'Agen' | 'Insurer' | 'Pengguna' | 'Admin';
 export type EmailCategory = 'Akun' | 'Keamanan' | 'Polis' | 'Keuangan' | 'Pengingat' | 'Kampanye';
 
 export interface EmailVarDef { key: string; label: string; sample: string }
@@ -55,6 +59,14 @@ export interface EmailTemplateDef {
   flow: string;
   /** Tidak boleh dimatikan (kode OTP/keamanan). */
   locked: boolean;
+  /**
+   * Email tentang satu pengajuan. Subjeknya selalu menyebut pengajuan itu:
+   * nama tertanggung, plat (bila ada) dan nomor order ditambahkan saat dirender,
+   * juga pada subjek yang diubah admin (keputusan pemilik 30 Des 2026).
+   * Nomor KTP/NPWP tidak pernah masuk subjek karena subjek tampil di layar kunci.
+   * Batas kirim harian tidak menahannya; Admin tetap bisa mematikannya.
+   */
+  submission?: boolean;
   vars: EmailVarDef[];
   /** Variabel yang dirender sebagai kode besar. */
   tokenVar?: string;
@@ -69,8 +81,6 @@ export interface EmailTemplateDef {
   rows?: Array<{ label: string; var: string; emphasis?: boolean }>;
   /** Email singkat berisi kode tidak memakai salam penutup. */
   signoff?: boolean;
-  /** Ilustrasi header (file di public/email/). */
-  hero?: 'approval' | 'policy';
   /** Tautan kedua (mis. masuk ke portal) — variabel URL dan label tombol sekunder. */
   secondaryUrlVar?: string;
   secondaryLabel?: string;
@@ -79,18 +89,18 @@ export interface EmailTemplateDef {
   defaults: EmailTemplateText;
 }
 
-export type EmailTemplateOverride = Partial<EmailTemplateText> & { enabled?: boolean };
+export type EmailTemplateOverride = Partial<EmailTemplateText> & {
+  enabled?: boolean;
+  /** Desain pilihan Admin; '' atau kosong = otomatis (emailDesigns.ts). */
+  design?: EmailDesignKey | '';
+};
 
 const APP = 'https://myinsurepath.com';
-
-const HERO_FILES: Record<'approval' | 'policy', { src: string; alt: string }> = {
-  approval: { src: `${APP}/email/hero-approval.png`, alt: 'Pengajuan polis menunggu persetujuan' },
-  policy: { src: `${APP}/email/hero-policy.png`, alt: 'Polis Anda sudah terbit' },
-};
 
 const v = (key: string, label: string, sample: string): EmailVarDef => ({ key, label, sample });
 
 const NAME = v('nama', 'Nama penerima', 'Rina');
+const PLATE = v('plat', 'Plat kendaraan (kosong bila bukan kendaraan)', 'B 1234 XYZ');
 
 export const EMAIL_CATALOG: EmailTemplateDef[] = [
   // ── Akun ──────────────────────────────────────────────────────────────────
@@ -340,24 +350,23 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'insurer-review',
     name: 'Pengajuan polis menunggu persetujuan',
     description: 'Permintaan persetujuan ke PIC asuransi, lengkap dengan tautan review.',
-    audience: 'Insurer', category: 'Polis', flow: 'insurer-review', locked: false,
+    audience: 'Insurer', category: 'Polis', flow: 'insurer-review', locked: false, submission: true,
     trigger: 'Order dikirim ke penanggung untuk ditinjau.',
     vars: [
-      v('nama_pic', 'Nama PIC', 'Tim Zurich'), v('no_order', 'Nomor order', 'ORD-2026-0142'),
+      v('nama_pic', 'Nama PIC', 'Tim Zurich'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE,
       v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'),
       v('premi', 'Total premi', 'Rp 4.850.000'), v('review_url', 'Tautan review', `${APP}/review/contoh`),
       v('portal_url', 'Tautan masuk portal insurer', `${APP}/insurerapp`),
     ],
     ctaUrlVar: 'review_url',
-    hero: 'approval',
     secondaryUrlVar: 'portal_url',
     secondaryLabel: 'Masuk ke Portal Insurer',
     rows: [
-      { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' },
+      { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' }, { label: 'Plat', var: 'plat' },
       { label: 'Produk', var: 'produk' }, { label: 'Total premi', var: 'premi', emphasis: true },
     ],
     defaults: {
-      subject: 'Pengajuan baru: an. {{nasabah}} butuh approval',
+      subject: 'Pengajuan siap ditinjau',
       preheader: '{{no_order}} atas nama {{nasabah}} siap ditinjau.',
       eyebrow: 'Persetujuan pengajuan',
       heading: 'Ada pengajuan polis yang menunggu keputusan Anda',
@@ -369,13 +378,153 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     },
   },
   {
+    key: 'insurer-new-order',
+    name: 'Pengajuan baru masuk · Asuransi',
+    description: 'Kabar ke admin asuransi begitu ada pengajuan baru untuk asuransinya.',
+    audience: 'Insurer', category: 'Polis', flow: 'insurer-review', locked: false, submission: true,
+    trigger: 'Order baru dikirim mitra atau nasabah.',
+    vars: [
+      v('nama_pic', 'Nama PIC', 'Tim OONA'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE,
+      v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'),
+      v('premi', 'Total premi', 'Rp 4.850.000'), v('portal_url', 'Tautan masuk Portal Asuransi', `${APP}/insurerapp`),
+    ],
+    ctaUrlVar: 'portal_url',
+    rows: [
+      { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' }, { label: 'Plat', var: 'plat' },
+      { label: 'Produk', var: 'produk' }, { label: 'Total premi', var: 'premi', emphasis: true },
+    ],
+    defaults: {
+      subject: 'Pengajuan baru',
+      preheader: 'Pengajuan baru sudah masuk di Portal Asuransi.',
+      eyebrow: 'Pengajuan baru',
+      heading: 'Ada pengajuan baru untuk Anda',
+      intro: 'Halo {{nama_pic}}, pengajuan berikut baru saja masuk. Data, foto dan dokumennya ada di Portal Asuransi.',
+      body: ['Di sana Anda bisa menyetujui, meminta foto atau dokumen tambahan, atau menolak dengan alasan. Setelah disetujui, e-polis diunggah di halaman yang sama.'],
+      callout: '',
+      ctaLabel: 'Buka Portal Asuransi',
+      note: 'Masuk dengan alamat email ini. Kodenya dikirim ke email yang sama.',
+    },
+  },
+  {
+    key: 'insurer-order-resubmitted',
+    name: 'Pengajuan diperbaiki · Asuransi',
+    description: 'Kabar bahwa pengajuan yang ditolak atau diminta dilengkapi sudah dikirim ulang.',
+    audience: 'Insurer', category: 'Polis', flow: 'insurer-review', locked: false, submission: true,
+    trigger: 'Mitra mengirim ulang order setelah ditolak atau diminta melengkapi.',
+    vars: [
+      v('nama_pic', 'Nama PIC', 'Tim OONA'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE,
+      v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'),
+      v('alasan', 'Permintaan sebelumnya', 'Foto sisi kanan kurang jelas.'), v('perbaikan', 'Yang diperbaiki', '1 foto atau dokumen baru.'),
+      v('portal_url', 'Tautan masuk Portal Asuransi', `${APP}/insurerapp`),
+    ],
+    ctaUrlVar: 'portal_url',
+    rows: [
+      { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' }, { label: 'Plat', var: 'plat' }, { label: 'Produk', var: 'produk' },
+      { label: 'Catatan Anda', var: 'alasan' }, { label: 'Perbaikan', var: 'perbaikan', emphasis: true },
+    ],
+    defaults: {
+      subject: 'Sudah diperbaiki, menunggu keputusan',
+      preheader: 'Pengajuan atas nama {{nasabah}} dikirim ulang.',
+      eyebrow: 'Pending',
+      heading: 'Pengajuan sudah diperbaiki',
+      intro: 'Halo {{nama_pic}}, pengajuan ini sudah diperbaiki sesuai catatan Anda dan menunggu keputusan baru.',
+      body: [],
+      callout: '',
+      ctaLabel: 'Buka Portal Asuransi',
+      note: 'Masuk dengan alamat email ini. Kodenya dikirim ke email yang sama.',
+    },
+  },
+  {
+    key: 'admin-new-order',
+    name: 'Pengajuan baru masuk · Admin SurePath',
+    description: 'Kabar ke Admin SurePath begitu ada order baru, dan apakah asuransinya sudah dikabari.',
+    audience: 'Admin', category: 'Polis', flow: 'notifications', locked: false, submission: true,
+    trigger: 'Order baru dikirim mitra atau nasabah.',
+    vars: [
+      v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE, v('nasabah', 'Nama nasabah', 'Budi Santoso'),
+      v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('asuransi', 'Asuransi', 'OONA Insurance'),
+      v('premi', 'Total premi', 'Rp 4.850.000'), v('kabar_asuransi', 'Kabar ke asuransi', 'OONA Insurance juga sudah menerima email ini.'),
+      v('admin_url', 'Tautan Admin', `${APP}/admin`),
+    ],
+    ctaUrlVar: 'admin_url',
+    rows: [
+      { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' }, { label: 'Plat', var: 'plat' }, { label: 'Produk', var: 'produk' },
+      { label: 'Asuransi', var: 'asuransi' }, { label: 'Total premi', var: 'premi', emphasis: true },
+    ],
+    defaults: {
+      subject: 'Pengajuan baru untuk {{asuransi}}',
+      preheader: 'Pengajuan atas nama {{nasabah}} baru masuk.',
+      eyebrow: 'Order baru',
+      heading: 'Ada pengajuan polis baru',
+      intro: 'Pengajuan berikut baru masuk dan siap ditinjau.',
+      body: ['{{kabar_asuransi}}'],
+      callout: '',
+      ctaLabel: 'Buka Admin',
+      note: '',
+    },
+  },
+  {
+    key: 'admin-order-update',
+    name: 'Perkembangan order · Admin SurePath',
+    description: 'Kabar ke Admin SurePath saat asuransi memutuskan, e-polis terbit, atau mitra mengirim ulang.',
+    audience: 'Admin', category: 'Polis', flow: 'notifications', locked: false, submission: true,
+    trigger: 'Asuransi menyetujui, menolak, meminta tambahan, mengunggah e-polis, atau mitra mengirim ulang.',
+    vars: [
+      v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE, v('nasabah', 'Nama nasabah', 'Budi Santoso'),
+      v('status', 'Perkembangan', 'Ditolak oleh asuransi'), v('catatan', 'Catatan', 'Foto sisi kanan kurang jelas.'),
+      v('admin_url', 'Tautan Admin', `${APP}/admin`),
+    ],
+    ctaUrlVar: 'admin_url',
+    rows: [{ label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' }, { label: 'Plat', var: 'plat' }, { label: 'Status', var: 'status', emphasis: true }, { label: 'Catatan', var: 'catatan' }],
+    defaults: {
+      subject: '{{status}}',
+      preheader: '{{nasabah}}: {{status}}.',
+      eyebrow: 'Perkembangan order',
+      heading: 'Ada perkembangan order',
+      intro: 'Order berikut baru saja berubah.',
+      body: [],
+      callout: '',
+      ctaLabel: 'Buka Admin',
+      note: '',
+    },
+  },
+  {
+    key: 'agent-order-fix',
+    name: 'Order perlu diperbaiki · Mitra',
+    description: 'Alasan penolakan atau permintaan asuransi, dan ajakan memperbaiki order yang sama.',
+    audience: 'Agen', category: 'Polis', flow: 'policies', locked: false, submission: true,
+    trigger: 'Order ditolak, atau asuransi meminta foto, dokumen atau penjelasan.',
+    vars: [
+      NAME, v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE,
+      v('status', 'Status', 'Ditolak, perlu diperbaiki'), v('pemutus', 'Yang memutuskan', 'Asuransi'),
+      v('alasan', 'Alasan atau permintaan', 'Foto sisi kanan kurang jelas, mohon foto ulang.'),
+      v('portal_url', 'Tautan aplikasi mitra', `${APP}/agapps`),
+    ],
+    ctaUrlVar: 'portal_url',
+    rows: [
+      { label: 'Nasabah', var: 'nasabah' }, { label: 'Plat', var: 'plat' }, { label: 'No. order', var: 'no_order' },
+      { label: 'Status', var: 'status', emphasis: true }, { label: 'Alasan', var: 'alasan' },
+    ],
+    defaults: {
+      subject: '{{status}}',
+      preheader: '{{alasan}}',
+      eyebrow: 'Perlu tindakan Anda',
+      heading: 'Order ini perlu diperbaiki',
+      intro: 'Halo {{nama}}, {{pemutus}} sudah meninjau order nasabah Anda dan meninggalkan catatan di bawah ini.',
+      body: ['Buka order di aplikasi, perbaiki data atau tambah fotonya, lalu kirim ulang. Anda tidak perlu mengisi dari awal. Setelah dikirim ulang, statusnya menjadi **Pending** sampai ada keputusan baru.'],
+      callout: '',
+      ctaLabel: 'Perbaiki order',
+      note: '',
+    },
+  },
+  {
     key: 'insurer-reminder',
     name: 'Pengingat persetujuan ke insurer',
     description: 'Pengingat sopan bila pengajuan belum ditinjau (24, 72, dan 120 jam).',
-    audience: 'Insurer', category: 'Pengingat', flow: 'insurer-reminder', locked: false,
+    audience: 'Insurer', category: 'Pengingat', flow: 'insurer-reminder', locked: false, submission: true,
     trigger: 'Pengajuan belum ditinjau setelah 24, 72, dan 120 jam.',
     vars: [
-      v('nama_pic', 'Nama PIC', 'Tim Zurich'), v('no_order', 'Nomor order', 'ORD-2026-0142'),
+      v('nama_pic', 'Nama PIC', 'Tim Zurich'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE,
       v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('premi', 'Total premi', 'Rp 4.850.000'),
       v('urutan', 'Pengingat ke-', '2'), v('tahap', 'Tahap', 'kedua (72 jam)'),
       v('review_url', 'Tautan review', `${APP}/review/contoh`), v('berlaku_sampai', 'Tautan berlaku sampai', '17 Des 2026'),
@@ -385,11 +534,11 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     secondaryUrlVar: 'portal_url',
     secondaryLabel: 'Masuk ke Portal Insurer',
     rows: [
-      { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' },
+      { label: 'No. order', var: 'no_order' }, { label: 'Nasabah', var: 'nasabah' }, { label: 'Plat', var: 'plat' },
       { label: 'Total premi', var: 'premi', emphasis: true },
     ],
     defaults: {
-      subject: 'Pengingat {{urutan}}/3: an. {{nasabah}} masih menunggu approval',
+      subject: 'Pengingat {{urutan}}/3, menunggu keputusan',
       preheader: '{{no_order}} masih menunggu keputusan Anda.',
       eyebrow: 'Pengingat {{urutan}} dari 3',
       heading: 'Pengajuan ini masih menunggu review',
@@ -404,19 +553,19 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'payment-received',
     name: 'Pembayaran premi diterima · Nasabah',
     description: 'Tanda terima ramah setelah pembayaran premi berhasil.',
-    audience: 'Nasabah', category: 'Keuangan', flow: 'policies', locked: false,
+    audience: 'Nasabah', category: 'Keuangan', flow: 'policies', locked: false, submission: true,
     trigger: 'Pembayaran premi dikonfirmasi lunas oleh payment gateway.',
     vars: [
-      NAME, v('no_order', 'Nomor order', 'ORD-2026-0142'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'),
+      NAME, v('nasabah', 'Nama tertanggung', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE, v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'),
       v('jumlah', 'Jumlah dibayar', 'Rp 4.850.000'), v('app_url', 'Tautan aplikasi', APP),
     ],
     ctaUrlVar: 'app_url',
     rows: [
-      { label: 'No. order', var: 'no_order' }, { label: 'Produk', var: 'produk' },
+      { label: 'No. order', var: 'no_order' }, { label: 'Plat', var: 'plat' }, { label: 'Produk', var: 'produk' },
       { label: 'Jumlah dibayar', var: 'jumlah', emphasis: true },
     ],
     defaults: {
-      subject: 'Pembayaran Anda sudah kami terima ({{no_order}})',
+      subject: 'Pembayaran diterima',
       preheader: 'Terima kasih. Pengajuan Anda sedang diproses penanggung.',
       eyebrow: 'Pembayaran diterima',
       heading: 'Terima kasih, pembayaran Anda sudah kami terima',
@@ -431,13 +580,13 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'policy-approved',
     name: 'Pengajuan disetujui · Nasabah',
     description: 'Kabar bahwa pengajuan disetujui dan polis sedang diterbitkan.',
-    audience: 'Nasabah', category: 'Polis', flow: 'policies', locked: false,
+    audience: 'Nasabah', category: 'Polis', flow: 'policies', locked: false, submission: true,
     trigger: 'Status order berubah menjadi Disetujui.',
-    vars: [NAME, v('no_order', 'Nomor order', 'ORD-2026-0142'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('app_url', 'Tautan aplikasi', APP)],
+    vars: [NAME, v('nasabah', 'Nama tertanggung', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE, v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('app_url', 'Tautan aplikasi', APP)],
     ctaUrlVar: 'app_url',
-    rows: [{ label: 'No. order', var: 'no_order' }, { label: 'Produk', var: 'produk' }],
+    rows: [{ label: 'No. order', var: 'no_order' }, { label: 'Plat', var: 'plat' }, { label: 'Produk', var: 'produk' }],
     defaults: {
-      subject: 'Kabar baik: pengajuan {{no_order}} disetujui',
+      subject: 'Pengajuan disetujui',
       preheader: 'Polis Anda sedang diterbitkan.',
       eyebrow: 'Pengajuan disetujui',
       heading: 'Pengajuan Anda disetujui',
@@ -452,17 +601,16 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'policy-issued',
     name: 'Polis terbit · Nasabah',
     description: 'Konfirmasi polis aktif beserta nomor polis.',
-    audience: 'Nasabah', category: 'Polis', flow: 'policies', locked: false,
+    audience: 'Nasabah', category: 'Polis', flow: 'policies', locked: false, submission: true,
     trigger: 'Status order berubah menjadi Polis Diterbitkan.',
     vars: [
-      NAME, v('no_order', 'Nomor order', 'ORD-2026-0142'), v('no_polis', 'Nomor polis', 'POL/2026/000123'),
+      NAME, v('nasabah', 'Nama tertanggung', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE, v('no_polis', 'Nomor polis', 'POL/2026/000123'),
       v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('app_url', 'Tautan aplikasi', APP),
     ],
     ctaUrlVar: 'app_url',
-    hero: 'policy',
-    rows: [{ label: 'No. polis', var: 'no_polis', emphasis: true }, { label: 'No. order', var: 'no_order' }, { label: 'Produk', var: 'produk' }],
+    rows: [{ label: 'No. polis', var: 'no_polis', emphasis: true }, { label: 'No. order', var: 'no_order' }, { label: 'Plat', var: 'plat' }, { label: 'Produk', var: 'produk' }],
     defaults: {
-      subject: 'Polis Anda sudah terbit ({{no_polis}})',
+      subject: 'Polis terbit',
       preheader: 'Perlindungan Anda kini aktif. e-Polis bisa diunduh di aplikasi.',
       eyebrow: 'Polis terbit',
       heading: 'Polis Anda sudah aktif',
@@ -477,13 +625,13 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'order-rejected',
     name: 'Pengajuan belum dapat disetujui · Nasabah',
     description: 'Penyampaian yang empatik bila pengajuan ditolak, lengkap dengan catatan.',
-    audience: 'Nasabah', category: 'Polis', flow: 'policies', locked: false,
-    trigger: 'Status order berubah menjadi Ditolak.',
-    vars: [NAME, v('no_order', 'Nomor order', 'ORD-2026-0142'), v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('catatan', 'Catatan penanggung', 'Dokumen STNK kurang jelas.'), v('app_url', 'Tautan aplikasi', APP)],
+    audience: 'Nasabah', category: 'Polis', flow: 'policies', locked: false, submission: true,
+    trigger: 'Order yang dibeli nasabah sendiri ditolak. Untuk order mitra, kabarnya ke mitra dulu.',
+    vars: [NAME, v('nasabah', 'Nama tertanggung', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE, v('produk', 'Produk', 'Asuransi Kendaraan Comprehensive'), v('catatan', 'Catatan penanggung', 'Dokumen STNK kurang jelas.'), v('app_url', 'Tautan aplikasi', APP)],
     ctaUrlVar: 'app_url',
-    rows: [{ label: 'No. order', var: 'no_order' }, { label: 'Produk', var: 'produk' }, { label: 'Catatan', var: 'catatan' }],
+    rows: [{ label: 'No. order', var: 'no_order' }, { label: 'Plat', var: 'plat' }, { label: 'Produk', var: 'produk' }, { label: 'Catatan', var: 'catatan' }],
     defaults: {
-      subject: 'Pembaruan pengajuan {{no_order}}',
+      subject: 'Pengajuan belum dapat disetujui',
       preheader: 'Pengajuan Anda belum dapat disetujui. Ini langkah selanjutnya.',
       eyebrow: 'Pembaruan pengajuan',
       heading: 'Pengajuan Anda belum dapat disetujui',
@@ -498,17 +646,17 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'agent-order-update',
     name: 'Perubahan status order · Mitra',
     description: 'Pembaruan status order untuk agen yang menangani nasabah.',
-    audience: 'Agen', category: 'Polis', flow: 'policies', locked: false,
-    trigger: 'Status order berubah menjadi Disetujui, Terbit, atau Ditolak.',
+    audience: 'Agen', category: 'Polis', flow: 'policies', locked: false, submission: true,
+    trigger: 'Status order berubah menjadi Disetujui atau polisnya terbit.',
     vars: [
-      NAME, v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'),
+      NAME, v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE,
       v('status', 'Status baru', 'Polis Diterbitkan'), v('catatan', 'Catatan', 'Polis terbit dengan nomor POL/2026/000123.'),
       v('portal_url', 'Tautan portal agen', `${APP}/agapps`),
     ],
     ctaUrlVar: 'portal_url',
-    rows: [{ label: 'Nasabah', var: 'nasabah' }, { label: 'No. order', var: 'no_order' }, { label: 'Status', var: 'status', emphasis: true }],
+    rows: [{ label: 'Nasabah', var: 'nasabah' }, { label: 'Plat', var: 'plat' }, { label: 'No. order', var: 'no_order' }, { label: 'Status', var: 'status', emphasis: true }],
     defaults: {
-      subject: 'Order {{no_order}}: {{status}}',
+      subject: '{{status}}',
       preheader: 'Status order {{nasabah}} berubah menjadi {{status}}.',
       eyebrow: 'Pembaruan order',
       heading: 'Status order berubah',
@@ -523,13 +671,13 @@ export const EMAIL_CATALOG: EmailTemplateDef[] = [
     key: 'agent-payment-received',
     name: 'Pembayaran nasabah diterima · Mitra',
     description: 'Kabar untuk agen bahwa nasabahnya sudah membayar.',
-    audience: 'Agen', category: 'Keuangan', flow: 'policies', locked: false,
+    audience: 'Agen', category: 'Keuangan', flow: 'policies', locked: false, submission: true,
     trigger: 'Pembayaran premi nasabah dikonfirmasi lunas.',
-    vars: [NAME, v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), v('jumlah', 'Jumlah dibayar', 'Rp 4.850.000'), v('portal_url', 'Tautan portal agen', `${APP}/agapps`)],
+    vars: [NAME, v('nasabah', 'Nama nasabah', 'Budi Santoso'), v('no_order', 'Nomor order', 'ORD-2026-0142'), PLATE, v('jumlah', 'Jumlah dibayar', 'Rp 4.850.000'), v('portal_url', 'Tautan portal agen', `${APP}/agapps`)],
     ctaUrlVar: 'portal_url',
-    rows: [{ label: 'Nasabah', var: 'nasabah' }, { label: 'No. order', var: 'no_order' }, { label: 'Premi lunas', var: 'jumlah', emphasis: true }],
+    rows: [{ label: 'Nasabah', var: 'nasabah' }, { label: 'Plat', var: 'plat' }, { label: 'No. order', var: 'no_order' }, { label: 'Premi lunas', var: 'jumlah', emphasis: true }],
     defaults: {
-      subject: 'Pembayaran {{nasabah}} sudah diterima ({{no_order}})',
+      subject: 'Pembayaran nasabah diterima',
       preheader: 'Premi lunas. Order diteruskan ke penanggung.',
       eyebrow: 'Pembayaran diterima',
       heading: 'Pembayaran nasabah Anda sudah lunas',
@@ -634,6 +782,7 @@ export function sanitizeOverride(input: unknown): EmailTemplateOverride {
   if (!input || typeof input !== 'object') return out;
   const src = input as Record<string, unknown>;
   if (typeof src.enabled === 'boolean') out.enabled = src.enabled;
+  if (src.design === '' || isDesignKey(src.design)) out.design = src.design;
   const clean = (s: unknown, max: number) =>
     String(s ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/\r\n?/g, '\n').trim().slice(0, max);
   for (const k of TEXT_KEYS) {
@@ -670,6 +819,31 @@ function plain(text: string, vars: Record<string, string>): string {
   return text.replace(PLACEHOLDER, (_m, k: string) => vars[k] ?? '').replace(/[\r\n]+/g, ' ').trim();
 }
 
+const squash = (s: string) => s.replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim();
+const words = (s: string) => ` ${squash(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+
+/** NIK dan NPWP (13 angka atau lebih) yang terlanjur diketik di nama atau pelat tidak masuk subjek. */
+const withoutIdNumbers = (vars: Record<string, string>): Record<string, string> => ({
+  ...vars,
+  ...Object.fromEntries(['nasabah', 'plat'].map((k) => [k, squash(String(vars[k] ?? '').replace(/\d(?:[\s.\/-]{0,3}\d){12,}/g, ' '))])),
+});
+
+/**
+ * Satu aturan subjek untuk semua email pengajuan:
+ *   {kabar}: {nama tertanggung} · {plat} · {nomor order}
+ * Kabarnya di depan supaya tetap terbaca di daftar email HP. Bagian yang sudah
+ * ada di teksnya (subjek ubahan admin) tidak diulang.
+ */
+export function submissionSubject(text: string, rawVars: Record<string, string>): string {
+  const vars = withoutIdNumbers(rawVars);
+  const base = squash(text).replace(/[\s:·,.-]+$/, '');
+  const refs = [vars.nasabah, vars.plat, vars.no_order]
+    .map((x) => squash(String(x ?? '')).slice(0, 60).trim())
+    .filter((x) => x && !words(base).includes(words(x)));
+  if (!refs.length) return base;
+  return base ? `${base}: ${refs.join(' · ')}` : refs.join(' · ');
+}
+
 /** Teks HTML: escape dulu, lalu variabel (juga di-escape), lalu **tebal**. */
 function rich(text: string, vars: Record<string, string>): string {
   const withVars = escapeHtml(text).replace(PLACEHOLDER, (_m, k: string) => escapeHtml(vars[k] ?? ''));
@@ -681,7 +855,12 @@ export const CODE_LEAD = 'Membuka email ini di perangkat lain? Masukkan kode ber
 
 const isHttps = (u: string) => /^https:\/\/[^\s"'<>]+$/i.test(u);
 
-export interface RenderedEmail { subject: string; html: string; text: string }
+export interface RenderedEmail { subject: string; html: string; text: string; design: EmailDesignKey }
+
+/** Desain yang dipakai sebuah template untuk isi ini. Subjek dibaca sebelum nama nasabah ditambahkan. */
+export function catalogDesign(def: EmailTemplateDef, override: EmailTemplateOverride | undefined, vars: Record<string, string>): EmailDesignKey {
+  return pickDesign(def.key, plain(mergeText(def, override).subject, vars), override?.design);
+}
 
 export function renderCatalogEmail(
   def: EmailTemplateDef,
@@ -691,19 +870,20 @@ export function renderCatalogEmail(
   const t = mergeText(def, override);
   const val = (k: string) => String(vars[k] ?? '');
 
+  const design = catalogDesign(def, override, vars);
+
   const blocks: string[] = [];
-  if (def.tokenVar) blocks.push(tokenBlock(escapeHtml(val(def.tokenVar))));
+  if (def.tokenVar) blocks.push(tokenBlock(escapeHtml(val(def.tokenVar)), design));
   if (def.rows?.length) {
     const rows = def.rows
       .map((r) => ({ label: escapeHtml(r.label), value: escapeHtml(val(r.var)), emphasis: r.emphasis }))
       .filter((r) => r.value !== '');
-    if (rows.length) blocks.push(dataTableBlock(rows));
+    if (rows.length) blocks.push(dataTableBlock(rows, design));
   }
   for (const p of t.body) {
     // Kosong? Diperiksa dari teks mentah (bukan dengan membuang tag dari HTML).
-    if (plain(p, vars).replace(/\*\*/g, '').trim()) blocks.push(paragraphBlock(rich(p, vars)));
+    if (plain(p, vars).replace(/\*\*/g, '').trim()) blocks.push(paragraphBlock(rich(p, vars), design));
   }
-  if (t.callout) blocks.push(calloutBlock(rich(t.callout, vars)));
   const ctaUrl = def.ctaUrlVar ? val(def.ctaUrlVar) : '';
   const hasCta = Boolean(t.ctaLabel && ctaUrl && isHttps(ctaUrl));
   if (hasCta) blocks.push(buttonBlock(escapeHtml(ctaUrl), rich(t.ctaLabel, vars)));
@@ -713,57 +893,56 @@ export function renderCatalogEmail(
   const hasCode = hasCta && /^\d{6,10}$/.test(code);
   if (hasCode) {
     blocks.push(paragraphBlock(CODE_LEAD));
-    blocks.push(tokenBlock(code));
+    blocks.push(tokenBlock(code, design));
   }
   const secUrl = def.secondaryUrlVar ? val(def.secondaryUrlVar) : '';
   const hasSecondary = Boolean(def.secondaryLabel && secUrl && isHttps(secUrl));
   if (hasSecondary) {
-    blocks.push(paragraphBlock(`Atau <a href="${escapeHtml(secUrl)}" style="color:#187038;font-weight:700;text-decoration:underline;">${escapeHtml(def.secondaryLabel as string)}</a> untuk mengelola semua pengajuan Anda.`));
+    blocks.push(paragraphBlock(`Atau ${linkHtml(escapeHtml(secUrl), escapeHtml(def.secondaryLabel as string))} untuk mengelola semua pengajuan Anda.`));
   }
+  if (t.callout) blocks.push(calloutBlock(rich(t.callout, vars), design));
 
   const unsubUrl = def.unsubscribeUrlVar ? val(def.unsubscribeUrlVar) : '';
   const hasUnsub = Boolean(unsubUrl && isHttps(unsubUrl));
   if (hasUnsub) {
-    blocks.push(paragraphBlock(`Tidak ingin menerima pengumuman dan penawaran lagi? <a href="${escapeHtml(unsubUrl)}" style="color:#187038;font-weight:700;text-decoration:underline;">Berhenti berlangganan</a>. Email tentang polis, tagihan, dan klaim Anda tetap dikirim.`));
+    blocks.push(paragraphBlock(`Tidak ingin menerima pengumuman dan penawaran lagi? ${linkHtml(escapeHtml(unsubUrl), 'Berhenti berlangganan')}. Email tentang polis, tagihan, dan klaim Anda tetap dikirim.`));
   }
 
-  const subject = plain(t.subject, vars);
-  const html = renderEmail({
-    title: escapeHtml(subject),
-    preheader: rich(t.preheader, vars),
-    eyebrow: rich(t.eyebrow, vars),
-    heading: rich(t.heading, vars),
-    intro: rich(t.intro, vars),
-    blocks,
-    note: t.note ? rich(t.note, vars) : undefined,
-    signoff: def.signoff,
-    hero: def.hero ? HERO_FILES[def.hero] : undefined,
-    // Maskot Pathy hadir di semua email otomatis non-keamanan (email OTP/kode tetap minimalis).
-    mascot: def.locked
-      ? undefined
-      : {
-          src: /welcome|issued|paid|approved|confirmed/i.test(def.key)
-            ? 'https://myinsurepath.com/art/mascot/pathy-celebrate.png'
-            : 'https://myinsurepath.com/art/mascot/pathy-wave.png',
-          alt: 'Pathy SurePath',
-        },
-  });
-
+  const subject = def.submission ? submissionSubject(plain(t.subject, withoutIdNumbers(vars)), vars) : plain(t.subject, vars);
   const lines = [
     plain(t.heading, vars), '', plain(t.intro, vars), '',
     ...(def.tokenVar ? [`Kode: ${val(def.tokenVar)}`, ''] : []),
     ...(def.rows ?? []).filter((r) => val(r.var)).map((r) => `${r.label}: ${val(r.var)}`),
     ...(def.rows?.length ? [''] : []),
     ...t.body.map((p) => plain(p, vars).replace(/\*\*/g, '')).filter(Boolean).flatMap((p) => [p, '']),
-    ...(t.callout ? [plain(t.callout, vars).replace(/\*\*/g, ''), ''] : []),
     ...(hasCta ? [`${plain(t.ctaLabel, vars)}: ${ctaUrl}`, ''] : []),
     ...(hasCode ? [CODE_LEAD, `Kode: ${code}`, ''] : []),
     ...(hasSecondary ? [`${def.secondaryLabel}: ${secUrl}`, ''] : []),
+    ...(t.callout ? [plain(t.callout, vars).replace(/\*\*/g, ''), ''] : []),
     ...(t.note ? [plain(t.note, vars)] : []),
     ...(hasUnsub ? ['', `Berhenti berlangganan pengumuman dan penawaran: ${unsubUrl}`] : []),
     '', 'Salam hangat,', 'Tim SurePath', 'PT Ruang Proteksi Indonesia · myinsurepath.com',
   ];
-  return { subject, html, text: lines.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
+  const text = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+
+  let html: string;
+  try {
+    html = renderEmail({
+      title: escapeHtml(subject),
+      preheader: rich(t.preheader, vars),
+      eyebrow: rich(t.eyebrow, vars),
+      heading: rich(t.heading, vars),
+      intro: rich(t.intro, vars),
+      blocks,
+      note: t.note ? rich(t.note, vars) : undefined,
+      signoff: def.signoff,
+      design,
+    });
+  } catch {
+    // Kode masuk dan kabar polis tidak boleh tertahan karena tampilannya.
+    html = plainEmail(text);
+  }
+  return { subject, html, text, design };
 }
 
 /** Variabel contoh untuk pratinjau dan email uji. */

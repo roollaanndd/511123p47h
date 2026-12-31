@@ -6,7 +6,7 @@ import { PageHero, PaperIkon, SkReveal, PRODUCT_IKON } from './site/kertas';
 import { trackEvent } from '../analytics';
 
 const ProductsPage: React.FC<SitePageProps> = (props) => {
-  const { onSignIn, navigate, lang } = props;
+  const { navigate, lang } = props;
   const t = useT(lang);
   const config = useWebsiteConfig('products');
   const go = (path: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(path); };
@@ -17,8 +17,8 @@ const ProductsPage: React.FC<SitePageProps> = (props) => {
     <SiteLayout {...props} active="products">
       <PageHero
         eyebrow={t('Produk', 'Products')}
-        title={config?.headline || t('Asuransi yang bisa kamu beli di SurePath.', 'Insurance you can buy on SurePath.')}
-        lead={config?.subtitle || t('Produk dari perusahaan asuransi mitra berizin OJK dalam satu tempat. Asuransi mobil sudah bisa dibeli online; produk lain segera hadir.', 'Products from OJK-licensed partner insurers in one place. Car insurance can be bought online today; more products are coming soon.')}
+        title={config?.headline || t('Produk asuransi lewat SurePath.', 'Insurance products through SurePath.')}
+        lead={config?.subtitle || t('Produk dari perusahaan asuransi mitra berizin OJK. Asuransi kendaraan sudah bisa diajukan lewat Portal Perusahaan, Apps Mitra, atau tim kami; produk lain segera hadir.', 'Products from OJK-licensed partner insurers. Vehicle insurance can be submitted through the Company Portal, the Partner app, or our team; more products are coming soon.')}
         actions={<a href="/kalkulator" onClick={go('/kalkulator')} className="sk-btn sk-btn--primary">{t('Cek premi mobil', 'Check a car premium')} <ArrowRight size={18} /></a>}
         video="bg1"
         videoLabel={t('Pemandangan jalan tol dari dalam mobil', 'A toll road seen from inside a car')}
@@ -32,11 +32,11 @@ const ProductsPage: React.FC<SitePageProps> = (props) => {
                 className="sk-card sk-card__pad flex flex-col sm:flex-row sm:items-center gap-6 lg:p-10">
                 <PaperIkon name={PRODUCT_IKON[p.slug] || 'mobil'} size="lg" />
                 <span className="flex-1">
-                  <span className="text-sm font-semibold" style={{ color: '#187038' }}>{t('Bisa dibeli sekarang', 'Available now')}</span>
+                  <span className="text-sm font-semibold" style={{ color: '#187038' }}>{t('Bisa diajukan sekarang', 'Available now')}</span>
                   <span className="sk-h2 block mt-1">{p.name}</span>
                   <span className="sk-body block mt-2">{p.sub}. {p.desc}.</span>
                 </span>
-                <span className="sk-btn sk-btn--primary self-start sm:self-center">{t('Lihat dan beli', 'See and buy')} <ArrowRight size={18} /></span>
+                <span className="sk-btn sk-btn--primary self-start sm:self-center">{t('Lihat detail', 'See details')} <ArrowRight size={18} /></span>
               </a>
             </SkReveal>
           ))}
@@ -70,9 +70,9 @@ const ProductsPage: React.FC<SitePageProps> = (props) => {
               <PaperIkon name="ai" size="lg" />
               <div className="flex-1">
                 <h2 className="sk-h2" style={{ fontSize: 'clamp(1.5rem,3.4vw,2.25rem)' }}>{t('Belum yakin pilih yang mana?', 'Not sure which one to pick?')}</h2>
-                <p className="sk-body mt-2">{t('Tanya Pathy atau ngobrol dengan mitra agen kami. Gratis, tanpa tekanan jualan.', 'Ask Pathy or talk to one of our partner agents. Free, no sales pressure.')}</p>
+                <p className="sk-body mt-2">{t('Tanyakan ke tim SurePath. Kami bantu memilih perlindungan untuk kendaraan perusahaan atau nasabah Anda.', 'Ask the SurePath team. We help pick the cover for your company\'s or customer\'s vehicles.')}</p>
               </div>
-              <button onClick={onSignIn} className="sk-btn sk-btn--primary self-start lg:self-center"><MessageCircle size={18} /> {config?.cta_text || t('Konsultasi gratis', 'Free consultation')}</button>
+              <button onClick={() => navigate('/contact')} className="sk-btn sk-btn--primary self-start lg:self-center"><MessageCircle size={18} /> {config?.cta_text || t('Hubungi tim kami', 'Contact our team')}</button>
             </div>
           </SkReveal>
         </div>

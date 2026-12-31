@@ -4,8 +4,8 @@ import { Mascot } from '../../components/ui/Mascot';
 import { RevampedPortalLoader } from '../../src/routes/RevampedPortalLoader';
 import { RevampedAppEntryScreen } from '../../src/routes/RevampedSplashScreen';
 import { Language } from '../../types';
-import { renderEmail } from '../../supabase/functions/_shared/emailLayout';
-import { EMAIL_CATALOG_BY_KEY, renderCatalogEmail } from '../../supabase/functions/_shared/emailCatalog';
+import { EMAIL_CATALOG_BY_KEY, renderCatalogEmail, sampleVars } from '../../supabase/functions/_shared/emailCatalog';
+import { pathyArt } from '../../supabase/functions/_shared/emailDesigns';
 
 describe('Pathy animated mascot across ecosystem & automailer', () => {
   it('Mascot renders SVG with eager loading, breathing shadow, and dash speed lines', () => {
@@ -43,27 +43,15 @@ describe('Pathy animated mascot across ecosystem & automailer', () => {
     vi.useRealTimers();
   });
 
-  it('automailer embeds Pathy PNG in friendly catalog emails while keeping plain renderEmail clean', () => {
-    const plain = renderEmail({
-      title: 'Test',
-      preheader: 'Pre',
-      eyebrow: 'Keamanan',
-      heading: 'Kode',
-      intro: 'Halo',
-    });
-    expect(plain).not.toMatch(/<img\b/i);
-
-    const welcomeDef = Object.values(EMAIL_CATALOG_BY_KEY).find(d => !d.locked && /welcome/i.test(d.key));
-    expect(welcomeDef).toBeTruthy();
-    if (welcomeDef) {
-      const rendered = renderCatalogEmail(welcomeDef, undefined, { name: 'Rina', app_url: 'https://myinsurepath.com/app' });
-      expect(rendered.html).toContain('https://myinsurepath.com/art/mascot/pathy-celebrate.png');
-    }
-
-    const lockedDef = Object.values(EMAIL_CATALOG_BY_KEY).find(d => d.locked);
-    if (lockedDef) {
-      const rendered = renderCatalogEmail(lockedDef, undefined, { name: 'Rina', code: '123456' });
-      expect(rendered.html).not.toContain('/art/mascot/pathy-');
+  it('email ramah ditutup Pathy, email kode dan penolakan tidak', () => {
+    const html = (key: string) => {
+      const def = EMAIL_CATALOG_BY_KEY[key];
+      return renderCatalogEmail(def, undefined, sampleVars(def)).html;
+    };
+    expect(html('welcome-customer')).toContain(pathyArt('senang'));
+    expect(html('insurer-new-order')).toContain(pathyArt('sapa'));
+    for (const key of ['pin-reset', 'insurer-login-code', 'password-reset', 'login-magic-link', 'order-rejected', 'agent-order-fix']) {
+      expect(html(key), key).not.toContain('/email/pathy-');
     }
   });
 });

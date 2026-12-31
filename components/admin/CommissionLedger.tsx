@@ -3,6 +3,7 @@ import { callGateway } from '../../services/supabaseService';
 import { useToast, useConfirmDialog } from '../ui';
 import { AdminErrorBanner, AdminEmptyState } from './adminUI';
 import { formatIDR } from '../car-wizard/WizardUI';
+import { namaProduk } from '../../lib/namaAdmin';
 import { FilterBar } from './shared/FilterBar';
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -41,7 +42,7 @@ const STATUS_BADGE: Record<CommissionStatus, string> = {
 };
 
 const STATUS_LABEL: Record<CommissionStatus, string> = {
-  PENDING:   'Pending',
+  PENDING:   'Menunggu',
   PAID:      'Dibayar',
   CANCELLED: 'Batal',
 };
@@ -87,7 +88,7 @@ const CommissionLedger: React.FC = () => {
       status:            row.status as CommissionStatus,
       created_at:        row.created_at,
       paid_at:           row.paid_at,
-      agentName:         row.sp_users?.name ?? 'Agent',
+      agentName:         row.sp_users?.name ?? 'Mitra',
     }));
 
     setRows(mapped);
@@ -127,7 +128,7 @@ const CommissionLedger: React.FC = () => {
           r.id === id ? { ...r, status: 'PAID', paid_at: new Date().toISOString() } : r
         )
       );
-      toast.success('Komisi ditandai dibayar — saldo mitra dikreditkan.');
+      toast.success('Komisi dibayar dan masuk ke saldo mitra.');
     }
     setSaving(prev => {
       const next = new Set(prev);
@@ -157,9 +158,9 @@ const CommissionLedger: React.FC = () => {
     if (pending.length === 0) return;
     const total = pending.reduce((s, r) => s + r.commission_amount, 0);
     const ok = await confirm({
-      title: 'Bayar Semua Komisi Pending?',
-      description: `${pending.length} komisi senilai ${formatIDR(total)} akan ditandai PAID dan saldo mitra dikreditkan oleh server per baris. Proses berjalan satu per satu melalui data-gateway.`,
-      confirmLabel: 'Bayar Semua',
+      title: 'Bayar semua komisi yang menunggu?',
+      description: `${pending.length} komisi senilai ${formatIDR(total)} masuk ke saldo mitra, satu per satu.`,
+      confirmLabel: 'Bayar semua',
       variant: 'primary',
     });
     if (!ok) return;
@@ -240,7 +241,7 @@ const CommissionLedger: React.FC = () => {
         onActiveChange={v => setFilter(v as FilterTab)}
         search={search}
         onSearchChange={setSearch}
-        searchPlaceholder="Cari agen / klien…"
+        searchPlaceholder="Cari mitra atau klien"
         onRefresh={loadData}
         refreshing={loading}
       />
@@ -265,7 +266,7 @@ const CommissionLedger: React.FC = () => {
         </div>
       ) : filtered.length === 0 ? (
         <div className="bg-ds-card border border-ds-border shadow-sm rounded-2xl">
-          <AdminEmptyState illustration="wallet" title="Tidak Ada Data Komisi" hint="Belum ada transaksi komisi yang cocok dengan filter saat ini." />
+          <AdminEmptyState illustration="wallet" title="Belum ada komisi" hint="Tidak ada komisi yang cocok dengan saringan ini." />
         </div>
       ) : (
         <div className="space-y-2">
@@ -294,7 +295,7 @@ const CommissionLedger: React.FC = () => {
                       )}
                     </p>
                     <p className="text-2xs font-black uppercase tracking-widest text-ds-ink2">
-                      {row.product_type}
+                      {namaProduk(row.product_type)}
                       {row.discount_rate !== undefined && row.discount_rate !== null && (
                         <span className="ml-2 text-rose-500/60">Diskon {(row.discount_rate * 100).toFixed(0)}%</span>
                       )}

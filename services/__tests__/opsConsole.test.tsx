@@ -60,7 +60,7 @@ const mount = async (orders: unknown[], payments: unknown[]) => {
   mockGetAllOrders.mockResolvedValue(orders);
   mockGetAdminPayments.mockResolvedValue(payments);
   render(<OpsConsoleView />);
-  await waitFor(() => expect(screen.getByText('Corong')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('Dari order sampai polis')).toBeTruthy());
 };
 
 /** Angka besar yang ditampilkan tepat di atas label tahap corong. */
@@ -87,7 +87,7 @@ describe('Corong', () => {
     );
 
     expect(stageCount('Order dibuat')).toBe('4');
-    expect(stageCount('Invoice terbit')).toBe('3');
+    expect(stageCount('Ditagih')).toBe('3');
     expect(stageCount('Dibayar')).toBe('2');
     expect(stageCount('Polis terbit')).toBe('1');
   });
@@ -116,12 +116,12 @@ describe('Corong', () => {
 
   it('meneriakkan kondisi "ada order, nol invoice" — kegagalan yang luput berbulan-bulan', async () => {
     await mount([order({ id: 'o1' }), order({ id: 'o2' })], []);
-    expect(screen.getByText(/2 order, nol invoice/i)).toBeTruthy();
+    expect(screen.getByText(/2 order, belum satu pun ditagih/i)).toBeTruthy();
   });
 
   it('tidak meneriakkannya saat invoice memang sudah terbit', async () => {
     await mount([order({ id: 'o1' })], [payment('o1', 'PENDING')]);
-    expect(screen.queryByText(/nol invoice/i)).toBeNull();
+    expect(screen.queryByText(/belum satu pun ditagih/i)).toBeNull();
   });
 });
 

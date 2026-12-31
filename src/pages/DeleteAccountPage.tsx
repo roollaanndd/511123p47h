@@ -1,9 +1,13 @@
 import React from 'react';
 import { ShieldAlert, Mail } from 'lucide-react';
-import { Language } from '../../types';
+import { Language, UserRole } from '../../types';
+import { RevampedPortalLoader as PortalLoader } from '../routes/RevampedPortalLoader';
 import { Button } from '../../components/ui/Button';
 import DeleteAccountSheet, { DELETION_PROCESSING_DAYS } from '../../components/shared/DeleteAccountSheet';
 import { canSelfDelete } from '../../services/accountDeletion';
+import { isCustomerPortalOpen } from '../../services/customerPortal';
+
+const AuthGate = React.lazy(() => import('../../components/AuthGate'));
 
 // Public account-deletion page (v2.28.0). Google Play asks for a web address
 // where people can request deletion without reinstalling the app, and both
@@ -16,13 +20,40 @@ interface Props {
   currentUser: { role?: string | null } | null;
   navigate: (path: string) => void;
   onLogout: () => void;
+  onAuthSuccess: (user: any) => void;
+  loginError?: string | null;
+  onDismissLoginError?: () => void;
 }
 
-const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLogout }) => {
+const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLogout, onAuthSuccess, loginError = null, onDismissLoginError }) => {
   const t = (en: string, id: string) => (lang === Language.EN ? en : id);
   const [open, setOpen] = React.useState(false);
   const role = currentUser?.role ?? null;
   const selfService = !!currentUser && canSelfDelete(role);
+  // Selama portal nasabah ditutup sementara, /custapp tidak punya formulir
+  // masuk. Hak menghapus akun tidak boleh ikut tertutup, jadi formulirnya
+  // dibuka di halaman ini, tanpa jalan mendaftar.
+  const [signingIn, setSigningIn] = React.useState(false);
+  const signInAsCustomer = () => (isCustomerPortalOpen() ? navigate('/custapp') : setSigningIn(true));
+
+  if (signingIn && !currentUser) {
+    return (
+      <React.Suspense fallback={<PortalLoader lang={lang} />}>
+        <AuthGate
+          onAuthSuccess={onAuthSuccess}
+          initialLang={lang}
+          externalError={loginError}
+          onDismissExternalError={onDismissLoginError}
+          intendedRole={UserRole.CUSTOMER}
+          signInOnly={{
+            title: t('Sign in to delete your account', 'Masuk untuk menghapus akun'),
+            subtitle: t('So we know which account to delete.', 'Supaya kami tahu akun mana yang dihapus.'),
+            onBack: () => setSigningIn(false),
+          }}
+        />
+      </React.Suspense>
+    );
+  }
 
   const deleted = [
     t('Name, email address and phone number', 'Nama, alamat email dan nomor telepon'),
@@ -32,7 +63,7 @@ const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLog
   ];
   const kept = [
     t('Policy, claim and payment records, without identifying details, as required by insurance and tax rules',
-      'Catatan polis, klaim dan pembayaran, tanpa data yang mengenali kamu, sesuai kewajiban aturan asuransi dan pajak'),
+      'Catatan polis, klaim dan pembayaran, tanpa data yang mengenali Anda, sesuai kewajiban aturan asuransi dan pajak'),
     t('Commission and payout records for partners, for the same reason',
       'Catatan komisi dan pencairan untuk mitra, dengan alasan yang sama'),
   ];
@@ -59,12 +90,12 @@ const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLog
           <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ds-ink2">
             <li>{t('Sign in to the SurePath app or website.', 'Masuk ke aplikasi atau website SurePath.')}</li>
             <li>{t('Open Profile and choose Delete account, or use the button on this page.', 'Buka Profil lalu pilih Hapus akun, atau pakai tombol di halaman ini.')}</li>
-            <li>{t('Type HAPUS to confirm. Your account is switched off and you are signed out straight away.', 'Ketik HAPUS untuk konfirmasi. Akunmu langsung dinonaktifkan dan kamu keluar.')}</li>
+            <li>{t('Type HAPUS to confirm. Your account is switched off and you are signed out straight away.', 'Ketik HAPUS untuk konfirmasi. Akun Anda langsung dinonaktifkan dan Anda keluar.')}</li>
           </ol>
           <p className="text-sm leading-relaxed text-ds-ink2">
             {t(
               `We remove your personal data within ${DELETION_PROCESSING_DAYS} days. Partners with commission still to be paid out get it paid first.`,
-              `Data pribadimu kami hapus dalam ${DELETION_PROCESSING_DAYS} hari. Untuk mitra yang masih punya komisi, komisinya dicairkan dulu.`,
+              `Data pribadi Anda kami hapus dalam ${DELETION_PROCESSING_DAYS} hari. Untuk mitra yang masih punya komisi, komisinya dicairkan dulu.`,
             )}
           </p>
         </section>
@@ -109,7 +140,7 @@ const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLog
             </p>
           ) : (
             <div className="grid gap-2 sm:grid-cols-2">
-              <Button type="button" variant="secondary" fullWidth onClick={() => navigate('/custapp')}>
+              <Button type="button" variant="secondary" fullWidth onClick={signInAsCustomer}>
                 {t('Sign in as customer', 'Masuk sebagai nasabah')}
               </Button>
               <Button type="button" variant="secondary" fullWidth onClick={() => navigate('/agapps')}>
@@ -122,7 +153,7 @@ const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLog
             <span>
               {t(
                 'Cannot sign in? Email halo@myinsurepath.com from the email address on your account and we will process it the same way.',
-                'Tidak bisa masuk? Kirim email ke halo@myinsurepath.com dari alamat email akunmu, dan kami proses dengan cara yang sama.',
+                'Tidak bisa masuk? Kirim email ke halo@myinsurepath.com dari alamat email akun Anda, dan kami proses dengan cara yang sama.',
               )}
             </span>
           </p>

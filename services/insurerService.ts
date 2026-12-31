@@ -8,6 +8,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { supabase } from './db';
+import type { InsurerRequestInput } from './insurerOrderQueue';
 
 const GATEWAY_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/data-gateway`;
 
@@ -200,8 +201,24 @@ export async function submitInsurerDecisionAuthed(
   orderId: string,
   action: 'APPROVED' | 'REQUEST_INFO' | 'DECLINED',
   notes: string,
+  /** Hanya untuk REQUEST_INFO: jenis permintaan dan sudut fotonya. */
+  request?: InsurerRequestInput,
 ): Promise<void> {
-  const { error } = await callGatewayToken('insurer_submit_decision_authed', { token, order_id: orderId, action, notes });
+  const { error } = await callGatewayToken('insurer_submit_decision_authed', { token, order_id: orderId, action, notes, ...(request ? { request } : {}) });
+  if (error) throw new Error(error);
+}
+
+/**
+ * Keputusan lewat tautan review sekali pakai (/review/<token>). Tokennya sekali
+ * pakai: keputusan berikutnya, setelah order diperbaiki, lewat portal.
+ */
+export async function submitInsurerReviewDecision(
+  token: string,
+  action: 'APPROVED' | 'REQUEST_INFO' | 'DECLINED',
+  notes: string,
+  request?: InsurerRequestInput,
+): Promise<void> {
+  const { error } = await callGatewayToken('submit_insurer_decision', { token, action, notes, ...(request ? { request } : {}) });
   if (error) throw new Error(error);
 }
 

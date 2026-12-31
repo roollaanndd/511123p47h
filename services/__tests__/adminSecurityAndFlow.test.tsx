@@ -153,8 +153,8 @@ describe('Admin client security contracts', () => {
     expect(read('components/admin/FinancialAdmin.tsx')).toMatch(/sanitizeAdminCsvCell/);
   });
 
-  it('AdminViews and B2BAdminView validate external URLs via safeAdminUrl', () => {
-    expect(read('components/admin/AdminViews.tsx')).toMatch(/safeAdminUrl/);
+  it('halaman pembayaran dan B2BAdminView validate external URLs via safeAdminUrl', () => {
+    expect(read('components/admin/meja/PembayaranAdmin.tsx')).toMatch(/safeAdminUrl/);
     expect(read('components/admin/B2BAdminView.tsx')).toMatch(/safeAdminUrl/);
   });
 });

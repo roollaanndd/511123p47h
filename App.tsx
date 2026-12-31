@@ -14,6 +14,7 @@ import {
 } from './services/agentPin';
 import { clearAllQuoteDrafts } from './services/quoteDraft';
 import { heldSignup, readPartner, releaseSignup, rememberPartner } from './components/agent/auth/partnerDevice';
+import { noteSignup } from './services/signupLog';
 import { setActiveBulkRateConfig } from './services/b2bFleetRating';
 import { initVehicleOverrides } from './services/vehicleOverrides';
 import { isStandalone } from './services/pwaInstall';
@@ -30,6 +31,7 @@ import { RevampedPortalLoader as PortalLoader } from './src/routes/RevampedPorta
 import AppUpdateNotification from './components/AppUpdateNotification';
 import { APP_VERSION } from './src/version';
 import { resolveSeo, applyDocumentHead } from './src/seo/seo';
+import { selaraskanManifest } from './services/pwaNavigation';
 import { AppRoutes } from './src/app/routes/index';
 import { effectiveAppsFor, INSURER_APP_PATH, isInsurerAccount, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
 import { verifySecurityIntegrity } from './services/security';
@@ -215,6 +217,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
       if (spUser) enrichedUser = { ...user, supabaseId: spUser.id, agent_code: spUser.agent_code };
     }
     if (enrichedUser.role === UserRole.AGENT) {
+      noteSignup('home');
       const freshAgentId = String(enrichedUser.id ?? enrichedUser.supabaseId ?? '');
       if (freshAgentId) markAgentPinUnlocked(freshAgentId);
     }
@@ -251,6 +254,8 @@ const App = ({ initialRoute }: AppProps = {}) => {
                                  userWithVersion.role === UserRole.MASTER_ADMIN;
         // Sama untuk Portal B2B: /b2bapps/quotes tetap di Penawaran.
         if (b2bEntryEligible && entryPath.startsWith('/b2bapps/')) return;
+        // Yang masuk dari halaman hapus akun tetap di sana untuk menghapusnya.
+        if (entryPath === '/hapus-akun') return;
         // v2.40.0 — Pathy Coll: staf yang masuk dari /wacrm tetap di sana.
         if (WACRM_ROLES.includes(userWithVersion.role) && isWacrmPath(entryPath)) return;
         // v2.83.0 — giliran game dari rekan (/agapps#main-…) tetap terbuka
@@ -368,6 +373,14 @@ const App = ({ initialRoute }: AppProps = {}) => {
           });
         } else if (result.kind === 'choose-role') {
           setPendingRoleUser({ id: u.id, name: displayNameFor(u), email: u.email!, intendedRole: entryRole ?? undefined });
+        } else if (result.kind === 'customer-closed') {
+          // Pendaftaran nasabah yang baru dikonfirmasi saat portalnya ditutup:
+          // tidak ada profil yang dibuat, dan halamannya menjelaskan.
+          await supabase.auth.signOut().catch(() => {});
+          if (entryPath !== '/hapus-akun') {
+            window.history.replaceState({}, '', '/custapp');
+            setCurrentPath('/custapp');
+          }
         } else {
           console.error('Profile lookup failed transiently:', result.reason);
           setLoginError(
@@ -460,6 +473,7 @@ const App = ({ initialRoute }: AppProps = {}) => {
 
   useEffect(() => {
     applyDocumentHead(resolveSeo(currentPath));
+    selaraskanManifest(currentPath);
     trackPageView(currentPath.replace(/\/+$/, '') || '/');
   }, [currentPath]);
 

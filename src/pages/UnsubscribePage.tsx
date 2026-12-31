@@ -54,7 +54,7 @@ const UnsubscribePage: React.FC<Props> = ({ lang, navigate }) => {
           <p className="text-sm leading-relaxed text-ds-ink2">
             {t(
               'You will no longer get announcements and offers by email. Emails about your policy, bills, sign-in codes and claims will still be sent, because you need them to use the service.',
-              'Kamu tidak akan menerima pengumuman dan penawaran lewat email lagi. Email tentang polis, tagihan, kode masuk, dan klaim tetap dikirim karena dibutuhkan untuk layananmu.',
+              'Anda tidak akan menerima pengumuman dan penawaran lewat email lagi. Email tentang polis, tagihan, kode masuk, dan klaim tetap dikirim karena dibutuhkan untuk layanan Anda.',
             )}
           </p>
         </header>
@@ -65,7 +65,7 @@ const UnsubscribePage: React.FC<Props> = ({ lang, navigate }) => {
               <AlertCircle size={18} className="mt-0.5 flex-shrink-0 text-amber-700" aria-hidden="true" />
               {t(
                 'Open this page from the link at the bottom of a SurePath email, or email halo@myinsurepath.com and we will stop the emails for you.',
-                'Buka halaman ini dari tautan di bagian bawah email SurePath, atau kirim email ke halo@myinsurepath.com dan kami hentikan untukmu.',
+                'Buka halaman ini dari tautan di bagian bawah email SurePath, atau kirim email ke halo@myinsurepath.com dan kami hentikan untuk Anda.',
               )}
             </p>
           )}

@@ -17,131 +17,106 @@ export interface StaticContent {
 
 export const STATIC_CONTENT: Record<string, StaticContent> = {
   careers: {
-    title: ['Karir di SurePath', 'Careers at SurePath'],
+    title: ['Karier di SurePath', 'Careers at SurePath'],
     subtitle: [
-      'Bergabunglah dengan tim yang sedang membangun masa depan asuransi Indonesia.',
-      'Join the team building the future of insurance in Indonesia.',
+      'Saat ini belum ada lowongan terbuka.',
+      'There are no open roles right now.',
     ],
     sections: [
       {
-        heading: ['Kenapa SurePath?', 'Why SurePath?'],
+        heading: ['Ingin dikabari?', 'Want to hear first?'],
         body: [
-          'Kami adalah startup insurtech yang bergerak cepat dengan kultur kerja terbuka, menghargai setiap ide, dan memberdayakan setiap anggota tim untuk membuat dampak nyata bagi jutaan orang.',
-          'We are a fast-moving insurtech startup with an open culture that values every idea and empowers each team member to make a real impact for millions of people.',
+          'Kirim CV dan contoh pekerjaan Anda ke halo@myinsurepath.com dengan subjek "Karier". Kami menghubungi Anda bila ada posisi yang cocok.',
+          'Send your CV and a sample of your work to halo@myinsurepath.com with the subject "Careers". We will contact you when a suitable role opens.',
         ],
       },
       {
-        heading: ['Posisi Terbuka', 'Open Positions'],
+        heading: ['Ingin menjual asuransi?', 'Want to sell insurance?'],
         body: [
-          ['Frontend Engineer (React / TypeScript)', 'Frontend Engineer (React / TypeScript)'],
-          ['Backend Engineer (Node.js / Supabase)', 'Backend Engineer (Node.js / Supabase)'],
-          ['AI & Machine Learning Engineer', 'AI & Machine Learning Engineer'],
-          ['Product Manager', 'Product Manager'],
-          ['Mitra Asuransi — berbagai kota di Indonesia', 'Insurance Partner — various cities across Indonesia'],
-          ['Customer Success Specialist', 'Customer Success Specialist'],
-        ],
-      },
-      {
-        heading: ['Benefit Kami', 'Our Benefits'],
-        body: [
-          ['Gaji kompetitif & paket equity', 'Competitive salary & equity package'],
-          ['Ramah remote dengan jam kerja fleksibel', 'Remote-friendly with flexible working hours'],
-          ['BPJS Kesehatan & Ketenagakerjaan penuh', 'Full BPJS health & employment coverage'],
-          ['Asuransi kesehatan premium untuk karyawan & keluarga', 'Premium health insurance for employees & family'],
-          ['Anggaran pembelajaran & pengembangan per tahun', 'Annual learning & development budget'],
-          ['Team retreat tahunan dan acara kebersamaan perusahaan', 'Annual team retreat and company gatherings'],
-        ],
-      },
-      {
-        heading: ['Cara Melamar', 'How to Apply'],
-        body: [
-          'Kirimkan CV dan portofolio terbaru Anda ke halo@myinsurepath.com dengan subjek: [Posisi Dilamar] — Nama Anda. Tim HR SurePath akan menghubungi dalam 5 hari kerja.',
-          'Send your latest CV and portfolio to halo@myinsurepath.com with the subject: [Role Applied] — Your Name. The SurePath HR team will reach out within 5 business days.',
+          'Itu bukan lowongan kerja, tetapi Program Mitra. Anda bisa mendaftar kapan saja lewat aplikasi SurePath Mitra.',
+          'That is not a job opening but the Partner Program. You can sign up any time through the SurePath Mitra app.',
         ],
       },
     ],
-    ctaLabel: ['Kirim Lamaran', 'Send Application'],
+    ctaLabel: ['Kirim CV', 'Send your CV'],
   },
 
   agents: {
-    title: ['Program Mitra SurePath', 'SurePath Partner Program'],
+    title: ['Jadi mitra SurePath', 'Become a SurePath partner'],
     subtitle: [
-      'Jual asuransi dari perusahaan asuransi berizin OJK lewat aplikasi SurePath.',
-      'Sell insurance from OJK-licensed insurers through the SurePath app.',
+      'Tawarkan asuransi kendaraan dari perusahaan asuransi berizin OJK lewat aplikasi SurePath Mitra. Pendaftarannya gratis.',
+      'Offer vehicle insurance from OJK-licensed insurers through the SurePath Mitra app. Signing up is free.',
     ],
     sections: [
       {
-        heading: ['Apa Itu Program Mitra?', 'What Is the Partner Program?'],
+        heading: ['Cara menjual dari HP', 'Selling from your phone'],
         body: [
-          'Program Mitra SurePath membuka peluang bagi Anda untuk memasarkan produk dari beberapa perusahaan asuransi berizin OJK yang bekerja sama dengan SurePath, dengan dukungan aplikasi Mitra. Perlu diingat: keputusan akseptasi risiko, penerbitan polis, dan klaim tetap sepenuhnya berada pada wewenang masing-masing perusahaan asuransi.',
-          'The SurePath Partner Program lets you market products from several OJK-licensed insurers that work with SurePath, supported by the Partner app. Note: decisions on risk acceptance, policy issuance, and claims remain entirely the authority of each insurance company.',
+          ['Foto STNK nasabah. Merek, tipe, tahun, dan pelat terisi sendiri', 'Snap the customer\u2019s STNK. Make, model, year, and plate fill themselves in'],
+          ['Bandingkan penawaran dari perusahaan asuransi mitra dan kirim penawarannya ke nasabah', 'Compare offers from partner insurers and send the quotation to the customer'],
+          ['Ajukan dengan foto kendaraan. Pathy memeriksa fotonya sebelum berkas dikirim', 'Submit with vehicle photos. Pathy checks them before the file is sent'],
+          ['Ikuti berkas sampai e-polis terbit. Bila ditolak, alasannya tertulis dan berkas bisa diperbaiki', 'Follow the file until the e-policy is issued. If it is declined, the reason is written down and you can fix it'],
         ],
       },
       {
-        heading: ['Keunggulan Menjadi Mitra SurePath', 'Benefits of Being a SurePath Partner'],
+        heading: ['Komisi dan dompet', 'Commission and wallet'],
         body: [
-          ['Komisi untuk setiap polis yang diterbitkan, dengan besaran yang terlihat di aplikasi sebelum menjual', 'Commission on every issued policy, with the rate shown in the app before you sell'],
-          ['Dashboard digital real-time untuk kelola klien, polis, dan komisi', 'Real-time digital dashboard to manage clients, policies, and commissions'],
-          ['Panduan produk dan proses penjualan di aplikasi Mitra', 'Product and sales guides in the Partner app'],
-          ['Tanpa modal awal — pendaftaran sepenuhnya gratis', 'No upfront capital — registration is completely free'],
-          ['Fleksibel: bisa paruh waktu sambil pekerjaan utama', 'Flexible: work part-time alongside your main job'],
+          ['Besaran komisi terlihat di aplikasi sebelum Anda menjual', 'The commission rate shows in the app before you sell'],
+          ['Komisi tercatat di setiap polis yang terbit dan masuk ke Dompet', 'Commission is recorded on every issued policy and goes into your Wallet'],
+          ['Pencairan dilindungi PIN yang Anda buat sendiri', 'Withdrawals are protected by a PIN you set yourself'],
         ],
       },
       {
-        heading: ['Syarat Bergabung', 'Requirements to Join'],
+        heading: ['Data Anda', 'Your data'],
         body: [
-          ['WNI, usia minimal 21 tahun', 'Indonesian citizen, minimum age 21'],
-          ['Pendidikan minimal SMA / sederajat', 'Minimum high school education or equivalent'],
-          ['Memiliki KTP dan NPWP aktif', 'Have an active national ID (KTP) and tax ID (NPWP)'],
-          ['Berkomitmen tinggi, jujur, dan berintegritas', 'Highly committed, honest, and with strong integrity'],
-          ['Bersedia memberikan data yang benar dan akurat. Data pribadi Anda tidak dibagikan ke perusahaan asuransi; asuransi hanya menerima kode agen Anda', 'Willing to provide true and accurate data. Your personal data is not shared with insurance companies; insurers only receive your agent code'],
+          ['Mendaftar cukup dengan email atau akun Google', 'Sign up with just an email or a Google account'],
+          ['Data diri diminta saat dipakai: nama dan WhatsApp saat penawaran pertama, NIK dan perjanjian sebelum order pertama, foto KTP saat komisi pertama dicairkan', 'Personal details are asked when needed: name and WhatsApp at the first quotation, NIK and agreement before the first order, an ID photo at the first withdrawal'],
+          ['Perusahaan asuransi hanya menerima kode mitra Anda, bukan nama atau kontak Anda', 'Insurers only receive your partner code, not your name or contact details'],
         ],
       },
       {
-        heading: ['Proses Pendaftaran', 'Registration Process'],
+        heading: ['Yang perlu diingat', 'Keep in mind'],
         body: [
-          'Klik tombol "Daftar Jadi Mitra", isi formulir pendaftaran mitra, lalu ikuti proses onboarding dan pelatihan online. Akses penuh ke portal mitra dibuka setelah data Anda diverifikasi.',
-          'Click "Register as Partner", fill in the partner registration form, then complete onboarding and online training. Full access to the partner portal opens once your details are verified.',
+          'SurePath adalah platform teknologi. Penerimaan risiko, penerbitan polis, dan keputusan klaim tetap di perusahaan asuransi.',
+          'SurePath is a technology platform. Risk acceptance, policy issuance, and claim decisions stay with the insurer.',
         ],
       },
     ],
-    ctaLabel: ['Daftar Jadi Mitra', 'Register as Partner'],
+    ctaLabel: ['Daftar jadi mitra', 'Sign up as a partner'],
   },
 
   partnership: {
-    title: ['Kemitraan SurePath', 'SurePath Partnerships'],
+    title: ['Untuk perusahaan asuransi', 'For insurers'],
     subtitle: [
-      'Kolaborasi strategis untuk memperluas jangkauan perlindungan di seluruh Indonesia.',
-      'Strategic collaboration to expand protection coverage across Indonesia.',
+      'Pengajuan kendaraan dari perusahaan dan mitra SurePath sampai di Portal Asuransi dengan data lengkap dan foto yang sudah diperiksa.',
+      'Vehicle submissions from SurePath companies and partners reach the Insurer Portal with complete data and checked photos.',
     ],
     sections: [
       {
-        heading: ['Model Kemitraan', 'Partnership Models'],
+        heading: ['Yang Anda terima', 'What you receive'],
         body: [
-          ['Insurer Partnership — Integrasi produk asuransi ke ekosistem platform SurePath', 'Insurer Partnership — Integrate insurance products into the SurePath platform ecosystem'],
-          ['B2B Embedded Insurance — Solusi asuransi white-label untuk bisnis Anda', 'B2B Embedded Insurance — White-label insurance solutions for your business'],
-          ['Integrasi API & Teknologi — Platform digital terhubung langsung ke sistem SurePath', 'API & Technology Integration — Connect your digital platform directly to SurePath'],
-          ['Channel Partnership — Distribusi produk melalui jaringan dan basis data Anda', 'Channel Partnership — Distribute products through your network and database'],
+          ['Data kendaraan yang dibaca dari STNK dan dicek ulang oleh pengaju', 'Vehicle data read from the STNK and checked again by the submitter'],
+          ['Hasil pemeriksaan foto: skor dari aturan tetap, pelat dan nomor rangka dicocokkan dengan STNK, dan foto yang pernah dipakai ditandai', 'Photo check results: a score from fixed rules, plate and chassis matched with the STNK, and reused photos flagged'],
+          ['Hanya pengajuan untuk perusahaan Anda. Mitra tampil dengan kodenya, bukan nama atau kontaknya', 'Only submissions for your company. Partners appear by code, not by name or contact'],
         ],
       },
       {
-        heading: ['Kenapa Bermitra dengan SurePath?', 'Why Partner with SurePath?'],
+        heading: ['Yang Anda lakukan di Portal Asuransi', 'What you do in the Insurer Portal'],
         body: [
-          ['Infrastruktur teknologi AI dan Computer Vision yang siap pakai', 'Ready-to-use AI and Computer Vision technology infrastructure'],
-          ['Proses onboarding mitra yang terarah', 'A guided partner onboarding process'],
-          ['Tim teknis, legal, dan kepatuhan yang berpengalaman', 'Experienced technical, legal, and compliance teams'],
-          ['Bekerja sama dengan perusahaan asuransi berizin OJK', 'We work with OJK-licensed insurance companies'],
+          ['Meninjau data, dokumen, dan foto setiap berkas', 'Review the data, documents, and photos of each file'],
+          ['Meminta foto tambahan atau foto ulang', 'Ask for extra photos or a retake'],
+          ['Menyetujui dan mengunggah e-polis', 'Approve and upload the e-policy'],
+          ['Menolak dengan alasan tertulis, supaya pengaju bisa memperbaiki dan mengirim ulang', 'Decline with a written reason, so the submitter can fix and resend'],
         ],
       },
       {
-        heading: ['Hubungi Tim Kami', 'Contact Our Team'],
+        heading: ['Mulai bekerja sama', 'Starting to work together'],
         body: [
-          'Untuk diskusi kemitraan strategis lebih lanjut, silakan hubungi tim Business Development kami di halo@myinsurepath.com atau isi formulir kemitraan online dan tim kami akan menghubungi dalam 2 hari kerja.',
-          'For further strategic partnership discussions, contact our Business Development team at halo@myinsurepath.com or fill in the online partnership form and our team will reach out within 2 business days.',
+          'Hubungi tim SurePath di halo@myinsurepath.com. Kami membahas produk, tarif, dan aturan penerimaan Anda, lalu membuka akun Portal Asuransi untuk tim Anda.',
+          'Contact the SurePath team at halo@myinsurepath.com. We go through your products, rates, and acceptance rules, then open Insurer Portal accounts for your team.',
         ],
       },
     ],
-    ctaLabel: ['Diskusi Kemitraan', 'Discuss Partnership'],
+    ctaLabel: ['Hubungi tim SurePath', 'Contact the SurePath team'],
   },
 
   // ── Dokumen hukum ──────────────────────────────────────────────────────────

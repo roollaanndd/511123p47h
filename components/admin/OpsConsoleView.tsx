@@ -76,8 +76,8 @@ interface Task {
 }
 
 const TASK_META: Record<TaskKind, { label: string; hint: string; chip: string }> = {
-  REVIEW:        { label: 'Perlu ditinjau',    hint: 'Buka Antrean Polis',      chip: 'bg-ds-blue-lt text-ds-blue' },
-  BILL:          { label: 'Belum ditagih',     hint: 'Terbitkan invoice',       chip: 'bg-ds-red-lt text-ds-red' },
+  REVIEW:        { label: 'Perlu ditinjau',    hint: 'Buka menu Order polis',      chip: 'bg-ds-blue-lt text-ds-blue' },
+  BILL:          { label: 'Belum ditagih',     hint: 'Kirim tagihan',       chip: 'bg-ds-red-lt text-ds-red' },
   AWAIT_PAYMENT: { label: 'Menunggu bayar',    hint: 'Ingatkan nasabah',        chip: 'bg-ds-amber-lt text-ds-amber' },
   ISSUE:         { label: 'Polis belum terbit', hint: 'Terbitkan polis',        chip: 'bg-ds-purple-lt text-ds-purple' },
 };
@@ -143,7 +143,7 @@ const OpsConsoleView: React.FC = () => {
     const issued = live.filter(o => o.status === 'ISSUED').length;
     return [
       { key: 'created',  label: 'Order dibuat',   count: live.length, iconId: 'policy_orders' },
-      { key: 'invoiced', label: 'Invoice terbit', count: invoiced,    iconId: 'documents' },
+      { key: 'invoiced', label: 'Ditagih', count: invoiced,    iconId: 'documents' },
       { key: 'paid',     label: 'Dibayar',        count: paid,        iconId: 'payments' },
       { key: 'issued',   label: 'Polis terbit',   count: issued,      iconId: 'policy' },
     ];
@@ -185,12 +185,12 @@ const OpsConsoleView: React.FC = () => {
         <div className="flex items-center gap-2 flex-wrap">
           <div
             role="tablist"
-            aria-label="Mode Konsol Operasi"
+            aria-label="Bagian konsol operasi"
             className="inline-flex items-center gap-1 p-1 rounded-2xl bg-ds-card adm-alpha-border"
           >
             {([
-              { id: 'queue' as const, label: 'Antrean Operasi', icon: Activity },
-              { id: 'broadcast' as const, label: 'Siaran & Kendali Platform', icon: Radio },
+              { id: 'queue' as const, label: 'Perjalanan order', icon: Activity },
+              { id: 'broadcast' as const, label: 'Siaran dan kendali', icon: Radio },
             ]).map((tab) => {
               const Icon = tab.icon;
               const active = opsTab === tab.id;
@@ -290,9 +290,9 @@ const OpsConsoleView: React.FC = () => {
           kebocorannya terbaca sebagai bagian dari alur — bukan sebagai statistik
           yang harus dicari sendiri. */}
       <section className="adm-craft-card bg-ds-card p-5">
-        <h3 className="font-semibold text-ds-ink mb-1">Corong</h3>
+        <h3 className="font-semibold text-ds-ink mb-1">Dari order sampai polis</h3>
         <p className="text-ds-sm text-ds-ink3 mb-5">
-          Order dibuat → invoice terbit → dibayar → polis terbit.
+          Berapa order yang sampai ke tiap tahap. Order yang batal tidak dihitung.
         </p>
 
         <div className="flex items-stretch gap-2 overflow-x-auto pb-1">
@@ -325,9 +325,7 @@ const OpsConsoleView: React.FC = () => {
           <div className="flex items-start gap-3 mt-5 p-4 rounded-xl bg-ds-red-lt border border-ds-red/30">
             <AlertTriangle size={18} className="text-ds-red shrink-0 mt-0.5" />
             <div className="text-ds-sm text-ds-red">
-              <strong>{funnel[0].count} order, nol invoice.</strong> Tidak ada satu pun
-              tagihan pernah terbentuk, jadi tidak ada uang yang bisa masuk. Ini
-              menghentikan pendapatan sepenuhnya, bukan memperlambatnya.
+              <strong>{funnel[0].count} order, belum satu pun ditagih.</strong> Selama belum ada tagihan, belum ada premi yang bisa masuk.
             </div>
           </div>
         )}
@@ -336,7 +334,7 @@ const OpsConsoleView: React.FC = () => {
       {/* ── Antrean bertindak ───────────────────────────────────────────────── */}
       <section className="adm-craft-card bg-ds-card border border-ds-border rounded-2xl p-5">
         <div className="flex items-baseline justify-between gap-3 flex-wrap mb-1">
-          <h3 className="font-semibold text-ds-ink">Antrean bertindak</h3>
+          <h3 className="font-semibold text-ds-ink">Yang perlu dikerjakan</h3>
           <span className="text-ds-sm text-ds-ink3">
             {tasks.length} pekerjaan
             {stale.length > 0 && (
@@ -345,7 +343,7 @@ const OpsConsoleView: React.FC = () => {
           </span>
         </div>
         <p className="text-ds-sm text-ds-ink3 mb-4">
-          Diurutkan berdasarkan umur — yang paling lama terlantar di atas.
+          Yang paling lama menunggu ada di atas.
           {uang > 0 && (
             <> Nilai yang menunggu ditagih: <strong className="text-ds-ink2">{fmtRp(uang)}</strong>.</>
           )}
@@ -356,8 +354,7 @@ const OpsConsoleView: React.FC = () => {
             <Inbox size={28} className="text-ds-ink3 mb-3" />
             <p className="text-ds-ink2 font-medium">Tidak ada yang menunggu</p>
             <p className="text-ds-sm text-ds-ink3 mt-1 max-w-sm">
-              Semua order sudah bergerak ke tahap akhir. Kalau Anda menduga ini keliru,
-              muat ulang — layar ini membaca 500 order terakhir.
+              Semua order sudah selesai. Layar ini membaca 500 order terakhir.
             </p>
           </div>
         ) : (
@@ -365,7 +362,7 @@ const OpsConsoleView: React.FC = () => {
             <table className="adm-table w-full text-ds-sm border-collapse">
               <thead>
                 <tr className="text-left text-ds-ink3 border-b border-ds-border">
-                  <th className="py-2 pr-4 font-medium whitespace-nowrap">Umur</th>
+                  <th className="py-2 pr-4 font-medium whitespace-nowrap">Menunggu</th>
                   <th className="py-2 pr-4 font-medium whitespace-nowrap">Tindakan</th>
                   <th className="py-2 pr-4 font-medium whitespace-nowrap">Order</th>
                   <th className="py-2 pr-4 font-medium">Nasabah</th>

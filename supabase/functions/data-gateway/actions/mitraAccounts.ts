@@ -1212,7 +1212,7 @@ export async function handleMitraAccountsAction(
       let storedBytes = bytes;
       let storedMime = mime;
       if (mime.startsWith('image/')) {
-        const normalized = await normalizeRasterImage(bytes, mime, { maxBytes: 3 * 1024 * 1024, maxPixels: 12_000_000, maxEdge: 2400 });
+        const normalized = await normalizeRasterImage(bytes, mime, { maxBytes: 3 * 1024 * 1024, maxPixels: 12_000_000 });
         if (!normalized) return json({ error: 'Berkas bukan gambar valid atau ukurannya tidak didukung.' }, 400);
         storedBytes = normalized.bytes;
         storedMime = normalized.mime;

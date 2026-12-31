@@ -11,6 +11,152 @@
 - **Tulisan diperiksa ulang**: halaman Teknologi AI dipangkas dari delapan kemampuan dan enam pengaman yang panjang menjadi lima kemampuan dan tiga pengaman dalam bahasa sehari-hari. Fitur untuk produk kesehatan yang belum dijual dan alat internal tidak lagi ditampilkan. Tahun berdiri yang tidak bisa dipastikan dihapus dari halaman Tentang, janji yang tidak ada di produk (laporan berkala, konsultasi tanpa target penjualan) diganti yang benar ada, salah ketik "berijin" diperbaiki, dan sapaan di Beranda, Produk, dan AI disamakan menjadi "kamu".
 - **Hanya tampilan dan tulisan**: login, pendaftaran, pembayaran, dan data tidak berubah. Tidak ada paket baru.
 
+## v2.104.1 - 2026-12-31
+
+### Email: gambar kartu dimuat dari alamat produksi di Vercel
+
+- Gambar desain email kini diambil dari situs yang sama lewat alamat produksinya di Vercel, supaya aplikasi email seperti Gmail bisa memuatnya. Tautan dan tombol tetap ke myinsurepath.com.
+
+## v2.104.0 - 2026-12-31
+
+### Email: satu desain kartu untuk tiap jenis kabar, isinya bisa diganti
+
+Permintaan pemilik 31 Des 2026: semua email selain kartu ucapan tampil lebih estetik, berbeda menurut subjeknya, dan desainnya tersimpan untuk email berikutnya.
+
+- **Sepuluh desain kertas berlapis**: polis, sambutan, pengajuan, perbaikan, pembayaran, pengingat, klaim, keamanan, kabar, dan laporan. Susunannya sama, ilustrasi dan warnanya berbeda.
+- **Terpasang di semua email otomatis**, laporan harian, email pengajuan ke asuransi, dan enam surat bawaan Supabase Auth. Subjek, penerima, dan aturan kirimnya tidak berubah, dan tidak ada data baru di dalam email.
+- **Desain dipilih sendiri** dari jenis emailnya. Kabar order ke Admin dan pengumuman mengikuti kata di subjeknya. Email baru yang belum didaftarkan juga selalu mendapat desain.
+- **Admin, menu Email**: desain kartu bisa diganti per template dan per pengumuman, di samping teks yang sudah bisa diubah. Pratinjaunya langsung mengikuti.
+- **Tetap terbaca** saat gambar diblokir: judul, rincian, kode, dan tombol semuanya teks. Tidak ada pelacak atau gambar dari luar domain SurePath. Penolakan dan kode keamanan memakai kartu yang tenang.
+- **Tidak bisa menahan kiriman**: kalau kartunya gagal dirakit, isinya tetap terkirim sebagai email polos. Laporan harian dan email pengajuan ke asuransi kini juga membawa versi teks.
+- **Laporan harian** memakai istilah sehari-hari di emailnya, misalnya "Nominal pembayaran tidak cocok".
+- **Satu sumber**: surat Auth, template Resend untuk email manual, dan surat sekali kirim dibuat dari desain yang sama (`scripts/build-email-templates.ts`). Panduannya di `docs/EMAIL_DESIGN.md`.
+- **Uji**: `emailDesigns.test.ts` (desain tiap email, kata di subjek, kontras, ukuran, gambar, escape), `adminEmailCrmView.test.tsx`, dan uji email yang sudah ada.
+
+## v2.102.0 - 2026-12-31
+
+### Apps Mitra: layar depan dan layar masuk baru dengan foto asli
+
+Permintaan pemilik 31 Des 2026 ("tampilan login terlalu polos").
+
+- **Layar depan** (`AgentCover.tsx`) di HP: foto mobil di jalan pegunungan saat senja sepenuh layar, satu kalimat, dan dua tombol. HP baru mendahulukan "Daftar jadi mitra"; tiga layar pengenalan pindah ke tombol "Cara kerjanya". HP yang pernah dipakai mendahulukan "Masuk", dan mitra yang diingat disapa dengan namanya.
+- **Yang interaktif**: saat dibuka, cahaya hijau berjalan di pagar jalan sampai lampu mobilnya menyala. Menekan Masuk membuat lampunya berkedip, kameranya mendekat, dan formulirnya naik di atas foto yang sama. Foto bisa digeser dan mobilnya berkedip bila disentuh. Kata sandi ditolak menyalakan lampu hazard, di samping pesan yang sama seperti sebelumnya.
+- **Satu foto untuk semua layar sebelum masuk** (`auth/PartnerStage.tsx`): masuk, daftar, lupa kata sandi, dan kode email. Malam hari fotonya menggelap. Laptop melihat fotonya sepenuh layar dengan kartu formulir di sampingnya.
+- **Langsung ke formulir** seperti sebelumnya untuk tautan email, pesan galat, pendaftaran yang menunggu kode, HP miring, dan layar lebar.
+- **Aset**: satu foto berlisensi bebas (Unsplash), 41 KB atau 107 KB menurut layarnya. Lambang mobil dihapus dan pelatnya bertulisan SUREPATH. Sumbernya di `public/art/LICENSE.md`.
+- **Uji**: `agentLayarDepan`, `agentRevampFondasi`, `tests/agentScreens.spec.ts` (enam ukuran HP). Cara masuk, pendaftaran, pemeriksaan keamanan, persetujuan, log pendaftaran, server, dan database tidak berubah.
+
+## v2.101.0 - 2026-12-30
+
+### Website: memasang SurePath Apps dari HP jadi jelas sejak halaman pertama
+
+Permintaan pemilik 30 Des 2026: calon mitra kesulitan menemukan cara memasang aplikasi dari website.
+
+- **Lembar pasang terbuka sendiri** di HP: HP kertas berlapis yang miring mengikuti jari, ikon yang jatuh ke layar utama, dan pratinjau tiga layar asli aplikasinya saat ikon itu dibuka. Jalan keluarnya ("Lihat website dulu", silang, tarik ke bawah, atau sentuh latar) selalu terlihat. Muncul lagi setelah 1, 3, lalu 7 hari.
+- **Selalu ada pintunya**: tombol Pasang di header dan bilah kecil di bawah layar, yang menyingkir saat halaman digulir ke bawah. Di halaman Mitra ada juga di samping tombol utama.
+- **Panduan sesuai browsernya** (`services/ajakanPasang.ts`): satu tombol bila Chrome sudah siap, menu titik tiga Chrome bila belum, letak tombol Bagikan yang benar untuk Safari 26 dan versi lama, pindah ke Chrome dari browser di dalam aplikasi Android, dan salin tautan untuk iPhone. Bila Chrome siap selagi panduannya dibaca, panduan itu berubah menjadi satu tombol.
+- **Batas dari browser**: situs tidak bisa memaksa pemasangan. Chrome baru menyerahkan pemasangan satu tombol setelah halaman disentuh dan dibuka sekitar 30 detik.
+- **Diperbaiki**: tombol Pasang di menu website dulu tidak melakukan apa-apa di iPhone, browser di dalam aplikasi, dan Chrome yang belum siap. Website juga memasang aplikasi nasabah, bukan SurePath Mitra; sekarang manifestnya mengikuti halaman (`manifestSitus` di `services/pwaNavigation.ts`).
+- **Alamat pendek** `myinsurepath.com/pasang` membuka website dengan lembar pasangnya.
+- **Tidak terganggu**: tautan untuk klien (penawaran, SPPA, pembayaran, polis, review), portal, komputer, dan perayap mesin pencari. Pengunjung dari mesin pencari melihat isi halamannya dulu; lembarnya menyusul di halaman kedua. Halaman hukum tidak membuka lembar.
+- **Ringan**: lembarnya potongan terpisah yang diunduh setelah halaman selesai dimuat, hanya transform dan opacity yang bergerak, dan semuanya diam bila HP meminta gerak dikurangi.
+- **Uji**: `ajakanPasang.test.ts`, `pasangWeb.test.tsx`, `pwaNavigation.test.ts`, `pwaInstall.test.ts`, `tests/pasangWeb.spec.ts` (Android, iPhone, Instagram, lebar 320 sampai 412). Harga, komisi, alur order, server, dan database tidak berubah.
+
+## v2.100.1 - 2026-12-31
+
+### Portal nasabah ditutup sementara
+
+Permintaan pemilik 30 Des 2026.
+
+- **`/custapp`** menampilkan halaman singkat bahwa aplikasi nasabah ditutup sementara, dengan jalan menghubungi tim lewat WhatsApp atau email. Daftar, masuk, dan beli polis sebagai nasabah tidak ada di website, aplikasi yang sudah terpasang, maupun app toko.
+- Tombol beli dan daftar minat di halaman produk website menuju tim di WhatsApp selama portal ditutup.
+- **Tautan untuk klien tetap terbuka**: penawaran, persetujuan SPPA, pembayaran, e-polis, dan review asuransi tidak melewati portal ini.
+- **Hapus akun tetap berfungsi**: nasabah masuk langsung di `/hapus-akun`, dan setelah masuk tetap di halaman itu.
+- **Dibuka lagi dengan satu setelan** di `services/customerPortal.ts`. Daftar lengkapnya di `docs/PORTAL_NASABAH.md`.
+- Kartu "Untuk nasabah" di Beranda website dulu menuju alamat yang tidak ada halamannya. Sekarang ke kalkulator premi, dan ke portal nasabah saat dibuka lagi.
+- Portal mitra, B2B, operator, asuransi, dan admin tidak berubah. Harga, komisi, alur order, server, dan database tidak berubah.
+- **Uji**: `portalNasabah.test.tsx` (58 uji, keadaan tertutup dan terbuka), `tests/e2e.spec.ts`.
+
+## v2.100.0 - 2026-12-30
+
+### Order mitra dari pengajuan sampai e-polis: tersimpan, bisa diperbaiki, dan semua pihak mendapat kabar
+
+Permintaan pemilik 30 Des 2026.
+
+- **Order tersimpan lagi**: `create_policy_order` mengirim semua kolom yang diminta database, dan tiga aturan tabel yang menolak isian benar sudah dilepas (`20261230160614_policy_orders_accept_new_orders.sql`). Bila penyimpanan gagal, mitra melihat bahwa sistemnya yang bermasalah, dan Admin langsung mendapat kabar beserta kode sebabnya.
+- **Foto tersimpan lagi**: gambar disusun ulang di server tanpa pustaka luar (`_shared/fileUploadSecurity.ts`). Lokasi GPS, komentar, dan data tempelan dibuang; pikselnya tidak diubah.
+- **Penolakan wajib beralasan**, dari asuransi maupun SurePath. Mitra membaca kalimat yang sama.
+- **Asuransi bisa meminta** foto tambahan, foto ulang per sisi mobil, dokumen, atau menulis catatan lain. Kabarnya hanya sampai ke SurePath dan mitra pengajunya.
+- **Mitra memperbaiki order yang sama** di Status Order: alasan dan foto yang diminta ada di atas, lalu foto, dokumen, data nasabah, atau nomor rangka bisa diganti dan ordernya dikirim ulang. Statusnya menjadi Pending sampai diputuskan lagi. Merek, tahun, nilai, wilayah, dan jaminan tidak bisa diubah karena menentukan premi. Paling banyak 10 kali kirim ulang.
+- **Portal Asuransi**: order yang kembali ditandai "Sudah diperbaiki", dengan apa yang berubah dan foto barunya di atas. Batas 24 jam dihitung dari kiriman ulangnya.
+- **Admin dan Operator** melihat giliran siapa sekarang dan riwayat perbaikannya.
+- **SPPA**: bila isi yang sudah disetujui nasabah berubah, nasabah diminta menyetujui sekali lagi. Order yang sudah lunas tidak ditagih lagi, dan e-polis baru bisa terbit setelah persetujuan itu ada.
+- **Tautan review di email asuransi** bisa menyetujui, meminta data, dan menolak. Setelah mitra memperbaiki ordernya, tautan lama tidak berlaku lagi.
+- **Pengingat permintaan data** (48 jam) ditujukan ke pengaju ordernya: mitra, atau nasabah bila ia mengajukan sendiri.
+- **Email**: pengajuan baru dan kiriman ulang ke Admin dan asuransi terkait; permintaan, persetujuan, polis terbit, dan penolakan ke mitra. Subjeknya selalu menyebut nama tertanggung, pelat, dan nomor order, juga bila Admin mengganti teks subjeknya. Nomor KTP dan NPWP tidak pernah masuk subjek. Email pengajuan tidak tertahan batas kirim harian.
+- **Uji**: `orderRevision`, `submissionSubject`, `fileUploadSecurity`, `orderFix`, `agentOrderFix`, `operatorOrderRevision`, `insurerDecisionRequest`, `insuranceReviewPage`, `customerOrderSheet`, `orderTimeline`. Tarif, premi, komisi, dan tagihan tidak berubah.
+
+## v2.99.0 - 2026-12-30
+
+### Log pendaftaran: sampai langkah mana calon mitra mendaftar, dan kenapa ditolak
+
+Permintaan pemilik 25 dan 26 Des 2026 ("Buatkan log", "Buat lognya").
+
+- **Tab Log pendaftaran** di dashboard Admin, di samping Jejak aktivitas (`/admin/audit/pendaftaran`): berapa calon mitra yang membuka halaman masuk, memilih cara masuk, memverifikasi email, sampai di Beranda, lalu mengirim penawaran dan order pertama. Mitra yang sudah punya akun tidak ikut dihitung.
+- **Kenapa ditolak**: kata sandi tidak cocok, memakai kata sandi padahal biasanya lewat Google, email belum diverifikasi, kode salah, terlalu sering mencoba, koneksi putus, atau Google gagal. Tiap kunjungan bisa dibuka untuk melihat langkahnya satu per satu.
+- **Yang dicatat** hanya langkah, cara masuk, alasan, jenis perangkat, versi aplikasi, dan jam. Email, nomor HP, kata sandi, kode, dan NIK yang diketik tidak dikirim, dan tabelnya tidak punya kolom untuk itu. Orang yang belum masuk tampil sebagai kode acak.
+- **Penyimpanan**: tabel `sp_signup_log` hanya bisa ditambah dari aplikasi, dengan batas per jam. Tidak ada yang bisa membacanya lewat API; Admin membaca lewat fungsi `admin_signup_log()` yang memeriksa perannya. Isinya dihapus otomatis setelah 90 hari.
+- Mencatat tidak pernah menahan pendaftaran: hasilnya tidak ditunggu dan galatnya ditelan. Pratinjau, uji otomatis, dan bot tidak dicatat (`services/signupLog.ts`).
+- **Uji**: `signupLog.test.ts`, `signupLogAlur.test.tsx`, `logPendaftaran.test.tsx`, `tests/adminLog.spec.ts` (HP dan layar lebar). Aturan masuk, pendaftaran, perjanjian, harga, dan komisi tidak berubah.
+
+## v2.98.0 - 2026-12-30
+
+### Apps Mitra: Beranda yang hidup, Promosi berfoto asli, dan nav bar yang meluncur
+
+Permintaan pemilik 26 Des 2026.
+
+- **Kepala Beranda melaju**: mobil kertas berjalan di jalannya. Rodanya berputar, garis jalan, pohon, rumah, dan bukit lewat dengan kecepatan berbeda, dan lampunya menyala di malam hari. Yang bergerak hanya transform. Berhenti sendiri saat kepala layar tidak terlihat, dan diam bila HP meminta gerak dikurangi. Dipakai juga di Order terkirim dan kerangka muat.
+- **Jual polis pertama Anda**: kartunya hijau mengilap seperti kartu Foto STNK, dengan foto jalan asli, STNK yang sedang dibaca, dan tiga langkah sampai polisnya dikirim ke klien. STNK di gambar hanya garis, tanpa data siapa pun.
+- **Promosi**: enam topik dengan foto asli: Musim hujan (perluasan banjir), Asuransi mobil, Siap mudik, Asuransi motor, Mobil baru (polis OONA sampai 3 tahun), dan Perpanjangan. Urutan, foto, dan kalimatnya diacak tiap kali Beranda dibuka.
+- **Poster**: tiga susunan (foto penuh, foto di atas bukit kertas, foto berbingkai) dikali beberapa foto dan kalimat. Tombol "Ganti gaya" selalu memberi foto dan susunan yang berbeda dari yang tadi, dan mendahulukan yang belum pernah tampil. Lembar gelap di balik tulisan menyesuaikan terangnya foto, jadi tulisannya tetap terbaca. Tetap digambar di HP mitra, tanpa unggahan.
+- **Ujung Beranda**: bukit kertas dengan nama perusahaan, hak cipta, dan keterangan penerbit polis, menyatu dengan nav bar. Ruang kosong 10,5rem di bawah isi terakhir dilepas.
+- **Nav bar**: bukitnya meluncur dalam satu gerakan dan ikon yang dilewatinya ikut terangkat. Geraknya dikerjakan pengolah gambar HP, jadi tidak tersendat saat layar barunya disusun. Menekan menu lain di tengah jalan melanjutkan dari titik yang sama.
+- **Aset**: 13 foto berlisensi bebas (Unsplash), sumbernya dicatat satu per satu di `public/art/LICENSE.md`. Pelat nomor, lambang mobil, dan papan iklan diburamkan. Lapisan jalan dibuat dengan `scripts/art/kertas/melaju.py`.
+- **Uji**: `promoPoster`, `agentBukit`, `agentSinarKaca`, `agentTampilan280`. Harga, komisi, alur order, dan database tidak berubah.
+
+## v2.97.0 - 2026-12-26
+
+### Game Apps Mitra babak dua: level dan lencana, lawan yang bereaksi, dan tiga game baru
+
+Permintaan pemilik 26 Des 2026.
+
+- **Tebak Kata 3 sampai 10 huruf** (`game/kata.ts`, `kataDaftar.ts`): 1.760 kata bertema menggantikan daftar lima huruf yang lama. Temanya terlihat, dan huruf yang sudah pasti langsung duduk di tempatnya. Kata harian berganti panjang tiap hari; "Tantangan" memberi kata tanpa habis yang makin panjang tiap level. Kata harian 25 dan 26 Desember tidak berubah, jadi tebakan yang tersimpan tetap cocok.
+- **Level dan lencana** (`game/naik.ts`, `Lencana.tsx`): tiap permainan memberi bintang, bintang menaikkan level tanpa batas, dan ada 22 lencana. Rekor lama dihitung sekali. Bukan uang atau koin, tidak bisa ditukar, dan hanya tersimpan di HP itu.
+- **Catur**: tiap langkah punya waktu untuk putih dan hijau (1 menit, bisa 30 detik atau tanpa waktu). Waktu habis menjalankan satu langkah, bukan langsung kalah; dua kali habis tanpa sentuhan menjeda permainan. Komputer berpikir sekitar 2 sampai 6 detik menurut tingkatnya.
+- **Lawan komputer punya wajah** (`game/Tokoh.tsx`): Kura-kura, Kancil, dan Burung Hantu tertawa, kaget, sedih, dan berkomentar menurut yang terjadi di papan, dengan huruf besar yang meloncat di saat seru. Bisa dicolek.
+- **Cari Beda tidak pernah habis** (`game/beda.ts`): delapan tempat (sebelumnya tiga) dengan lebih dari 40 benda baru. Isi, letak, cahaya, dan arah gambarnya diacak tiap kali, dan perbedaannya naik dari 5 ke 7. Benda yang tertutup tidak pernah dijadikan perbedaan.
+- **Tegel Jadul** (`game/tegel.ts`, `TegelJadul.tsx`): game balok jatuh gaya gimbot dengan papan, bentuk, nama, dan palu milik SurePath sendiri.
+- **Ular Kebun** (`game/ularAturan.ts`, `UlarKebun.tsx`): ular kertas yang makan buah, pinggir kebunnya tembus, dan batunya bertambah tiap tingkat.
+- **Congklak** (`game/congklakAturan.ts`, `Congklak.tsx`): tujuh lubang isi lima biji, lawan komputer tiga tingkat, bijinya bergerak satu per satu.
+- Ketiga game baru melanjutkan permainan yang belum selesai, berhenti saat ada kabar pekerjaan, dan Tegel Jadul serta Ular Kebun bisa dimainkan tanpa waktu atau santai.
+- **Uji**: `agentGameJadul.test.tsx` (baru), `agentGameRingan.test.tsx`, `agentGameBoard.test.tsx`, `agentGame.test.tsx`. Tidak ada perubahan server, database, harga, atau komisi, dan tidak ada data mitra di permainan.
+
+## v2.96.0 - 2026-12-26
+
+### Admin: Angka bisnis yang bisa ditelusuri, dan semua menu lain satu gaya dengan Meja kerja
+
+- **Angka bisnis** menjadi satu halaman, menggantikan delapan dashboard peran dan halaman Analitik lama yang menghitung sendiri-sendiri. Premi terbit per bulan, perjalanan order, tagihan menurut jatuh tempo, polis yang segera habis, premi per produk, asuransi, dan mitra, serta uang keluar. Semua dihitung dari baris yang sama dengan Beranda (`services/angkaAdmin.ts`), memakai tanggal terbit, dan setiap barisnya membuka berkasnya. Bagian yang belum termuat disebut, tidak ditulis nol.
+- **Pembayaran premi** ditulis ulang: yang menunggu dibayar di atas, angka di kepala menyaring, pencarian nama dan nomor order, dan setiap baris membuka order-nya. Gagal memuat tidak lagi terlihat sebagai "belum ada pembayaran".
+- **Keamanan** hanya menampilkan yang dihitung server: siapa yang sedang aktif dan kapan orang terakhir aktif, dengan jalan ke Jejak aktivitas, Pengguna, dan Permintaan hapus akun. Hitungan yang hanya berasal dari browser sendiri dilepas.
+- **Pengaturan**: salinan data yang dikunci kata sandi (daftar yang gagal dimuat kini disebut gagal) dan menu yang tampil untuk tiap peran, dikelompokkan seperti di rel. Katalog produk, saklar modul, dan ganti logo dilepas, karena ketiganya hanya berubah di browser yang dipakai dan tidak pernah sampai ke mitra atau nasabah.
+- **Klien korporat**: tab Overview dilepas (isinya sudah ada di Beranda), statusnya memakai kata sehari-hari, dan Jejak order menjadi daftar per bulan dengan rinciannya di lembar.
+- **Bahasa**: sekitar 1.200 teks di 30 layar Admin memakai bahasa Indonesia sehari-hari. Peran, status, cara bayar, jenis produk, dan nama aksi di Jejak aktivitas diterjemahkan di satu tempat (`lib/namaAdmin.ts`).
+- **Gaya**: kartu angka, tabel, saringan, keadaan kosong, pesan gagal, dialog, dan panel samping yang dipakai menu lama memakai kertas Meja kerja yang sama. Halaman di belakang dialog hanya diburamkan, tidak digelapkan. Huruf paling kecil 13px.
+- **Dialog** semua menu Admin dirender di atas halaman (`shared/LapisAdmin.tsx`): bilah atas dan daftar menu tidak lagi menutupi judul atau tombolnya. Tanda air pelacak ikut tampil di atas dialog.
+- **Harga kendaraan** hanya menulis harga bila admin memilih "Ambil harga bawaan" dan menyetujuinya. Dulu daftar yang kosong atau gagal dimuat langsung diisi harga bawaan saat halamannya dibuka. Simpan, ubah, dan hapus yang gagal kini disebut gagal.
+- **Dilepas**: `AnalyticsDashboard`, serta layar Klaim, Penarikan, Pembayaran, Keamanan, dan Pengaturan versi lama di `AdminViews.tsx`.
+- **Uji**: `angkaAdmin.test.ts`, `keamananAdmin.test.ts`, `namaAdmin.test.ts`, `mejaAdminMenu.test.tsx`, `lapisDanHargaAdmin.test.tsx`. Tarif, harga yang tersimpan, komisi, tagihan, akseptasi, izin server, dan database tidak berubah.
+
 ## v2.94.0 - 2026-12-26
 
 ### Dashboard Admin memakai Meja kerja, tersambung dengan Portal B2B, Portal Asuransi, dan Agent App

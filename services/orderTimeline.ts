@@ -4,6 +4,10 @@
 // pembayaran, dan perubahan status dari audit log). Modul ini menyusunnya
 // menjadi langkah yang dibaca agen: Diajukan → Ditinjau → Keputusan asuransi →
 // Dibayar → Polis terbit. Penyusunan murni supaya bisa diuji tanpa jaringan.
+//
+// Order yang ditolak belum selesai: mitra memperbaikinya lalu mengirim ulang
+// (resubmit_order). Jadi langkah yang menolak ditandai merah, langkah sesudahnya
+// tetap menunggu, dan layarnya terus diperbarui.
 
 import { callGateway } from './db';
 
@@ -26,6 +30,8 @@ export interface OrderTimelineFacts {
   issued_at: string | null;
   policy_number: string | null;
   cancel_reason: string | null;
+  /** Mitra sudah memperbaiki atas keputusan asuransi, jadi asuransi yang memutuskan lagi. */
+  back_to_insurer?: boolean;
   events: OrderTimelineEvent[];
 }
 
@@ -79,10 +85,14 @@ export function buildOrderTimeline(f: OrderTimelineFacts): OrderTimeline {
   const status = up(f.status);
   const events = [...(f.events ?? [])].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
   const decision = up(f.insurer_decision);
-  const rejected = status === 'REJECTED';
   const cancelled = status === 'CANCELLED';
-  const reachedReview = ['UNDER_REVIEW', 'APPROVED', 'ISSUED'].includes(status) || Boolean(f.reviewed_at);
-  const reachedDecision = ['APPROVED', 'ISSUED'].includes(status) || decision === 'APPROVED' || decision === 'REJECTED';
+  // Portal Asuransi menyimpan DECLINED; catatan lama dari API mitra REJECTED.
+  const declined = decision === 'DECLINED' || decision === 'REJECTED';
+  const rejected = status === 'REJECTED';
+  const rejectedBySurepath = rejected && !declined;
+  const asked = status === 'UNDER_REVIEW' && decision === 'REQUEST_INFO';
+  const approved = !rejected && (decision === 'APPROVED' || ['APPROVED', 'ISSUED'].includes(status));
+  const reachedReview = ['UNDER_REVIEW', 'APPROVED', 'ISSUED'].includes(status) || Boolean(f.reviewed_at) || Boolean(f.back_to_insurer) || declined;
   const paid = isPaid(f);
   const issued = status === 'ISSUED' || Boolean(f.issued_at);
 
@@ -91,18 +101,16 @@ export function buildOrderTimeline(f: OrderTimelineFacts): OrderTimeline {
     {
       key: 'REVIEWED',
       label: 'Ditinjau SurePath',
-      detail: null,
-      at: f.reviewed_at ?? firstEventAt(events, ['UNDER_REVIEW', 'APPROVED']),
-      state: reachedReview ? 'done' : 'pending',
+      detail: rejectedBySurepath ? 'Ditolak, perlu diperbaiki' : null,
+      at: f.reviewed_at ?? firstEventAt(events, rejectedBySurepath ? ['REJECTED'] : ['UNDER_REVIEW', 'APPROVED']),
+      state: rejectedBySurepath ? 'failed' : reachedReview ? 'done' : 'pending',
     },
     {
       key: 'INSURER',
       label: 'Keputusan asuransi',
-      detail: decision === 'APPROVED' || ['APPROVED', 'ISSUED'].includes(status)
-        ? 'Disetujui'
-        : decision === 'REJECTED' ? 'Ditolak' : null,
-      at: f.insurer_decision_at ?? firstEventAt(events, ['APPROVED']),
-      state: reachedDecision ? (decision === 'REJECTED' ? 'failed' : 'done') : 'pending',
+      detail: approved ? 'Disetujui' : declined ? 'Ditolak, perlu diperbaiki' : asked ? 'Meminta tambahan' : null,
+      at: rejectedBySurepath ? null : f.insurer_decision_at ?? firstEventAt(events, ['APPROVED']),
+      state: approved ? 'done' : declined ? 'failed' : 'pending',
     },
     {
       key: 'PAID',
@@ -120,16 +128,16 @@ export function buildOrderTimeline(f: OrderTimelineFacts): OrderTimeline {
     },
   ];
 
-  if (rejected || cancelled) {
+  if (cancelled) {
     for (const s of steps) if (s.state === 'pending') s.state = 'skipped';
     steps.push({
       key: 'CLOSED',
-      label: rejected ? 'Ditolak' : 'Dibatalkan',
+      label: 'Dibatalkan',
       detail: f.cancel_reason ? String(f.cancel_reason).slice(0, 140) : null,
       at: firstEventAt(events, [status]),
       state: 'failed',
     });
-  } else {
+  } else if (!rejected) {
     // Langkah aktif: langkah pertama yang belum selesai. Polis bisa terbit
     // sebelum dibayar (tagihan agen 30 hari), jadi "Dibayar" tetap aktif.
     const next = steps.find((s) => s.state === 'pending');
@@ -138,8 +146,8 @@ export function buildOrderTimeline(f: OrderTimelineFacts): OrderTimeline {
 
   const counted = steps.filter((s) => s.key !== 'CLOSED');
   const done = counted.filter((s) => s.state === 'done').length;
-  const progress = rejected || cancelled ? 1 : done / counted.length;
-  const isFinal = rejected || cancelled || (issued && paid);
+  const progress = cancelled ? 1 : done / counted.length;
+  const isFinal = cancelled || (issued && paid);
 
   return {
     steps,
@@ -152,7 +160,7 @@ export function buildOrderTimeline(f: OrderTimelineFacts): OrderTimeline {
 /** Status yang tidak akan berubah lagi, dari baris order saja (tanpa linimasa). */
 export function isFinalOrder(o: { status?: string | null; paid_at?: string | null; payment_status?: string | null }): boolean {
   const s = up(o.status);
-  if (s === 'REJECTED' || s === 'CANCELLED') return true;
+  if (s === 'CANCELLED') return true;
   return s === 'ISSUED' && isPaid({ paid_at: o.paid_at ?? null, payment_status: o.payment_status ?? null });
 }
 

@@ -50,7 +50,7 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
   useEffect(() => { load(); }, [load]);
 
   const save = async () => {
-    if (!endpointUrl.trim()) { toast.error('Endpoint URL wajib diisi.'); return; }
+    if (!endpointUrl.trim()) { toast.error('Alamat sistem asuransi wajib diisi.'); return; }
     setSaving(true);
     const { error } = await callGateway('admin_save_insurer_api_config', {
       insurer_id: insurerId,
@@ -61,7 +61,7 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
     });
     setSaving(false);
     if (error) { toast.error(`Gagal menyimpan: ${error}`); return; }
-    toast.success('Konfigurasi API outbound insurer tersimpan.');
+    toast.success('Sambungan ke sistem asuransi tersimpan.');
     setApiKey('');
     setWebhookSecret('');
   };
@@ -71,7 +71,7 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
     const { data, error } = await callGateway('admin_rotate_insurer_partner_key', { insurer_id: insurerId });
     setRotatingKey(false);
     if (error) {
-      toast.error(`Gagal membuat Partner API Key: ${error}`);
+      toast.error(`Kunci belum bisa dibuat: ${error}`);
       return;
     }
     const row = (data?.data ?? data ?? {}) as {
@@ -84,7 +84,7 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
       setPartnerPrefix(row.partner_key_prefix ?? null);
       setPartnerRotatedAt(row.partner_key_rotated_at ?? null);
       setIsActive(true);
-      toast.success('Partner API Key baru dibuat. Salin sekarang — hanya ditampilkan 1 kali.');
+      toast.success('Kunci baru dibuat. Salin sekarang, karena hanya ditampilkan sekali.');
     }
   };
 
@@ -92,17 +92,17 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
     try {
       await navigator.clipboard.writeText(text);
       setCopiedKey(true);
-      toast.success('Disalin ke clipboard.');
+      toast.success('Tersalin.');
       setTimeout(() => setCopiedKey(false), 2000);
     } catch {
-      toast.error('Gagal menyalin.');
+      toast.error('Belum tersalin.');
     }
   };
 
   if (loading) {
     return (
       <p className="text-xs text-ds-ink3 py-3 text-center flex items-center justify-center gap-2">
-        <Loader2 size={12} className="animate-spin" /> Memuat konfigurasi API…
+        <Loader2 size={12} className="animate-spin" /> Memuat sambungan…
       </p>
     );
   }
@@ -116,7 +116,7 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <KeyRound size={14} className="text-emerald-600" />
-            <h4 className="text-xs font-black uppercase tracking-widest text-ds-ink">SurePath Partner API Link (Inbound)</h4>
+            <h4 className="text-xs font-black uppercase tracking-widest text-ds-ink">Asuransi mengambil data dari SurePath</h4>
           </div>
           <a
             href={`${PARTNER_API_BASE}/openapi.json`}
@@ -124,11 +124,11 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 hover:underline"
           >
-            OpenAPI 3.1 Spec <ExternalLink size={11} />
+            Panduan teknis <ExternalLink size={11} />
           </a>
         </div>
         <p className="text-2xs text-ds-ink2 leading-relaxed">
-          Berikan endpoint &amp; API Key khusus ini ke tim IT perusahaan asuransi agar mereka bisa menarik pengajuan (<span className="font-mono">GET /orders</span>), kirim keputusan (<span className="font-mono">POST /orders/:id/decision</span>), dan terbitkan polis otomatis (<span className="font-mono">POST /orders/:id/policy</span>). Terisolasi ketat hanya untuk insurer ini.
+          Berikan alamat dan kunci ini ke tim IT asuransi, supaya mereka bisa mengambil pengajuan (<span className="font-mono">GET /orders</span>), mengirim keputusan (<span className="font-mono">POST /orders/:id/decision</span>), dan menerbitkan polis (<span className="font-mono">POST /orders/:id/policy</span>). Kunci ini hanya membuka data asuransi ini.
         </p>
 
         <div className="rounded-lg bg-ds-card border border-ds-border px-3 py-2 flex items-center justify-between gap-2">
@@ -138,14 +138,14 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
             onClick={() => { void copyText(PARTNER_API_BASE); }}
             className="shrink-0 inline-flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold bg-ds-card2 text-ds-ink2 hover:text-ds-ink"
           >
-            <Copy size={11} /> Salin URL
+            <Copy size={11} /> Salin alamat
           </button>
         </div>
 
         {freshPlainKey ? (
           <div className="rounded-xl border border-amber-400/50 bg-amber-50/80 dark:bg-amber-950/30 p-3 space-y-2">
             <p className="text-[11px] font-black text-amber-800 dark:text-amber-300">
-              API Key Baru (hanya ditampilkan 1 kali — simpan dengan aman!):
+              Kunci baru, hanya ditampilkan sekali:
             </p>
             <div className="flex items-center gap-2">
               <code className="flex-1 text-[11px] font-mono bg-white dark:bg-slate-900 px-2.5 py-1.5 rounded-lg border border-amber-300/60 text-slate-900 dark:text-emerald-300 break-all">
@@ -156,7 +156,7 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
                 onClick={() => { void copyText(freshPlainKey); }}
                 className="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-[11px] font-black bg-emerald-600 text-white"
               >
-                {copiedKey ? <Check size={12} /> : <Copy size={12} />} Salin Key
+                {copiedKey ? <Check size={12} /> : <Copy size={12} />} Salin kunci
               </button>
             </div>
           </div>
@@ -164,8 +164,8 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="text-[11px] font-mono text-ds-ink2">
               {partnerPrefix
-                ? `Key aktif: ${partnerPrefix}${partnerRotatedAt ? ` · dibuat ${new Date(partnerRotatedAt).toLocaleDateString('id-ID')}` : ''}`
-                : 'Belum ada Partner API Key untuk asuransi ini.'}
+                ? `Kunci aktif: ${partnerPrefix}${partnerRotatedAt ? ` · dibuat ${new Date(partnerRotatedAt).toLocaleDateString('id-ID')}` : ''}`
+                : 'Belum ada kunci untuk asuransi ini.'}
             </span>
             <button
               type="button"
@@ -174,7 +174,7 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-2xs font-black uppercase tracking-wider bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50"
             >
               {rotatingKey ? <Loader2 size={12} className="animate-spin" /> : <KeyRound size={12} />}
-              {partnerPrefix ? 'Rotasi Partner Key' : 'Buat Partner API Key'}
+              {partnerPrefix ? 'Ganti kunci' : 'Buat kunci'}
             </button>
           </div>
         )}
@@ -184,23 +184,22 @@ const InsurerApiConfig: React.FC<{ insurerId: string }> = ({ insurerId }) => {
       <div className="rounded-xl border border-ds-border bg-ds-card p-4">
         <div className="flex items-center gap-2 mb-1">
           <Plug size={13} className="text-emerald-500" />
-          <h4 className="text-xs font-black uppercase tracking-widest text-ds-ink2">Integrasi API Outbound (SurePath → Insurer)</h4>
+          <h4 className="text-xs font-black uppercase tracking-widest text-ds-ink2">SurePath mengirim ke sistem asuransi</h4>
         </div>
         <p className="text-2xs text-ds-ink3 mb-3">
-          Endpoint &amp; kunci milik insurer tujuan untuk pengiriman pengajuan otomatis (guard SSRF aktif di server —
-          localhost/IP privat ditolak). Kosongkan kolom kunci bila tidak ingin mengubahnya.
+          Alamat dan kunci milik asuransi, untuk mengirim pengajuan secara otomatis. Kosongkan kolom kunci bila tidak ingin menggantinya.
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <label className="block md:col-span-2">
-            <span className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">Endpoint URL *</span>
+            <span className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">Alamat sistem asuransi (URL) *</span>
             <input value={endpointUrl} onChange={e => setEndpointUrl(e.target.value)} placeholder="https://api.insurer.example.com/v1/quotes" className={`${inputCls} mt-1`} />
           </label>
           <label className="block">
-            <span className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">API Key (write-only)</span>
+            <span className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">Kunci API (tidak ditampilkan lagi)</span>
             <input type="password" value={apiKey} onChange={e => setApiKey(e.target.value)} placeholder="••••••••" autoComplete="new-password" className={`${inputCls} mt-1`} />
           </label>
           <label className="block">
-            <span className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">Webhook Secret (write-only)</span>
+            <span className="text-2xs font-bold uppercase tracking-wider text-ds-ink3">Kunci webhook (tidak ditampilkan lagi)</span>
             <input type="password" value={webhookSecret} onChange={e => setWebhookSecret(e.target.value)} placeholder="••••••••" autoComplete="new-password" className={`${inputCls} mt-1`} />
           </label>
         </div>

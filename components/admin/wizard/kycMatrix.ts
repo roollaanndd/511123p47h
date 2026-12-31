@@ -57,14 +57,14 @@ export interface WizardDoc {
 ────────────────────────────────────────────────────────────────────────── */
 const FIELD = {
   name: {
-    key: 'name', label: 'Nama Lengkap', type: 'text', required: true,
+    key: 'name', label: 'Nama lengkap', type: 'text', required: true,
     placeholder: 'Sesuai KTP', width: 'full', maxLength: 100,
   } as WizardField,
   email: {
     key: 'email', label: 'Email', type: 'email', required: true,
     placeholder: 'nama@domain.com',
     pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-    patternMessage: 'Format email tidak valid',
+    patternMessage: 'Email ini belum lengkap. Contoh: nama@domain.com',
   } as WizardField,
   phone: {
     key: 'phone', label: 'Nomor HP', type: 'tel', required: true,
@@ -78,23 +78,23 @@ const FIELD = {
     pattern: /^\d{16}$/, patternMessage: 'NIK KTP 16 digit angka',
   } as WizardField,
   address: {
-    key: 'address', label: 'Alamat Domisili', type: 'textarea', required: true,
+    key: 'address', label: 'Alamat tempat tinggal', type: 'textarea', required: true,
     width: 'full', maxLength: 250,
   } as WizardField,
   nip: {
-    key: 'nip', label: 'NIP / Employee ID', type: 'text', required: true,
-    placeholder: 'Nomor induk pegawai internal', maxLength: 32,
+    key: 'nip', label: 'Nomor pegawai', type: 'text', required: true,
+    placeholder: 'Nomor pegawai di SurePath', maxLength: 32,
   } as WizardField,
   department: {
     key: 'department', label: 'Departemen', type: 'select', required: true,
     options: [
-      { value: 'OPERATIONS', label: 'Operations' },
-      { value: 'FINANCE', label: 'Finance' },
-      { value: 'SALES', label: 'Sales' },
+      { value: 'OPERATIONS', label: 'Operasional' },
+      { value: 'FINANCE', label: 'Keuangan' },
+      { value: 'SALES', label: 'Penjualan' },
       { value: 'MARKETING', label: 'Marketing' },
-      { value: 'TECH', label: 'Tech' },
-      { value: 'LEGAL', label: 'Legal & Compliance' },
-      { value: 'SUPPORT', label: 'Customer Support' },
+      { value: 'TECH', label: 'Teknologi' },
+      { value: 'LEGAL', label: 'Hukum dan kepatuhan' },
+      { value: 'SUPPORT', label: 'Bantuan pelanggan' },
     ],
   } as WizardField,
   bank_name: {
@@ -110,12 +110,12 @@ const FIELD = {
     ],
   } as WizardField,
   bank_account_no: {
-    key: 'bank_account_no', label: 'No. Rekening', type: 'text', required: true,
+    key: 'bank_account_no', label: 'Nomor rekening', type: 'text', required: true,
     placeholder: 'Angka saja', pattern: /^\d{6,20}$/,
-    patternMessage: '6-20 digit angka',
+    patternMessage: '6 sampai 20 angka',
   } as WizardField,
   bank_account_name: {
-    key: 'bank_account_name', label: 'Nama di Rekening', type: 'text', required: true,
+    key: 'bank_account_name', label: 'Nama di rekening', type: 'text', required: true,
     placeholder: 'Harus sama dengan KTP', width: 'full',
   } as WizardField,
   npwp: {
@@ -124,70 +124,70 @@ const FIELD = {
     pattern: /^(\d{15}|\d{16})$/, patternMessage: '15 atau 16 digit',
   } as WizardField,
   upline_code: {
-    key: 'upline_code', label: 'Kode Upline (opsional)', type: 'text',
+    key: 'upline_code', label: 'Kode mitra atasan (opsional)', type: 'text',
     placeholder: 'SP-AGT-XXXX', maxLength: 32,
-    hint: 'Kosongkan jika tidak di bawah siapa-siapa',
+    hint: 'Kosongkan bila tidak ada mitra atasan',
   } as WizardField,
   approval_limit: {
-    key: 'approval_limit', label: 'Batas Approval (Rp)', type: 'text', required: true,
+    key: 'approval_limit', label: 'Batas persetujuan (Rp)', type: 'text', required: true,
     placeholder: 'Contoh: 10000000',
-    pattern: /^\d+$/, patternMessage: 'Angka saja (tanpa titik/koma)',
-    hint: 'Nilai penarikan maksimum yang bisa diapprove tanpa eskalasi',
+    pattern: /^\d+$/, patternMessage: 'Tulis angka saja, tanpa titik atau koma',
+    hint: 'Nilai penarikan tertinggi yang boleh disetujui sendiri',
   } as WizardField,
   assigned_insurer: {
-    key: 'assigned_insurer', label: 'Penanggung Penugasan', type: 'text', required: true,
+    key: 'assigned_insurer', label: 'Asuransi yang ditangani', type: 'text', required: true,
     placeholder: 'Nama perusahaan asuransi', width: 'full',
-    hint: 'Untuk Operator/Insurance Admin: insurer yang menjadi tanggung jawabnya',
+    hint: 'Perusahaan asuransi yang polisnya diproses orang ini',
   } as WizardField,
 
   // v2.18.6 — Admin Perusahaan Asuransi wajib ditautkan ke satu insurer
   // (dulu teks bebas yang dibuang saat simpan, sehingga akun tidak bisa
   // masuk Insurer App). Opsi diisi saat wizard dibuka.
   insurer_id: {
-    key: 'insurer_id', label: 'Perusahaan Asuransi', type: 'select', required: true,
+    key: 'insurer_id', label: 'Perusahaan asuransi', type: 'select', required: true,
     width: 'full',
-    hint: 'Akun ini bisa masuk ke Insurer App untuk asuransi yang dipilih, cukup dengan kode dari email.',
+    hint: 'Akun ini masuk ke Portal Asuransi milik asuransi yang dipilih, dengan kode dari email.',
   } as WizardField,
 
   /* ── B2B PIC fields ─────────────────────────────────────────────────── */
   pic_name: {
-    key: 'pic_name', label: 'Nama PIC', type: 'text', required: true,
+    key: 'pic_name', label: 'Nama penanggung jawab', type: 'text', required: true,
     placeholder: 'Person in charge', width: 'full',
   } as WizardField,
   pic_email: {
-    key: 'pic_email', label: 'Email PIC', type: 'email', required: true,
+    key: 'pic_email', label: 'Email penanggung jawab', type: 'email', required: true,
     placeholder: 'pic@perusahaan.co.id',
     pattern: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-    patternMessage: 'Format email tidak valid',
+    patternMessage: 'Email ini belum lengkap. Contoh: nama@domain.com',
   } as WizardField,
   pic_phone: {
-    key: 'pic_phone', label: 'HP PIC', type: 'tel', required: true,
+    key: 'pic_phone', label: 'Nomor HP penanggung jawab', type: 'tel', required: true,
     placeholder: '08xxxxxxxxxx',
   } as WizardField,
   pic_ktp: {
-    key: 'pic_ktp', label: 'NIK KTP PIC', type: 'text',
+    key: 'pic_ktp', label: 'NIK penanggung jawab', type: 'text',
     placeholder: '16 digit', maxLength: 16,
     pattern: /^\d{16}$/, patternMessage: '16 digit angka',
   } as WizardField,
   company_name: {
-    key: 'company_name', label: 'Nama Perusahaan', type: 'text', required: true,
+    key: 'company_name', label: 'Nama perusahaan', type: 'text', required: true,
     placeholder: 'PT / CV …', width: 'full',
   } as WizardField,
   company_reg_no: {
-    key: 'company_reg_no', label: 'NIB / No. Registrasi', type: 'text', required: true,
+    key: 'company_reg_no', label: 'NIB', type: 'text', required: true,
     placeholder: '13 digit NIB',
   } as WizardField,
   company_npwp: {
-    key: 'company_npwp', label: 'NPWP Perusahaan', type: 'text', required: true,
+    key: 'company_npwp', label: 'NPWP perusahaan', type: 'text', required: true,
     placeholder: '15/16 digit',
     pattern: /^(\d{15}|\d{16})$/, patternMessage: '15 atau 16 digit',
   } as WizardField,
   company_industry: {
-    key: 'company_industry', label: 'Industri', type: 'select', required: true,
+    key: 'company_industry', label: 'Bidang usaha', type: 'select', required: true,
     options: [
       { value: 'MULTIFINANCE', label: 'Multifinance' },
       { value: 'LEASING', label: 'Leasing' },
-      { value: 'LOGISTICS', label: 'Logistik & Transportasi' },
+      { value: 'LOGISTICS', label: 'Logistik dan transportasi' },
       { value: 'TRADING', label: 'Perdagangan' },
       { value: 'MANUFACTURING', label: 'Manufaktur' },
       { value: 'CONSTRUCTION', label: 'Konstruksi' },
@@ -198,7 +198,7 @@ const FIELD = {
     ],
   } as WizardField,
   company_address: {
-    key: 'company_address', label: 'Alamat Perusahaan', type: 'textarea', required: true,
+    key: 'company_address', label: 'Alamat perusahaan', type: 'textarea', required: true,
     width: 'full', maxLength: 300,
   } as WizardField,
 } as const;
@@ -247,7 +247,7 @@ export const FIELD_MATRIX: Record<WizardRole, WizardField[]> = {
 const DOC = {
   ktp: {
     key: 'ktp', label: 'KTP', required: true,
-    hint: 'Scan/foto KTP yang jelas, seluruh wajah & tulisan terbaca',
+    hint: 'Foto KTP yang jelas. Wajah dan tulisannya terbaca.',
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
   } as WizardDoc,
   npwp: {
@@ -256,7 +256,7 @@ const DOC = {
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
   } as WizardDoc,
   selfie_ktp: {
-    key: 'selfie_ktp', label: 'Selfie + KTP (opsional)',
+    key: 'selfie_ktp', label: 'Selfie dengan KTP (opsional)',
     hint: 'Foto memegang KTP di samping wajah',
     accept: 'image/jpeg,image/png,image/webp',
   } as WizardDoc,
@@ -265,50 +265,50 @@ const DOC = {
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
   } as WizardDoc,
   foto_profil: {
-    key: 'foto_profil', label: 'Foto Profil (opsional)',
+    key: 'foto_profil', label: 'Foto profil (opsional)',
     accept: 'image/jpeg,image/png,image/webp',
   } as WizardDoc,
   surat_penunjukan: {
-    key: 'surat_penunjukan', label: 'Surat Penunjukan (opsional)',
-    hint: 'Surat tugas dari HR / pimpinan',
+    key: 'surat_penunjukan', label: 'Surat penunjukan (opsional)',
+    hint: 'Surat tugas dari HR atau pimpinan',
     accept: 'application/pdf,image/jpeg,image/png',
   } as WizardDoc,
   surat_penunjukan_insurer: {
-    key: 'surat_penunjukan_insurer', label: 'Surat Penunjukan Insurer', required: true,
-    hint: 'Surat penugasan menangani penanggung tertentu',
+    key: 'surat_penunjukan_insurer', label: 'Surat penunjukan dari asuransi', required: true,
+    hint: 'Surat tugas untuk mewakili perusahaan asuransinya',
     accept: 'application/pdf,image/jpeg,image/png',
   } as WizardDoc,
   /* B2B */
   company_npwp: {
-    key: 'company_npwp', label: 'NPWP Perusahaan', required: true,
-    hint: 'NPWP badan usaha',
+    key: 'company_npwp', label: 'NPWP perusahaan', required: true,
+    hint: 'NPWP atas nama perusahaan',
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
   } as WizardDoc,
   company_nib: {
-    key: 'company_nib', label: 'NIB / SIUP', required: true,
+    key: 'company_nib', label: 'NIB atau SIUP', required: true,
     hint: 'Nomor Induk Berusaha atau SIUP',
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
   } as WizardDoc,
   pic_ktp: {
-    key: 'pic_ktp', label: 'KTP PIC', required: true,
-    hint: 'KTP person in charge',
+    key: 'pic_ktp', label: 'KTP penanggung jawab', required: true,
+    hint: 'KTP orang yang mewakili perusahaan',
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
   } as WizardDoc,
   company_akta: {
-    key: 'company_akta', label: 'Akta Pendirian (opsional)',
-    hint: 'Akta pendirian + perubahan terakhir',
+    key: 'company_akta', label: 'Akta pendirian (opsional)',
+    hint: 'Akta pendirian dan perubahan terakhirnya',
     accept: 'application/pdf',
   } as WizardDoc,
   company_profile_pdf: {
-    key: 'company_profile_pdf', label: 'Company Profile PDF (opsional)',
+    key: 'company_profile_pdf', label: 'Profil perusahaan, PDF (opsional)',
     accept: 'application/pdf',
   } as WizardDoc,
   pic_npwp: {
-    key: 'pic_npwp', label: 'NPWP PIC (opsional)',
+    key: 'pic_npwp', label: 'NPWP penanggung jawab (opsional)',
     accept: 'image/jpeg,image/png,image/webp,application/pdf',
   } as WizardDoc,
   akta_kerjasama: {
-    key: 'akta_kerjasama', label: 'Akta Kerjasama (opsional)',
+    key: 'akta_kerjasama', label: 'Perjanjian kerja sama (opsional)',
     hint: 'Perjanjian keagenan yang sudah ditandatangani',
     accept: 'application/pdf',
   } as WizardDoc,
@@ -348,75 +348,75 @@ export interface RoleMeta {
 
 export const ROLE_META: Record<WizardRole, RoleMeta> = {
   AGENT: {
-    label: 'Mitra (Agent)',
-    description: 'Menjual polis, dapat komisi ke rekening. Perlu KTP + rekening.',
+    label: 'Mitra',
+    description: 'Menjual polis dan menerima komisi. Perlu KTP dan nomor rekening.',
     iconId: 'agents',
     accent: '#2B8040',
-    portal: '/agapps',
+    portal: 'Agent App',
     createAction: 'admin_create_mitra',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,
   },
   MASTER_ADMIN: {
     label: 'Master Admin',
-    description: 'Akses penuh platform. Hanya Master Admin yang bisa membuat.',
-    iconId: 'security', accent: '#7C3AED', portal: '/admin',
+    description: 'Bisa membuka dan mengubah semuanya.',
+    iconId: 'security', accent: '#7C3AED', portal: 'Dashboard Admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['MASTER_ADMIN'],
     canSetManualPassword: true,
   },
   ADMIN: {
     label: 'Admin',
-    description: 'Akses CMS tanpa setting sensitif. Buat master/role lain.',
-    iconId: 'user_mgmt', accent: '#57357A', portal: '/admin',
+    description: 'Mengurus pekerjaan harian, tanpa pengaturan yang sensitif.',
+    iconId: 'user_mgmt', accent: '#57357A', portal: 'Dashboard Admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['MASTER_ADMIN'],
     canSetManualPassword: true,
   },
   FINANCE: {
-    label: 'Finance L1',
-    description: 'Approve penarikan ≤ batas. Review pembayaran.',
-    iconId: 'withdrawals', accent: '#14776B', portal: '/admin',
+    label: 'Staf keuangan',
+    description: 'Persetujuan pertama untuk penarikan, dan memeriksa pembayaran.',
+    iconId: 'withdrawals', accent: '#14776B', portal: 'Dashboard Admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,
   },
   FINANCE_MANAGER: {
-    label: 'Finance L2',
-    description: 'Approve penarikan 10jt-25jt. Eskalasi dari L1.',
-    iconId: 'withdrawals', accent: '#115F57', portal: '/admin',
+    label: 'Manajer keuangan',
+    description: 'Persetujuan kedua untuk penarikan mulai Rp 10 juta.',
+    iconId: 'withdrawals', accent: '#115F57', portal: 'Dashboard Admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,
   },
   FINANCE_DIRECTOR: {
-    label: 'Finance L3',
-    description: 'Approve penarikan ≥25jt. Final authority keuangan.',
-    iconId: 'withdrawals', accent: '#0F4C46', portal: '/admin',
+    label: 'Direktur keuangan',
+    description: 'Persetujuan terakhir untuk penarikan mulai Rp 25 juta.',
+    iconId: 'withdrawals', accent: '#0F4C46', portal: 'Dashboard Admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['MASTER_ADMIN'],
     canSetManualPassword: true,
   },
   OPERATOR: {
     label: 'Operator',
-    description: 'Proses polis harian. Tidak akses keuangan.',
-    iconId: 'ops_console', accent: '#F59E0B', portal: '/operatorapp',
+    description: 'Memproses polis harian, tanpa akses ke keuangan.',
+    iconId: 'ops_console', accent: '#F59E0B', portal: 'Portal Operator',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,
   },
   INSURANCE_ADMIN: {
-    label: 'Insurance Admin',
-    description: 'Mewakili penanggung. Kelola polis insurer-nya.',
-    iconId: 'insurers', accent: '#DB2777', portal: '/insurerapp',
+    label: 'Admin asuransi',
+    description: 'Mewakili satu perusahaan asuransi dan mengurus polisnya.',
+    iconId: 'insurers', accent: '#DB2777', portal: 'Portal Asuransi',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,
   },
   B2B_CLIENT: {
-    label: 'Klien B2B (Korporat)',
-    description: 'Multifinance, logistik, dsb. Ajukan polis flotila.',
-    iconId: 'b2b', accent: '#9333EA', portal: '/b2bapps',
+    label: 'Klien B2B',
+    description: 'Perusahaan yang mengasuransikan armada atau karyawannya.',
+    iconId: 'b2b', accent: '#9333EA', portal: 'Dashboard B2B',
     createAction: 'admin_create_b2b_user',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,

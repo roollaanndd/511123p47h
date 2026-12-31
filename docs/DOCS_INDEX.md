@@ -1,6 +1,6 @@
 # SurePath — Indeks Dokumen
 
-> Peta navigasi semua dokumen `docs/` (57 file + indeks ini). Deskripsi
+> Peta navigasi dokumen `docs/`. Deskripsi
 > diturunkan dari judul/konten berkas — bukan klaim baru. Untuk *cara kerja*
 > sehari-hari (workflow + mini-plan per bagian), mulai dari
 > [`PLAYBOOK.md`](PLAYBOOK.md). Aturan induk proyek: `AGENTS.md` (root).
@@ -11,7 +11,8 @@
 |---|---|
 | `../AGENTS.md` | Aturan kerja, guardrail, siklus rilis — WAJIB untuk semua kontributor |
 | [`../product.md`](../product.md) | **Guideline produk di root** — visi, pengguna, peran, journey, ruang lingkup, acceptance criteria, aturan anti-rekayasa (anti-invention) |
-| [`../design.md`](../design.md) | **Guideline desain di root** — sistem visual diapprove (admin light-first), token ds-*/sp-* riil, a11y/Responsif, checklist QA desain, register utang desain |
+| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | **Satu sumber desain** untuk semua tampilan: aplikasi, dashboard, layar masuk, website, email, kartu ucapan, PDF, dan deck |
+| [`../design.md`](../design.md) | Ringkasan desain satu halaman, aturan tema, dan daftar utang desain |
 | [PLAYBOOK.md](PLAYBOOK.md) | Workflow operasional + mini-plan per bagian (rilis, tema, portal, edge, testing, deploy) |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Bentuk sistem secara umum |
 | [TECHNICAL_SPEC.md](TECHNICAL_SPEC.md) | Spesifikasi teknis rinci |
@@ -46,15 +47,15 @@
 
 | Dokumen | Isi |
 |---|---|
-| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | Sistem token ds-*/sp-* (pendamping PLAYBOOK Bagian 1) |
-| [SUREPATH_MASTER_UI_SYSTEM.md](SUREPATH_MASTER_UI_SYSTEM.md) | Master sistem UI lintas portal |
-| [UI_REDESIGN_2026-10.md](UI_REDESIGN_2026-10.md) | Rencana & catatan redesign UI Oktober 2026 |
-| [UI_UX_AUDIT_2026-10-13.md](UI_UX_AUDIT_2026-10-13.md) | Audit UI/UX 13 Okt |
-| [UI_UX_REDESIGN_AGENT_FIRST_2026.md](UI_UX_REDESIGN_AGENT_FIRST_2026.md) | Redesign portal agen (agent-first) |
-| [CROSS_PORTAL_VISUAL_MODERNIZATION.md](CROSS_PORTAL_VISUAL_MODERNIZATION.md) | Modernisasi visual lintas portal |
-| [PORTAL_NAVIGATION_AUDIT_2026-10-16.md](PORTAL_NAVIGATION_AUDIT_2026-10-16.md) | Audit navigasi portal 16 Okt |
-| [ICON_SYSTEM_AUDIT.md](ICON_SYSTEM_AUDIT.md) | Audit sistem ikon |
-| [OPERATOR_APP_REDESIGN.md](OPERATOR_APP_REDESIGN.md) | Redesign app operator |
+| [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) | **Mulai dari sini.** Prinsip, warna, huruf, ikon, foto, gerak, komponen, keadaan layar, aksesibilitas, suara tulisan, dan satu bab untuk tiap permukaan |
+| [design/AGENT_APP_STANDARD.md](design/AGENT_APP_STANDARD.md) | Bab rinci Apps Mitra: syarat minimum, urutan Beranda, dan aturan tiap rilis |
+| [EMAIL_DESIGN.md](EMAIL_DESIGN.md) | Bab rinci email: sepuluh desain, cara mengganti isi dan ilustrasi |
+| [ICON_SYSTEM_AUDIT.md](ICON_SYSTEM_AUDIT.md) | Ikon Kristal, pemetaan, Icon Manager, dan sumber rujukannya |
+| [DESIGN_SKILLS.md](DESIGN_SKILLS.md) | Skill desain yang terpasang dan kapan dipakai |
+| [`../public/art/LICENSE.md`](../public/art/LICENSE.md) | Asal dan lisensi setiap gambar |
+
+Arsip desain, jangan dipakai untuk pekerjaan baru (penggantinya di DESIGN_SYSTEM.md §28):
+[v1](DESIGN_SYSTEM_v1_2026-06.md) · [Master UI](SUREPATH_MASTER_UI_SYSTEM.md) · [Kaca Pagi](AGENT_UI_KIT.md) · [Terrace](design/AGENT_VISUAL_REFRESH.md) · [Living Terrace](design/LIVING_TERRACE.md) · [Dashboard v2.16](design/DASHBOARD_VISUAL_REFRESH.md) · [Modernisasi lintas portal](CROSS_PORTAL_VISUAL_MODERNIZATION.md) · [Redesign Okt](UI_REDESIGN_2026-10.md) · [Agent-first Okt](UI_UX_REDESIGN_AGENT_FIRST_2026.md) · [Audit UI 13 Okt](UI_UX_AUDIT_2026-10-13.md) · [Audit navigasi 16 Okt](PORTAL_NAVIGATION_AUDIT_2026-10-16.md) · [Operator Okt](OPERATOR_APP_REDESIGN.md) · [Admin 2.0](ADMIN_PORTAL_2.0_PLAN.md) · [Log revamp](APP_REVAMP_EXECUTION.md)
 
 ## Audit & insiden
 
@@ -77,6 +78,8 @@
 | Dokumen | Isi |
 |---|---|
 | [PATHY_AGENT.md](PATHY_AGENT.md) | Asisten AI Pathy (kartu, briefing, TTS) |
+| [PORTAL_NASABAH.md](PORTAL_NASABAH.md) | Portal nasabah yang ditutup sementara: satu setelan untuk membuka lagi |
+| [EMAIL_SETUP.md](EMAIL_SETUP.md) | Pengiriman dan penerimaan email lewat Resend |
 | [PATHY_EVOLUTION_PLAN.md](PATHY_EVOLUTION_PLAN.md) | Rencana evolusi Pathy (P1–P4) |
 | [INSURER_CMS_PLAN.md](INSURER_CMS_PLAN.md) | Rencana CMS insurer |
 | [REGISTRATION_VERIFICATION_PLAN.md](REGISTRATION_VERIFICATION_PLAN.md) | Rencana verifikasi registrasi (OTP/Magic link) |
@@ -103,7 +106,6 @@
 | [marketing-growth-plan.md](marketing-growth-plan.md) | Rencana pertumbuhan pemasaran |
 | docs/engineering/SUREPATH_PRODUCT_CMS_UPGRADE_AUDIT_2026-10-17.md | Audit upgrade CMS produk 17 Okt |
 | docs/engineering/ecc-adoption.md | Catatan adopsi ECC |
-| [APP_REVAMP_EXECUTION.md](APP_REVAMP_EXECUTION.md) | Log eksekusi revamp app (§6 = execution log rilis) |
 
 ## Distribusi & playbook platform
 
@@ -115,4 +117,3 @@
 Catatan: deskripsi di atas diturunkan dari judul berkas; bila isi berkas
 berubah, mutakhirkan baris terkait. Dokumen baru WAJIB didaftarkan di sini dan
 diberi lokasi pas salah satu kelompok di atas.
-- [Agent App Standard](design/AGENT_APP_STANDARD.md) — persyaratan minimum dan urutan Beranda Apps Mitra

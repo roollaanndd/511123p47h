@@ -25,7 +25,7 @@ const HEALTH_COLOR = (score: number) => {
 
 const HEALTH_LABEL = (score: number) => {
   if (score >= 75) return 'Sehat';
-  if (score >= 50) return 'Perlu Perhatian';
+  if (score >= 50) return 'Perlu perhatian';
   return 'Kritis';
 };
 
@@ -40,7 +40,7 @@ const AIFinanceView: React.FC = () => {
     setError(null);
     const result = await runAIFinanceReview(period);
     if (!result) {
-      setError('Gagal menjalankan analisis. Layanan AI belum dikonfigurasi. Hubungi administrator sistem.');
+      setError('Analisis belum bisa dijalankan. Coba lagi sebentar lagi.');
     } else {
       setAnalysis(result);
     }
@@ -75,7 +75,7 @@ const AIFinanceView: React.FC = () => {
             className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-400 disabled:opacity-50 transition-colors"
           >
             {loading ? <RefreshCw size={12} className="animate-spin" /> : <Zap size={12} />}
-            {loading ? 'Menganalisis…' : 'Jalankan Analisis'}
+            {loading ? 'Menganalisis…' : 'Jalankan analisis'}
           </button>
         </div>
       </div>
@@ -86,16 +86,16 @@ const AIFinanceView: React.FC = () => {
           <div className="w-16 h-16 mx-auto bg-emerald-500/10 rounded-[1.5rem] flex items-center justify-center mb-4">
             <ModuleIcon id="analytics" size={44} />
           </div>
-          <p className="text-ds-ink font-black text-lg mb-2">Siap Menganalisis</p>
+          <p className="text-ds-ink font-black text-lg mb-2">Belum ada analisis</p>
           <p className="text-ds-ink3 text-sm mb-6 max-w-xs mx-auto">
-            Klik "Jalankan Analisis" untuk mendapatkan laporan keuangan mendalam dari AI Finance Agent
+            Pilih periodenya, lalu "Jalankan analisis". Pathy merangkum premi, komisi, dan klaim di periode itu.
           </p>
           <button
             onClick={runAnalysis}
             className="px-8 py-3 bg-emerald-500 text-white rounded-2xl font-black uppercase text-xs tracking-widest hover:bg-emerald-400 transition-colors"
           >
             <Bot size={14} className="inline mr-2" />
-            Jalankan Analisis
+            Jalankan analisis
           </button>
         </div>
       )}
@@ -104,7 +104,7 @@ const AIFinanceView: React.FC = () => {
       {loading && (
         <div className="flex flex-col items-center py-20 gap-4">
           <div className="w-14 h-14 rounded-full border-4 border-emerald-500/20 border-t-emerald-500 animate-spin" />
-          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">AI sedang menganalisis data keuangan…</p>
+          <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Pathy sedang membaca angka keuangan…</p>
         </div>
       )}
 
@@ -124,7 +124,7 @@ const AIFinanceView: React.FC = () => {
             <div className="p-5 bg-red-500/10 border border-red-500/20 rounded-[2rem] space-y-2">
               <div className="flex items-center gap-2 mb-3">
                 <ShieldAlert size={14} className="text-red-700 dark:text-red-400" />
-                <p className="text-2xs font-black uppercase tracking-widest text-red-700 dark:text-red-400">Peringatan Kritis</p>
+                <p className="text-2xs font-black uppercase tracking-widest text-red-700 dark:text-red-400">Perlu segera dilihat</p>
               </div>
               {analysis.alerts.map((alert, i) => (
                 <div key={i} className="flex items-start gap-2">
@@ -138,14 +138,14 @@ const AIFinanceView: React.FC = () => {
           {/* Health score + summary */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="col-span-2 md:col-span-1 bg-ds-card2 border border-ds-border rounded-[2rem] p-6 flex flex-col items-center justify-center">
-              <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-2">Skor Kesehatan</p>
+              <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-2">Skor kesehatan</p>
               <p className={`text-5xl font-black ${HEALTH_COLOR(analysis.health_score)}`}>{analysis.health_score}</p>
               <p className={`text-2xs font-black uppercase tracking-widest mt-1 ${HEALTH_COLOR(analysis.health_score)}`}>{HEALTH_LABEL(analysis.health_score)}</p>
             </div>
             {s && [
-              { label: 'Total GWP', value: formatIDR(s.total_gwp), iconId: 'analytics', color: 'text-emerald-700 dark:text-emerald-400' },
-              { label: 'Total Komisi', value: formatIDR(s.total_commissions), iconId: 'commission', color: 'text-blue-700 dark:text-blue-400' },
-              { label: 'Pendapatan Bersih', value: formatIDR(s.net_revenue ?? (s.total_gwp - s.total_commissions - (s.total_claims ?? 0))), iconId: 'financial', color: 'text-emerald-700 dark:text-emerald-400' },
+              { label: 'Total premi', value: formatIDR(s.total_gwp), iconId: 'analytics', color: 'text-emerald-700 dark:text-emerald-400' },
+              { label: 'Total komisi', value: formatIDR(s.total_commissions), iconId: 'commission', color: 'text-blue-700 dark:text-blue-400' },
+              { label: 'Pendapatan bersih', value: formatIDR(s.net_revenue ?? (s.total_gwp - s.total_commissions - (s.total_claims ?? 0))), iconId: 'financial', color: 'text-emerald-700 dark:text-emerald-400' },
             ].map(metric => (
               <div key={metric.label} className="bg-ds-card2 border border-ds-border rounded-[2rem] p-5">
                 <div className={`w-11 h-11 rounded-xl bg-ds-card2 flex items-center justify-center mb-3 ${metric.color}`}>
@@ -162,13 +162,13 @@ const AIFinanceView: React.FC = () => {
             <div className="grid grid-cols-2 gap-3">
               {[
                 {
-                  label: 'Rasio Komisi',
+                  label: 'Rasio komisi',
                   value: `${((s.commission_ratio ?? 0) * 100).toFixed(1)}%`,
                   target: '< 25%',
                   ok: (s.commission_ratio ?? 0) < 0.25,
                 },
                 {
-                  label: 'Rasio Klaim',
+                  label: 'Rasio klaim',
                   value: `${((s.claim_ratio ?? 0) * 100).toFixed(1)}%`,
                   target: '< 70%',
                   ok: (s.claim_ratio ?? 0) < 0.70,
@@ -189,7 +189,7 @@ const AIFinanceView: React.FC = () => {
           <div className="bg-ds-card2 border border-ds-border rounded-[2rem] p-6">
             <div className="flex items-center gap-2 mb-4">
               <Bot size={14} className="text-emerald-700 dark:text-emerald-400" />
-              <p className="text-2xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">Analisis AI</p>
+              <p className="text-2xs font-black uppercase tracking-widest text-emerald-700 dark:text-emerald-400">Penjelasan Pathy</p>
             </div>
             <p className="text-sm text-ds-ink2 leading-relaxed whitespace-pre-line">{analysis.insights}</p>
           </div>
@@ -197,13 +197,13 @@ const AIFinanceView: React.FC = () => {
           {/* Anomalies */}
           {analysis.anomalies.length > 0 && (
             <div className="space-y-3">
-              <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Anomali Terdeteksi ({analysis.anomalies.length})</p>
+              <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Angka yang tidak biasa ({analysis.anomalies.length})</p>
               {analysis.anomalies.map((a, i) => (
                 <div key={i} className={`flex items-start gap-3 p-4 rounded-2xl border ${SEVERITY_BG[a.severity] ?? SEVERITY_BG.MEDIUM}`}>
                   <AlertTriangle size={14} className="flex-shrink-0 mt-0.5" />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <span className="text-2xs font-black uppercase tracking-widest opacity-70">{a.severity}</span>
+                      <span className="text-2xs font-black uppercase tracking-widest opacity-70">{({ HIGH: 'Penting', MEDIUM: 'Perlu dilihat', LOW: 'Ringan' } as Record<string, string>)[a.severity] ?? 'Perlu dilihat'}</span>
                       {a.amount && <span className="text-2xs font-black">{formatIDR(a.amount)}</span>}
                     </div>
                     <p className="text-sm font-medium">{a.description}</p>
@@ -216,7 +216,7 @@ const AIFinanceView: React.FC = () => {
           {/* Recommendations */}
           {analysis.recommendations.length > 0 && (
             <div className="space-y-3">
-              <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Rekomendasi Tindakan</p>
+              <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3">Saran langkah</p>
               {analysis.recommendations.map((r, i) => (
                 <div key={i} className="flex items-start gap-4 p-4 bg-ds-card2 border border-ds-border rounded-2xl">
                   <div className={`w-6 h-6 rounded-full bg-ds-card2 flex items-center justify-center flex-shrink-0 text-xs font-black ${PRIORITY_COLOR[r.priority]}`}>{i + 1}</div>
@@ -234,8 +234,8 @@ const AIFinanceView: React.FC = () => {
 
           {/* Footer */}
           <p className="text-2xs text-ds-ink2 text-center">
-            Analisis dihasilkan {analysis.generated_at ? new Date(analysis.generated_at).toLocaleString('id-ID') : ''}
-            {' '}· Periode {analysis.period_days} hari · Didukung SurePath AI
+            Dibuat {analysis.generated_at ? new Date(analysis.generated_at).toLocaleString('id-ID') : ''}
+            {' '}· periode {analysis.period_days} hari terakhir
           </p>
         </>
       )}

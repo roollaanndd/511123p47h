@@ -1,8 +1,10 @@
 # SurePath — Insurtech Mobile Platform
 
-**Current version: v2.7.17** (2026-10-30). See `docs/CHANGELOG.md` for full history.
+**Current version:** see `APP_VERSION` in `src/version.ts`. Full history in `docs/CHANGELOG.md`.
 
-SurePath is a full-stack insurtech platform for Indonesian markets. Agents sell motor/car insurance to customers, premiums are collected via Xendit, and commissions are credited to agent wallets and disbursed on request. As of v1.23.0 the platform spans **5 portal apps** (Customer / Agent / Operator / Insurer / Admin CMS) plus a public website and B2B portal.
+SurePath is a full-stack insurtech platform for Indonesian markets. Agents sell motor/car insurance to customers, premiums are collected via Xendit, and commissions are credited to agent wallets and disbursed on request. The platform spans **5 portal apps** (Customer, closed for now / Agent / Operator / Insurer / Admin CMS) plus a public website and B2B portal.
+
+Design: one guide for every surface, `docs/DESIGN_SYSTEM.md`. Documentation map: `docs/DOCS_INDEX.md`.
 
 ---
 
@@ -33,6 +35,8 @@ SurePath is a full-stack insurtech platform for Indonesian markets. Agents sell 
 
 ### For Customers
 
+> The customer app (`/custapp`) is closed for now (since v2.100.1). See `docs/PORTAL_NASABAH.md`.
+
 - Insurance purchase flow with Xendit invoice payment (VA, e-wallet, QRIS, credit card)
 - Claim submission with photo uploads
 - Policy status tracking with order detail sheet
@@ -57,7 +61,7 @@ SurePath is a full-stack insurtech platform for Indonesian markets. Agents sell 
 
 ### Operator App (v1.18.0+, `/operatorapp`)
 
-- Dedicated 5-tab bottom-nav PWA for internal ops staff (Antrean / Polis / Klaim / Penarikan / Profil)
+- Dedicated bottom-nav PWA for internal ops staff (Beranda / Polis / Klaim / Tarik / Agen / Profil)
 - `OPERATOR` role with scoped gateway actions (`admin_queue_summary`, `admin_verify_agent`, `admin_mark_all_notifications_read`, …)
 - Agent verification queue — review KTP + agreement, approve newly-registered agents before they can sell
 - Realtime notifications via Supabase Realtime subscription to `sp_admin_notifications`

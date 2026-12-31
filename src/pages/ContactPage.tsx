@@ -70,7 +70,7 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
 
       <PageHero
         eyebrow={t('Hubungi kami', 'Contact us')}
-        title={config?.headline || t('Kami siap membantu kamu.', "We're ready to help you.")}
+        title={config?.headline || t('Kami siap membantu Anda.', "We're ready to help you.")}
         lead={config?.subtitle || t('Pertanyaan soal produk, klaim, atau hanya ingin tahu lebih lanjut? Tim kami siap menjawab.', 'Questions about products, claims, or just curious? Our team is ready to answer.')}
         video="bg3"
         videoLabel={t('Ruang kantor SurePath', 'The SurePath office')}
@@ -90,14 +90,14 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
                     <ArrowRight size={22} style={{ color: accent }} />
                   </div>
                   <p className="font-bold text-base mb-1" style={{ color: textMain }}>{t('Pesan Terkirim!', 'Message Sent!')}</p>
-                  <p className="text-sm" style={{ color: textMuted }}>{t('Tim kami akan segera menghubungimu.', 'Our team will reach out shortly.')}</p>
+                  <p className="text-sm" style={{ color: textMuted }}>{t('Tim kami akan segera menghubungi Anda.', 'Our team will reach out shortly.')}</p>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <label className="block text-xs font-semibold mb-1.5" style={{ color: textMuted }}>{t('Nama Lengkap', 'Full Name')}</label>
-                      <input required className={inputCls} style={inputStyle} placeholder={t('Masukkan nama kamu', 'Enter your name')} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+                      <input required className={inputCls} style={inputStyle} placeholder={t('Masukkan nama Anda', 'Enter your name')} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
                     </div>
                     <div>
                       <label className="block text-xs font-semibold mb-1.5" style={{ color: textMuted }}>{t('Nomor HP', 'Phone Number')}</label>
@@ -110,7 +110,7 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold mb-1.5" style={{ color: textMuted }}>{t('Pesan', 'Message')}</label>
-                    <textarea required rows={4} className={inputCls + ' resize-none'} style={inputStyle} placeholder={t('Ceritakan kebutuhan atau pertanyaanmu...', 'Tell us your needs or questions...')} value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))} />
+                    <textarea required rows={4} className={inputCls + ' resize-none'} style={inputStyle} placeholder={t('Ceritakan kebutuhan atau pertanyaan Anda...', 'Tell us your needs or questions...')} value={form.message} onChange={e => setForm(f => ({ ...f, message: e.target.value }))} />
                   </div>
                   {error && (
                     <p role="alert" className="text-sm font-semibold rounded-xl px-4 py-3"
@@ -183,12 +183,12 @@ const ContactPage: React.FC<SitePageProps> = (props) => {
               {t('Lebih suka bicara langsung?', 'Prefer to talk directly?')}
             </h2>
             <p className="text-base mb-8 leading-relaxed" style={{ color: textMuted }}>
-              {t('Konsultasikan kebutuhan asuransimu dengan agen kami secara langsung. Gratis, tanpa tekanan.', 'Discuss your insurance needs directly with our agent. Free, no pressure.')}
+              {t('Bicarakan kebutuhan asuransi perusahaan atau nasabah Anda langsung dengan tim kami. Gratis.', 'Talk through your company\'s or customer\'s insurance needs directly with our team. Free.')}
             </p>
             <button onClick={onSignIn}
               className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-bold text-white transition-all hover:scale-[1.02]"
               style={{ background: accent }}>
-              {config?.cta_text || t('Chat dengan Mitra', 'Chat with Partner')} <ArrowRight size={16} />
+              {config?.cta_text || t('Chat lewat WhatsApp', 'Chat on WhatsApp')} <ArrowRight size={16} />
             </button>
           </Reveal>
         </div>

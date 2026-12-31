@@ -55,7 +55,7 @@ const LinkInsurerModal: React.FC<Props> = ({ user, onClose, onLinked }) => {
       dismissible={!busy}
       size="md"
       icon={<Building2 size={18} className="text-emerald-600" />}
-      title="Tautkan ke Perusahaan Asuransi"
+      title="Tautkan ke perusahaan asuransi"
       subtitle={<><span className="font-semibold text-slate-700 dark:text-ds-ink2">{user.name}</span> · <span className="font-mono text-[11px]">{user.email}</span></>}
       footer={
         <div className="flex gap-2">
@@ -80,17 +80,17 @@ const LinkInsurerModal: React.FC<Props> = ({ user, onClose, onLinked }) => {
     >
       <div className="space-y-3">
         <p className="text-sm text-slate-600 dark:text-ds-ink3 leading-relaxed">
-          Setelah ditautkan, pengguna ini bisa masuk ke Insurer App di <span className="font-semibold text-slate-800 dark:text-ds-ink2">myinsurepath.com/insurerapp</span> cukup dengan email ini dan kode yang dikirim ke email.
+          Setelah ditautkan, pengguna ini bisa masuk ke Portal Asuransi di <span className="font-semibold text-slate-800 dark:text-ds-ink2">myinsurepath.com/insurerapp</span> cukup dengan email ini dan kode yang dikirim ke email.
         </p>
         <label className="block">
-          <span className="block text-xs font-bold text-slate-600 dark:text-ds-ink3 mb-1.5">Perusahaan Asuransi</span>
+          <span className="block text-xs font-bold text-slate-600 dark:text-ds-ink3 mb-1.5">Perusahaan asuransi</span>
           <select
             value={insurerId}
             onChange={(e) => setInsurerId(e.target.value)}
             disabled={loading || busy}
             className="w-full bg-white dark:bg-ds-card2 border border-slate-200 dark:border-ds-border rounded-xl px-3.5 py-2.5 text-sm text-slate-800 dark:text-white focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
           >
-            <option value="">{loading ? 'Memuat daftar…' : '— Pilih —'}</option>
+            <option value="">{loading ? 'Memuat daftar…' : 'Pilih'}</option>
             {options.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
           </select>
         </label>

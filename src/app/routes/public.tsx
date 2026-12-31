@@ -7,6 +7,7 @@ import { STATIC_PAGES } from '../sitePaths';
 const ProductsPage = lazy(() => import('../../../src/pages/ProductsPage'));
 const FinancingPage = lazy(() => import('../../../src/pages/FinancingPage'));
 const AITechPage = lazy(() => import('../../../src/pages/AITechPage'));
+const CompanyPage = lazy(() => import('../../../src/pages/CompanyPage'));
 const HowItWorksPage = lazy(() => import('../../../src/pages/HowItWorksPage'));
 const AboutPage = lazy(() => import('../../../src/pages/AboutPage'));
 const ContactPage = lazy(() => import('../../../src/pages/ContactPage'));
@@ -30,6 +31,7 @@ export interface PublicRoutesProps {
 const MARKETING_PAGES: Record<string, React.FC<any>> = {
   '/products': ProductsPage,
   '/ai': AITechPage,
+  '/perusahaan': CompanyPage,
   '/how-it-works': HowItWorksPage,
   '/about': AboutPage,
   '/contact': ContactPage,

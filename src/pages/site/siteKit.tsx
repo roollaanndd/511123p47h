@@ -433,10 +433,10 @@ export interface SiteProduct {
 
 export const PRODUCTS: SiteProduct[] = [
   { Icon: IconVehicle,          slug: 'car',      name: 'Asuransi Kendaraan', sub: 'Komprehensif & TLO', color: '#187038', desc: 'Perlindungan menyeluruh dari tabrakan hingga pencurian' },
-  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#187038', desc: 'Terlindungi di setiap perjalanan, ke mana pun tujuanmu', comingSoon: true },
+  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#187038', desc: 'Perlindungan selama perjalanan, dalam dan luar negeri', comingSoon: true },
   { Icon: IconPersonalAccident, slug: 'pa',       name: 'Kecelakaan Diri',    sub: 'Personal Accident',   color: '#187038', desc: 'Santunan tepat untuk kejadian tak terduga dalam hidup', comingSoon: true },
-  { Icon: IconProperty,         slug: 'property', name: 'Proteksi Barang',    sub: 'Gadget & Elektronik', color: '#187038', desc: 'Lindungi perangkat kerasmu dari kerusakan & kehilangan', comingSoon: true },
-  { Icon: IconHealth,           slug: 'health',   name: 'Kesehatan',          sub: 'Individu & Keluarga', color: '#187038', desc: 'Bantu biaya rawat inap dan rawat jalan keluargamu', comingSoon: true },
+  { Icon: IconProperty,         slug: 'property', name: 'Proteksi Barang',    sub: 'Gadget & Elektronik', color: '#187038', desc: 'Perlindungan perangkat dari kerusakan dan kehilangan', comingSoon: true },
+  { Icon: IconHealth,           slug: 'health',   name: 'Kesehatan',          sub: 'Individu & Keluarga', color: '#187038', desc: 'Biaya rawat inap dan rawat jalan untuk keluarga', comingSoon: true },
   { Icon: IconClimate,          slug: 'climate',  name: 'Proteksi Iklim',     sub: 'Climate Shield',      color: '#187038', desc: 'Perlindungan dari banjir dan cuaca ekstrem — segera hadir', comingSoon: true },
 ];
 
@@ -524,7 +524,7 @@ export const PWAPopup: React.FC<{ onDismiss: () => void; onInstall: () => void }
 );
 
 // ─── Chrome context — exposes the PWA install handler to nested sections ───────
-export const SiteChromeContext = createContext<{ onInstall: () => void; installed: boolean }>({ onInstall: () => {}, installed: false });
+export const SiteChromeContext = createContext<{ onInstall: (dari?: string) => void; installed: boolean }>({ onInstall: () => {}, installed: false });
 export const useSiteChrome = () => useContext(SiteChromeContext);
 
 // ─── 3D tilt hook — attach to any card for mouse-tracking perspective ─────────

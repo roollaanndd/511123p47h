@@ -3,6 +3,7 @@ import { SurePathLogo } from './Navbar';
 import { RoleScene } from './shared/SurePathPremiumIcon';
 import { UserRole } from '../types';
 import { ensureProfile, createB2BClientProfile, applyReferralCode } from '../services/supabaseService';
+import { isCustomerPortalOpen } from '../services/customerPortal';
 
 type Role = 'CUSTOMER' | 'AGENT' | 'B2B_CLIENT';
 
@@ -167,7 +168,7 @@ const RoleSelectionScreen: React.FC<Props> = ({ authUser, onComplete, onCancel, 
       <div className="w-full max-w-sm">
         {/* Role cards */}
         <div className="flex flex-col">
-          {ROLE_CARDS.filter(card => !intendedRole || card.role === intendedRole).map(card => (
+          {ROLE_CARDS.filter(card => (!intendedRole || card.role === intendedRole) && (card.role !== 'CUSTOMER' || isCustomerPortalOpen())).map(card => (
             <button
               key={card.role}
               onClick={() => { setSelected(card.role); setError(''); }}

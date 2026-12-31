@@ -1,6 +1,8 @@
 # Standar Desain Apps Mitra (Agent) — Persyaratan Minimum
 
-Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A), v2.73.0 (Bersih, §0.0), v2.75.0 (Bukit bertingkat, §0.0.1), dan v2.76.0 (satu langkah, §0.0.2). Pelengkap `docs/DESIGN_SYSTEM.md`; bila bertentangan, dokumen ini yang berlaku untuk portal `/agapps`. **Ini satu-satunya panduan gaya Apps Mitra.** `AGENT_VISUAL_REFRESH.md` (Terrace v2.15) dan bagian Apps Mitra di `LIVING_TERRACE.md` sudah diarsipkan; simpan sebagai sejarah, jangan dipakai untuk keputusan baru.
+Status: berlaku mulai v2.14.0, diperbarui v2.33.0 (Arah A), v2.73.0 (Bersih, §0.0), v2.75.0 (Bukit bertingkat, §0.0.1), dan v2.76.0 (satu langkah, §0.0.2). Aturan terbaru ada di §0.0 sampai §0.0.11, dan mengalahkan §0 ke bawah.
+
+**Ini bab rinci untuk Apps Mitra dari [`docs/DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §19.** Aturan umum (warna, huruf, ikon, tulisan, foto, aksesibilitas) ada di sana. Yang ditulis di sini khusus untuk `/agapps`. Kalau keduanya berbeda, cocokkan dengan kode lalu perbaiki yang salah di PR yang sama. `AGENT_VISUAL_REFRESH.md`, `LIVING_TERRACE.md`, dan `AGENT_UI_KIT.md` adalah arsip.
 
 Dasar: perbandingan jujur layar Apps Mitra dengan aplikasi quick-commerce Astro (Desember 2026). Yang diambil adalah **pola informasi**, bukan warna, ilustrasi, atau aset merek mereka.
 
@@ -88,28 +90,33 @@ Permintaan pemilik 25 Desember 2026: ikon yang kreatif dan interaktif, bagian pr
 Pemilik memilih nav bar A dan menyetujui layar masuk serta daftar 3 langkah pada 25 Desember 2026.
 
 - **Bar bawah** (`AgDock`, `ui/DockHills.tsx`, `agent-nav.css`): punggung bukit kertas selebar layar. Bukitnya naik di bawah menu yang aktif dan bergeser dengan pegas (pakai `springStep`, langkah tetap 1/60 detik). Semua nama menu selalu terlihat. **Jual** adalah matahari, satu-satunya tombol bulat, dan membuka kamera STNK. Jangan menambah menu keenam; sisanya di lembar Semua fitur.
-- **Layar masuk dan daftar** (`components/agent/auth/`, `agent-auth.css`, kelas `.pa`): langit hijau dengan matahari atau bulan menurut jam, lalu satu lembar putih. `PartnerViews` hanya tampilan; aturan masuk, kode, dan atur ulang tetap di `AuthGate` dan sama untuk semua aplikasi.
+- **Layar masuk dan daftar** (`components/agent/auth/`, `agent-auth.css`, kelas `.pa`): satu lembar putih di atas foto (§0.0.11, sebelumnya langit kertas). `PartnerViews` hanya tampilan; aturan masuk, kode, dan atur ulang tetap di `AuthGate` dan sama untuk semua aplikasi.
 - **Akun yang diingat** (`partnerDevice.ts`): hanya nama depan dan email, tampil tersamar. Tidak pernah kata sandi, KTP, atau nomor HP. Terhapus lewat Ganti akun atau saat akun dihapus.
 - **Mendaftar**: sejak v2.93.0 mengikuti §0.0.9. Tiap data ditanya satu kali. KTP hanya di perjanjian. Alamat hanya saat pencairan pertama (`AgentKycSheet`). Pesan salah muncul setelah kolomnya ditinggalkan, bukan selagi mengetik.
 - **Lembar perjanjian** (`ready/OrderAgreementSheet.tsx`): ringkasan empat butir yang menyebut pasalnya, teks lengkap satu layar, dan **dua kotak centang terpisah** (perjanjian, S&K). Keduanya terkunci sampai teksnya dibaca ke akhir dan tidak pernah tercentang dari awal. Ringkasan harus ikut berubah bila pasal 2, 3, 4, atau 9 direvisi. Pencatatannya satu dengan gerbang di dalam aplikasi (`useAgreementConsent.ts`).
 - **Pengenalan aplikasi** tidak terbuka sendiri: kartu "Kenali aplikasi" di Beranda sampai dibuka atau ditutup, dan selalu ada di Profil.
 
-### 0.0.8 Game (v2.83.0, v2.85.0)
+### 0.0.8 Game (v2.83.0, v2.85.0, v2.97.0)
 
 Game ringan untuk waktu tunggu mitra (permintaan pemilik 24 Des 2026).
 
-- **Satu ikon di menu Beranda** (permintaan pemilik 25 Des 2026). Ikon "Game" ada di deretan menu di bawah produk, dan membuka daftar semua game (`#game`, `game/GameHub.tsx`). Deretnya tetap empat ikon. Kartu `WaitCard` hanya di layar Order terkirim. Tidak di nav bar, tidak pernah muncul sendiri, tanpa lencana atau notifikasi ajakan main.
+- **Satu ikon di menu Beranda** (permintaan pemilik 25 Des 2026). Ikon "Game" ada di deretan menu di bawah produk, dan membuka daftar semua game (`#game`, `game/GameHub.tsx`). Deretnya tetap empat ikon. Kartu `WaitCard` hanya di layar Order terkirim. Tidak di nav bar, tidak pernah muncul sendiri, tanpa titik merah atau notifikasi ajakan main.
 - **Langsung dipahami.** Pemilik menolak game yang susah dimengerti (25 Des 2026). Tiap game harus jelas dalam beberapa detik dari layar pertama tanpa membaca aturan, dan bisa dimainkan sendiri. Game baru dicoba pemilik sebagai contoh dulu, baru digabung setelah ia setuju.
-- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur. Tameng Jalan dilepas di v2.85.0; `#game-tameng` membuka daftar.
+- Isinya: Kuis Puncak, Cari Beda, Tebak Kata, Tumpuk Balok, Catur, Tegel Jadul, Ular Kebun, Congklak. Tameng Jalan dilepas di v2.85.0; `#game-tameng` membuka daftar.
 - Tiap game punya alamat sendiri (`#game-kuis`, `#game-catur`, …), dan tutupnya kembali ke daftar.
 - **Pekerjaan lebih dulu.** Kabar yang masuk selalu tampil di atas dengan tombol Buka, dan menghentikan waktu di Cari Beda serta gerak balok di Tumpuk Balok. Membuka Pathy juga menghentikan waktu di Cari Beda. Meninggalkan aplikasi tidak pernah membuat kalah.
 - **Alur fokus**: tanpa dock, tutup di bar atas, setinggi layar tanpa digulir, tombol jawaban di jangkauan ibu jari. Papan memakai sisa tinggi layar (`--agm-board`), bukan ukuran tetap. Game berwaktu selalu punya pilihan "Tanpa waktu".
 - **Soal kuis harus benar** (`game/soalKuis.ts`). Tiap jawaban dicocokkan dengan halaman di `src` sebelum masuk; soal yang jawabannya cepat berubah (pejabat, harga, rekor musiman) tidak dipakai. Soal asuransi hanya istilah umum, bukan janji jaminan. Jangan memakai nama, logo, musik, atau tampilan acara kuis yang sudah ada.
-- **Tebak Kata** (`game/kata.ts`): urutan kata mengikuti tanggal WIB sejak 25 Des 2026. Menambah atau menghapus kata mengocok ulang urutannya, jadi kata di hari rilis itu ikut berubah.
+- **Tebak Kata** (`game/kata.ts`, `kataDaftar.ts`): kata 3 sampai 10 huruf dengan tema yang terlihat. Kata harian mengikuti tanggal WIB sejak 25 Des 2026. Menambah atau menghapus kata mengocok ulang urutannya: tambahkan kata harian yang sudah lewat, termasuk hari rilis, ke `FIRST_DAYS`, supaya tebakan yang tersimpan tetap cocok. Kata yang bisa menyinggung orang tidak dipakai.
+- **Level dan lencana** (`game/naik.ts`, permintaan pemilik 26 Des 2026). Tiap permainan memanggil `earn()` di akhir, dan hasilnya tampil lewat `RewardPanel`. Bintang hanya bertambah. Tidak bernilai uang, tidak bisa ditukar koin, tidak dikirim ke server, dan tidak dibandingkan dengan mitra lain. Hadiah yang bernilai uang butuh kata pemilik sendiri.
+- **Lawan komputer** (`game/Tokoh.tsx`): Kura-kura, Kancil, Burung Hantu. Reaksinya selalu mengikuti kejadian di papan, singkat, ramah, dan tidak merendahkan pemain. Dipakai Catur dan Congklak lewat `useRival()`.
+- **Waktu tiap langkah di Catur** (`game/MoveClock.tsx`): bawaannya 1 menit, bisa dimatikan. Habis berarti satu langkah dijalankan, bukan kalah. Berhenti saat ada kabar, lembar terbuka, Pathy dibuka, atau aplikasi ditinggalkan. Main lewat tautan tidak memakai waktu.
+- **Cari Beda** (`game/beda.ts`): gambar disusun dari tempat dan benda secara acak, jadi tidak punya daftar yang bisa habis. Menambah tempat: satu entri di `SCENES`, satu `beda-latar-<id>.webp`, dan bendanya di `THINGS`. Uji memeriksa semua perbedaannya terlihat, bisa diketuk, dan gambarnya ada.
+- **Game gaya lama** memakai nama, bentuk, papan, dan gambar SurePath sendiri. Jangan memakai nama, logo, musik, bentuk, atau tampilan game orang lain, termasuk di kode.
 - **Kanvas di Tumpuk Balok**: tiap balok digambar sekali ke kanvas kecil lalu ditempel. Menggambar ulang bentuknya di tiap bingkai pernah menghentikan WebKit setelah sekitar 25 lantai.
 - **Main antar mitra tanpa server.** Berdua di satu HP, atau bergantian lewat tautan WhatsApp (`game/link.ts`). Seluruh permainan ada di bagian `#` tautannya, jadi tidak sampai ke server. Isinya hanya langkah: tanpa nama, nomor, akun, atau teks bebas. Mitra sendiri yang memilih penerima dan menekan kirim. HP penerima memutar ulang permainannya dan menolak langkah tidak sah, riwayat yang berbeda, atau tambahan lebih dari satu giliran.
-- **Tanpa nama.** Lawan selalu tampil sebagai Komputer, Rekan, atau warna bidaknya.
-- **Tanpa hadiah.** Tidak ada koin, komisi, taruhan, atau peringkat antar mitra. Yang disimpan di HP hanya angka permainan dan tebakan kata hari ini, per akun, tanpa data klien. Catur: satu permainan lokal dan paling banyak lima dengan rekan.
+- **Tanpa nama.** Lawan tampil sebagai tokoh hewan, Rekan, atau warna bidaknya.
+- **Tanpa hadiah uang.** Tidak ada koin, komisi, taruhan, atau peringkat antar mitra. Yang disimpan di HP hanya angka permainan, permainan yang belum selesai, dan tebakan kata, per akun, tanpa data klien. Catur: satu permainan lokal dan paling banyak lima dengan rekan.
 - **Menambah game**: satu entri di `game/registry.ts`, satu layar di `game/AgentGame.tsx`, satu alamat di `agentRoutes.ts`, dan satu sampul di `public/art/game`. Kartu dan daftarnya tidak diubah. Kepala bukit, kabar, pilih lawan, dan panel kirim sudah ada di `game/shared.tsx`.
 - Yang bergerak terus hanya transform, dan loop animasinya berhenti saat dijeda. Gambarnya di `public/art/game`: benda di bawah 20 KB, sampul di bawah 26 KB.
 
@@ -131,6 +138,26 @@ Pemilik memilih "Masuk dulu" pada 26 Desember 2026: mitra baru sampai di Beranda
 - **Nama di profil bisa hanya tebakan** dari email atau Google, jadi nama penanda tangan perjanjian tidak pernah diisi dari sana.
 - **S&K dan perjanjian** tidak dicatat saat mendaftar. Keduanya dicatat bersama, S&K lalu perjanjian, setelah teksnya dibaca sampai akhir.
 - **Kartu "Lengkapi akun"** hanya di Beranda, Profil, dan layar yang masih terkunci. Tidak punya tombol hijau: ajakan utama Beranda tetap menghitung premi.
+
+### 0.0.10 "Beranda yang hidup" (v2.98.0)
+
+- **Kepala Beranda** (`AgHeroScene`): mobilnya diam, dunianya yang lewat. Empat lapisan `public/art/melaju/*` diulang dan digeser dengan transform saja. Selalu berhenti saat tidak terlihat dan saat gerak dikurangi. Tidak ada gerak tanpa henti lain di Beranda.
+- **Gambar promosi** selalu foto asli berlisensi bebas, tanpa merek, pelat, atau wajah yang bisa dikenali, dan tidak dari aset gambar sendiri. Tulisan di atas foto selalu punya lembar gelap di belakangnya.
+- **Poster** diambil acak dari daftar di `services/promoPoster.ts` dan bisa diganti mitra. Isinya hanya yang benar dijual aplikasi, tanpa harga, diskon, atau janji klaim.
+- **Ujung halaman** (`.agb-end`): lembar putih dengan nama perusahaan dan penerbit polis, bersambung ke nav bar. Isi terakhir tidak boleh menyisakan ruang kosong.
+- **Nav bar**: puncak bukit, ikon, dan warna tulisan berpindah dalam satu gerakan sekitar setengah detik.
+
+### 0.0.11 "Jalan senja" (v2.102.0)
+
+Pemilik meminta layar masuk yang interaktif, kreatif, dan modern dengan foto asli pada 31 Desember 2026.
+
+- **Layar depan** (`AgentCover.tsx`, `agent-foto.css`, kelas `.pac`) tampil di semua HP yang dipegang tegak sebelum masuk: foto sepenuh layar, satu kalimat, dua tombol. HP baru mendahulukan "Daftar jadi mitra" dan bisa membuka tiga layar pengenalan (`AgentWelcome`) lewat "Cara kerjanya". HP yang pernah dipakai mendahulukan "Masuk". Mitra yang diingat disapa dengan nama depannya.
+- **Langsung ke formulir** (`shouldShowCover()`): layar lebar, HP miring, tautan email, pesan galat masuk, pendaftaran yang menunggu kode, dan HP dengan sesi tersimpan.
+- **Satu panggung** (`auth/PartnerStage.tsx`): fotonya dipasang sekali di belakang layar depan, masuk, daftar, dan kode. Pindah layar hanya menggerakkan kameranya. `cameraFor()` menjaga mobilnya utuh di antara baris logo dan tepi lembar, dan tepi fotonya tidak pernah tampak.
+- **Lampunya bercerita**: cahaya hijau berjalan di pagar jalan sampai lampu mobil menyala (dibuka), berkedip dua kali (Masuk ditekan atau mobilnya disentuh), redup terang (menunggu server), hazard kuning (ditolak). Hiasan saja: alasannya selalu tertulis di lembarnya. Diam bila HP meminta gerak dikurangi.
+- **Malam** memakai foto yang sama dengan lapisan hijau tua. Jangan menambah foto kedua hanya untuk jam.
+- **Mengganti foto**: `STAGE_PHOTO` di `auth/stagePhoto.ts`, ukur ulang `PHOTO` di `PartnerStage.tsx` serta letak lampu dan pagar di `agent-foto.css`, hapus lambang dan pelat asli, di bawah 130 KB, dan catat lisensinya di `public/art/LICENSE.md`. Beri nama berkas baru, karena gambar disimpan browser setahun.
+- **Aturan masuk tidak berubah**: `AuthGate` tetap satu untuk semua aplikasi. Log pendaftaran menghitung seperti sebelumnya: HP baru setelah memilih Masuk atau Daftar, yang lain saat dibuka.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
@@ -167,7 +194,7 @@ Aturan: tidak ada biru, tidak ada abu kebiruan untuk teks; semua teks lolos WCAG
 
 ### 0.3 Aturan kunjungan pertama
 
-- Sebelum masuk, formulir login tidak boleh tertutup: tidak ada lembar "Pasang aplikasi" yang menutupi layar dan tidak ada notifikasi "Pembaruan tersedia" (`auth.tsx`, `AppUpdateNotification.tsx`). Sejak v2.70.0 (permintaan owner 24 Des 2026) boleh ada satu kartu pasang kecil di bawah layar (`AgentInstallBanner`): logo SurePath, satu tombol Pasang, bisa ditutup, tunda 7 hari per versi. Tombolnya menjalankan pemasangan asli atau membuka panduan bergambar.
+- Sebelum masuk, formulir login tidak boleh tertutup: tidak ada lembar "Pasang aplikasi" yang menutupi layar dan tidak ada notifikasi "Pembaruan tersedia" (`auth.tsx`, `AppUpdateNotification.tsx`). Sejak v2.70.0 (permintaan owner 24 Des 2026) boleh ada satu kartu pasang kecil di bawah layar (`AgentInstallBanner`), hanya saat formulirnya terbuka, tidak di layar depan (§0.0.11): logo SurePath, satu tombol Pasang, bisa ditutup, tunda 7 hari per versi. Tombolnya menjalankan pemasangan asli atau membuka panduan bergambar.
 - Setelah masuk, paling banyak satu gangguan per kunjungan. Kunjungan pertama setelah mendaftar tidak punya gangguan sama sekali: ajakan pasang (`AgentInstallNudge`) mulai sehari kemudian.
 - Angka di Beranda hanya dari data nyata. Tidak ada angka perkiraan seperti "Estimasi GWP" (dihapus v2.33.0).
 

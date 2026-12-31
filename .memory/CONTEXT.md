@@ -1,11 +1,56 @@
 # SurePath Session Context
-**Updated:** 2026-12-26 (v2.94.0 dashboard Admin memakai Meja kerja)
+**Updated:** 2026-12-31 (panduan desain v4, dicocokkan dengan v2.104.1)
+
+## Desain: satu sumber
+
+- `docs/DESIGN_SYSTEM.md` v4 memuat semua permukaan. Baca §0 sampai §11, lalu bab yang disentuh. Keputusan pemilik ada di §11, dokumen lama di §28 adalah arsip.
+- Setiap rilis yang mengubah tampilan memperbarui panduan itu di PR yang sama (§27). Yang belum disetujui pemilik ditulis sebagai *Usulan*.
+- Layar masuk B2B, asuransi, dan Admin punya tempat isian di §21.2 sampai §21.4. PR yang menayangkannya mengisinya.
+- Sejak v2.100.1: portal nasabah ditutup sementara (`docs/PORTAL_NASABAH.md`). v2.101.0: ajakan memasang di website. v2.102.0: layar masuk mitra dengan foto. v2.104.0: email sepuluh desain (`docs/EMAIL_DESIGN.md`).
+
+## 30 Des 2026 — v2.100.0 Order, keputusan asuransi, dan perbaikan
+
+- Pemilik (30 Des): order harus sampai ke Admin dan asuransi beserta dokumennya; asuransi wajib memberi alasan saat menolak; mitra memperbaiki lalu ordernya Pending; tiap tindakan asuransi hanya dikabarkan ke Admin SurePath dan pengajunya. Berlaku untuk semua asuransi.
+- Aturan perbaikan hanya di `_shared/orderRevision.ts` (dipakai server dan semua layar). Kolom yang menentukan premi sengaja tidak ada di situ.
+- Subjek setiap email pengajuan wajib menyebut nama tertanggung, pelat, dan nomor order: tandai templatnya `submission: true` di `_shared/emailCatalog.ts`. KTP dan NPWP tidak boleh masuk subjek.
+- Siapa pun yang mengubah `status` atau `vehicle_details` order memakai `writeOrder`, bukan `update` langsung, supaya keputusan dan perbaikan tidak saling menimpa.
+- `_shared/fileUploadSecurity.ts` tidak boleh mengimpor apa pun: pustaka gambar sebelumnya tidak pernah ikut terkirim ke server.
+- Alasan penolakan, permintaan asuransi, dan jejak perbaikan tidak dikirim ke nasabah order mitra (`_shared/fieldFilter.ts`).
+
+## 30 Des 2026 — v2.99.0 Log pendaftaran
+
+- Pemilik (26 Des): "Buat lognya". Aplikasi menambah baris langsung ke `sp_signup_log` (tanpa gateway, karena orangnya belum masuk); Admin membaca lewat RPC `admin_signup_log`. Keduanya bisa dirilis tanpa deploy edge function.
+- `noteSignup()` hanya menerima pilihan tetap. Langkah atau alasan baru harus ditambah di tiga tempat: `services/signupLog.ts`, CHECK di tabel (migrasi baru), dan kalimatnya di `services/logPendaftaran.ts`. Jangan pernah meneruskan pesan galat, email, atau isi formulir.
+- Satu kunjungan = dari halaman masuk sampai Beranda, kodenya di HP (`sp_signup_visit`), berlaku tujuh hari. Hanya dicatat di myinsurepath.com dan aplikasi toko.
+
+## 30 Des 2026 — v2.98.0 Beranda Apps Mitra
+
+- Kepala Beranda (`AgHeroScene`): lapisan `public/art/melaju/*` satu petak 4,5 kali tingginya, diulang dan digeser CSS. Bila kecepatan jalan diubah, ubah juga putaran roda (`agb-putar`); ada ujinya.
+- Poster: topik, foto, dan kalimat hanya di `services/promoPoster.ts`. Foto baru wajib tanpa merek, pelat, atau wajah, dan dicatat di `public/art/LICENSE.md`. Tanpa harga, diskon, atau janji klaim. Pemilik tidak mau gambar promosi dari aset buatan sendiri.
+- Nav bar: angka naiknya ikon di `DockHills.tsx` harus sama dengan `[aria-current]` di `agent-nav.css`.
+- Kontes mitra belum dibuat: hadiah dan aturannya belum ada.
+
+## 26 Des 2026 — v2.97.0 Apps Mitra: game babak dua
+
+- Pemilik (26 Des): Tebak Kata 3 sampai 10 huruf, ada level atau hadiah, Catur dengan waktu tiap langkah dan komputer yang bisa tertawa, game balok jatuh gaya lama, Cari Beda tanpa batas, lalu "Tambah Ular juga". "Kerjakan lalu push and merge to main" berlaku untuk babak ini.
+- Level dan lencana saja; koin atau hadiah bernilai uang menunggu kata pemilik.
+- Kunci HP baru: `surepath:agent-game:{naik,tegel,ular,congklak,catur-waktu}:<agentId>`. Kunci `kata` ditambah `level`, `seen`, `run`, `hints`; isi lama tetap terbaca.
+- `FIRST_DAYS` di `game/kata.ts` memegang kata harian yang sudah dimainkan sebelum daftar kata berubah.
+- Aturan `congklakAturan.ts`, `ularAturan.ts`, `caturAturan.ts` sengaja tidak memakai nama yang hanya beda huruf besar dari layarnya (Mac dan iOS).
+- Gambarnya dari `scripts/art/game/tempat.py` (tempat dan benda Cari Beda) dan `tokoh.py` (tokoh, lencana, ubin, buah, papan, sampul).
+
+## 26 Des 2026 — v2.96.0 Admin: Angka bisnis dan menu lainnya
+
+- Halaman tanpa berkas di Admin memakai `components/shared/meja/Halaman.tsx`: `AngkaBisnis`, `PembayaranAdmin`, `KeamananAdmin`, `PengaturanAdmin` di `components/admin/meja/`. Hitungannya murni dan diuji (`services/angkaAdmin.ts`, `services/keamananAdmin.ts`).
+- Menu yang isinya belum pindah dibungkus `.mj-form.mj-menu` (meja.css bagian 13) dan memakai `adminUI.tsx` serta `admin/shared/*` yang sudah bergaya kertas. Layar baru jangan menulis kartu, tabel, atau dialog sendiri.
+- Kode database (peran, status, cara bayar, nama aksi) diterjemahkan hanya di `lib/namaAdmin.ts`.
+- Menu `analytics` dan tombol Angka bisnis di Beranda membuka halaman yang sama. Pilihan menu per peran masih tersimpan di browser (`SP_ROLE_PERMISSIONS`), hanya peran yang diubah yang disimpan.
 
 ## 26 Des 2026 — v2.94.0 Dashboard Admin: Meja kerja
 
 - Pemilik (25 Des): "Jika sdh selesai, lanjutkan ke admin dashboard". Tahap 1: rangka, Beranda, dan lima menu berkas (order, klaim, penarikan, perubahan polis, B2B). Menu lain masih isi lama di dalam rangka baru.
 - `AdminPortal.tsx` hanya rangka, izin, alamat, dan notifikasi. Aturan giliran di `services/berkasAdmin.ts`, keputusan di `services/adminBerkas.ts`; keduanya diuji. Uang hanya dikirim bila server menjawab `APPROVED` dan masa tunggunya lewat.
-- `PolicyOrdersAdmin`, `ClaimsAdminView`, `WithdrawalsAdminView`, dan `EndorsementsAdminView` tidak dipasang lagi. Filenya dibiarkan karena PR lain masih mengubahnya; hapus setelah PR itu selesai.
+- `PolicyOrdersAdmin` dan `EndorsementsAdminView` tidak dipasang lagi (`ClaimsAdminView` dan `WithdrawalsAdminView` sudah dihapus di v2.96.0). Filenya dibiarkan karena PR lain masih mengubahnya; hapus setelah PR itu selesai.
 - Pemuatan berkala 10 menit, dan segera saat ada notifikasi baru: server menghitung pembacaan daftar nasabah per jam (`_shared/bulkReadWatch.ts`).
 
 ## 26 Des 2026 — v2.93.0 Apps Mitra "Masuk dulu"
@@ -142,7 +187,7 @@
 ## 24 Des 2026 — v2.74.0 pengenalan Apps Mitra, kertas berlapis
 
 - Pemilik memilih arah A "Kertas berlapis" dari tiga arah. Set 6 adegan di `public/art/kertas/`, dibuat dengan `scripts/art/kertas/kertas.py` (Blender), dipasang lewat `components/agent/ui/PaperScene.tsx`.
-- `AgentWelcome` tampil sebelum masuk hanya di HP yang belum pernah dipakai mitra (`welcomeState.ts`, kunci `SP_AGENT_WELCOME_SEEN`). Tur setelah masuk (`AgentWelcomeTour`) melewati dua langkah pertama bagi yang sudah melihatnya.
+- Sebelum masuk, HP melihat layar depan berfoto (`AgentCover`, v2.102.0), lalu formulirnya di atas foto yang sama. `AgentWelcome` dibuka dari sana lewat "Cara kerjanya", hanya di HP yang belum pernah dipakai mitra (`welcomeState.ts`, kunci `SP_AGENT_WELCOME_SEEN`). Tur setelah masuk (`AgentWelcomeTour`) melewati dua langkah pertama bagi yang sudah melihatnya.
 
 ## 24 Des 2026 — v2.73.0 Apps Mitra bersih (Tahap 1 dari 4)
 

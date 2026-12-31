@@ -58,6 +58,19 @@ describe('stripAgentEarnings', () => {
     expect(stripAgentEarnings(null, ['x'])).toEqual([]);
   });
 
+  it('alasan penolakan dan jejak perbaikan order mitra hanya untuk mitranya', () => {
+    const src = {
+      ...order('agent-9'), insurer_decision: 'DECLINED', insurer_decision_notes: 'KTP tidak cocok', reviewer_notes: 'Insurer DECLINED: KTP tidak cocok',
+      vehicle_details: { make: 'Toyota', revisions: [{ no: 1 }], insurer_request: { kind: 'NOTE' }, sppa_consent_history: [{}] },
+    };
+    const [nasabah] = stripAgentEarnings([src], ['cust-1']);
+    expect(JSON.stringify(nasabah)).not.toContain('KTP tidak cocok');
+    expect(nasabah.vehicle_details).toEqual({ make: 'Toyota' });
+    expect(nasabah.insurer_decision).toBe('DECLINED');
+    const [mitra] = stripAgentEarnings([src], ['agent-9']);
+    expect(mitra).toBe(src);
+  });
+
   it('agent_id kosong tidak cocok dengan id kosong pemanggil', () => {
     const [row] = stripAgentEarnings([{ ...order(''), agent_id: null }], ['']);
     expect(row).not.toHaveProperty('commission_amount');

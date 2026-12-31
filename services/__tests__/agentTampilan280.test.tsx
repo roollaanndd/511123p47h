@@ -74,9 +74,12 @@ describe('Promosi di Beranda', () => {
   const owner = { name: 'Sari Dewi', code: 'SP-0012', phone: '081234567890' };
   it('offers ready-made posters to a partner who may sell', async () => {
     render(<AgentPromoBanner lang={Language.ID} owner={owner} />);
-    expect(screen.getAllByRole('button', { name: /Bagikan poster/ })).toHaveLength(3);
+    // v2.98.0: enam topik berfoto, urutannya diacak, kartu pertama tampil lebar.
+    const cards = screen.getAllByRole('button', { name: /Bagikan poster/ });
+    expect(cards).toHaveLength(6);
+    for (const card of cards) expect(card.querySelector('img')?.getAttribute('src')).toMatch(/^\/art\/promo\/[a-z-]+\.webp$/);
     fireEvent.click(screen.getByRole('button', { name: /Asuransi mobil/ }));
-    const sheet = await screen.findByRole('dialog');
+    const sheet = await screen.findByRole('dialog', { name: /Poster asuransi mobil/i });
     expect(within(sheet).getByRole('switch', { name: 'Tampilkan nomor HP saya' }).getAttribute('aria-checked')).toBe('false');
   });
   it('shows nothing when there is no promotion and nothing to sell yet', async () => {

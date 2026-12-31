@@ -85,57 +85,57 @@ const ARTICLES: Article[] = [
     slug: 'asuransi-all-risk-vs-tlo',
     title: 'Asuransi All Risk vs TLO: Pilih yang Mana?',
     category: 'Edukasi', readTime: '5 menit', date: '28 Mei 2025', illo: 'shieldCar', tint: 'rgba(22,163,74,0.35)',
-    excerpt: 'Bingung pilih All Risk atau TLO? Kita bedah perbedaannya lengkap dengan tarif OJK supaya kamu bisa pilih yang paling pas.',
+    excerpt: 'Bingung memilih All Risk atau TLO? Ini perbedaannya, lengkap dengan tarif OJK, supaya Anda bisa memilih yang pas.',
     sections: [
-      { h: 'Apa itu All Risk?', p: 'All Risk (Comprehensive) menanggung hampir semua risiko: benturan, lecet, banjir, kerusuhan, hingga tanggung jawab ke pihak ketiga. Cocok buat kamu yang mau ketenangan pikiran penuh.' },
+      { h: 'Apa itu All Risk?', p: 'All Risk (komprehensif) menanggung kerusakan sebagian maupun total, dari lecet sampai tabrakan besar, serta kehilangan. Banjir, kerusuhan, dan tanggung jawab ke pihak ketiga biasanya berupa perluasan yang dipilih terpisah.' },
       { h: 'Apa itu TLO?', p: 'TLO (Total Loss Only) hanya cair kalau kerugian ≥75% dari nilai kendaraan atau kendaraan dicuri dan tidak ditemukan. Preminya jauh lebih murah, tapi perlindungan terbatas.' },
-      { h: 'Tarif Resmi OJK', p: 'All Risk: 1,05–4,20% dari harga pertanggungan per tahun. TLO: 0,24–0,69%. Perbedaan bisa jutaan rupiah, jadi pilihan yang tepat hemat banyak.' },
-      { h: 'Kapan Pilih yang Mana?', p: 'Mobil baru atau masih kredit → All Risk supaya kamu tidak buntung kalau ada apa-apa. Mobil lama atau sudah lunas → TLO cukup, premi lebih ringan. Gunakan kalkulator SurePath untuk hitung selisihnya!' },
+      { h: 'Tarif Resmi OJK', p: 'Untuk mobil, tarif All Risk berada di 1,05% sampai 4,20% dari harga pertanggungan per tahun, dan TLO di 0,20% sampai 0,78%, tergantung harga mobil dan wilayah. Selisihnya bisa jutaan rupiah.' },
+      { h: 'Kapan Pilih yang Mana?', p: 'Mobil baru atau masih kredit biasanya memakai All Risk, karena kerusakan sebagian pun ditanggung. Mobil yang lebih tua atau sudah lunas sering cukup dengan TLO yang preminya lebih ringan. Kalkulator SurePath menunjukkan selisih keduanya.' },
     ],
   },
   {
     slug: 'cara-klaim-asuransi-mobil',
     title: 'Cara Klaim Asuransi Mobil yang Cepat dan Mudah',
     category: 'Panduan', readTime: '4 menit', date: '20 Mei 2025', illo: 'claim', tint: 'rgba(78,154,58,0.32)',
-    excerpt: 'Klaim asuransi tidak harus ribet. Ikuti 7 langkah ini dan klaim kamu bisa selesai lebih cepat dari yang kamu kira.',
+    excerpt: 'Klaim asuransi lebih lancar bila dokumennya lengkap sejak awal. Ini tujuh langkah yang biasanya dilalui.',
     sections: [
       { h: '7 Langkah Klaim', p: '1) Foto kejadian dari berbagai sudut. 2) Buat laporan polisi jika ada pihak ketiga atau pencurian. 3) Hubungi insurer dalam 3×24 jam. 4) Isi formulir klaim digital. 5) Survei kendaraan dijadwalkan. 6) Perbaikan di bengkel rekanan resmi. 7) Kendaraan selesai diperbaiki & diserahkan.' },
       { h: 'Dokumen yang Dibutuhkan', p: 'SIM & STNK yang masih berlaku, polis asuransi, foto kerusakan, dan (jika ada) surat keterangan dari polisi.' },
-      { h: 'Tips Klaim Lebih Cepat via SurePath', p: 'Upload semua dokumen di app SurePath — prosesnya paperless dan tim kita bantu pantau status klaim kamu sampai beres. Rata-rata klaim selesai 3–5 hari kerja.' },
+      { h: 'Tips Klaim Lebih Cepat via SurePath', p: 'Bila polis Anda diajukan lewat SurePath, laporkan klaim lewat Apps Mitra atau Portal Perusahaan dan unggah fotonya di sana. Foto klaim diperiksa sebelum diteruskan, dan setiap tahap terlihat sampai perusahaan asuransi memutuskan. Lama prosesnya bergantung pada kelengkapan dokumen dan perusahaan asuransi.' },
     ],
   },
   {
     slug: 'premi-asuransi-mobil-2025',
     title: 'Berapa Premi Asuransi Mobil 2025? Panduan Tarif OJK',
     category: 'Info Tarif', readTime: '6 menit', date: '12 Mei 2025', illo: 'tariff', tint: 'rgba(5,150,105,0.34)',
-    excerpt: 'OJK menetapkan batas tarif premi resmi berdasarkan wilayah. Cek tarif 2025 dan hitung estimasi premi mobilmu di sini.',
+    excerpt: 'OJK menetapkan batas tarif premi menurut harga mobil dan wilayah. Ini rentangnya, dan cara menghitung estimasi premi mobil Anda.',
     sections: [
-      { h: 'Tarif Wilayah 1 (Sumatera & Kepulauan)', p: 'All Risk: 1,05–2,08% | TLO: 0,24–0,44%. Wilayah ini umumnya punya tarif lebih rendah karena risiko kecelakaan lebih kecil.' },
-      { h: 'Tarif Wilayah 2 (DKI Jakarta, Jabar, Banten)', p: 'All Risk: 1,05–3,10% | TLO: 0,25–0,57%. Jabodetabek masuk sini — kepadatan lalu lintas tinggi membuat tarif sedikit lebih mahal.' },
-      { h: 'Tarif Wilayah 3 (Selain W1 & W2)', p: 'All Risk: 1,05–4,20% | TLO: 0,28–0,69%. Contoh: mobil Rp 200 juta di Jabodetabek → All Risk sekitar Rp 2,1–6,2 juta/tahun.' },
-      { h: 'Cara Kurangi Premi', p: 'Sesuaikan uang pertanggungan dengan nilai pasar kendaraan, tambah add-on hanya yang benar-benar perlu, dan bandingkan penawaran dari beberapa perusahaan asuransi sekaligus di SurePath.' },
+      { h: 'Tarif Wilayah 1 (Sumatera & Kepulauan)', p: 'All Risk: 1,05% sampai 4,20% | TLO: 0,20% sampai 0,69%. Tarif tertinggi berlaku untuk mobil seharga sampai Rp 125 juta.' },
+      { h: 'Tarif Wilayah 2 (DKI Jakarta, Jabar, Banten)', p: 'All Risk: 1,05% sampai 3,59% | TLO: 0,20% sampai 0,78%. Jabodetabek termasuk wilayah ini.' },
+      { h: 'Tarif Wilayah 3 (Selain W1 & W2)', p: 'All Risk: 1,05% sampai 2,96% | TLO: 0,20% sampai 0,56%. Sebagai contoh, mobil seharga Rp 200 juta di Jabodetabek (wilayah 2) dengan All Risk dikenai 2,47% sampai 2,72%, atau sekitar Rp 4,9 juta sampai Rp 5,4 juta per tahun sebelum perluasan.' },
+      { h: 'Cara Kurangi Premi', p: 'Sesuaikan nilai pertanggungan dengan harga pasar kendaraan, pilih perluasan yang memang perlu, dan bandingkan penawaran dari beberapa perusahaan asuransi.' },
     ],
   },
   {
     slug: 'cara-daftar-mitra-asuransi',
     title: 'Cara Daftar Jadi Mitra Asuransi — Panduan Lengkap',
     category: 'Karir', readTime: '4 menit', date: '5 Mei 2025', illo: 'agent', tint: 'rgba(34,197,94,0.32)',
-    excerpt: 'Ingin income sampingan fleksibel? Jadi mitra asuransi di SurePath bisa kamu mulai dari nol — tanpa modal besar.',
+    excerpt: 'Ingin menawarkan asuransi kendaraan dari HP? Ini cara mendaftar sebagai mitra SurePath, tanpa biaya pendaftaran.',
     sections: [
-      { h: 'Syarat & Sertifikasi OJK', p: 'Untuk asuransi jiwa kamu butuh sertifikasi AAJI; untuk asuransi umum (termasuk kendaraan) butuh AAUI. Cek syarat lisensi yang berlaku sebelum mulai menjual.' },
-      { h: 'Langkah Daftar di SurePath', p: '1) Klik "Daftar Mitra" di app. 2) Isi data diri & upload KTP secara sukarela — data pribadimu tidak dibagikan ke perusahaan asuransi, mereka hanya menerima kode agenmu. 3) Selesaikan training online. 4) Akun aktif dalam 3–5 hari kerja — dan kamu siap mulai jual.' },
+      { h: 'Syarat & Sertifikasi OJK', p: 'Penjualan asuransi jiwa memerlukan sertifikasi AAJI, sedangkan asuransi umum, termasuk kendaraan, memerlukan sertifikasi AAUI. Periksa syarat yang berlaku untuk produk yang ingin Anda tawarkan.' },
+      { h: 'Langkah Daftar di SurePath', p: '1) Buka SurePath Mitra dari browser dan daftar dengan email atau akun Google. 2) Data diri diminta saat dipakai: nama dan WhatsApp saat penawaran pertama, NIK dan perjanjian sebelum order pertama, foto KTP saat komisi pertama dicairkan. 3) Perusahaan asuransi hanya menerima kode mitra Anda, bukan data pribadi Anda.' },
       { h: 'Potensi Penghasilan', p: 'Komisi dihitung per polis yang diterbitkan, dan besarannya tergantung produk serta perusahaan asuransi. Penghasilan tiap mitra berbeda, tergantung berapa polis yang berhasil terjual.' },
-      { h: 'Keuntungan Bergabung', p: 'Jadwal fleksibel, tools gratis (CRM, kalkulator, materi marketing), dan leads organik dari platform — kamu fokus closing, SurePath urus sisanya.' },
+      { h: 'Keuntungan Bergabung', p: 'Jadwal Anda atur sendiri. Di aplikasi ada pembaca STNK, perbandingan penawaran, pemeriksaan foto oleh Pathy, dan Dompet untuk komisi.' },
     ],
   },
   {
     slug: 'manfaat-asuransi-perjalanan',
-    title: 'Manfaat Asuransi Perjalanan yang Wajib Kamu Tahu',
+    title: 'Manfaat Asuransi Perjalanan yang Perlu Anda Tahu',
     category: 'Edukasi', readTime: '3 menit', date: '28 Apr 2025', illo: 'travel', tint: 'rgba(20,184,166,0.32)',
-    excerpt: 'Perjalanan kamu bisa berubah mendadak. Asuransi perjalanan pastikan kamu tidak harus menanggung biaya tak terduga sendirian.',
+    excerpt: 'Perjalanan bisa berubah mendadak. Asuransi perjalanan membantu menanggung biaya tak terduga di jalan.',
     sections: [
       { h: 'Apa yang Ditanggung?', p: 'Kecelakaan & sakit di luar negeri, pembatalan / penundaan penerbangan, kehilangan bagasi, dan evakuasi medis darurat — semuanya ter-cover dalam satu polis.' },
-      { h: 'Berapa Biayanya?', p: 'Domestik mulai Rp 15 ribu/hari; internasional mulai Rp 50 ribu/hari. Sangat murah dibanding risiko biaya RS di Singapura yang bisa tembus Rp 50–100 juta.' },
+      { h: 'Berapa Biayanya?', p: 'Premi bergantung pada tujuan, lama perjalanan, dan manfaat yang dipilih. Bandingkan dengan biaya rawat inap di luar negeri, yang bisa mencapai puluhan juta rupiah.' },
       { h: 'Kenapa Wajib, Terutama ke Luar Negeri?', p: 'Banyak negara (termasuk Schengen) mewajibkan asuransi perjalanan. Tanpa itu, satu kali dirawat di luar negeri bisa menguras tabungan bertahun-tahun.' },
       { h: 'Beli di SurePath — Semudah Itu', p: 'Asuransi perjalanan di SurePath sedang kami siapkan bersama perusahaan asuransi mitra. Daftar minat di halaman produk, dan kami kabari saat sudah bisa dibeli.' },
     ],
@@ -222,7 +222,7 @@ function ArticleView({ a, onBack, onSignIn }: { a: Article; onBack: () => void; 
         ))}
         {/* CTA */}
         <div style={{ marginTop: 48, background: 'linear-gradient(135deg,rgba(141,198,63,0.14),rgba(141,198,63,0.04))', border: '1px solid rgba(141,198,63,0.25)', borderRadius: 18, padding: 36, textAlign: 'center' }}>
-          <h3 style={{ color: '#141816', fontSize: 22, fontWeight: 800, marginBottom: 8, letterSpacing: '-0.02em' }}>Mau coba hitung premi kamu?</h3>
+          <h3 style={{ color: '#141816', fontSize: 22, fontWeight: 800, marginBottom: 8, letterSpacing: '-0.02em' }}>Mau coba menghitung premi?</h3>
           <p style={{ color: '#4A504C', marginBottom: 22, fontSize: 14 }}>Bandingkan penawaran dari perusahaan asuransi berizin OJK, gratis dan tanpa daftar dulu.</p>
           <button onClick={onSignIn} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, background: '#187038', color: '#fff', border: 'none', borderRadius: 12, padding: '13px 30px', fontWeight: 800, fontSize: 15, cursor: 'pointer' }}>
             Hitung Sekarang <ArrowRight size={16} />
@@ -298,7 +298,7 @@ function BlogListing({ onSelect }: { onBack: () => void; onSelect: (slug: string
           <h1 style={{ fontSize: 'clamp(30px,6vw,42px)', fontWeight: 700, color: '#141816', margin: '8px 0 12px', letterSpacing: '-0.025em', lineHeight: 1.05, fontFamily: 'Sora, Inter, sans-serif' }}>
             Tips dan panduan asuransi yang gampang dipahami.
           </h1>
-          <p style={{ color: '#4A504C', fontSize: 16, lineHeight: 1.6 }}>Edukasi, tarif resmi OJK, dan cara klaim — semua dikupas tuntas biar kamu makin yakin sebelum beli.</p>
+          <p style={{ color: '#4A504C', fontSize: 16, lineHeight: 1.6 }}>Edukasi, tarif resmi OJK, dan cara klaim — semuanya dijelaskan supaya Anda yakin sebelum memilih.</p>
         </div>
 
         {/* Featured */}

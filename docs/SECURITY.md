@@ -149,7 +149,7 @@ Verified in `vercel.json:1-25`:
 | Permissions-Policy | `camera=(self), microphone=(), geolocation=(self), payment=()` |
 | X-XSS-Protection | `1; mode=block` |
 | Cross-Origin-Opener-Policy | `same-origin-allow-popups` |
-| Cross-Origin-Resource-Policy | `same-origin` |
+| Cross-Origin-Resource-Policy | `same-origin`; khusus gambar email di `/email/*` `cross-origin`, karena dibuka dari aplikasi email |
 
 CSP:
 ```

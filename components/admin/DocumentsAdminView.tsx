@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { FileText, Image, User, Eye, Filter, Search, FileImage, Shield, ClipboardCheck, ScrollText } from 'lucide-react';
 import { getAllOrders, getAllAgreements, callGateway, supabase, resolveDocumentUrl } from '../../services/supabaseService';
 import { safeAdminUrl } from '../../services/adminSecurity';
+import { namaStatusDokumen } from '../../lib/namaAdmin';
 import ModuleIcon from '../shared/ModuleIcon';
 import { SecureDocImage, SecureDocLink } from '../shared/SecureDoc';
 
@@ -26,23 +27,23 @@ interface DocItem {
 type FilterTab = 'all' | DocType;
 
 const TYPE_META: Record<DocType, { label: string; badgeCls: string; icon: React.ElementType }> = {
-  policy:  { label: 'Policy Doc',      badgeCls: 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/20',   icon: FileText  },
-  vehicle: { label: 'Vehicle Image',   badgeCls: 'bg-green-500/15 text-green-700 dark:text-green-400 border-green-500/20', icon: Image     },
+  policy:  { label: 'Dokumen polis',      badgeCls: 'bg-blue-500/15 text-blue-700 dark:text-blue-400 border-blue-500/20',   icon: FileText  },
+  vehicle: { label: 'Foto kendaraan',   badgeCls: 'bg-green-500/15 text-green-700 dark:text-green-400 border-green-500/20', icon: Image     },
   stnk:    { label: 'STNK',            badgeCls: 'bg-violet-500/15 text-violet-700 dark:text-violet-400 border-violet-500/20', icon: FileImage },
-  'survey-report': { label: 'Laporan Audit Survey', badgeCls: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 border-cyan-500/20', icon: ClipboardCheck },
+  'survey-report': { label: 'Laporan survei', badgeCls: 'bg-cyan-500/15 text-cyan-700 dark:text-cyan-400 border-cyan-500/20', icon: ClipboardCheck },
   ktp:     { label: 'KTP',             badgeCls: 'bg-amber-500/15 text-amber-800 dark:text-amber-400 border-amber-500/20', icon: User      },
-  claim:   { label: 'Claim Photo',     badgeCls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/20',    icon: Shield    },
-  agreement: { label: 'Perjanjian Mitra', badgeCls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20', icon: ScrollText },
+  claim:   { label: 'Foto klaim',     badgeCls: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/20',    icon: Shield    },
+  agreement: { label: 'Perjanjian mitra', badgeCls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 border-emerald-500/20', icon: ScrollText },
 };
 
 const FILTER_TABS: { id: FilterTab; label: string }[] = [
   { id: 'all',            label: 'Semua'             },
   { id: 'policy',         label: 'Polis'             },
-  { id: 'vehicle',        label: 'Foto Kendaraan'    },
+  { id: 'vehicle',        label: 'Foto kendaraan'    },
   { id: 'stnk',           label: 'STNK'              },
-  { id: 'survey-report',  label: 'Laporan Audit'     },
+  { id: 'survey-report',  label: 'Laporan survei'     },
   { id: 'ktp',            label: 'KTP'               },
-  { id: 'claim',          label: 'Foto Klaim'        },
+  { id: 'claim',          label: 'Foto klaim'        },
   { id: 'agreement',      label: 'Perjanjian'        },
 ];
 
@@ -90,7 +91,7 @@ const DocCard: React.FC<{ doc: DocItem }> = ({ doc }) => {
           <div className="flex flex-col items-center gap-2 opacity-40">
             <ModuleIcon id="documents" size={48} />
             <span className="text-2xs font-bold uppercase tracking-widest text-ds-ink3">
-              {doc.isPdf ? 'PDF' : 'Document'}
+              {doc.isPdf ? 'PDF' : 'Gambar'}
             </span>
           </div>
         )}
@@ -118,7 +119,7 @@ const DocCard: React.FC<{ doc: DocItem }> = ({ doc }) => {
               ? 'bg-rose-500/10 text-rose-700 dark:text-rose-300'
               : 'bg-amber-500/10 text-amber-800 dark:text-amber-400'
           }`}>
-            {doc.status}
+            {namaStatusDokumen(doc.status)}
           </span>
         </div>
         {/* Open button */}
@@ -255,7 +256,7 @@ const DocumentsAdminView: React.FC = () => {
               id: `user-ktp-${u.id ?? u.email}`,
               type: 'ktp',
               url: u.ktp_document_url,
-              ownerName: u.name ?? u.email ?? 'Unknown',
+              ownerName: u.name ?? u.email ?? 'Tanpa nama',
               ref: u.email ?? u.id ?? '',
               status: u.role ?? 'USER',
               date: u.created_at ?? '',
@@ -275,7 +276,7 @@ const DocumentsAdminView: React.FC = () => {
                 id: `claim-photo-${c.id}-${idx}`,
                 type: 'claim',
                 url: photo,
-                ownerName: c.claimant_name ?? 'Unknown',
+                ownerName: c.claimant_name ?? 'Tanpa nama',
                 ref: c.claim_number ?? c.id,
                 status: c.status ?? 'SUBMITTED',
                 date: c.created_at ?? '',
@@ -363,11 +364,11 @@ const DocumentsAdminView: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             {[
               { label: 'Polis',              count: counts.policy,  cls: 'bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-500/20'   },
-              { label: 'Foto Kendaraan',     count: counts.vehicle, cls: 'bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20' },
+              { label: 'Foto kendaraan',     count: counts.vehicle, cls: 'bg-green-500/10 text-green-700 dark:text-green-400 border-green-500/20' },
               { label: 'STNK',               count: counts.stnk,    cls: 'bg-violet-500/10 text-violet-700 dark:text-violet-400 border-violet-500/20' },
-              { label: 'Laporan Audit',      count: counts['survey-report'], cls: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20' },
+              { label: 'Laporan survei',      count: counts['survey-report'], cls: 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border-cyan-500/20' },
               { label: 'KTP',                count: counts.ktp,     cls: 'bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-500/20' },
-              { label: 'Foto Klaim',         count: counts.claim,   cls: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20'    },
+              { label: 'Foto klaim',         count: counts.claim,   cls: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/20'    },
               { label: 'Perjanjian',         count: counts.agreement, cls: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20' },
             ].map(chip => (
               <span key={chip.label} className={`text-2xs font-black uppercase tracking-widest px-3 py-1 rounded-full border ${chip.cls}`}>
@@ -404,7 +405,7 @@ const DocumentsAdminView: React.FC = () => {
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Cari nama / nomor..."
+            placeholder="Cari nama atau nomor"
             className="pl-9 pr-4 py-2 rounded-xl bg-ds-card2 border border-ds-border text-xs text-ds-ink placeholder-gray-600 outline-none focus:border-emerald-500/40 w-56"
           />
         </div>
@@ -428,7 +429,7 @@ const DocumentsAdminView: React.FC = () => {
               onClick={() => { setSearch(''); setFilter('all'); }}
               className="text-2xs font-black uppercase tracking-widest text-ds-green hover:text-emerald-400"
             >
-              Reset filter
+              Hapus saringan
             </button>
           )}
         </div>

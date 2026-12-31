@@ -1,6 +1,7 @@
 import { UserRole } from '../../types';
 import { type Language } from '../../types';
 import type { Dispatch, SetStateAction } from 'react';
+import { isCustomerPortalOpen } from '../../services/customerPortal';
 
 export const ADMIN_ROLES = [
   UserRole.MASTER_ADMIN,
@@ -79,7 +80,14 @@ export const effectiveAppsFor = (user: any): string[] => {
   const roleApp = roleToAppId(user?.role);
   // B2B_CLIENT routes through its own branch (role check in the render), so its
   // role-derived app is CUSTOMER — the union below never grants it /agapps.
-  return base.includes(roleApp) ? base : [...base, roleApp];
+  const apps = base.includes(roleApp) ? base : [...base, roleApp];
+  // Portal nasabah ditutup sementara (services/customerPortal.ts): akun yang
+  // punya aplikasi lain langsung ke sana, bukan ke layar pilihan yang salah
+  // satu kartunya buntu. Yang hanya nasabah tetap ke /custapp dan melihat
+  // keterangannya.
+  if (isCustomerPortalOpen()) return apps;
+  const others = apps.filter(a => a !== 'CUSTOMER');
+  return others.length > 0 ? others : apps;
 };
 
 export const rolePath = (user: any): string => {
@@ -144,6 +152,7 @@ export const hasAppAccess = (user: any, app: 'CUSTOMER' | 'AGENT' | 'OPERATOR' |
 export const MARKETING_PAGES: Record<string, any> = {
   '/products': null,
   '/ai': null,
+  '/perusahaan': null,
   '/how-it-works': null,
   '/about': null,
   '/contact': null,

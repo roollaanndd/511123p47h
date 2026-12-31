@@ -36,7 +36,7 @@ export interface WaAutomationConfig {
 export interface WaAutomationEventMeta {
   key: WaAutomationEventKey;
   title: string;
-  audience: 'Agen' | 'Nasabah' | 'Agen & Nasabah' | 'PIC Asuransi';
+  audience: 'Mitra' | 'Nasabah' | 'Mitra dan nasabah' | 'Asuransi';
   trigger: string;
   defaultTemplate: string;
 }
@@ -44,51 +44,51 @@ export interface WaAutomationEventMeta {
 export const WA_AUTOMATION_EVENTS: readonly WaAutomationEventMeta[] = [
   {
     key: 'PAYMENT_CONFIRMED',
-    title: 'Pembayaran Premi Diterima',
-    audience: 'Agen & Nasabah',
-    trigger: 'Otomatis saat webhook DOKU mengonfirmasi pelunasan premi',
+    title: 'Pembayaran diterima',
+    audience: 'Mitra dan nasabah',
+    trigger: 'Saat pembayaran premi dikonfirmasi',
     defaultTemplate: 'payment_confirmed',
   },
   {
     key: 'POLICY_ISSUED',
-    title: 'Polis Disetujui & Terbit',
-    audience: 'Agen & Nasabah',
-    trigger: 'Otomatis saat Admin/Asuransi mengubah order ke APPROVED atau ISSUED',
+    title: 'Polis terbit',
+    audience: 'Mitra dan nasabah',
+    trigger: 'Saat order disetujui atau polisnya terbit',
     defaultTemplate: 'policy_issued',
   },
   {
     key: 'ORDER_REJECTED',
-    title: 'Pengajuan Ditolak / Revisi',
-    audience: 'Agen',
-    trigger: 'Otomatis saat pengajuan polis ditolak beserta catatan underwriting',
+    title: 'Pengajuan ditolak',
+    audience: 'Mitra',
+    trigger: 'Saat pengajuan polis ditolak, beserta alasannya',
     defaultTemplate: 'order_revision_needed',
   },
   {
     key: 'AGENT_VERIFIED',
-    title: 'Akun Agen Diverifikasi',
-    audience: 'Agen',
-    trigger: 'Otomatis saat Admin/Operator menyetujui pendaftaran Mitra/Agen baru',
+    title: 'Mitra disetujui',
+    audience: 'Mitra',
+    trigger: 'Saat mitra baru disetujui',
     defaultTemplate: 'agent_welcome_verified',
   },
   {
     key: 'WITHDRAWAL_APPROVED',
-    title: 'Pencairan Komisi Disetujui',
-    audience: 'Agen',
-    trigger: 'Otomatis saat penarikan dana agen mencapai final APPROVED oleh Finance',
+    title: 'Penarikan disetujui',
+    audience: 'Mitra',
+    trigger: 'Saat penarikan saldo mitra selesai disetujui',
     defaultTemplate: 'commission_withdrawal_approved',
   },
   {
     key: 'RENEWAL_REMINDER',
-    title: 'Pengingat Perpanjangan Polis',
+    title: 'Pengingat perpanjangan',
     audience: 'Nasabah',
-    trigger: 'Digunakan untuk reminder H-30 / H-7 jatuh tempo polis aktif',
+    trigger: '30 dan 7 hari sebelum polis berakhir',
     defaultTemplate: 'renewal_reminder',
   },
   {
     key: 'INSURER_FOLLOWUP',
-    title: 'Follow-Up Review Asuransi',
-    audience: 'PIC Asuransi',
-    trigger: 'Follow-up otomatis untuk pengajuan yang belum direspon asuransi >24 jam',
+    title: 'Pengingat untuk asuransi',
+    audience: 'Asuransi',
+    trigger: 'Saat asuransi belum menjawab lebih dari 24 jam',
     defaultTemplate: 'insurer_review_followup',
   },
 ] as const;

@@ -33,6 +33,9 @@ export const AGENT_SCREEN_SLUGS: Record<string, string> = {
   'game-beda': 'game-beda',
   'game-kata': 'game-kata',
   'game-tumpuk': 'game-tumpuk',
+  'game-tegel': 'game-tegel',
+  'game-ular': 'game-ular',
+  'game-congklak': 'game-congklak',
 };
 
 const SCREEN_BY_SLUG: Record<string, string> = {

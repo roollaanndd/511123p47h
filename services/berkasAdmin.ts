@@ -16,7 +16,12 @@ import {
   type Berkas, type PihakBerkas, type SumberPengajuan,
 } from './berkas';
 import { insurerStage } from './insurerWorkflow';
+import { describeRequest } from './insurerOrderQueue';
 import { jawabanTerakhir } from '../supabase/functions/_shared/b2bClaim';
+import {
+  MAX_REVISIONS, isResubmitted, lastRevision, readInsurerRequest, readRevisions, reasonOf, revisionNeeded,
+  type InsurerRequest, type RevisableOrder,
+} from '../supabase/functions/_shared/orderRevision';
 
 export type OrderAdmin = SpPolicyOrder & {
   insurer_decision?: 'APPROVED' | 'REQUEST_INFO' | 'DECLINED' | null;
@@ -55,8 +60,8 @@ const angka = (v: unknown): number | null => {
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 };
-const low = (...v: Array<string | number | null | undefined>) =>
-  v.filter((x) => x !== null && x !== undefined && x !== '').join(' ').toLowerCase();
+const low = (...v: Array<string | number | false | null | undefined>) =>
+  v.filter((x) => x !== null && x !== undefined && x !== '' && x !== false).join(' ').toLowerCase();
 const waktu = (iso?: string | null) => (iso ? Date.parse(iso) || 0 : 0);
 
 const kendaraan = (vd: Record<string, any> | null | undefined) => ({
@@ -64,11 +69,118 @@ const kendaraan = (vd: Record<string, any> | null | undefined) => ({
   pelat: String(vd?.plate_number ?? vd?.plate ?? `${vd?.plateCode ?? ''} ${vd?.plateNum ?? ''} ${vd?.plateSuffix ?? ''}`).trim(),
 });
 
+/* ── Order yang ditolak, diminta tambahan, lalu diperbaiki ───────────────── */
+//
+// Aturannya di supabase/functions/_shared/orderRevision.ts: order yang ditolak
+// atau diminta tambahan diperbaiki pengirimnya, dikirim ulang, lalu menunggu
+// keputusan baru ("Pending"). Di sini hanya cara membacanya untuk tim SurePath,
+// dipakai Meja kerja Admin dan aplikasi Operator.
+
+/** Order di mata tim SurePath; kolom yang tidak dikirim server boleh kosong. */
+export type OrderDiperiksa = RevisableOrder & {
+  agent_id?: string | null;
+  client_id?: string | null;
+  created_at?: string | null;
+  insurer_name?: string | null;
+  /** Hanya ada bila server menyembunyikan akun mitranya (akun admin milik asuransi). */
+  order_source?: string | null;
+};
+
+/** Alasan siap pakai saat SurePath menolak order. Mitra memperbaiki order dari kalimat ini. */
+export const ALASAN_TOLAK_ORDER: string[] = [
+  'Foto kendaraan kurang jelas, mohon kirim ulang dengan pencahayaan cukup.',
+  'Mohon lengkapi foto STNK yang masih berlaku.',
+  'Nomor rangka atau nomor mesin berbeda dengan STNK.',
+  'Kendaraan di luar ketentuan usia pertanggungan.',
+];
+
+/** Order yang dibuat nasabah sendiri menyimpan akunnya di kedua kolom. */
+export const orderMitra = (o: OrderDiperiksa): boolean =>
+  (o.order_source ? o.order_source === 'MITRA' : !!o.agent_id && o.agent_id !== o.client_id);
+
+/** Sejak kapan order menunggu keputusan: waktu kirim ulang bila sudah diperbaiki. */
+export const menungguSejak = (o: OrderDiperiksa): string =>
+  (isResubmitted(o) ? lastRevision(o.vehicle_details)?.at : null) ?? o.created_at ?? '';
+
+/** "Foto ulang: Depan, Nomor rangka"; null bila asuransi hanya menulis catatan. */
+export const kalimatPermintaan = (r: InsurerRequest | null | undefined): string | null => (r && r.kind !== 'NOTE' ? describeRequest(r) : null);
+
+export interface PerluPerbaikan {
+  /** Siapa yang harus bergerak sekarang. */
+  pihak: 'mitra' | 'nasabah';
+  /** true = ditolak; false = asuransi meminta tambahan. */
+  ditolak: boolean;
+  /** Yang menolak atau meminta: nama asuransinya, atau SurePath. */
+  pemutus: string;
+  /** Permintaan terstruktur dari asuransi, bila ada. */
+  diminta: string | null;
+  /** Kalimat yang dibaca pengirimnya. */
+  alasan: string;
+  sejak: string | null;
+  /** Batas kirim ulang sudah habis: mitra tidak bisa mengirim lagi dari aplikasi. */
+  habis: boolean;
+}
+
+/** Order yang sedang menunggu diperbaiki, beserta alasannya; null bila tidak. */
+export function perluPerbaikan(o: OrderDiperiksa): PerluPerbaikan | null {
+  const sebab = revisionNeeded(o);
+  if (!sebab) return null;
+  const surepath = sebab === 'REJECTED_BY_SUREPATH';
+  return {
+    pihak: orderMitra(o) ? 'mitra' : 'nasabah',
+    ditolak: sebab !== 'REQUEST_INFO',
+    pemutus: surepath ? 'SurePath' : o.insurer_name || 'Asuransi',
+    diminta: sebab === 'REQUEST_INFO' ? kalimatPermintaan(readInsurerRequest(o.vehicle_details)) : null,
+    alasan: reasonOf(o),
+    sejak: (surepath ? null : o.insurer_decision_at) ?? o.reviewed_at ?? null,
+    habis: readRevisions(o.vehicle_details).length >= MAX_REVISIONS,
+  };
+}
+
+export interface CatatanPerbaikan {
+  no: number;
+  /** Kapan dikirim ulang. */
+  pada: string;
+  pemutus: string;
+  ditolak: boolean;
+  /** Kapan ditolak atau diminta. */
+  diputus: string | null;
+  diminta: string | null;
+  alasan: string;
+  diubah: string[];
+  dokumen: number;
+  catatan: string;
+}
+
+/** Semua perbaikan order ini, dari yang terbaru. */
+export function riwayatPerbaikan(o: OrderDiperiksa): CatatanPerbaikan[] {
+  return readRevisions(o.vehicle_details).map((r, i): CatatanPerbaikan => ({
+    no: Number(r.no) || i + 1,
+    pada: r.at,
+    pemutus: r.after === 'REJECTED_BY_SUREPATH' ? 'SurePath' : o.insurer_name || 'Asuransi',
+    ditolak: r.after !== 'REQUEST_INFO',
+    diputus: r.decided_at ?? null,
+    diminta: r.after === 'REQUEST_INFO' ? kalimatPermintaan(r.request) : null,
+    alasan: String(r.reason ?? '').trim(),
+    diubah: Array.isArray(r.changed) ? r.changed.map(String) : [],
+    dokumen: Number(r.documents) || 0,
+    catatan: String(r.note ?? '').trim(),
+  })).reverse();
+}
+
+/** "Diperbaiki: Nomor rangka, Warna. 2 foto atau dokumen baru." */
+export function isiPerbaikan(c: Pick<CatatanPerbaikan, 'diubah' | 'dokumen'>): string {
+  return [c.diubah.length ? `Diperbaiki: ${c.diubah.join(', ')}.` : '', c.dokumen > 0 ? `${c.dokumen} foto atau dokumen baru.` : ''].filter(Boolean).join(' ')
+    || 'Tidak ada data atau foto yang diubah, hanya penjelasan.';
+}
+
 /* ── Order polis ─────────────────────────────────────────────────────────── */
 
 export function berkasOrderAdmin(o: OrderAdmin): Berkas<OrderAdmin> {
   const { nama, pelat } = kendaraan(o.vehicle_details);
-  const pengirim: PihakBerkas = o.agent_id && o.agent_id !== o.client_id ? 'mitra' : 'nasabah';
+  const pengirim: PihakBerkas = orderMitra(o) ? 'mitra' : 'nasabah';
+  const diperbaiki = isResubmitted(o);
+  const perbaikan = perluPerbaikan(o);
   const dibuat = o.created_at ?? '';
   const dasar = {
     id: idBerkas('order', o.id), jenis: 'order' as const, nomor: o.order_number ?? o.id.slice(0, 8),
@@ -77,9 +189,9 @@ export function berkasOrderAdmin(o: OrderAdmin): Berkas<OrderAdmin> {
     ikon: (nama || pelat ? 'car' : 'policy') as Berkas['ikon'],
     nilai: angka(o.total_premium), unit: null,
     tahapan: ['Diajukan', 'Ditinjau', 'Disetujui', 'Polis terbit'],
-    batal: false, baru: null, batasJam: BATAS_JAM,
+    batal: false, baru: null as string | null, batasJam: BATAS_JAM,
     // KTP ikut dicari seperti di daftar lama, tetapi tidak pernah tampil di baris.
-    cari: low(o.order_number, o.client_name, o.client_ktp, o.product_name, o.policy_number, o.insurer_name, nama, pelat, 'order polis'),
+    cari: low(o.order_number, o.client_name, o.client_ktp, o.product_name, o.policy_number, o.insurer_name, nama, pelat, 'order polis', diperbaiki && 'pending sudah diperbaiki'),
     sumber: o,
   };
   switch (insurerStage({ ...o, created_at: dibuat })) {
@@ -87,12 +199,19 @@ export function berkasOrderAdmin(o: OrderAdmin): Berkas<OrderAdmin> {
       return { ...dasar, tahap: 4, giliran: null, perlu: null, status: 'Polis terbit', sejak: o.issued_at ?? o.updated_at ?? dibuat };
     case 'EPOLICY':
       return { ...dasar, tahap: 2, giliran: 'sp', perlu: 'terbitkan', status: 'Terbitkan polis', sejak: o.reviewed_at ?? o.insurer_decision_at ?? o.updated_at ?? dibuat };
-    case 'CLOSED':
-      return { ...dasar, tahap: 1, giliran: null, perlu: null, batal: true, status: o.status === 'CANCELLED' ? 'Dibatalkan' : 'Ditolak', sejak: o.reviewed_at ?? o.updated_at ?? dibuat };
+    case 'CLOSED': {
+      // Yang ditolak tetap di kelompok selesai (mitra boleh saja tidak melanjutkan),
+      // tetapi barisnya menyebut siapa yang bisa bergerak berikutnya.
+      const status = o.status === 'CANCELLED' ? 'Dibatalkan' : perbaikan?.pihak === 'mitra' && !perbaikan.habis ? 'Ditolak, menunggu mitra' : 'Ditolak';
+      return { ...dasar, tahap: 1, giliran: null, perlu: null, batal: true, status, sejak: o.reviewed_at ?? o.updated_at ?? dibuat };
+    }
     case 'INFO':
       return { ...dasar, tahap: 1, giliran: pengirim, perlu: null, status: `Menunggu ${pengirim}`, sejak: o.insurer_decision_at ?? o.updated_at ?? dibuat };
     default:
-      return { ...dasar, tahap: o.status === 'UNDER_REVIEW' ? 1 : 0, giliran: 'sp', perlu: 'tinjau', status: 'Tinjau order', sejak: dibuat };
+      return {
+        ...dasar, tahap: o.status === 'UNDER_REVIEW' ? 1 : 0, giliran: 'sp', perlu: 'tinjau',
+        status: diperbaiki ? 'Pending' : 'Tinjau order', baru: diperbaiki ? 'Sudah diperbaiki' : null, sejak: menungguSejak(o),
+      };
   }
 }
 
@@ -324,5 +443,8 @@ export function susunBerkasAdmin(d: SumberAdmin, now = Date.now()): BerkasAdmin[
   // Asuransi yang lewat 24 jam menjadi pekerjaan SurePath: menindaklanjutinya.
   return semua.map((b) => (b.giliran === 'ins' && telatBerkas(b, now) ? { ...b, perlu: 'kejar' as const, status: 'Hubungi asuransi' } : b)) as BerkasAdmin[];
 }
+
+/** Uang yang menunggu dikirim SurePath: penarikan yang harus diputuskan atau dikirim, dan klaim yang disetujui. */
+export const perluDibayar = (b: Pick<Berkas, 'perlu'>): boolean => b.perlu === 'setujui-tarik' || b.perlu === 'cairkan' || b.perlu === 'bayar-klaim';
 
 export const menungguAdmin = (list: Berkas[], now = Date.now()) => list.filter((b) => kelompokBerkas(b, 'sp', now) === 'anda');

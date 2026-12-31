@@ -39,7 +39,7 @@ export const KRISTAL_BY_ID: Record<string, KristalName> = {
   // Operasional
   claims: 'claim', claims_admin: 'claim', approvals: 'submission', credit_approvals: 'submission',
   payments: 'payments', transactions: 'receipt', withdraw: 'withdraw', withdrawals: 'withdraw',
-  activity_log: 'audit', workshops: 'workshop',
+  activity_log: 'audit', signup_log: 'people', workshops: 'workshop',
   // Keuangan
   commission: 'commission', commission_ledger: 'commission', manual_credit: 'commission', wallet: 'payments',
   financial: 'analytics', analytics: 'analytics', reports: 'quotes', inventory: 'documents',

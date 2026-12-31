@@ -49,7 +49,7 @@ describe('performBackup (v2.71.0)', () => {
   it('portal admin tidak lagi menjalankan backup otomatis', () => {
     const src = readFileSync('components/admin/AdminPortal.tsx', 'utf8');
     expect(src).not.toMatch(/shouldAutoBackup|performBackup\(/);
-    const views = readFileSync('components/admin/AdminViews.tsx', 'utf8');
-    expect(views).toMatch(/currentUserRole === UserRole\.MASTER_ADMIN && <BackupView \/>/);
+    const pengaturan = readFileSync('components/admin/meja/PengaturanAdmin.tsx', 'utf8');
+    expect(pengaturan).toMatch(/peran === UserRole\.MASTER_ADMIN\s*\? <><SalinanData \/>/);
   });
 });

@@ -36,12 +36,13 @@ export default defineConfig(() => {
             // v2.70.0: index.html hanya untuk situs. Cangkang portal punya
             // manifest sendiri; tanpa denylist ini Chrome membaca manifest situs
             // di /agapps dan tidak pernah menawarkan pasang Apps Mitra.
-            navigateFallbackDenylist: PORTAL_SHELL_PATTERNS,
+            navigateFallbackDenylist: [...PORTAL_SHELL_PATTERNS, /^\/pasang(?:\/|$|\?)/],
             globIgnores: [
               '**/AgentPortal-*.js', '**/AdminPortal-*.js', '**/AdminViews-*.js',
               '**/OperatorPortal-*.js', '**/InsurerPortal-*.js', '**/CustomerPortal-*.js',
               '**/B2BPortal-*.js', '**/CarInsuranceWizard-*.js', '**/ClaimManager-*.js',
-              '**/InsurerAdmin-*.js', '**/AgentArt-*.js', '**/AnalyticsDashboard-*.js',
+              '**/InsurerAdmin-*.js', '**/AgentArt-*.js', '**/AngkaBisnis-*.js',
+              '**/MenuAdmin-*.js', '**/KeamananAdmin-*.js', '**/PengaturanAdmin-*.js',
               '**/jspdf*.js', '**/stnkOcr-*.js', '**/geminiService-*.js',
               '**/html2canvas*.js', '**/index.es-*.js', '**/purify.es-*.js',
               '**/quotationSlipAdapter-*.js', '**/quotationService-*.js', '**/aiGateway-*.js',

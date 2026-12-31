@@ -26,6 +26,7 @@ import {
   EMAIL_CATALOG, EMAIL_CATALOG_BY_KEY, mergeText, renderCatalogEmail, sampleVars,
   sanitizeOverride, TEXT_LIMITS,
 } from '../../_shared/emailCatalog.ts';
+import { DESIGN_BY_TEMPLATE, EMAIL_DESIGN_KEYS, EMAIL_DESIGNS, designArt } from '../../_shared/emailDesigns.ts';
 import {
   EMAIL_CONFIG_KEY, loadEmailCrmConfig, sendCatalogEmail, sentToday, firstName,
   DEFAULT_DAILY_CAP, type EmailCrmConfig,
@@ -132,16 +133,21 @@ export async function handleEmailCrmAction(action: string, ctx: GatewayContext):
         const ov = crm.templates[def.key];
         return {
           key: def.key, name: def.name, description: def.description, audience: def.audience,
-          category: def.category, trigger: def.trigger, locked: def.locked,
+          category: def.category, trigger: def.trigger, locked: def.locked, submission: Boolean(def.submission),
           vars: def.vars, hasToken: Boolean(def.tokenVar), hasCta: Boolean(def.ctaUrlVar),
           rows: (def.rows ?? []).map((r) => r.label),
           defaults: def.defaults, text: mergeText(def, ov),
+          // Desain bawaan ('subjek' = mengikuti isi subjek) dan pilihan Admin ('' = bawaan).
+          defaultDesign: DESIGN_BY_TEMPLATE[def.key] ?? 'subjek', design: ov?.design ?? '',
           customized: Boolean(ov && Object.keys(ov).some((k) => k !== 'enabled')),
           enabled: def.locked ? true : ov?.enabled !== false,
         };
       });
       return ok({
         templates,
+        designs: EMAIL_DESIGN_KEYS.map((k) => ({
+          key: k, name: EMAIL_DESIGNS[k].name, usedFor: EMAIL_DESIGNS[k].usedFor, image: new URL(designArt(k)).pathname,
+        })),
         limits: TEXT_LIMITS,
         stats: {
           sentToday: today, dailyCap: crm.dailyCap, paused: crm.paused,
@@ -256,7 +262,7 @@ export async function handleEmailCrmAction(action: string, ctx: GatewayContext):
       const draft = sanitizeOverride({
         subject: params.subject, preheader: params.preheader, eyebrow: params.eyebrow ?? 'Pengumuman',
         heading: params.heading, intro: params.intro, body: params.body,
-        ctaLabel: cta ? params.ctaLabel : '', note: params.note,
+        ctaLabel: cta ? params.ctaLabel : '', note: params.note, design: params.design ?? '',
       });
       if (!draft.subject || !draft.heading || !draft.intro) return json({ error: 'Subjek, judul, dan pembuka wajib diisi' }, 400);
 

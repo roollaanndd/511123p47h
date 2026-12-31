@@ -26,9 +26,9 @@ const fmtIDR = (n: number) => 'Rp ' + Math.round(n).toLocaleString('id-ID');
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
 
 const STATUS_META: Record<string, { label: string; cls: string; Icon: React.ElementType }> = {
-  PENDING:  { label: 'Menunggu Approval', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',   Icon: Clock },
-  APPROVED: { label: 'Disetujui (proses)', cls: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',       Icon: CheckCircle2 },
-  APPLIED:  { label: 'Terkredit',          cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', Icon: CheckCircle2 },
+  PENDING:  { label: 'Menunggu persetujuan', cls: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',   Icon: Clock },
+  APPROVED: { label: 'Disetujui, diproses', cls: 'bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300',       Icon: CheckCircle2 },
+  APPLIED:  { label: 'Masuk saldo',          cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', Icon: CheckCircle2 },
   REJECTED: { label: 'Ditolak',            cls: 'bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',       Icon: XCircle },
 };
 
@@ -67,7 +67,7 @@ export const ManualCommissionRequestView: React.FC = () => {
             onClick={() => setShowForm(true)}
             className="flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-sm shadow-sm transition-all active:scale-[0.98]"
           >
-            <Plus size={16} /> Ajukan Kredit Manual
+            <Plus size={16} /> Ajukan komisi manual
           </button>
         }
       />
@@ -78,8 +78,8 @@ export const ManualCommissionRequestView: React.FC = () => {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {([
           ['PENDING', 'Menunggu', 'text-amber-600 dark:text-amber-400'],
-          ['APPROVED', 'Dipotong', 'text-blue-600 dark:text-blue-400'],
-          ['APPLIED', 'Terkredit', 'text-emerald-600 dark:text-emerald-400'],
+          ['APPROVED', 'Diproses', 'text-blue-600 dark:text-blue-400'],
+          ['APPLIED', 'Masuk saldo', 'text-emerald-600 dark:text-emerald-400'],
           ['REJECTED', 'Ditolak', 'text-rose-600 dark:text-rose-400'],
         ] as const).map(([status, label, color]) => (
           <div key={status} className="rounded-2xl bg-white dark:bg-ds-card border border-slate-200 dark:border-ds-border p-4">
@@ -91,21 +91,21 @@ export const ManualCommissionRequestView: React.FC = () => {
 
       {/* My requests */}
       {loading ? (
-        <div className="text-center py-10 text-slate-500 dark:text-ds-ink3">Memuat permintaan...</div>
+        <div className="text-center py-10 text-slate-500 dark:text-ds-ink3">Memuat permintaan…</div>
       ) : requests.length === 0 ? (
         <AdminEmptyState
           icon={Clock}
           title="Belum ada permintaan"
-          hint="Ajuan kredit manual yang Anda buat akan muncul di sini beserta statusnya."
+          hint="Permintaan yang Anda ajukan akan muncul di sini beserta statusnya."
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-ds-border">
-          <table className="w-full text-sm">
+        <div className="overflow-x-auto rounded-2xl bg-ds-card border border-slate-200 dark:border-ds-border">
+          <table className="w-full min-w-[640px] whitespace-nowrap text-sm">
             <thead className="bg-slate-50 dark:bg-ds-card2 text-left">
               <tr>
                 <th className="px-4 py-3 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3">Tanggal</th>
                 <th className="px-4 py-3 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3">Mitra</th>
-                <th className="px-4 py-3 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3">Ref</th>
+                <th className="px-4 py-3 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3">Referensi</th>
                 <th className="px-4 py-3 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3 text-right">Komisi</th>
                 <th className="px-4 py-3 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3 text-right">Koin</th>
                 <th className="px-4 py-3 text-2xs font-bold uppercase tracking-wider text-slate-500 dark:text-ds-ink3">Status</th>
@@ -146,7 +146,7 @@ export const ManualCommissionRequestView: React.FC = () => {
           onClose={() => setShowForm(false)}
           onSubmitted={() => {
             setShowForm(false);
-            toast.success('Permintaan dikirim. Menunggu persetujuan MASTER_ADMIN.');
+            toast.success('Permintaan dikirim, menunggu persetujuan Master Admin.');
             load();
           }}
         />
@@ -216,8 +216,8 @@ const RequestForm: React.FC<{
       dismissible={!busy}
       size="2xl"
       icon={<DollarSign size={18} className="text-emerald-600" />}
-      title="Ajukan Kredit Manual"
-      subtitle="Butuh persetujuan MASTER_ADMIN sebelum dana menyentuh wallet mitra. Simpan alasan yang jelas untuk audit."
+      title="Ajukan komisi manual"
+      subtitle="Masuk ke saldo mitra setelah disetujui Master Admin. Tulis alasannya dengan jelas untuk keperluan audit."
       footer={
         <div className="flex gap-3">
           <button
@@ -232,7 +232,7 @@ const RequestForm: React.FC<{
             disabled={busy || !canSubmit}
             className="flex-1 py-2.5 bg-emerald-600 text-white rounded-xl font-semibold text-sm hover:bg-emerald-700 shadow-sm transition-all disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {busy ? 'Mengirim...' : 'Kirim ke MASTER_ADMIN'}
+            {busy ? 'Mengirim…' : 'Kirim ke Master Admin'}
           </button>
         </div>
       }
@@ -247,7 +247,7 @@ const RequestForm: React.FC<{
       <div className="space-y-5">
         <section className="space-y-2">
           <p className="flex items-center gap-2 text-2xs font-black uppercase tracking-[0.2em] text-slate-500 dark:text-ds-ink3">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500/70" />Pilih Mitra
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500/70" />Pilih mitra
           </p>
           {selected ? (
             <div className="flex items-center justify-between gap-3 p-3 rounded-xl border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50/50 dark:bg-emerald-500/5">
@@ -271,7 +271,7 @@ const RequestForm: React.FC<{
                   type="text"
                   value={agentQuery}
                   onChange={e => setAgentQuery(e.target.value)}
-                  placeholder="Cari nama, email, atau kode agen (SP-AGT-XXXX)"
+                  placeholder="Cari nama, email, atau kode mitra"
                   className={`${inputCls} pl-9`}
                 />
               </div>
@@ -291,7 +291,7 @@ const RequestForm: React.FC<{
                 </div>
               )}
               {agentQuery && filtered.length === 0 && (
-                <p className="text-xs text-slate-500 dark:text-ds-ink3 px-1">Tidak ada mitra cocok.</p>
+                <p className="text-xs text-slate-500 dark:text-ds-ink3 px-1">Tidak ada mitra yang cocok.</p>
               )}
             </>
           )}
@@ -299,11 +299,11 @@ const RequestForm: React.FC<{
 
         <section className="space-y-3">
           <p className="flex items-center gap-2 text-2xs font-black uppercase tracking-[0.2em] text-slate-500 dark:text-ds-ink3">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500/70" />Nominal Kredit
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500/70" />Jumlahnya
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className={labelCls}>Komisi (IDR)</label>
+              <label className={labelCls}>Komisi (Rp)</label>
               <div className="relative">
                 <DollarSign size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                 <input
@@ -336,21 +336,21 @@ const RequestForm: React.FC<{
             </div>
           </div>
           {!(commissionN > 0 || coinN > 0) && (
-            <p className="text-[11px] text-amber-700 dark:text-amber-400">Minimal salah satu dari komisi atau koin harus diisi.</p>
+            <p className="text-[11px] text-amber-700 dark:text-amber-400">Isi komisi, koin, atau keduanya.</p>
           )}
         </section>
 
         <section className="space-y-3">
           <p className="flex items-center gap-2 text-2xs font-black uppercase tracking-[0.2em] text-slate-500 dark:text-ds-ink3">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500/70" />Konteks & Alasan
+            <span className="inline-block h-1.5 w-1.5 rounded-full bg-emerald-500/70" />Alasannya
           </p>
           <div>
-            <label className={labelCls}>Nomor Polis / Referensi (opsional)</label>
+            <label className={labelCls}>Nomor polis atau referensi (opsional)</label>
             <input
               type="text"
               value={policyRef}
               onChange={e => setPolicyRef(e.target.value)}
-              placeholder="Mis. POL-OFFLINE-2026-001"
+              placeholder="Misalnya POL-OFFLINE-2026-001"
               className={inputCls}
               maxLength={100}
             />
@@ -360,13 +360,13 @@ const RequestForm: React.FC<{
             <textarea
               value={reason}
               onChange={e => setReason(e.target.value)}
-              placeholder="Jelaskan kenapa kredit ini dicatat manual — contoh: polis ditutup lewat kunjungan langsung, bukti terlampir di CRM #1234."
+              placeholder="Contoh: polisnya ditutup lewat kunjungan langsung, dan bukti bayarnya sudah diterima."
               rows={4}
               maxLength={1000}
               className={`${inputCls} resize-none`}
             />
             <div className="flex justify-between mt-1 text-[11px] text-slate-500 dark:text-ds-ink3">
-              <span>Min 10, maks 1000 karakter.</span>
+              <span>10 sampai 1.000 karakter.</span>
               <span>{reason.length}/1000</span>
             </div>
           </div>
@@ -374,7 +374,7 @@ const RequestForm: React.FC<{
 
         <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 px-3.5 py-3 text-xs text-amber-800 dark:text-amber-300 leading-relaxed flex items-start gap-2">
           <AlertCircle size={14} className="shrink-0 mt-0.5" />
-          <span>Permintaan Anda akan masuk antrean <span className="font-bold">approval MASTER_ADMIN</span>. Komisi + koin baru masuk dompet mitra setelah disetujui. Anda tidak bisa menyetujui permintaan Anda sendiri (four-eyes).</span>
+          <span>Permintaan ini menunggu <span className="font-bold">persetujuan Master Admin</span>. Komisi dan koinnya masuk setelah disetujui, dan Anda tidak bisa menyetujui permintaan sendiri.</span>
         </div>
       </div>
     </AdminModal>

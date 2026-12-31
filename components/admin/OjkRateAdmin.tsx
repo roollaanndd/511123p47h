@@ -61,7 +61,7 @@ const ZoneMatrix: React.FC<{
           <tbody>
             {CATEGORIES.map(cat => (
               <tr key={cat} className="border-t border-ds-border">
-                <td className="px-3 py-2 font-black text-ds-ink2">Kat {cat}</td>
+                <td className="px-3 py-2 font-black text-ds-ink2">Kategori {cat}</td>
                 {ZONES.map(z => (
                   <td key={z} className="px-2 py-1.5">
                     <div className="flex items-center gap-1">
@@ -158,7 +158,7 @@ const OjkRateAdmin: React.FC = () => {
     const draft = { ...emptyDraft(), ...form, version: `${form.version}-draft`, is_active: false };
     delete (draft as any).id;
     const ok = await createOjkRateSet(draft as any);
-    if (ok) { flash('Draft baru dibuat.'); load(); } else { flash('Gagal membuat draft.'); }
+    if (ok) { flash('Draf baru dibuat.'); load(); } else { flash('Draf belum bisa dibuat.'); }
   };
 
   const handleActivate = async () => {
@@ -170,7 +170,7 @@ const OjkRateAdmin: React.FC = () => {
   const handleDelete = async () => {
     if (!form || form.is_active) return;
     const ok = await confirm({
-      title: 'Hapus Versi Rate?',
+      title: 'Hapus versi tarif?',
       description: `Versi "${form.version}" akan dihapus permanen.`,
       confirmLabel: 'Hapus',
       cancelLabel: 'Batal',
@@ -184,7 +184,7 @@ const OjkRateAdmin: React.FC = () => {
     const draft = emptyDraft();
     draft.version = `SEOJK-draft-${new Date().toISOString().slice(0, 10)}`;
     const ok = await createOjkRateSet(draft);
-    if (ok) { flash('Draft kosong dibuat.'); load(); } else { flash('Gagal membuat draft.'); }
+    if (ok) { flash('Draf kosong dibuat.'); load(); } else { flash('Draf belum bisa dibuat.'); }
   };
 
   if (loading) {
@@ -209,7 +209,7 @@ const OjkRateAdmin: React.FC = () => {
           <button onClick={load} className="w-9 h-9 rounded-full bg-ds-card2 border border-ds-border flex items-center justify-center text-ds-ink3 hover:text-ds-ink transition-all">
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
-          <button onClick={handleNewBlank} className={secondaryBtn}>+ Versi Baru</button>
+          <button onClick={handleNewBlank} className={secondaryBtn}>Versi baru</button>
         </div>
       </div>
 
@@ -231,27 +231,27 @@ const OjkRateAdmin: React.FC = () => {
                 : 'bg-ds-card2 text-ds-ink3 border-ds-border hover:bg-ds-card2'
             }`}
           >
-            {s.version} {s.is_active && '· AKTIF'}
+            {s.version} {s.is_active && '· aktif'}
           </button>
         ))}
       </div>
 
       {!form ? (
         <div className="text-center py-20 text-ds-ink3 text-sm font-bold">
-          Belum ada rate set. Klik "+ Versi Baru".
+          Belum ada versi tarif. Pilih "Versi baru" untuk mulai.
         </div>
       ) : (
         <>
           {/* Action bar */}
           <div className="flex items-center gap-2 flex-wrap">
             <button onClick={handleSave} disabled={saving} className={primaryBtn}>
-              <span className="flex items-center gap-1.5"><Save size={13} /> Simpan Perubahan</span>
+              <span className="flex items-center gap-1.5"><Save size={13} /> Simpan</span>
             </button>
             {!form.is_active && (
-              <button onClick={handleActivate} className={secondaryBtn}>Jadikan Aktif</button>
+              <button onClick={handleActivate} className={secondaryBtn}>Jadikan aktif</button>
             )}
             <button onClick={handleDuplicate} className={secondaryBtn}>
-              <span className="flex items-center gap-1.5"><Copy size={13} /> Duplikat sebagai Draft</span>
+              <span className="flex items-center gap-1.5"><Copy size={13} /> Salin jadi draf</span>
             </button>
             {!form.is_active && (
               <button onClick={handleDelete} className="text-rose-700 dark:text-rose-300 hover:text-rose-300 text-xs font-black uppercase tracking-widest px-4 py-2.5 flex items-center gap-1.5">
@@ -261,18 +261,18 @@ const OjkRateAdmin: React.FC = () => {
           </div>
 
           {/* Meta */}
-          <Card title="Info Versi">
+          <Card title="Tentang versi ini">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
                 <SectionLabel>Versi</SectionLabel>
                 <input className={inputCls} value={form.version} onChange={e => set('version', e.target.value)} />
               </div>
               <div>
-                <SectionLabel>Referensi Regulasi</SectionLabel>
+                <SectionLabel>Dasar aturan</SectionLabel>
                 <input className={inputCls} value={form.source_reference} onChange={e => set('source_reference', e.target.value)} />
               </div>
               <div>
-                <SectionLabel>Berlaku Efektif</SectionLabel>
+                <SectionLabel>Berlaku mulai</SectionLabel>
                 <input type="date" className={inputCls} value={form.effective_date?.slice(0, 10)} onChange={e => set('effective_date', e.target.value)} />
               </div>
             </div>
@@ -283,11 +283,11 @@ const OjkRateAdmin: React.FC = () => {
           </Card>
 
           {/* Category bands */}
-          <Card title="Kategori Kendaraan (Roda 4)" sub="Berdasarkan Uang Pertanggungan (Harga Pertanggungan) — Kategori 5 = di atas batas Kategori 4">
+          <Card title="Kategori mobil" sub="Menurut harga pertanggungan. Kategori 5 berlaku di atas batas kategori 4">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               {(['1', '2', '3', '4'] as const).map(cat => (
                 <div key={cat}>
-                  <SectionLabel>Kat {cat} maks. (Rp)</SectionLabel>
+                  <SectionLabel>Kategori {cat} maks. (Rp)</SectionLabel>
                   <input
                     type="number"
                     className={inputCls}
@@ -300,7 +300,7 @@ const OjkRateAdmin: React.FC = () => {
           </Card>
 
           {/* Province zones */}
-          <Card title="Zona Wilayah" sub="Daftar provinsi per zona, pisahkan dengan koma">
+          <Card title="Zona wilayah" sub="Daftar provinsi per zona, pisahkan dengan koma">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {([1, 2, 3] as const).map(zone => (
                 <div key={zone}>
@@ -323,28 +323,28 @@ const OjkRateAdmin: React.FC = () => {
           </Card>
 
           {/* Comprehensive matrices */}
-          <Card title="Comprehensive (All Risk) — Roda 4" sub="Tarif bawah / tengah / atas per kategori & zona">
+          <Card title="Mobil: Comprehensive (All Risk)" sub="Tarif bawah, tengah, dan atas per kategori dan zona">
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-              <ZoneMatrix label="Tarif Bawah (MIN)" table={form.car_comp_min} onChange={t => set('car_comp_min', t)} />
-              <ZoneMatrix label="Tarif Tengah (MID)" table={form.car_comp_mid} onChange={t => set('car_comp_mid', t)} />
-              <ZoneMatrix label="Tarif Atas (MAX)" table={form.car_comp_max} onChange={t => set('car_comp_max', t)} />
+              <ZoneMatrix label="Tarif bawah" table={form.car_comp_min} onChange={t => set('car_comp_min', t)} />
+              <ZoneMatrix label="Tarif tengah" table={form.car_comp_mid} onChange={t => set('car_comp_mid', t)} />
+              <ZoneMatrix label="Tarif atas" table={form.car_comp_max} onChange={t => set('car_comp_max', t)} />
             </div>
           </Card>
 
-          <Card title="TLO (Total Loss Only) — Roda 4" sub="Tarif bawah / tengah / atas per kategori & zona">
+          <Card title="Mobil: TLO (Total Loss Only)" sub="Tarif bawah, tengah, dan atas per kategori dan zona">
             <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
-              <ZoneMatrix label="Tarif Bawah (MIN)" table={form.car_tlo_min} onChange={t => set('car_tlo_min', t)} />
-              <ZoneMatrix label="Tarif Tengah (MID)" table={form.car_tlo_mid} onChange={t => set('car_tlo_mid', t)} />
-              <ZoneMatrix label="Tarif Atas (MAX)" table={form.car_tlo_max} onChange={t => set('car_tlo_max', t)} />
+              <ZoneMatrix label="Tarif bawah" table={form.car_tlo_min} onChange={t => set('car_tlo_min', t)} />
+              <ZoneMatrix label="Tarif tengah" table={form.car_tlo_mid} onChange={t => set('car_tlo_mid', t)} />
+              <ZoneMatrix label="Tarif atas" table={form.car_tlo_max} onChange={t => set('car_tlo_max', t)} />
             </div>
           </Card>
 
           {/* Motorcycle */}
-          <Card title="Sepeda Motor (Roda 2)" sub="Comprehensive berlaku nasional; TLO berbeda per zona">
+          <Card title="Motor" sub="Comprehensive sama di semua zona, TLO berbeda per zona">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               {(['moto_comp_min', 'moto_comp_mid', 'moto_comp_max'] as const).map(key => (
                 <div key={key}>
-                  <SectionLabel>Comp {key.split('_')[2].toUpperCase()}</SectionLabel>
+                  <SectionLabel>Comprehensive {key.split('_')[2].toUpperCase()}</SectionLabel>
                   <div className="flex items-center gap-1">
                     <input type="number" step="0.01" className={`${inputCls} text-right`}
                       value={(Number(form[key]) * 100).toFixed(2)}
@@ -374,11 +374,11 @@ const OjkRateAdmin: React.FC = () => {
           </Card>
 
           {/* Add-ons */}
-          <Card title="Tarif Tambahan (Add-On)" sub="OJK Lampiran / IV.B — Banjir, Gempa, SRCC, Terorisme, TPL Progresif, PA">
+          <Card title="Tarif perluasan" sub="Banjir, gempa, huru-hara, terorisme, tanggung jawab pihak ketiga, dan kecelakaan diri (lampiran IV.B)">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
               {[
-                ['flood', 'Banjir (% SI)'], ['earthquake', 'Gempa Bumi (% SI)'],
-                ['srccComp', 'SRCC — Comp (% SI)'], ['srccTlo', 'SRCC — TLO (% SI)'],
+                ['flood', 'Banjir (% harga pertanggungan)'], ['earthquake', 'Gempa bumi (% harga pertanggungan)'],
+                ['srccComp', 'Huru-hara, Comprehensive (%)'], ['srccTlo', 'Huru-hara, TLO (%)'],
               ].map(([key, label]) => (
                 <div key={key}>
                   <SectionLabel>{label}</SectionLabel>
@@ -392,12 +392,12 @@ const OjkRateAdmin: React.FC = () => {
               ))}
             </div>
             <div className="pt-2 border-t border-ds-border">
-              <SectionLabel>TPL Progresif (Tanggung Jawab Hukum Pihak Ketiga) — OJK IV.B No.5</SectionLabel>
+              <SectionLabel>Tanggung jawab hukum pihak ketiga (IV.B No. 5)</SectionLabel>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[1, 2, 3].map(band => (
                   <div key={band} className="grid grid-cols-2 gap-2">
                     <div>
-                      <p className="text-2xs text-ds-ink3 mb-1">Band {band} tarif (%)</p>
+                      <p className="text-2xs text-ds-ink3 mb-1">Tingkat {band} tarif (%)</p>
                       <input type="number" step="0.01" className={`${inputCls} text-right`}
                         value={(Number(form.addon_rates[`tplBand${band}Rate`]) * 100).toFixed(2)}
                         onChange={e => setAddon(`tplBand${band}Rate`, (parseFloat(e.target.value) || 0) / 100)} />
@@ -414,13 +414,13 @@ const OjkRateAdmin: React.FC = () => {
             </div>
             <div className="grid grid-cols-2 gap-3 pt-2 border-t border-ds-border">
               <div>
-                <SectionLabel>PA Pengemudi (Rp flat) — OJK IV.B No.6a</SectionLabel>
+                <SectionLabel>Kecelakaan diri pengemudi, Rp (IV.B No. 6a)</SectionLabel>
                 <input type="number" className={`${inputCls} text-right`}
                   value={Number(form.addon_rates.paDriver)}
                   onChange={e => setAddon('paDriver', parseInt(e.target.value) || 0)} />
               </div>
               <div>
-                <SectionLabel>PA Penumpang / kursi (Rp) — OJK IV.B No.6b</SectionLabel>
+                <SectionLabel>Kecelakaan diri penumpang per kursi, Rp (IV.B No. 6b)</SectionLabel>
                 <input type="number" className={`${inputCls} text-right`}
                   value={Number(form.addon_rates.paPassengerPerSeat)}
                   onChange={e => setAddon('paPassengerPerSeat', parseInt(e.target.value) || 0)} />
@@ -429,10 +429,10 @@ const OjkRateAdmin: React.FC = () => {
           </Card>
 
           {/* Non-vehicle */}
-          <Card title="Produk Non-Kendaraan" sub="Travel, Personal Accident (PA), Mobile Phone & Gadget (MPAR)">
+          <Card title="Produk selain kendaraan" sub="Perjalanan, kecelakaan diri, serta ponsel dan gawai">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <SectionLabel>Travel Domestik (% nilai perjalanan)</SectionLabel>
+                <SectionLabel>Perjalanan domestik (% nilai perjalanan)</SectionLabel>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(['min', 'mid', 'max'] as const).map(b => (
                     <input key={b} type="number" step="0.01" className={`${inputCls} !px-1.5 text-right`}
@@ -445,7 +445,7 @@ const OjkRateAdmin: React.FC = () => {
                 </div>
               </div>
               <div>
-                <SectionLabel>Travel Internasional (% nilai perjalanan)</SectionLabel>
+                <SectionLabel>Perjalanan internasional (% nilai perjalanan)</SectionLabel>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(['min', 'mid', 'max'] as const).map(b => (
                     <input key={b} type="number" step="0.01" className={`${inputCls} !px-1.5 text-right`}
@@ -458,7 +458,7 @@ const OjkRateAdmin: React.FC = () => {
                 </div>
               </div>
               <div>
-                <SectionLabel>PA (Rp / orang / tahun)</SectionLabel>
+                <SectionLabel>Kecelakaan diri (Rp per orang per tahun)</SectionLabel>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(['min', 'mid', 'max'] as const).map(b => (
                     <input key={b} type="number" className={`${inputCls} !px-1.5 text-right`}
@@ -471,7 +471,7 @@ const OjkRateAdmin: React.FC = () => {
                 </div>
               </div>
               <div>
-                <SectionLabel>MPAR — Gadget (% nilai perangkat / tahun)</SectionLabel>
+                <SectionLabel>Ponsel dan gawai (% nilai perangkat per tahun)</SectionLabel>
                 <div className="grid grid-cols-3 gap-1.5">
                   {(['min', 'mid', 'max'] as const).map(b => (
                     <input key={b} type="number" step="0.01" className={`${inputCls} !px-1.5 text-right`}

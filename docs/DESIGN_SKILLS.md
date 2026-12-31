@@ -2,7 +2,7 @@
 
 Dokumen ini mencatat lima suite skill desain resmi dari GitHub yang telah dipasang di ekosistem agen SurePath dan harus dijalankan otomatis sesuai konteks pekerjaan UI/UX, gerak, Figma, dan audit sebelum merge.
 
-Semua skill ini bekerja **di atas** aturan tetap SurePath di [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) (§12–§16) dan [`AGENTS.md`](../AGENTS.md). Jika ada konflik dengan kebijakan SurePath (mis. larangan warna biru, larangan emoji di UI, lantai teks `11px`, atau izin akses), aturan SurePath selalu menang.
+Semua skill ini bekerja **di bawah** aturan SurePath di [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) (keputusan pemilik §11, bahan §3, dan aturan tetap §12–§16) dan [`AGENTS.md`](../AGENTS.md). Jika ada konflik dengan kebijakan SurePath (mis. larangan warna biru, larangan emoji di UI, lantai teks `11px`, atau izin akses), aturan SurePath selalu menang.
 
 ---
 

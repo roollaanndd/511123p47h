@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, RefreshCw, X, Save, Car, Bike, ShieldCheck, ShieldHalf, Coins, Percent, ToggleLeft, ToggleRight } from 'lucide-react';
 import { callGateway } from '../../services/supabaseService';
+import LapisAdmin from './shared/LapisAdmin';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -47,7 +48,7 @@ async function saveProductConfig(
     return { data: null, error };
   }
   const row = (data ?? null) as SpProductConfig | null;
-  if (!row) return { data: null, error: 'Server tidak mengembalikan data produk.' };
+  if (!row) return { data: null, error: 'Daftar produk belum bisa dimuat.' };
   return { data: row };
 }
 
@@ -180,7 +181,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
     });
     setSaving(false);
     if (error || !data) {
-      setSaveError(error ?? 'Gagal menyimpan konfigurasi.');
+      setSaveError(error ?? 'Belum tersimpan. Coba lagi.');
       return;
     }
     // Pakai baris yang dikembalikan server, bukan draft lokal: kalau server
@@ -255,7 +256,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
 
       {/* OJK Rate Band */}
       <div>
-        <SectionLabel>Tarif OJK (Batas)</SectionLabel>
+        <SectionLabel>Posisi tarif OJK</SectionLabel>
         <div className="grid grid-cols-3 gap-1.5">
           {(['MIN', 'MID', 'MAX'] as const).map(b => {
             const labels = { MIN: 'Bawah', MID: 'Tengah', MAX: 'Atas' };
@@ -274,23 +275,23 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
           })}
         </div>
         <p className="text-2xs text-ds-ink2 font-bold mt-1">
-          {draft.rate_band === 'MIN' ? 'Tarif batas bawah OJK — estimasi premi paling rendah'
-           : draft.rate_band === 'MAX' ? 'Tarif batas atas OJK — estimasi premi paling tinggi'
-           : 'Tarif tengah OJK — estimasi premi standar'}
+          {draft.rate_band === 'MIN' ? 'Batas bawah OJK: premi paling rendah'
+           : draft.rate_band === 'MAX' ? 'Batas atas OJK: premi paling tinggi'
+           : 'Tengah: premi standar'}
         </p>
       </div>
 
       {/* Rate sliders */}
       <div className="space-y-5 pt-1">
         <RateSlider
-          label="Komisi Dasar"
+          label="Komisi dasar"
           value={draft.base_commission_rate}
           min={0}
           max={0.25}
           onChange={setRate('base_commission_rate')}
         />
         <RateSlider
-          label="Max Diskon (≤ Komisi)"
+          label="Diskon paling tinggi"
           value={draft.max_discount_rate}
           min={0}
           max={draft.base_commission_rate}
@@ -301,13 +302,13 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
 
       {/* Business rule summary */}
       <div className="bg-ds-card2 border border-ds-border rounded-2xl p-3 space-y-1.5 text-2xs font-bold">
-        <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-2">Aturan Bisnis</p>
+        <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mb-2">Pembagiannya</p>
         <div className="flex justify-between">
           <span className="text-ds-ink3">Mitra mendapat komisi</span>
           <span className="text-ds-ink font-black">{pct(draft.base_commission_rate)} dari premi</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-ds-ink3">Max diskon ke klien</span>
+          <span className="text-ds-ink3">Diskon paling tinggi ke nasabah</span>
           <span className="text-blue-700 dark:text-blue-400 font-black">{pct(draft.max_discount_rate)}</span>
         </div>
         <div className="flex justify-between">
@@ -318,26 +319,26 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
         </div>
         <div className="flex items-center justify-between pt-1 border-t border-ds-border mt-1">
           <span className="flex items-center gap-1 text-ds-ink3">
-            <Coins size={10} className="text-amber-800 dark:text-amber-400" /> Koin agen
+            <Coins size={10} className="text-amber-800 dark:text-amber-400" /> Koin mitra
           </span>
           <span className="text-amber-800 dark:text-amber-400 font-black text-2xs">
-            Mengikuti tarif koin tier (Tier &amp; Promo)
+            Mengikuti tier mitra (menu Tier dan promo)
           </span>
         </div>
         <div className={`flex items-center justify-between pt-1 border-t mt-1 ${marginOk ? 'border-emerald-500/20' : 'border-rose-500/30'}`}>
           <span className={`font-black text-2xs ${marginOk ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-300'}`}>
-            {marginOk ? '✓' : '⚠'} Margin perusahaan
+            {marginOk ? '✓' : '⚠'} Bagian perusahaan
           </span>
           <span className={`font-black font-mono text-2xs ${marginOk ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-300'}`}>
-            {pct(companyMargin)} {!marginOk && '— min 5% GWP!'}
+            {pct(companyMargin)} {!marginOk && 'kurang dari 5% premi'}
           </span>
         </div>
       </div>
 
       {/* Preview calculation */}
       <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-2xl px-4 py-3">
-        <p className="text-2xs font-black uppercase tracking-widest text-emerald-400/70 mb-1.5">
-          Preview — Premi {formatIDR(PREVIEW_PREMIUM)}
+        <p className="text-2xs font-black uppercase tracking-widest text-emerald-800 dark:text-emerald-300 mb-1.5">
+          Contoh untuk premi {formatIDR(PREVIEW_PREMIUM)}
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-1">
           <span className="text-2xs font-black">
@@ -349,7 +350,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
 
       {/* Notes */}
       <div>
-        <SectionLabel>Catatan Internal</SectionLabel>
+        <SectionLabel>Catatan internal</SectionLabel>
         <textarea
           value={draft.notes ?? ''}
           onChange={e => setDraft(prev => ({ ...prev, notes: e.target.value }))}
@@ -377,7 +378,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ config, onSaved }) => {
         }`}
       >
         <Save size={12} />
-        {saving ? 'Menyimpan…' : saved ? 'Tersimpan ✓' : 'Simpan Perubahan'}
+        {saving ? 'Menyimpan…' : saved ? 'Tersimpan' : 'Simpan'}
       </button>
     </div>
   );
@@ -439,15 +440,16 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
   const { commission } = calcPreview(form);
 
   return (
+    <LapisAdmin>
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto py-8 px-4">
-      <div className="absolute inset-0 bg-slate-900/40 dark:bg-slate-950/55 backdrop-blur-[3px]" onClick={onClose} aria-hidden="true" />
-      <div className="relative bg-white dark:bg-ds-card text-slate-900 dark:text-white border border-slate-200 dark:border-ds-border rounded-2xl sm:rounded-3xl w-full max-w-lg shadow-[0_24px_80px_rgba(28, 28, 28,0.22)]">
+      <div className="mj-tirai" onClick={onClose} aria-hidden="true" />
+      <div role="dialog" aria-modal="true" aria-label="Tambah produk" data-gulir="" className="relative w-full max-w-lg mj-dialog mj-form mj-menu">
         {/* Header */}
         <div className="flex items-center justify-between px-7 py-5 border-b border-ds-border">
           <div>
-            <h3 className="font-black text-ds-ink tracking-tight">Tambah Produk Baru</h3>
+            <h3 className="font-black text-ds-ink tracking-tight">Tambah produk</h3>
             <p className="text-2xs font-black uppercase tracking-widest text-ds-ink3 mt-0.5">
-              Konfigurasi produk & komisi
+              Produk dan komisinya
             </p>
           </div>
           <button onClick={onClose} className="w-8 h-8 rounded-full bg-ds-card2 flex items-center justify-center text-ds-ink3 hover:text-ds-ink transition-colors">
@@ -459,7 +461,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
           {/* Product code & name */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <SectionLabel>Kode Produk</SectionLabel>
+              <SectionLabel>Kode produk</SectionLabel>
               <input
                 type="text"
                 value={form.product_code}
@@ -469,22 +471,22 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
               />
             </div>
             <div>
-              <SectionLabel>Jenis Kendaraan</SectionLabel>
+              <SectionLabel>Jenis kendaraan</SectionLabel>
               <select
                 value={form.vehicle_type}
                 onChange={e => set('vehicle_type', e.target.value as SpProductConfig['vehicle_type'])}
                 className="w-full bg-ds-card2 border border-ds-border rounded-2xl px-4 py-2.5 text-sm text-ds-ink focus:outline-none focus:border-emerald-500/40 appearance-none"
               >
-                <option value="CAR">Mobil (CAR)</option>
-                <option value="MOTORCYCLE">Motor (MOTORCYCLE)</option>
-                <option value="ALL">Semua (ALL)</option>
+                <option value="CAR">Mobil</option>
+                <option value="MOTORCYCLE">Motor</option>
+                <option value="ALL">Semua</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <SectionLabel>Nama Produk</SectionLabel>
+              <SectionLabel>Nama produk</SectionLabel>
               <input
                 type="text"
                 value={form.product_name}
@@ -494,7 +496,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
               />
             </div>
             <div>
-              <SectionLabel>Jenis Pertanggungan</SectionLabel>
+              <SectionLabel>Jenis perlindungan</SectionLabel>
               <select
                 value={form.coverage_type}
                 onChange={e => set('coverage_type', e.target.value as SpProductConfig['coverage_type'])}
@@ -509,7 +511,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
 
           {/* Rate band */}
           <div>
-            <SectionLabel>Tarif OJK (Batas)</SectionLabel>
+            <SectionLabel>Posisi tarif OJK</SectionLabel>
             <div className="grid grid-cols-3 gap-1.5">
               {(['MIN', 'MID', 'MAX'] as const).map(b => {
                 const labels = { MIN: 'Bawah', MID: 'Tengah', MAX: 'Atas' };
@@ -532,14 +534,14 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
 
           {/* Rate sliders */}
           <div className="space-y-5 pt-1">
-            <RateSlider label="Komisi Dasar" value={form.base_commission_rate} min={0} max={0.25} onChange={setRate('base_commission_rate')} />
-            <RateSlider label="Max Diskon (≤ Komisi)" value={form.max_discount_rate} min={0} max={form.base_commission_rate} onChange={setRate('max_discount_rate')} accent="accent-blue-500" />
+            <RateSlider label="Komisi dasar" value={form.base_commission_rate} min={0} max={0.25} onChange={setRate('base_commission_rate')} />
+            <RateSlider label="Diskon paling tinggi" value={form.max_discount_rate} min={0} max={form.base_commission_rate} onChange={setRate('max_discount_rate')} accent="accent-blue-500" />
           </div>
 
           {/* Preview */}
           <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-2xl px-4 py-3">
-            <p className="text-2xs font-black uppercase tracking-widest text-emerald-400/70 mb-1.5">
-              Preview — Premi {formatIDR(PREVIEW_PREMIUM)}
+            <p className="text-2xs font-black uppercase tracking-widest text-emerald-800 dark:text-emerald-300 mb-1.5">
+              Contoh untuk premi {formatIDR(PREVIEW_PREMIUM)}
             </p>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               <span className="text-2xs font-black">
@@ -550,7 +552,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
 
           {/* Notes */}
           <div>
-            <SectionLabel>Catatan (Opsional)</SectionLabel>
+            <SectionLabel>Catatan (opsional)</SectionLabel>
             <textarea
               value={form.notes ?? ''}
               onChange={e => set('notes', e.target.value)}
@@ -562,7 +564,7 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
 
           {/* is_active toggle */}
           <div className="flex items-center justify-between px-1">
-            <SectionLabel>Status Produk</SectionLabel>
+            <SectionLabel>Status</SectionLabel>
             <button
               onClick={() => set('is_active', !form.is_active)}
               className="flex items-center gap-2 text-2xs font-black uppercase tracking-widest"
@@ -593,12 +595,13 @@ const AddProductModal: React.FC<AddProductModalProps> = ({ onClose, onCreated })
               className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl text-xs font-black uppercase tracking-widest bg-emerald-500 text-white hover:bg-emerald-600 transition-colors disabled:opacity-60"
             >
               <Plus size={12} />
-              {saving ? 'Menyimpan…' : 'Buat Produk'}
+              {saving ? 'Menyimpan…' : 'Buat produk'}
             </button>
           </div>
         </div>
       </div>
     </div>
+    </LapisAdmin>
   );
 };
 
@@ -650,7 +653,7 @@ const ProductConfigAdmin: React.FC = () => {
           <button
             onClick={load}
             className="w-9 h-9 rounded-full bg-ds-card2 border border-ds-border flex items-center justify-center text-ds-ink3 hover:text-ds-ink hover:border-ds-border transition-all"
-            title="Refresh"
+            title="Muat ulang"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
@@ -659,7 +662,7 @@ const ProductConfigAdmin: React.FC = () => {
             className="flex items-center gap-2 bg-emerald-500 text-white rounded-xl px-4 py-2 text-xs font-black uppercase tracking-widest hover:bg-emerald-600 transition-colors"
           >
             <Plus size={12} />
-            Tambah Produk
+            Tambah produk
           </button>
         </div>
       </div>
@@ -688,12 +691,12 @@ const ProductConfigAdmin: React.FC = () => {
         </div>
       ) : visible.length === 0 ? (
         <div className="text-center py-24">
-          <p className="text-ds-ink3 text-sm font-bold">Tidak ada produk ditemukan.</p>
+          <p className="text-ds-ink3 text-sm font-bold">Belum ada produk di sini.</p>
           <button
             onClick={() => setShowAdd(true)}
             className="mt-4 flex items-center gap-2 mx-auto bg-ds-card2 text-ds-ink2 rounded-xl px-4 py-2 text-xs font-black uppercase tracking-widest hover:bg-ds-card2 transition-colors"
           >
-            <Plus size={12} /> Tambah Produk Pertama
+            <Plus size={12} /> Tambah produk pertama
           </button>
         </div>
       ) : (

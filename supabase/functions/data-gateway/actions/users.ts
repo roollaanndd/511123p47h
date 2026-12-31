@@ -47,7 +47,7 @@ export async function handleUsersAction(action: string, ctx: GatewayContext): Pr
 
         // The shared decoder checks signatures and pixel bounds before encoding.
         const normalizedImage = await normalizeRasterImage(bytes, 'image/jpeg', {
-          maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000, maxEdge: 400,
+          maxBytes: 2 * 1024 * 1024, maxPixels: 8_000_000,
         });
         if (!normalizedImage) return json({ error: 'Berkas bukan foto JPEG yang valid atau ukuran piksel tidak didukung.' }, 400);
         const normalized = new Uint8Array(normalizedImage.bytes);

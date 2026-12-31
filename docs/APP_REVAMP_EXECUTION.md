@@ -1,5 +1,7 @@
 # SurePath App Revamp — Execution Brief & Master Prompt
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) untuk desainnya, dan [`docs/CHANGELOG.md`](CHANGELOG.md) untuk riwayat rilisnya.
+
 **Status:** IN PROGRESS — specification and implementation record
 **Owner approval:** User-approved direction from prior SurePath UI/UX revamp discussions; portal scope widened to four portals on 2026-10-23 at the owner's request
 **Last updated:** 2026-10-23

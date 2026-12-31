@@ -1,5 +1,7 @@
 # Penyegaran visual dashboard B2B & Admin (v2.16.0)
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](../DESIGN_SYSTEM.md) §18.
+
 Lanjutan dari `AGENT_VISUAL_REFRESH.md` (v2.15.0). Permintaan owner: bawa arah
 visual Apps Mitra (lebih kaya, hierarki jelas, latar tidak polos) ke dashboard
 B2B (`/b2bapps`) dan dashboard Admin (`/admin`).

@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowRight, BriefcaseBusiness, Building2, ShieldCheck, UserRound, ChevronLeft } from 'lucide-react';
 import { AdminStyles, triggerAdminRipple } from './admin/dashboard/ui';
+import { isCustomerPortalOpen } from '../services/customerPortal';
 
 type AppChoice = {
   href: string;
@@ -10,19 +11,23 @@ type AppChoice = {
   Icon: React.FC<{ size?: number }>;
 };
 
-const CHOICES: AppChoice[] = [
+const ALL_CHOICES: AppChoice[] = [
   { href: '/custapp', title: 'Nasabah', tag: 'Personal', description: 'Beli polis, ajukan klaim, dan pantau perlindungan.', Icon: UserRound },
   { href: '/agapps', title: 'Mitra', tag: 'Agen Resmi', description: 'Kelola nasabah, buat penawaran, dan pantau komisi.', Icon: BriefcaseBusiness },
   { href: '/operatorapp', title: 'Operator', tag: 'Internal Ops', description: 'Kelola verifikasi, klaim, dan antrean layanan.', Icon: ShieldCheck },
   { href: '/admin', title: 'Admin', tag: 'Command Center', description: 'Kelola produk, pengguna, dan operasional platform.', Icon: Building2 },
 ];
 
+// Portal nasabah ditutup sementara (services/customerPortal.ts): kartunya
+// diganti satu baris keterangan di bawah daftar.
+const choices = () => ALL_CHOICES.filter((c) => c.href !== '/custapp' || isCustomerPortalOpen());
+
 // v2.28.0 — the store app (Capacitor build) only carries the two consumer
 // apps. Operator, Admin, B2B and Insurer stay on the web, so the native
 // chooser shows Nasabah and Mitra only and drops the links to the website
 // and the other portals (store review rejects an app whose entry screen
 // leads into staff tools or out to a marketing site).
-const NATIVE_CHOICES = CHOICES.filter((c) => c.href === '/custapp' || c.href === '/agapps');
+const nativeChoices = () => choices().filter((c) => c.href === '/custapp' || c.href === '/agapps');
 
 export interface PublicAppChooserProps {
   /** True inside the Android/iOS app: consumer apps only, no web links. */
@@ -77,12 +82,12 @@ const PublicAppChooser: React.FC<PublicAppChooserProps> = ({ native = false }) =
 
       {/* Primary portal cards */}
       <div className="grid w-full gap-3.5 sm:grid-cols-2">
-        {(native ? NATIVE_CHOICES : CHOICES).map(({ href, title, tag, description, Icon }) => (
+        {(native ? nativeChoices() : choices()).map(({ href, title, tag, description, Icon }) => (
           <a
             key={href}
             href={href}
             onClick={(e) => triggerAdminRipple(e)}
-            className="adm-ripple adm-press group flex min-h-[144px] flex-col justify-between rounded-[1.5rem] border border-emerald-950/10 bg-white/95 p-5 shadow-ds-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-ds-admin-forest/45 hover:shadow-ds-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-admin-forest"
+            className="adm-ripple adm-press group flex min-h-[144px] flex-col justify-between rounded-[1.5rem] sm:last:odd:col-span-2 border border-emerald-950/10 bg-white/95 p-5 shadow-ds-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-ds-admin-forest/45 hover:shadow-ds-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-admin-forest"
           >
             <span className="flex items-start justify-between gap-3">
               <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-ds-admin-lime-tint text-ds-admin-forest">
@@ -105,6 +110,22 @@ const PublicAppChooser: React.FC<PublicAppChooserProps> = ({ native = false }) =
           </a>
         ))}
       </div>
+
+      {!isCustomerPortalOpen() && (
+        <a
+          href="/custapp"
+          className="adm-press flex min-h-[64px] items-center gap-3 rounded-[1.5rem] border border-dashed border-emerald-950/20 bg-white/60 px-5 py-4 transition-colors hover:border-ds-admin-forest/45 hover:bg-white"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500">
+            <UserRound size={22} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-black text-slate-900">Nasabah: ditutup sementara</span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">Butuh asuransi sekarang? Tim kami siap membantu.</span>
+          </span>
+          <ArrowRight size={16} className="shrink-0 text-slate-400" />
+        </a>
+      )}
 
       {/* Secondary links & back to website (web only) */}
       {native ? (

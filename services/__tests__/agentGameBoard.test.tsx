@@ -12,7 +12,7 @@ import {
 import {
   newMatchId, openWhatsApp, readPastedTurn, readTurnHash, receiveTurn, turnHash, turnMessage, turnUrl, type Match, type TurnLink,
 } from '../../components/agent/game/link';
-import { dropMatch, loadMatches, saveMatch } from '../../components/agent/game/progress';
+import { dropMatch, loadClock, loadMatches, saveMatch } from '../../components/agent/game/progress';
 import { AGENT_GAMES, type AgentGameId } from '../../components/agent/game/registry';
 import AgentGame, { type GameNews, type GameOpening } from '../../components/agent/game/AgentGame';
 
@@ -196,14 +196,17 @@ describe('Layar', () => {
 
   it('Catur: komputer membalas, dan langkah bisa diurungkan', async () => {
     show('catur');
-    press(/^Santai/);
+    press(/^Kura-kura/);
     expect(screen.getByText('Ketuk satu bidak putih untuk mulai')).toBeInTheDocument();
     fireEvent.click(cell('e2'));
     expect(screen.getByText('Ketuk salah satu titik untuk jalan')).toBeInTheDocument();
     fireEvent.click(cell('e2'));
     move('e2', 'e4');
     expect(cell('e4')).toHaveAccessibleName('e4, pion putih');
-    await wait(1500);
+    await wait(900);
+    // Lawan berpikir dulu, jadi langkahnya bisa diikuti.
+    expect(replay(loadMatches(AGENT, 'catur')[0].text)!.moves).toHaveLength(1);
+    await wait(3500);
     expect(replay(loadMatches(AGENT, 'catur')[0].text)!.moves).toHaveLength(2);
     press('Urungkan');
     expect(loadMatches(AGENT, 'catur')[0].text).toBe('');
@@ -251,6 +254,43 @@ describe('Layar', () => {
     expect(loadMatches(AGENT, 'catur')[0].text).toBe(chess('e2e4').text);
   });
 
+  it('Catur: waktu habis menjalankan satu langkah, dan permainan dijeda bila tidak ada orang', async () => {
+    saveMatch(AGENT, 'catur', { id: 'lokal006', mode: 'bot', level: 'santai', me: 0, text: chess('e2e4', 'e7e5').text });
+    show('catur');
+    // Maju sedetik demi sedetik, supaya layarnya ikut diperbarui di antaranya.
+    const pass = async (seconds: number) => { for (let i = 0; i < seconds; i += 1) await wait(1000); };
+    const count = () => replay(loadMatches(AGENT, 'catur')[0].text)!.moves.length;
+    await pass(55);
+    expect(count()).toBe(2);
+    await pass(12);
+    expect(count()).toBe(4);
+    await pass(80);
+    expect(count()).toBe(6);
+    // Dua kali habis tanpa sentuhan: dijeda, bidaknya tidak jalan sendiri terus.
+    await pass(150);
+    expect(count()).toBe(6);
+    expect(screen.getByText('Dijeda, ketuk papan untuk lanjut')).toBeInTheDocument();
+  });
+
+  it('Catur: waktu bisa dimatikan dan pilihannya diingat', async () => {
+    saveMatch(AGENT, 'catur', { id: 'lokal007', mode: 'bot', level: 'santai', me: 0, text: chess('e2e4', 'e7e5').text });
+    show('catur');
+    fireEvent.click(screen.getAllByRole('button', { name: /[Ww]aktu/ })[0]);
+    press('Tanpa waktu');
+    press('Kembali ke papan');
+    await wait(400_000);
+    expect(replay(loadMatches(AGENT, 'catur')[0].text)!.moves).toHaveLength(2);
+    expect(loadClock(AGENT)).toBe(0);
+  });
+
+  it('Catur: lawan komputer menyapa, dan tertawa saat dicolek', async () => {
+    show('catur', 'baru');
+    press(/^Kancil/);
+    expect(screen.getByText('Hati-hati, saya cerdik.')).toBeInTheDocument();
+    press('Colek Kancil');
+    expect(document.querySelector('[data-mood="tertawa"], [data-mood="kaget"]')).not.toBeNull();
+  });
+
   it('Catur: petunjuk menyalakan satu langkah yang sah, tanpa menjalankannya', async () => {
     saveMatch(AGENT, 'catur', { id: 'lokal005', mode: 'bot', level: 'santai', me: 0, text: chess('e2e4', 'e7e5', 'd1h5', 'b8c6', 'f1c4', 'g8f6').text });
     const { container } = show('catur');
@@ -267,7 +307,7 @@ describe('Layar', () => {
     press('Cara jalan tiap bidak');
     expect(screen.getAllByRole('listitem')).toHaveLength(6);
     press('Mengerti');
-    expect(screen.getByRole('button', { name: /^Sedang/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Kancil/ })).toBeInTheDocument();
   });
 
   it('kabar pekerjaan tampil di atas papan dan bisa dibuka', () => {
@@ -319,7 +359,7 @@ describe('Berkas dan pintu', () => {
   });
 
   it('tidak menyebut nama siapa pun dan tidak memanggil server', () => {
-    for (const file of ['Catur.tsx', 'GameHub.tsx', 'link.ts', 'shared.tsx', 'progress.ts']) {
+    for (const file of ['Catur.tsx', 'GameHub.tsx', 'link.ts', 'shared.tsx', 'progress.ts', 'Tokoh.tsx', 'MoveClock.tsx']) {
       const src = read(`components/agent/game/${file}`);
       expect(src, file).not.toMatch(/fetch\(|supabase|invoke\(|agent\.name|full_name/);
     }

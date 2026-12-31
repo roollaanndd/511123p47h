@@ -11,6 +11,7 @@
  *   4. Daftar                       8. Menu lama memakai kertas yang sama
  *                                   9. Halaman tanpa berkas
  *                                  10. Formulir order
+ *                                  13. Menu Admin yang isinya belum pindah
  *
  * Hanya berlaku di dalam `.mj` dan `.mj-lapis`. Portal lain tidak tersentuh.
  */
@@ -676,6 +677,7 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
 /* Kertas isi: judul, keterangan, lalu isinya (grafik, formulir). */
 .mj-lbr { display: grid; gap: 14px; padding: 18px 16px; border-radius: 20px; background: var(--mj-kartu); box-shadow: var(--mj-e1); }
 .mj-lbr > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.mj-lbr > header > .mj-b { flex: none; }
 .mj-lbr h2 { font: 700 17px/1.3 var(--mj-judul); letter-spacing: -.01em; }
 .mj-lbr header p { font-size: 14px; color: var(--mj-ink3); }
 .mj-kolom { display: grid; gap: 16px; align-items: start; }
@@ -712,6 +714,8 @@ img.mj-av { background: #FFFFFF; box-shadow: var(--mj-e1); padding: 4px; }
 .mj-bnama li > i { display: block; height: 8px; border-radius: 4px; background: var(--mj-isi); overflow: hidden; }
 .mj-bnama li > i > i { display: block; height: 100%; border-radius: 4px; background: var(--mj-hijau); }
 .dark .mj-bnama li > i > i { background: #8DC63F; }
+.mj-bnama li[data-nada="merah"] > i > i { background: var(--mj-merah); }
+.mj-bnama li[data-nada="emas"] > i > i { background: #E2A93B; }
 
 /* Formulir di atas kertas. */
 .mj-form { display: grid; gap: 14px; }
@@ -773,6 +777,7 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .mj .b2b-mnav__bar { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); background: var(--mj-kartu); border-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: var(--mj-e2); }
 .mj .b2b-mtab { font-size: 12px; color: var(--mj-ink3); }
 .mj .b2b-mtab[data-active="true"] { color: var(--mj-hijau-teks); font-weight: 650; }
+.mj .b2b-mtab__icon { min-height: 27px; }
 .mj .b2b-mtab__pill { background: var(--mj-pilih); box-shadow: none; }
 .mj .b2b-mtab__badge { background: var(--mj-hijau); }
 .mj .b2b-mtab__fab { width: auto; height: auto; margin-top: 0; background: none; box-shadow: none; }
@@ -884,6 +889,8 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 /* ── 12. Admin (v2.94.0) ─────────────────────────────────────────────────── */
 /* Menu lama di dalam rangka baru: kepala, menu serumpun di HP, dan kabar
  * bahwa ada permintaan yang sudah menunggu di Beranda. */
+.mj-angka-hal > .mj-b { justify-self: start; width: auto; margin: 0 0 -10px -10px; padding: 0 12px 0 8px; }
+.mj-hal > .mj-rentang { width: min(340px, 100%); }
 .mj-kepala-menu { margin-bottom: 18px; }
 .mj-kepala-menu > .mj-b { justify-self: start; width: auto; margin: 0 0 -6px -10px; padding: 0 12px 0 8px; }
 .mj-kepala-menu > .mj-kepala p { max-width: 62ch; }
@@ -918,3 +925,129 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .mj-centang { display: flex; align-items: flex-start; gap: 11px; padding: 11px 13px; border-radius: 14px; background: var(--mj-kartu); font: 500 14.5px/1.45 Inter, -apple-system, sans-serif; color: var(--mj-ink); cursor: pointer; }
 .mj .mj-centang input { flex: none; width: 20px; height: 20px; margin: 1px 0 0; accent-color: var(--mj-hijau); }
 @media print { body:has(.sp-admin-root) .mj-lapis { display: none !important; } }
+
+/* ── 13. Menu Admin yang isinya belum pindah (v2.96.0) ───────────────────── */
+/* Bagian bersama menu lama (components/admin/adminUI, shared/*) dan lapisan yang
+ * membuat isi menu lain memakai kertas, huruf, tombol, dan tabel yang sama.
+ * Kelas ganda `.mj-menu.mj-menu` mengalahkan lapisan kaca lama (admin-v4.css). */
+.mj-kpi { display: grid; align-content: start; gap: 2px; width: 100%; padding: 15px 17px 16px; border: 0; border-radius: 20px; background: var(--mj-kartu); box-shadow: var(--mj-e1); color: var(--mj-ink); font: 400 15px/1.45 Inter, -apple-system, sans-serif; text-align: left; text-decoration: none; }
+.mj-kpi > span { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; font-size: 14px; line-height: 1.35; color: var(--mj-ink3); }
+.mj-kpi > span svg, .mj-kpi > span img { flex: none; }
+.mj-kpi > b { font: 700 22px/1.3 var(--mj-judul); letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.mj-kpi > b[data-nada="merah"] { color: var(--mj-merah); }
+.mj-kpi > b[data-nada="emas"] { color: var(--mj-emas); }
+.mj-kpi > small { font-size: 13px; color: var(--mj-ink3); }
+.mj-kpi__tunggu { display: inline-block; width: 74px; height: 22px; border-radius: 8px; background: var(--mj-skel); vertical-align: middle; }
+:is(button, a).mj-kpi { cursor: pointer; transition: transform .32s var(--mj-pegas), box-shadow .2s; }
+:is(button, a).mj-kpi:active { transform: scale(.98); transition-duration: .09s; }
+@media (hover: hover) { :is(button, a).mj-kpi:hover { box-shadow: var(--mj-e2); } }
+.mj-status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 12px; font: 600 13px/1.3 Inter, -apple-system, sans-serif; white-space: nowrap; }
+.mj-status[data-kecil] { padding: 3px 8px; }
+.mj-kosong__ikon { display: grid; place-items: center; width: 68px; height: 68px; border-radius: 22px; background: var(--mj-kartu); color: var(--mj-hijau-teks); box-shadow: 5px 5px 0 -1px var(--mj-lembar-1), var(--mj-e1); }
+@media (max-width: 699px) { .mj-kpi { padding: 12px 13px 13px; border-radius: 18px; } .mj-kpi > b { font-size: 17px; } .mj-kpi > span { font-size: 13px; } }
+.mj-saring { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.mj-saring .mj-cari-k { flex: 1 1 260px; max-width: 420px; margin: 0; }
+.mj .mj-saring .mj-cari-k input { background: var(--mj-kartu); border-color: transparent; box-shadow: var(--mj-e1); }
+.mj-saring .mj-geser { flex: 0 1 auto; }
+.mj-saring > .mj-bulat { margin-left: auto; }
+.mj-saring-alat { display: flex; align-items: center; gap: 10px; }
+.mj-saring-alat .mj-cari-k { flex: 1 1 auto; max-width: 420px; }
+.mj-saring-alat .mj-kepala__alat { margin-left: auto; }
+@media (max-width: 699px) {
+  .mj-saring .mj-cari-k { flex: 1 1 0; order: -2; max-width: none; }
+  .mj-saring > .mj-bulat { order: -1; }
+  .mj-saring .mj-geser { flex: 1 1 100%; }
+}
+.mj-tabel { overflow-x: auto; border-radius: 20px; background: var(--mj-kartu); box-shadow: var(--mj-e1); }
+.mj-tabel table { width: 100%; min-width: 560px; border-collapse: collapse; text-align: left; font-size: 14px; line-height: 1.45; color: var(--mj-ink); }
+.mj .mj-tabel thead { background: none; }
+.mj .mj-tabel th { padding: 14px 12px 10px; font: 600 13px/1.3 Inter, -apple-system, sans-serif; color: var(--mj-ink3); white-space: nowrap; }
+.mj .mj-tabel td { padding: 12px; border-top: 1px solid var(--mj-garis); vertical-align: middle; }
+.mj .mj-tabel :is(th, td):first-child { padding-left: 18px; }
+.mj .mj-tabel :is(th, td):last-child { padding-right: 18px; }
+.mj-tabel tr[data-buka] { cursor: pointer; transition: background .2s; }
+.mj-tabel tr[data-buka]:active { background: var(--mj-isi); }
+@media (hover: hover) { .mj-tabel tr[data-buka]:hover { background: var(--mj-rata); } }
+.mj-tabel__urut { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.mj-halaman { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 6px; font-size: 14px; color: var(--mj-ink3); font-variant-numeric: tabular-nums; }
+.mj-halaman > div { display: flex; align-items: center; gap: 10px; }
+.mj-halaman .mj-bulat:disabled { opacity: .4; }
+.mj-akses { display: grid; gap: 18px; }
+.mj-akses fieldset { min-width: 0; margin: 0; padding: 0; border: 0; display: grid; gap: 7px; }
+.mj-akses legend { padding: 0 0 8px; font: 600 14px/1.3 Inter, -apple-system, sans-serif; color: var(--mj-ink2); }
+.mj-akses .mj-centang { align-items: center; min-height: 48px; padding: 9px 13px; background: var(--mj-rata); }
+.mj-akses .mj-centang span { flex: 1; }
+.mj-akses .mj-centang small { display: block; font-weight: 400; }
+.mj .mj-akses .mj-centang input { margin: 0; }
+@container mj (min-width: 620px) { .mj-akses fieldset { grid-template-columns: 1fr 1fr; } .mj-akses legend { grid-column: 1 / -1; } }
+@container mj (min-width: 940px) { .mj-akses fieldset { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* Dialog menu lama: lembar putih, halaman di belakangnya hanya diburamkan. */
+.mj-dialog.mj-form.mj-menu { display: flex; border: 0; border-radius: 26px; background: var(--mj-kartu); color: var(--mj-ink); box-shadow: var(--mj-e2); overflow: hidden; }
+.mj-dialog.mj-menu[data-sisi] { border-radius: 0; }
+/* Dialog satu kolom: seluruh isinya yang digulir, bukan hanya bagian tengahnya. */
+.mj-dialog.mj-form.mj-menu[data-gulir] { display: block; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; }
+@media (min-width: 520px) { .mj-dialog.mj-menu[data-sisi] { border-radius: 26px 0 0 26px; } }
+.mj-tirai[data-tegas] { background: rgba(255, 255, 255, .78); }
+/* Pertanyaan "Hapus ini?" dipasang di luar portal, jadi warnanya ditulis di sini. */
+body:has(.mj) .sp-scrim.fixed { background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
+.dark body:has(.mj) .sp-scrim.fixed, body.dark:has(.mj) .sp-scrim.fixed { background: rgba(10, 12, 11, .5); }
+.mj-latar { background: var(--mj-tirai); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); }
+
+/* Isi menu lama. */
+.mj-form.mj-menu { display: block; }
+:root .adm4 .mj-menu.mj-menu {
+  --ds-card: #FFFFFF; --ds-card2: #F6F6F6; --ds-border: rgba(0, 0, 0, .1); --ds-ink: #171918; --ds-ink2: #4A4E4C; --ds-ink3: #666A68;
+  --adm4-card: #FFFFFF; --adm4-line: transparent; --adm4-shadow: var(--mj-e1); --adm4-shadow-hover: var(--mj-e2);
+}
+:root .adm4 .mj-menu.mj-menu :is(.text-2xs, .text-\[10px\], .text-\[11px\], .text-\[12px\], .text-\[0\.7rem\]) { font-size: 13px; line-height: 1.45; }
+:root .adm4 .mj-menu.mj-menu :is(.text-xs, .text-\[13px\]) { font-size: 14px; line-height: 1.5; }
+:root .adm4 .mj-menu.mj-menu .text-sm { font-size: 15px; line-height: 1.5; }
+:root .adm4 .mj-menu.mj-menu .uppercase:not(.adm4-keep-caps) { text-transform: none !important; letter-spacing: 0 !important; }
+:root .adm4 .mj-menu.mj-menu [class*="tracking-"] { letter-spacing: 0; }
+:root .adm4 .mj-menu.mj-menu :is(.font-black, .font-extrabold, .font-bold) { font-weight: 600; }
+:root .adm4 .mj-menu.mj-menu :is(.text-xl, .text-2xl, .text-3xl, .text-4xl) { font-family: var(--mj-judul); font-weight: 700; letter-spacing: -.01em; }
+:root .adm4 .mj-menu.mj-menu :is(.text-3xl, .text-4xl) { font-size: 24px; line-height: 1.25; }
+:root .adm4 .mj-menu.mj-menu .font-mono:not(pre, code, textarea) { font-family: Inter, -apple-system, sans-serif; font-variant-numeric: tabular-nums; }
+/* Kertas: putih, tanpa garis, bayangan lembut. Kertas di dalam kertas rata saja. */
+:root .adm4 .mj-menu.mj-menu :is(.rounded-2xl, .rounded-3xl, [class*="rounded-[1."], [class*="rounded-[2"], [class*="rounded-[3"], .adm-concentric-card):is(.bg-ds-card, .bg-ds-card2, .bg-white, [class*="bg-white/"], [class*="bg-ds-card2/"]):not(input, select, textarea, button, label) {
+  border-color: transparent !important; border-radius: 20px !important; background-color: var(--mj-kartu) !important; box-shadow: var(--mj-e1) !important; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+:root .adm4 .mj-menu.mj-menu :is(.rounded-2xl, .rounded-3xl, [class*="rounded-[1."], [class*="rounded-[2"], [class*="rounded-[3"], .mj-lbr) :is(.rounded-2xl, .rounded-xl, .rounded-3xl):is(.bg-ds-card, .bg-ds-card2, .bg-white, .bg-slate-50, [class*="bg-white/"], [class*="bg-ds-card2/"]):not(input, select, textarea, button, a, label) {
+  border-color: transparent !important; border-radius: 15px !important; background-color: var(--mj-rata) !important; box-shadow: none !important;
+}
+.adm4 .mj-dialog.mj-menu.mj-menu :is(.rounded-2xl, .rounded-xl, .rounded-3xl):is(.bg-ds-card, .bg-ds-card2, .bg-slate-50, [class*="bg-ds-card2/"]):not(input, select, textarea, button, a, label) { border-color: transparent !important; border-radius: 15px !important; background-color: var(--mj-rata) !important; box-shadow: none !important; }
+/* HP: kata tidak dipotong di tengah, dan deretan yang digulir tidak saling menindih. */
+@media (max-width: 640px) { :root .adm4 .mj-menu.mj-menu { overflow-wrap: break-word; } }
+:root .adm4 .mj-menu.mj-menu .overflow-x-auto > :is(button, a) { flex: none; }
+/* Tombol: satu tinggi, satu lengkung, turun sedikit saat ditekan. */
+:root .adm4 .mj-menu.mj-menu :is(button, a, label)[class*="rounded"][class*="px-"]:not(.mj-b, [role="switch"], [class*="rounded-full"]) { border-radius: 13px; min-height: 40px; }
+:root .adm4 .mj-menu.mj-menu :is(button, a, label)[class*="px-"] { transition: transform .32s var(--mj-pegas), background .2s, box-shadow .2s, color .2s, opacity .2s; }
+:root .adm4 .mj-menu.mj-menu :is(button, a)[class*="px-"]:active:not(:disabled) { transform: scale(.97) !important; transition-duration: .09s; }
+:root .adm4 .mj-menu.mj-menu :is(button, a, label)[class*="px-"]:is(.bg-ds-card, .bg-ds-card2, .bg-white) { border-color: transparent; background-color: var(--mj-kartu); color: var(--mj-ink); box-shadow: var(--mj-e1); }
+:root .adm4 .mj-menu.mj-menu :is(button, a)[class*="px-"]:is(.bg-emerald-500, .bg-emerald-600, .bg-ds-green, .bg-ds-admin-forest, .bg-blue-500, .bg-blue-600, .bg-indigo-600, .bg-ds-ink, .bg-slate-900) { border-color: transparent; background: linear-gradient(#1E8043, #187038) !important; color: #FFFFFF; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18), 0 1px 2px rgba(10, 60, 30, .2), 0 8px 18px -8px rgba(24, 112, 56, .55); }
+:root .adm4 .mj-menu.mj-menu :is(button, a)[class*="px-"]:is(.bg-rose-500, .bg-rose-600, .bg-red-500, .bg-red-600) { border-color: transparent; background: #BE2F2F !important; color: #FFFFFF; box-shadow: none; }
+/* Kotak peringatan tetap berwarna, tanpa garis tepi. */
+:root .adm4 .mj-menu.mj-menu :is(div, p, section):is(.rounded-xl, .rounded-2xl)[class*="border"]:is([class*="bg-amber-"], [class*="bg-rose-"], [class*="bg-red-"], [class*="bg-emerald-"], [class*="bg-blue-"], [class*="bg-ds-amber-lt"], [class*="bg-ds-red-lt"], [class*="bg-ds-green-tint"]) { border-color: transparent; border-radius: 16px; }
+/* Kotak angka sempit: angkanya tidak boleh terpotong oleh tombol naik-turun. */
+:root .adm4 .mj-menu.mj-menu input[type="number"]:is(.w-12, .w-14, .w-16) { width: 72px; min-height: 40px; padding: 0 9px; text-align: right; font-variant-numeric: tabular-nums; -moz-appearance: textfield; appearance: textfield; }
+:root .adm4 .mj-menu.mj-menu input[type="number"]:is(.w-12, .w-14, .w-16)::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+/* Penggeser: jalurnya terlihat, dan gagangnya cukup besar untuk jari. */
+:root .adm4 .mj-menu.mj-menu input[type="range"] { -webkit-appearance: none; appearance: none; height: 26px; border-radius: 0; background: linear-gradient(var(--mj-jalur), var(--mj-jalur)) center / 100% 6px no-repeat; cursor: pointer; }
+:root .adm4 .mj-menu.mj-menu input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border: 0; border-radius: 50%; background: radial-gradient(circle, var(--mj-hijau) 0 5px, #FFFFFF 5.6px); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 2px 7px rgba(0, 0, 0, .22); }
+:root .adm4 .mj-menu.mj-menu input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; border: 0; border-radius: 50%; background: radial-gradient(circle, var(--mj-hijau) 0 5px, #FFFFFF 5.6px); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .12), 0 2px 7px rgba(0, 0, 0, .22); }
+/* Kartu tier dan tombol ikon di barisnya. */
+.mj-tier { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; font-size: 18px; line-height: 1; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .1), 3px 3px 0 -1px var(--mj-lembar-1); }
+.mj-bulat--kecil { width: 38px; height: 38px; }
+.mj-bulat--kecil:disabled { opacity: .3; }
+.mj-bulat[data-nada="merah"] { color: var(--mj-merah); }
+/* Saklar. */
+.mj-saklar { position: relative; flex: none; width: 50px; height: 30px; min-height: 30px; padding: 0; border: 0; border-radius: 15px; background: var(--mj-jalur); cursor: pointer; transition: background .25s; }
+.mj-saklar::before { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #FFFFFF; box-shadow: 0 1px 4px rgba(0, 0, 0, .24); transition: transform .32s var(--mj-pegas); }
+.mj-saklar[aria-checked="true"] { background: var(--mj-hijau); }
+.mj-saklar[aria-checked="true"]::before { transform: translateX(20px); }
+/* Tabel. */
+:root .adm4 .mj-menu.mj-menu table thead { background: none; }
+:root .adm4 .mj-menu.mj-menu :is(thead tr, th) { font: 600 13px/1.35 Inter, -apple-system, sans-serif; letter-spacing: 0; text-transform: none; color: var(--mj-ink3); }
+:root .adm4 .mj-menu.mj-menu td { font-size: 14px; line-height: 1.45; }
+@media (hover: hover) { :root .adm4 .mj-menu.mj-menu tbody tr:hover { background-color: var(--mj-rata); } }

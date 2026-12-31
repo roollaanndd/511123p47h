@@ -16,7 +16,17 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <link rel="manifest" href="/manifest.webmanifest" />
+    <!-- Di halaman website, "pasang" berarti SurePath Mitra (v2.101.0), jadi
+         manifestnya diganti sebelum browser membacanya. Halaman lain yang memakai
+         cangkang ini (B2B, asuransi, tautan klien) tetap memakai manifest umum.
+         Daftar alamatnya dijaga sama dengan manifestSitus() di
+         services/pwaNavigation.ts oleh pwaNavigation.test.ts. -->
+    <link rel="manifest" id="sp-manifest" href="/manifest.webmanifest" />
+    <script>
+      if (/^\/(?:$|(?:products|ai|how-it-works|about|contact|careers|agents|partnership|privacy|terms|security|cookie|refund|kalkulator|blog|product|pasang)(?:\/|$))/.test(location.pathname)) {
+        document.getElementById('sp-manifest').href = '/manifest-agent.webmanifest';
+      }
+    </script>
 
     <!-- PWA install capture — MUST stay here, above every bundle.
          Chrome fires `beforeinstallprompt` once, right after its installability
@@ -58,20 +68,20 @@
          og:locale, og:image dimensions, twitter:card, twitter:site, geo.*,
          author, verification) stay outside, below. -->
     <!-- seo:per-route:start -->
-    <title>SurePath | Beli Asuransi Online Lebih Mudah dengan AI</title>
-    <meta name="description" content="SurePath adalah platform teknologi yang membantu kamu membeli asuransi online dengan mudah. Polis diterbitkan oleh perusahaan asuransi mitra berizin OJK. Bandingkan premi, bayar online, dan ajukan klaim lewat HP." />
+    <title>SurePath | Asuransi Kendaraan Armada untuk Perusahaan dan Mitra</title>
+    <meta name="description" content="Portal untuk mengajukan asuransi kendaraan armada: premi tiap unit dari tarif OJK, STNK dibaca AI, foto diperiksa, dan polis dari perusahaan asuransi mitra berizin OJK." />
     <meta name="keywords" content="asuransi, asuransi mobil, asuransi perjalanan, asuransi properti, klaim asuransi, agen asuransi, asuransi online, asuransi murah, premi asuransi, asuransi terpercaya, asuransi kendaraan, beli asuransi online, surepath, myinsurepath, asuransi Indonesia, OJK, proteksi kendaraan" />
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <link rel="canonical" href="https://myinsurepath.com/" />
     <link rel="alternate" hreflang="id" href="https://myinsurepath.com/" />
     <link rel="alternate" hreflang="x-default" href="https://myinsurepath.com/" />
-    <meta property="og:title" content="SurePath | Beli Asuransi Online Lebih Mudah dengan AI" />
-    <meta property="og:description" content="SurePath adalah platform teknologi yang membantu kamu membeli asuransi online dengan mudah. Polis diterbitkan oleh perusahaan asuransi mitra berizin OJK. Bandingkan premi, bayar online, dan ajukan klaim lewat HP." />
+    <meta property="og:title" content="SurePath | Asuransi Kendaraan Armada untuk Perusahaan dan Mitra" />
+    <meta property="og:description" content="Portal untuk mengajukan asuransi kendaraan armada: premi tiap unit dari tarif OJK, STNK dibaca AI, foto diperiksa, dan polis dari perusahaan asuransi mitra berizin OJK." />
     <meta property="og:url" content="https://myinsurepath.com/" />
     <meta property="og:type" content="website" />
     <meta property="og:image" content="https://myinsurepath.com/og-banner.png" />
-    <meta name="twitter:title" content="SurePath | Beli Asuransi Online Lebih Mudah dengan AI" />
-    <meta name="twitter:description" content="SurePath adalah platform teknologi yang membantu kamu membeli asuransi online dengan mudah. Polis diterbitkan oleh perusahaan asuransi mitra berizin OJK. Bandingkan premi, bayar online, dan ajukan klaim lewat HP." />
+    <meta name="twitter:title" content="SurePath | Asuransi Kendaraan Armada untuk Perusahaan dan Mitra" />
+    <meta name="twitter:description" content="Portal untuk mengajukan asuransi kendaraan armada: premi tiap unit dari tarif OJK, STNK dibaca AI, foto diperiksa, dan polis dari perusahaan asuransi mitra berizin OJK." />
     <meta name="twitter:image" content="https://myinsurepath.com/og-banner.png" />
     <!-- seo:per-route:end -->
     <meta name="author" content="SurePath" />
@@ -98,7 +108,7 @@
     <meta property="og:locale" content="id_ID" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="SurePath – Platform Beli Asuransi Online" />
+    <meta property="og:image:alt" content="SurePath – Platform Asuransi Kendaraan untuk Perusahaan dan Mitra" />
     <meta property="og:image:type" content="image/png" />
 
     <!-- Twitter -->
@@ -129,8 +139,8 @@
             "height": 400
           },
           "legalName": "PT Ruang Proteksi Indonesia",
-          "slogan": "Beli asuransi jadi lebih mudah",
-          "description": "SurePath adalah platform teknologi yang membantu pengguna membeli produk asuransi secara online. SurePath bukan perusahaan asuransi dan bukan pialang asuransi; polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK.",
+          "slogan": "Asuransi kendaraan yang dikerjakan dengan teliti",
+          "description": "SurePath adalah platform teknologi untuk mengajukan asuransi kendaraan bagi perusahaan dan mitra. SurePath bukan perusahaan asuransi dan bukan pialang asuransi; polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK.",
           "sameAs": [
             "https://twitter.com/SurePathID"
           ],
@@ -148,7 +158,7 @@
           "@id": "https://myinsurepath.com/#website",
           "url": "https://myinsurepath.com",
           "name": "SurePath",
-          "description": "Platform teknologi untuk membeli asuransi online dari perusahaan asuransi mitra berizin OJK.",
+          "description": "Platform teknologi untuk mengajukan asuransi kendaraan dari perusahaan asuransi mitra berizin OJK.",
           "publisher": { "@id": "https://myinsurepath.com/#organization" },
           "inLanguage": "id-ID"
         }
@@ -266,15 +276,13 @@
 
     <noscript>
       <div style="font-family:Inter,sans-serif;max-width:800px;margin:40px auto;padding:20px;color:#262626">
-        <h1>SurePath – Platform Beli Asuransi Online</h1>
-        <p>SurePath adalah platform teknologi yang memudahkan pembelian asuransi online. SurePath bukan perusahaan asuransi; polis diterbitkan oleh perusahaan asuransi mitra berizin OJK.</p>
-        <h2>Produk Asuransi</h2>
+        <h1>SurePath – Asuransi Kendaraan untuk Perusahaan dan Mitra</h1>
+        <p>SurePath adalah platform teknologi untuk mengajukan asuransi kendaraan bagi perusahaan dan mitra. SurePath bukan perusahaan asuransi; polis diterbitkan oleh perusahaan asuransi mitra berizin OJK.</p>
         <ul>
-          <li><a href="/product/car">Asuransi Kendaraan Bermotor</a> – All Risk &amp; TLO, bisa dibeli online</li>
-          <li><a href="/product/travel">Asuransi Perjalanan</a> – Segera hadir</li>
-          <li><a href="/product/pa">Asuransi Kecelakaan Diri</a> – Segera hadir</li>
-          <li><a href="/product/health">Asuransi Kesehatan</a> – Segera hadir</li>
-          <li><a href="/product/property">Proteksi Barang &amp; Gadget</a> – Segera hadir</li>
+          <li><a href="/perusahaan">Untuk perusahaan</a> – premi armada dari tarif OJK, impor dari Excel, Portal Perusahaan</li>
+          <li><a href="/agents">Untuk mitra</a> – foto STNK, bandingkan penawaran, komisi tercatat</li>
+          <li><a href="/partnership">Untuk perusahaan asuransi</a> – Portal Asuransi</li>
+          <li><a href="/product/car">Asuransi Kendaraan Bermotor</a> – All Risk &amp; TLO</li>
         </ul>
         <p>Untuk menggunakan SurePath, aktifkan JavaScript di browser Anda.</p>
         <p>Hubungi kami: <a href="mailto:halo@myinsurepath.com">halo@myinsurepath.com</a></p>

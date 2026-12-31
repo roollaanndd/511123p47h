@@ -148,14 +148,13 @@ describe('admin B2B gateway actions', () => {
     expect(res).toMatchObject({ file_name: 'a.xlsx' });
   });
 
-  it('adminListB2BActivity passes paging + filters and defaults to [] on error', async () => {
+  it('adminListB2BActivity passes paging + filters, and a failed load is not an empty log', async () => {
     gatewayMock.mockResolvedValueOnce({ data: [{ id: 'e1', action: 'bulk_paid' }] });
-    let rows = await adminListB2BActivity({ limit: 50, offset: 10, clientId: 'c1', batchId: 'b1' });
+    const rows = await adminListB2BActivity({ limit: 50, offset: 10, clientId: 'c1', batchId: 'b1' });
     expect(gatewayMock).toHaveBeenCalledWith('admin_b2b_activity_log', { limit: 50, offset: 10, client_id: 'c1', batch_id: 'b1' });
     expect(rows).toHaveLength(1);
 
     gatewayMock.mockResolvedValueOnce({ error: 'forbidden' });
-    rows = await adminListB2BActivity();
-    expect(rows).toEqual([]);
+    await expect(adminListB2BActivity()).rejects.toThrow();
   });
 });

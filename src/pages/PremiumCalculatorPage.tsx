@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { ArrowLeft, Shield, Car, CheckCircle } from 'lucide-react';
 import { Language } from '../../types';
 import { SUREPATH_WHATSAPP } from '../../constants';
+import { isCustomerPortalOpen } from '../../services/customerPortal';
 import { PaperLeaves } from './site/kertas';
 import SiteLayout from './site/SiteLayout';
 import { SitePageProps } from './site/siteKit';
@@ -393,7 +394,7 @@ export default function PremiumCalculatorPage(props: Props) {
                 {t('Dapatkan penawaran resmi dari agen SurePath', 'Get an official quote from a SurePath agent')}
               </h3>
               <p style={{ margin: '0 0 16px', fontSize: 13, color: '#4A504C' }}>
-                {t('Isi data berikut dan kami akan menghubungi kamu via WhatsApp.', 'Fill in the details below and we will contact you via WhatsApp.')}
+                {t('Isi data berikut dan kami akan menghubungi Anda lewat WhatsApp.', 'Fill in the details below and we will contact you via WhatsApp.')}
               </p>
 
               {step === 'success' ? (
@@ -404,7 +405,7 @@ export default function PremiumCalculatorPage(props: Props) {
                   <CheckCircle size={36} color={GREEN} />
                   <p style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>{t('Terima kasih!', 'Thank you!')}</p>
                   <p style={{ margin: 0, fontSize: 14, color: '#4A504C' }}>
-                    {t('Mitra kami akan segera menghubungi kamu.', 'Our partner will contact you shortly.')}
+                    {t('Tim atau mitra kami akan segera menghubungi Anda.', 'Our partner will contact you shortly.')}
                   </p>
                 </div>
               ) : (
@@ -416,7 +417,7 @@ export default function PremiumCalculatorPage(props: Props) {
                     <input
                       type="text"
                       required
-                      placeholder={t('Nama kamu', 'Your name')}
+                      placeholder={t('Nama Anda', 'Your name')}
                       value={leadName}
                       onChange={e => setLeadName(e.target.value)}
                       style={inputStyle}
@@ -449,8 +450,8 @@ export default function PremiumCalculatorPage(props: Props) {
               )}
             </div>
 
-            {/* Secondary CTAs */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 8 }}>
+            {/* Secondary CTAs: beli sendiri hanya ditawarkan selama portal nasabah terbuka */}
+            {isCustomerPortalOpen() && <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 8 }}>
               <button
                 onClick={onSignIn}
                 style={{
@@ -473,7 +474,7 @@ export default function PremiumCalculatorPage(props: Props) {
                   {t('Masuk dulu', 'Sign in first')}
                 </button>
               </p>
-            </div>
+            </div>}
           </div>
         )}
       </div>

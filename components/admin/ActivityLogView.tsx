@@ -11,6 +11,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Activity, AlertTriangle, RefreshCw, Search, ShieldAlert, X } from 'lucide-react';
 import { callGateway } from '../../services/db';
+import { namaAksi, namaPeran } from '../../lib/namaAdmin';
 import { DataTable, type DataTableColumn } from './shared/DataTable';
 
 interface LogRow {
@@ -43,9 +44,9 @@ interface SummaryRow {
 }
 
 const RANGES = [
-  { id: '24h', label: '24 Jam', hours: 24 },
-  { id: '7d', label: '7 Hari', hours: 24 * 7 },
-  { id: '30d', label: '30 Hari', hours: 24 * 30 },
+  { id: '24h', label: '24 jam', hours: 24 },
+  { id: '7d', label: '7 hari', hours: 24 * 7 },
+  { id: '30d', label: '30 hari', hours: 24 * 30 },
 ];
 
 const STATUS_STYLE: Record<LogRow['status'], string> = {
@@ -54,21 +55,17 @@ const STATUS_STYLE: Record<LogRow['status'], string> = {
   ERROR: 'bg-ds-red-lt text-ds-red',
 };
 
+const STATUS_NAMA: Record<LogRow['status'], string> = { OK: 'Berhasil', DENIED: 'Ditolak', ERROR: 'Gagal' };
+
 const fmtTime = (iso: string) =>
   new Date(iso).toLocaleString('id-ID', {
     day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit',
   });
 
-/** Turns `admin_list_users` into `Admin List Users` — the action name is the
- *  vocabulary the code already uses, so it stays recognisable rather than
- *  being mapped through a second, drift-prone label table. */
-const humanAction = (a: string) =>
-  a.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-
 function summaryColumns(): DataTableColumn<SummaryRow>[] {
   return [
     { id: 'actor', header: 'Pengguna', sortAccessor: s => s.actor_email ?? '', cell: s => <span className="font-bold text-ds-ink whitespace-nowrap">{s.actor_email ?? '—'}</span> },
-    { id: 'role', header: 'Peran', sortAccessor: s => s.actor_role ?? '', cell: s => <span className="text-ds-ink3 whitespace-nowrap">{s.actor_role ?? '—'}</span> },
+    { id: 'role', header: 'Peran', sortAccessor: s => s.actor_role ?? '', cell: s => <span className="text-ds-ink3 whitespace-nowrap">{namaPeran(s.actor_role)}</span> },
     { id: 'total', header: 'Aksi', sortAccessor: s => s.total, cell: s => <span className="font-black text-ds-green">{s.total}</span> },
     {
       id: 'denied', header: 'Ditolak', sortAccessor: s => s.denied,
@@ -76,7 +73,7 @@ function summaryColumns(): DataTableColumn<SummaryRow>[] {
         ? <span className="px-2 py-1 rounded-lg bg-ds-amber-lt text-ds-amber text-2xs font-black">{s.denied}</span>
         : <span className="text-ds-ink3">0</span>,
     },
-    { id: 'top_action', header: 'Paling Sering', sortAccessor: s => s.top_action, cell: s => <span className="text-ds-ink2 whitespace-nowrap">{humanAction(s.top_action)}</span> },
+    { id: 'top_action', header: 'Paling sering', sortAccessor: s => s.top_action, cell: s => <span className="text-ds-ink2 whitespace-nowrap">{namaAksi(s.top_action)}</span> },
     { id: 'last_seen', header: 'Terakhir', sortAccessor: s => s.last_seen, cell: s => <span className="text-ds-ink3 whitespace-nowrap">{fmtTime(s.last_seen)}</span> },
   ];
 }
@@ -84,11 +81,11 @@ function summaryColumns(): DataTableColumn<SummaryRow>[] {
 function detailColumns(): DataTableColumn<LogRow>[] {
   return [
     { id: 'time', header: 'Waktu', sortAccessor: r => r.created_at, cell: r => <span className="text-ds-ink3 whitespace-nowrap">{fmtTime(r.created_at)}</span> },
-    { id: 'action', header: 'Aksi', sortAccessor: r => r.action, cell: r => <span className="font-bold text-ds-ink whitespace-nowrap">{humanAction(r.action)}</span> },
-    { id: 'target', header: 'Target', cell: r => <span className="font-mono text-ds-ink3 max-w-[160px] truncate block">{r.target_id ?? '—'}</span> },
+    { id: 'action', header: 'Aksi', sortAccessor: r => r.action, cell: r => <span className="font-bold text-ds-ink whitespace-nowrap" title={r.action}>{namaAksi(r.action)}</span> },
+    { id: 'target', header: 'Yang diubah', cell: r => <span className="font-mono text-ds-ink3 max-w-[160px] truncate block">{r.target_id ?? '—'}</span> },
     {
       id: 'status', header: 'Status', sortAccessor: r => r.status,
-      cell: r => <span className={`px-2 py-1 rounded-lg text-2xs font-black uppercase tracking-widest ${STATUS_STYLE[r.status]}`}>{r.status}</span>,
+      cell: r => <span className={`px-2 py-1 rounded-lg text-2xs font-black uppercase tracking-widest ${STATUS_STYLE[r.status]}`}>{STATUS_NAMA[r.status]}</span>,
     },
     { id: 'duration', header: 'Durasi', align: 'right', sortAccessor: r => r.duration_ms ?? 0, cell: r => <span className="text-ds-ink3 whitespace-nowrap">{r.duration_ms ?? '—'} ms</span> },
     {
@@ -197,7 +194,7 @@ const ActivityLogView: React.FC = () => {
             <option value="">Semua status</option>
             <option value="OK">Berhasil</option>
             <option value="DENIED">Ditolak</option>
-            <option value="ERROR">Error</option>
+            <option value="ERROR">Galat</option>
           </select>
         )}
 
@@ -225,8 +222,8 @@ const ActivityLogView: React.FC = () => {
         <>
           <div className="grid grid-cols-3 gap-3">
             {[
-              { label: 'Pengguna Aktif', value: totals.pengguna, tone: 'text-ds-ink' },
-              { label: 'Total Aksi', value: totals.aksi, tone: 'text-ds-green' },
+              { label: 'Pengguna aktif', value: totals.pengguna, tone: 'text-ds-ink' },
+              { label: 'Total aksi', value: totals.aksi, tone: 'text-ds-green' },
               { label: 'Ditolak', value: totals.ditolak, tone: totals.ditolak > 0 ? 'text-ds-amber' : 'text-ds-ink3' },
             ].map(s => (
               <div key={s.label} className="p-5 rounded-[2rem] bg-ds-card border border-ds-border shadow-ds-sm">
@@ -242,7 +239,7 @@ const ActivityLogView: React.FC = () => {
             onRowClick={s => { setStatusFilter(''); setFocus(s); }}
             emptyIcon={!loading ? Activity : undefined}
             emptyTitle={!loading ? 'Belum ada aktivitas tercatat' : undefined}
-            emptyHint="Jejak ditulis oleh data-gateway. Kalau kosong padahal aplikasi dipakai, kemungkinan besar gateway versi terbaru belum ter-deploy."
+            emptyHint="Setiap aksi di aplikasi tercatat di sini. Kalau tetap kosong padahal aplikasinya dipakai, beri tahu tim teknis."
             columns={summaryColumns()}
           />
         </>
@@ -253,9 +250,9 @@ const ActivityLogView: React.FC = () => {
         <>
           <div className="flex items-center justify-between p-5 rounded-[2rem] bg-ds-card border border-ds-border shadow-ds-sm">
             <div>
-              <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3 mb-1">Jejak Pengguna</p>
+              <p className="text-2xs font-black uppercase tracking-[0.25em] text-ds-ink3 mb-1">Per pengguna</p>
               <p className="text-sm font-black text-ds-ink">{focus.actor_email ?? focus.actor_id}</p>
-              <p className="text-2xs text-ds-ink3 mt-0.5">{focus.actor_role ?? '—'} · {focus.total} aksi</p>
+              <p className="text-2xs text-ds-ink3 mt-0.5">{namaPeran(focus.actor_role)} · {focus.total} aksi</p>
             </div>
             <button
               onClick={() => { setFocus(null); setRows([]); }}
@@ -272,14 +269,13 @@ const ActivityLogView: React.FC = () => {
             pageSize={50}
             emptyIcon={!loading ? Activity : undefined}
             emptyTitle={!loading ? 'Tidak ada aktivitas' : undefined}
-            emptyHint="Tidak ada aktivitas pada rentang dan filter ini."
+            emptyHint="Tidak ada aktivitas di rentang waktu dan saringan ini."
             columns={detailColumns()}
           />
 
           <p className="text-2xs text-ds-ink3 leading-relaxed flex items-start gap-2">
             <ShieldAlert size={12} className="shrink-0 mt-0.5" />
-            Kolom Detail hanya dibangun dari pengenal yang aman (nomor order, email target, status, jumlah).
-            Nilai seperti NIK, foto, dan kata sandi sengaja tidak pernah disimpan di tabel ini.
+            Kolom Detail hanya memuat nomor order, email, status, dan jumlah. NIK, foto, dan kata sandi tidak pernah disimpan di sini.
           </p>
         </>
       )}

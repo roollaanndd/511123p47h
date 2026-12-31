@@ -25,6 +25,8 @@ import {
   isPasswordAcceptable, linkProblemMessage, passwordRules, readRecoveryUrl, resetPasswordErrorMessage,
 } from '../services/passwordRecovery';
 import { signupConsentFields, MIN_ACCOUNT_AGE } from '../services/signupConsent';
+import { isCustomerPortalOpen } from '../services/customerPortal';
+import { CODE_REASON, noteSignup, reasonFrom, type SignupReason, type SignupStep, type SignupWay } from '../services/signupLog';
 
 interface AuthGateProps {
   onAuthSuccess: (user: any) => void;
@@ -44,6 +46,11 @@ interface AuthGateProps {
   onNeedsRoleSelection?: (user: { id: string; name: string; email: string }) => void;
   /** Role selected by the public app entry point; it is a UX default, never an authorization decision. */
   intendedRole?: UserRole.CUSTOMER | UserRole.AGENT;
+  /**
+   * Hanya formulir masuk, tanpa jalan mendaftar: dipakai /hapus-akun selama
+   * portal nasabah ditutup, supaya akun yang sudah ada tetap bisa dihapus.
+   */
+  signInOnly?: { title: string; subtitle: string; onBack: () => void };
 }
 
 const AuthGate: React.FC<AuthGateProps> = ({
@@ -54,6 +61,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
   onDismissExternalError,
   onNeedsRoleSelection,
   intendedRole,
+  signInOnly,
 }) => {
   type AuthMode = 'LOGIN' | 'REGISTER' | 'CHECK_EMAIL' | 'FORGOT_PASSWORD' | 'FORGOT_SENT' | 'EMAIL_OTP_VERIFY' | 'RESET_PASSWORD';
   const reduceMotion = useReducedMotion();
@@ -99,6 +107,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
   useEffect(() => { modeRef.current = mode; }, [mode]);
   // Layar masuk tidak bisa di-zoom, juga saat dibuka dari tautan reset di alamat situs.
   useEffect(() => claimPortalViewportLock(), []);
+  // v2.99.0 — log pendaftaran Apps Mitra: langkah dan alasannya saja, tanpa yang diketik.
+  const note = (step: SignupStep, way?: SignupWay, reason?: SignupReason) => { if (isAgentPortal) noteSignup(step, { way, reason }); };
+  useEffect(() => { note('open'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // v2.9.28 — host untuk tombol Google resmi (GIS renderButton). Dipakai
   // hanya pada mode LOGIN/REGISTER — mode CHECK_EMAIL / RESET / dsb. tidak
@@ -122,11 +133,8 @@ const AuthGate: React.FC<AuthGateProps> = ({
     host.innerHTML = '';
     const cleanup = initializeGoogleButton(host, {
       onCredential: async (result) => {
-        if (result.error) {
-          setError(t('Login Google gagal. Coba lagi.', 'Google login failed. Please try again.'));
-          return;
-        }
-        if (!result.data?.user) {
+        if (result.error || !result.data?.user) {
+          note('refused', 'google', 'google_failed');
           setError(t('Login Google gagal. Coba lagi.', 'Google login failed. Please try again.'));
           return;
         }
@@ -135,8 +143,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
         // Tanpa mengulang dari awal: pendengar sesi mungkin sudah memprosesnya.
         await resolveAndLogin(result.data.user);
       },
-      onChosen: () => { wayRef.current = 'google'; },
+      onChosen: () => { wayRef.current = 'google'; note('choose', 'google'); },
       onError: (err) => {
+        note('refused', 'google', 'google_failed');
         setError(err.message || t('Login Google gagal. Coba lagi.', 'Google login failed. Please try again.'));
       },
     }, {
@@ -165,10 +174,11 @@ const AuthGate: React.FC<AuthGateProps> = ({
   // guessed: the parent shows the role picker.
   const buildUserObj = async (
     user: any,
-  ): Promise<{ user: any } | { needsRoleSelection: true } | { transientError: string }> => {
+  ): Promise<{ user: any } | { needsRoleSelection: true } | { customerClosed: true } | { transientError: string }> => {
     const entry = isAgentPortal ? 'AGENT' : isCustomerPortal ? 'CUSTOMER' : null;
     const res = await loadSignInProfile(user, entry);
     if (res.kind === 'choose-role') return { needsRoleSelection: true };
+    if (res.kind === 'customer-closed') return { customerClosed: true };
     if (res.kind === 'unavailable') return { transientError: res.reason };
     return { user: { ...shapeUser(res.profile, user), isNew: res.created } };
   };
@@ -228,9 +238,22 @@ const AuthGate: React.FC<AuthGateProps> = ({
         return;
       }
 
+      if ('customerClosed' in outcome) {
+        // Email ini belum punya akun, dan portal nasabah sedang ditutup.
+        resolvedRef.current = false;
+        setLoading(false);
+        setError(t(
+          'This email has no SurePath account, and customer sign-up is closed for now.',
+          'Email ini belum punya akun SurePath, dan pendaftaran nasabah sedang ditutup sementara.',
+        ));
+        await supabase.auth.signOut().catch(() => {});
+        return;
+      }
+
       // Transient failure. Never sign the user in under a guessed role —
       // a wrong role here writes the wrong row and is not self-correcting.
       console.error('resolveAndLogin: profile unavailable:', outcome.transientError);
+      note('refused', undefined, reasonFrom(outcome.transientError));
       resolvedRef.current = false;
       setLoading(false);
       setError(t(
@@ -307,6 +330,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
     onDismissExternalError?.(); // clear stale banner once user retries
     resolvedRef.current = false; // reset for new attempt
     wayRef.current = 'email';
+    note('choose', 'password');
 
     try {
       // FIX: Add timeout to prevent infinite loading
@@ -326,6 +350,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
         // Kata sandinya benar, emailnya belum diverifikasi: tuntaskan di sini
         // dengan kode baru, tanpa mendaftar ulang.
         if (isAgentPortal && msg.includes('Email not confirmed')) {
+          note('refused', 'password', 'unverified');
           const address = formData.email.trim().toLowerCase();
           const problem = await handleResend().catch(() => t('Could not send the code. Check your connection.', 'Kode gagal dikirim. Cek koneksi Anda.'));
           holdSignup(address);
@@ -335,11 +360,14 @@ const AuthGate: React.FC<AuthGateProps> = ({
           return;
         }
         if (isAgentPortal && msg.includes('Invalid login credentials')) {
+          // HP yang terakhir masuk lewat Google: kemungkinan besar akunnya tidak punya kata sandi.
+          note('refused', 'password', readPartner()?.via === 'google' ? 'password_google' : 'password');
           setRejected(true);
           setError(t('The email or password does not match.', 'Email atau kata sandi tidak cocok.'));
           setLoading(false);
           return;
         }
+        note('refused', 'password', reasonFrom(msg));
         const friendlyError = msg.includes('Email not confirmed')
           ? t('Please confirm your email first. Check your inbox.', 'Emailnya belum dikonfirmasi. Cek kotak masuk dulu.')
           : msg.includes('Invalid login credentials')
@@ -353,6 +381,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
       // Resolve directly — onAuthStateChange may also fire but resolvedRef prevents double-call
       await resolveAndLogin(data.user);
     } catch (e: any) {
+      note('refused', 'password', reasonFrom(e?.message));
       setError(e?.message || t('Login failed. Please try again.', 'Login gagal. Coba lagi.'));
       setLoading(false);
     }
@@ -367,6 +396,10 @@ const AuthGate: React.FC<AuthGateProps> = ({
     }
     if (regRole === UserRole.AGENT) {
       setShowAgentOnboarding(true);
+      return;
+    }
+    if (!isCustomerPortalOpen()) {
+      setError(t('Customer sign-up is closed for now.', 'Pendaftaran nasabah sedang ditutup sementara.'));
       return;
     }
     // Tolak domain yang tidak dapat menerima email SEBELUM akun dibuat, supaya
@@ -472,8 +505,10 @@ const AuthGate: React.FC<AuthGateProps> = ({
   const handleSendEmailOtp = async () => {
     if (!formData.email) { setError(t('Enter your email first.', 'Masukkan email dulu.')); return; }
     setLoading(true); setError(null);
+    note('choose', 'code');
     const { error: e } = await callPublicGateway('request_email_login_link', { email: formData.email.trim() });
-    if (e) { setError(e); setLoading(false); return; }
+    if (e) { note('refused', 'code', reasonFrom(e)); setError(e); setLoading(false); return; }
+    note('code', 'code');
     // Respons seragam supaya tidak membocorkan apakah email terdaftar.
     setMode('EMAIL_OTP_VERIFY'); setLoading(false);
   };
@@ -590,6 +625,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
         <PartnerEmailSent
           kind="login" lang={lang} t={t} email={formData.email.trim()} onResend={resendLoginLink}
           onChangeEmail={() => { setPartner(null); go('LOGIN'); }} onBack={() => go('LOGIN')}
+          onVerified={() => note('verified', 'code')} onRefused={(kind) => note('refused', 'code', CODE_REASON[kind])}
         />
       );
     }
@@ -618,7 +654,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
     ? t('SurePath Customer Portal', 'Portal Nasabah SurePath')
     : t('SurePath Digital Insurance', 'Asuransi Digital SurePath');
 
-  const portalTitle = mode === 'REGISTER'
+  const portalTitle = signInOnly && mode === 'LOGIN'
+    ? signInOnly.title
+    : mode === 'REGISTER'
     ? t('Create your account', 'Buat akun kamu')
     : mode === 'FORGOT_PASSWORD' || mode === 'FORGOT_SENT'
     ? t('Reset Password', 'Atur Ulang Password')
@@ -628,7 +666,9 @@ const AuthGate: React.FC<AuthGateProps> = ({
     ? t('Customer Sign In', 'Masuk sebagai Nasabah')
     : t('Welcome back', 'Selamat datang kembali');
 
-  const portalSubtitle = mode === 'REGISTER'
+  const portalSubtitle = signInOnly && mode === 'LOGIN'
+    ? signInOnly.subtitle
+    : mode === 'REGISTER'
     ? t('Join SurePath and protect what matters, in a few easy steps.', 'Gabung dengan SurePath, lindungi yang penting dalam beberapa langkah mudah.')
     : t('Sign in to keep your protection moving forward.', 'Masuk untuk melanjutkan perlindungan dan pantau polis Anda.');
 
@@ -968,7 +1008,7 @@ const AuthGate: React.FC<AuthGateProps> = ({
           {(mode === 'LOGIN' || mode === 'REGISTER') && (
             <div className="space-y-5">
               {/* Sliding-pill tab switcher — aligned with Admin forest emerald */}
-              <div
+              {!signInOnly && <div
                 role="tablist"
                 aria-label={t('Sign in or register', 'Masuk atau daftar')}
                 className="relative flex bg-slate-100/90 p-1 rounded-2xl border border-emerald-950/10"
@@ -996,14 +1036,14 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   type="button"
                   role="tab"
                   aria-selected={mode === 'REGISTER'}
-                  onClick={(e) => { triggerAdminRipple(e); setMode('REGISTER'); setRegRole(intendedRole ?? null); setError(null); }}
+                  onClick={(e) => { triggerAdminRipple(e); setMode('REGISTER'); setRegRole(intendedRole ?? (isCustomerPortalOpen() ? null : UserRole.AGENT)); setError(null); }}
                   className={`adm-ripple relative flex-1 py-2.5 rounded-xl text-2xs font-black uppercase tracking-widest transition-colors duration-200 ${
                     mode === 'REGISTER' ? 'text-white' : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
                   {t('Register', 'Daftar')}
                 </button>
-              </div>
+              </div>}
 
               <form onSubmit={mode === 'LOGIN' ? handleLogin : handleRegister} className="space-y-3.5">
                 {mode === 'REGISTER' && (
@@ -1023,6 +1063,13 @@ const AuthGate: React.FC<AuthGateProps> = ({
                     {intendedRole ? (
                       <p className="rounded-xl border border-ds-admin-forest/15 bg-ds-admin-lime-tint/50 px-3.5 py-2.5 text-xs font-semibold text-ds-admin-forest">
                         Akun ini akan dibuat sebagai Nasabah sesuai aplikasi yang kamu pilih.
+                      </p>
+                    ) : !isCustomerPortalOpen() ? (
+                      <p className="rounded-xl border border-ds-admin-forest/15 bg-ds-admin-lime-tint/50 px-3.5 py-2.5 text-xs font-semibold text-ds-admin-forest">
+                        {t(
+                          'This account will be a partner account. Customer sign-up is closed for now.',
+                          'Akun ini akan dibuat sebagai Mitra. Pendaftaran nasabah sedang ditutup sementara.',
+                        )}
                       </p>
                     ) : (
                       <div className="grid grid-cols-2 gap-2">
@@ -1216,8 +1263,18 @@ const AuthGate: React.FC<AuthGateProps> = ({
                   </button>
                 )}
 
+                {mode === 'LOGIN' && signInOnly && (
+                  <button
+                    type="button"
+                    onClick={signInOnly.onBack}
+                    className="adm-press w-full py-3 rounded-2xl text-sm font-bold text-slate-600 hover:text-ds-admin-forest transition-colors"
+                  >
+                    {t('Back', 'Kembali')}
+                  </button>
+                )}
+
                 {/* v2.28.0 — the store app carries no B2B portal (web only). */}
-                {mode === 'LOGIN' && !isNativeShell() && (
+                {mode === 'LOGIN' && !signInOnly && !isNativeShell() && (
                   <a
                     href="/b2bapps"
                     className="adm-press w-full py-3 rounded-2xl flex items-center justify-center gap-2 text-slate-500 hover:text-ds-admin-forest border border-dashed border-emerald-950/15 hover:border-ds-admin-forest/40 transition-colors"

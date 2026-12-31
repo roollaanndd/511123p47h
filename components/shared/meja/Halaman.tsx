@@ -107,6 +107,35 @@ export const Kosong: React.FC<{ ikon: PaperIconName; judul: string; isi?: string
   </div>
 );
 
+export interface BatangIsi { id: string; nama: string; nilai: number; teks: string; nada?: 'merah' | 'emas' }
+/** Batang mendatar untuk membandingkan beberapa nama. Yang nol tidak diberi batang. */
+export const BatangNama: React.FC<{ isi: BatangIsi[]; puncak?: number }> = ({ isi, puncak }) => {
+  const atas = Math.max(1, puncak ?? 0, ...isi.map((x) => x.nilai));
+  return (
+    <ul className="mj-bnama">
+      {isi.map((x) => (
+        <li key={x.id} data-nada={x.nada}><span><b>{x.nama}</b><strong>{x.teks}</strong></span><i aria-hidden="true">{x.nilai > 0 && <i style={{ width: `${Math.max(3, (x.nilai / atas) * 100)}%` }} />}</i></li>
+      ))}
+    </ul>
+  );
+};
+
+export interface BatangBulan { kunci: string; pendek: string; panjang: string; nilai: number }
+/** Batang per bulan yang bisa dipilih. Angkanya dibacakan, tidak hanya digambar. */
+export const GrafikBulan: React.FC<{ bulan: BatangBulan[]; aktif: string; onPilih: (kunci: string) => void; label: string; teks: (n: number) => string }> = ({ bulan, aktif, onPilih, label, teks }) => {
+  const puncak = Math.max(1, ...bulan.map((m) => m.nilai));
+  return (
+    <div className="mj-batang" role="group" aria-label={label}>
+      {bulan.map((m) => (
+        <button key={m.kunci} type="button" aria-pressed={m.kunci === aktif} aria-label={`${m.panjang}: ${teks(m.nilai)}`} onClick={() => onPilih(m.kunci)}>
+          <i aria-hidden="true"><i data-nol={!m.nilai || undefined} style={{ height: m.nilai ? `${Math.max(4, (m.nilai / puncak) * 100)}%` : undefined }} /></i>
+          <span aria-hidden="true">{m.pendek}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
+
 export const Kerangka: React.FC<{ label: string; baris?: number; angka?: boolean }> = ({ label, baris = 5, angka }) => (
   <div className="mj-skel" role="status" aria-busy="true" aria-label={label}>
     {angka && <i style={{ height: 92 }} />}

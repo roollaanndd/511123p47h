@@ -1,9 +1,14 @@
 // Punggung bukit nav bar Agent App (v2.81.0), dipilih pemilik: "nav bar A".
 //
 // Dua lembar kertas di belakang tombol: bukit hijau muda dan bukit putih.
-// Puncaknya berada tepat di bawah menu yang aktif dan meluncur ke sana dengan
-// pegas saat menu diganti. Digambar dalam piksel layar, jadi bentuknya tidak
-// melar di layar lebar. Hanya hiasan: semua nama dan tombolnya milik AgDock.
+// Puncaknya berada tepat di bawah menu yang aktif. Saat menu diganti, bukitnya
+// meluncur ke sana dan ikon yang dilewatinya ikut terangkat lalu turun lagi,
+// jadi perpindahannya satu gerakan utuh (v2.98.0).
+//
+// Bentuknya digambar sekali dalam piksel layar; yang bergerak hanya transform,
+// lewat Web Animations. Geraknya dikerjakan pengolah gambar HP, jadi tetap
+// mulus walau layar barunya sedang disusun. Hanya hiasan: semua nama dan
+// tombolnya milik AgDock.
 import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { useReducedMotion } from 'motion/react';
 
@@ -11,6 +16,11 @@ import { useReducedMotion } from 'motion/react';
 const DESIGN_WIDTH = 390;
 /** Tinggi garis putih dari atas bar, sama dengan --dock-crest di agent-nav.css. */
 const SHOULDER = 33;
+/** Naiknya ikon di puncak; sama dengan `[aria-current] .ag-dock__icon` di agent-nav.css. */
+const ICON_RISE = 16;
+const ICON_GROW = 0.22;
+const ICON_REST = 0.74;
+const STEP = 1000 / 60;
 
 export interface Ridge {
   /** Titik puncak, piksel dari kiri. */
@@ -35,9 +45,27 @@ export function ridgePath({ peak, height, spread, shoulder }: Ridge, width: numb
 
 /** Satu langkah pegas (1/60 detik): posisi dan kecepatan berikutnya. */
 export function springStep(at: number, speed: number, target: number): [number, number] {
-  const next = speed + (target - at) * 0.17 - speed * 0.42;
+  const next = speed + (target - at) * 0.05 - speed * 0.33;
   return [at + next, next];
 }
+
+/** Seluruh perjalanan puncak dari `from` sampai diam di `target`, satu titik tiap 1/60 detik. */
+export function glidePath(from: number, speed: number, target: number): number[] {
+  const path = [from];
+  let [at, v] = [from, speed];
+  while (path.length < 120) {
+    [at, v] = springStep(at, v, target);
+    if (Math.abs(target - at) < 0.3 && Math.abs(v) < 0.3) break;
+    path.push(at);
+  }
+  path.push(target);
+  return path;
+}
+
+/** Seberapa tinggi bukit mengangkat ikon yang berjarak `distance` dari puncak (0 sampai 1). */
+export const liftAt = (distance: number, spread: number): number => (
+  Math.abs(distance) >= spread ? 0 : (1 + Math.cos((Math.PI * distance) / spread)) / 2
+);
 
 const DockHills: React.FC<{
   /** Bar tempat tombol berada; tombol aktifnya bertanda data-dock-active="true". */
@@ -45,81 +73,124 @@ const DockHills: React.FC<{
   activeId?: string;
 }> = ({ barRef, activeId }) => {
   const calm = Boolean(useReducedMotion());
-  const svgRef = useRef<SVGSVGElement>(null);
-  const backRef = useRef<SVGPathElement>(null);
-  const shadeRef = useRef<SVGPathElement>(null);
-  const frontRef = useRef<SVGPathElement>(null);
-  const spring = useRef({ at: 0, speed: 0, target: 0, raf: 0, last: 0, placed: false });
+  const backRef = useRef<SVGSVGElement>(null);
+  const frontRef = useRef<SVGSVGElement>(null);
+  const ride = useRef({ at: 0, width: DESIGN_WIDTH, tall: 0, spread: 70, placed: false, path: [] as number[], started: 0, running: [] as Animation[] });
 
-  const paint = useRef(() => {
-    const svg = svgRef.current;
-    const bar = barRef.current;
-    if (!svg || !bar) return;
-    const width = bar.clientWidth || DESIGN_WIDTH;
-    const bottom = (bar.clientHeight || 118) + 1;
-    const scale = Math.min(1.15, Math.max(0.84, width / DESIGN_WIDTH));
-    const { at } = spring.current;
-    const front: Ridge = { peak: at, height: 21, spread: 70 * scale, shoulder: SHOULDER };
-    // Bukit belakang sedikit tertinggal ke arah tengah, supaya hijaunya mengintip.
-    const back: Ridge = { peak: at + (width / 2 - at) * 0.07, height: 25, spread: 86 * scale, shoulder: SHOULDER - 3 };
-    svg.setAttribute('viewBox', `0 0 ${width} ${bottom}`);
-    backRef.current?.setAttribute('d', ridgePath(back, width, bottom));
-    shadeRef.current?.setAttribute('d', ridgePath({ ...front, shoulder: SHOULDER - 1.5 }, width, bottom));
-    frontRef.current?.setAttribute('d', ridgePath(front, width, bottom));
-  });
-
-  const aim = (): boolean => {
-    const bar = barRef.current;
-    const button = bar?.querySelector<HTMLElement>('[data-dock-active="true"]');
-    if (!bar || !button) return false;
-    const frame = bar.getBoundingClientRect();
-    const box = button.getBoundingClientRect();
-    spring.current.target = box.left - frame.left + box.width / 2;
-    return true;
+  /** Letak bukit untuk satu titik puncak. Bukit belakang sedikit tertinggal ke tengah. */
+  const place = (peak: number, back = false) => {
+    const { width } = ride.current;
+    const x = back ? peak + (width / 2 - peak) * 0.07 : peak;
+    return `translate3d(${n(x - width)}px, 0, 0)`;
   };
 
-  const settle = () => {
-    const s = spring.current;
-    if (s.raf) window.cancelAnimationFrame(s.raf);
-    Object.assign(s, { at: s.target, speed: 0, raf: 0, last: 0, placed: true });
-    paint.current();
+  const rest = (peak: number) => {
+    const r = ride.current;
+    r.at = peak;
+    r.placed = true;
+    if (backRef.current) backRef.current.style.transform = place(peak, true);
+    if (frontRef.current) frontRef.current.style.transform = place(peak);
+  };
+
+  const halt = () => {
+    const r = ride.current;
+    r.running.forEach(a => a.cancel());
+    Object.assign(r, { running: [], path: [] });
+  };
+
+  const target = (): number | null => {
+    const bar = barRef.current;
+    const button = bar?.querySelector<HTMLElement>('[data-dock-active="true"]');
+    if (!bar || !button) return null;
+    const box = button.getBoundingClientRect();
+    return box.left - bar.getBoundingClientRect().left + box.width / 2;
+  };
+
+  /** Gambar bentuknya sekali: dua kali lebar bar, puncaknya di tengah. */
+  const draw = () => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const r = ride.current;
+    r.width = bar.clientWidth || DESIGN_WIDTH;
+    r.tall = bar.clientHeight;
+    const bottom = (r.tall || 118) + 1;
+    const scale = Math.min(1.15, Math.max(0.84, r.width / DESIGN_WIDTH));
+    r.spread = 70 * scale;
+    const wide = r.width * 2;
+    const shape = (height: number, spread: number, shoulder: number) => ridgePath({ peak: r.width, height, spread, shoulder }, wide, bottom);
+    for (const svg of [backRef.current, frontRef.current]) {
+      svg?.setAttribute('viewBox', `0 0 ${wide} ${bottom}`);
+      if (svg) Object.assign(svg.style, { width: `${wide}px`, height: `${bottom}px` });
+    }
+    backRef.current?.querySelector('path')?.setAttribute('d', shape(25, 86 * scale, SHOULDER - 3));
+    const [shade, front] = frontRef.current?.querySelectorAll('path') ?? [];
+    shade?.setAttribute('d', shape(21, r.spread, SHOULDER - 1.5));
+    front?.setAttribute('d', shape(21, r.spread, SHOULDER));
   };
 
   // Menu berganti: meluncur. Gambar pertama dan gerak yang dikurangi: langsung di tempat.
   useLayoutEffect(() => {
-    const s = spring.current;
-    if (!aim() || !s.placed || calm) { settle(); return; }
-    if (s.raf) return; // sudah bergerak; cukup ganti tujuannya
-    const tick = (now: number) => {
-      // Langkah tetap 1/60 detik, jadi kecepatannya sama di layar 60 dan 120 Hz.
-      let steps = s.last ? Math.min(4, Math.round((now - s.last) / (1000 / 60) + 0.25)) : 1;
-      if (steps > 0) s.last = now;
-      while (steps-- > 0) [s.at, s.speed] = springStep(s.at, s.speed, s.target);
-      if (Math.abs(s.target - s.at) < 0.2 && Math.abs(s.speed) < 0.2) { settle(); return; }
-      paint.current();
-      s.raf = window.requestAnimationFrame(tick);
-    };
-    s.raf = window.requestAnimationFrame(tick);
+    const r = ride.current;
+    if (!r.placed) draw();
+    const to = target();
+    if (to === null) return;
+    const bar = barRef.current;
+    const front = frontRef.current;
+    if (!r.placed || calm || !bar || typeof front?.animate !== 'function') { halt(); rest(to); return; }
+    // Bila masih meluncur, lanjutkan dari titik dan kecepatan sekarang.
+    const i = Math.min(r.path.length - 2, Math.floor((performance.now() - r.started) / STEP));
+    const [from, speed] = i >= 0 ? [r.path[i], r.path[i + 1] - r.path[i]] : [r.at, 0];
+    halt();
+    const path = glidePath(from, speed, to);
+    const timing = { duration: (path.length - 1) * STEP, easing: 'linear' };
+    rest(to);
+    Object.assign(r, { path, started: performance.now() });
+    r.running = [
+      front.animate(path.map(p => ({ transform: place(p) })), timing),
+      backRef.current?.animate(path.map(p => ({ transform: place(p, true) })), timing),
+    ].filter((a): a is Animation => Boolean(a));
+    const left = bar.getBoundingClientRect().left;
+    bar.querySelectorAll<HTMLElement>('.ag-dock__icon').forEach(icon => {
+      const box = icon.parentElement?.getBoundingClientRect();
+      if (!box) return;
+      const center = box.left - left + box.width / 2;
+      const lifts = path.map(p => liftAt(p - center, r.spread));
+      if (!lifts.some(l => l > 0)) return;
+      r.running.push(icon.animate(lifts.map(l => ({
+        transform: `translateY(${n(-ICON_RISE * l)}px) scale(${n(1 + ICON_GROW * l)})`,
+        opacity: n(ICON_REST + (1 - ICON_REST) * l),
+      })), timing));
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeId, calm]);
 
   // Layar diputar atau lebarnya berubah: gambar ulang tanpa gerak.
   useEffect(() => {
     const bar = barRef.current;
-    const redraw = () => { aim(); settle(); };
+    const redraw = () => {
+      const { width, tall, placed } = ride.current;
+      if (placed && bar?.clientWidth === width && bar.clientHeight === tall) return;
+      halt();
+      draw();
+      const to = target();
+      if (to !== null) rest(to);
+    };
     const watch = bar && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(redraw) : null;
     if (bar) watch?.observe(bar);
-    const s = spring.current;
-    return () => { watch?.disconnect(); if (s.raf) window.cancelAnimationFrame(s.raf); s.raf = 0; };
+    return () => { watch?.disconnect(); halt(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
-    <svg ref={svgRef} className="ag-dock__hills" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-      <path ref={backRef} className="ag-dock__hill ag-dock__hill--back" />
-      <path ref={shadeRef} className="ag-dock__hill ag-dock__hill--shade" />
-      <path ref={frontRef} className="ag-dock__hill ag-dock__hill--front" />
-    </svg>
+    <div className="ag-dock__hills" aria-hidden="true">
+      <svg ref={backRef} className="ag-dock__ridge" focusable="false">
+        <path className="ag-dock__hill ag-dock__hill--back" />
+      </svg>
+      <svg ref={frontRef} className="ag-dock__ridge" focusable="false">
+        <path className="ag-dock__hill ag-dock__hill--shade" />
+        <path className="ag-dock__hill ag-dock__hill--front" />
+      </svg>
+    </div>
   );
 };
 

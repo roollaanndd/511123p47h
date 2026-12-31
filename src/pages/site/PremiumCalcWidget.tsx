@@ -90,7 +90,7 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
           <Sparkles size={14} /> {t('Tarif resmi OJK', 'Official OJK rates')}
         </div>
         <h3 className="font-bold leading-tight mb-1.5" style={{ fontSize: 'clamp(1.4rem,3vw,1.9rem)', color: th.textMain }}>
-          {t('Hitung premi mobilmu', 'Estimate your car premium')}
+          {t('Hitung premi mobil', 'Estimate a car premium')}
         </h3>
         <p className="text-sm mb-7" style={{ color: th.textMuted }}>
           {t('Geser & pilih — hasilnya langsung muncul. Gratis, tanpa daftar.', 'Slide & pick — results update live. Free, no sign-up.')}

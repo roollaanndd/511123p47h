@@ -88,7 +88,7 @@ export const ADMIN_NAV: NavGroup[] = [
       // pesan ke mitra/nasabah, bukan asisten AI.
       { id: 'comms', label: 'Komunikasi', childIds: ['wa_crm', 'email_crm'] },
       { id: 'ai', label: 'Pathy & AI', childIds: ['ai_admin', 'ai_finance', 'pathy_ai', 'pathy_logs'] },
-      { id: 'audit', label: 'Jejak & Keamanan', childIds: ['activity_log', 'security'] },
+      { id: 'audit', label: 'Jejak & Keamanan', childIds: ['activity_log', 'signup_log', 'security'] },
       { id: 'settings', label: 'Pengaturan', childIds: ['settings'] },
     ],
   },
@@ -112,7 +112,7 @@ export const LEGACY_LEAF_IDS = [
   'agents', 'agent_agreements', 'tnc_admin', 'commission_ledger', 'manual_credit', 'credit_approvals', 'b2b', 'workshops',
   'product_config', 'tier_promo', 'insurers', 'ojk_rates', 'b2b_fleet_rates', 'b2b_plans', 'financial',
   'vehicle_pricelist', 'website_editor', 'portal_icons', 'ai_admin', 'ai_finance',
-  'pathy_logs', 'pathy_ai', 'wa_crm', 'email_crm', 'activity_log', 'security', 'settings',
+  'pathy_logs', 'pathy_ai', 'wa_crm', 'email_crm', 'activity_log', 'signup_log', 'security', 'settings',
 ] as const;
 
 export const ALL_SECTION_IDS = ADMIN_NAV.flatMap(g => g.sections.map(s => s.id));
@@ -236,6 +236,7 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   // kampanye menjangkau seluruh pengguna dan riwayat memuat alamat email.
   { id: 'email_crm',        label: 'Email CRM',      roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'activity_log',     label: 'Jejak Aktivitas',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
+  { id: 'signup_log',       label: 'Log Pendaftaran',        roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },
   { id: 'security',         label: 'Keamanan',     roles: [UserRole.MASTER_ADMIN] },
   { id: 'settings',         label: 'Pengaturan',    roles: [UserRole.MASTER_ADMIN] },
 ];
