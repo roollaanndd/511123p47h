@@ -609,7 +609,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 
 ## 19. Apps Mitra (`/agapps`)
 
-**Tayang.** Bab rinci: [`design/AGENT_APP_STANDARD.md`](design/AGENT_APP_STANDARD.md). Baca §0.0 sampai §0.0.14 di sana sebelum mengubah layar di `components/agent/`. Yang di bawah ini ringkasannya.
+**Tayang.** Bab rinci: [`design/AGENT_APP_STANDARD.md`](design/AGENT_APP_STANDARD.md). Baca §0.0 sampai §0.0.15 di sana sebelum mengubah layar di `components/agent/`. Yang di bawah ini ringkasannya.
 
 | Bagian | Wujudnya | Sumber |
 |---|---|---|
@@ -619,6 +619,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 | Bar atas | Pathy, notifikasi, akun. Di alur jual berganti menjadi judul, langkah, dan tombol kembali | `AgTopBar`, `useFocusBar` |
 | Kartu Foto STNK | Hijau mengilap, seluruh bingkainya tombol kamera. Pengecualian yang disengaja | `StnkScanHero` |
 | Kartu premi | Ringkasan penawaran: angka di langit hijau, bukit kertas, lalu lembar putih berisi rincian dan kolom diskon. Tidak ada kotak hitam (keputusan pemilik 31 Des 2026) | `ui/QuotePremiumCard.tsx` |
+| Rincian premi | Satu lembar kertas: logo asuransi, setiap komponen satu baris, total. Muat satu layar dan bisa diunduh sebagai gambar. Dipakai juga di kalkulator website | `components/shared/premium/`, `services/premiumSlip.ts` |
 | Promosi | Foto asli dengan lapisan gelap di balik tulisannya | `AgentPromoBanner.tsx`, `services/promoPoster.ts` |
 | Game | Satu ikon di menu Beranda, kertas yang sama, tanpa hadiah uang | `components/agent/game/` |
 
@@ -720,6 +721,7 @@ Berkas: `AgentCover.tsx`, `auth/PartnerStage.tsx`, `auth/PartnerShell.tsx`, `age
 - **Ajakan memasang** (`src/pages/site/pasang/`, `services/ajakanPasang.ts`): lembar yang terbuka sendiri di HP, selalu punya jalan keluar yang jelas, dan muncul lagi setelah 1, 3, lalu 7 hari. Tidak muncul di tautan klien, halaman hukum, komputer, dan halaman pertama pengunjung dari mesin pencari.
 - **Pop-up bergaya iklan** (§8): hanya di halaman yang tidak memuat isian, dan mulai halaman kedua untuk pengunjung dari mesin pencari.
 - **Isi halaman jujur**: hanya produk yang benar bisa dibeli yang punya tombol beli. Yang lain tertulis "Segera hadir". Tanpa testimoni, angka, atau penghargaan karangan.
+- **Kalkulator premi** memakai lembar rincian dan hitungan tarif OJK yang sama dengan Apps Mitra (§19), tanpa logo karena asuransinya belum dipilih.
 - **Kecepatan**: gambar terbesar di layar pertama dimuat lebih dulu, sisanya belakangan. Hurufnya dari `/fonts/`, bukan dari luar.
 
 **Usulan, belum disetujui:** versi yang lebih berwarna (PR #606). Pemilik merasa latar putih polos terlalu sepi, tetapi belum memilih warnanya.

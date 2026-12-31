@@ -19,7 +19,8 @@ import { getAgentQuotes, saveQuote } from '../../../services/commissions';
 import { PROVINCES, TPL_OPTIONS, getZone, type AddOns, type CoverageType } from '../../../services/ojkRates';
 import { listWords, missingVehicleFields, vehicleFromStnk, vehicleValue } from '../../../services/stnkVehicle';
 import { useMyTierCoinRate } from '../../../hooks/useMyTierCoinRate';
-import { PremiumLinesList } from '../../shared/PremiumLinesList';
+import { PremiumSlipCard, PremiumSlipOpen, PremiumSlipPeek } from '../../shared/premium/PremiumSlip';
+import { buildPremiumSlip } from '../../../services/premiumSlip';
 import { useToast } from '../../ui';
 import VehicleUnderwritingWizard from '../VehicleUnderwritingWizard';
 import {
@@ -522,7 +523,7 @@ const AgentQuickQuote: React.FC<Props> = ({
           {view === 'saved' && saved && (
             <SavedView
               data={saved.data}
-              livePayable={liveSaved?.payable ?? null}
+              livePrice={liveSaved}
               notice={notice}
               agentName={agent?.name ?? ''}
               agentCode={agent?.agent_code ?? ''}
@@ -537,6 +538,7 @@ const AgentQuickQuote: React.FC<Props> = ({
 
       <DetailSheet
         open={Boolean(detailProduct && detailPrice)}
+        vehicle={vehicle}
         price={detailPrice}
         discountRate={discountRate}
         onDiscount={setDiscountRate}
@@ -958,8 +960,20 @@ const InsurersView: React.FC<{
 
 /* ══ Rincian (lembar bawah) ════════════════════════════════════════════════ */
 
+/** Lembar rincian dari hitungan yang tampil; angka dan barisnya tidak dihitung ulang. */
+const slipOf = (price: QuickQuotePrice, vehicle: Pick<QuickQuoteVehicle, 'brand' | 'model' | 'year'>) => buildPremiumSlip({
+  insurer: { name: price.product.insurer_name, code: price.product.insurer_code, logoUrl: price.product.insurer_logo_url },
+  vehicle: `${vehicle.brand} ${vehicle.model} ${vehicle.year}`,
+  coverage: coverageLabel(price.breakdown.coverageType),
+  sumInsured: price.breakdown.sumInsured,
+  zone: price.breakdown.zone,
+  lines: price.lines,
+  total: price.payable,
+});
+
 const DetailSheet: React.FC<{
   open: boolean;
+  vehicle: QuickQuoteVehicle;
   price: QuickQuotePrice | null;
   discountRate: number;
   onDiscount: (r: number) => void;
@@ -972,26 +986,23 @@ const DetailSheet: React.FC<{
   onSave: () => void;
   onBuy: () => void;
   onClose: () => void;
-}> = ({ open, price, discountRate, onDiscount, customerName, onCustomerName, customerPhone, onCustomerPhone, matchedClientName, saving, onSave, onBuy, onClose }) => {
+}> = ({ open, vehicle, price, discountRate, onDiscount, customerName, onCustomerName, customerPhone, onCustomerPhone, matchedClientName, saving, onSave, onBuy, onClose }) => {
   const cap = price ? productDiscountCap(price.product) : 0;
   const steps = useMemo(() => {
     if (cap <= 0) return [];
     const base = [0, 0.025, 0.05, 0.075, 0.1, 0.15, 0.2, 0.25].filter(s => s < cap - 1e-9);
     return [...base, cap];
   }, [cap]);
+  const slip = price ? slipOf(price, vehicle) : null;
   const notes = price?.evaluation.findings.filter(f => f.severity !== 'DECLINE').map(f => f.message) ?? [];
   return (
     <AgBottomSheet open={open} onClose={onClose}
-      title={price?.product.insurer_name ?? 'Rincian premi'}
-      subtitle={price ? `${coverageLabel(price.breakdown.coverageType)} · harga pertanggungan ${rp(price.breakdown.sumInsured)}` : undefined}>
-      {price && (
+      title="Hitungan Anda">
+      {price && slip && (
         <div className="aqq space-y-4">
-          <div className="aqq-card !p-0">
-            <div className="px-4 pt-4">
-              <p className="ag-caption">Total bayar nasabah</p>
-              <p className="aqq-num text-[28px] font-extrabold leading-tight tracking-[-0.02em]"><AgCountUp value={price.payable} format={rp} durationMs={280} /></p>
-            </div>
-            <PremiumLinesList lines={price.lines} total={price.payable} totalLabel="Total bayar" className="px-4 pb-4 pt-2" />
+          <div className="space-y-3">
+            <PremiumSlipCard slip={slip} />
+            <PremiumSlipOpen slip={slip} label="Buka satu layar, unduh gambarnya" />
           </div>
 
           {steps.length > 0 && (
@@ -1053,7 +1064,7 @@ const DetailSheet: React.FC<{
 
 const SavedView: React.FC<{
   data: QuickQuoteData;
-  livePayable: number | null;
+  livePrice: QuickQuotePrice | null;
   notice: { tone: 'warn' | 'danger'; text: string } | null;
   agentName: string;
   agentCode: string;
@@ -1061,13 +1072,24 @@ const SavedView: React.FC<{
   onEdit: () => void;
   onNew: () => void;
   onCopied: () => void;
-}> = ({ data, livePayable, notice, agentName, agentCode, onBuy, onEdit, onNew, onCopied }) => {
+}> = ({ data, livePrice, notice, agentName, agentCode, onBuy, onEdit, onNew, onCopied }) => {
   const reduce = useReducedMotion();
   const ready = usePartnerReady();
   const textFor = (from: PartnerContact) =>
     buildQuickQuoteShareText(data, { customerName: data.customer_name, agentName: from.name || agentName, agentCode, agentPhone: from.phone });
   const extras = addonSummary(data.addons);
   const unavailable = notice?.tone === 'danger';
+  // Hitungan yang disimpan tetap punya rinciannya walau harga terbarunya belum terbaca.
+  const slip = livePrice ? slipOf(livePrice, data.vehicle) : buildPremiumSlip({
+    insurer: { name: data.insurer.name, code: data.insurer.code, logoUrl: data.insurer.logo_url },
+    vehicle: `${data.vehicle.brand} ${data.vehicle.model} ${data.vehicle.year}`,
+    coverage: coverageLabel(data.coverage),
+    sumInsured: data.vehicle.sumInsured,
+    zone: data.vehicle.province ? getZone(data.vehicle.province) : null,
+    lines: data.pricing.lines,
+    total: data.pricing.payable,
+    date: data.saved_at ? new Date(data.saved_at) : undefined,
+  });
   const copy = () => ready.askContact(async from => {
     try { await navigator.clipboard?.writeText(textFor(from)); onCopied(); } catch { /* clipboard ditolak: tidak apa-apa */ }
   });
@@ -1092,18 +1114,10 @@ const SavedView: React.FC<{
         </div>
       )}
 
+      <PremiumSlipPeek slip={slip} hint={`${coverageLabel(data.coverage)}${extras.length ? ` + ${extras.join(', ')}` : ''}, per tahun`} />
+
       <section className="aqq-card" aria-label="Ringkasan hitungan">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-[15px] font-bold">{data.insurer.name ?? 'Asuransi'}</p>
-            <p className="ag-caption">{coverageLabel(data.coverage)}{extras.length ? ` + ${extras.join(', ')}` : ''}</p>
-          </div>
-          <div className="shrink-0 text-right">
-            <p className="aqq-num text-[20px] font-bold"><AgCountUp value={livePayable ?? data.pricing.payable} format={rp} /></p>
-            <p className="ag-caption">per tahun</p>
-          </div>
-        </div>
-        <dl className="aqq-readout mt-4">
+        <dl className="aqq-readout">
           <div><dt>Kendaraan</dt><dd>{data.vehicle.brand} {data.vehicle.model} {data.vehicle.year}</dd></div>
           <div><dt>Nomor polisi</dt><dd>{data.vehicle.plate || '-'}</dd></div>
           <div><dt>Harga pertanggungan</dt><dd className="aqq-num">{rp(data.vehicle.sumInsured)}</dd></div>

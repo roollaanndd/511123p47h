@@ -65,9 +65,9 @@ const PremiumCalcWidget: React.FC<Props> = ({ lang, darkMode, onSignIn, onDetail
     { key: 'wilayah3', label: isEN ? 'Region 3' : 'Wilayah 3' },
   ];
   const regionDesc: Record<WilayahKey, string> = {
-    wilayah1: isEN ? 'Sumatra, Papua, Maluku, NTT' : 'Sumatera, Papua, Maluku, NTT',
+    wilayah1: isEN ? 'Sumatra, Riau Islands, Bangka Belitung' : 'Sumatera, Kepulauan Riau, Bangka Belitung',
     wilayah2: isEN ? 'Jakarta, Banten, West Java' : 'Jakarta, Banten, Jawa Barat',
-    wilayah3: isEN ? 'C. Java, E. Java, Bali, Kalimantan' : 'Jateng, Jatim, Bali, Kalimantan',
+    wilayah3: isEN ? 'C. Java, E. Java, Bali, Kalimantan, Sulawesi, eastern Indonesia' : 'Jateng, Jatim, Bali, Kalimantan, Sulawesi, Indonesia timur',
   };
 
   const fieldLabel: React.CSSProperties = {

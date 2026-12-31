@@ -13,6 +13,7 @@ import {
   type PremiumBreakdown,
   type Zone,
 } from './ojkRates';
+import { termSchedule, toIsoDate } from '../supabase/functions/_shared/policyTerm';
 
 export type PremiumLineGroup = 'premium' | 'extension' | 'fee' | 'discount';
 
@@ -186,6 +187,13 @@ export interface StoredOrderAddonSplit {
   authorized: boolean;
 }
 
+/** Nilai pertanggungan tiap tahun polis yang tersimpan (v2.53.0: maks. 3 tahun, menyusut per tahun). */
+function storedYears(order: { start_date?: string | null; end_date?: string | null }, si: number): number[] {
+  const [start, end] = [toIsoDate(order.start_date), toIsoDate(order.end_date)];
+  const years = start && end ? Math.round((Date.parse(end) - Date.parse(start)) / (365.25 * 86_400_000)) : 1;
+  return start && years > 1 && years <= 5 ? termSchedule(start, years, si).map(y => y.sumInsured) : [si];
+}
+
 /**
  * Hitung ulang rincian perluasan untuk pesanan yang sudah tersimpan. Rincian
  * hanya dipakai bila jumlahnya sama (selisih ≤ Rp 2) dengan addon_premium
@@ -198,6 +206,8 @@ export function splitStoredOrderAddons(order: {
   coverage_type?: string | null;
   zone?: number | null;
   addon_premium?: number | null;
+  start_date?: string | null;
+  end_date?: string | null;
 }): StoredOrderAddonSplit | null {
   const a = (order.addons && typeof order.addons === 'object' ? order.addons : null) as StoredAddons | null;
   const si = n(order.sum_insured);
@@ -206,7 +216,7 @@ export function splitStoredOrderAddons(order: {
   const tplLimit = Math.max(0, n(a.tplLimit ?? a.tpl));
   const seats = Math.max(0, Math.round(n(a.paPassengerSeats ?? (a.paPassenger ? 4 : 0))));
   const hasAuthWorkshop = !!(a as Record<string, unknown>).authorizedWorkshop;
-  const calc = calcPremium('CAR', coverage, si, ((order.zone as Zone) || 3), {
+  const chosen = {
     flood: !!a.flood,
     earthquake: !!a.earthquake,
     riot: !!(a.riot ?? a.srcc),
@@ -215,10 +225,15 @@ export function splitStoredOrderAddons(order: {
     paDriver: typeof a.paDriver === 'number' ? a.paDriver > 0 : !!a.paDriver,
     paPassengerSeats: seats,
     authorizedWorkshop: hasAuthWorkshop,
-  });
+  };
+  const calcs = storedYears(order, si).map(sumInsured => calcPremium('CAR', coverage, sumInsured, ((order.zone as Zone) || 3), chosen));
   const stored = Math.round(n(order.addon_premium));
-  if (Math.abs(calc.addonPremium - stored) > 2) return null;
-  return { detail: calc.addonsDetail, tplLimit, paPassengerSeats: seats, authorized: !!(a.authorized || hasAuthWorkshop) };
+  if (Math.abs(calcs.reduce((sum, c) => sum + c.addonPremium, 0) - stored) > 2 * calcs.length) return null;
+  const detail = { ...calcs[0].addonsDetail };
+  for (const key of Object.keys(detail) as Array<keyof AddonsDetail>) {
+    if (calcs.length > 1) detail[key] = calcs.reduce((sum, c) => sum + n(c.addonsDetail[key]), 0);
+  }
+  return { detail, tplLimit, paPassengerSeats: seats, authorized: !!(a.authorized || hasAuthWorkshop) };
 }
 
 export interface StoredOrderForLines {
@@ -237,6 +252,8 @@ export interface StoredOrderForLines {
   discount_rate?: number | null;
   total_premium?: number | null;
   vehicle_type?: string | null;
+  start_date?: string | null;
+  end_date?: string | null;
 }
 
 /**
@@ -255,7 +272,11 @@ export function buildStoredOrderLines(order: StoredOrderForLines): PremiumLinesR
   let baseRate: number | undefined;
   const isVehicle = order.vehicle_type === 'CAR' || order.vehicle_type === 'MOTORCYCLE'
     || order.coverage_type === 'COMPREHENSIVE' || order.coverage_type === 'TLO';
-  if (isVehicle && rate > 0 && si > 0) {
+  const yearly = storedYears(order, si);
+  if (isVehicle && yearly.length > 1) {
+    // Premi beberapa tahun lebih besar dari tarif satu tahun; itu bukan tambahan usia mobil.
+    if (rate > 0) baseRate = rate;
+  } else if (isVehicle && rate > 0 && si > 0) {
     const expected = Math.round(si * rate);
     if (Math.abs(base - expected) <= 2) baseRate = rate;
     else if (base > expected) {
@@ -282,6 +303,7 @@ export function buildStoredOrderLines(order: StoredOrderForLines): PremiumLinesR
     deliveryFee: n(order.delivery_fee),
     discountAmount: n(order.discount_amount),
     discountRate: n(order.discount_rate) || undefined,
+    termYears: isVehicle ? yearly.length : 1,
   });
   const stored = Math.round(n(order.total_premium));
   const diff = stored - result.total;

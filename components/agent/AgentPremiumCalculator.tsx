@@ -5,7 +5,9 @@ import React, { useMemo, useState } from 'react';
 import { FileText, ShoppingBag, ChevronDown } from 'lucide-react';
 import { AgChip, AgGlass, AgSegmentedTabs, AgTile } from './ui/kit';
 import { Language } from '../../types';
-import { formatIDR } from '../car-wizard/WizardUI';
+import { PremiumSlipCard, PremiumSlipOpen } from '../shared/premium/PremiumSlip';
+import { buildPremiumLines } from '../../services/premiumLines';
+import { buildPremiumSlip } from '../../services/premiumSlip';
 import { calcPremium as calcOjkPremium, getZone, PROVINCES } from '../../services/ojkRates';
 import {
   VEHICLE_BRANDS, getModelsForBrand, getMarketValueForYear,
@@ -76,6 +78,31 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
     return calcOjkPremium(vehicleType, coverage, price, zone, addons);
   }, [vehicleType, coverage, price, province, zone, addons]);
 
+  // Rincian tarif OJK yang sedang dihitung. Asuransinya belum dipilih di sini,
+  // jadi lembarnya menyebut kendaraannya saja.
+  const slip = useMemo(() => {
+    if (!breakdown) return null;
+    return buildPremiumSlip({
+      lang: lang === Language.EN ? 'en' : 'id',
+      vehicle: brand ? `${brand} ${model} ${year}` : vehicleType === 'CAR' ? (lang === Language.EN ? 'Car' : 'Mobil') : (lang === Language.EN ? 'Motorbike' : 'Motor'),
+      coverage: coverage === 'TLO' ? 'TLO' : 'All Risk',
+      sumInsured: price,
+      zone,
+      lines: buildPremiumLines({
+        sumInsured: price,
+        coverage,
+        baseRate: breakdown.rate,
+        basePremium: breakdown.basePremium,
+        addonsDetail: breakdown.addonsDetail,
+        tplLimit: addons.tplLimit,
+        paPassengerSeats: addons.paPassengerSeats,
+        adminFee: breakdown.adminFee,
+        stampDuty: breakdown.stampDuty,
+      }).lines,
+      total: breakdown.total,
+    });
+  }, [breakdown, lang, brand, model, year, vehicleType, coverage, price, zone, addons.tplLimit, addons.paPassengerSeats]);
+
   const activeAddonCount =
     (addons.flood ? 1 : 0) +
     (addons.earthquake ? 1 : 0) +
@@ -131,8 +158,11 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
               <h2 className="text-base font-bold leading-tight" style={{ color: 'var(--ag-ink)' }}>
                 {t('OJK premium calculator', 'Kalkulator premi OJK')}
               </h2>
-              <p className="text-xs leading-snug" style={{ color: 'var(--ag-ink3)' }}>
-                {t('Estimate a premium without client data.', 'Perkiraan premi tanpa data nasabah.')}
+              {/* Totalnya ikut berubah di sini, jadi terlihat selagi isiannya diganti. */}
+              <p className={`ag-num mt-0.5 leading-snug ${slip ? 'text-base font-bold text-brand-700 dark:text-brand-300' : 'text-xs'}`} style={slip ? undefined : { color: 'var(--ag-ink3)' }} aria-live="polite">
+                {slip
+                  ? <>{slip.totalValue} <span className="text-xs font-medium" style={{ color: 'var(--ag-ink3)' }}>{t('per year', 'per tahun')}</span></>
+                  : t('Estimate a premium without client data.', 'Perkiraan premi tanpa data nasabah.')}
               </p>
             </div>
           </div>
@@ -330,39 +360,24 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
       </AgGlass>
 
       {/* Hasil langsung + serah terima ke Penawaran / Beli Polis */}
-      <section className="ag-dna-vault" aria-live="polite" aria-label={t('Premium estimate', 'Perkiraan premi')}>
-        <span className="ag-dna-vault__sheen" aria-hidden="true" />
-        <p className="ag-dna-vault__eyebrow">
-          {t('Estimated premium per year (OJK rate)', 'Perkiraan premi per tahun (tarif OJK)')}
-        </p>
-        <p className="ag-display ag-dna-vault__amount mt-1.5">
-          {breakdown ? formatIDR(breakdown.total) : 'Rp 0'}
-        </p>
-        {breakdown ? (
-          <div className="ag-dna-vault__grid">
-            <div className="ag-dna-vault__stat">
-              <p className="ag-dna-vault__label">{t('Base premium', 'Premi dasar')}</p>
-              <p className="ag-dna-vault__value">{formatIDR(breakdown.basePremium)}</p>
-              <p className="ag-dna-vault__label mt-0.5">{t('Rate', 'Tarif')} {(breakdown.rate * 100).toFixed(2)}%</p>
-            </div>
-            <div className="ag-dna-vault__stat">
-              <p className="ag-dna-vault__label">{t('Extensions', 'Perluasan')}</p>
-              <p className="ag-dna-vault__value">{breakdown.addonPremium > 0 ? `+${formatIDR(breakdown.addonPremium)}` : 'Rp 0'}</p>
-              <p className="ag-dna-vault__label mt-0.5">{t(`${activeAddonCount} selected`, `${activeAddonCount} dipilih`)}</p>
-            </div>
-          </div>
+      <section className="space-y-3" aria-label={t('Premium estimate', 'Perkiraan premi')}>
+        {slip ? (
+          <>
+            <PremiumSlipCard slip={slip} />
+            <PremiumSlipOpen slip={slip} lang={lang === Language.EN ? 'en' : 'id'} label={t('Open full screen, download image', 'Buka satu layar, unduh gambarnya')} />
+          </>
         ) : (
-          <p className="ag-dna-vault__meta mt-2">
+          <p className="ag-glass p-4 text-sm" style={{ color: 'var(--ag-ink2)' }}>
             {t('Enter the province and sum insured to see the premium.', 'Isi provinsi dan nilai pertanggungan untuk melihat premi.')}
           </p>
         )}
 
-        <div className="grid grid-cols-2 gap-2 mt-4">
+        <div className="grid grid-cols-2 gap-2">
           <button
             type="button"
             disabled={!breakdown}
             onClick={() => onStartQuote(buildPrefill())}
-            className="ag-dna-vault__ghost ag-press"
+            className="ag-btn ag-btn--glass ag-press !px-3"
           >
             <FileText size={16} aria-hidden="true" /> {t('Create quote', 'Buat penawaran')}
           </button>
@@ -370,7 +385,7 @@ const AgentPremiumCalculator: React.FC<AgentPremiumCalculatorProps> = ({
             type="button"
             disabled={!breakdown}
             onClick={() => onStartPurchase(buildPrefill())}
-            className="ag-dna-vault__cta ag-press !mt-0"
+            className="ag-btn ag-btn--primary ag-press !px-3"
           >
             <ShoppingBag size={16} aria-hidden="true" /> {t('Buy policy', 'Beli polis')}
           </button>
