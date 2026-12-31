@@ -1,5 +1,14 @@
 # SurePath - Changelog
 
+## v2.108.1 - 2026-12-31
+
+### WhatsApp SurePath dimatikan sementara, email halo@ jadi gantinya
+
+- **Satu saklar** di `constants.ts`: `SUREPATH_WHATSAPP_ON` (sekarang `false`), `SUREPATH_WHATSAPP_PUBLIC`, dan `surepathWhatsAppUrl()`. Untuk menyalakan lagi cukup isi nomor resmi dan ubah saklarnya.
+- **Website**: tombol WhatsApp melayang, kartu WhatsApp di Kontak, tombol "Beli/Daftar minat lewat WhatsApp" di halaman produk, kirim penawaran dari Kalkulator, dan tombol di layar portal nasabah ditutup kini disembunyikan atau diganti email. Ajakan WhatsApp di teks Pengaduan, Pembatalan, FAQ Tentang, deskripsi halaman Kontak, dan nomor di `llms.txt` dihapus.
+- **Aplikasi**: tombol lapor klaim di Portal Perusahaan (sebelum portal klaim aktif) dan pilihan chat WhatsApp di Pathy kini lewat email dengan perusahaan dan maksudnya di subjek. Tombol WhatsApp mitra untuk berbagi penawaran, SPPA, polis, atau undangan ke nasabah tidak berubah.
+- Tes baru `whatsappSurepathMati.test.ts`; tes portal nasabah dan menu Klaim mengikuti perilaku baru.
+
 ## v2.108.0 - 2026-12-31
 
 ### Jejak aktivitas: satu catatan untuk email, pengajuan, uang, akses, dan pengaturan

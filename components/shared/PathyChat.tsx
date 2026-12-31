@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback, Suspense, lazy } from 
 import { Language } from '../../types';
 import { pathyChat, PathyError } from '../../services/supabaseService';
 import type { PathyCard, PathyDocument } from '../../services/supabaseService';
-import { SUREPATH_WHATSAPP } from '../../constants';
+import { SUREPATH_EMAIL, SUREPATH_WHATSAPP_ON, surepathWhatsAppUrl } from '../../constants';
 import { extractDocumentOcr, type DocKind } from '../../services/docOcr';
 import { requestClaimStart } from '../../services/claimHandoff';
 import {
@@ -1256,7 +1256,8 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
   // v2.7.11 — taps are role-shaped: the agent gets acting taps (quote, reply,
   // commission), the customer gets service taps (status, pay, claim). The greet
   // card and the footer chips render this same set.
-  const quickReplies = isAgent ? AGENT_TAPS : CUSTOMER_TAPS;
+  // Chip WhatsApp hanya tampil selama saklar WhatsApp SurePath menyala (constants.ts).
+  const quickReplies = (isAgent ? AGENT_TAPS : CUSTOMER_TAPS).filter(qr => qr.action !== 'whatsapp' || SUREPATH_WHATSAPP_ON);
   const [open, setOpen] = useState(false);
 
   // ── P2: TTS is off until the user says otherwise (owner decision 2.7.11) —
@@ -1722,8 +1723,11 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
           ? t('Kuota/kredit layanan AI Pathy sedang habis. Tim admin SurePath perlu mengisi ulang kredit AI agar Pathy aktif kembali.',
               'Pathy AI service credits are currently exhausted. The SurePath admin team needs to top up AI credits to restore Pathy.')
         : code === 'NOT_CONFIGURED'
-          ? t('Layanan AI Pathy belum aktif di lingkungan ini. Sementara ini hubungi agen lewat WhatsApp ya.',
-              'Pathy AI is not enabled in this environment yet. Please reach an agent on WhatsApp for now.')
+          ? (SUREPATH_WHATSAPP_ON
+              ? t('Layanan AI Pathy belum aktif di lingkungan ini. Sementara ini hubungi agen lewat WhatsApp ya.',
+                  'Pathy AI is not enabled in this environment yet. Please reach an agent on WhatsApp for now.')
+              : t(`Layanan AI Pathy belum aktif di lingkungan ini. Sementara ini hubungi tim SurePath di ${SUREPATH_EMAIL} ya.`,
+                  `Pathy AI is not enabled in this environment yet. Please email the SurePath team at ${SUREPATH_EMAIL} for now.`))
           : t('Maaf, aku lagi ada gangguan. Coba lagi sebentar lagi ya 🙏',
               'Sorry, I am having trouble right now. Please try again shortly 🙏');
       pushMessage('bot', text);
@@ -1842,10 +1846,10 @@ const PathyChat: React.FC<PathyChatProps> = ({ lang, currentUser, hideLauncher =
       const answer = (en ? qr.answerEn : qr.answerId) ?? '';
       window.setTimeout(() => {
         if (answer) pushMessage('bot', answer);
-        const text = encodeURIComponent(
-          en ? 'Hi SurePath, I need help with insurance.' : 'Halo SurePath, saya butuh bantuan soal asuransi.',
-        );
-        window.open(`https://wa.me/${SUREPATH_WHATSAPP}?text=${text}`, '_blank', 'noopener,noreferrer');
+        const text = en ? 'Hi SurePath, I need help with insurance.' : 'Halo SurePath, saya butuh bantuan soal asuransi.';
+        const waHref = surepathWhatsAppUrl(text);
+        if (waHref) window.open(waHref, '_blank', 'noopener,noreferrer');
+        else window.location.href = `mailto:${SUREPATH_EMAIL}?subject=${encodeURIComponent(en ? 'Help with insurance' : 'Bantuan asuransi')}&body=${encodeURIComponent(text)}`;
       }, 350);
       return;
     }
