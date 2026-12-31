@@ -4,7 +4,7 @@ import '../../src/styles/portal-modernization.css';
 // Harus SETELAH portal-modernization.css: lapisan "Kaca Pagi" menimpa kanvas
 // dan permukaan lama di bawah .ag-app.
 import '../../src/styles/agent-glass.css';
-// v2.106.0: panduan penunjuk mitra baru (kelasnya sendiri, urutan tidak berpengaruh).
+// v2.107.0: panduan penunjuk mitra baru (kelasnya sendiri, urutan tidak berpengaruh).
 import '../../src/styles/agent-coach.css';
 import '../../src/styles/nav-patterns.css';
 // Lapisan Terrace (v2.15.0): pita kepala, nada kategori, kartu kepala layar.
@@ -1107,7 +1107,7 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
       />
       )}
 
-      {/* v2.106.0 — panduan penunjuk untuk mitra yang baru pertama menjual. */}
+      {/* v2.107.0 — panduan penunjuk untuk mitra yang baru pertama menjual. */}
       {agent?.id && <AgCoach accountId={String(agent.id)} />}
 
       {/* #10 / #4 Gelembung tepi layar yang mengikuti jari saat menggeser. */}

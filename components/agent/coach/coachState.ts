@@ -1,4 +1,4 @@
-// Panduan penunjuk untuk mitra yang baru pertama menjual (v2.106.0).
+// Panduan penunjuk untuk mitra yang baru pertama menjual (v2.107.0).
 //
 // Disimpan di HP per akun mitra: hanya daftar titik yang sudah dilewati dan
 // apakah panduannya dilewati. Tidak ada data klien, order, atau isian.

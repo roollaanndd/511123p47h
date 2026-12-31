@@ -1,4 +1,4 @@
-// v2.106.0 — panduan penunjuk Apps Mitra: ingatan per akun, urutan titik,
+// v2.107.0 — panduan penunjuk Apps Mitra: ingatan per akun, urutan titik,
 // letak gelembung yang tidak menutupi elemennya, dan penanda di layar aslinya.
 import { describe, it, expect, beforeEach } from 'vitest';
 import { readFileSync } from 'node:fs';

@@ -185,7 +185,7 @@ const AgentHome: React.FC<Props> = ({
   // Belum pernah menjual: tidak ada polis, komisi, atau saldo.
   const isNew = !loadFailed && !(stats.policiesCount > 0) && recentCommissions.length === 0
     && !(pendingCommission > 0) && !((walletBalance ?? 0) > 0);
-  // v2.106.0 — mitra baru boleh melihat panduan penunjuk jual mobil (sekali per akun).
+  // v2.107.0 — mitra baru boleh melihat panduan penunjuk jual mobil (sekali per akun).
   useEffect(() => { if (isNew && agentId) markCoachEligible(agentId); }, [isNew, agentId]);
 
   return (

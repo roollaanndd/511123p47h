@@ -1,4 +1,4 @@
-// Panduan penunjuk Apps Mitra (v2.106.0, permintaan pemilik 30 Des 2026):
+// Panduan penunjuk Apps Mitra (v2.107.0, permintaan pemilik 30 Des 2026):
 // mitra yang baru pertama menjual melihat sorotan di tombol yang sebenarnya,
 // satu kalimat di sebelahnya, lalu sorotannya pindah sendiri ke tempat
 // berikutnya setelah langkah itu dikerjakan.

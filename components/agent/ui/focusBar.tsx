@@ -22,7 +22,7 @@ export interface AgFlowSteps {
   current: number;
   /** Kembali ke langkah yang sudah selesai. Kosong = hanya bisa dilihat. */
   onSelect?: (index: number) => void;
-  /** v2.106.0 — "Lihat panduan" di daftar langkah: memulai lagi panduan penunjuk. */
+  /** v2.107.0 — "Lihat panduan" di daftar langkah: memulai lagi panduan penunjuk. */
   onGuide?: () => void;
 }
 

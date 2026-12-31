@@ -1053,7 +1053,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     isSportCar: vehicleType === 'CAR' && uwProfile.isSportCar,
     leasingCompany: vehicleType === 'CAR' && uwProfile.onLeasing ? uwProfile.leasingCompany : null,
     paPassengerSeats: addons.paPassengerSeats,
-  }), [vehicleDetails.make, vehicleDetails.year, vehicleDetails.usage, sumInsured, vehicleType, uwProfile, addons.paPassengerSeats]);
+  }), [vehicleDetails.make, vehicleDetails.year, vehicleDetails.usage, sumInsured, vehicleType, uwProfile, noStnkYet, addons.paPassengerSeats]);
 
   // Premi baru tampil setelah semua data penentunya terisi (v2.79.0).
   const vehicleKnown = Boolean(vehicleDetails.make && vehicleDetails.model && vehicleDetails.year && province && sumInsured > 0);
@@ -1341,7 +1341,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
   // ─── Render Steps (5-Step Vehicle-First) ───────────────────────────────────
 
   // Step 1: Kendaraan & Premi (Mobil/Motor + STNK + Specs + UP/Jaminan + Perluasan)
-  // v2.106.0 — ringkasan perlindungan tambahan untuk baris yang dilipat.
+  // v2.107.0 — ringkasan perlindungan tambahan untuk baris yang dilipat.
   const extrasSummary = (() => {
     if (coverageType !== 'COMPREHENSIVE') return '';
     const picked: string[] = [];
@@ -1668,7 +1668,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </div>
 
           {coverageType === 'COMPREHENSIVE' && (
-            // v2.106.0 — perlindungan tambahan dilipat ke satu baris; pilihannya di lembar.
+            // v2.107.0 — perlindungan tambahan dilipat ke satu baris; pilihannya di lembar.
             <button
               type="button"
               onClick={() => setExtrasOpen(true)}
@@ -1814,7 +1814,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
           </AgBottomSheet>
         </SectionCard>
 
-        {/* 3. Profil risiko underwriting — v2.106.0: ringkas (semua nilainya tetap tertulis),
+        {/* 3. Profil risiko underwriting — v2.107.0: ringkas (semua nilainya tetap tertulis),
             terbuka bila mobil baru karena tanggal BSTK menentukan perlu foto atau tidak. */}
         {isCar && (
           <SectionCard>

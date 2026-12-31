@@ -126,7 +126,7 @@ async function installMocks(page: Page, overrides: Record<string, unknown> = {},
       localStorage.setItem(`sb-${ref}-auth-token`, session);
     }
   }, ['SUREPATH_SESSION', JSON.stringify(AGENT)] as const);
-  // v2.106.0 — panduan penunjuk mitra baru: uji lain melewatinya supaya
+  // v2.107.0 — panduan penunjuk mitra baru: uji lain melewatinya supaya
   // gelembungnya tidak menutupi tombol yang mereka tekan.
   if (!opts.coach) {
     await page.addInitScript(() => {
@@ -206,7 +206,7 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   if (!(await up.inputValue())) await up.fill('250000000');
   await fillIdentityIfShown(page);
   await shot(page, '02-langkah1-terisi');
-  // v2.106.0 — perlindungan tambahan dilipat ke satu baris; pilihannya di lembar.
+  // v2.107.0 — perlindungan tambahan dilipat ke satu baris; pilihannya di lembar.
   await page.getByRole('button', { name: /Perlindungan tambahan/ }).click();
   const sheet = page.getByRole('dialog', { name: /Perlindungan tambahan/ });
   await expect(sheet.getByText('Banjir & Angin Topan')).toBeVisible({ timeout: 10_000 });
@@ -314,7 +314,7 @@ test('mobil baru tanpa STNK: BAST saja, lalu nasabah perusahaan dengan NPWP', as
   await shot(page, '13-nasabah-perusahaan-npwp');
 });
 
-// v2.106.0 — panduan penunjuk untuk mitra yang baru pertama menjual.
+// v2.107.0 — panduan penunjuk untuk mitra yang baru pertama menjual.
 test('panduan mitra baru: menunjuk tombol asli, pindah sendiri, bisa dilewati, ingat setelah dimuat ulang', async ({ page }) => {
   test.setTimeout(120_000);
   await installMocks(page, {}, { coach: true });
