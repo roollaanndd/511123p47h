@@ -188,6 +188,7 @@ function paint(ctx: CanvasRenderingContext2D, slip: PremiumSlip, art: Assets, he
   for (const row of slip.rows) {
     const next = row.group === 'extension' ? 'premium' : row.group;
     if (group !== next) {
+      if (group) y += 4;
       ctx.fillStyle = '#E4E8E1';
       ctx.fillRect(LEFT, y, RIGHT - LEFT, 1);
       y += 7;
