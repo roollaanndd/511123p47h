@@ -58,6 +58,8 @@ export const ADMIN_NAV: NavGroup[] = [
       { id: 'cash', label: 'Pembayaran & Penarikan', childIds: ['payments', 'withdrawals'] },
       { id: 'commission', label: 'Komisi', childIds: ['commission_ledger', 'manual_credit', 'credit_approvals'] },
       { id: 'finance', label: 'Laporan Keuangan', childIds: ['financial'] },
+      // Pembukuan: jurnal berpasangan, mutasi bank, dan laporan akuntansi (docs/KEUANGAN_AKUNTANSI.md).
+      { id: 'accounting', label: 'Pembukuan', childIds: ['acc_home', 'acc_requests', 'acc_bank', 'acc_insurer', 'acc_journal', 'acc_reports', 'acc_settings'] },
     ],
   },
   {
@@ -111,6 +113,7 @@ export const LEGACY_LEAF_IDS = [
   'policy_orders', 'approvals', 'claims_admin', 'endorsements', 'documents',
   'agents', 'agent_agreements', 'tnc_admin', 'commission_ledger', 'manual_credit', 'credit_approvals', 'b2b', 'workshops',
   'product_config', 'tier_promo', 'insurers', 'ojk_rates', 'b2b_fleet_rates', 'b2b_plans', 'financial',
+  'acc_home', 'acc_requests', 'acc_bank', 'acc_insurer', 'acc_journal', 'acc_reports', 'acc_settings',
   'vehicle_pricelist', 'website_editor', 'portal_icons', 'ai_admin', 'ai_finance',
   'pathy_logs', 'pathy_ai', 'wa_crm', 'email_crm', 'activity_log', 'signup_log', 'security', 'settings',
 ] as const;
@@ -161,6 +164,8 @@ export function buildVisibleNav(allowedLeafIds: readonly string[]): VisibleGroup
 export type AdminMenuItem =
   | { id: string; isSeparator: true; groupLabel: string; roles: readonly string[] }
   | { id: string; isSeparator?: false; label: string; roles: readonly string[] };
+
+const PERAN_BUKU: readonly string[] = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR];
 
 export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   // OVERVIEW
@@ -221,6 +226,15 @@ export const ADMIN_MENU_ITEMS: AdminMenuItem[] = [
   // 'financial' absorbs the former 'reports' menu; ADMIN gains access to match
   // the reports audience it replaces.
   { id: 'financial',        label: 'Laporan Keuangan',      roles: [UserRole.MASTER_ADMIN, UserRole.FINANCE, UserRole.ADMIN] },
+  // Pembukuan. Peran sama dengan sp_acc_require('LIHAT') di database dan
+  // PERAN_BUKU di accounting-api. OPERATOR sengaja tidak ada.
+  { id: 'acc_home',         label: 'Ringkasan Keuangan',    roles: PERAN_BUKU },
+  { id: 'acc_requests',     label: 'Catat & Setujui',       roles: PERAN_BUKU },
+  { id: 'acc_bank',         label: 'Mutasi Bank',           roles: PERAN_BUKU },
+  { id: 'acc_insurer',      label: 'Setoran & Komisi Asuransi', roles: PERAN_BUKU },
+  { id: 'acc_journal',      label: 'Jurnal',                roles: PERAN_BUKU },
+  { id: 'acc_reports',      label: 'Laba Rugi & Neraca',    roles: PERAN_BUKU },
+  { id: 'acc_settings',     label: 'Pengaturan Pembukuan',  roles: PERAN_BUKU },
   // PLATFORM
   { id: '_sep6', isSeparator: true, groupLabel: 'Platform',           roles: ALL_ROLES },
   { id: 'vehicle_pricelist',label: 'Database Kendaraan',             roles: [UserRole.MASTER_ADMIN, UserRole.ADMIN] },

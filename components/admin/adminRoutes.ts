@@ -30,6 +30,7 @@ export const SECTION_SLUGS: Record<string, string> = {
   cash: 'pembayaran',
   commission: 'komisi',
   finance: 'keuangan',
+  accounting: 'pembukuan',
   agents: 'mitra',
   b2b: 'b2b',
   workshops: 'bengkel',
@@ -72,6 +73,12 @@ export const TAB_SLUGS: Record<string, string> = {
   signup_log: 'pendaftaran',
   security: 'keamanan',
   account_deletions: 'hapus-akun',
+  acc_requests: 'catat',
+  acc_bank: 'mutasi-bank',
+  acc_insurer: 'asuransi',
+  acc_journal: 'jurnal',
+  acc_reports: 'laporan',
+  acc_settings: 'pengaturan',
 };
 
 /** Alamat kanonik sebuah view. View tak dikenal jatuh ke /admin. */

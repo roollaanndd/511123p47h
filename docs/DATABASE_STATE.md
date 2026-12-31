@@ -352,3 +352,7 @@ Ditambahkan oleh rangkaian rilis Operator App + Insurer App + rate limiting. Sem
 | `is_staff()` | v1.18.0 | SECURITY DEFINER — return `true` jika role di (`MASTER_ADMIN, ADMIN, FINANCE, FINANCE_MANAGER, FINANCE_DIRECTOR, OPERATOR`; tanpa INSURANCE_ADMIN sejak v2.81.1) |
 | `notify_new_withdrawal(p_withdrawal_id uuid)` | v1.20.0 | Trigger → insert row baru di `sp_admin_notifications` saat withdrawal request dibuat, supaya operator dapat notifikasi realtime |
 | `notify_paid_payment(p_payment_id uuid)` | v1.20.0 | Trigger → insert row baru di `sp_admin_notifications` saat payment PAID, supaya operator + agent dapat notifikasi realtime |
+
+### Pembukuan `sp_acc_*` (belum dipasang)
+
+Migrasi `20261231010000` sampai `20261231060000` menambah tabel dan fungsi `sp_acc_*` serta bucket privat `accounting-documents`. **Belum diapply ke production.** Tidak ada tabel, kolom, atau trigger lama yang diubah. Penjelasan dan cara mundurnya: [KEUANGAN_AKUNTANSI.md](KEUANGAN_AKUNTANSI.md).

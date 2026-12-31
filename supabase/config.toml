@@ -175,3 +175,9 @@ verify_jwt = true
 # hidup di project ini tetapi sumbernya tidak ada di repo ini. Sengaja TIDAK
 # dideklarasikan — mendeklarasikannya berarti men-deploy dari sumber yang tidak
 # kita punya. Jangan tambahkan.
+
+# accounting-api — pembukuan Admin > Keuangan. Sengaja belum dideklarasikan supaya
+# tidak ikut terpasang otomatis: pemasangannya menunggu izin pemilik, setelah
+# migrasi 20261231*_accounting_*. Saat dipasang, ganti baris di bawah menjadi
+# [functions.accounting-api] dengan verify_jwt = true.
+#!undeclared accounting-api — menunggu izin pemilik dan migrasi pembukuan

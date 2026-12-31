@@ -54,6 +54,13 @@ const PengaturanAdmin = lazy(() => import('./meja/PengaturanAdmin'));
 const AgentManagementView = lazy(() => import('./AdminViews').then(m => ({ default: m.AgentManagementView })));
 const UserManagementView = lazy(() => import('./AdminViews').then(m => ({ default: m.UserManagementView })));
 const PembayaranAdmin = lazy(() => import('./meja/PembayaranAdmin'));
+const RingkasanKeuangan = lazy(() => import('./keuangan/RingkasanKeuangan'));
+const CatatSetujui = lazy(() => import('./keuangan/CatatSetujui'));
+const MutasiBank = lazy(() => import('./keuangan/MutasiBank'));
+const SetoranAsuransi = lazy(() => import('./keuangan/SetoranAsuransi'));
+const JurnalAdmin = lazy(() => import('./keuangan/JurnalAdmin'));
+const LaporanAkuntansi = lazy(() => import('./keuangan/LaporanAkuntansi'));
+const PengaturanPembukuan = lazy(() => import('./keuangan/PengaturanPembukuan'));
 const OpsConsoleView = lazy(() => import('./OpsConsoleView'));
 const PathyTranscriptsView = lazy(() => import('./PathyTranscriptsView'));
 const PathyAiView = lazy(() => import('./PathyAiView'));
@@ -126,6 +133,8 @@ const JENIS_MENU: Record<string, JenisBerkas[]> = {
   b2b: ['batch', 'pengajuan'], tier_promo: ['tier'], agents: ['mitra'],
 };
 const KUNCI_LIPAT = 'sp_admin_collapsed_groups';
+/** Menu yang terbuka digeser ke tempat yang terlihat bila barisnya lebih lebar dari layar. */
+const kePandangan = (el: HTMLElement | null) => { if (el?.parentElement) el.parentElement.scrollLeft = el.offsetLeft - el.parentElement.offsetLeft - 16; };
 const APLIKASI_LAIN = APPS.filter(a => a.id !== 'ADMIN');
 
 interface AlamatAdmin extends IsiAlamat { menu: string }
@@ -385,6 +394,13 @@ const AdminPortal = ({
       case 'manual_credit':    return <ManualCommissionRequestView />;
       case 'credit_approvals': return <ManualCommissionApprovalView />;
       case 'payments':         return <PembayaranAdmin onBerkas={izin.has('policy_orders') ? (id) => { bukaBerkas(id); scrollPortalToTop(); } : undefined} />;
+      case 'acc_home':         return <RingkasanKeuangan onMenu={pilihMenu} />;
+      case 'acc_requests':     return <CatatSetujui />;
+      case 'acc_bank':         return <MutasiBank onMenu={pilihMenu} />;
+      case 'acc_insurer':      return <SetoranAsuransi />;
+      case 'acc_journal':      return <JurnalAdmin />;
+      case 'acc_reports':      return <LaporanAkuntansi />;
+      case 'acc_settings':     return <PengaturanPembukuan />;
       case 'documents':        return <DocumentsAdminView />;
       case 'b2b':              return <B2BAdminView />;
       case 'workshops':        return <WorkshopDirectory variant="admin" />;
@@ -422,7 +438,7 @@ const AdminPortal = ({
         )}
         {serumpun.length > 1 && (
           <nav className="mj-serumpun" aria-label="Menu serumpun">
-            {serumpun.map(id => <a key={id} {...menuLink(id)} aria-current={id === activeTab ? 'page' : undefined}>{MENU[id].label}</a>)}
+            {serumpun.map(id => <a key={id} {...menuLink(id)} ref={id === activeTab ? kePandangan : undefined} aria-current={id === activeTab ? 'page' : undefined}>{MENU[id].pendek ?? MENU[id].label}</a>)}
           </nav>
         )}
       </div>

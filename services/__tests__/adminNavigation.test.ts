@@ -13,11 +13,20 @@ import {
   sectionForLeaf,
 } from '../../components/admin/navigation';
 
+describe('Pembukuan', () => {
+  const buku = ADMIN_MENU_ITEMS.filter((m) => m.id.startsWith('acc_'));
+  it('hanya untuk admin dan tim keuangan: OPERATOR tidak menyentuh uang', () => {
+    expect(buku).toHaveLength(7);
+    for (const m of buku) expect([...m.roles].map(String).sort(), m.id).toEqual(['ADMIN', 'FINANCE', 'FINANCE_DIRECTOR', 'FINANCE_MANAGER', 'MASTER_ADMIN']);
+    expect(defaultPermissionsFor('OPERATOR' as never).filter((id: string) => id.startsWith('acc_'))).toEqual([]);
+  });
+});
+
 describe('navigasi Admin CMS', () => {
   it('6 grup, 19 section — konsolidasi dari 29 item lama (+2 sejak v2.7.51: tnc_admin, b2b_fleet_rates; +2 sejak v2.7.58: manual_credit, credit_approvals; +1 sejak v2.9.19: workshops; +1 sejak v2.23.0: Komunikasi)', () => {
     expect(ADMIN_NAV).toHaveLength(6);
-    // v2.62.0: Antrean Review + Pesanan Polis digabung jadi Antrean Kerja → 18.
-    expect(ADMIN_NAV.flatMap(g => g.sections)).toHaveLength(18);
+    // v2.62.0: Antrean Review + Pesanan Polis digabung jadi Antrean Kerja → 18. Pembukuan → 19.
+    expect(ADMIN_NAV.flatMap(g => g.sections)).toHaveLength(19);
   });
 
   it('v2.23.0 — grup diurutkan dari yang paling sering dibuka', () => {
@@ -35,7 +44,7 @@ describe('navigasi Admin CMS', () => {
     expect(new Set(ALL_CHILD_IDS).size).toBe(ALL_CHILD_IDS.length);
     expect([...ALL_CHILD_IDS].sort()).toEqual([...LEGACY_LEAF_IDS].sort());
 
-    expect(ALL_CHILD_IDS).toHaveLength(41); // +signup_log (v2.99.0), +account_deletions (v2.28.0), +email_crm (v2.11.0), +b2b_plans (v2.9.1), +workshops (v2.9.19), +wa_crm (v2.9.30)
+    expect(ALL_CHILD_IDS).toHaveLength(48); // +7 pembukuan, +signup_log (v2.99.0), +account_deletions (v2.28.0), +email_crm (v2.11.0), +b2b_plans (v2.9.1), +workshops (v2.9.19), +wa_crm (v2.9.30)
   });
 
   it('setiap section punya minimal satu view', () => {
