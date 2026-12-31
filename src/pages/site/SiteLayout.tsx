@@ -7,7 +7,7 @@ import {
 } from './siteKit';
 import '../../styles/site-kertas.css';
 import { trackEvent } from '../../analytics';
-import { SUREPATH_WHATSAPP } from '../../../constants';
+import { surepathWhatsAppUrl } from '../../../constants';
 import { openCookieSettings } from '../../../services/cookieConsent';
 import PlatformBroadcastBanner from '../../../components/shared/PlatformBroadcastBanner';
 import { usePasangWeb } from './pasang/usePasangWeb';
@@ -309,10 +309,11 @@ const QuietWhatsApp: React.FC<{ lang: Language }> = ({ lang }) => {
     window.addEventListener('scroll', fn, { passive: true });
     return () => window.removeEventListener('scroll', fn);
   }, []);
-  const msg = 'Halo SurePath, saya mau tanya tentang asuransi mobil.';
+  const href = surepathWhatsAppUrl('Halo SurePath, saya mau tanya tentang asuransi mobil.');
+  if (!href) return null;
   return (
     <a className="sk-wa" data-hidden={show ? 'false' : 'true'} aria-hidden={show ? undefined : true} tabIndex={show ? 0 : -1}
-      href={`https://wa.me/${SUREPATH_WHATSAPP}?text=${encodeURIComponent(msg)}`} target="_blank" rel="noopener noreferrer"
+      href={href} target="_blank" rel="noopener noreferrer"
       aria-label={lang === Language.EN ? 'Chat with SurePath on WhatsApp' : 'Chat SurePath di WhatsApp'}
       onClick={() => trackEvent('whatsapp_click', { source_path: window.location.pathname })}>
       <MessageCircle size={22} />

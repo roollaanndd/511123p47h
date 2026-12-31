@@ -33,10 +33,15 @@ export interface OpsiPopup {
   onPasang?: () => void;
 }
 
+/** Alamat saat halamannya dibuka: pintu masuk Apps Mitra merapikan alamatnya sebelum Beranda tampil. */
+const cariAwal = (): string => {
+  try { return new URL(performance.getEntriesByType('navigation')[0].name).search; } catch { return window.location.search; }
+};
+
 export function rencanaPopup(tempat: TempatPopup): { id: IdPopup; diminta: boolean } | null {
   if (typeof window === 'undefined') return null;
   return pilihPopup({
-    tempat, path: window.location.pathname, search: window.location.search, referrer: document.referrer,
+    tempat, path: window.location.pathname, search: tempat === 'app' ? cariAwal() : window.location.search, referrer: document.referrer,
     halamanKe: tempat === 'web' ? hitungHalaman(window.location.pathname) : 1,
     ua: navigator.userAgent || '', otomatis: navigator.webdriver === true, catatan: bacaPopup(), now: Date.now(),
   });
