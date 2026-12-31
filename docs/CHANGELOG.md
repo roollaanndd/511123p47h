@@ -13,6 +13,7 @@ Permintaan pemilik 31 Des 2026: log yang lengkap, supaya setiap email, pengajuan
 - **Tanpa data rahasia**: kata sandi, kode, isi dokumen, serta nomor KTP, NPWP, dan rekening tidak pernah masuk jejak.
 - **Admin > Jejak aktivitas** memakai layar baru. Dari berkas order ada tombol "Lihat jejak lengkap". Tampilan per pengguna tetap ada.
 - **Jadwal server** memakai rahasia yang tinggal di Vault dan bisa diganti kapan saja.
+- **Kabar ke nasabah lewat email**: tiga layar yang menyebut WhatsApp kini menyebut email, dan ringkasan harian WhatsApp menunggu sampai pengirimnya tersambung (`_shared/waReady.ts`).
 - **Panduan** di `docs/JEJAK.md`. **Uji**: `jejak.test.ts`, `jejakBerkas.test.tsx`, `tests/adminJejak.spec.ts`.
 
 ## v2.107.0 - 2026-12-31
