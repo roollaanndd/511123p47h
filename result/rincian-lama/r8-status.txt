@@ -80,15 +80,15 @@ Diperbarui otomatis
 
 Diajukan
 
-23 Des 2026, 04.19
+23 Des 2026, 04.25
 
 Ditinjau SurePath
 
-23 Des 2026, 04.19
+23 Des 2026, 04.25
 
 Keputusan asuransi
 
-Disetujui · 23 Des 2026, 04.19
+Disetujui · 23 Des 2026, 04.25
 
 Dibayar· sedang berjalan
 
@@ -96,7 +96,7 @@ Menunggu pembayaran
 
 Polis terbit
 
-No. POL-CONTOH-0004 · 24 Des 2026, 04.19
+No. POL-CONTOH-0004 · 24 Des 2026, 04.25
 
 Klien
 Dewi Lestari

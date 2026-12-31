@@ -20,6 +20,11 @@ shot r5-tanpa-logo-daftar
 shot r5-tanpa-logo-lembar
   ukuran r5-tanpa-logo {"hal":[390,390],"gulir":null,"kartu":null}
   (versi lama, tidak ada satu layar)
+  tombol: Langkah 3 dari 4 · Toyota 86 A/T TRD Pilih jaminan | Banjir | Gempa | Huru-hara (SRCC) | Terorisme | Bengkel resmi | PA pengemudi | Lihat asuransi
+shot r3-pwa-daftar
+shot r3-pwa-lembar
+  ukuran r3-pwa {"hal":[390,390],"gulir":null,"kartu":null}
+  (versi lama, tidak ada satu layar)
 shot r3-safari-daftar
 shot r3-safari-lembar
   ukuran r3-safari {"hal":[390,390],"gulir":null,"kartu":null}
@@ -71,4 +76,4 @@ shot r10-web-hp-hasil
 shot r10-web-laptop-form
 shot r10-web-laptop-hasil
   (versi lama, tidak ada satu layar)
-OK rincian 218s
+OK rincian 225s
