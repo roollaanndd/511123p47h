@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.106.1 - 2026-12-31
+## v2.106.2 - 2026-12-31
 
 ### Apps Mitra: gaya dasarnya termuat lagi saat dibuka langsung
 
@@ -8,6 +8,7 @@
 - **Penyebab**: `src/styles/sp-clear.css` (token `--spc-*`) hanya diimpor `index.tsx`, tidak oleh `src/entries/boot.tsx` yang dipakai halaman portal. Server pengembangan melayani `index.html` untuk semua alamat, jadi tidak terlihat di sana.
 - **Perbaikan**: `boot.tsx` mengimpor berkas yang sama, dengan urutan yang sama.
 - **Uji**: `entryStyles.test.ts` membandingkan gaya dasar `index.tsx` dan `boot.tsx`, dan memastikan semua pintu masuk portal lewat `boot.tsx`.
+- **Paket**: `ws` 8.23.4, supaya pemeriksaan paket GitHub lulus lagi.
 
 ## v2.106.0 - 2026-12-31
 
