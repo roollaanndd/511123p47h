@@ -1,0 +1,8 @@
+2.55 | Estimasi premi Toyota Avanza (2023) | 15px | 255,255,255 di 154,167,139 | agb-premi__label
+2.55 | Rp 4.720.320 | 35.1px | 255,255,255 di 154,167,139 | 
+2.39 | /tahun | 15px | 247,248,246 di 154,167,139 | 
+2.39 | · · | 14px | 247,248,246 di 154,167,139 | agb-premi__meta
+2.39 | Siti Rahmawati | 14px | 247,248,246 di 154,167,139 | 
+2.39 | Rp 212.800.000 | 14px | 247,248,246 di 154,167,139 | 
+2.39 | Rate 2,19% | 14px | 247,248,246 di 154,167,139 | 
+4.42 | BCA 5730-807-807 | 11px | 115,115,115 di 243,249,240 | text-[10px] leading-snug text-slate-500 dark:text-slate-400 mt-0.5 text-left line-clamp-2 
