@@ -121,7 +121,15 @@ export function track(event: AnalyticsEvent, params?: Record<string, unknown>): 
 const SENSITIVE_PARAMS = /^(token|t|code|key|access_token|refresh_token|review_token|otp|sig|signature)$/i;
 const TOKEN_SEGMENT = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[A-Za-z0-9_-]{20,})$/i;
 
+/** Tautan publik yang isinya kunci pembuka data. Panjang kuncinya tidak dipakai sebagai patokan. */
+const TOKEN_ROUTE = /^\/(review|polis|sppa|q)\/.+/i;
+// Judul artikel sering panjang, dan bukan kunci.
+const BLOG_SLUG = /^\/blog\/[a-z0-9-]+\/?$/;
+
 export function redactPath(path: string): string {
+  const route = TOKEN_ROUTE.exec(path);
+  if (route) return `/${route[1].toLowerCase()}/:id`;
+  if (BLOG_SLUG.test(path)) return path;
   return path.split('/').map((seg) => (TOKEN_SEGMENT.test(seg) ? ':id' : seg)).join('/');
 }
 

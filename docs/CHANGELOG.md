@@ -11,6 +11,15 @@ Permintaan pemilik 30 Des 2026: rapikan layar beli mobil, dan arahkan mitra yang
 - **Diperbaiki**: memilih "Sudah, foto mobil wajib" pada mobil baru kini langsung menghitung ulang syarat asuransi, jadi kartu foto langsung wajib. Sebelumnya hasilnya baru berubah setelah isian lain diubah (server tetap memeriksa ulang saat order dikirim).
 - Tidak ada perubahan server atau database. Yang disimpan panduan hanya daftar titik yang sudah dilewati, di HP.
 
+## v2.106.1 - 2026-12-31
+
+### Statistik kunjungan menyimpan bentuk halaman saja
+
+- Halaman dengan alamat pribadi (review, e-polis, SPPA, penawaran) dicatat sebagai `/review/:id` dan sejenisnya, sama seperti yang dikirim ke analitik sejak Desember. Isi setelah `?` dan `#` tidak ikut disimpan.
+- Halaman biasa dan artikel blog tetap tercatat dengan alamat lengkapnya, jadi daftar halaman teratas di Admin tidak berubah.
+- Paket `ws` naik ke 8.23.4 mengikuti pemeriksaan dependensi.
+- **Uji**: `pageViewPrivacy`.
+
 ## v2.106.0 - 2026-12-31
 
 ### Layar masuk B2B, asuransi, dan admin: masing-masing punya layarnya sendiri
