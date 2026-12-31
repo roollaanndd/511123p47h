@@ -8,6 +8,9 @@ import { formatIDR } from '../../components/car-wizard/WizardUI';
 
 afterEach(cleanup);
 
+/** formatIDR memakai spasi tak terputus; Testing Library membacanya sebagai spasi biasa. */
+const tampil = (n: number) => formatIDR(n).replace(/\s/g, ' ');
+
 const props: QuotePremiumCardProps = {
   premiumLabel: 'Estimasi premi Toyota Avanza (2023)', meta: ['Calon nasabah', 'Rp 212.800.000'], premium: 5_377_500,
   basePremiumLabel: 'Premi dasar', basePremium: 5_660_526,
@@ -20,8 +23,8 @@ describe('Kartu premi di ringkasan penawaran', () => {
   it('menampilkan angka persis seperti yang diterimanya', async () => {
     const { container } = render(<QuotePremiumCard {...props} />);
     await waitFor(() => expect(container.querySelector('.agb-premi__amount > span')?.textContent).toBe(formatIDR(5_377_500)));
-    expect(screen.getByText(formatIDR(5_660_526))).toBeTruthy();
-    expect(screen.getByText(`−${formatIDR(283_026)}`)).toBeTruthy();
+    expect(screen.getByText(tampil(5_660_526))).toBeTruthy();
+    expect(screen.getByText(`−${tampil(283_026)}`)).toBeTruthy();
   });
 
   it('kolom diskon berlabel, berketerangan, dan meneruskan isian apa adanya', () => {
@@ -42,7 +45,7 @@ describe('Kartu premi di ringkasan penawaran', () => {
 
   it('premi dasar yang berbeda selalu terlihat, juga tanpa diskon', () => {
     render(<QuotePremiumCard {...props} discountAmount={0} discountRate={0} />);
-    expect(screen.getByText(formatIDR(5_660_526))).toBeTruthy();
+    expect(screen.getByText(tampil(5_660_526))).toBeTruthy();
   });
 
   it('Buat penawaran tidak lagi memakai kotak hitam, dan batas diskonnya tetap dijaga', () => {
