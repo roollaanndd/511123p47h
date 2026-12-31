@@ -8,7 +8,15 @@
 - **Penyebab**: `src/styles/sp-clear.css` (token `--spc-*`) hanya diimpor `index.tsx`, tidak oleh `src/entries/boot.tsx` yang dipakai halaman portal. Server pengembangan melayani `index.html` untuk semua alamat, jadi tidak terlihat di sana.
 - **Perbaikan**: `boot.tsx` mengimpor berkas yang sama, dengan urutan yang sama.
 - **Uji**: `entryStyles.test.ts` membandingkan gaya dasar `index.tsx` dan `boot.tsx`, dan memastikan semua pintu masuk portal lewat `boot.tsx`.
-- **Paket**: `ws` 8.23.4, supaya pemeriksaan paket GitHub lulus lagi.
+
+## v2.106.1 - 2026-12-31
+
+### Statistik kunjungan menyimpan bentuk halaman saja
+
+- Halaman dengan alamat pribadi (review, e-polis, SPPA, penawaran) dicatat sebagai `/review/:id` dan sejenisnya, sama seperti yang dikirim ke analitik sejak Desember. Isi setelah `?` dan `#` tidak ikut disimpan.
+- Halaman biasa dan artikel blog tetap tercatat dengan alamat lengkapnya, jadi daftar halaman teratas di Admin tidak berubah.
+- Paket `ws` naik ke 8.23.4 mengikuti pemeriksaan dependensi.
+- **Uji**: `pageViewPrivacy`.
 
 ## v2.106.0 - 2026-12-31
 
