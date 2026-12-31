@@ -10,7 +10,7 @@ import { ArrowRight, LogOut, ShieldCheck } from 'lucide-react';
 import { moduleIcon } from './shared/ModuleIcon';
 import { AdminStyles, triggerAdminRipple } from './admin/dashboard/ui';
 
-type AppId = 'CUSTOMER' | 'AGENT' | 'OPERATOR' | 'ADMIN' | 'MARKETING';
+type AppId = 'CUSTOMER' | 'AGENT' | 'ADMIN' | 'MARKETING';
 
 interface AppSelectorProps {
   user: any;
@@ -40,13 +40,6 @@ const APPS: Array<{
     label: 'Agent App',
     desc: 'Buat penawaran, kelola nasabah, komisi',
     Icon: moduleIcon('agents'),
-    bg: 'bg-ds-admin-lime-tint',
-  },
-  {
-    id: 'OPERATOR',
-    label: 'Operator App',
-    desc: 'Approve polis, klaim, verifikasi agen',
-    Icon: moduleIcon('ops_console'),
     bg: 'bg-ds-admin-lime-tint',
   },
   {

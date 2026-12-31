@@ -48,6 +48,7 @@ import { handleB2BBulkAction } from './actions/b2bBulk.ts';
 import { handleB2BClaimsAction } from './actions/b2bClaims.ts';
 import { insurerIdFromAppMetadata } from '../_shared/b2bAccess.ts';
 import { denyInsurerAccount } from '../_shared/insurerAccount.ts';
+import { denyOperator, OPERATOR_ROLE, trimForOperator } from '../_shared/operatorScope.ts';
 import { handleB2BSettingsAction } from './actions/b2bSettings.ts';
 import { handleManualCommissionAction } from './actions/manualCommission.ts';
 import { handleFinanceRevenueAction } from './actions/financeRevenue.ts';
@@ -370,6 +371,13 @@ Deno.serve(async (req) => {
         recordActivity(caller, 'DENIED', 403);
         return json(denied, 403);
       }
+
+      // ── Operator: menu terbatas, tanpa akses uang (operatorScope.ts) ─────
+      const outside = denyOperator(action, params, caller.role);
+      if (outside) {
+        recordActivity(caller, 'DENIED', 403);
+        return json(outside, 403);
+      }
     }
 
     // ── Gerbang kepercayaan akun (v2.5.6) ─────────────────────────────────
@@ -460,7 +468,7 @@ Deno.serve(async (req) => {
           result.body,
         ).then(() => {}, () => {});
       }
-      return json(result.body, result.status);
+      return json(caller.role === OPERATOR_ROLE ? trimForOperator(action, result.body) : result.body, result.status);
     }
     recordActivity(caller, 'ERROR', 400);
     return json({ error: `Unknown action: ${action}` }, 400);

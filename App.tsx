@@ -36,7 +36,7 @@ import { AppRoutes } from './src/app/routes/index';
 import { effectiveAppsFor, INSURER_APP_PATH, isInsurerAccount, WACRM_ROLES, isWacrmPath } from './src/app/routeHelpers';
 import { verifySecurityIntegrity } from './services/security';
 
-const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR];
+const ADMIN_ROLES = [UserRole.MASTER_ADMIN, UserRole.ADMIN, UserRole.FINANCE, UserRole.FINANCE_MANAGER, UserRole.FINANCE_DIRECTOR, UserRole.OPERATOR];
 
 const effectiveApps = effectiveAppsFor;
 
@@ -48,14 +48,12 @@ const rolePath = (user: any) => {
   if (allowed.length === 1) {
     const app = allowed[0];
     if (app === 'ADMIN') return '/admin';
-    if (app === 'OPERATOR') return '/operatorapp';
     if (app === 'MARKETING') return '/marketingapp';
     if (app === 'AGENT') return '/agapps';
     return '/custapp';
   }
   const role = user?.role;
   return ADMIN_ROLES.includes(role) ? '/admin'
-    : role === UserRole.OPERATOR ? '/operatorapp'
     : role === UserRole.MARKETING ? '/marketingapp'
     : role === UserRole.AGENT ? '/agapps'
     : role === UserRole.B2B_CLIENT ? '/b2bapps' : '/custapp';
