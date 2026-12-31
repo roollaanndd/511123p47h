@@ -1,6 +1,6 @@
 shot r1-hitung-daftar
 shot r1-hitung-lembar
-  ukuran r1-hitung {"hal":[390,390],"gulir":null,"kartu":[350,350,678],"total":[194,194]}
+  ukuran r1-hitung {"hal":[390,390],"gulir":null,"kartu":[350,350,660],"total":[194,194]}
 shot r1-hitung-satu-layar
   ukuran r1-hitung {"hal":[390,390],"gulir":[786,786],"kartu":[358,358,643],"skala":"","rapat":false,"total":[194,194]}
   berkas Rincian-premi-Zurich-Asuransi-Indonesia-Toyota-86-AT-TRD-2023.png
@@ -11,7 +11,7 @@ shot r1-tersimpan-hitungan
   tombol: Langkah 3 dari 4 · Toyota 86 A/T TRD Pilih jaminan | Banjir | Gempa | Huru-hara (SRCC) | Terorisme | Bengkel resmi | PA pengemudi | Lihat asuransi
 shot r2-semua-daftar
 shot r2-semua-lembar
-  ukuran r2-semua {"hal":[390,390],"gulir":null,"kartu":[350,350,764],"total":[194,194]}
+  ukuran r2-semua {"hal":[390,390],"gulir":null,"kartu":[350,350,747],"total":[194,194]}
 shot r2-semua-satu-layar
   ukuran r2-semua {"hal":[390,390],"gulir":[786,786],"kartu":[358,358,729],"skala":"","rapat":false,"total":[194,194]}
   berkas Rincian-premi-OONA-Insurance-Toyota-86-AT-TRD-2023.png
@@ -20,13 +20,13 @@ shot r2-semua-tersimpan
   tertutup true
 shot r3-320-daftar
 shot r3-320-lembar
-  ukuran r3-320 {"hal":[320,320],"gulir":null,"kartu":[280,280,806],"total":[157,157]}
+  ukuran r3-320 {"hal":[320,320],"gulir":null,"kartu":[280,280,787],"total":[157,157]}
 shot r3-320-satu-layar
-  ukuran r3-320 {"hal":[320,320],"gulir":[718,510],"kartu":[288,288,692],"skala":"","rapat":true,"total":[157,157]}
+  ukuran r3-320 {"hal":[320,320],"gulir":[706,510],"kartu":[288,288,680],"skala":"","rapat":true,"total":[157,157]}
   tertutup true
 shot r4-gelap-daftar
 shot r4-gelap-lembar
-  ukuran r4-gelap {"hal":[390,390],"gulir":null,"kartu":[350,350,678],"total":[194,194]}
+  ukuran r4-gelap {"hal":[390,390],"gulir":null,"kartu":[350,350,660],"total":[194,194]}
 shot r4-gelap-satu-layar
   ukuran r4-gelap {"hal":[390,390],"gulir":[786,786],"kartu":[358,358,643],"skala":"","rapat":false,"total":[194,194]}
   berkas Rincian-premi-Asuransi-Tugu-Pratama-Toyota-86-AT-TRD-2023.png
@@ -35,7 +35,7 @@ shot r4-gelap-tersimpan
   tertutup true
 shot r5-tanpa-logo-daftar
 shot r5-tanpa-logo-lembar
-  ukuran r5-tanpa-logo {"hal":[390,390],"gulir":null,"kartu":[350,350,678],"total":[194,194]}
+  ukuran r5-tanpa-logo {"hal":[390,390],"gulir":null,"kartu":[350,350,660],"total":[194,194]}
 shot r5-tanpa-logo-satu-layar
   ukuran r5-tanpa-logo {"hal":[390,390],"gulir":[786,786],"kartu":[358,358,643],"skala":"","rapat":false,"total":[194,194]}
   berkas Rincian-premi-Asuransi-Maju-Jaya-Toyota-86-AT-TRD-2023.png
@@ -45,22 +45,22 @@ shot r5-tanpa-logo-tersimpan
   tombol: Langkah 3 dari 4 · Toyota 86 A/T TRD Pilih jaminan | Banjir | Gempa | Huru-hara (SRCC) | Terorisme | Bengkel resmi | PA pengemudi | Lihat asuransi
 shot r3-pwa-daftar
 shot r3-pwa-lembar
-  ukuran r3-pwa {"hal":[390,390],"gulir":null,"kartu":[350,350,764],"total":[194,194]}
+  ukuran r3-pwa {"hal":[390,390],"gulir":null,"kartu":[350,350,747],"total":[194,194]}
 shot r3-pwa-satu-layar
-  ukuran r3-pwa {"hal":[390,390],"gulir":[766,766],"kartu":[362,362,687],"skala":"scale(0.99)","rapat":true,"total":[194,194]}
+  ukuran r3-pwa {"hal":[390,390],"gulir":[766,766],"kartu":[358,358,668],"skala":"","rapat":true,"total":[194,194]}
   tertutup true
 shot r3-safari-daftar
 shot r3-safari-lembar
-  ukuran r3-safari {"hal":[390,390],"gulir":null,"kartu":[350,350,678],"total":[194,194]}
+  ukuran r3-safari {"hal":[390,390],"gulir":null,"kartu":[350,350,660],"total":[194,194]}
 shot r3-safari-satu-layar
-  ukuran r3-safari {"hal":[390,390],"gulir":[606,606],"kartu":[358,358,571],"skala":"","rapat":true,"total":[194,194]}
+  ukuran r3-safari {"hal":[390,390],"gulir":[606,606],"kartu":[358,358,559],"skala":"","rapat":true,"total":[194,194]}
   tertutup true
   tombol: Langkah 3 dari 4 · Toyota 86 A/T TRD Pilih jaminan | Banjir | Gempa | Huru-hara (SRCC) | Terorisme | Bengkel resmi | PA pengemudi | Lihat asuransi
 shot r3-se-daftar
 shot r3-se-lembar
-  ukuran r3-se {"hal":[375,375],"gulir":null,"kartu":[335,335,798],"total":[186,186]}
+  ukuran r3-se {"hal":[375,375],"gulir":null,"kartu":[335,335,780],"total":[186,186]}
 shot r3-se-satu-layar
-  ukuran r3-se {"hal":[375,375],"gulir":[765,609],"kartu":[343,343,739],"skala":"","rapat":true,"total":[186,186]}
+  ukuran r3-se {"hal":[375,375],"gulir":[609,609],"kartu":[394,394,667],"skala":"scale(0.87)","rapat":true,"total":[186,186]}
   tertutup true
   tombol: Langkah 3 dari 4 · Toyota 86 A/T TRD Pilih jaminan | Banjir | Gempa | Huru-hara (SRCC) | Terorisme | Bengkel resmi | PA pengemudi | Lihat asuransi
 shot r3-promax-daftar
