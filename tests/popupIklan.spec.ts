@@ -106,6 +106,24 @@ test('Apps Mitra: ucapan tampil di Beranda, bukan di layar jual, dan bisa ditutu
   await expect(kartu(page)).toHaveCount(0);
 });
 
+test('Apps Mitra: ajakan main tampil di pembukaan berikutnya dan membuka menu Game', async ({ page }) => {
+  test.setTimeout(75_000);
+  await mitra(page);
+  // Ucapan Tahun Baru sudah dilihat lima jam sebelumnya.
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('sp_popup_iklan')) localStorage.setItem('sp_popup_iklan', JSON.stringify({ 'tahun-baru-2027:app': { n: 1, at: Date.parse('2027-01-01T04:00:00+07:00') } }));
+  });
+  await page.goto('/agapps', { waitUntil: 'load' });
+  await expect(page.getByRole('dialog', { name: 'Main dulu' })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole('button', { name: 'Buka Game' }).click();
+  await expect(kartu(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/#.*game/);
+  await page.goto('/agapps#', { waitUntil: 'load' });
+  await page.reload({ waitUntil: 'load' });
+  await page.waitForTimeout(4_000);
+  await expect(kartu(page)).toHaveCount(0);
+});
+
 test('Apps Mitra: layar masuk tidak menampilkan pop-up', async ({ page }) => {
   await pengunjung(page);
   await page.goto('/agapps', { waitUntil: 'load' });
