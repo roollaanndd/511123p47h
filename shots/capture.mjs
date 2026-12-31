@@ -609,7 +609,7 @@ const scenes = {
   async rincian(open) {
     const LOGO = { oona: 'https://uyjgeteelnswphyzkjwi.supabase.co/storage/v1/object/public/insurer-logos/oona/logo-1797477828323.png?v=1797477829', tugu: '/insurer-logos/tugu.png', zai: '/insurer-logos/zurich.png', baru: null };
     const PRODUK = DATA.list_purchasable_insurer_products.map(p => ({ ...p, sp_insurers: { ...p.sp_insurers, logo_url: LOGO[p.id.slice(5)] } }));
-    const AKSI = { list_purchasable_insurer_products: { data: PRODUK }, list_active_insurers: { data: PRODUK.map(p => p.sp_insurers) } };
+    const AKSI = { list_purchasable_insurer_products: { data: PRODUK }, list_active_insurers: { data: PRODUK.map(p => p.sp_insurers) }, save_quote: { data: { id: 'q-uji', created_at: iso(0) } } };
     const baru = page => page.getByRole('button', { name: /satu layar|Rincian lengkap|unduh gambarnya/ });
     const lebar = async (page, n) => console.log('  ukuran', n, await page.evaluate(() => { const v = document.querySelector('.rp-view__scroll'); const c = document.querySelector('.rp-view .rp') ?? document.querySelector('.rp'); return JSON.stringify({ hal: [document.documentElement.scrollWidth, innerWidth], gulir: v && [v.scrollHeight, v.clientHeight], kartu: c && [c.scrollWidth, c.clientWidth, c.offsetHeight], skala: document.querySelector('.rp-fit__sheet')?.style.transform, rapat: document.querySelector('.rp-fit')?.hasAttribute('data-tight'), total: c?.querySelector('strong') && [c.querySelector('strong').scrollWidth, c.querySelector('strong').clientWidth] }); }));
     // Buka satu layar, foto, lalu unduh gambar sungguhannya.
@@ -652,7 +652,7 @@ const scenes = {
     { const tanpa = PRODUK.map(p => p.id.slice(5) === 'tugu' ? { ...p, sp_insurers: { ...p.sp_insurers, name: 'Asuransi Maju Jaya', code: 'MAJU', logo_url: null } } : p);
       const { ctx } = await cepat('r5-tanpa-logo', { actions: { ...AKSI, list_purchasable_insurer_products: { data: tanpa } } }, { asuransi: /Maju Jaya/ }).catch(e => { console.log('  r5', e.message.slice(0, 120)); return { ctx: { close() {} } }; }); await ctx.close(); }
     // Layar iPhone lain: Safari dengan bilah alamat (664), iPhone SE, dan Pro Max.
-    for (const [n, viewport, semua] of [['r3-safari', { width: 390, height: 664 }, false], ['r3-se', { width: 375, height: 667 }, true], ['r3-promax', { width: 430, height: 932 }, true]]) { const { ctx } = await cepat(n, { device: { ...PHONE, viewport } }, { unduh: false, semua, asuransi: /OONA/ }); await ctx.close(); }
+    for (const [n, viewport, semua] of [['r3-pwa', { width: 390, height: 844 }, true], ['r3-safari', { width: 390, height: 664 }, false], ['r3-se', { width: 375, height: 667 }, true], ['r3-promax', { width: 430, height: 932 }, true]]) { const { ctx } = await cepat(n, { device: { ...PHONE, viewport }, poni: n === 'r3-pwa' }, { unduh: false, semua, asuransi: /OONA/ }); await ctx.close(); }
     // iPhone: ketukan yang sama harus membuka lembar bagikan dengan berkas gambar.
     { const { page, ctx } = await open('/agapps#penawaran', { role: 'AGENT', hour: 9, actions: AKSI, device: { ...PHONE, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1' } });
       await page.waitForTimeout(4500);

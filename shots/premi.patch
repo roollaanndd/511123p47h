@@ -1095,10 +1095,10 @@ index 0000000..a48ed4d
 +};
 diff --git a/components/shared/premium/premium-slip.css b/components/shared/premium/premium-slip.css
 new file mode 100644
-index 0000000..601c3b0
+index 0000000..c35351d
 --- /dev/null
 +++ b/components/shared/premium/premium-slip.css
-@@ -0,0 +1,159 @@
+@@ -0,0 +1,160 @@
 +/* Rincian premi SurePath (v2.113.0). Satu lembar kertas untuk kalkulator,
 + * penawaran, order polis, dan website: langit hijau dan bukit di kepala, logo
 + * asuransi di tepinya, setiap komponen satu baris, total di lembar mint.
@@ -1186,6 +1186,7 @@ index 0000000..601c3b0
 +.rp-fit[data-tight] .rp__who .rp-logo { width: 136px; height: 64px; margin: -58px auto 0.5rem; padding: 9px 14px; border-radius: 18px; }
 +.rp-fit[data-tight] .rp__rows { margin-top: 0.5rem !important; }
 +.rp-fit[data-tight] .rp__sheet { padding-bottom: 1rem; }
++.rp-fit[data-tight] :is(.rp__fact, .rp__note) { line-height: 1.4; }
 +.rp-fit[data-tight] .rp__foot { padding-block: 0.375rem 0.875rem; }
 +.rp-fit[data-tight] .rp__brand { margin-top: 0.4375rem !important; }
 +
