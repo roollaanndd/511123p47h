@@ -3,6 +3,12 @@
 > ⚠️ Dokumen ini mencatat fakta penting: **migrasi di repo TIDAK semuanya sudah diapply ke production**.
 > Snapshot per 7 Juli 2026 (v1.23.0), project Supabase `uyjgeteelnswphyzkjwi` ("Myinsurepath").
 
+## Sidik berkas foto survei (v2.105.0, migrasi `20261230192737_sp_photo_hashes_survey_sha.sql`, **SUDAH DITERAPKAN 30 Des 2026**)
+
+- Batasan `sp_photo_hashes.source_type` kini menerima `SURVEY_SHA` selain `CLAIM` dan `SURVEY`. Tidak ada kolom atau tabel baru.
+- `verify-survey-photos` menyimpan 64 bit pertama SHA-256 tiap foto survei sebagai `SURVEY_SHA` dalam penulisan terpisah dari hash visual, dan tidak pernah membandingkannya dengan hash visual.
+- Batal: hapus baris `SURVEY_SHA`, lalu kembalikan batasan ke `('CLAIM', 'SURVEY')` (langkahnya di berkas migrasi).
+
 ## Order baru bisa masuk lagi (v2.100.0, migrasi `20261230160614_policy_orders_accept_new_orders.sql`, **SUDAH DITERAPKAN 30 Des 2026**)
 
 - `sp_policy_orders.vehicle_category` dan `vehicle_details` tidak lagi wajib (produk selain kendaraan tidak memilikinya).

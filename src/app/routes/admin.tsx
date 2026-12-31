@@ -1,12 +1,13 @@
 import React, { lazy, Suspense } from 'react';
 import { RevampedPortalLoader as PortalLoader } from '../../routes/RevampedPortalLoader';
+import { warmPortalPhoto } from '../../../components/shared/masuk/photos';
 import PortalErrorBoundary from '../../routes/PortalErrorBoundary';
 import { ADMIN_ROLES } from '../routeHelpers';
 import type { AppRouteProps } from '../routeHelpers';
 import { UserRole } from '../../../types';
 import { InstallPrompt } from '../../../components/InstallPrompt';
 
-const AdminLogin  = lazy(() => import('../../../components/admin/AdminLogin'));
+const AdminLogin  = lazy(() => { warmPortalPhoto('kabut'); return import('../../../components/admin/AdminLogin'); });
 const AdminPortal = lazy(() => import('../../../components/admin/AdminPortal'));
 
 // ─── Admin CMS: login gate + the portal catch-all ───────────────────────────
