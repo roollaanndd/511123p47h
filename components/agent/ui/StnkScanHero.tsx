@@ -46,7 +46,7 @@ const StnkScanHero: React.FC<StnkScanHeroProps> = ({
             )}
           </div>
         ) : (
-          <button type="button" onClick={openCamera} aria-label="Buka kamera untuk memotret STNK" className="aqq-scan aqq-scan--tap ag-press">
+          <button type="button" onClick={openCamera} aria-label="Buka kamera untuk memotret STNK" data-coach="stnk-camera" className="aqq-scan aqq-scan--tap ag-press">
             <span className="aqq-scan__frame" aria-hidden="true"><i /><i /><i /><i /></span>
             <span className="aqq-scan__hint">
               <span className="aqq-scan__cam" aria-hidden="true"><AgIcon name="camera" size={30} strokeWidth={1.9} /></span>

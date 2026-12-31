@@ -1,5 +1,16 @@
 # SurePath - Changelog
 
+## v2.107.0 - 2026-12-31
+
+### Beli mobil: layar lebih lega dan panduan untuk mitra baru
+
+Permintaan pemilik 30 Des 2026: rapikan layar beli mobil, dan arahkan mitra yang baru pertama memakai langsung di tombolnya, lalu penunjuknya pindah sendiri ke langkah berikutnya.
+
+- **Panduan penunjuk**: satu titik di Beranda dan lima di alur beli (kamera STNK, Pilih Asuransi, daftar asuransi, dokumen kendaraan, data pemegang polis). Satu kalimat per titik, bisa dilewati, sekali per akun di HP itu, dan bisa diulang lewat "Lihat panduan" di daftar langkah. Tidak menutupi isian, sembunyi saat papan ketik atau lembar terbuka, tanpa gerak bila HP meminta gerak dikurangi, dan terbaca pembaca layar.
+- **Langkah 1 lebih lega**: perluasan, bengkel resmi, TPL, dan kecelakaan diri kini satu baris "Perlindungan tambahan" yang membuka lembar dengan total bayar. Profil risiko underwriting ringkas, semua nilainya tetap tertulis, dan terbuka sendiri untuk mobil baru.
+- **Diperbaiki**: memilih "Sudah, foto mobil wajib" pada mobil baru kini langsung menghitung ulang syarat asuransi, jadi kartu foto langsung wajib. Sebelumnya hasilnya baru berubah setelah isian lain diubah (server tetap memeriksa ulang saat order dikirim).
+- Tidak ada perubahan server atau database. Yang disimpan panduan hanya daftar titik yang sudah dilewati, di HP.
+
 ## v2.106.2 - 2026-12-31
 
 ### Apps Mitra: gaya dasarnya termuat lagi saat dibuka langsung
