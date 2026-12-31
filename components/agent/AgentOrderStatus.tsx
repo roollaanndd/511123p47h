@@ -9,6 +9,11 @@ import {
 } from '../../services/supabaseService';
 import { createXenditInvoice } from '../../services/paymentService';
 import { resolveDocumentUrl } from '../../services/supabaseService';
+import { listActiveInsurers } from '../../services/insurers';
+import type { SpInsurer } from '../../services/dbTypes';
+import { buildStoredOrderLines } from '../../services/premiumLines';
+import { buildPremiumSlip } from '../../services/premiumSlip';
+import { PremiumSlipPeek } from '../shared/premium/PremiumSlip';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { computeOrderBillingState, formatShortIdDate } from '../../services/billingCycle';
 import { formatIDR } from '../car-wizard/WizardUI';
@@ -363,6 +368,38 @@ const OrderSheet: React.FC<{
   const v    = order?.vehicle_details ?? {};
   const safeInvoiceHref = safeAgentUrl(payment?.invoice_url);
 
+  // ── Rincian premi (v2.112.0): barisnya dari angka order yang tersimpan ──
+  const [insurers, setInsurers] = useState<SpInsurer[]>([]);
+  const insurerId = order?.insurer_id ?? null;
+  useEffect(() => {
+    if (!insurerId || insurers.length) return undefined;
+    let cancelled = false;
+    void listActiveInsurers().then(rows => { if (!cancelled) setInsurers(rows); }).catch(() => { /* namanya tetap tampil tanpa logo */ });
+    return () => { cancelled = true; };
+  }, [insurerId, insurers.length]);
+  const slip = useMemo(() => {
+    if (!order || !(order.total_premium > 0) || !['COMPREHENSIVE', 'TLO'].includes(order.coverage_type)) return null;
+    const insurer = insurers.find(i => i.id === order.insurer_id);
+    const { lines, total } = buildStoredOrderLines(order);
+    const day = (iso?: string) => iso ? new Date(`${String(iso).slice(0, 10)}T00:00:00`).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+    const car = order.vehicle_details ?? {};
+    return buildPremiumSlip({
+      kind: 'order',
+      lang: lang === Language.EN ? 'en' : 'id',
+      insurer: { name: insurer?.name ?? order.insurer_name, code: insurer?.code, logoUrl: insurer?.logo_url },
+      vehicle: `${car.make ?? ''} ${car.model ?? ''} ${car.year ?? ''}`.trim() || order.product_name,
+      coverage: order.coverage_type === 'TLO' ? 'TLO' : 'All Risk',
+      sumInsured: order.sum_insured,
+      termYears: order.start_date && order.end_date ? Math.max(1, Math.round((Date.parse(order.end_date) - Date.parse(order.start_date)) / (365.25 * 86_400_000))) : 1,
+      zone: order.zone,
+      period: order.start_date && order.end_date ? `${day(order.start_date)} s/d ${day(order.end_date)}` : undefined,
+      reference: order.order_number,
+      lines,
+      total,
+      date: order.created_at ? new Date(order.created_at) : undefined,
+    });
+  }, [order, insurers, lang]);
+
   return (
     <AgBottomSheet
       open={!!order}
@@ -422,6 +459,11 @@ const OrderSheet: React.FC<{
             onRetry={() => void fetchTimeline()}
           />
 
+          {slip && (
+            <PremiumSlipPeek slip={slip} lang={lang === Language.EN ? 'en' : 'id'}
+              hint={paidOrder ? t('Premium paid', 'Premi sudah dibayar') : t('Total premium', 'Total premi')} />
+          )}
+
           <div className="space-y-1.5">
             {[
               [t('Client', 'Klien'), order.client_name],
@@ -435,7 +477,7 @@ const OrderSheet: React.FC<{
                 : '-'],
               [t('Zone', 'Zona'), `Zona ${order.zone}`],
               [t('OJK Rate', 'Tarif OJK'), order.ojk_rate ? `${(order.ojk_rate * 100).toFixed(2)}%` : '-'],
-              [t('Total Premium', 'Total Premi'), formatIDR(order.total_premium)],
+              ...(slip ? [] : [[t('Total Premium', 'Total Premi'), formatIDR(order.total_premium)]]),
             ].map(([k, val]) => (
               <div key={k} className="flex justify-between py-2.5 border-b border-slate-100 dark:border-white/5">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{k}</span>

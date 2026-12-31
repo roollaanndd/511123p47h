@@ -42,8 +42,9 @@ import { combineTermBreakdowns } from '../../services/policyTermPricing';
 import { safeAgentUrl } from '../../services/agentSecurity';
 import { stripAgentContactFromClient } from '../../supabase/functions/_shared/clientContact';
 import { formatIDR } from '../car-wizard/WizardUI';
-import { PremiumLinesList } from '../shared/PremiumLinesList';
+import { PremiumSlipPeek, usePremiumSlip } from '../shared/premium/PremiumSlip';
 import { buildPremiumLines } from '../../services/premiumLines';
+import { buildPremiumSlip } from '../../services/premiumSlip';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
 import SurveyScoreBreakdown from '../shared/SurveyScoreBreakdown';
 import SurveyPhotoFindings from '../shared/SurveyPhotoFindings';
@@ -1140,6 +1141,46 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       effectiveCommRate: Math.max(0, baseCommRate - discountRateApplied),
       payable: breakdown.total - discountAmount + AGENT_APPLICATION_FEE + deliveryFee,
     };
+  };
+
+  /**
+   * v2.112.0 — lembar rincian premi untuk langkah ringkasan dan bilah bawah.
+   * v2.27.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung) dan
+   * jumlahnya sama dengan total yang ditagih.
+   */
+  const orderSlip = () => {
+    const breakdown = pricedBreakdown();
+    const priced = agentPricing(breakdown);
+    return buildPremiumSlip({
+      insurer: selectedInsurerProduct
+        ? { name: selectedInsurerProduct.insurer_name, code: selectedInsurerProduct.insurer_code, logoUrl: selectedInsurerProduct.insurer_logo_url }
+        : null,
+      vehicle: `${vehicleDetails.make} ${vehicleDetails.model} ${vehicleDetails.year}`,
+      coverage: coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO',
+      sumInsured,
+      termYears,
+      zone,
+      period: step >= 4 ? `${formatDateId(policyStart)} s/d ${formatDateId(policyEnd)}` : undefined,
+      lines: buildPremiumLines({
+        sumInsured,
+        coverage: coverageType,
+        baseRate: breakdown.rate,
+        basePremium: breakdown.basePremium - breakdown.loadingAmount,
+        loadingPct: breakdown.loadingPct,
+        loadingAmount: breakdown.loadingAmount,
+        addonsDetail: breakdown.addonsDetail,
+        tplLimit: addons.tplLimit,
+        paPassengerSeats: addons.paPassengerSeats,
+        adminFee: breakdown.adminFee,
+        stampDuty: breakdown.stampDuty,
+        applicationFee: AGENT_APPLICATION_FEE,
+        deliveryFee,
+        discountAmount: priced.discountAmount,
+        discountRate: priced.discountRateApplied,
+        termYears,
+      }).lines,
+      total: priced.payable,
+    });
   };
 
   // Step 2: Pilih Asuransi — must carry the exact insurer product that the agent selected.
@@ -2520,7 +2561,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     const discountAmt = priced.discountAmount;
     const commAmt = Math.round(priced.premiumBase * priced.effectiveCommRate);
     const coins = Math.floor(priced.premiumBase * tierCoinRate / 1000);
-    const grandTotal = priced.payable;
     const quickDiscountPcts = Array.from(
       new Set([0, 5, 10, 15, maxDiscPct].filter(p => p >= 0 && p <= maxDiscPct)),
     ).sort((a, b) => a - b);
@@ -2543,25 +2583,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
         : needsManualReview
           ? 'Review manual admin'
           : 'Foto terverifikasi';
-
-    const premiumLines = buildPremiumLines({
-      sumInsured,
-      coverage: coverageType,
-      baseRate: breakdown.rate,
-      basePremium: breakdown.basePremium - breakdown.loadingAmount,
-      loadingPct: breakdown.loadingPct,
-      loadingAmount: breakdown.loadingAmount,
-      addonsDetail: breakdown.addonsDetail,
-      tplLimit: addons.tplLimit,
-      paPassengerSeats: addons.paPassengerSeats,
-      adminFee: breakdown.adminFee,
-      stampDuty: breakdown.stampDuty,
-      applicationFee: AGENT_APPLICATION_FEE,
-      deliveryFee,
-      discountAmount: discountAmt,
-      discountRate: priced.discountRateApplied,
-      termYears,
-    }).lines;
 
     return (
       <div className="space-y-4" data-coach-done="holder">
@@ -2749,7 +2770,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
 
             <p className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-snug">
-              Diskon dipotong langsung dari komisi mitra dan diverifikasi ulang oleh server saat pengajuan.
+              Maksimal {maxDiscPct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%, sama dengan komisi produk ini. Diskon dipotong langsung dari komisi mitra dan diverifikasi ulang oleh server saat pengajuan.
             </p>
           </SectionCard>
         )}
@@ -2769,47 +2790,20 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             <p className="text-2xs text-neutral-500 dark:text-neutral-400">
               {surveyStatusLabel}
             </p>
+            <p className="text-2xs text-neutral-500 dark:text-neutral-400">
+              {name}, kode {code}{cat ? `, kategori ${cat}` : ''}
+            </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="inline-flex items-center gap-1 bg-neutral-100 text-neutral-700 dark:bg-white/10 dark:text-neutral-200 font-semibold text-2xs px-2.5 py-0.5 rounded-full">
-              <FileText className="w-3 h-3" /> {code} — {name}
-            </span>
-            {selectedInsurerProduct && (
-              <span className="inline-flex items-center bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300 font-semibold text-2xs px-2.5 py-0.5 rounded-full">
-                {selectedInsurerProduct.insurer_name ?? selectedInsurerProduct.insurer_code}
-              </span>
-            )}
-            <ZoneBadge zone={zone} />
-          </div>
+          <PremiumSlipPeek
+            slip={orderSlip()}
+            hint={discountAmt > 0
+              ? `Sudah dipotong diskon ${currentDiscPct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}%`
+              : `Total bayar, polis ${termYears} tahun`}
+          />
 
-          <div className="rounded-xl bg-neutral-50 dark:bg-white/5 px-4 py-3 flex items-center justify-between">
-            <div>
-              <p className="text-2xs font-medium text-neutral-500 dark:text-neutral-400">
-                Total bayar · polis {termYears > 1 ? `${termYears} tahun, ` : ''}{formatDateId(policyStart)} s/d {formatDateId(policyEnd)}
-              </p>
-              <p className="text-xl font-bold text-neutral-900 dark:text-white tabular-nums">
-                {formatIDR(grandTotal)}
-              </p>
-              {discountAmt > 0 && (
-                <p className="text-2xs text-brand-700 dark:text-brand-300 font-semibold tabular-nums">
-                  Sudah dipotong diskon {currentDiscPct.toLocaleString('id-ID', { maximumFractionDigits: 1 })}% (-{formatIDR(discountAmt)})
-                </p>
-              )}
-            </div>
-            <div className="text-right text-2xs text-neutral-500 dark:text-neutral-400 tabular-nums">
-              <p>Tarif OJK <strong className="text-neutral-800 dark:text-neutral-200">{(breakdown.rate * 100).toFixed(2)}%</strong></p>
-              {cat && <p>Kategori {cat}</p>}
-            </div>
-          </div>
-
-          {breakdown.loadingAmount > 0 && (
-            <div className="rounded-xl bg-amber-50 dark:bg-amber-500/10 px-3 py-2 flex items-center justify-between">
-              <span className="text-2xs font-semibold text-amber-800 dark:text-amber-200">
-                Loading usia kendaraan {breakdown.loadingPct}% · sudah termasuk di total
-              </span>
-              <span className="text-xs font-bold text-amber-800 dark:text-amber-200 ag-num tabular-nums">+{formatIDR(breakdown.loadingAmount)}</span>
-            </div>
+          {maxDisc <= 0 && (
+            <p className="text-2xs text-neutral-500 dark:text-neutral-400">Produk ini belum bisa diberi diskon.</p>
           )}
 
           {selectedEvaluation && selectedEvaluation.findings.length > 0 && (
@@ -2930,22 +2924,6 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             </div>
           )}
         </SectionCard>
-
-        {/* Collapsible full fee breakdown & discount policy note */}
-        <StepInfoDrawer
-          title="Rincian premi & diskon"
-          summary={`${premiumLines.length} komponen, total ${formatIDR(grandTotal)}`}
-        >
-          {/* v2.27.0 — setiap komponen tampil sebagai baris sendiri (tidak digabung)
-              dan jumlahnya sama dengan Total Premi di atas. */}
-          <PremiumLinesList lines={premiumLines} total={grandTotal} />
-          {/* v2.27.0 — diskon maks. = komisi produk (maks. 25%), dibiayai dari komisi agen. */}
-          <p className="mt-2 pt-2 border-t border-neutral-100 dark:border-white/10 text-[11px] text-neutral-500 dark:text-neutral-400">
-            {maxDisc > 0
-              ? `Diskon maksimal ${(maxDisc * 100).toFixed(0)}%, sama dengan komisi produk ini. Setiap diskon yang Anda berikan mengurangi komisi Anda.`
-              : 'Produk ini belum bisa diberi diskon.'}
-          </p>
-        </StepInfoDrawer>
 
         {/* v2.35.0 — yang masih kurang sebelum order bisa diajukan */}
         <AnimatePresence initial={false}>
@@ -3224,6 +3202,8 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
     : [];
   const lowestTotal = listTotals.length > 0 ? Math.min(...listTotals) : null;
   const pricesDiffer = listTotals.some(v => v !== lowestTotal);
+  // Total di bilah bawah membuka rinciannya di setiap langkah setelah asuransi dipilih.
+  const barSlip = usePremiumSlip(stickyPricing && step < 5 ? orderSlip() : null);
   const stickyCommAmt = stickyPricing ? Math.round(stickyPricing.premiumBase * stickyPricing.effectiveCommRate) : null;
 
   // Judul dan tombol mundur ada di bar atas aplikasi. Di layar pertama dan
@@ -3272,6 +3252,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
             ? formatIDR(step >= 4 ? agentPricing(pricedBreakdown()).payable : (stickyPricing ? stickyPricing.payable : lowestTotal ?? estimateTotal ?? 0))
             : undefined
         }
+        onLivePremium={stickyPricing && step < 5 ? barSlip.open : undefined}
         livePremiumSub={selectedInsurerProduct?.insurer_name ?? (coverageType === 'COMPREHENSIVE' ? 'All Risk' : 'TLO')}
         livePremiumExtra={
           stickyCommAmt !== null && step < 5 ? (
@@ -3290,6 +3271,7 @@ const VehicleUnderwritingWizard: React.FC<Props> = ({
       >
         {renderCurrentStep()}
       </StepFlowShell>
+      {barSlip.viewer}
     </div>
   );
 };

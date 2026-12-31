@@ -1,0 +1,149 @@
+/* Rincian premi SurePath (v2.112.0). Satu lembar kertas untuk kalkulator,
+ * penawaran, order polis, dan website: langit hijau dan bukit di kepala, logo
+ * asuransi di tepinya, setiap komponen satu baris, total di lembar mint.
+ * Gambar unduhannya (services/premiumSlipImage.ts) mengikuti susunan ini. */
+.rp, .rp-view, .rp-peek, .rp-open {
+  --rp-sheet: #FFFFFF;
+  --rp-mint: #EFF6E7;
+  --rp-ink: #1C1C1C;
+  --rp-text: #2B2B2B;
+  --rp-soft: #56605A;
+  --rp-line: #E4E8E1;
+  --rp-forest: #187038;
+  --rp-total: #135A2D;
+  --rp-page: linear-gradient(180deg, #E6F0DC, #F6F9F3);
+  --rp-shadow: 0 1px 1px rgba(12, 40, 22, 0.05), 0 14px 34px -16px rgba(12, 40, 22, 0.28);
+  font-family: 'Inter', system-ui, sans-serif;
+  text-align: left;
+}
+html.dark .ag-app :is(.rp, .rp-view, .rp-peek, .rp-open) {
+  --rp-sheet: #1C1E1D;
+  --rp-mint: #20291F;
+  --rp-ink: #F3F4F6;
+  --rp-text: #E3E7E2;
+  --rp-soft: #A9B3AB;
+  --rp-line: rgba(255, 255, 255, 0.10);
+  --rp-forest: #A9D77C;
+  --rp-total: #C5E88F;
+  --rp-page: linear-gradient(180deg, #101A13, #0D110E);
+  --rp-shadow: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 18px 40px -20px rgba(0, 0, 0, 0.28);
+}
+
+.rp { position: relative; isolation: isolate; overflow: hidden; width: 100%; max-width: 30rem; margin-inline: auto; border-radius: 26px; background: var(--rp-sheet); color: var(--rp-text); box-shadow: var(--rp-shadow); }
+.rp :is(h3, p, dl, dd) { margin: 0; }
+
+.rp-edge { position: absolute; left: 0; bottom: calc(100% - 1px); display: block; width: 100%; height: 16px; pointer-events: none; }
+.rp-edge__far { fill: rgba(4, 34, 16, 0.07); }
+.rp-edge__near { fill: rgba(4, 34, 16, 0.13); }
+.rp-edge__sheet { fill: var(--rp-fill); }
+
+.rp__sky {
+  position: relative;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  height: 92px; padding: 1rem 1.5rem 0;
+  color: #FFFFFF;
+  background: radial-gradient(48% 84% at 86% 78%, rgba(242, 193, 78, 0.26), transparent 74%), linear-gradient(180deg, #14552F, #1B6A3B);
+}
+.rp[data-insurer] .rp__sky { height: 112px; }
+.rp__title { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.0625rem; font-weight: 600; line-height: 1.4; letter-spacing: -0.01em; color: inherit; }
+.rp__date { font-size: 0.8125rem; font-weight: 500; line-height: 1.4; color: rgba(255, 255, 255, 0.92); }
+.rp__sun { position: absolute; right: 1.25rem; bottom: 14px; width: 44px; height: 44px; }
+.rp__hill { --rp-fill: #2C7C42; position: absolute; inset: auto 0 0; height: 20px; background: var(--rp-fill); }
+.rp__hill + .rp__hill { --rp-fill: #8DC63F; height: 7px; }
+html.dark .ag-app .rp__sky { background: radial-gradient(48% 84% at 86% 78%, rgba(242, 193, 78, 0.18), transparent 74%), linear-gradient(180deg, #0F4326, #14532F); }
+html.dark .ag-app .rp__hill { --rp-fill: #226437; }
+html.dark .ag-app .rp__hill + .rp__hill { --rp-fill: #6A9A35; }
+
+.rp__sheet { --rp-fill: var(--rp-sheet); position: relative; padding: 0.75rem 1.5rem 1.5rem; background: var(--rp-sheet); }
+.rp__sheet > .rp-edge { bottom: calc(100% - 7px); }
+.rp__who { position: relative; text-align: center; }
+.rp-logo {
+  display: flex; align-items: center; justify-content: center;
+  width: 156px; height: 78px; margin: -72px auto 0.875rem; padding: 12px 16px;
+  border-radius: 20px; background: #FFFFFF;
+  box-shadow: 0 0 0 1px rgba(12, 40, 22, 0.05), 0 10px 26px -10px rgba(12, 40, 22, 0.34);
+}
+.rp-logo img { display: block; max-width: 100%; max-height: 100%; width: 100%; height: 100%; object-fit: contain; }
+.rp-logo > span { font-family: 'Sora', 'Inter', sans-serif; font-size: 2.125rem; font-weight: 700; line-height: 1; letter-spacing: 0.01em; color: #187038; }
+.rp-logo[data-small] { flex-shrink: 0; width: 84px; height: 56px; margin: 0; padding: 8px; border-radius: 14px; box-shadow: 0 0 0 1px rgba(12, 40, 22, 0.10); }
+.rp-logo[data-small] > span { font-size: 1.375rem; }
+.rp__insurer { font-family: 'Sora', 'Inter', sans-serif; font-size: 1.125rem; font-weight: 700; line-height: 1.35; letter-spacing: -0.01em; color: var(--rp-ink); text-wrap: balance; }
+.rp__subject { font-size: 0.9375rem; font-weight: 600; line-height: 1.4; color: var(--rp-text); text-wrap: balance; }
+.rp__fact { font-size: 0.8125rem; font-weight: 500; line-height: 1.5; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
+
+.rp__rows { margin-top: 0.75rem !important; }
+.rp__rows > div { display: flex; align-items: baseline; justify-content: space-between; gap: 0.875rem; padding-block: 0.3125rem; font-size: 0.9375rem; line-height: 1.35; }
+.rp__rows > div[data-first] { margin-top: 0.4375rem; padding-top: 0.75rem; border-top: 1px solid var(--rp-line); }
+.rp__rows > div:first-child { margin-top: 0; }
+.rp__rows dt { min-width: 0; font-weight: 500; color: var(--rp-text); }
+.rp__rows small { display: inline-block; margin-left: 0.25rem; font-size: 0.8125rem; font-weight: 500; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
+.rp__rows dd { flex-shrink: 0; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--rp-ink); }
+.rp__rows > div[data-save] :is(dt, dd, small) { font-weight: 600; color: var(--rp-forest); }
+.rp[data-many] .rp__rows > div { padding-block: 0.1875rem; font-size: 0.875rem; }
+.rp[data-many] .rp__rows > div[data-first] { padding-top: 0.5625rem; }
+
+.rp__foot { --rp-fill: var(--rp-mint); position: relative; padding: 0.625rem 1.5rem 1.125rem; background: var(--rp-mint); }
+.rp__total { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 0.75rem; }
+.rp__total > span { font-size: 0.9375rem; font-weight: 600; color: var(--rp-ink); }
+.rp__total > strong { font-family: 'Sora', 'Inter', sans-serif; font-size: clamp(1.375rem, 7.6vw, 1.875rem); font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--rp-total); }
+.rp__total > strong[data-size='m'] { font-size: clamp(1.25rem, 6.6vw, 1.625rem); }
+.rp__total > strong[data-size='s'] { font-size: clamp(1.0625rem, 5.4vw, 1.375rem); }
+.rp__note { font-size: 0.8125rem; font-weight: 500; line-height: 1.45; color: var(--rp-soft); }
+.rp__total + .rp__note { margin-top: 0.5rem !important; }
+.rp__brand { display: flex; align-items: center; gap: 0.4375rem; margin-top: 0.625rem !important; font-size: 0.8125rem; font-weight: 600; color: var(--rp-forest); }
+.rp__brand img { width: 15px; height: auto; }
+
+/* ── Satu layar penuh ── */
+.rp-view { position: fixed; inset: 0; display: flex; flex-direction: column; background: var(--rp-page); outline: none; }
+.rp-view__close {
+  position: absolute; z-index: 2; top: max(0.625rem, env(safe-area-inset-top)); right: 0.875rem;
+  display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px;
+  color: var(--rp-ink); background: var(--rp-sheet); box-shadow: 0 0 0 1px var(--rp-line), 0 6px 16px -8px rgba(12, 40, 22, 0.28);
+  cursor: pointer; transition: transform 140ms ease-out;
+}
+.rp-view__scroll { flex: 1; min-height: 0; display: flex; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; padding: calc(max(0.625rem, env(safe-area-inset-top)) + 54px) 1rem 1rem; }
+.rp-view__page { width: 100%; max-width: 25rem; margin: auto; }
+.rp-view__image { display: block; width: 100%; height: auto; border-radius: 20px; -webkit-touch-callout: default; user-select: auto; }
+.rp-view__bar { flex-shrink: 0; padding: 0.25rem 1rem max(0.75rem, env(safe-area-inset-bottom)); }
+.rp-view__buttons { display: flex; gap: 0.625rem; width: 100%; max-width: 25rem; margin-inline: auto; }
+.rp-btn {
+  flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 52px; padding-inline: 1.125rem; border: 0; border-radius: 16px;
+  font: inherit; font-size: 1rem; font-weight: 600; white-space: nowrap; color: #FFFFFF; background: #187038;
+  box-shadow: 0 1px 1px rgba(12, 40, 22, 0.12), 0 12px 22px -12px rgba(24, 112, 56, 0.6);
+  cursor: pointer; transition: transform 140ms ease-out, filter 140ms ease-out, opacity 140ms ease-out;
+}
+.rp-btn[data-quiet] { flex: 0 1 auto; color: var(--rp-forest); background: var(--rp-sheet); box-shadow: inset 0 0 0 1px var(--rp-line); }
+.rp-btn:disabled { opacity: 0.55; cursor: default; }
+.rp-view__note { min-height: 1.25rem; margin: 0.5rem 0 0; text-align: center; font-size: 0.8125rem; font-weight: 500; line-height: 1.5; color: var(--rp-soft); }
+
+/* ── Tombol dan ringkasan yang membukanya ── */
+.rp-open {
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%; min-height: 48px; padding-inline: 1rem;
+  border: 0; border-radius: 14px; font: inherit; font-size: 0.9375rem; font-weight: 600; color: var(--rp-forest); background: var(--rp-mint);
+  cursor: pointer; transition: transform 140ms ease-out, opacity 140ms ease-out;
+}
+.rp-open:disabled { opacity: 0.55; cursor: default; }
+.rp-peek {
+  display: block; width: 100%; padding: 0; overflow: hidden; border: 0; border-radius: 20px;
+  color: var(--rp-text); background: var(--rp-sheet); box-shadow: 0 0 0 1px var(--rp-line), 0 10px 24px -18px rgba(12, 40, 22, 0.30);
+  cursor: pointer; transition: transform 160ms ease-out;
+}
+.rp-peek__top { display: flex; align-items: center; gap: 0.875rem; padding: 0.875rem; }
+.rp-peek__text { display: grid; min-width: 0; }
+.rp-peek__label { font-size: 0.875rem; font-weight: 600; line-height: 1.35; color: var(--rp-text); overflow-wrap: anywhere; }
+.rp-peek__total { font-family: 'Sora', 'Inter', sans-serif; font-size: min(1.5rem, 6.4vw); font-weight: 700; line-height: 1.3; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--rp-ink); }
+.rp-peek__hint { font-size: 0.8125rem; font-weight: 500; line-height: 1.4; color: var(--rp-soft); font-variant-numeric: tabular-nums; }
+.rp-peek__more { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-height: 44px; padding: 0.5rem 0.875rem; font-size: 0.875rem; font-weight: 600; line-height: 1.35; color: var(--rp-forest); background: var(--rp-mint); }
+.rp-peek__more svg { flex-shrink: 0; }
+
+:is(.rp-btn, .rp-open, .rp-view__close):active:not(:disabled) { transform: scale(0.97); }
+.rp-peek:active { transform: scale(0.985); }
+:is(.rp-btn, .rp-open, .rp-peek, .rp-view__close):focus-visible { outline: 3px solid rgba(24, 112, 56, 0.45); outline-offset: 2px; }
+@media (max-width: 359px) {
+  .rp__sky, .rp__sheet, .rp__foot { padding-inline: 1.125rem; }
+  .rp-logo[data-small] { width: 68px; height: 52px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rp-btn, .rp-open, .rp-peek, .rp-view__close { transition: none; }
+}

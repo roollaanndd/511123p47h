@@ -1,44 +1,19 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Shield, Car, CheckCircle } from 'lucide-react';
 import { Language } from '../../types';
 import { SUREPATH_EMAIL, SUREPATH_WHATSAPP_ON, surepathWhatsAppUrl } from '../../constants';
 import { isCustomerPortalOpen } from '../../services/customerPortal';
+import { calcPremium, type Zone } from '../../services/ojkRates';
+import { buildPremiumLines } from '../../services/premiumLines';
+import { buildPremiumSlip } from '../../services/premiumSlip';
+import { PremiumSlipCard, PremiumSlipOpen } from '../../components/shared/premium/PremiumSlip';
 import SiteLayout from './site/SiteLayout';
 import { SitePageProps } from './site/siteKit';
 
-// Rate batas bawah OJK per SE OJK No.06/SEOJK.05/2017
-// [allRisk%, tlo%]
-const OJK_RATES = {
-  wilayah1: [ // Sumatera, Kep Riau, Bangka, NTT, Maluku, Papua
-    [3.82, 0.47], // ≤ 125 juta
-    [2.67, 0.65], // 125–200 juta
-    [2.18, 0.44], // 200–400 juta
-    [1.20, 0.53], // 400–800 juta
-    [1.05, 0.27], // > 800 juta
-  ],
-  wilayah2: [ // DKI Jakarta, Banten, Jawa Barat
-    [3.82, 0.63],
-    [2.67, 0.63],
-    [2.18, 0.53],
-    [1.20, 0.53],
-    [1.05, 0.27],
-  ],
-  wilayah3: [ // Jateng, Jatim, Bali, Kalimantan, Sulawesi, dll
-    [3.18, 0.51],
-    [2.56, 0.44],
-    [2.18, 0.37],
-    [1.20, 0.27],
-    [1.05, 0.24],
-  ],
-};
-
-function getCategory(valueJuta: number): number {
-  if (valueJuta <= 125) return 0;
-  if (valueJuta <= 200) return 1;
-  if (valueJuta <= 400) return 2;
-  if (valueJuta <= 800) return 3;
-  return 4;
-}
+// v2.112.0: tarifnya dari services/ojkRates, sama dengan Apps Mitra (dulu tabel
+// sendiri di sini yang angkanya berbeda), dan rinciannya memakai lembar yang sama.
+const NO_ADDONS = { flood: false, earthquake: false, riot: false, tplLimit: 0, paDriver: false, paPassengerSeats: 0 };
+const ZONE_OF: Record<WilayahKey, Zone> = { wilayah1: 1, wilayah2: 2, wilayah3: 3 };
 
 type WilayahKey = 'wilayah1' | 'wilayah2' | 'wilayah3';
 type Coverage = 'allRisk' | 'tlo';
@@ -61,9 +36,9 @@ function formatRupiah(n: number): string {
 }
 
 const wilayahOptions: { key: WilayahKey; label: string; desc: string }[] = [
-  { key: 'wilayah1', label: 'Wilayah 1', desc: 'Sumatera, Papua, Maluku, NTT, Kep. Riau, Bangka' },
+  { key: 'wilayah1', label: 'Wilayah 1', desc: 'Sumatera, Kepulauan Riau, Bangka Belitung' },
   { key: 'wilayah2', label: 'Wilayah 2', desc: 'Jakarta, Banten, Jawa Barat' },
-  { key: 'wilayah3', label: 'Wilayah 3', desc: 'Jateng, Jatim, Bali, Kalimantan, Sulawesi' },
+  { key: 'wilayah3', label: 'Wilayah 3', desc: 'Jateng, DIY, Jatim, Bali, Nusa Tenggara, Kalimantan, Sulawesi, Maluku, Papua' },
 ];
 
 const inputStyle: React.CSSProperties = {
@@ -91,9 +66,9 @@ export default function PremiumCalculatorPage(props: Props) {
   const isEN = lang === Language.EN;
   const t = (id: string, en: string) => (isEN ? en : id);
   const wilayahDescEN: Record<WilayahKey, string> = {
-    wilayah1: 'Sumatra, Papua, Maluku, East Nusa Tenggara, Riau Islands, Bangka',
+    wilayah1: 'Sumatra, Riau Islands, Bangka Belitung',
     wilayah2: 'Jakarta, Banten, West Java',
-    wilayah3: 'Central Java, East Java, Bali, Kalimantan, Sulawesi',
+    wilayah3: 'Central Java, Yogyakarta, East Java, Bali, Nusa Tenggara, Kalimantan, Sulawesi, Maluku, Papua',
   };
 
   // Form state
@@ -103,20 +78,30 @@ export default function PremiumCalculatorPage(props: Props) {
 
   // Results state
   const [step, setStep] = useState<Step>('form');
-  const [annualPremium, setAnnualPremium] = useState(0);
-  const [rateUsed, setRateUsed] = useState(0);
 
   // Lead form state
   const [leadName, setLeadName] = useState('');
   const [leadWa, setLeadWa] = useState('');
 
+  const slip = useMemo(() => {
+    const cover = coverage === 'allRisk' ? 'COMPREHENSIVE' : 'TLO';
+    const sumInsured = hargaJuta * 1_000_000;
+    const price = calcPremium('CAR', cover, sumInsured, ZONE_OF[wilayah], NO_ADDONS);
+    return buildPremiumSlip({
+      lang: isEN ? 'en' : 'id',
+      vehicle: isEN ? 'Passenger car' : 'Mobil penumpang',
+      coverage: coverage === 'allRisk' ? 'All Risk' : 'TLO',
+      sumInsured,
+      zone: ZONE_OF[wilayah],
+      lines: buildPremiumLines({
+        sumInsured, coverage: cover, baseRate: price.rate, basePremium: price.basePremium,
+        addonsDetail: price.addonsDetail, adminFee: price.adminFee, stampDuty: price.stampDuty,
+      }).lines,
+      total: price.total,
+    });
+  }, [coverage, hargaJuta, wilayah, isEN]);
+
   function calculate() {
-    const cat = getCategory(hargaJuta);
-    const rates = OJK_RATES[wilayah][cat];
-    const rate = coverage === 'allRisk' ? rates[0] : rates[1];
-    const premium = Math.round((rate / 100) * hargaJuta * 1_000_000);
-    setRateUsed(rate);
-    setAnnualPremium(premium);
     setStep('results');
   }
 
@@ -136,7 +121,7 @@ export default function PremiumCalculatorPage(props: Props) {
       hargaJuta,
       coverage,
       wilayah,
-      annualPremium,
+      annualPremium: slip.total,
       ts: new Date().toISOString(),
     });
     localStorage.setItem('sp_calc_leads', JSON.stringify(existing));
@@ -150,8 +135,6 @@ export default function PremiumCalculatorPage(props: Props) {
     else window.location.href = `mailto:${SUREPATH_EMAIL}?subject=${encodeURIComponent(`Penawaran asuransi mobil ${coverageLabel}`)}&body=${encodeURIComponent(`${text}\nNo. HP: ${leadWa}`)}`;
     setStep('success');
   }
-
-  const wilayahLabel = wilayahOptions.find(w => w.key === wilayah)?.label ?? '';
 
   return (
     <SiteLayout {...props} active="products">
@@ -333,46 +316,12 @@ export default function PremiumCalculatorPage(props: Props) {
         {(step === 'results' || step === 'success') && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20, paddingBottom: 48 }}>
 
-            {/* Premium Result Card */}
-            <div style={{
-              ...cardStyle,
-              background: '#F4F9EE',
-              border: '1px solid #CFE6A6',
-              textAlign: 'center', padding: '28px 24px',
-            }}>
-              <p style={{ margin: '0 0 4px', fontSize: 13, color: '#4A504C', textTransform: 'uppercase', letterSpacing: 0.8 }}>
-                {t('Estimasi Premi Tahunan', 'Estimated Annual Premium')}
-              </p>
-              <p style={{ margin: '0 0 8px', fontSize: 36, fontWeight: 800, color: GREEN, lineHeight: 1.1 }}>
-                {formatRupiah(annualPremium)}
-              </p>
-              <p style={{ margin: '0 0 20px', fontSize: 16, color: '#4A504C' }}>
-                {formatRupiah(Math.round(annualPremium / 12))} <span style={{ fontSize: 13 }}>{t('/bulan', '/month')}</span>
-              </p>
-
-              {/* Summary grid */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, textAlign: 'left', marginTop: 8 }}>
-                {[
-                  { label: t('Tarif Digunakan', 'Rate Applied'), value: `${rateUsed.toFixed(2)}% ${t('(Tarif OJK)', '(OJK rate)')}` },
-                  { label: t('Harga Kendaraan', 'Vehicle Value'), value: `Rp ${hargaJuta} ${t('juta', 'million')}` },
-                  { label: t('Perlindungan', 'Coverage'), value: coverage === 'allRisk' ? 'All Risk' : 'TLO' },
-                  { label: t('Wilayah', 'Region'), value: isEN ? wilayahLabel.replace('Wilayah', 'Region') : wilayahLabel },
-                ].map(item => (
-                  <div key={item.label} style={{
-                    background: '#F6F7F6', borderRadius: 8, padding: '10px 12px',
-                  }}>
-                    <div style={{ fontSize: 11, color: '#6B716D', marginBottom: 3 }}>{item.label}</div>
-                    <div style={{ fontSize: 13, fontWeight: 600 }}>{item.value}</div>
-                  </div>
-                ))}
-              </div>
-
-              <p style={{
-                margin: '18px 0 0', fontSize: 11, color: '#6B716D',
-                lineHeight: 1.6, borderTop: '1px solid #E6E8E6', paddingTop: 14,
-              }}>
-                {t('Estimasi berdasarkan tarif OJK (SE OJK No.06/SEOJK.05/2017).', 'Estimate based on OJK rates (SE OJK No.06/SEOJK.05/2017).')}<br />
-                {t('Premi final ditentukan oleh perusahaan asuransi.', 'The final premium is determined by the insurance company.')}
+            {/* Rincian premi: lembar yang sama dengan Apps Mitra, bisa diunduh sebagai gambar */}
+            <div style={{ display: 'grid', gap: 12, width: '100%', maxWidth: 440, margin: '0 auto' }}>
+              <PremiumSlipCard slip={slip} />
+              <PremiumSlipOpen slip={slip} lang={isEN ? 'en' : 'id'} label={t('Buka satu layar, unduh gambarnya', 'Open full screen, download image')} />
+              <p style={{ margin: 0, textAlign: 'center', fontSize: 14, color: '#4A504C' }}>
+                {t('Setara', 'About')} {formatRupiah(Math.round(slip.total / 12))} {t('per bulan. Tarif OJK: SEOJK No. 6/SEOJK.05/2017.', 'per month. OJK rates: SEOJK No. 6/SEOJK.05/2017.')}
               </p>
             </div>
 

@@ -10,9 +10,6 @@
 //
 // Kalimatnya sengaja menyebut perusahaan asuransi sebagai penerbit polis, bukan
 // SurePath, dan tidak menjanjikan harga, diskon, atau keputusan klaim.
-import { isNativeShell } from './appViewport';
-import { shareFile } from './nativeBridge';
-
 export type PosterId = 'mobil' | 'motor' | 'perpanjangan' | 'hujan' | 'mudik' | 'baru';
 /** penuh: foto sepenuh poster. bukit: foto di atas lembar kertas. bingkai: foto di dalam kertas berwarna. */
 export type PosterLayout = 'penuh' | 'bukit' | 'bingkai';
@@ -355,33 +352,5 @@ export const posterBlob = (canvas: HTMLCanvasElement): Promise<Blob> => new Prom
   canvas.toBlob(b => (b ? resolve(b) : reject(new Error('Poster gagal dibuat'))), 'image/jpeg', 0.92);
 });
 
-export type PosterShareResult = 'shared' | 'saved' | 'cancelled' | 'failed';
-
-export function savePoster(blob: Blob, fileName: string): PosterShareResult {
-  try {
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileName;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 30_000);
-    return 'saved';
-  } catch {
-    return 'failed';
-  }
-}
-
-/** Lembar bagikan HP bila ada; kalau tidak, gambarnya diunduh. */
-export async function sharePoster(blob: Blob, fileName: string, text: string): Promise<PosterShareResult> {
-  if (isNativeShell()) return (await shareFile(blob, fileName)) ? 'shared' : 'failed';
-  const file = new File([blob], fileName, { type: blob.type });
-  if (typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], text });
-      return 'shared';
-    } catch (err) {
-      if ((err as { name?: string })?.name === 'AbortError') return 'cancelled';
-    }
-  }
-  return savePoster(blob, fileName);
-}
+export type { ImageShareResult as PosterShareResult } from './shareImage';
+export { saveImage as savePoster, shareImage as sharePoster } from './shareImage';

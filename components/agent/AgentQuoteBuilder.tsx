@@ -35,8 +35,9 @@ import AgStepHeader from './ui/AgStepHeader';
 import QuotePremiumCard from './ui/QuotePremiumCard';
 import { useFocusBar } from './ui/focusBar';
 import { usePartnerReady, whatsAppLink, type PartnerContact } from './ready/partnerReady';
-import { PremiumLinesList } from '../shared/PremiumLinesList';
+import { PremiumSlipOpen } from '../shared/premium/PremiumSlip';
 import { buildPremiumLines } from '../../services/premiumLines';
+import { buildPremiumSlip } from '../../services/premiumSlip';
 import TravelInsuranceWizard from '../TravelInsuranceWizard';
 import PAInsuranceWizard from '../PAInsuranceWizard';
 import MPARInsuranceWizard from '../MPARInsuranceWizard';
@@ -641,6 +642,34 @@ const AgentQuoteBuilder: React.FC<Props> = ({
   const premium = isVehicleQuickQuote
     ? (insurerQuotePricing?.totalPremium ?? 0)
     : Math.max(0, basePremium - discountAmount);
+
+  // v2.112.0 — lembar rincian premi. v2.27.0: setiap komponen satu baris.
+  const quoteSlip = vehiclePremiumBreakdown && insurerQuotePricing
+    ? buildPremiumSlip({
+        lang: lang === Language.EN ? 'en' : 'id',
+        insurer: selectedInsurer ? { name: selectedInsurer.name, code: selectedInsurer.code, logoUrl: selectedInsurer.logo_url } : null,
+        vehicle: `${carInputs.brand} ${carInputs.model} ${carInputs.year}`,
+        coverage: carInputs.coverage === 'TLO' ? 'TLO' : 'All Risk',
+        sumInsured: carInputs.price,
+        zone: getZone(carInputs.province),
+        lines: buildPremiumLines({
+          sumInsured: carInputs.price,
+          coverage: carInputs.coverage,
+          baseRate: vehiclePremiumBreakdown.rate,
+          basePremium: vehiclePremiumBreakdown.basePremium - vehiclePremiumBreakdown.loadingAmount,
+          loadingPct: vehiclePremiumBreakdown.loadingPct,
+          loadingAmount: vehiclePremiumBreakdown.loadingAmount,
+          addonsDetail: vehiclePremiumBreakdown.addonsDetail,
+          tplLimit: addons.tplLimit,
+          paPassengerSeats: addons.paPassengerSeats,
+          adminFee: insurerQuotePricing.policyCost,
+          stampDuty: insurerQuotePricing.insurerStampDuty,
+          discountAmount: insurerQuotePricing.discountAmount,
+          discountRate: insurerQuotePricing.discountRate,
+        }).lines,
+        total: insurerQuotePricing.totalPremium,
+      })
+    : null;
 
   const canProceedClient = customerName.trim().length > 0;
 
@@ -1702,32 +1731,13 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                 discountNote={`${t('Max', 'Maks')} ${discountCapPercent.toLocaleString(pctLocale, { maximumFractionDigits: 1 })}% · ${t('indicative', 'indikatif')}`}
                 discountId="agent-quote-discount-quote"
                 onDiscountChange={raw => setDiscountRate(Math.min(isVehicleQuickQuote ? discountCapPercent : 15, Math.max(0, Number(raw) || 0)))}
-              />
-
-              {vehiclePremiumBreakdown && insurerQuotePricing && (
-                <StepInfoDrawer title={t('Detailed premium breakdown', 'Rincian premi lengkap')} summary={`${t('Gross', 'Bruto')} ${formatIDR(insurerQuotePricing.grossPremium)}`}>
-                  {/* v2.27.0 — setiap komponen premi tampil sebagai baris sendiri. */}
-                  <PremiumLinesList
-                    lines={buildPremiumLines({
-                      sumInsured: carInputs.price,
-                      coverage: carInputs.coverage,
-                      baseRate: vehiclePremiumBreakdown.rate,
-                      basePremium: vehiclePremiumBreakdown.basePremium - vehiclePremiumBreakdown.loadingAmount,
-                      loadingPct: vehiclePremiumBreakdown.loadingPct,
-                      loadingAmount: vehiclePremiumBreakdown.loadingAmount,
-                      addonsDetail: vehiclePremiumBreakdown.addonsDetail,
-                      tplLimit: addons.tplLimit,
-                      paPassengerSeats: addons.paPassengerSeats,
-                      adminFee: insurerQuotePricing.policyCost,
-                      stampDuty: insurerQuotePricing.insurerStampDuty,
-                      discountAmount: insurerQuotePricing.discountAmount,
-                      discountRate: insurerQuotePricing.discountRate,
-                    }).lines}
-                    total={insurerQuotePricing.totalPremium}
-                    totalLabel={t('Total premium', 'Total premi')}
-                  />
-                </StepInfoDrawer>
-              )}
+              >
+                {quoteSlip && (
+                  <div className="mt-3.5">
+                    <PremiumSlipOpen slip={quoteSlip} lang={lang === Language.EN ? 'en' : 'id'} />
+                  </div>
+                )}
+              </QuotePremiumCard>
 
               <QuotationPaymentSelector
                 value={paymentSelection}
