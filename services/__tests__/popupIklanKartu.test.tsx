@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import PopupGame from '../../components/shared/iklan/PopupGame';
 import PopupTahunBaru from '../../components/shared/iklan/PopupTahunBaru';
 import { LAMA_TAMPIL } from '../popupIklan';
 
@@ -57,6 +58,16 @@ describe('kartu pop-up', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pasang SurePath Apps' })); maju(400);
     expect(onTutup).toHaveBeenCalledExactlyOnceWith('aksi');
     expect(onPasang).toHaveBeenCalledOnce();
+  });
+
+  it('ajakan main: tombolnya membuka menu Game, tanpa menjanjikan hadiah', () => {
+    const onMain = vi.fn(), onTutup = vi.fn();
+    render(<PopupGame en={false} onMain={onMain} onTutup={onTutup} />);
+    const kartu = screen.getByRole('dialog', { name: 'Main dulu' });
+    expect(kartu.textContent).not.toMatch(/hadiah|koin|uang|rupiah|menang/i);
+    fireEvent.click(screen.getByRole('button', { name: 'Buka Game' })); maju(400);
+    expect(onTutup).toHaveBeenCalledExactlyOnceWith('aksi');
+    expect(onMain).toHaveBeenCalledOnce();
   });
 
   it('mengembalikan fokus dan gulir halaman saat ditutup', () => {

@@ -77,7 +77,7 @@ describe('Beranda', () => {
     ].map(x => home.indexOf(x));
     expect(order.every(i => i > 0)).toBe(true);
     expect([...order].sort((x, y) => x - y)).toEqual(order);
-    // v2.112.0: produk dan alat hitung pindah ke pintu Jual, jadi tinggal satu menu tanpa tab.
+    // v2.113.0: produk dan alat hitung pindah ke pintu Jual, jadi tinggal satu menu tanpa tab.
     expect(home).not.toContain('ag-home-tabs');
   });
 

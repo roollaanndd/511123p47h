@@ -184,9 +184,8 @@ export const SelectAppRoutes: React.FC<AppRouteProps> = ({
     navigate(resolvePortalPath(currentUser));
     return null;
   }
-  const handleAppSelect = (app: 'CUSTOMER' | 'AGENT' | 'OPERATOR' | 'ADMIN' | 'MARKETING') => {
+  const handleAppSelect = (app: 'CUSTOMER' | 'AGENT' | 'ADMIN' | 'MARKETING') => {
     const target = app === 'ADMIN' ? '/admin'
-      : app === 'OPERATOR' ? '/operatorapp'
       : app === 'MARKETING' ? '/marketingapp'
       : app === 'AGENT' ? '/agapps' : '/custapp';
     navigate(target);

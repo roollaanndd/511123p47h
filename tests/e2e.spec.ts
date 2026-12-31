@@ -189,13 +189,12 @@ test.describe('UI smoke tests', () => {
     expect(widths.document).toBeLessThanOrEqual(widths.viewport);
   });
 
-  test('operator app shows an accessible login gate', async ({ page }) => {
+  test('the old operator address opens the admin login', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${BASE_URL}/operatorapp`);
-    await expect(page.getByRole('heading', { name: /Operator App/i })).toBeVisible({ timeout: 10_000 });
-    await expect(page.getByLabel('Email')).toBeVisible();
-    await expect(page.getByLabel('Operator password')).toBeVisible();
-    await expect(page.getByRole('button', { name: /show password/i })).toBeVisible();
+    await expect(page).toHaveURL(/\/admin$/, { timeout: 10_000 });
+    await expect(page.getByLabel(/^email/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: /operator app/i })).toHaveCount(0);
     const widths = await page.evaluate(() => ({ document: document.documentElement.scrollWidth, viewport: window.innerWidth }));
     expect(widths.document).toBeLessThanOrEqual(widths.viewport);
   });

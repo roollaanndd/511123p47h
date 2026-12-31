@@ -1,4 +1,4 @@
-// Pintu Jual (v2.112.0): satu tempat untuk menjual, menghitung, dan membuat
+// Pintu Jual (v2.113.0): satu tempat untuk menjual, menghitung, dan membuat
 // penawaran. Layar pertamanya kartu Foto STNK milik alur beli; bagian ini
 // berada di bawahnya, untuk mitra yang kliennya baru tanya harga.
 //

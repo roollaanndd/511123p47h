@@ -248,7 +248,6 @@ const PORTAL_FOR_ROLE: Record<string, string> = {
   AGENT: '/agapps',
   B2B_CLIENT: '/b2bapps',
   CUSTOMER: '',
-  OPERATOR: '/operatorapp',
 };
 
 export function portalUrlFor(role: string): string {

@@ -254,7 +254,7 @@ test.describe('Apps Mitra — UI/UX', () => {
     await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
     await page.waitForTimeout(1200);
     await testInfo.attach('tab-Jual.png', { body: await page.screenshot(), contentType: 'image/png' });
-    // v2.112.0 — satu pintu: menjual lebih dulu, menghitung dan menawarkan di bawahnya.
+    // v2.113.0 — satu pintu: menjual lebih dulu, menghitung dan menawarkan di bawahnya.
     await expect(page.getByRole('button', { name: 'Buka kamera untuk memotret STNK' })).toBeVisible({ timeout: 15_000 });
     const pintu = page.getByRole('region', { name: 'Klien baru tanya harga?' });
     await pintu.getByRole('button', { name: /Kalkulator tarif OJK/ }).click();

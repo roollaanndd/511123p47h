@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.112.0 - 2026-12-31
+## v2.113.0 - 2027-01-01
 
 ### Satu pintu pengajuan di Portal B2B dan Apps Mitra
 
@@ -18,6 +18,34 @@ Pilihan pemilik 31 Des 2026: pengajuan dimulai dari satu tempat, bukan dari empa
 - **Perbaikan**: membuka alur jual tidak lagi menimpa draf penawaran yang tersimpan, dan "Lanjutkan" di Hari ini langsung membuka drafnya.
 
 **Uji**: `satuPintuB2B.test.tsx`, `pintuJual.test.tsx`, `tests/carBuyJourney.spec.ts`, `tests/agentApp.spec.ts`.
+
+## v2.112.0 - 2027-01-01
+
+### Operator bekerja di Admin, tanpa urusan uang
+
+Pilihan pemilik 30 Des 2026: aplikasi Operator yang terpisah dilebur ke Admin.
+
+- **Satu tempat kerja**: akun Operator masuk lewat `/admin` dan memakai Meja kerja yang sama dengan Admin, dengan lima menu: Beranda, Order polis, Klaim, Prospek kontak, dan Daftar mitra. Alamat lama `/operatorapp` diteruskan ke sana, jadi bookmark dan ikon di HP tetap jalan.
+- **Order**: meninjau, menyetujui, menolak, dan mengirim ke asuransi. Penerbitan polis dikerjakan Admin; ordernya tampil sebagai "Menunggu Admin".
+- **Klaim**: mencocokkan berkas, meminta dokumen, lalu meneruskan ke Admin untuk diputuskan.
+- **Mitra**: daftar mitra dengan pencarian, pendaftaran, dan pemeriksaan tiga foto verifikasi (KTP, selfie, buku tabungan). Pemeriksaan foto ini sekarang juga ada di berkas mitra untuk Admin.
+- **Uang**: pembayaran, penarikan, komisi, dan angka bisnis dikerjakan Admin dan Keuangan. Batasnya dijaga server (`_shared/operatorScope.ts`), bukan hanya menu.
+- Menu Admin di luar izin sebuah akun tidak lagi digambar sekejap sebelum kembali ke Beranda.
+- **Pemasangan**: web lebih dulu, lalu `data-gateway`, lalu migrasi `20261231090000`. Berkas aplikasi Operator yang lama dihapus di rilis terpisah setelah ini stabil.
+- **Uji**: `operatorScope`, `operatorDiAdmin`, `appIsolation`, `portalNasabah`.
+
+## v2.111.0 - 2026-12-31
+
+### Pop-up ajakan main di Apps Mitra
+
+Permintaan pemilik 31 Des 2026: pop-up bergaya iklan yang memberi tahu ada game yang bisa dimainkan, hanya di aplikasi.
+
+- **Adegannya** satu taman kertas dari gambar game yang sudah ada: huruf "MAIN DULU" dibalik seperti Tebak Kata, balok ditumpuk, kuda catur mengambil bidak, ular makan mangga lalu kancil tertawa, dan ubin kedelapan menutup barisnya. Delapan ubin, delapan game. Tidak ada gambar baru yang diunduh selain 97 KB yang juga dipakai gamenya.
+- **Tombolnya** "Buka Game" langsung ke menu Game. Menutup sendiri setelah 10 detik, dengan cara tutup yang sama seperti ucapan Tahun Baru.
+- **Kapan tampil**: hanya di Beranda, paling cepat 4 jam setelah aplikasi pertama kali dibuka atau setelah pop-up lain. Sekali lagi seminggu kemudian hanya bila gamenya belum pernah dimainkan di HP itu, lalu tidak pernah lagi.
+- Tidak menjanjikan hadiah. Tidak ada perubahan server atau database.
+- `/agapps?popup=game` membukanya untuk dilihat.
+- **Uji**: `popupIklan`, `popupIklanKartu`, `tests/popupIklan.spec.ts`.
 
 ## v2.110.1 - 2026-12-31
 

@@ -8,7 +8,7 @@ import {
   setujuiPenarikan, terbitkanOrder, teruskanPengajuan, tolakPenarikan, tugaskanBatch, type KontakAsuransi,
 } from '../../../services/adminBerkas';
 import {
-  ALASAN_TOLAK_ORDER, JENIS_ENDORSEMEN, bolehSetujuiPenarikan, isiPerbaikan, orderMitra, perluPerbaikan, riwayatPerbaikan, tahapPenarikan, terjadwal, tingkatPenyetuju,
+  ALASAN_TOLAK_ORDER, JENIS_ENDORSEMEN, PERAN_OPERATOR, bolehSetujuiPenarikan, isiPerbaikan, orderMitra, perluPerbaikan, riwayatPerbaikan, tahapPenarikan, terjadwal, tingkatPenyetuju,
   type EndorsemenAdmin, type KlaimAdmin, type MitraBaru, type OrderAdmin, type PenarikanAdmin, type PengajuanAdmin,
 } from '../../../services/berkasAdmin';
 import { overrideNote, photoApprovalGuard } from '../../../services/approvalGuards';
@@ -28,6 +28,8 @@ export interface KonteksAdmin { peran: string; bukaMenu: (id: string) => void; b
 const Ctx = createContext<KonteksAdmin>({ peran: '', bukaMenu: () => { /* di luar Admin */ }, bolehMenu: () => false });
 export const PenyediaAdmin = Ctx.Provider;
 export const useAdmin = () => useContext(Ctx);
+/** Operator memakai Admin dengan menu terbatas: tanpa uang, polis, dan keputusan klaim. */
+export const useOperator = () => useContext(Ctx).peran === PERAN_OPERATOR;
 
 const PERAN_KEUANGAN = new Set(['MASTER_ADMIN', 'ADMIN', 'FINANCE', 'FINANCE_MANAGER', 'FINANCE_DIRECTOR']);
 const TINGKAT: Record<number, string> = { 1: 'staf keuangan', 2: 'manajer keuangan', 3: 'direktur keuangan' };
@@ -76,6 +78,7 @@ const TinjauOrder: React.FC<{ b: Berkas<OrderAdmin> }> = ({ b }) => {
   const { uang, muatUlang } = useMeja();
   const { sibuk, galat, setGalat, jalankan } = useKirim();
   const o = b.sumber;
+  const operator = useOperator();
   const [cara, setCara] = useState<'setuju' | 'tolak' | null>(null);
   const [catatan, setCatatan] = useState('');
   const [periksaFoto, setPeriksaFoto] = useState(false);
@@ -84,7 +87,7 @@ const TinjauOrder: React.FC<{ b: Berkas<OrderAdmin> }> = ({ b }) => {
   const kirim = () => jalankan(async () => {
     if (cara === 'setuju') {
       await putuskanOrder(o.id, 'APPROVED', (foto.blocked ? overrideNote(catatan) : catatan.trim()) || undefined);
-      return { judul: 'Order disetujui', isi: `${penerima(o)} sudah menerima kabarnya. Langkah berikutnya juga di berkas ini: unggah polisnya.` };
+      return { judul: 'Order disetujui', isi: `${penerima(o)} sudah menerima kabarnya. ${operator ? 'Berikutnya Admin yang menerbitkan polisnya.' : 'Langkah berikutnya juga di berkas ini: unggah polisnya.'}` };
     }
     await putuskanOrder(o.id, 'REJECTED', catatan.trim());
     return { judul: 'Order ditolak', isi: `${pengirim(o)} sudah menerima alasan Anda.${orderMitra(o) ? ' Setelah diperbaiki, order ini kembali ke sini sebagai Pending.' : ''}` };
@@ -231,6 +234,53 @@ const PutusKlaim: React.FC<{ b: Berkas<KlaimAdmin> }> = ({ b }) => {
       <div className="mj-aksi">
         <Tombol jenis={cara === 'tolak' ? 'bahaya' : 'utama'} onClick={() => void kirim()} sibuk={sibuk} disabled={catatan.trim().length < batas}>{cara === 'setuju' ? 'Ya, setujui klaim' : cara === 'info' ? 'Kirim permintaan' : 'Ya, tolak klaim'}</Tombol>
         <Tombol onClick={() => mulai(null)} disabled={sibuk}>Kembali</Tombol>
+      </div>
+    </Kertas>
+  );
+};
+
+/**
+ * Klaim di tangan Operator: memastikan berkasnya lengkap. Menyetujui, menolak,
+ * dan membayar klaim adalah keputusan uang, jadi diteruskan ke Admin.
+ */
+const PeriksaKlaim: React.FC<{ b: Berkas<KlaimAdmin> }> = ({ b }) => {
+  const { uang } = useMeja();
+  const { sibuk, galat, setGalat, jalankan } = useKirim();
+  const c = b.sumber;
+  const Pelapor = c.b2b_batch_id ? 'Klien' : 'Nasabah';
+  const diAdmin = c.status === 'UNDER_REVIEW';
+  const [minta, setMinta] = useState(false);
+  const [catatan, setCatatan] = useState('');
+  const buka = (v: boolean) => { setMinta(v); setCatatan(''); setGalat(''); };
+  if (minta) {
+    return (
+      <Kertas lapis judul="Dokumen apa yang kurang?">
+        <p>{Pelapor} membaca kalimat yang sama.</p>
+        <Catatan label="Permintaan Anda" pilihan={CLAIM_REASON_TEMPLATES.REVIEW} nilai={catatan} onUbah={setCatatan} contoh="Contoh: foto plat nomor belum terlihat" />
+        <Galat>{galat}</Galat>
+        <div className="mj-aksi">
+          <Tombol
+            jenis="utama" sibuk={sibuk} disabled={catatan.trim().length < 5}
+            onClick={() => void jalankan(async () => { await putuskanKlaim(c.id, 'UNDER_REVIEW', catatan.trim()); return { judul: 'Permintaan dokumen terkirim', isi: `${Pelapor} sudah menerima permintaan Anda.` }; }, 'Permintaan belum terkirim. Coba lagi.')}
+          >Kirim permintaan</Tombol>
+          <Tombol onClick={() => buka(false)} disabled={sibuk}>Kembali</Tombol>
+        </div>
+      </Kertas>
+    );
+  }
+  return (
+    <Kertas lapis={!diAdmin} judul={diAdmin ? 'Menunggu keputusan Admin' : c.amount_estimated ? `Periksa klaim ${uang(c.amount_estimated)}` : 'Periksa klaim ini'}>
+      <p>{b.baru ? `${b.baru} dari ${Pelapor.toLowerCase()}. ` : ''}{diAdmin ? 'Admin yang menyetujui atau menolak klaim ini. Anda masih bisa meminta dokumen bila ada yang kurang.' : 'Cocokkan kronologi, foto, dan data polis di bawah. Bila sudah lengkap, teruskan ke Admin untuk diputuskan.'}</p>
+      {(c.ai_fraud_verdict === 'REVIEW_REQUIRED' || c.ai_fraud_verdict === 'REJECTED') && <Galat>Pemeriksaan foto otomatis meminta klaim ini dicek lagi{typeof c.ai_fraud_score === 'number' ? ` (nilai risiko ${c.ai_fraud_score} dari 100)` : ''}.</Galat>}
+      <Galat>{galat}</Galat>
+      <div className="mj-aksi">
+        {!diAdmin && (
+          <Tombol
+            jenis="utama" sibuk={sibuk}
+            onClick={() => void jalankan(async () => { await putuskanKlaim(c.id, 'UNDER_REVIEW'); return { judul: 'Klaim diteruskan ke Admin', isi: `${Pelapor} menerima kabar bahwa klaimnya sedang ditinjau.` }; }, 'Klaim belum diteruskan. Coba lagi.')}
+          >Teruskan ke Admin</Tombol>
+        )}
+        <Tombol onClick={() => buka(true)}>Minta dokumen</Tombol>
       </div>
     </Kertas>
   );
@@ -613,6 +663,15 @@ const MENUNGGU: Partial<Record<Berkas['jenis'], (b: Berkas) => string>> = {
 
 export const PanelAdmin: React.FC<{ b: Berkas }> = ({ b }) => {
   const { uang } = useMeja();
+  const operator = useOperator();
+  if (operator && b.jenis === 'klaim' && (b.perlu === 'klaim' || (b.giliran === 'admin' && (b.sumber as KlaimAdmin).status === 'UNDER_REVIEW'))) {
+    return <PeriksaKlaim b={b as Berkas<KlaimAdmin>} />;
+  }
+  if (b.giliran === 'admin') {
+    return b.jenis === 'order'
+      ? <Kertas judul="Disetujui, menunggu polis terbit"><p>Admin yang menerbitkan polisnya. Anda tidak perlu mengerjakan apa pun lagi di order ini.</p></Kertas>
+      : <Kertas judul="Disetujui, menunggu pembayaran"><p>Admin yang membayar klaim ini. Anda tidak perlu mengerjakan apa pun lagi di sini.</p></Kertas>;
+  }
   switch (b.perlu) {
     case 'tinjau': return <TinjauOrder b={b as Berkas<OrderAdmin>} />;
     case 'terbitkan': return <TerbitkanPolis b={b as Berkas<OrderAdmin>} />;

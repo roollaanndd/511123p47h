@@ -1,4 +1,4 @@
-// v2.112.0 — Apps Mitra: satu pintu Jual. Layar pertamanya kamera STNK, dan
+// v2.113.0 — Apps Mitra: satu pintu Jual. Layar pertamanya kamera STNK, dan
 // hitungan, penawaran, serta kalkulator ada di bawahnya.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';

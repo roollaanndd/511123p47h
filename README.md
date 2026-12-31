@@ -2,7 +2,7 @@
 
 **Current version:** see `APP_VERSION` in `src/version.ts`. Full history in `docs/CHANGELOG.md`.
 
-SurePath is a full-stack insurtech platform for Indonesian markets. Agents sell motor/car insurance to customers, premiums are collected via Xendit, and commissions are credited to agent wallets and disbursed on request. The platform spans **5 portal apps** (Customer, closed for now / Agent / Operator / Insurer / Admin CMS) plus a public website and B2B portal.
+SurePath is a full-stack insurtech platform for Indonesian markets. Agents sell motor/car insurance to customers, premiums are collected via Xendit, and commissions are credited to agent wallets and disbursed on request. The platform spans **4 portal apps** (Customer, closed for now / Agent / Insurer / Admin CMS, also used by Operators) plus a public website and B2B portal.
 
 Design: one guide for every surface, `docs/DESIGN_SYSTEM.md`. Documentation map: `docs/DOCS_INDEX.md`.
 
@@ -17,7 +17,7 @@ Design: one guide for every surface, `docs/DESIGN_SYSTEM.md`. Documentation map:
 | Payments | Xendit (Invoice + Disbursement APIs) |
 | Auth | Google Identity Services ID token exchanged through Supabase Auth for Customer/Agent/Admin/Operator; Email OTP via Supabase; bearer-token auth for Insurer app; single-use review tokens for `/review/:uuid` |
 | Deploy | Vercel (frontend) + Supabase (functions + DB) |
-| Notifications | Telegram bot, Supabase `sp_notifications`, Supabase Realtime channels (operator + insurer apps) |
+| Notifications | Telegram bot, Supabase `sp_notifications`, Supabase Realtime channels (admin + insurer apps) |
 | Rate limiting + audit | `sp_rate_limits` + `sp_insurer_activity_log` (v1.23.0) |
 
 ---
@@ -59,13 +59,12 @@ Design: one guide for every surface, `docs/DESIGN_SYSTEM.md`. Documentation map:
 - Role-based menu permissions configurable per role (MASTER_ADMIN only)
 - **Insurer CMS** (v1.21+) — manage insurers, generate/revoke auth tokens, send/resend review links, view insurer activity log, edit per-insurer API config (`sp_insurer_api_configs`)
 
-### Operator App (v1.18.0+, `/operatorapp`)
+### Operator (inside Admin CMS since v2.112.0)
 
-- Dedicated bottom-nav PWA for internal ops staff (Beranda / Polis / Klaim / Tarik / Agen / Profil)
-- `OPERATOR` role with scoped gateway actions (`admin_queue_summary`, `admin_verify_agent`, `admin_mark_all_notifications_read`, …)
-- Agent verification queue — review KTP + agreement, approve newly-registered agents before they can sell
-- Realtime notifications via Supabase Realtime subscription to `sp_admin_notifications`
-- Polis detail bottom-sheet with inline document viewer (image + PDF)
+- The `OPERATOR` role signs in at `/admin` and gets five menus: Beranda, order polis, klaim, prospek kontak, mitra. The old `/operatorapp` address forwards there
+- No money work: payments, withdrawals, commissions, issuing policies, and claim decisions belong to Admin and Finance
+- The boundary lives in the gateway (`supabase/functions/_shared/operatorScope.ts`): an action allowlist plus money fields removed from every response
+- Partner verification: registration, agreement, and the three photos needed before the first withdrawal (KTP, selfie, bank book)
 
 ### Insurer App + Review Flow (v1.20.0 → v1.23.0)
 

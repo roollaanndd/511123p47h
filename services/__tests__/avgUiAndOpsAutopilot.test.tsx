@@ -57,7 +57,7 @@ describe('Pillar A — AVG-Style Polished White UI Revamp', () => {
     fireEvent.click(screen.getByRole('button', { name: /Tampilkan saldo/i }));
     expect(screen.queryByText('Rp •••••••')).toBeNull();
 
-    // Kalkulator dan penawaran PDF pindah ke pintu Jual (v2.112.0, PintuJual.tsx)
+    // Kalkulator dan penawaran PDF pindah ke pintu Jual (v2.113.0, PintuJual.tsx)
     expect(screen.queryByRole('button', { name: /^Kalkulator$/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /^Kutipan PDF$/i })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: /^Perpanjangan$/i }));

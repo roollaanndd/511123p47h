@@ -41,8 +41,6 @@ vi.mock('../../components/b2b/B2BPortal', () => stub('PORTAL B2B'));
 vi.mock('../../components/b2b/B2BLogin', () => stub('MASUK B2B'));
 vi.mock('../../components/admin/AdminPortal', () => stub('CMS ADMIN'));
 vi.mock('../../components/admin/AdminLogin', () => stub('MASUK ADMIN'));
-vi.mock('../../components/operator/OperatorPortal', () => stub('PORTAL OPERATOR'));
-vi.mock('../../components/operator/OperatorLogin', () => stub('MASUK OPERATOR'));
 vi.mock('../../components/marketing/MarketingPortal', () => stub('PORTAL MARKETING'));
 vi.mock('../../components/insurer/InsurerPortal', () => stub('PORTAL ASURANSI'));
 vi.mock('../../components/PaymentRedirect', () => stub('PEMBAYARAN'));
@@ -64,7 +62,7 @@ configure({ asyncUtilTimeout: 5000 });
 
 const CLOSED = /aplikasi nasabah ditutup sementara/i;
 const HOME: Record<string, string> = {
-  AGENT: '/agapps', B2B_CLIENT: '/b2bapps', OPERATOR: '/operatorapp', MARKETING: '/marketingapp',
+  AGENT: '/agapps', B2B_CLIENT: '/b2bapps', OPERATOR: '/admin', MARKETING: '/marketingapp',
   MASTER_ADMIN: '/admin', ADMIN: '/admin', INSURANCE_ADMIN: '/insurerapp',
 };
 
@@ -125,9 +123,9 @@ describe('portal nasabah ditutup: tidak ada jalan masuk, daftar, atau beli', () 
   });
 
   it('akun lain yang tersasar mendapat jalan ke portalnya, bukan tombol hapus akun', async () => {
-    const { props } = open('/alamat-lain', { role: 'OPERATOR', name: 'Oki' });
+    const { props } = open('/alamat-lain', { role: 'MARKETING', name: 'Mira' });
     fireEvent.click(await screen.findByRole('button', { name: /buka portal anda/i }));
-    expect(props.navigate).toHaveBeenCalledWith('/operatorapp');
+    expect(props.navigate).toHaveBeenCalledWith('/marketingapp');
     expect(screen.queryByRole('link', { name: /hapus akun/i })).toBeNull();
   });
 
@@ -252,16 +250,21 @@ describe('portal lain tidak berubah', () => {
   it.each([
     ['/agapps', { role: 'AGENT', name: 'Budi' }, 'PORTAL MITRA'],
     ['/b2bapps', { role: 'B2B_CLIENT', name: 'PT Contoh' }, 'PORTAL B2B'],
-    ['/operatorapp', { role: 'OPERATOR', name: 'Oki' }, 'PORTAL OPERATOR'],
+    ['/admin', { role: 'OPERATOR', name: 'Oki' }, 'CMS ADMIN'],
     ['/marketingapp', { role: 'MARKETING', name: 'Mira' }, 'PORTAL MARKETING'],
     ['/admin', { role: 'ADMIN', name: 'Ani' }, 'CMS ADMIN'],
     ['/admin', { role: 'MASTER_ADMIN', name: 'Rol' }, 'CMS ADMIN'],
     ['/b2bapps', null, 'MASUK B2B'],
     ['/admin', null, 'MASUK ADMIN'],
-    ['/operatorapp', null, 'MASUK OPERATOR'],
   ])('%s', async (path, user, page) => {
     open(path, user);
     expect(await screen.findByText(page)).toBeTruthy();
+  });
+
+  it.each([['sudah masuk', { role: 'OPERATOR', name: 'Oki' }], ['belum masuk', null]])('alamat Operator yang lama diteruskan ke Admin: %s', async (_keadaan, user) => {
+    const { props } = open('/operatorapp', user);
+    await waitFor(() => expect(props.navigate).toHaveBeenCalledWith('/admin'));
+    expect(screen.queryByText('PORTAL NASABAH')).toBeNull();
   });
 
   it('agen di /custapp tetap dipantulkan ke app-nya', async () => {
@@ -270,7 +273,7 @@ describe('portal lain tidak berubah', () => {
   });
 
   it('akun dengan beberapa aplikasi langsung ke yang masih terbuka', () => {
-    expect(effectiveAppsFor({ role: UserRole.OPERATOR, allowed_apps: ['CUSTOMER', 'OPERATOR'] })).toEqual(['OPERATOR']);
+    expect(effectiveAppsFor({ role: UserRole.OPERATOR, allowed_apps: ['CUSTOMER', 'OPERATOR'] })).toEqual(['ADMIN']);
     expect(effectiveAppsFor({ role: UserRole.MASTER_ADMIN, allowed_apps: ['ADMIN', 'AGENT', 'CUSTOMER'] })).toEqual(['ADMIN', 'AGENT']);
     expect(effectiveAppsFor({ role: UserRole.CUSTOMER, allowed_apps: ['CUSTOMER'] })).toEqual(['CUSTOMER']);
     expect(effectiveAppsFor({ role: UserRole.AGENT, allowed_apps: ['AGENT'] })).toEqual(['AGENT']);

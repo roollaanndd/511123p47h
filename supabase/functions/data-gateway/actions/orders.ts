@@ -15,6 +15,7 @@ import { issuePolicyLink, checkPolicyLink, consentFingerprintSecret } from '../.
 import { stripSppaServerFields, fingerprintHash, reconsentMissing, RECONSENT_ERROR } from '../../_shared/sppaConsent.ts';
 import { policyObjectPath, maskName } from '../../_shared/policyLink.ts';
 import { toInsurerOrders } from '../../_shared/insurerView.ts';
+import { OPERATOR_ALREADY_DECIDED, OPERATOR_ROLE, operatorMayDecide } from '../../_shared/operatorScope.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
@@ -320,6 +321,8 @@ export async function handleOrdersAction(action: string, ctx: GatewayContext): P
           .select('id, agent_id, client_name, client_phone, client_email, product_name, order_number, status, total_premium, policy_number, vehicle_type, vehicle_details')
           .eq('id', String(params.order_id))
           .maybeSingle();
+
+        if (caller.role === OPERATOR_ROLE && !operatorMayDecide(current?.status)) return json(OPERATOR_ALREADY_DECIDED, 409);
 
         // Polis yang sudah terbit dan order yang dibatalkan tidak dibuka lagi dengan penolakan.
         if (s === 'REJECTED' && ['ISSUED', 'CANCELLED'].includes(String(current?.status))) {

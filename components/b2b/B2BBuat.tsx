@@ -1,5 +1,5 @@
 // Buat pengajuan — satu pintu untuk semua yang bisa diajukan klien B2B
-// (v2.112.0). Dulu empat menu terpisah: Kalkulator, Order Unit, Impor Massal,
+// (v2.113.0). Dulu empat menu terpisah: Kalkulator, Order Unit, Impor Massal,
 // dan Pengajuan Lain. Formulirnya tetap sama; di sini klien cukup memilih apa
 // yang mau dilindungi.
 import React, { useState } from 'react';

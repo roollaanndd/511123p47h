@@ -4,6 +4,7 @@ import type { GatewayContext, ActionResult } from './types.ts';
 
 // json() helper — returns ActionResult (main index.ts converts to Response)
 import { safeError } from '../../_shared/errorMap.ts';
+import { OPERATOR_ALREADY_DECIDED, OPERATOR_ROLE, operatorMayDecide } from '../../_shared/operatorScope.ts';
 const json = (body: unknown, status = 200): ActionResult => ({ status, body });
 
 export async function handleClaimsAction(action: string, ctx: GatewayContext): Promise<ActionResult | null> {
@@ -267,6 +268,7 @@ export async function handleClaimsAction(action: string, ctx: GatewayContext): P
           .select('id, user_id, agent_id, claim_type, status, amount_estimated')
           .eq('id', String(params.claim_id))
           .maybeSingle();
+        if (caller.role === OPERATOR_ROLE && !operatorMayDecide(current?.status)) return json(OPERATOR_ALREADY_DECIDED, 409);
 
         const { data, error } = await db.from('sp_claims').update(updates).eq('id', params.claim_id).select().maybeSingle();
         if (error) { const _err = safeError(error); return json(_err.body, _err.status); }

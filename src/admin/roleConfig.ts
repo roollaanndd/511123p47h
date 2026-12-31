@@ -20,6 +20,7 @@ const WORKSPACE_BY_ROLE: Record<string, AdminWorkspaceKey> = {
   [UserRole.FINANCE_MANAGER]: 'finance',
   [UserRole.FINANCE_DIRECTOR]: 'finance',
   [UserRole.MARKETING]: 'marketing',
+  [UserRole.OPERATOR]: 'ops',
 };
 
 export function getAdminWorkspace(role?: UserRole | string | null): AdminWorkspaceKey | null {

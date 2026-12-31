@@ -23,7 +23,7 @@
 | Portal B2B | `/b2bapps` | Meja kerja | `meja.css` | Ya | §18 |
 | Portal Asuransi | `/insurerapp` | Meja kerja | `meja.css` | Ya | §18 |
 | Admin | `/admin` | Meja kerja | `meja.css` | Tidak, selalu terang | §18.5 |
-| Operator | `/operatorapp` | SurePath Clear, belum pindah ke Meja kerja | `portal-clear.css` | Ya | §20 |
+| Operator | `/admin` dengan menu terbatas | Meja kerja, sama dengan Admin | `meja.css` | Tidak, selalu terang | §20 |
 | Layar masuk | semua alamat di atas | Satu layar khas per portal: mitra, B2B, asuransi, dan Admin | `agent-foto.css`, `agent-auth.css` untuk mitra, `portal-masuk.css` untuk tiga lainnya | Per portal | §21 |
 | Website | `/` | Kertas putih | `site-kertas.css`, `site-pasang.css` | Tidak dirancang | §22 |
 | Email | | Kartu kertas, sepuluh desain | `emailDesigns.ts`, `emailLayout.ts` | Tidak | §23 |
@@ -141,7 +141,7 @@ Pemilik memilih "A, kertas berlapis" pada 24 Desember 2026. Sejak itu bahan ini 
 | **Sora** 700 | Judul besar dan angka utama: kepala layar Apps Mitra, judul Meja kerja, website, layar masuk |
 | **JetBrains Mono** | Nomor polis, nomor order, pelat, kode |
 
-Ketiganya disimpan sendiri di `/fonts/` (lisensi OFL) dan dimuat dari sana di website, Apps Mitra, B2B, dan asuransi. Cangkang Admin dan Operator masih mengambilnya dari Google Fonts (utang, `design.md` §15). Jangan menambah keluarga huruf keempat.
+Ketiganya disimpan sendiri di `/fonts/` (lisensi OFL) dan dimuat dari sana di website, Apps Mitra, B2B, dan asuransi. Cangkang Admin masih mengambilnya dari Google Fonts (utang, `design.md` §15). Jangan menambah keluarga huruf keempat.
 
 | Permukaan | Skala |
 |---|---|
@@ -194,7 +194,7 @@ Tiga keluarga, masing-masing punya tempatnya.
 | Keluarga | Komponen | Dipakai untuk |
 |---|---|---|
 | **Kertas** | `PaperIcon`, `ikonKertas()` di portal, `PaperIkon` di website | Menu, ubin fitur, produk, keadaan kosong |
-| **Kristal** | `KristalIcon`, `KristalTile`, `ModuleIcon` (§17.3) | Ikon garis di bar, menu bawah Operator, dan cadangan bila ikon kertas tidak ada |
+| **Kristal** | `KristalIcon`, `KristalTile`, `ModuleIcon` (§17.3) | Ikon garis di bar dan cadangan bila ikon kertas tidak ada |
 | **Lucide** | `lucide-react`, garis 1,75 | Kontrol polos: panah, tutup, cari, salin |
 
 - Urutan yang menang: gambar yang diunggah Admin, lalu ikon kertas, lalu ikon garis.
@@ -227,6 +227,7 @@ Pakai yang sudah ada. Menyalin komponen bersama ke portal lain dengan nama baru 
 - Paling banyak satu setiap kali situs atau aplikasi dibuka, tidak berulang ke orang yang sama, dan punya tanggal berhenti bila isinya musiman. Ajakan pasang mengalah dulu.
 - Tidak di layar masuk, PIN, isian, beli, atau pembayaran, dan tidak menumpuk di atas lembar lain.
 - Gambarnya diunduh setelah layar tenang, di bawah 200 KB per adegan.
+- Ajakan main (`AdeganGame.tsx`, `popup-game.css`, v2.111.0) memakai gambar game yang sudah ada. Jumlah ubin di lantai dan angka di kalimatnya mengikuti `AGENT_GAMES`; tesnya gagal bila game ditambah tanpa memperbarui keduanya. Tidak menjanjikan hadiah.
 
 ### 8.1 Keadaan yang wajib ada
 
@@ -383,7 +384,7 @@ Aturan:
 
 1. Satu maskot per layar, paling besar 160px. Jangan di dalam tabel atau baris daftar.
 2. Maskot menemani teks, tidak menggantikannya. Judul dan aksi tetap ada.
-3. Apps Mitra dan Meja kerja memakai adegan atau ikon kertas untuk keadaan kosong, bukan maskot. Maskot dipakai di Operator, tabel Admin yang lama, sambutan, dan email.
+3. Apps Mitra dan Meja kerja memakai adegan atau ikon kertas untuk keadaan kosong, bukan maskot. Maskot dipakai di tabel Admin yang lama, sambutan, dan email.
 4. Jangan menambah pose dengan menggambar manual di komponen. Tambah pose di generator (13.3), lalu daftarkan di `MASCOT_POSES`.
 
 ### 13.2 Ilustrasi kertas dan pembuatnya
@@ -581,7 +582,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 - Formulir tidak ditampilkan bila datanya gagal dimuat. Tombol simpan aktif hanya bila ada perubahan.
 - Dua penawaran atau lebih dibandingkan di `BandingPenawaran` (tabel berdampingan, kolom pertama diam saat digeser).
 
-- **Satu pintu untuk membuat** (v2.112.0): Portal B2B punya satu menu "Buat pengajuan" (`B2BBuat.tsx`). Pilihannya menyebut apa yang dilindungi, bukan nama formulirnya, dan tiap baris satu tombol. Formulir baru ditambah di `PILIHAN_BUAT` (`components/b2b/menuB2B.ts`), bukan sebagai baris menu.
+- **Satu pintu untuk membuat** (v2.113.0): Portal B2B punya satu menu "Buat pengajuan" (`B2BBuat.tsx`). Pilihannya menyebut apa yang dilindungi, bukan nama formulirnya, dan tiap baris satu tombol. Formulir baru ditambah di `PILIHAN_BUAT` (`components/b2b/menuB2B.ts`), bukan sebagai baris menu.
 - **Rel menu paling banyak sepuluh baris.** Halaman yang serumpun berbagi satu baris dan berpindah lewat pemilih di kepala halaman (`.mj-serumpun--tetap`): Order, Permintaan, dan Penawaran di Riwayat; Klaim saya dan Bengkel rekanan di Klaim; Profil dan Riwayat aktivitas di Profil. Semuanya tetap beralamat sendiri dan tetap muncul di pencarian.
 - **Isian yang belum dikirim disimpan** 7 hari di perangkat (`services/b2bOrderDraft.ts`), hanya kendaraan dan perlindungannya. Nama, kontak, nomor polisi, nomor rangka, dan foto tidak pernah ditulis ke perangkat.
 
@@ -619,7 +620,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 |---|---|---|
 | Latar | Kanvas `#F5F5F5`, kartu putih, tanpa kehijauan | `agent-clean.css` |
 | Kepala bukit | Hanya Beranda, Dompet, Komisi, dan Profil. Satu angka atau nama besar di langit hijau tua | `ui/BukitHero.tsx`, `AgHeroScene` |
-| Bar bawah | Punggung bukit yang naik di bawah menu aktif. Lima menu: Beranda, Polis, Jual, Dompet, Profil. Jual adalah matahari emas, satu-satunya pintu menjual: kamera STNK dulu, lalu Hitung cepat, Penawaran PDF, dan Kalkulator di bawahnya (`PintuJual.tsx`, v2.112.0) | `AgDock`, `ui/DockHills.tsx`, `agent-nav.css` |
+| Bar bawah | Punggung bukit yang naik di bawah menu aktif. Lima menu: Beranda, Polis, Jual, Dompet, Profil. Jual adalah matahari emas, satu-satunya pintu menjual: kamera STNK dulu, lalu Hitung cepat, Penawaran PDF, dan Kalkulator di bawahnya (`PintuJual.tsx`, v2.113.0) | `AgDock`, `ui/DockHills.tsx`, `agent-nav.css` |
 | Bar atas | Pathy, notifikasi, akun. Di alur jual berganti menjadi judul, langkah, dan tombol kembali | `AgTopBar`, `useFocusBar` |
 | Kartu Foto STNK | Hijau mengilap, seluruh bingkainya tombol kamera. Pengecualian yang disengaja | `StnkScanHero` |
 | Kartu premi | Ringkasan penawaran: angka di langit hijau, bukit kertas, lalu lembar putih berisi rincian dan kolom diskon. Tidak ada kotak hitam (keputusan pemilik 31 Des 2026) | `ui/QuotePremiumCard.tsx` |
@@ -639,10 +640,13 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 
 ## 20. Operator dan aplikasi internal lain
 
-**Operator (`/operatorapp`), tayang tetapi belum memakai gaya baru.** Masih memakai kulit putih SurePath Clear v2.10.1: kelas `sp-modern-app sp-operator-premium`, `portal-modernization.css` lalu `portal-clear.css`, kepala `PortalHeader`, dan menu bawah `PortalTabBar` dengan enam menu (Beranda, Polis, Klaim, Tarik, Agen, Profil).
+**Operator sudah dilebur ke Admin.** Tidak ada aplikasi atau gaya Operator tersendiri. Peran `OPERATOR` membuka `/admin` dengan Meja kerja yang sama (§18.5) dan lima menu: Beranda, Order polis, Klaim, Prospek kontak, dan Daftar mitra. Alamat lama `/operatorapp` diteruskan ke `/admin`.
 
-- Memperbaiki layar yang ada: pakai token `--ds-*` dan komponen `components/ui`.
-- Membuat layar besar yang baru: tanyakan dulu ke pemilik apakah Operator ikut pindah ke Meja kerja. Jangan memindahkan satu layar saja, supaya tidak ada dua gaya di satu aplikasi.
+- **Operator tidak pernah menyentuh uang.** Tidak ada angka bisnis, pembayaran, penarikan, komisi, penerbitan polis, atau keputusan klaim. Order hanya sampai disetujui atau ditolak, klaim hanya sampai diperiksa lalu diteruskan ke Admin. Premi dan nilai klaim nasabah tetap terlihat, karena itu yang ia periksa.
+- **Batasnya di server**, bukan di menu: `supabase/functions/_shared/operatorScope.ts` berisi daftar aksi yang boleh dan membuang kolom uang dari jawaban. Menu di `navigation.ts` hanya mengikutinya. Aksi baru tertutup untuk Operator sampai ditambahkan di sana.
+- Yang di tangan Admin tetap terlihat sebagai "Menunggu Admin", dengan satu kalimat siapa yang mengerjakannya. Giliran `admin` hanya ada di sisi Operator (`untukOperator` di `services/berkasAdmin.ts`).
+- Layar yang berbeda untuk Operator memakai `useOperator()` di `PanelAdmin.tsx`. Jangan membuat menu atau halaman kedua untuk pekerjaan yang sama.
+- **Foto verifikasi mitra** (KTP, selfie, buku tabungan) diperiksa di `FotoVerifikasi.tsx`, di berkas mitra dan di Daftar mitra, oleh Admin maupun Operator.
 
 **CRM pemasaran (`/marketingapp`) dan aplikasi penagihan (`/wacrm`)** memakai token dasar. Belum ada desain khusus.
 
@@ -698,9 +702,9 @@ Berkas: `AgentCover.tsx`, `auth/PartnerStage.tsx`, `auth/PartnerShell.tsx`, `age
 
 **Sama di ketiganya:** `shared/masuk/PortalStage.tsx` (foto, letak kursor, warna bilah status), `fields.tsx` (kolom, kata sandi, tombol, pesan), `photos.ts` (ukuran foto dan pengunduhan awal), `portal-masuk.css`. Warnanya tetap sama di tema gelap. Kolom utuh tanpa menggulir mulai 1280 x 600; diuji di `tests/portalLogin.spec.ts`. Asal foto di `public/art/LICENSE.md`.
 
-### 21.5 Operator, penagihan, dan masuk umum (tayang)
+### 21.5 Penagihan dan masuk umum (tayang)
 
-`LoginSplitShell` (latar putih, panel charcoal di kiri pada laptop, tombol hijau hutan) dipakai Operator dan formulir masuk umum. Aplikasi penagihan memakai `WacrmLogin`. Keduanya belum diminta untuk diubah.
+`LoginSplitShell` (latar putih, panel charcoal di kiri pada laptop, tombol hijau hutan) dipakai formulir masuk umum. Operator masuk lewat layar Admin (§21.4). Aplikasi penagihan memakai `WacrmLogin`. Keduanya belum diminta untuk diubah.
 
 ## 22. Website (`/`)
 
