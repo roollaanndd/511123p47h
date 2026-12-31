@@ -267,7 +267,7 @@ describe('Kartu Foto STNK', () => {
   const card = read('components/agent/ui/StnkScanHero.tsx');
 
   it('opens the camera from the whole frame, not only from the small button', () => {
-    expect(card).toMatch(/<button type="button" onClick=\{openCamera\} aria-label="Buka kamera untuk memotret STNK" className="aqq-scan aqq-scan--tap ag-press">/);
+    expect(card).toMatch(/<button type="button" onClick=\{openCamera\} aria-label="Buka kamera untuk memotret STNK"(?: data-coach="stnk-camera")? className="aqq-scan aqq-scan--tap ag-press">/);
     expect(card).toContain('Ketuk untuk memotret STNK');
     // Kartu yang sama membuka Hitung cepat dan Jual polis.
     for (const f of ['quick/AgentQuickQuote.tsx', 'VehicleUnderwritingWizard.tsx']) expect(read(`components/agent/${f}`)).toContain('<StnkScanHero');

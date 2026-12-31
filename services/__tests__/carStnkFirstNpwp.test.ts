@@ -247,3 +247,12 @@ describe('v2.105.0 — BSTK hari ini menurut tanggal Jakarta', () => {
   });
 });
 
+
+describe('v2.107.0 — pilihan "Sudah punya STNK?" langsung menghitung ulang', () => {
+  it('uwInput bergantung pada noStnkYet, jadi foto langsung wajib saat mitra memilih sudah ber-STNK', () => {
+    const src = readFileSync(resolve(__dirname, '../../components/agent/VehicleUnderwritingWizard.tsx'), 'utf8');
+    const memo = src.slice(src.indexOf('const uwInput = useMemo('));
+    const deps = memo.slice(memo.indexOf('}), ['), memo.indexOf(']);') + 1);
+    expect(deps).toContain('noStnkYet');
+  });
+});

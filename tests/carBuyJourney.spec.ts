@@ -91,7 +91,7 @@ const RESPONSES: Record<string, unknown> = {
   },
 };
 
-async function installMocks(page: Page, overrides: Record<string, unknown> = {}) {
+async function installMocks(page: Page, overrides: Record<string, unknown> = {}, opts: { coach?: boolean } = {}) {
   const responses = { ...RESPONSES, ...overrides };
   await page.route('**/auth/v1/**', route =>
     route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ user: null, session: null }) }),
@@ -126,6 +126,20 @@ async function installMocks(page: Page, overrides: Record<string, unknown> = {})
       localStorage.setItem(`sb-${ref}-auth-token`, session);
     }
   }, ['SUREPATH_SESSION', JSON.stringify(AGENT)] as const);
+  // v2.107.0 — panduan penunjuk mitra baru: uji lain melewatinya supaya
+  // gelembungnya tidak menutupi tombol yang mereka tekan.
+  if (!opts.coach) {
+    await page.addInitScript(() => {
+      localStorage.setItem('SP_AGENT_COACH_V1:e2e-agent-0001', JSON.stringify({ eligible: true, done: [], skipped: true }));
+    });
+  }
+}
+
+/** Layar yang terlihat saja: panduan memakai posisi tetap, jadi tangkapan sepanjang halaman menggeser letaknya. */
+async function shotView(page: Page, name: string) {
+  mkdirSync(SHOT_DIR, { recursive: true });
+  await page.waitForTimeout(700);
+  await page.screenshot({ path: `${SHOT_DIR}/${name}.png` });
 }
 
 async function shot(page: Page, name: string) {
@@ -192,6 +206,14 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   if (!(await up.inputValue())) await up.fill('250000000');
   await fillIdentityIfShown(page);
   await shot(page, '02-langkah1-terisi');
+  // v2.107.0 — perlindungan tambahan dilipat ke satu baris; pilihannya di lembar.
+  await page.getByRole('button', { name: /Perlindungan tambahan/ }).click();
+  const sheet = page.getByRole('dialog', { name: /Perlindungan tambahan/ });
+  await expect(sheet.getByText('Banjir & Angin Topan')).toBeVisible({ timeout: 10_000 });
+  await sheet.getByText('Banjir & Angin Topan').click();
+  await shotView(page, '02b-perlindungan-tambahan');
+  await sheet.getByRole('button', { name: 'Selesai' }).click();
+  await expect(page.getByRole('button', { name: /Perlindungan tambahan/ })).toContainText('Banjir');
 
   await page.getByRole('button', { name: /Pilih Asuransi/ }).last().click();
   await expect(page.getByText('OONA Insurance').first()).toBeVisible({ timeout: 15_000 });
@@ -291,3 +313,62 @@ test('mobil baru tanpa STNK: BAST saja, lalu nasabah perusahaan dengan NPWP', as
   await page.getByLabel('NPWP perusahaan').fill('012345678901000');
   await shot(page, '13-nasabah-perusahaan-npwp');
 });
+
+// v2.107.0 — panduan penunjuk untuk mitra yang baru pertama menjual.
+test('panduan mitra baru: menunjuk tombol asli, pindah sendiri, bisa dilewati, ingat setelah dimuat ulang', async ({ page }) => {
+  test.setTimeout(120_000);
+  await installMocks(page, {}, { coach: true });
+  await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Beranda', { exact: true })).toBeVisible({ timeout: 25_000 });
+  const installSheet = page.getByRole('dialog', { name: /Pasang aplikasi/ });
+  if (await installSheet.isVisible().catch(() => false)) await page.keyboard.press('Escape');
+
+  const bubble = page.locator('[data-coach-bubble]');
+  await expect(bubble).toContainText('Mulai di sini', { timeout: 15_000 });
+  await expect(bubble).toContainText('1 dari 6');
+  // Tombol yang dijelaskan tetap bisa ditekan dan tidak tertutup gelembung.
+  const cta = page.locator('[data-coach="home-start"]');
+  const [b, c] = await Promise.all([bubble.boundingBox(), cta.boundingBox()]);
+  expect(b && c && (b.y >= c.y + c.height || b.y + b.height <= c.y)).toBeTruthy();
+  await shotView(page, '20-panduan-beranda');
+  await cta.click();
+
+  await expect(bubble).toContainText('memotret STNK', { timeout: 15_000 });
+  await shotView(page, '21-panduan-stnk');
+
+  // Dimuat ulang di tengah jalan: titik yang sudah dilewati tidak muncul lagi.
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(2500);
+  await expect(page.locator('[data-coach-bubble]', { hasText: 'Mulai di sini' })).toHaveCount(0);
+
+  // Kembali ke alur jual: titik STNK yang belum dikerjakan muncul lagi.
+  if (!(await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).isVisible().catch(() => false))) {
+    const buyTab = page.getByRole('tab', { name: /Beli Polis/ }).first();
+    if (!(await buyTab.isVisible().catch(() => false))) {
+      await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
+    }
+    await buyTab.click();
+    await page.getByText('Kendaraan Roda 4', { exact: true }).first().click();
+  }
+  await expect(bubble).toContainText('memotret STNK', { timeout: 15_000 });
+  await page.getByRole('button', { name: /isi data kendaraan sendiri/ }).click();
+  // Selama isian belum lengkap, tombol lanjut belum disorot dan isian tidak tertutup.
+  await page.waitForTimeout(1200);
+  await expect(bubble).toHaveCount(0);
+  await pick(page, 'Pilih merek...', 'Toyota', true);
+  await pick(page, 'Cari model...', 'Avanza');
+  await page.locator('select').filter({ hasText: 'Pilih tahun...' }).first().selectOption(String(new Date().getFullYear() - 3));
+  await page.locator('select').filter({ hasText: 'Pilih provinsi...' }).selectOption('DKI Jakarta');
+  const up = page.getByPlaceholder('0').first();
+  if (!(await up.inputValue())) await up.fill('250000000');
+  await fillIdentityIfShown(page);
+  await expect(bubble).toContainText('lihat asuransi', { timeout: 15_000 });
+  await shotView(page, '22-panduan-pilih-asuransi');
+
+  await bubble.getByRole('button', { name: 'Lewati panduan' }).click();
+  await expect(bubble).toHaveCount(0);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.waitForTimeout(2500);
+  await expect(page.locator('[data-coach-bubble]')).toHaveCount(0);
+});
+

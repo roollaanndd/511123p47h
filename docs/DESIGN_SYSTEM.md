@@ -596,7 +596,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 
 ## 19. Apps Mitra (`/agapps`)
 
-**Tayang.** Bab rinci: [`design/AGENT_APP_STANDARD.md`](design/AGENT_APP_STANDARD.md). Baca §0.0 sampai §0.0.11 di sana sebelum mengubah layar di `components/agent/`. Yang di bawah ini ringkasannya.
+**Tayang.** Bab rinci: [`design/AGENT_APP_STANDARD.md`](design/AGENT_APP_STANDARD.md). Baca §0.0 sampai §0.0.12 di sana sebelum mengubah layar di `components/agent/`. Yang di bawah ini ringkasannya.
 
 | Bagian | Wujudnya | Sumber |
 |---|---|---|
@@ -614,8 +614,9 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 - Peringkat tidak menampilkan nama, tier, atau nominal mitra lain.
 - Klaim selalu menjawab "giliran siapa".
 - Data diri diminta saat dipakai, bukan saat mendaftar.
+- Mitra baru diarahkan panduan penunjuk di tombol yang sebenarnya: satu titik di Beranda, lima di alur beli, bisa dilewati dan diulang (rinci di §0.0.12 standar Apps Mitra).
 
-**Urutan impor gayanya penting** (`AgentPortal.tsx`): `portal-modernization`, `agent-glass`, `nav-patterns`, `agent-terrace`, `agent-dna`, `agent-light`, `agent-clean`, `agent-bukit`, `agent-nav`, `agent-icons`. Yang belakangan menang. Gaya baru masuk ke `agent-bukit.css` atau berkas fiturnya sendiri, bukan ke berkas yang lebih awal.
+**Urutan impor gayanya penting** (`AgentPortal.tsx`): `portal-modernization`, `agent-glass`, `nav-patterns`, `agent-terrace`, `agent-dna`, `agent-light`, `agent-clean`, `agent-bukit`, `agent-nav`, `agent-icons`. Yang belakangan menang. Gaya baru masuk ke `agent-bukit.css` atau berkas fiturnya sendiri, bukan ke berkas yang lebih awal. `agent-coach.css` (panduan penunjuk, v2.107.0) diimpor setelah `agent-glass` karena kelasnya hanya miliknya sendiri.
 
 ## 20. Operator dan aplikasi internal lain
 

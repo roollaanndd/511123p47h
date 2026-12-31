@@ -1,5 +1,34 @@
 # SurePath - Changelog
 
+## v2.107.0 - 2026-12-31
+
+### Beli mobil: layar lebih lega dan panduan untuk mitra baru
+
+Permintaan pemilik 30 Des 2026: rapikan layar beli mobil, dan arahkan mitra yang baru pertama memakai langsung di tombolnya, lalu penunjuknya pindah sendiri ke langkah berikutnya.
+
+- **Panduan penunjuk**: satu titik di Beranda dan lima di alur beli (kamera STNK, Pilih Asuransi, daftar asuransi, dokumen kendaraan, data pemegang polis). Satu kalimat per titik, bisa dilewati, sekali per akun di HP itu, dan bisa diulang lewat "Lihat panduan" di daftar langkah. Tidak menutupi isian, sembunyi saat papan ketik atau lembar terbuka, tanpa gerak bila HP meminta gerak dikurangi, dan terbaca pembaca layar.
+- **Langkah 1 lebih lega**: perluasan, bengkel resmi, TPL, dan kecelakaan diri kini satu baris "Perlindungan tambahan" yang membuka lembar dengan total bayar. Profil risiko underwriting ringkas, semua nilainya tetap tertulis, dan terbuka sendiri untuk mobil baru.
+- **Diperbaiki**: memilih "Sudah, foto mobil wajib" pada mobil baru kini langsung menghitung ulang syarat asuransi, jadi kartu foto langsung wajib. Sebelumnya hasilnya baru berubah setelah isian lain diubah (server tetap memeriksa ulang saat order dikirim).
+- Tidak ada perubahan server atau database. Yang disimpan panduan hanya daftar titik yang sudah dilewati, di HP.
+
+## v2.106.2 - 2026-12-31
+
+### Apps Mitra: gaya dasarnya termuat lagi saat dibuka langsung
+
+- **Yang terlihat sebelumnya**: saat Apps Mitra dibuka dari ikonnya atau langsung di `/agapps`, beberapa tombol dan kolom cari bersudut siku, tombol Pathy di bilah atas kosong, dan label status kehilangan warnanya. Lewat situs tampilannya benar.
+- **Penyebab**: `src/styles/sp-clear.css` (token `--spc-*`) hanya diimpor `index.tsx`, tidak oleh `src/entries/boot.tsx` yang dipakai halaman portal. Server pengembangan melayani `index.html` untuk semua alamat, jadi tidak terlihat di sana.
+- **Perbaikan**: `boot.tsx` mengimpor berkas yang sama, dengan urutan yang sama.
+- **Uji**: `entryStyles.test.ts` membandingkan gaya dasar `index.tsx` dan `boot.tsx`, dan memastikan semua pintu masuk portal lewat `boot.tsx`.
+
+## v2.106.1 - 2026-12-31
+
+### Statistik kunjungan menyimpan bentuk halaman saja
+
+- Halaman dengan alamat pribadi (review, e-polis, SPPA, penawaran) dicatat sebagai `/review/:id` dan sejenisnya, sama seperti yang dikirim ke analitik sejak Desember. Isi setelah `?` dan `#` tidak ikut disimpan.
+- Halaman biasa dan artikel blog tetap tercatat dengan alamat lengkapnya, jadi daftar halaman teratas di Admin tidak berubah.
+- Paket `ws` naik ke 8.23.4 mengikuti pemeriksaan dependensi.
+- **Uji**: `pageViewPrivacy`.
+
 ## v2.106.0 - 2026-12-31
 
 ### Layar masuk B2B, asuransi, dan admin: masing-masing punya layarnya sendiri

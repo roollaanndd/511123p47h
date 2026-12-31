@@ -14,6 +14,7 @@ import {
   notifySessionExpired,
 } from './db';
 import { createClient } from '@supabase/supabase-js';
+import { redactPath } from './analytics';
 import { createAdminNotification } from './notifications';
 import { recordPathyTurn } from './pathyLog';
 import type { DokumenBerkas } from './berkas';
@@ -79,7 +80,8 @@ export async function resetWebsiteSection(sectionKey: string): Promise<boolean> 
 
 export async function recordPageView(page: string): Promise<void> {
   await supabase.from('sp_page_views').insert({
-    page,
+    // Statistik hanya butuh bentuk halamannya, bukan isi tautannya.
+    page: redactPath(page.split(/[?#]/)[0]),
     ts: new Date().toISOString(),
     user_agent: navigator.userAgent.slice(0, 200),
   });

@@ -159,6 +159,17 @@ Pemilik meminta layar masuk yang interaktif, kreatif, dan modern dengan foto asl
 - **Mengganti foto**: `STAGE_PHOTO` di `auth/stagePhoto.ts`, ukur ulang `PHOTO` di `PartnerStage.tsx` serta letak lampu dan pagar di `agent-foto.css`, hapus lambang dan pelat asli, di bawah 130 KB, dan catat lisensinya di `public/art/LICENSE.md`. Beri nama berkas baru, karena gambar disimpan browser setahun.
 - **Aturan masuk tidak berubah**: `AuthGate` tetap satu untuk semua aplikasi. Log pendaftaran menghitung seperti sebelumnya: HP baru setelah memilih Masuk atau Daftar, yang lain saat dibuka.
 
+### 0.0.12 "Panduan penunjuk" dan layar beli yang lebih lega (v2.107.0)
+
+Permintaan pemilik 30 Desember 2026: layar beli mobil dirapikan, dan mitra yang baru pertama memakai diarahkan langsung di tombol yang sebenarnya, lalu penunjuknya pindah sendiri ke langkah berikutnya.
+
+- **Panduan penunjuk** (`coach/AgCoach.tsx`, `coach/coachState.ts`, `agent-coach.css`): satu titik di Beranda (tombol "Mulai dari foto STNK") dan lima di alur beli: bingkai kamera STNK, tombol Pilih Asuransi, daftar asuransi, dokumen kendaraan (5 foto, atau BAST/BSTK bila mobil baru tanpa STNK), dan data pemegang polis. Satu kalimat per titik. Jangan menambah titik keenam di alur.
+- **Penanda di elemen aslinya**: `data-coach="<id>"` untuk yang disorot, `data-coach-done="<id>"` untuk wilayah yang ikut menyelesaikannya (misalnya isian pemegang polis). Kalimatnya boleh diganti per keadaan lewat `data-coach-text`. Tombol yang belum bisa ditekan tidak disorot, jadi isian di atasnya tidak pernah tertutup.
+- **Pindah sendiri**: titik selesai saat elemennya ditekan atau diisi, atau saat Oke dipilih. Titik berikutnya tampil begitu penandanya ada di layar. Panduan tidak pernah menekan, mengisi, atau membuat order.
+- **Siapa yang melihat**: akun yang pernah tampil sebagai mitra baru di Beranda (`markCoachEligible`), sekali per akun di HP itu. Yang disimpan hanya daftar titik yang dilewati dan apakah dilewati, di `SP_AGENT_COACH_V1:<id akun>`. Bisa diulang lewat "Lihat panduan" di daftar langkah alur jual.
+- **Tidak mengganggu**: lapisan di luar sorotan putih 55% tanpa kabur dan tidak menahan sentuhan; gelembung di atas atau di bawah elemennya, tidak pernah di atasnya, dan tidak tampil bila tidak ada tempat. Sembunyi saat papan ketik terbuka, saat ada lembar atau dialog, dan diam tanpa denyut bila gerak dikurangi. Kalimatnya diumumkan pembaca layar lewat `aria-live` tanpa merebut fokus, dan elemen yang disorot menunjuk ke kalimat itu dengan `aria-describedby`.
+- **Langkah 1 lebih lega**: perluasan, bengkel resmi, TPL, dan kecelakaan diri pindah ke satu baris "Perlindungan tambahan" yang membuka lembar, lengkap dengan total bayar yang ikut berubah. Profil risiko underwriting tampil ringkas dengan semua nilainya tertulis, dan terbuka sendiri untuk mobil baru karena tanggal BSTK menentukan perlu foto atau tidak.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).

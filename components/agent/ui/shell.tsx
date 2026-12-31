@@ -269,6 +269,16 @@ export const AgTopBar: React.FC<{
                 );
               })}
             </ol>
+            {steps.onGuide && (
+              <button
+                type="button"
+                className="ag-flowsteps__guide ag-press"
+                onClick={() => { setStepsOpen(false); steps.onGuide?.(); }}
+              >
+                <AgIcon name="help" size={17} strokeWidth={2.2} />
+                {en ? 'Show the guide' : 'Lihat panduan'}
+              </button>
+            )}
           </AgBottomSheet>
         </>
       )}
