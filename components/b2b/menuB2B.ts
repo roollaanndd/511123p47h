@@ -1,4 +1,4 @@
-// Susunan menu Portal B2B (v2.110.0): satu pintu untuk membuat pengajuan, dan
+// Susunan menu Portal B2B (v2.112.0): satu pintu untuk membuat pengajuan, dan
 // sepuluh tujuan di rel menu.
 //
 // Halaman yang tidak lagi punya baris sendiri di rel tetap beralamat dan tetap

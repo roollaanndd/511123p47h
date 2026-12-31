@@ -187,7 +187,7 @@ test('beli polis roda 4: kendaraan → asuransi → STNK & foto → nasabah', as
   const installSheet = page.getByRole('dialog', { name: /Pasang aplikasi/ });
   if (await installSheet.isVisible().catch(() => false)) await page.keyboard.press('Escape');
   await page.getByRole('navigation', { name: 'Navigasi utama' }).getByText('Jual', { exact: true }).click();
-  // v2.110.0: Jual langsung membuka kamera STNK, tanpa memilih tab dan jenis dulu.
+  // v2.112.0: Jual langsung membuka kamera STNK, tanpa memilih tab dan jenis dulu.
   // v2.76.0: jual polis dibuka dengan kartu Foto STNK. Tes ini mengisi sendiri.
   await expect(page.getByRole('button', { name: 'Buka kamera untuk memotret STNK' })).toBeVisible({ timeout: 15_000 });
   await shot(page, '00-foto-stnk');

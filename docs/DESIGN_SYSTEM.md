@@ -222,6 +222,12 @@ Pakai yang sudah ada. Menyalin komponen bersama ke portal lain dengan nama baru 
 
 **Ukuran tombol**: minimal 44 px untuk disentuh, 48 px untuk aksi utama di HP, 52 px di website. Label satu baris, paling banyak tiga kata, dimulai dengan kata kerja.
 
+**Pop-up bergaya iklan** (`components/shared/iklan/`, `src/styles/popup-iklan.css`, aturannya di `services/popupIklan.ts`, v2.110.0). Satu kartu di tengah: adegan kertas yang bergerak, satu kalimat, satu tombol. Di laptop adegan dan kalimatnya berdampingan.
+- Menutup sendiri dengan hitungan yang terlihat di tombol tutup, dan selalu bisa ditutup lebih dulu lewat tombol, area luar, atau Escape. Hitungan berhenti selagi disorot, ditahan, atau dijalankan dengan papan ketik.
+- Paling banyak satu setiap kali situs atau aplikasi dibuka, tidak berulang ke orang yang sama, dan punya tanggal berhenti bila isinya musiman. Ajakan pasang mengalah dulu.
+- Tidak di layar masuk, PIN, isian, beli, atau pembayaran, dan tidak menumpuk di atas lembar lain.
+- Gambarnya diunduh setelah layar tenang, di bawah 200 KB per adegan.
+
 ### 8.1 Keadaan yang wajib ada
 
 Setiap layar yang memuat data punya semuanya, dalam urutan ini:
@@ -272,6 +278,7 @@ Yang tertulis di sini mengalahkan tips, selera, dan skill desain mana pun. Tamba
 | Tanggal | Keputusan |
 |---|---|
 | 31 Des 2026 | Pengajuan dimulai dari satu pintu, di Portal B2B dan di Apps Mitra |
+| 31 Des 2026 | Ucapan Tahun Baru dan ajakan main game tampil sebagai pop-up bergaya iklan: bergerak, menutup sendiri, dan bisa ditutup manual. Ucapan di website dan aplikasi, game hanya di aplikasi |
 | 31 Des 2026 | Layar masuk memakai foto asli yang interaktif. Tiap portal punya layarnya sendiri, dan yang untuk laptop dirancang untuk laptop |
 | 31 Des 2026 | Semua email memakai desain kartu menurut jenis kabarnya, dan desainnya tersimpan untuk email berikutnya |
 | 30 Des 2026 | Portal nasabah ditutup sementara |
@@ -574,7 +581,7 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 - Formulir tidak ditampilkan bila datanya gagal dimuat. Tombol simpan aktif hanya bila ada perubahan.
 - Dua penawaran atau lebih dibandingkan di `BandingPenawaran` (tabel berdampingan, kolom pertama diam saat digeser).
 
-- **Satu pintu untuk membuat** (v2.110.0): Portal B2B punya satu menu "Buat pengajuan" (`B2BBuat.tsx`). Pilihannya menyebut apa yang dilindungi, bukan nama formulirnya, dan tiap baris satu tombol. Formulir baru ditambah di `PILIHAN_BUAT` (`components/b2b/menuB2B.ts`), bukan sebagai baris menu.
+- **Satu pintu untuk membuat** (v2.112.0): Portal B2B punya satu menu "Buat pengajuan" (`B2BBuat.tsx`). Pilihannya menyebut apa yang dilindungi, bukan nama formulirnya, dan tiap baris satu tombol. Formulir baru ditambah di `PILIHAN_BUAT` (`components/b2b/menuB2B.ts`), bukan sebagai baris menu.
 - **Rel menu paling banyak sepuluh baris.** Halaman yang serumpun berbagi satu baris dan berpindah lewat pemilih di kepala halaman (`.mj-serumpun--tetap`): Order, Permintaan, dan Penawaran di Riwayat; Klaim saya dan Bengkel rekanan di Klaim; Profil dan Riwayat aktivitas di Profil. Semuanya tetap beralamat sendiri dan tetap muncul di pencarian.
 - **Isian yang belum dikirim disimpan** 7 hari di perangkat (`services/b2bOrderDraft.ts`), hanya kendaraan dan perlindungannya. Nama, kontak, nomor polisi, nomor rangka, dan foto tidak pernah ditulis ke perangkat.
 
@@ -606,15 +613,16 @@ Ganti halaman: opacity, geser 10 sampai 12px, dan skala 0.995 ke 1, 260ms. Ganti
 
 ## 19. Apps Mitra (`/agapps`)
 
-**Tayang.** Bab rinci: [`design/AGENT_APP_STANDARD.md`](design/AGENT_APP_STANDARD.md). Baca §0.0 sampai §0.0.12 di sana sebelum mengubah layar di `components/agent/`. Yang di bawah ini ringkasannya.
+**Tayang.** Bab rinci: [`design/AGENT_APP_STANDARD.md`](design/AGENT_APP_STANDARD.md). Baca §0.0 sampai §0.0.14 di sana sebelum mengubah layar di `components/agent/`. Yang di bawah ini ringkasannya.
 
 | Bagian | Wujudnya | Sumber |
 |---|---|---|
 | Latar | Kanvas `#F5F5F5`, kartu putih, tanpa kehijauan | `agent-clean.css` |
 | Kepala bukit | Hanya Beranda, Dompet, Komisi, dan Profil. Satu angka atau nama besar di langit hijau tua | `ui/BukitHero.tsx`, `AgHeroScene` |
-| Bar bawah | Punggung bukit yang naik di bawah menu aktif. Lima menu: Beranda, Polis, Jual, Dompet, Profil. Jual adalah matahari emas, satu-satunya pintu menjual: kamera STNK dulu, lalu Hitung cepat, Penawaran PDF, dan Kalkulator di bawahnya (`PintuJual.tsx`, v2.110.0) | `AgDock`, `ui/DockHills.tsx`, `agent-nav.css` |
+| Bar bawah | Punggung bukit yang naik di bawah menu aktif. Lima menu: Beranda, Polis, Jual, Dompet, Profil. Jual adalah matahari emas, satu-satunya pintu menjual: kamera STNK dulu, lalu Hitung cepat, Penawaran PDF, dan Kalkulator di bawahnya (`PintuJual.tsx`, v2.112.0) | `AgDock`, `ui/DockHills.tsx`, `agent-nav.css` |
 | Bar atas | Pathy, notifikasi, akun. Di alur jual berganti menjadi judul, langkah, dan tombol kembali | `AgTopBar`, `useFocusBar` |
 | Kartu Foto STNK | Hijau mengilap, seluruh bingkainya tombol kamera. Pengecualian yang disengaja | `StnkScanHero` |
+| Kartu premi | Ringkasan penawaran: angka di langit hijau, bukit kertas, lalu lembar putih berisi rincian dan kolom diskon. Tidak ada kotak hitam (keputusan pemilik 31 Des 2026) | `ui/QuotePremiumCard.tsx` |
 | Promosi | Foto asli dengan lapisan gelap di balik tulisannya | `AgentPromoBanner.tsx`, `services/promoPoster.ts` |
 | Game | Satu ikon di menu Beranda, kertas yang sama, tanpa hadiah uang | `components/agent/game/` |
 
@@ -712,6 +720,7 @@ Berkas: `AgentCover.tsx`, `auth/PartnerStage.tsx`, `auth/PartnerShell.tsx`, `age
 | Bahasa | Indonesia dan Inggris berdampingan lewat `t('Indonesia', 'English')`. Tidak ada teks yang hanya satu bahasa |
 
 - **Ajakan memasang** (`src/pages/site/pasang/`, `services/ajakanPasang.ts`): lembar yang terbuka sendiri di HP, selalu punya jalan keluar yang jelas, dan muncul lagi setelah 1, 3, lalu 7 hari. Tidak muncul di tautan klien, halaman hukum, komputer, dan halaman pertama pengunjung dari mesin pencari.
+- **Pop-up bergaya iklan** (§8): hanya di halaman yang tidak memuat isian, dan mulai halaman kedua untuk pengunjung dari mesin pencari.
 - **Isi halaman jujur**: hanya produk yang benar bisa dibeli yang punya tombol beli. Yang lain tertulis "Segera hadir". Tanpa testimoni, angka, atau penghargaan karangan.
 - **Kecepatan**: gambar terbesar di layar pertama dimuat lebih dulu, sisanya belakangan. Hurufnya dari `/fonts/`, bukan dari luar.
 

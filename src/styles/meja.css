@@ -894,7 +894,7 @@ html:not(.dark) .sp-modern-app.sp-insurer-premium.sp-icy-glass .mj {
 .mj-serumpun a { flex: none; display: grid; place-items: center; min-height: 38px; padding: 0 14px; border-radius: 19px; background: var(--mj-isi); color: var(--mj-ink2); font: 600 14px/1.2 Inter, -apple-system, sans-serif; text-decoration: none; white-space: nowrap; }
 .mj-serumpun a[aria-current="page"] { background: var(--mj-hijau); color: #FFFFFF; }
 @media (min-width: 1024px) { .mj-serumpun { display: none; } }
-/* Portal B2B (v2.110.0): relnya hanya memuat induk, jadi serumpunnya tampil di semua lebar.
+/* Portal B2B (v2.112.0): relnya hanya memuat induk, jadi serumpunnya tampil di semua lebar.
  * Satu wadah abu dengan pilihan putih, supaya tidak tertukar dengan keping saringan di bawahnya. */
 .mj-serumpun--tetap { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, auto); justify-content: start; gap: 2px; width: fit-content; max-width: 100%; margin: 0 0 14px; padding: 3px; border-radius: 15px; background: var(--mj-isi); }
 .mj-serumpun--tetap a { min-height: 40px; border-radius: 12px; background: none; }

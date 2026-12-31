@@ -1,4 +1,4 @@
-// Draf order satu kendaraan di Portal B2B (v2.110.0): disimpan di perangkat
+// Draf order satu kendaraan di Portal B2B (v2.112.0): disimpan di perangkat
 // ini, per akun, 7 hari. Pola yang sama dengan draf penawaran mitra
 // (services/quoteDraft.ts).
 //

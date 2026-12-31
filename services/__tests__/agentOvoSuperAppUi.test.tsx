@@ -109,7 +109,7 @@ describe('Agent App OVO Home, Shell & Tactile Click Ripple Interactions', () => 
     expect(onNavigate).toHaveBeenCalledWith('commission');
 
     // Feature grid button triggers pointer ripple & navigates.
-    // v2.110.0: Menu cepat tampil langsung, tanpa tab di atasnya.
+    // v2.112.0: Menu cepat tampil langsung, tanpa tab di atasnya.
     expect(screen.queryByRole('tab')).toBeNull();
     const klaimBtn = screen.getByRole('button', { name: /^Klaim$/i });
     fireEvent.click(klaimBtn);
