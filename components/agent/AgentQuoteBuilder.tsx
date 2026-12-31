@@ -32,6 +32,7 @@ import LifeInsuranceWizard from './LifeInsuranceWizard';
 import AgentPremiumCalculator, { type AgentCalculatorPrefill } from './AgentPremiumCalculator';
 import StepFlowShell, { StepInfoDrawer, FlowCardSkeleton } from '../shared/StepFlowShell';
 import AgStepHeader from './ui/AgStepHeader';
+import QuotePremiumCard from './ui/QuotePremiumCard';
 import { useFocusBar } from './ui/focusBar';
 import { usePartnerReady, whatsAppLink, type PartnerContact } from './ready/partnerReady';
 import { PremiumLinesList } from '../shared/PremiumLinesList';
@@ -601,6 +602,7 @@ const AgentQuoteBuilder: React.FC<Props> = ({
     return {};
   };
 
+  const pctLocale = lang === Language.EN ? 'en-US' : 'id-ID';
   const isVehicleQuickQuote = quoteMode === 'penawaran' && (product === 'CAR' || product === 'MOTORCYCLE');
   // v2.20.0 — penawaran cepat memakai aturan underwriting yang sama dengan
   // pembelian. Data yang belum ditanyakan di penawaran diasumsikan: mobil
@@ -1684,52 +1686,23 @@ const AgentQuoteBuilder: React.FC<Props> = ({
                 </div>
               </StepInfoDrawer>
 
-              {/* Compact Hero Premium & Discount Card */}
-              <div
-                className="rounded-2xl p-4 text-white bg-slate-900 dark:bg-white/10 dark:border dark:border-white/10 shadow-sm space-y-2.5"
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="text-2xs font-black uppercase tracking-widest text-brand-300">
-                      {carInputs.brand} {carInputs.model} ({carInputs.year})
-                    </p>
-                    <p className="text-xs text-white/80">
-                      {clientName || t('Prospective customer', 'Calon nasabah')} · {formatIDR(carInputs.price)} · Rate {((vehiclePremiumBreakdown?.rate ?? getBaseRateByBand(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.coverage, getZone(carInputs.province), getVehicleCategory(carInputs.price), 'MID')) * 100).toFixed(2)}%
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <label htmlFor="agent-quote-discount-quote" className="text-2xs font-bold text-white/75">
-                      {t('Disc %', 'Diskon %')}
-                    </label>
-                    <input
-                      id="agent-quote-discount-quote"
-                      type="number"
-                      min="0"
-                      max={isVehicleQuickQuote ? discountCapPercent : 15}
-                      step="0.5"
-                      inputMode="decimal"
-                      value={discountRate}
-                      onChange={event => setDiscountRate(Math.min(isVehicleQuickQuote ? discountCapPercent : 15, Math.max(0, Number(event.target.value) || 0)))}
-                      className="w-16 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-right text-xs font-black text-white focus:outline-none focus:ring-2 focus:ring-brand-400/50"
-                      aria-describedby="agent-quote-discount-quote-note"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-end justify-between gap-2 pt-2 border-t border-white/10">
-                  <div>
-                    <p className="text-2xs font-bold uppercase tracking-wider text-white/70">{t('Est. Annual Premium', 'Est. Premi Tahunan')}</p>
-                    <p className="text-2xl font-black tracking-tight tabular-nums">{formatIDR(premium)}</p>
-                  </div>
-                  <div className="text-right text-2xs text-white/75 space-y-0.5">
-                    <p>{t('Base premium', 'Premi dasar')}: {formatIDR(basePremium)}</p>
-                    {discountAmount > 0 && <p className="text-brand-300">Diskon {discountRate}%: −{formatIDR(discountAmount)}</p>}
-                    <p id="agent-quote-discount-quote-note" className="text-[10px] text-white/55">
-                      Maks {discountCapPercent.toFixed(1)}% · indikatif
-                    </p>
-                  </div>
-                </div>
-              </div>
+              {/* Kartu premi dan diskon. Angka dan batasnya dari hitungan di atas. */}
+              <QuotePremiumCard
+                premiumLabel={`${t('Est. premium for', 'Estimasi premi')} ${carInputs.brand} ${carInputs.model} (${carInputs.year})`}
+                unit={t('/year', '/tahun')}
+                meta={[clientName || t('Prospective customer', 'Calon nasabah'), formatIDR(carInputs.price), `Rate ${((vehiclePremiumBreakdown?.rate ?? getBaseRateByBand(product === 'MOTORCYCLE' ? 'MOTORCYCLE' : 'CAR', carInputs.coverage, getZone(carInputs.province), getVehicleCategory(carInputs.price), 'MID')) * 100).toLocaleString(pctLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`]}
+                premium={premium}
+                basePremiumLabel={t('Base premium', 'Premi dasar')}
+                basePremium={basePremium}
+                discountAmount={discountAmount}
+                discountRate={discountRate}
+                discountMax={isVehicleQuickQuote ? discountCapPercent : 15}
+                discountLabel={t('Customer discount', 'Diskon untuk nasabah')}
+                discountRowLabel={`${t('Discount', 'Diskon')} ${discountRate.toLocaleString(pctLocale)}%`}
+                discountNote={`${t('Max', 'Maks')} ${discountCapPercent.toLocaleString(pctLocale, { maximumFractionDigits: 1 })}% · ${t('indicative', 'indikatif')}`}
+                discountId="agent-quote-discount-quote"
+                onDiscountChange={raw => setDiscountRate(Math.min(isVehicleQuickQuote ? discountCapPercent : 15, Math.max(0, Number(raw) || 0)))}
+              />
 
               {vehiclePremiumBreakdown && insurerQuotePricing && (
                 <StepInfoDrawer title={t('Detailed premium breakdown', 'Rincian premi lengkap')} summary={`${t('Gross', 'Bruto')} ${formatIDR(insurerQuotePricing.grossPremium)}`}>
@@ -1804,45 +1777,31 @@ const AgentQuoteBuilder: React.FC<Props> = ({
           {/* ─── STEP SUMMARY: Non-vehicle Quick Quote (Travel / PA / MPAR) ─── */}
           {step === 'summary' && product && (
             <div className="space-y-3">
-              <div
-                className="rounded-2xl p-4 text-white bg-slate-900 dark:bg-white/10 dark:border dark:border-white/10 shadow-sm space-y-3"
+              <QuotePremiumCard
+                premiumLabel={(p => `${t('Est. premium for', 'Estimasi premi')} ${p ? t(p.enLabel, p.idLabel) : product}`)(PRODUCTS.find(p => p.type === product))}
+                premium={premium}
+                basePremiumLabel={t('Base premium', 'Premi dasar')}
+                basePremium={basePremium}
+                discountAmount={discountAmount}
+                discountRate={discountRate}
+                discountMax={15}
+                discountLabel={t('Customer discount', 'Diskon untuk nasabah')}
+                discountRowLabel={`${t('Discount', 'Diskon')} ${discountRate.toLocaleString(pctLocale)}%`}
+                discountNote={t('Max 15% · indicative estimate', 'Maks 15% · estimasi indikatif')}
+                discountId="agent-quote-discount"
+                onDiscountChange={raw => setDiscountRate(Math.min(15, Math.max(0, Number(raw) || 0)))}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <p className="text-2xs font-black uppercase tracking-widest text-brand-300">{t('Quote Summary', 'Ringkasan Penawaran')} · {product}</p>
-                    <p className="text-2xl font-black tabular-nums mt-0.5">{formatIDR(premium)}</p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <label htmlFor="agent-quote-discount" className="text-2xs font-bold text-white/75">{t('Disc %', 'Diskon %')}</label>
-                    <input
-                      id="agent-quote-discount"
-                      type="number"
-                      min="0"
-                      max="15"
-                      step="0.5"
-                      inputMode="decimal"
-                      value={discountRate}
-                      onChange={event => setDiscountRate(Math.min(15, Math.max(0, Number(event.target.value) || 0)))}
-                      className="w-16 rounded-lg border border-white/20 bg-white/10 px-2 py-1 text-right text-xs font-black text-white focus:outline-none focus:ring-2 focus:ring-brand-400/50"
-                      aria-describedby="agent-quote-discount-note"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-white/10">
+                <div className="agb-premi__name">
+                  <label htmlFor="agent-quote-customer">{t('Customer name (optional)', 'Nama calon nasabah (opsional)')}</label>
                   <input
+                    id="agent-quote-customer"
                     type="text"
                     value={customerName}
                     onChange={e => setCustomerName(e.target.value)}
-                    placeholder={t('Customer name (optional)', 'Nama calon nasabah (opsional)')}
-                    className="rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-xs text-white placeholder:text-white/50 focus:outline-none"
+                    autoComplete="off"
                   />
-                  <div className="text-right text-2xs text-white/75 self-center">
-                    <span>{t('Base premium', 'Premi dasar')}: {formatIDR(basePremium)}</span>
-                    {discountAmount > 0 && <span className="ml-2 text-brand-300">−{formatIDR(discountAmount)}</span>}
-                    <p id="agent-quote-discount-note" className="text-[10px] text-white/55">{t('Max 15% indicative estimate', 'Maks 15% estimasi indikatif')}</p>
-                  </div>
                 </div>
-              </div>
+              </QuotePremiumCard>
 
               <QuotationPaymentSelector
                 value={paymentSelection}

@@ -93,7 +93,8 @@ describe('portal nasabah ditutup: tidak ada jalan masuk, daftar, atau beli', () 
     open(path);
     expect(await screen.findByRole('heading', { name: CLOSED })).toBeTruthy();
     expect(document.querySelector('input')).toBeNull();
-    expect(screen.getByRole('link', { name: /whatsapp/i }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/62\d+/);
+    // WhatsApp SurePath dimatikan sampai ada nomor resmi; email jadi jalannya.
+    expect(screen.queryByRole('link', { name: /whatsapp/i })).toBeNull();
     expect(screen.getByRole('link', { name: /halo@myinsurepath\.com/ })).toBeTruthy();
   });
 
@@ -130,9 +131,10 @@ describe('portal nasabah ditutup: tidak ada jalan masuk, daftar, atau beli', () 
 
   it('halaman produk mengarahkan pembeli ke tim, bukan ke formulir masuk', async () => {
     open('/product/car');
-    const buy = await screen.findAllByRole('link', { name: 'Beli lewat WhatsApp' });
+    const buy = await screen.findAllByRole('link', { name: 'Hubungi tim lewat email' });
     expect(buy).toHaveLength(2);
-    buy.forEach((link) => expect(link.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=/));
+    buy.forEach((link) => expect(link.getAttribute('href')).toMatch(/^mailto:halo@myinsurepath\.com\?subject=/));
+    expect(screen.queryByRole('link', { name: /WhatsApp/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Beli sekarang|Mulai sekarang/ })).toBeNull();
   });
 

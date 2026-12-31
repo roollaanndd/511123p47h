@@ -59,7 +59,7 @@ Design: one guide for every surface, `docs/DESIGN_SYSTEM.md`. Documentation map:
 - Role-based menu permissions configurable per role (MASTER_ADMIN only)
 - **Insurer CMS** (v1.21+) — manage insurers, generate/revoke auth tokens, send/resend review links, view insurer activity log, edit per-insurer API config (`sp_insurer_api_configs`)
 
-### Operator (inside Admin CMS since v2.109.0)
+### Operator (inside Admin CMS since v2.111.0)
 
 - The `OPERATOR` role signs in at `/admin` and gets five menus: Beranda, order polis, klaim, prospek kontak, mitra. The old `/operatorapp` address forwards there
 - No money work: payments, withdrawals, commissions, issuing policies, and claim decisions belong to Admin and Finance

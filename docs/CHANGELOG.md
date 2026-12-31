@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.109.0 - 2026-12-31
+## v2.111.0 - 2027-01-01
 
 ### Operator bekerja di Admin, tanpa urusan uang
 
@@ -14,6 +14,41 @@ Pilihan pemilik 30 Des 2026: aplikasi Operator yang terpisah dilebur ke Admin.
 - Menu Admin di luar izin sebuah akun tidak lagi digambar sekejap sebelum kembali ke Beranda.
 - **Pemasangan**: web lebih dulu, lalu `data-gateway`, lalu migrasi `20261231090000`. Berkas aplikasi Operator yang lama dihapus di rilis terpisah setelah ini stabil.
 - **Uji**: `operatorScope`, `operatorDiAdmin`, `appIsolation`, `portalNasabah`.
+
+## v2.110.1 - 2026-12-31
+
+### Apps Mitra: kotak premi hitam di Buat penawaran diganti
+
+Permintaan pemilik 31 Des 2026: kotak premi berwarna hitam di aplikasi tidak menarik, minta diganti.
+
+- **Kartu premi** (`components/agent/ui/QuotePremiumCard.tsx`): angkanya besar di langit hijau, bukit kertas turun ke lembar putih yang memuat kolom diskon, lalu premi dasar dan potongannya begitu ada diskon. Tombol Cetak PDF dan Lanjut Beli Polis tetap terlihat tanpa menggulir di HP 390 x 844. Dipakai di ringkasan penawaran kendaraan dan produk lain (Perjalanan, PA, Gadget).
+- **Kolom diskon lebih mudah dipakai**: tingginya 48 px, berlabel "Diskon untuk nasabah", batasnya tertulis di bawah label, dan isinya langsung terpilih saat diketuk. Sebelumnya mengetik 5 di depan angka 0 terbaca 50, lalu dipotong ke batas 25%. Hurufnya 17 px, jadi iPhone tidak memperbesar layar.
+- **Keterangan 10 px** di kotak lama kini 13 px, dan persennya memakai koma.
+- Hitungan premi, batas diskon, PDF, dan isi pesan tidak berubah. Tidak ada perubahan server atau database.
+- **Uji**: `quotePremiumCard.test.tsx`.
+
+## v2.110.0 - 2026-12-31
+
+### Pop-up Tahun Baru di website dan Apps Mitra
+
+Permintaan pemilik 31 Des 2026: pop-up bergaya iklan untuk ucapan Tahun Baru, bergerak, menutup sendiri setelah beberapa detik, dan bisa ditutup manual.
+
+- **Adegannya**: malam terakhir 2026, mobil melaju di jalan, angka 6 berbalik menjadi 7, lalu tirai malam naik dan matahari terbit di atas "Selamat Tahun Baru 2027". Lapisan kertasnya sama dengan kartu ucapan yang sudah disetujui, 160 KB seluruhnya, dan baru diunduh setelah halamannya tenang.
+- **Menutup**: sendiri setelah 12 detik dengan hitungan yang terlihat di tombol tutup, atau lebih dulu lewat tombol itu, area di luar kartu, atau Escape. Hitungannya berhenti selama kartunya disorot atau ditahan, dan seterusnya bila papan ketik dipakai.
+- **Kapan tampil**: sekali di website dan sekali di Apps Mitra untuk tiap HP atau komputer, 31 Desember 2026 sampai 7 Januari 2027, lalu berhenti sendiri. Di Apps Mitra hanya di Beranda. Tidak pernah di layar masuk, PIN, beli, pembayaran, kontak, kalkulator, dan halaman hukum, dan tidak selagi ada lembar lain atau isian yang sedang diketik.
+- **Satu pop-up sekali buka**: selama ucapannya tampil, lembar pasang aplikasi menunggu kunjungan berikutnya. Di website HP, tombol ucapannya langsung membuka pemasangan, dan bilah serta tombol Pasang tetap ada.
+- `?popup=tahun-baru` di alamat website atau `/agapps` membuka ucapannya lagi untuk dilihat.
+- Tidak ada perubahan server atau database. Yang disimpan hanya berapa kali sudah tampil, di perangkatnya.
+- **Uji**: `popupIklan`, `popupIklanKartu`, `tests/popupIklan.spec.ts`.
+
+## v2.108.1 - 2026-12-31
+
+### WhatsApp SurePath dimatikan sementara, email halo@ jadi gantinya
+
+- **Satu saklar** di `constants.ts`: `SUREPATH_WHATSAPP_ON` (sekarang `false`), `SUREPATH_WHATSAPP_PUBLIC`, dan `surepathWhatsAppUrl()`. Untuk menyalakan lagi cukup isi nomor resmi dan ubah saklarnya.
+- **Website**: tombol WhatsApp melayang, kartu WhatsApp di Kontak, tombol "Beli/Daftar minat lewat WhatsApp" di halaman produk, kirim penawaran dari Kalkulator, dan tombol di layar portal nasabah ditutup kini disembunyikan atau diganti email. Ajakan WhatsApp di teks Pengaduan, Pembatalan, FAQ Tentang, deskripsi halaman Kontak, dan nomor di `llms.txt` dihapus.
+- **Aplikasi**: tombol lapor klaim di Portal Perusahaan (sebelum portal klaim aktif) dan pilihan chat WhatsApp di Pathy kini lewat email dengan perusahaan dan maksudnya di subjek. Tombol WhatsApp mitra untuk berbagi penawaran, SPPA, polis, atau undangan ke nasabah tidak berubah.
+- Tes baru `whatsappSurepathMati.test.ts`; tes portal nasabah dan menu Klaim mengikuti perilaku baru.
 
 ## v2.108.0 - 2026-12-31
 

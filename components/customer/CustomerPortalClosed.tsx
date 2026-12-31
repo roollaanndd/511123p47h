@@ -1,7 +1,7 @@
 import React from 'react';
 import { ArrowRight, ChevronRight, Link2, LogOut, Mail, MessageCircle, ShieldAlert, UserRound } from 'lucide-react';
 import { Language } from '../../types';
-import { SUREPATH_WHATSAPP } from '../../constants';
+import { surepathWhatsAppUrl } from '../../constants';
 import { isNativeShell } from '../../services/appViewport';
 import { Button } from '../ui/Button';
 import { Mascot } from '../ui/Mascot';
@@ -28,7 +28,7 @@ const CustomerPortalClosed: React.FC<Props> = ({ lang = Language.ID, navigate, c
   const ownsOtherPortal = !!homePath && homePath !== '/custapp';
   const firstName = String(currentUser?.name ?? '').trim().split(/\s+/)[0] ?? '';
 
-  const waText = encodeURIComponent(t(
+  const waHref = surepathWhatsAppUrl(t(
     'Hello SurePath, I would like help with my insurance.',
     'Halo SurePath, saya ingin dibantu soal asuransi.',
   ));
@@ -81,14 +81,16 @@ const CustomerPortalClosed: React.FC<Props> = ({ lang = Language.ID, navigate, c
             )}
           </p>
           <div className="grid gap-2">
-            <a
-              href={`https://wa.me/${SUREPATH_WHATSAPP}?text=${waText}`}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-ds-green px-5 text-sm font-bold text-ds-on-green transition-colors hover:bg-ds-green-dk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green focus-visible:ring-offset-2"
-            >
-              <MessageCircle size={18} aria-hidden /> {t('Chat on WhatsApp', 'Chat lewat WhatsApp')}
-            </a>
+            {waHref && (
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-ds-green px-5 text-sm font-bold text-ds-on-green transition-colors hover:bg-ds-green-dk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green focus-visible:ring-offset-2"
+              >
+                <MessageCircle size={18} aria-hidden /> {t('Chat on WhatsApp', 'Chat lewat WhatsApp')}
+              </a>
+            )}
             <a
               href={`mailto:${EMAIL}`}
               className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl border border-ds-border bg-ds-card px-5 text-sm font-bold text-ds-ink transition-colors hover:bg-ds-card2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ds-green"
