@@ -1,5 +1,7 @@
 # SurePath — Design System & UI/UX Revamp Specification
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) (seluruhnya).
+
 **Version:** 1.0  
 **Date:** 10 June 2026  
 **Scope:** Customer App + Agent App — full ecosystem redesign  

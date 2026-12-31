@@ -1,5 +1,7 @@
 # Operator App Visual Redesign
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §20.
+
 ## Direction
 - White-first surfaces with SurePath emerald as the primary interaction color.
 - Restrained orange for pending/attention states only.

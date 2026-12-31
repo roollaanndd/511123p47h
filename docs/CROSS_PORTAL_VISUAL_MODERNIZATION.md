@@ -1,5 +1,7 @@
 # SurePath Cross-Portal Visual Modernization
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §18 dan §20.
+
 ## Scope
 Visual-only refinement for the authenticated Customer, Agent, Operator, Insurer, B2B and Admin CMS portals. The public landing page is intentionally excluded.
 

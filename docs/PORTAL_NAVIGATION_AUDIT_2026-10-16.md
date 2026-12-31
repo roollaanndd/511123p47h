@@ -1,5 +1,7 @@
 # SurePath Portal Navigation Audit — 16 October 2026
 
+> **Arsip, 31 Desember 2026.** Disimpan sebagai sejarah keputusan, jangan dipakai untuk pekerjaan baru. Yang berlaku: [`docs/DESIGN_SYSTEM.md`](DESIGN_SYSTEM.md) §15 dan §18.
+
 ## Scope and confidence
 
 This audit maps the current top-level navigation and the secondary destinations visible in source. It is a static source audit, not a claim of a full manual production-session test. No role permissions, authentication checks, policy calculations, claims, payments, or commission rules are changed by the accompanying navigation fix.

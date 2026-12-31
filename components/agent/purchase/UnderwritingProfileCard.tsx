@@ -73,6 +73,12 @@ interface Props {
   /** Bila true, tampil ringkas 1-kartu dengan seluruh nilai aktif terlihat jelas & tombol Ubah. */
   collapsible?: boolean;
   defaultExpanded?: boolean;
+  /**
+   * v2.105.0 — Apps Mitra: mobil baru yang belum punya STNK cukup BAST/BSTK,
+   * yang sudah punya STNK tetap wajib foto. Tanpa prop ini pilihannya tidak tampil.
+   */
+  noStnkYet?: boolean;
+  onNoStnkYetChange?: (v: boolean) => void;
 }
 
 const chip = (active: boolean) =>
@@ -119,6 +125,8 @@ const UnderwritingProfileCard: React.FC<Props> = ({
   todayIso,
   collapsible = false,
   defaultExpanded = false,
+  noStnkYet,
+  onNoStnkYetChange,
 }) => {
   const reduceMotion = useReducedMotion();
   const complete = isUwProfileComplete(value);
@@ -233,6 +241,19 @@ const UnderwritingProfileCard: React.FC<Props> = ({
                 <AnimatePresence initial={false}>
                   {value.isBrandNew && (
                     <motion.div key="bstk" {...reveal} className="overflow-hidden">
+                      {onNoStnkYetChange && (
+                        <div className="mb-2 pl-1 pt-1" role="group" aria-label="STNK mobil baru">
+                          <p className="mb-1.5 text-xs font-semibold text-neutral-600 dark:text-neutral-300">Sudah punya STNK?</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            <button type="button" aria-pressed={noStnkYet === true} onClick={() => onNoStnkYetChange(true)} className={chip(noStnkYet === true)}>
+                              Belum, cukup BAST/BSTK
+                            </button>
+                            <button type="button" aria-pressed={noStnkYet === false} onClick={() => onNoStnkYetChange(false)} className={chip(noStnkYet === false)}>
+                              Sudah, foto mobil wajib
+                            </button>
+                          </div>
+                        </div>
+                      )}
                       <label className="block pl-1 pt-1 text-xs font-semibold text-neutral-600 dark:text-neutral-300">
                         Tanggal BSTK (serah terima kendaraan) *
                         <input

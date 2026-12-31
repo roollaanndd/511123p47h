@@ -34,8 +34,8 @@ interface Props {
   onRefused?: (kind: EmailCodeFailure) => void;
   /** Detik terkunci saat layar dibuka (email baru saja dikirim). */
   initialCooldown?: number;
-  /** 'paper' = layar masuk dan daftar mitra (agent-auth.css). Aturannya sama. */
-  look?: 'paper';
+  /** 'paper' = layar mitra (agent-auth.css), 'portal' = B2B dan admin (portal-masuk.css). Aturannya sama. */
+  look?: 'paper' | 'portal';
 }
 
 const EmailCodeEntry: React.FC<Props> = ({
@@ -155,11 +155,12 @@ const EmailCodeEntry: React.FC<Props> = ({
     />
   );
 
-  // Mitra (v2.81.0): kodenya diperiksa sendiri begitu lengkap, jadi tidak ada
-  // tombol verifikasi yang terlihat; Enter tetap mengirim.
-  if (look === 'paper') {
+  // Mitra (v2.81.0), B2B dan admin (v2.106.0): kodenya diperiksa sendiri begitu
+  // lengkap, jadi tidak ada tombol verifikasi yang terlihat; Enter tetap mengirim.
+  if (look) {
+    const link = look === 'paper' ? 'pa__link' : 'pm-link';
     return (
-      <div className="pa__code">
+      <div className={look === 'paper' ? 'pa__code' : 'pm__code'}>
         <form onSubmit={submit} noValidate>
           <label htmlFor={inputId} className="sr-only">{t('Code from the email', 'Kode dari email')}</label>
           {digits}
@@ -169,12 +170,12 @@ const EmailCodeEntry: React.FC<Props> = ({
         {notice && !error && <p role="status">{notice}</p>}
         <p id={hintId}>
           {t('Not there? Check Spam or Promotions, then', 'Belum masuk? Cek Spam atau Promosi, lalu')}{' '}
-          <button type="button" className="pa__link" onClick={() => void resend()} disabled={sending || cooldown > 0 || done}>
+          <button type="button" className={link} onClick={() => void resend()} disabled={sending || cooldown > 0 || done}>
             {sending ? t('sending…', 'sedang mengirim…') : cooldown > 0 ? t(`resend in ${cooldown}s`, `kirim ulang dalam ${cooldown} detik`) : t('resend it', 'kirim ulang')}
           </button>
         </p>
         {onChangeEmail && !done && (
-          <p><button type="button" className="pa__link" onClick={onChangeEmail}>{t('Wrong address? Change the email', 'Salah alamat? Ubah email')}</button></p>
+          <p><button type="button" className={link} onClick={onChangeEmail}>{t('Wrong address? Change the email', 'Salah alamat? Ubah email')}</button></p>
         )}
       </div>
     );

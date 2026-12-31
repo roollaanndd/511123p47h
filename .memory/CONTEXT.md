@@ -1,5 +1,12 @@
 # SurePath Session Context
-**Updated:** 2026-12-30 (v2.100.0 Order mitra dari pengajuan sampai e-polis)
+**Updated:** 2026-12-31 (panduan desain v4, dicocokkan dengan v2.104.1)
+
+## Desain: satu sumber
+
+- `docs/DESIGN_SYSTEM.md` v4 memuat semua permukaan. Baca §0 sampai §11, lalu bab yang disentuh. Keputusan pemilik ada di §11, dokumen lama di §28 adalah arsip.
+- Setiap rilis yang mengubah tampilan memperbarui panduan itu di PR yang sama (§27). Yang belum disetujui pemilik ditulis sebagai *Usulan*.
+- Layar masuk B2B, asuransi, dan Admin punya tempat isian di §21.2 sampai §21.4. PR yang menayangkannya mengisinya.
+- Sejak v2.100.1: portal nasabah ditutup sementara (`docs/PORTAL_NASABAH.md`). v2.101.0: ajakan memasang di website. v2.102.0: layar masuk mitra dengan foto. v2.104.0: email sepuluh desain (`docs/EMAIL_DESIGN.md`).
 
 ## 30 Des 2026 — v2.100.0 Order, keputusan asuransi, dan perbaikan
 
@@ -180,7 +187,7 @@
 ## 24 Des 2026 — v2.74.0 pengenalan Apps Mitra, kertas berlapis
 
 - Pemilik memilih arah A "Kertas berlapis" dari tiga arah. Set 6 adegan di `public/art/kertas/`, dibuat dengan `scripts/art/kertas/kertas.py` (Blender), dipasang lewat `components/agent/ui/PaperScene.tsx`.
-- `AgentWelcome` tampil sebelum masuk hanya di HP yang belum pernah dipakai mitra (`welcomeState.ts`, kunci `SP_AGENT_WELCOME_SEEN`). Tur setelah masuk (`AgentWelcomeTour`) melewati dua langkah pertama bagi yang sudah melihatnya.
+- Sebelum masuk, HP melihat layar depan berfoto (`AgentCover`, v2.102.0), lalu formulirnya di atas foto yang sama. `AgentWelcome` dibuka dari sana lewat "Cara kerjanya", hanya di HP yang belum pernah dipakai mitra (`welcomeState.ts`, kunci `SP_AGENT_WELCOME_SEEN`). Tur setelah masuk (`AgentWelcomeTour`) melewati dua langkah pertama bagi yang sudah melihatnya.
 
 ## 24 Des 2026 — v2.73.0 Apps Mitra bersih (Tahap 1 dari 4)
 

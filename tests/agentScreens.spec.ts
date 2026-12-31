@@ -306,7 +306,7 @@ test.describe('Apps Mitra bersih · hp', () => {
       route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
   }
 
-  test('sambutan kertas berlapis lalu formulir masuk', async ({ page }) => {
+  test('layar depan berfoto, pengenalan, lalu formulir masuk', async ({ page }) => {
     test.setTimeout(90_000);
     const errors: string[] = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -315,8 +315,16 @@ test.describe('Apps Mitra bersih · hp', () => {
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
     const splash = page.locator('.sp-splash');
     if (await splash.isVisible({ timeout: 8_000 }).catch(() => false)) await shot(page, 'pembuka');
+    const cover = page.getByTestId('agent-cover');
+    await expect(cover).toBeVisible({ timeout: 25_000 });
+    await expectCoverFits(page);
+    await page.waitForTimeout(2_800);
+    await shot(page, 'depan');
+
+    // HP baru bisa melihat tiga layar pengenalan dari sini.
+    await cover.getByRole('button', { name: 'Cara kerjanya' }).click();
     const welcome = page.getByTestId('agent-welcome');
-    await expect(welcome).toBeVisible({ timeout: 25_000 });
+    await expect(welcome).toBeVisible({ timeout: 15_000 });
     await page.waitForTimeout(1_200);
     for (const n of [1, 2, 3]) {
       await welcome.getByRole('button', { name: `Layar ${n} dari 3` }).click();
@@ -326,14 +334,51 @@ test.describe('Apps Mitra bersih · hp', () => {
     }
     await welcome.getByRole('button', { name: 'Masuk' }).click();
     await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 15_000 });
-    await page.waitForTimeout(700);
-    await shot(page, 'masuk');
-    // Kunjungan berikutnya langsung ke formulir.
+
+    // Kunjungan berikutnya: layar depan tanpa pengenalan, lalu formulirnya di atas foto yang sama.
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 25_000 });
-    await expect(welcome).toHaveCount(0);
+    await expect(cover).toBeVisible({ timeout: 25_000 });
+    await expect(cover.getByRole('button', { name: 'Cara kerjanya' })).toHaveCount(0);
+    await cover.getByRole('button', { name: 'Masuk' }).click();
+    await expect(page.locator('input[type="email"]').first()).toBeVisible({ timeout: 15_000 });
+    await expect(cover).toHaveCount(0);
+    await page.waitForTimeout(1_200);
+    await expectPartnerFits(page);
+    await expectCarInView(page);
+    await shot(page, 'masuk');
     expect(errors, errors.join('\n')).toEqual([]);
   });
+
+  /** Fotonya termuat dan menutup layar; tulisan dan tombolnya utuh tanpa menggulir. */
+  async function expectCoverFits(page: Page) {
+    const photo = page.locator('.pa-stage__cam img');
+    await expect.poll(() => photo.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
+    const seen = await photo.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      return { left: box.left, top: box.top, right: box.right - window.innerWidth, bottom: box.bottom - window.innerHeight, wide: document.documentElement.scrollWidth - window.innerWidth };
+    });
+    expect(seen.left).toBeLessThanOrEqual(0.5);
+    expect(seen.top).toBeLessThanOrEqual(0.5);
+    expect(seen.right).toBeGreaterThanOrEqual(-0.5);
+    expect(seen.bottom).toBeGreaterThanOrEqual(-0.5);
+    expect(seen.wide).toBeLessThanOrEqual(0);
+    const cover = page.getByTestId('agent-cover');
+    await expect(cover.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
+    for (const name of ['Daftar jadi mitra', 'Masuk']) await expect(cover.getByRole('button', { name })).toBeInViewport({ ratio: 1 });
+  }
+
+  /** Mobilnya terlihat utuh di antara baris logo dan tepi lembar formulir. */
+  async function expectCarInView(page: Page) {
+    const seen = await page.evaluate(() => {
+      const car = (document.querySelector('.pa-stage__car') as HTMLElement).getBoundingClientRect();
+      const sheet = (document.querySelector('.pa__sheet') as HTMLElement).getBoundingClientRect();
+      return { left: car.left, right: car.right - window.innerWidth, top: car.top, gap: sheet.top - car.bottom };
+    });
+    expect(seen.left).toBeGreaterThanOrEqual(-8);
+    expect(seen.right).toBeLessThanOrEqual(8);
+    expect(seen.top).toBeGreaterThanOrEqual(36);
+    expect(seen.gap).toBeGreaterThanOrEqual(-20);
+  }
 
   /** Gambar termuat, menutup lebar layar, dan diteruskan ke balik panel putih;
    *  tombol tetap terlihat tanpa menggulir. */
@@ -356,11 +401,17 @@ test.describe('Apps Mitra bersih · hp', () => {
   }
 
   for (const [w, h] of [[320, 568], [360, 640], [375, 667], [412, 915], [430, 932]] as const) {
-    test(`sambutan utuh di ${w}x${h}`, async ({ page }) => {
+    test(`layar depan dan pengenalan utuh di ${w}x${h}`, async ({ page }) => {
       test.setTimeout(60_000);
       await page.setViewportSize({ width: w, height: h });
       await installSignedOut(page);
       await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
+      const cover = page.getByTestId('agent-cover');
+      await expect(cover).toBeVisible({ timeout: 25_000 });
+      await expectCoverFits(page);
+      await page.waitForTimeout(2_600);
+      await shot(page, `depan-${w}x${h}`);
+      await cover.getByRole('button', { name: 'Cara kerjanya' }).click();
       const welcome = page.getByTestId('agent-welcome');
       await expect(welcome).toBeVisible({ timeout: 25_000 });
       await page.waitForTimeout(1_200);
@@ -450,7 +501,8 @@ test.describe('Apps Mitra bersih · hp', () => {
     await installSignedOut(page);
     await page.addInitScript(() => localStorage.setItem('SP_AGENT_WELCOME_SEEN', '1'));
     await page.goto('/agapps', { waitUntil: 'domcontentloaded' });
-    await expect(page.getByLabel('Alamat email')).toBeVisible({ timeout: 25_000 });
+    await page.getByTestId('agent-cover').getByRole('button', { name: 'Masuk' }).click({ timeout: 25_000 });
+    await expect(page.getByLabel('Alamat email')).toBeVisible({ timeout: 15_000 });
 
     // Kata sandi salah: jalan lain langsung terlihat.
     let refusal = { code: 'invalid_credentials', msg: 'Invalid login credentials' };
