@@ -1,5 +1,19 @@
 # SurePath - Changelog
 
+## v2.110.0 - 2026-12-31
+
+### Pop-up Tahun Baru di website dan Apps Mitra
+
+Permintaan pemilik 31 Des 2026: pop-up bergaya iklan untuk ucapan Tahun Baru, bergerak, menutup sendiri setelah beberapa detik, dan bisa ditutup manual.
+
+- **Adegannya**: malam terakhir 2026, mobil melaju di jalan, angka 6 berbalik menjadi 7, lalu tirai malam naik dan matahari terbit di atas "Selamat Tahun Baru 2027". Lapisan kertasnya sama dengan kartu ucapan yang sudah disetujui, 160 KB seluruhnya, dan baru diunduh setelah halamannya tenang.
+- **Menutup**: sendiri setelah 12 detik dengan hitungan yang terlihat di tombol tutup, atau lebih dulu lewat tombol itu, area di luar kartu, atau Escape. Hitungannya berhenti selama kartunya disorot atau ditahan, dan seterusnya bila papan ketik dipakai.
+- **Kapan tampil**: sekali di website dan sekali di Apps Mitra untuk tiap HP atau komputer, 31 Desember 2026 sampai 7 Januari 2027, lalu berhenti sendiri. Di Apps Mitra hanya di Beranda. Tidak pernah di layar masuk, PIN, beli, pembayaran, kontak, kalkulator, dan halaman hukum, dan tidak selagi ada lembar lain atau isian yang sedang diketik.
+- **Satu pop-up sekali buka**: selama ucapannya tampil, lembar pasang aplikasi menunggu kunjungan berikutnya. Di website HP, tombol ucapannya langsung membuka pemasangan, dan bilah serta tombol Pasang tetap ada.
+- `?popup=tahun-baru` di alamat website atau `/agapps` membuka ucapannya lagi untuk dilihat.
+- Tidak ada perubahan server atau database. Yang disimpan hanya berapa kali sudah tampil, di perangkatnya.
+- **Uji**: `popupIklan`, `popupIklanKartu`, `tests/popupIklan.spec.ts`.
+
 ## v2.108.0 - 2026-12-31
 
 ### Jejak aktivitas: satu catatan untuk email, pengajuan, uang, akses, dan pengaturan

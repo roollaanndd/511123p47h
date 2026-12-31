@@ -222,6 +222,12 @@ Pakai yang sudah ada. Menyalin komponen bersama ke portal lain dengan nama baru 
 
 **Ukuran tombol**: minimal 44 px untuk disentuh, 48 px untuk aksi utama di HP, 52 px di website. Label satu baris, paling banyak tiga kata, dimulai dengan kata kerja.
 
+**Pop-up bergaya iklan** (`components/shared/iklan/`, `src/styles/popup-iklan.css`, aturannya di `services/popupIklan.ts`, v2.110.0). Satu kartu di tengah: adegan kertas yang bergerak, satu kalimat, satu tombol. Di laptop adegan dan kalimatnya berdampingan.
+- Menutup sendiri dengan hitungan yang terlihat di tombol tutup, dan selalu bisa ditutup lebih dulu lewat tombol, area luar, atau Escape. Hitungan berhenti selagi disorot, ditahan, atau dijalankan dengan papan ketik.
+- Paling banyak satu setiap kali situs atau aplikasi dibuka, tidak berulang ke orang yang sama, dan punya tanggal berhenti bila isinya musiman. Ajakan pasang mengalah dulu.
+- Tidak di layar masuk, PIN, isian, beli, atau pembayaran, dan tidak menumpuk di atas lembar lain.
+- Gambarnya diunduh setelah layar tenang, di bawah 200 KB per adegan.
+
 ### 8.1 Keadaan yang wajib ada
 
 Setiap layar yang memuat data punya semuanya, dalam urutan ini:
@@ -271,6 +277,7 @@ Yang tertulis di sini mengalahkan tips, selera, dan skill desain mana pun. Tamba
 
 | Tanggal | Keputusan |
 |---|---|
+| 31 Des 2026 | Ucapan Tahun Baru dan ajakan main game tampil sebagai pop-up bergaya iklan: bergerak, menutup sendiri, dan bisa ditutup manual. Ucapan di website dan aplikasi, game hanya di aplikasi |
 | 31 Des 2026 | Layar masuk memakai foto asli yang interaktif. Tiap portal punya layarnya sendiri, dan yang untuk laptop dirancang untuk laptop |
 | 31 Des 2026 | Semua email memakai desain kartu menurut jenis kabarnya, dan desainnya tersimpan untuk email berikutnya |
 | 30 Des 2026 | Portal nasabah ditutup sementara |
@@ -706,6 +713,7 @@ Berkas: `AgentCover.tsx`, `auth/PartnerStage.tsx`, `auth/PartnerShell.tsx`, `age
 | Bahasa | Indonesia dan Inggris berdampingan lewat `t('Indonesia', 'English')`. Tidak ada teks yang hanya satu bahasa |
 
 - **Ajakan memasang** (`src/pages/site/pasang/`, `services/ajakanPasang.ts`): lembar yang terbuka sendiri di HP, selalu punya jalan keluar yang jelas, dan muncul lagi setelah 1, 3, lalu 7 hari. Tidak muncul di tautan klien, halaman hukum, komputer, dan halaman pertama pengunjung dari mesin pencari.
+- **Pop-up bergaya iklan** (§8): hanya di halaman yang tidak memuat isian, dan mulai halaman kedua untuk pengunjung dari mesin pencari.
 - **Isi halaman jujur**: hanya produk yang benar bisa dibeli yang punya tombol beli. Yang lain tertulis "Segera hadir". Tanpa testimoni, angka, atau penghargaan karangan.
 - **Kecepatan**: gambar terbesar di layar pertama dimuat lebih dulu, sisanya belakangan. Hurufnya dari `/fonts/`, bukan dari luar.
 
