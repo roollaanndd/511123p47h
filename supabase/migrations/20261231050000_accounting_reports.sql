@@ -221,6 +221,9 @@ begin
   r := r || jsonb_build_object('key','PEMINDAHAN_TUNTAS','ok', a = 0, 'level','PERLU_DILIHAT','diff', a);
   select count(*), coalesce(sum(x.n),0) into n, a from (select l.order_id, sum(l.credit-l.debit) n from public.sp_acc_lines l where l.account_code = '2110' and exists (select 1 from public.sp_acc_events e where e.event_key = 'policy_earned:'||l.order_id and e.status = 'DIBUKUKAN') group by 1 having sum(l.credit-l.debit) <> 0) x;
   r := r || jsonb_build_object('key','KELEBIHAN_BAYAR','ok', n = 0, 'level','PERLU_DILIHAT','count', n, 'diff', a);
+  -- Komisi mitra dari order yang sudah batal tidak boleh tertinggal sebagai aset.
+  select count(*), coalesce(sum(x.n),0) into n, a from (select sum(l.debit - l.credit) n from public.sp_acc_lines l join public.sp_policy_orders o on o.id = l.order_id where l.account_code = '1330' and o.status in ('CANCELLED','REJECTED') group by l.order_id having sum(l.debit - l.credit) <> 0) x;
+  r := r || jsonb_build_object('key','KOMISI_TERTAHAN','ok', n = 0, 'level','PERLU_DILIHAT','count', n, 'diff', a);
   select count(*) into n from public.sp_acc_statements where voided_at is null and confirmed_at is null and uploaded_at < now() - interval '3 days';
   r := r || jsonb_build_object('key','MUTASI_DIPASTIKAN','ok', n = 0, 'level','PERLU_DILIHAT','count', n);
 

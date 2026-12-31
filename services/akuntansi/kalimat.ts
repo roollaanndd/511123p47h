@@ -16,7 +16,7 @@ export const NAMA_PERAN: Record<string, string> = { MASTER_ADMIN: 'Master Admin'
 
 export const NAMA_KEJADIAN: Record<string, string> = {
   PREMIUM_RECEIVED: 'Premi diterima', PREMIUM_REFUNDED: 'Premi dikembalikan', PREMIUM_VOIDED: 'Pembayaran salah catat', POLICY_EARNED: 'Polis terbit dan lunas', COMMISSION_DUE: 'Komisi dari asuransi', POLICY_CANCELLED: 'Polis dibatalkan',
-  AGENT_WALLET: 'Dompet mitra', COIN: 'Koin mitra', AGENT_PAID_OUT: 'Pencairan mitra', PAYOUT_FAILED: 'Pencairan mitra ditolak bank', PROVIDER_EVENT: 'Biaya penyedia',
+  AGENT_WALLET: 'Dompet mitra', COIN: 'Koin mitra', AGENT_PAID_OUT: 'Pencairan mitra', PAYOUT_FAILED: 'Pencairan mitra ditolak bank', PROVIDER_EVENT: 'Biaya penyedia', DEFERRED_COST: 'Komisi dari polis batal',
 };
 const SEBAB: Record<string, string> = {
   TARIF_KOMISI_KOSONG: 'Tarif komisi asuransinya belum ada saat polis ini dibuat. Isi komisinya sesuai perhitungan dari asuransi.',
@@ -44,6 +44,7 @@ export const CEK: Record<string, { baik: string; masalah: (c: HasilCek, uang: (n
   TITIPAN_TERTUTUP: { baik: 'Uang titipan nasabah utuh', masalah: (c, u) => `Uang titipan nasabah kurang ${u(Math.abs(c.diff ?? 0))}` },
   TITIPAN_TERPISAH: { baik: 'Uang titipan ada di rekening titipan', masalah: (c, u) => `${u(Math.abs(c.diff ?? 0))} uang titipan ada di luar rekening titipan` },
   PEMINDAHAN_TUNTAS: { baik: 'Pemindahan antar rekening tuntas', masalah: (c, u) => `Pemindahan antar rekening belum lengkap, ${u(Math.abs(c.diff ?? 0))}` },
+  KOMISI_TERTAHAN: { baik: 'Komisi dari polis batal sudah dibereskan', masalah: (c, u) => `${u(Math.abs(c.diff ?? 0))} komisi dari ${c.count} polis batal masih tertahan` },
   KELEBIHAN_BAYAR: { baik: 'Tidak ada uang nasabah yang perlu dikembalikan', masalah: (c, u) => `${u(Math.abs(c.diff ?? 0))} dari ${c.count} order perlu dikembalikan ke nasabah` },
   MUTASI_DIPASTIKAN: { baik: 'Semua berkas mutasi sudah dipastikan', masalah: (c) => `${c.count} berkas mutasi belum dipastikan orang kedua` },
   SUMBER_TIDAK_BERUBAH: { baik: 'Pembayaran tidak berubah setelah dibukukan', masalah: (c) => `${c.count} transaksi berubah setelah dibukukan` },

@@ -66,6 +66,7 @@ select t.cek_gagal('update public.sp_policy_orders set insurer_id = ''00000000-0
 select t.cek_gagal('update public.sp_policy_revenue set ojk_commission_amount = 1 where ojk_commission_amount = 700000', 'SUMBER_TIDAK_BERUBAH');
 select t.cek_gagal('update public.sp_coin_ledger set rp_value = rp_value + 1 where type = ''EARNED''', 'SUMBER_TIDAK_BERUBAH');
 select t.cek_gagal($q$select public.sp_acc_post('MANUAL','UJI','pindah-gantung', public.sp_acc_today(), 'Pemindahan menggantung', '[{"a":"1180","d":5000},{"a":"1190","c":5000}]')$q$, 'PEMINDAHAN_TUNTAS');
+select t.cek_gagal($q$select public.sp_acc_post('MANUAL','UJI','komisi-tertahan', public.sp_acc_today(), 'Komisi tertahan', jsonb_build_array(jsonb_build_object('a','1330','d',7000,'order_id',(select id from public.sp_policy_orders where client_name = 'Nasabah F')), '{"a":"2130","c":7000}'::jsonb))$q$, 'KOMISI_TERTAHAN');
 
 -- Tutup buku.
 do $$

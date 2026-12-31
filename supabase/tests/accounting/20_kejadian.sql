@@ -125,6 +125,18 @@ begin
   perform public.sp_acc_sync();
   perform t.sama('dilepas saat terbit', t.saldo('1330'), 0::numeric);
   perform t.sama('jadi beban', t.saldo('5110') + t.saldo('5130'), v + 93000);
+  -- Lalu dibatalkan sebagai salah catat, sementara Rp40.000 komisinya telanjur ditarik mitra: yang tidak kembali tetap menjadi beban.
+  update public.sp_payments set status = 'VOID', updated_at = now() where order_id = o;
+  update public.sp_policy_orders set status = 'CANCELLED', updated_at = now() where id = o;
+  insert into public.sp_wallet_transactions(agent_id,type,amount,balance_after,reference_id,reference_type) values (ag,'COMMISSION_REVERSAL',-50000,140000,o,'ORDER_REVERSAL');
+  insert into public.sp_coin_ledger(agent_id,type,coins,rp_value,order_id) values (ag,'ADJUSTED',-3,-3000,o);
+  update public.sp_agent_wallets set balance = balance - 50000;
+  perform public.sp_acc_sync();
+  perform t.sama('batal: tidak ada yang tertahan', t.saldo('1330'), 0::numeric);
+  perform t.sama('batal: komisi yang tidak kembali jadi beban', t.saldo('5110') + t.saldo('5130'), v + 40000);
+  perform t.sama('batal: akun lain bersih', (select coalesce(sum(abs(x.n)),0) from (select sum(debit-credit) n from public.sp_acc_lines where order_id = o and account_code not in ('5110','2130') group by account_code) x), 0::numeric);
+  r := public.sp_acc_sync();
+  perform t.sama('batal: tidak diulang', (select count(*)::int from public.sp_acc_journals where source_type = 'DEFERRED_COST' and source_id like o::text||'%'), 1);
 
   -- Nasabah membayar langsung ke asuransi: ikut aturan asuransinya, tidak ada titipan, biaya layanan ditagih.
   insert into public.sp_insurers(id,code,name) values (lsg,'LSG','Asuransi Langsung');

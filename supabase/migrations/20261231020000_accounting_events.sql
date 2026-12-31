@@ -434,6 +434,36 @@ begin
   return v_id;
 end $$;
 
+/*
+  Order batal yang komisi atau koinnya masih tertahan di 1330 (misalnya mitra telanjur menarik dananya, atau
+  jurnal terbitnya dibalik setelah dompetnya): pendapatannya tidak akan datang, jadi sisanya diakui sebagai
+  beban sekarang, bukan dibiarkan tampak seperti aset. Bila mitra mengembalikannya nanti, bebannya berkurang lagi.
+*/
+create or replace function public.sp_acc_release_deferred() returns integer
+language plpgsql security definer set search_path = public, pg_temp as $$
+declare o record; v_lines jsonb; v_n int := 0; v_no text;
+begin
+  for o in
+    select l.order_id, max(p.order_number) no, greatest(max(j.event_date), max(public.sp_acc_wib(p.updated_at))) d
+      from public.sp_acc_lines l join public.sp_acc_journals j on j.id = l.journal_id join public.sp_policy_orders p on p.id = l.order_id
+     where l.account_code = '1330' and p.status in ('CANCELLED','REJECTED')
+       -- Selama masih ada kejadian order ini yang belum dibukukan, tunggu.
+       and not exists (select 1 from public.sp_acc_events e where e.status in ('MENUNGGU','GAGAL') and (e.source_id = l.order_id::text or e.payload->>'ref' = l.order_id::text or e.payload->>'order_id' = l.order_id::text))
+     group by l.order_id having sum(l.debit - l.credit) <> 0 order by l.order_id
+  loop
+    select coalesce(jsonb_agg(x.b), '[]'::jsonb) into v_lines from (
+      select b.b from (
+        select l.tag, l.agent_id, l.insurer_id, l.product_type, sum(l.debit - l.credit) n from public.sp_acc_lines l where l.account_code = '1330' and l.order_id = o.order_id group by 1,2,3,4 having sum(l.debit - l.credit) <> 0
+      ) g cross join lateral (select jsonb_strip_nulls(jsonb_build_object('order_id', o.order_id, 'agent_id', g.agent_id, 'insurer_id', g.insurer_id, 'product_type', g.product_type)) x) k
+      cross join lateral jsonb_array_elements(public.sp_acc_pack(public.sp_acc_l(replace(g.tag, 'TAHAN_', ''), greatest(g.n,0), greatest(-g.n,0), k.x), public.sp_acc_l('1330', greatest(-g.n,0), greatest(g.n,0), k.x || jsonb_build_object('tag', g.tag)))) b(b)
+    ) x;
+    select o.order_id::text || ':' || count(*) + 1 into v_no from public.sp_acc_journals where source_type = 'DEFERRED_COST' and source_id like o.order_id::text || ':%';
+    perform public.sp_acc_post('OTOMATIS', 'DEFERRED_COST', v_no, least(o.d, public.sp_acc_today()), 'Komisi dan koin mitra dari polis batal' || coalesce(', ' || o.no, ''), v_lines);
+    v_n := v_n + 1;
+  end loop;
+  return v_n;
+end $$;
+
 -- ── Sinkron ─────────────────────────────────────────────────────────────────
 create or replace function public.sp_acc_sync(p_limit integer default 400) returns jsonb
 language plpgsql security definer set search_path = public, pg_temp as $$
@@ -456,6 +486,8 @@ begin
       v_fail := v_fail + 1;
     end;
   end loop;
+  -- Bila langkah ini gagal, kejadian lain tetap terbukukan. Pemeriksaan harian (KOMISI_TERTAHAN) yang menyebutnya.
+  begin perform public.sp_acc_release_deferred(); exception when others then v_fail := v_fail + 1; end;
   return jsonb_build_object('new', v_new, 'done', v_ok, 'need_data', v_wait, 'failed', v_fail);
 end $$;
 
