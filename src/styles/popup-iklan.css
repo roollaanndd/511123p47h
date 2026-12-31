@@ -59,7 +59,7 @@ html.dark .pi-tirai--app { --pi-kartu: #1C1F1D; --pi-tinta: #F0F2F4; --pi-tinta-
 .tb-malam { transform: scaleX(-1); }
 .tb-kelip { position: absolute; width: 4.6%; margin: -2.3% 0 0 -2.3%; opacity: 0; animation: tb-kelip 2.4s ease-in-out infinite; }
 .tb-surya { animation: tb-terbit 1.7s 3.6s cubic-bezier(.3, 1.25, .5, 1) backwards; }
-.tb-awan { animation: tb-hanyut 9s 4s ease-in-out infinite alternate; }
+.tb-awan { transform: scale(1.04); animation: tb-hanyut 9s 4s ease-in-out infinite alternate; }
 .tb-kembang { position: absolute; aspect-ratio: 1; margin: -9% 0 0 0; transform: translateX(-50%); }
 .tb-kembang svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; filter: drop-shadow(0 2px 2px rgb(6 28 14 / .4)); animation: tb-mekar 1.35s var(--mulai) cubic-bezier(.12, .7, .3, 1) both; }
 .tb-kembang svg + svg { animation-delay: calc(var(--mulai) + .1s); }
@@ -84,7 +84,7 @@ html.dark .pi-tirai--app { --pi-kartu: #1C1F1D; --pi-tinta: #F0F2F4; --pi-tinta-
 @keyframes tb-tirai { from { transform: translateY(0); } }
 @keyframes tb-kelip { 0%, 100% { opacity: 0; transform: scale(.3); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } }
 @keyframes tb-terbit { from { transform: translateY(70%); } }
-@keyframes tb-hanyut { from { transform: translateX(-1.4%); } to { transform: translateX(1.4%); } }
+@keyframes tb-hanyut { from { transform: translateX(-1.4%) scale(1.04); } to { transform: translateX(1.4%) scale(1.04); } }
 @keyframes tb-mekar { 0% { opacity: 1; transform: scale(.04) rotate(-14deg); } 48% { opacity: 1; transform: scale(.94); } 100% { opacity: 0; transform: translateY(5%) scale(1.06) rotate(3deg); } }
 @keyframes tb-huruf { from { opacity: 0; transform: translateY(46%) scale(.9); } }
 @keyframes tb-lonjak { 38% { transform: translateY(-9%) scale(1.02, 1.03); } 72% { transform: translateY(0) scale(1.03, .97); } }

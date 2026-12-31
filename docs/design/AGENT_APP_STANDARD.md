@@ -175,6 +175,7 @@ Permintaan pemilik 30 Desember 2026: layar beli mobil dirapikan, dan mitra yang 
 - Hanya di Beranda yang sudah selesai dimuat, tanpa lembar, laci, atau panduan lain yang terbuka (`PemutarPopup` di `AgentPortal.tsx`, aturannya di `services/popupIklan.ts`).
 - Paling banyak satu setiap aplikasi dibuka. Bila pop-up tampil, `AgentInstallNudge` menunggu pembukaan berikutnya; kartu pasang di Beranda tetap ada.
 - Panduan penunjuk menunggu sampai kartunya tertutup, lalu melanjutkan sendiri.
+- Ajakan main (v2.111.0): paling cepat 4 jam setelah aplikasi pertama dibuka atau setelah pop-up lain, dan sekali lagi seminggu kemudian hanya bila gamenya belum pernah dimainkan. Tombolnya ke menu Game.
 
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 

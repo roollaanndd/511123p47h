@@ -227,6 +227,7 @@ Pakai yang sudah ada. Menyalin komponen bersama ke portal lain dengan nama baru 
 - Paling banyak satu setiap kali situs atau aplikasi dibuka, tidak berulang ke orang yang sama, dan punya tanggal berhenti bila isinya musiman. Ajakan pasang mengalah dulu.
 - Tidak di layar masuk, PIN, isian, beli, atau pembayaran, dan tidak menumpuk di atas lembar lain.
 - Gambarnya diunduh setelah layar tenang, di bawah 200 KB per adegan.
+- Ajakan main (`AdeganGame.tsx`, `popup-game.css`, v2.111.0) memakai gambar game yang sudah ada. Jumlah ubin di lantai dan angka di kalimatnya mengikuti `AGENT_GAMES`; tesnya gagal bila game ditambah tanpa memperbarui keduanya. Tidak menjanjikan hadiah.
 
 ### 8.1 Keadaan yang wajib ada
 

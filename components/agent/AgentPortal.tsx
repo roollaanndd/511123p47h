@@ -1032,7 +1032,7 @@ const AgentPortal: React.FC<Props> = ({ agent: account, onLogout, lang }) => {
       {agreementOk !== null && !showOnboarding && !showActivated && !popup.aktif && <AgentInstallNudge userId={agent?.id} lang={lang} />}
       {popup.rencana && (
         <PemutarPopup
-          rencana={popup.rencana} tempat="app" en={lang === Language.EN}
+          rencana={popup.rencana} tempat="app" en={lang === Language.EN} onMain={() => handleTabChange('game')}
           siap={activeTab === 'home' && !loading && agreementOk !== null && trustRead && !showOnboarding && !showActivated && !showNotifications && !accountOpen && !pinSetup}
         />
       )}
