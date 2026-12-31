@@ -13,6 +13,7 @@ import * as Sentry from '@sentry/react';
 import App from '../../App';
 import '../../styles.css';
 import '../styles/portal-modernization.css';
+import '../styles/sp-clear.css';
 import { registerPwaServiceWorker } from '../../services/pwaRegistration';
 
 // Role entry pages are installable entry points too. Register the same worker
