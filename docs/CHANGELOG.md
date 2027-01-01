@@ -1,5 +1,26 @@
 # SurePath - Changelog
 
+## v2.115.0 - 2027-01-01
+
+### Website pemasaran: tiga pintu dan tulisan yang sesuai dengan yang dikerjakan SurePath
+
+- **Tiga pintu**: Beranda kini ditujukan ke perusahaan (bank, fintech, perusahaan pembiayaan, pemilik armada), mitra, dan perusahaan asuransi. Bagian untuk nasabah dihapus karena portal nasabah sedang ditutup. Menu atas: Home, Perusahaan, Mitra, Perusahaan Asuransi, Teknologi AI, Tentang.
+- **Halaman baru `/perusahaan`**: premi tiap unit dari tarif OJK, impor armada dari Excel, foto STNK dibaca AI, pemeriksaan foto survei, Kalender Armada, klaim, dan cara mulai lewat WhatsApp atau email. Masuk sitemap dan prerender.
+- **Tulisan diperiksa terhadap kode dan server**: klaim yang tidak berjalan dihapus (pembayaran online, rata-rata klaim, pelatihan online, prospek gratis, harga perjalanan, white-label), tarif OJK di blog disamakan dengan `services/ojkRates.ts`, halaman Mitra, Perusahaan Asuransi, Karir, Cara Kerja, Tentang, dan Teknologi AI ditulis ulang.
+- **Sapaan "Anda"** di semua halaman pemasaran, sesuai panduan desain §26.
+- **Keamanan dependensi**: `ws` naik ke 8.23.4 di `package-lock.json` karena ada peringatan keamanan baru untuk versi 8.23.1 (dipakai pustaka AI di server).
+- **WhatsApp ikut saklar v2.108.1**: tombol di halaman `/perusahaan` dan ajakan konsultasi di Kontak memakai `surepathWhatsAppUrl()`; selama WhatsApp SurePath dimatikan, semuanya lewat email halo@.
+- **Indeks**: lima produk "Segera hadir" dan halaman Karir tidak diindeks lagi; judul, deskripsi, `llms.txt`, dan isi `noscript` diperbarui.
+
+### Website pemasaran: warna segar dan tulisan yang lebih ringkas
+
+- **Tidak lagi putih polos** (permintaan pemilik): hero memakai langit hijau muda dengan cahaya kuning matahari, matahari kertas, daun kertas yang melayang pelan, dan tiga lapis bukit kertas di tepi bawah. Hijau hutan dari logo jadi pita penuh untuk "Cara beli" dan kartu ajakan terakhir, kuning muda untuk "Hitung premi", hijau daun muda untuk bagian Pathy dan bagian kedua di semua halaman. Footer kini hijau hutan dengan bukit di atasnya.
+- **Bingkai video transparan**: gambar bingkai kertas digambar ulang tembus pandang di luar bingkai (berkas baru `bingkai-kertas-*.webp`, 26 sampai 45 KB): kertas bingkai, pohon, dan mobil tetap utuh, bayangannya hijau gelap tanpa pinggiran pucat. Video kini dipotong tepat di lubang bingkai dengan topeng `bingkai-lubang.png` (6 KB), jadi tidak keluar dari kertasnya di atas latar berwarna, dan kotaknya dipasang pas di lubang supaya isi video lebih banyak terlihat.
+- **Kartu pilihan berwarna**: kartu tiga pintu punya warna lembut yang memudar pelan ke bawah, tanpa garis tegas yang memotong judul.
+- **Semua halaman**: hero tiap halaman, Blog, dan Kalkulator ikut memakai latar langit dan daun. Komponen baru `PaperHills`, `PaperLeaves`, dan `PaperSun` di `src/pages/site/kertas.tsx`; daun berhenti bergerak saat gerak dikurangi, dan daun di sisi kiri disembunyikan di HP supaya tidak berada di belakang tulisan.
+- **Tulisan diperiksa ulang**: halaman Teknologi AI dipangkas dari delapan kemampuan dan enam pengaman yang panjang menjadi lima kemampuan dan tiga pengaman dalam bahasa sehari-hari. Fitur untuk produk kesehatan yang belum dijual dan alat internal tidak lagi ditampilkan. Tahun berdiri yang tidak bisa dipastikan dihapus dari halaman Tentang, janji yang tidak ada di produk (laporan berkala, konsultasi tanpa target penjualan) diganti yang benar ada, salah ketik "berijin" diperbaiki.
+- **Hanya tampilan dan tulisan**: login, pendaftaran, pembayaran, dan data tidak berubah. Tidak ada paket baru.
+
 ## v2.113.0 - 2027-01-01
 
 ### Rincian premi satu lembar, berlogo asuransi, bisa diunduh sebagai gambar

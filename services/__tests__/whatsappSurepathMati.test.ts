@@ -14,7 +14,7 @@ describe('saklar WhatsApp SurePath', () => {
 
   it('tidak ada tautan wa.me ke nomor SurePath yang ditulis langsung di layar', () => {
     const berkas = [
-      'src/pages/site/SiteLayout.tsx', 'src/pages/ContactPage.tsx', 'src/pages/ProductInfoPage.tsx',
+      'src/pages/site/SiteLayout.tsx', 'src/pages/ContactPage.tsx', 'src/pages/CompanyPage.tsx', 'src/pages/ProductInfoPage.tsx',
       'src/pages/PremiumCalculatorPage.tsx', 'components/customer/CustomerPortalClosed.tsx',
       'components/b2b/meja/MenuB2B.tsx', 'components/shared/PathyChat.tsx', 'components/ui/FloatingWhatsApp.tsx',
     ];

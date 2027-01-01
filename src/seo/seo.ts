@@ -54,88 +54,56 @@ const HOME_FAQ: Record<string, unknown> = {
         "name": "Apa itu SurePath?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "SurePath adalah platform teknologi yang membantu Anda membeli asuransi secara online. SurePath bukan perusahaan asuransi dan bukan pialang asuransi; polis diterbitkan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK. Saat ini yang sudah bisa dibeli adalah asuransi kendaraan; produk lain sedang disiapkan."
+          "text": "SurePath adalah platform teknologi dari PT Ruang Proteksi Indonesia untuk mengajukan asuransi kendaraan bagi perusahaan dan mitra. SurePath bukan perusahaan asuransi dan bukan pialang asuransi; polis diterbitkan dan klaim diputuskan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK."
         }
       },
       {
         "@type": "Question",
-        "name": "Bagaimana cara beli asuransi mobil online di SurePath?",
+        "name": "Bagaimana perusahaan mengasuransikan armada lewat SurePath?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Beli asuransi mobil online di SurePath sangat mudah: 1) Foto STNK Anda, AI kami akan otomatis mengisi data kendaraan. 2) Pilih jenis perlindungan (All Risk atau TLO) dan add-on seperti banjir, gempa, SRCC. 3) Pilih perusahaan asuransi dan bandingkan premi. 4) Bayar online lewat metode yang tampil saat checkout. Polis diterbitkan oleh perusahaan asuransi setelah pembayaran dan persetujuan."
+          "text": "Lewat Portal Perusahaan. Anda memasukkan kendaraan satu per satu atau mengunggah daftar dari Excel, premi tiap unit terhitung dari tarif armada perusahaan Anda, lalu berkas diteruskan ke perusahaan asuransi mitra. Akun Portal Perusahaan dibuka oleh tim SurePath setelah data perusahaan diperiksa."
         }
       },
       {
         "@type": "Question",
-        "name": "Berapa premi asuransi mobil di SurePath?",
+        "name": "Berapa premi asuransi kendaraan di SurePath?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Premi asuransi mobil di SurePath mengikuti tarif resmi OJK (SEOJK No. 6/SEOJK.05/2017). Premi bervariasi tergantung jenis kendaraan, tahun pembuatan, wilayah (Zona 1-3), dan jenis coverage (All Risk atau TLO). Gunakan kalkulator premi kami di /kalkulator untuk mendapatkan estimasi harga yang tepat."
+          "text": "Premi mengikuti tarif batas bawah OJK (SEOJK No. 6/SEOJK.05/2017) menurut jenis kendaraan, harga, wilayah (zona 1 sampai 3), dan perlindungan (komprehensif atau TLO). Kalkulator di /kalkulator memberi estimasi; premi akhir ditetapkan perusahaan asuransi."
         }
       },
       {
         "@type": "Question",
-        "name": "Apa perbedaan Asuransi All Risk dan TLO?",
+        "name": "Apa yang diperiksa AI SurePath?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Asuransi All Risk (Comprehensive) menanggung kerusakan akibat tabrakan, goresan, banjir, gempa, huru-hara, dan kehilangan total. Asuransi TLO (Total Loss Only) hanya menanggung kerusakan total (biaya perbaikan ≥ 75% nilai kendaraan) atau kehilangan. All Risk lebih mahal tapi proteksinya lebih lengkap. TLO lebih murah dan cocok untuk kendaraan tua."
+          "text": "Pathy membaca foto STNK untuk mengisi data kendaraan, mencocokkan pelat dan nomor rangka di foto dengan STNK, dan menolak foto yang ditandai dibuat AI atau pernah dipakai untuk kendaraan atau klaim lain. Hasilnya ikut di berkas, sedangkan keputusannya tetap di perusahaan asuransi."
         }
       },
       {
         "@type": "Question",
-        "name": "Bagaimana cara klaim asuransi di SurePath?",
+        "name": "Bagaimana cara menjadi mitra SurePath?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Klaim asuransi di SurePath bisa dilakukan langsung dari HP Anda. Upload foto kerusakan, AI kami akan menganalisis tingkat kerusakan dan estimasi biaya perbaikan. Isi formulir klaim digital, lalu klaim diteruskan ke perusahaan asuransi penerbit polis yang memutuskan klaim. Status klaim bisa Anda pantau di aplikasi."
+          "text": "Pasang aplikasi SurePath Mitra dari browser, daftar, dan lengkapi data Anda. Akses penuh dibuka setelah data diverifikasi. Besaran komisi terlihat di aplikasi sebelum menjual, dan perusahaan asuransi hanya menerima kode mitra Anda, bukan data pribadi Anda."
         }
       },
       {
         "@type": "Question",
-        "name": "Apakah saya bisa menjadi agen asuransi di SurePath?",
+        "name": "Bagaimana perusahaan asuransi bekerja sama dengan SurePath?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "Ya, Anda bisa mendaftar sebagai mitra agen SurePath secara gratis. Daftar online, setujui perjanjian kemitraan digital, dan langsung mulai jual polis. Besaran komisi mengikuti produk dan perusahaan asuransi, dan bisa Anda lihat di aplikasi Mitra sebelum menjual."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Metode pembayaran apa saja yang tersedia?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Pembayaran dilakukan online lewat metode yang tampil saat checkout, seperti e-wallet, QRIS, virtual account, atau kartu. Pembayaran diproses oleh penyedia layanan pembayaran pihak ketiga, dan SurePath tidak menyimpan nomor kartu Anda."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Apakah SurePath bekerja sama dengan perusahaan asuransi berijin OJK?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "PT Ruang Proteksi Indonesia bekerja sama dengan perusahaan-perusahaan asuransi yang berizin dan diawasi oleh OJK. SurePath adalah platform teknologi yang memfasilitasi akses ke produk asuransi; SurePath sendiri bukan perusahaan asuransi dan bukan pialang. Tarif premi yang digunakan mengikuti SEOJK No. 6/SEOJK.05/2017. Mitra asuransi kami meliputi Zurich, Tugu, Sinar Mas, Sompo, dan Intra Asia."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Apakah ada diskon atau promo asuransi mobil?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Promo yang sedang berlaku, jika ada, tampil di aplikasi saat checkout. Ikuti media sosial kami untuk info promo terbaru."
-        }
-      },
-      {
-        "@type": "Question",
-        "name": "Bisakah saya memperpanjang polis asuransi yang sudah ada?",
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": "Ya, SurePath menyediakan fitur perpanjangan polis (renewal) yang mudah. Anda akan mendapat notifikasi pengingat 30, 14, dan 7 hari sebelum polis berakhir. Cukup buka aplikasi, pilih polis yang akan diperpanjang, dan bayar premi. Polis baru diterbitkan oleh perusahaan asuransi sesuai ketentuannya."
+          "text": "Perusahaan asuransi mitra menerima pengajuan di Portal Asuransi, hanya untuk perusahaannya sendiri. Dari sana mereka meninjau data dan foto, meminta foto ulang, menyetujui dan mengunggah e-polis, atau menolak dengan alasan yang tertulis."
         }
       }
     ]
   };
 
 const HOME: SeoDescriptor = {
-  title: 'SurePath | Beli Asuransi Online Lebih Mudah dengan AI',
+  title: 'SurePath | Asuransi Kendaraan Armada untuk Perusahaan dan Mitra',
   description:
-    'SurePath adalah platform teknologi untuk membeli asuransi online. Polis dari perusahaan asuransi mitra berizin OJK. Bandingkan premi, bayar online, klaim lewat HP.',
+    'Portal untuk mengajukan asuransi kendaraan armada: premi tiap unit dari tarif OJK, STNK dibaca AI, foto diperiksa, dan polis dari perusahaan asuransi mitra berizin OJK.',
   path: '/',
   ogType: 'website',
   jsonLd: HOME_FAQ,
@@ -178,6 +146,7 @@ const PRODUCTS: Record<string, SeoDescriptor> = {
   },
   travel: {
     path: '/product/travel',
+    index: false,
     ogType: 'product',
     title: 'Asuransi Perjalanan — Domestik & Internasional (Segera Hadir) | SurePath',
     description:
@@ -190,6 +159,7 @@ const PRODUCTS: Record<string, SeoDescriptor> = {
   },
   pa: {
     path: '/product/pa',
+    index: false,
     ogType: 'product',
     title: 'Asuransi Kecelakaan Diri (PA) — Segera Hadir | SurePath',
     description:
@@ -202,6 +172,7 @@ const PRODUCTS: Record<string, SeoDescriptor> = {
   },
   property: {
     path: '/product/property',
+    index: false,
     ogType: 'product',
     title: 'Proteksi Barang & Gadget — Segera Hadir | SurePath',
     description:
@@ -214,6 +185,7 @@ const PRODUCTS: Record<string, SeoDescriptor> = {
   },
   health: {
     path: '/product/health',
+    index: false,
     ogType: 'product',
     title: 'Asuransi Kesehatan Keluarga — Segera Hadir | SurePath',
     description:
@@ -226,6 +198,7 @@ const PRODUCTS: Record<string, SeoDescriptor> = {
   },
   climate: {
     path: '/product/climate',
+    index: false,
     ogType: 'product',
     title: 'Asuransi Iklim & Banjir (Climate Shield) — Segera Hadir | SurePath',
     description:
@@ -242,33 +215,41 @@ const PRODUCTS: Record<string, SeoDescriptor> = {
 const BLOG_POSTS: Record<string, { title: string; description: string; date: string; updated?: string }> = {
   'asuransi-all-risk-vs-tlo': {
     title: 'Asuransi All Risk vs TLO: Pilih yang Mana? | SurePath',
-    description: 'Bingung pilih All Risk atau TLO? Kami bedah perbedaan, kelebihan, dan tarif OJK-nya supaya kamu bisa pilih perlindungan mobil yang paling pas.',
+    description: 'Bingung memilih All Risk atau TLO? Ini perbedaan dan tarif OJK-nya, supaya Anda bisa memilih perlindungan mobil yang pas.',
     date: '2025-05-28',
   },
   'cara-klaim-asuransi-mobil': {
     title: 'Cara Klaim Asuransi Mobil yang Cepat dan Mudah | SurePath',
-    description: 'Klaim asuransi mobil tidak harus ribet. Ikuti 7 langkah ini dan klaim kamu bisa selesai lebih cepat dari yang kamu kira.',
+    description: 'Tujuh langkah klaim asuransi mobil dan dokumen yang perlu disiapkan supaya prosesnya lancar.',
     date: '2025-05-20',
   },
   'premi-asuransi-mobil-2025': {
     title: 'Berapa Premi Asuransi Mobil 2025? Panduan Tarif OJK | SurePath',
-    description: 'OJK menetapkan batas tarif premi resmi berdasarkan wilayah (Zona 1-3). Cek tarif 2025 dan hitung estimasi premi mobilmu di sini.',
+    description: 'OJK menetapkan batas tarif premi menurut harga mobil dan wilayah (zona 1 sampai 3). Ini rentang tarifnya dan cara menghitung estimasi premi.',
     date: '2025-05-12',
   },
   'cara-daftar-mitra-asuransi': {
     title: 'Cara Daftar Jadi Mitra Asuransi — Panduan Lengkap | SurePath',
-    description: 'Ingin income sampingan fleksibel? Jadi mitra agen asuransi di SurePath bisa kamu mulai dari nol, tanpa modal besar. Ini panduan lengkapnya.',
+    description: 'Cara mendaftar sebagai mitra SurePath untuk menawarkan asuransi kendaraan dari HP, tanpa biaya pendaftaran.',
     date: '2025-05-05',
   },
   'manfaat-asuransi-perjalanan': {
-    title: 'Manfaat Asuransi Perjalanan yang Wajib Kamu Tahu | SurePath',
-    description: 'Perjalanan bisa berubah mendadak. Asuransi perjalanan memastikan kamu tidak menanggung biaya tak terduga sendirian. Ini manfaat lengkapnya.',
+    title: 'Manfaat Asuransi Perjalanan yang Perlu Anda Tahu | SurePath',
+    description: 'Perjalanan bisa berubah mendadak. Ini manfaat asuransi perjalanan dan hal yang perlu diperhatikan sebelum membelinya.',
     date: '2025-04-28',
   },
 };
 
 // Simple marketing pages keyed by exact path.
 const PAGES: Record<string, SeoDescriptor> = {
+  '/perusahaan': {
+    path: '/perusahaan',
+    title: 'Asuransi Kendaraan Armada untuk Perusahaan | SurePath',
+    description:
+      'Untuk bank, fintech, perusahaan pembiayaan, dan pemilik armada: premi tiap kendaraan dari tarif OJK saat Anda mengisi, impor armada dari Excel, STNK dibaca AI, foto diperiksa, dan polis dari perusahaan asuransi mitra.',
+    keywords: 'asuransi armada, asuransi kendaraan perusahaan, asuransi kendaraan leasing, asuransi kendaraan pembiayaan, asuransi fleet, asuransi mobil perusahaan, asuransi alat berat',
+    jsonLd: breadcrumb([{ name: 'Beranda', path: '/' }, { name: 'Untuk Perusahaan', path: '/perusahaan' }]),
+  },
   '/products': {
     path: '/products',
     title: 'Produk Asuransi Online — Kendaraan & Produk Segera Hadir | SurePath',
@@ -281,16 +262,16 @@ const PAGES: Record<string, SeoDescriptor> = {
     path: '/ai',
     title: 'Teknologi AI SurePath — Cara Kami Memakai AI di Asuransi',
     description:
-      'Bagaimana SurePath memakai AI: baca STNK dari foto, pemeriksaan keaslian foto klaim, estimasi biaya perbaikan, dan survei kendaraan. Keputusan final tetap di tangan manusia.',
+      'Bagaimana SurePath memakai AI: membaca STNK dari foto, menilai foto survei kendaraan dengan aturan tetap, mencari foto klaim yang dipakai ulang, dan Pathy. Keputusan tetap di perusahaan asuransi.',
     keywords: 'asuransi AI, teknologi asuransi, insurtech indonesia, klaim asuransi AI, OCR STNK',
     jsonLd: breadcrumb([{ name: 'Beranda', path: '/' }, { name: 'Teknologi AI', path: '/ai' }]),
   },
   '/how-it-works': {
     path: '/how-it-works',
-    title: 'Cara Beli Asuransi Online di SurePath — Mudah dalam 4 Langkah',
+    title: 'Cara Kerja SurePath — Dari Pengajuan sampai Polis',
     description:
-      'Cara beli asuransi online di SurePath: foto STNK, pilih perlindungan, bandingkan premi, bayar. Polis diterbitkan asuransi mitra. Klaim juga cukup lewat foto dari HP.',
-    keywords: 'cara beli asuransi online, cara daftar asuransi, cara klaim asuransi',
+      'Cara kerja SurePath untuk perusahaan, mitra, dan perusahaan asuransi: ajukan dengan foto STNK atau file armada, SurePath dan Pathy memeriksa, perusahaan asuransi memutuskan.',
+    keywords: 'cara kerja surepath, cara mengajukan asuransi kendaraan, asuransi armada online',
     jsonLd: breadcrumb([{ name: 'Beranda', path: '/' }, { name: 'Cara Kerja', path: '/how-it-works' }]),
   },
   '/kalkulator': {
@@ -303,9 +284,9 @@ const PAGES: Record<string, SeoDescriptor> = {
   },
   '/about': {
     path: '/about',
-    title: 'Tentang SurePath — Platform Teknologi untuk Beli Asuransi',
+    title: 'Tentang SurePath — Platform Teknologi Asuransi Kendaraan',
     description:
-      'SurePath (PT Ruang Proteksi Indonesia) adalah platform teknologi yang memudahkan Anda membeli produk dari perusahaan asuransi berizin OJK. Kenali misi dan tim kami.',
+      'SurePath (PT Ruang Proteksi Indonesia) adalah platform teknologi untuk mengajukan asuransi kendaraan dari perusahaan asuransi berizin OJK, bagi perusahaan dan mitra.',
     keywords: 'tentang surepath, PT Ruang Proteksi Indonesia, platform beli asuransi online',
     jsonLd: breadcrumb([{ name: 'Beranda', path: '/' }, { name: 'Tentang Kami', path: '/about' }]),
   },
@@ -327,11 +308,11 @@ const PAGES: Record<string, SeoDescriptor> = {
   },
   '/partnership': {
     path: '/partnership',
-    title: 'Kemitraan & Kerja Sama Asuransi — B2B | SurePath',
+    title: 'Untuk Perusahaan Asuransi — Portal Asuransi | SurePath',
     description:
-      'Peluang kerja sama dan kemitraan bisnis dengan SurePath — perusahaan asuransi, korporat, dan mitra distribusi. Bangun solusi proteksi digital bersama kami.',
-    keywords: 'kerja sama asuransi, mitra asuransi, kemitraan bisnis asuransi, B2B asuransi',
-    jsonLd: breadcrumb([{ name: 'Beranda', path: '/' }, { name: 'Kemitraan', path: '/partnership' }]),
+      'Perusahaan asuransi mitra menerima pengajuan kendaraan yang datanya lengkap dan fotonya sudah diperiksa, lalu menyetujui, mengunggah e-polis, atau menolak dengan alasan di Portal Asuransi.',
+    keywords: 'kerja sama asuransi, portal asuransi, distribusi asuransi kendaraan, insurtech indonesia',
+    jsonLd: breadcrumb([{ name: 'Beranda', path: '/' }, { name: 'Untuk Perusahaan Asuransi', path: '/partnership' }]),
   },
   '/blog': {
     path: '/blog',
@@ -343,9 +324,10 @@ const PAGES: Record<string, SeoDescriptor> = {
   },
   '/careers': {
     path: '/careers',
-    title: 'Karier di SurePath — Bergabung dengan Tim Insurtech',
+    title: 'Karier di SurePath',
     description:
-      'Bangun karier di SurePath, platform insurtech Indonesia. Lihat lowongan dan kesempatan bergabung dengan tim yang membangun masa depan asuransi digital.',
+      'Belum ada lowongan terbuka di SurePath. Kirim CV ke halo@myinsurepath.com bila Anda ingin dikabari.',
+    index: false,
     jsonLd: breadcrumb([{ name: 'Beranda', path: '/' }, { name: 'Karier', path: '/careers' }]),
   },
   '/privacy': {
@@ -386,22 +368,25 @@ export interface SitemapEntry { path: string; lastmod: string }
 
 /** Every indexable public URL, in crawl-priority order. */
 export function indexablePaths(): SitemapEntry[] {
-  const SITE_LASTMOD = '2026-12-25';
+  const SITE_LASTMOD = '2026-12-31';
   const entries: SitemapEntry[] = [{ path: '/', lastmod: SITE_LASTMOD }];
 
-  for (const key of ['/products', '/kalkulator', '/ai', '/how-it-works'] as const) {
+  for (const key of ['/perusahaan', '/agents', '/partnership', '/ai', '/how-it-works', '/products', '/kalkulator'] as const) {
     entries.push({ path: PAGES[key].path, lastmod: SITE_LASTMOD });
   }
+  // Produk yang masih "Segera hadir" tidak dimasukkan: halamannya tetap bisa
+  // dibuka, tetapi isinya belum bisa dipakai, jadi tidak diminta diindeks.
   for (const slug of Object.keys(PRODUCTS)) {
+    if (PRODUCTS[slug].index === false) continue;
     entries.push({ path: PRODUCTS[slug].path, lastmod: SITE_LASTMOD });
   }
-  for (const key of ['/agents', '/partnership', '/blog'] as const) {
+  for (const key of ['/blog'] as const) {
     entries.push({ path: PAGES[key].path, lastmod: SITE_LASTMOD });
   }
   for (const [slug, post] of Object.entries(BLOG_POSTS)) {
     entries.push({ path: `/blog/${slug}`, lastmod: post.updated ?? post.date });
   }
-  for (const key of ['/about', '/contact', '/careers', '/privacy', '/terms', '/security', '/cookie', '/refund'] as const) {
+  for (const key of ['/about', '/contact', '/privacy', '/terms', '/security', '/cookie', '/refund'] as const) {
     entries.push({ path: PAGES[key].path, lastmod: SITE_LASTMOD });
   }
   return entries;

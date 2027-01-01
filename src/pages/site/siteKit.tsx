@@ -70,7 +70,7 @@ export const useSiteTheme = (darkMode: boolean) => ({
   // Section backgrounds — warm ivory/cream layering in day (no cool slate)
   sectionBg1:  darkMode ? 'hsl(222 47% 11%)'         : '#ffffff',
   sectionBg2:  darkMode ? 'hsl(215 28% 13%)'         : '#ffffff',
-  sectionBg3:  darkMode ? 'hsl(215 28% 15%)'         : '#f6f7f6',
+  sectionBg3:  darkMode ? 'hsl(215 28% 15%)'         : '#F1F8E8',
   sectionBg4:  darkMode ? 'hsl(215 28% 12%)'         : '#f1f2f1',
   sectionBg5:  darkMode ? 'hsl(215 28% 10%)'         : '#e9ebe9',
 
@@ -78,7 +78,7 @@ export const useSiteTheme = (darkMode: boolean) => ({
   // (allow ~12–18% of the underlying video to show through)
   videoBg1:    darkMode ? 'rgba(28, 28, 28,0.96)'       : '#ffffff',
   videoBg2:    darkMode ? 'rgba(18,26,44,0.96)'       : '#ffffff',
-  videoBg3:    darkMode ? 'rgba(22,30,50,0.96)'       : '#f6f7f6',
+  videoBg3:    darkMode ? 'rgba(22,30,50,0.96)'       : '#F1F8E8',
 
   // Nav — warm translucent white in day
   navBg:          darkMode ? 'rgba(28, 28, 28,0.92)'   : 'rgba(255,255,255,0.86)',
@@ -433,10 +433,10 @@ export interface SiteProduct {
 
 export const PRODUCTS: SiteProduct[] = [
   { Icon: IconVehicle,          slug: 'car',      name: 'Asuransi Kendaraan', sub: 'Komprehensif & TLO', color: '#187038', desc: 'Perlindungan menyeluruh dari tabrakan hingga pencurian' },
-  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#187038', desc: 'Terlindungi di setiap perjalanan, ke mana pun tujuanmu', comingSoon: true },
+  { Icon: IconTravel,           slug: 'travel',   name: 'Asuransi Perjalanan', sub: 'Dalam & Luar Negeri', color: '#187038', desc: 'Perlindungan selama perjalanan, dalam dan luar negeri', comingSoon: true },
   { Icon: IconPersonalAccident, slug: 'pa',       name: 'Kecelakaan Diri',    sub: 'Personal Accident',   color: '#187038', desc: 'Santunan tepat untuk kejadian tak terduga dalam hidup', comingSoon: true },
-  { Icon: IconProperty,         slug: 'property', name: 'Proteksi Barang',    sub: 'Gadget & Elektronik', color: '#187038', desc: 'Lindungi perangkat kerasmu dari kerusakan & kehilangan', comingSoon: true },
-  { Icon: IconHealth,           slug: 'health',   name: 'Kesehatan',          sub: 'Individu & Keluarga', color: '#187038', desc: 'Bantu biaya rawat inap dan rawat jalan keluargamu', comingSoon: true },
+  { Icon: IconProperty,         slug: 'property', name: 'Proteksi Barang',    sub: 'Gadget & Elektronik', color: '#187038', desc: 'Perlindungan perangkat dari kerusakan dan kehilangan', comingSoon: true },
+  { Icon: IconHealth,           slug: 'health',   name: 'Kesehatan',          sub: 'Individu & Keluarga', color: '#187038', desc: 'Biaya rawat inap dan rawat jalan untuk keluarga', comingSoon: true },
   { Icon: IconClimate,          slug: 'climate',  name: 'Proteksi Iklim',     sub: 'Climate Shield',      color: '#187038', desc: 'Perlindungan dari banjir dan cuaca ekstrem — segera hadir', comingSoon: true },
 ];
 

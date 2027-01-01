@@ -6,6 +6,7 @@ import {
   SectionBackground, SiteChromeContext,
 } from './siteKit';
 import '../../styles/site-kertas.css';
+import { PaperHills } from './kertas';
 import { trackEvent } from '../../analytics';
 import { surepathWhatsAppUrl } from '../../../constants';
 import { openCookieSettings } from '../../../services/cookieConsent';
@@ -16,11 +17,11 @@ import { PemutarPopup, usePopupIklan } from '../../../components/shared/iklan/us
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 const NAV_LINKS = [
   { path: '/',             id: 'home',         label: ['Home', 'Home'] as const },
-  { path: '/products',     id: 'products',     label: ['Produk', 'Products'] as const },
+  { path: '/perusahaan',   id: 'perusahaan',   label: ['Perusahaan', 'Companies'] as const },
+  { path: '/agents',       id: 'agents',       label: ['Mitra', 'Partners'] as const },
+  { path: '/partnership',  id: 'partnership',  label: ['Perusahaan Asuransi', 'Insurers'] as const },
   { path: '/ai',           id: 'ai',           label: ['Teknologi AI', 'AI Technology'] as const },
-  { path: '/how-it-works', id: 'how-it-works', label: ['Cara Kerja', 'How It Works'] as const },
   { path: '/about',        id: 'about',        label: ['Tentang', 'About'] as const },
-  { path: '/blog',         id: 'blog',         label: ['Blog', 'Blog'] as const },
 ];
 
 const SiteNav: React.FC<SitePageProps & { active?: string; onInstall: (dari?: string) => void; installed: boolean; pasangDiDepan: boolean }> = ({ onSignIn, navigate, lang, setLang, active, onInstall, installed, pasangDiDepan }) => {
@@ -176,23 +177,22 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
     };
   }, [lang]);
   const columns = [
-    { title: t('Produk', 'Products'), links: [
-      { label: t('Asuransi Kendaraan', 'Car Insurance'),    path: '/product/car' },
-      { label: t('Asuransi Perjalanan', 'Travel Insurance'), path: '/product/travel' },
-      { label: t('Kecelakaan Diri', 'Personal Accident'),    path: '/product/pa' },
-      { label: t('Proteksi Barang', 'Property Protection'),  path: '/product/property' },
-      { label: t('Kesehatan', 'Health'),                     path: '/product/health' },
-      { label: t('Proteksi Iklim', 'Climate Shield'),        path: '/product/climate' },
+    { title: t('Untuk', 'For'), links: [
+      { label: t('Perusahaan', 'Companies'),                   path: '/perusahaan' },
+      { label: t('Mitra', 'Partners'),                         path: '/agents' },
+      { label: t('Perusahaan asuransi', 'Insurers'),           path: '/partnership' },
+      { label: t('Portal Perusahaan', 'Company Portal'),       path: '/b2bapps' },
+      { label: t('Apps Mitra', 'Partner App'),                 path: '/agapps' },
     ]},
-    { title: t('Perusahaan', 'Company'), links: [
+    { title: t('SurePath', 'SurePath'), links: [
       { label: t('Tentang Kami', 'About Us'),      path: '/about' },
       { label: t('Cara Kerja', 'How It Works'),    path: '/how-it-works' },
       { label: t('Teknologi AI', 'AI Technology'), path: '/ai' },
-      { label: t('Hubungi Kami', 'Contact Us'),    path: '/contact' },
-      { label: t('Karir', 'Careers'),              path: '/careers' },
+      { label: t('Asuransi Kendaraan', 'Vehicle Insurance'), path: '/product/car' },
+      { label: t('Semua produk', 'All products'),  path: '/products' },
+      { label: t('Kalkulator Premi', 'Premium Calculator'), path: '/kalkulator' },
       { label: t('Blog', 'Blog'),                  path: '/blog' },
-      { label: t('Program Mitra', 'Partner Program'), path: '/agents' },
-      { label: t('Portal Mitra B2B', 'B2B Partner Portal'), path: '/b2bapps' },
+      { label: t('Hubungi Kami', 'Contact Us'),    path: '/contact' },
     ]},
     { title: t('Legal', 'Legal'), links: [
       { label: t('Kebijakan Privasi', 'Privacy Policy'),       path: '/privacy' },
@@ -200,25 +200,25 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
       { label: t('Keamanan Data', 'Data Security'),            path: '/security' },
       { label: t('Kebijakan Cookie', 'Cookie Policy'),         path: '/cookie' },
       { label: t('Pembatalan & Refund', 'Cancellation & Refunds'), path: '/refund' },
-      { label: t('Kemitraan', 'Partnership'),                  path: '/partnership' },
     ]},
   ];
 
   return (
     <footer className="sk-footer">
+      <PaperHills tone="footer" top />
       <div className="sk-wrap py-14 lg:py-20">
         <div className="grid gap-10 lg:grid-cols-[1.3fr_2fr]">
           <div className="flex flex-col gap-5 max-w-sm">
             <div className="flex items-center gap-2.5">
               <img loading="lazy" src="/logo.png" alt="" width={32} height={32} className="h-8 w-8 object-contain" />
-              <span className="font-semibold text-xl tracking-tight font-sora" style={{ color: '#141816' }}>
-                Sure<span style={{ color: '#187038' }}>Path</span>
+              <span className="font-semibold text-xl tracking-tight font-sora" style={{ color: '#fff' }}>
+                Sure<span style={{ color: '#C6E69A' }}>Path</span>
               </span>
             </div>
             <p className="sk-body" style={{ margin: 0 }}>
-              {t('Beli asuransi nggak ribet. Platform teknologi yang membantu Anda membandingkan dan membeli asuransi dari perusahaan asuransi mitra berizin OJK.', 'Buying insurance, minus the hassle. A technology platform that helps you compare and buy insurance from OJK-licensed partner insurers.')}
+              {t('Platform teknologi untuk mengajukan asuransi kendaraan bagi perusahaan dan mitra, dengan polis dari perusahaan asuransi berizin OJK.', 'A technology platform for submitting vehicle insurance for companies and partners, with policies from OJK-licensed insurers.')}
             </p>
-            <a href="mailto:halo@myinsurepath.com" className="inline-flex items-center gap-2 text-[15px] font-medium w-fit" style={{ color: '#187038' }}>
+            <a href="mailto:halo@myinsurepath.com" className="inline-flex items-center gap-2 text-[15px] font-medium w-fit" style={{ color: '#C6E69A' }}>
               <Mail size={16} /> halo@myinsurepath.com
             </a>
             <div className="flex gap-2">
@@ -228,7 +228,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
                 { key: 'X', label: 'X', href: 'https://x.com/myinsurepath' },
               ].map(sl => (
                 <a key={sl.key} href={sl.href} target="_blank" rel="noopener noreferrer" aria-label={sl.key}
-                  className="sk-btn sk-btn--ghost sk-btn--sm" style={{ width: 40, padding: 0, color: '#2E3430', fontSize: 13 }}>
+                  className="sk-btn sk-btn--ghost sk-btn--sm" style={{ width: 40, padding: 0, fontSize: 13 }}>
                   {sl.label}
                 </a>
               ))}
@@ -249,13 +249,13 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
               return (
                 <div key={col.title}>
                   <div className="hidden sm:block">
-                    <p className="text-sm font-semibold mb-4" style={{ color: '#141816' }}>{col.title}</p>
+                    <p className="text-sm font-semibold mb-4" style={{ color: '#fff' }}>{col.title}</p>
                     {list}
                   </div>
-                  <details className="group sm:hidden border-b" style={{ borderColor: '#E6E8E6' }}>
+                  <details className="group sm:hidden border-b" style={{ borderColor: 'rgba(255,255,255,.16)' }}>
                     <summary className="flex items-center justify-between min-h-[52px]">
-                      <span className="text-[15px] font-semibold" style={{ color: '#141816' }}>{col.title}</span>
-                      <ChevronDown size={18} className="transition-transform group-open:rotate-180" color="#6B716D" />
+                      <span className="text-[15px] font-semibold" style={{ color: '#fff' }}>{col.title}</span>
+                      <ChevronDown size={18} className="transition-transform group-open:rotate-180" color="rgba(255,255,255,.7)" />
                     </summary>
                     {list}
                   </details>
@@ -265,7 +265,7 @@ const SiteFooter: React.FC<SitePageProps> = ({ navigate, lang }) => {
           </div>
         </div>
 
-        <div className="mt-10 rounded-2xl p-5" style={{ background: '#fff', boxShadow: 'inset 0 0 0 1px #E6E8E6' }}>
+        <div className="mt-10 rounded-2xl p-5" style={{ background: 'rgba(255,255,255,.07)', boxShadow: 'inset 0 0 0 1px rgba(255,255,255,.14)' }}>
           <p className="sk-small" style={{ margin: 0 }}>
             {t(
               'SurePath adalah platform teknologi yang memasarkan produk asuransi dari perusahaan asuransi berizin dan diawasi oleh Otoritas Jasa Keuangan (OJK). Seluruh produk asuransi diterbitkan oleh perusahaan asuransi mitra sesuai ketentuan yang berlaku. SurePath bukan perusahaan asuransi.',

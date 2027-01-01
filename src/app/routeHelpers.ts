@@ -159,6 +159,7 @@ export const hasAppAccess = (user: any, app: 'CUSTOMER' | 'AGENT' | 'ADMIN' | 'M
 export const MARKETING_PAGES: Record<string, any> = {
   '/products': null,
   '/ai': null,
+  '/perusahaan': null,
   '/how-it-works': null,
   '/about': null,
   '/contact': null,

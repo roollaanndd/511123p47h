@@ -47,7 +47,9 @@ test.describe('Crawlable internal links', () => {
   // Before this, 19 of 24 URLs had no crawlable inbound link at all — the footer
   // and every product card were <button onClick={navigate}>, so the only way in
   // was the sitemap.
-  const mustBeLinkedFromHome = ['/product/car', '/product/travel', '/product/pa', '/products', '/blog', '/about'];
+  // Sejak v2.95 produk "Segera hadir" tidak lagi ditautkan dari beranda dan tidak
+  // diindeks; tiga pintu (perusahaan, mitra, perusahaan asuransi) yang diutamakan.
+  const mustBeLinkedFromHome = ['/perusahaan', '/agents', '/partnership', '/product/car', '/products', '/blog', '/about'];
 
   for (const path of mustBeLinkedFromHome) {
     test(`homepage links to ${path} with a real href`, async ({ page }) => {
@@ -56,7 +58,7 @@ test.describe('Crawlable internal links', () => {
     });
   }
 
-  const mustBeInFooter = ['/agents', '/partnership', '/careers', '/contact', '/privacy', '/terms', '/security', '/cookie'];
+  const mustBeInFooter = ['/perusahaan', '/agents', '/partnership', '/contact', '/privacy', '/terms', '/security', '/cookie'];
 
   for (const path of mustBeInFooter) {
     test(`footer links to ${path} with a real href`, async ({ page }) => {
@@ -80,7 +82,8 @@ test.describe('Crawlable internal links', () => {
 
 test.describe('Per-route metadata', () => {
   const routes: [string, RegExp][] = [
-    ['/', /Beli Asuransi Online Lebih Mudah/],
+    ['/', /Asuransi Kendaraan Armada untuk Perusahaan dan Mitra/],
+    ['/perusahaan', /Asuransi Kendaraan Armada untuk Perusahaan \| SurePath/],
     ['/products', /Produk Asuransi Online/],
     ['/product/car', /Asuransi Mobil All Risk & TLO/],
     ['/kalkulator', /Kalkulator Premi Asuransi Mobil/],

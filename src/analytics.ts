@@ -22,6 +22,7 @@ type GtagWindow = Window & {
 export type TrackedEvent =
   | 'hero_cta_click'          // CTA utama hero beranda
   | 'final_cta_click'         // CTA di bagian penutup
+  | 'company_cta_click'       // ajakan di halaman Untuk perusahaan (/perusahaan)
   | 'product_card_click'      // kartu produk → halaman produk
   | 'calculator_interact'     // pengunjung mengubah pilihan di kalkulator
   | 'calculator_result'       // premi berhasil dihitung

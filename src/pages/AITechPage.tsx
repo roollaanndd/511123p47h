@@ -1,7 +1,7 @@
 import React from 'react';
 import {
-  ArrowRight, MessageSquare, ScanLine, ShieldAlert, Calculator,
-  ClipboardCheck, ImageOff, Stethoscope, FileCheck2, KeyRound, Gauge,
+  ArrowRight, MessageSquare, ScanLine,
+  ClipboardCheck, ImageOff,
   EyeOff, ShieldCheck, UserCheck, Info,
 } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
@@ -19,84 +19,50 @@ import { SitePageProps, useT, useSiteTheme, Reveal, SectionLabel } from './site/
 // ─────────────────────────────────────────────────────────────────────────────
 
 const AITechPage: React.FC<SitePageProps> = (props) => {
-  const { onSignIn, navigate, lang } = props;
+  const { navigate, lang } = props;
   const t = useT(lang);
   const th = useSiteTheme(props.darkMode);
   const { cardBg, cardBorder, cardShadow, textMuted, textMain, videoBg2, videoBg3, accent } = th;
 
-  // Capabilities that are live and wired in the product today.
+  // Capabilities that are live and wired in the product today. Checked on
+  // 31 Dec 2026 against the deployed functions stnk-ocr, verify-survey-photos,
+  // analyze-claim-photos, and pathy-agent, and against who calls them.
   const CAPABILITIES = [
     {
       Icon: ScanLine, color: '#187038',
-      title: t('Smart Scan dokumen kendaraan', 'Smart Scan for vehicle documents'),
+      title: t('Membaca foto STNK', 'Reads the STNK photo'),
       desc: t(
-        'Foto STNK Anda, dan sistem kami membaca data kendaraan lalu mengisinya ke formulir. Hasilnya tidak langsung dipercaya begitu saja: nomor polisi dicocokkan ke kode wilayah, merek dan model dicocokkan ke daftar kendaraan yang kami punya, dan nomor rangka diperiksa formatnya. Semua kolom tetap bisa Anda koreksi sebelum lanjut.',
-        'Photograph your vehicle registration and our system reads the details and fills in the form. The result is not taken at face value: the plate is matched against regional codes, the brand and model against our vehicle list, and the chassis number is format-checked. Every field stays editable before you continue.',
+        'Dari satu foto STNK, merek, tipe, tahun, pelat, dan nomor rangka terisi ke formulir. Semua kolom tetap bisa Anda periksa dan ubah sebelum mengirim.',
+        'From one STNK photo, make, model, year, plate, and chassis number fill the form. Every field stays yours to check and change before sending.',
       ),
-      who: t('Nasabah & Mitra', 'Customers & Partners'),
-    },
-    {
-      Icon: ImageOff, color: '#187038',
-      title: t('Pemeriksaan keaslian foto klaim', 'Claim photo authenticity checks'),
-      desc: t(
-        'Setiap foto klaim melewati tiga pemeriksaan terpisah: metadata foto (waktu pengambilan dan jejak penyuntingan), pencocokan sidik gambar terhadap foto klaim sebelumnya untuk menemukan foto yang dipakai ulang, dan pemeriksaan visual terhadap tanda-tanda manipulasi. Hasilnya berupa skor keaslian yang membantu tim kami, bukan penolakan otomatis.',
-        'Every claim photo goes through three separate checks: photo metadata (capture time and editing traces), an image fingerprint match against earlier claim photos to catch reused images, and a visual check for signs of manipulation. The output is an authenticity score that assists our team — not an automatic rejection.',
-      ),
-      who: t('Nasabah', 'Customers'),
-    },
-    {
-      Icon: Calculator, color: '#187038',
-      title: t('ClaimSense — estimasi biaya perbaikan', 'ClaimSense — repair cost estimates'),
-      desc: t(
-        'Dari deskripsi kerusakan dan data kendaraan Anda, sistem menyusun perkiraan biaya per komponen dengan mengacu pada tabel harga suku cadang dan biaya jasa yang kami kelola sendiri. Angka yang keluar bersifat indikatif untuk membantu Anda bersiap — keputusan dan besaran klaim final tetap hak perusahaan asuransi.',
-        'From your damage description and vehicle data, the system builds a component-by-component cost estimate using parts and labour price tables we maintain ourselves. The figures are indicative, to help you prepare — the final claim decision and amount remain the insurer’s.',
-      ),
-      who: t('Nasabah', 'Customers'),
+      who: t('Perusahaan & Mitra', 'Companies & Partners'),
     },
     {
       Icon: ClipboardCheck, color: '#187038',
-      title: t('Survei kendaraan berbasis foto', 'Photo-based vehicle survey'),
+      title: t('Menilai foto survei kendaraan', 'Scores vehicle survey photos'),
       desc: t(
-        'Untuk pengajuan polis, foto kendaraan dinilai pada enam aspek terpisah — kecocokan identitas kendaraan dengan data yang Anda isi, kondisi bodi, cat, kaca, interior, dan indikasi ketidakwajaran. AI hanya mencatat temuan dari pilihan yang sudah ditetapkan; skornya dihitung dari tabel potongan tetap, sehingga foto yang sama selalu mendapat skor yang sama. Skor di bawah 80, atau temuan yang termasuk kategori tolak, membuat pengajuan ditolak otomatis. Bila sebagian foto belum bisa dibaca, hasilnya ditandai belum dapat dinilai, bukan lolos.',
-        'For policy submissions, vehicle photos are assessed across six separate aspects — identity match against the data you entered, body, paint, glass, and interior condition, plus irregularity indicators. The AI only records findings from a fixed list; the score comes from a fixed deduction table, so the same photos always get the same score. A score below 80, or a finding in the reject category, automatically rejects the submission. If some photos cannot be read yet, the result is marked as not yet assessable rather than passed.',
+        'Setiap berkas mulai dari 100 dan dipotong menurut tabel yang tetap. Pelat dan nomor rangka di foto dicocokkan dengan STNK, foto yang ditandai buatan AI atau pernah dipakai untuk kendaraan lain langsung ditolak, dan skor di bawah 80 tidak bisa diajukan.',
+        'Every file starts at 100 and loses points by a fixed table. Plate and chassis in the photos are matched with the STNK, photos flagged as AI-made or already used for another vehicle are rejected outright, and a score under 80 cannot be submitted.',
       ),
-      who: t('Nasabah & Mitra', 'Customers & Partners'),
+      who: t('Perusahaan & Mitra', 'Companies & Partners'),
+    },
+    {
+      Icon: ImageOff, color: '#187038',
+      title: t('Memeriksa foto klaim', 'Checks claim photos'),
+      desc: t(
+        'Waktu, lokasi, dan aplikasi pengedit di data foto dibaca. Foto yang mirip dengan foto klaim atau survei lain ditandai, begitu juga foto layar atau foto unduhan. Hasilnya catatan untuk tim kami dan perusahaan asuransi, bukan penolakan otomatis.',
+        'Capture time, location, and editing app in the photo data are read. Photos that match another claim or survey are flagged, as are screen photos or downloaded images. The result is a note for our team and the insurer, not an automatic rejection.',
+      ),
+      who: t('Mitra', 'Partners'),
     },
     {
       Icon: MessageSquare, color: '#187038',
-      title: t('Pathy — asisten digital SurePath', 'Pathy — the SurePath digital assistant'),
+      title: t('Pathy, asisten AI', 'Pathy, the AI helper'),
       desc: t(
-        'Pathy menjawab pertanyaan seputar produk, status polis, dan proses klaim dalam bahasa sehari-hari. Ruang lingkupnya dibatasi: Pathy bisa membaca polis dan klaim Anda, menghitung perkiraan premi, dan menyiapkan penawaran saat Anda memintanya, tetapi tidak memberi nasihat medis atau finansial, tidak menjanjikan persetujuan, dan tidak dapat membayar, membatalkan polis, atau menyetujui klaim.',
-        'Pathy answers questions about products, policy status, and the claim process in everyday language. Its scope is deliberately bounded: Pathy can read your policies and claims, estimate a premium, and prepare a quote when you ask, but it gives no medical or financial advice, promises no approvals, and cannot pay, cancel a policy, or approve a claim.',
+        'Menjawab pertanyaan tentang produk, berkas, dan polis dengan bahasa sehari-hari, dan bisa menyiapkan penawaran. Pathy tidak bisa membayar, membatalkan polis, atau menyetujui klaim.',
+        'Answers questions on products, files, and policies in plain words, and can prepare a quotation. Pathy cannot pay, cancel a policy, or approve a claim.',
       ),
-      who: t('Nasabah & Mitra', 'Customers & Partners'),
-    },
-    {
-      Icon: Stethoscope, color: '#187038',
-      title: t('Asisten informasi kesehatan', 'Health information assistant'),
-      desc: t(
-        'Membantu Anda memahami istilah dalam asuransi kesehatan dan pertanyaan kesehatan umum. Ini bukan diagnosa medis dan bukan pengganti konsultasi dokter — pengingat itu selalu tampil di layar percakapan.',
-        'Helps you understand health insurance terminology and general health questions. This is not a medical diagnosis and not a substitute for consulting a doctor — that reminder is always shown on the chat screen.',
-      ),
-      who: t('Nasabah', 'Customers'),
-    },
-    {
-      Icon: FileCheck2, color: '#187038',
-      title: t('Pembacaan kuitansi medis', 'Medical receipt reading'),
-      desc: t(
-        'Untuk klaim kesehatan, foto kuitansi atau tagihan rumah sakit dibaca untuk mengambil nama fasilitas, tanggal, total biaya, dan rincian tagihan — sehingga Anda tidak perlu mengetik ulang. Data hasil pembacaan tetap diverifikasi sebelum diproses.',
-        'For health claims, a photo of a receipt or hospital bill is read to extract the facility name, date, total, and line items — so you do not have to retype them. Extracted data is still verified before processing.',
-      ),
-      who: t('Nasabah', 'Customers'),
-    },
-    {
-      Icon: ShieldAlert, color: '#187038',
-      title: t('Pemeriksaan internal polis & keuangan', 'Internal policy & finance checks'),
-      desc: t(
-        'Di sisi operasional, sistem kami menyusun ringkasan risiko untuk setiap pengajuan polis dan menandai anomali pada data transaksi serta komisi. Ini adalah alat bantu tim internal — pendapat kedua untuk penelaah kami, bukan pengambil keputusan.',
-        'On the operations side, our system compiles a risk summary for each policy submission and flags anomalies in transaction and commission data. These are internal tools — a second opinion for our reviewers, not a decision-maker.',
-      ),
-      who: t('Tim internal SurePath', 'SurePath internal team'),
+      who: t('Perusahaan & Mitra', 'Companies & Partners'),
     },
   ];
 
@@ -106,48 +72,24 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
       Icon: UserCheck,
       title: t('Manusia yang memutuskan', 'Humans make the decisions'),
       desc: t(
-        'Aturan tetap kami: sistem AI tidak pernah membuat keputusan finansial final. Penerbitan polis, persetujuan klaim, dan besaran pembayaran selalu melewati manusia — di pihak kami maupun di pihak perusahaan asuransi.',
-        'Our standing rule: AI systems never make a final financial decision. Policy issuance, claim approval, and payout amounts always pass through a human — on our side and on the insurer’s side.',
+        'AI tidak pernah membuat keputusan akhir. Penerbitan polis, persetujuan klaim, dan pembayaran selalu lewat manusia, di pihak kami dan di perusahaan asuransi.',
+        'AI never makes the final call. Policy issuance, claim approval, and payouts always go through people, on our side and at the insurer.',
       ),
     },
     {
       Icon: EyeOff,
-      title: t('Data pribadi disaring dua arah', 'Personal data filtered both ways'),
+      title: t('Data pribadi dijaga', 'Personal data protected'),
       desc: t(
-        'Nomor KTP, nomor telepon, alamat email, nomor kartu, dan nomor rekening disaring sebelum teks dikirim untuk diproses, lalu disaring lagi sebelum jawaban ditampilkan kembali kepada Anda.',
-        'ID numbers, phone numbers, email addresses, card numbers, and bank account numbers are filtered before text is sent for processing, then filtered again before an answer is shown back to you.',
-      ),
-    },
-    {
-      Icon: KeyRound,
-      title: t('Kunci akses tidak pernah ada di browser', 'Access keys never live in the browser'),
-      desc: t(
-        'Semua pemrosesan AI berjalan di server kami. Kunci akses disimpan di brankas rahasia dan tidak pernah dikirim ke perangkat Anda. Setiap permintaan memerlukan sesi login yang sah.',
-        'All AI processing runs on our servers. Access keys are kept in a secrets vault and are never sent to your device. Every request requires a valid signed-in session.',
+        'Nomor KTP, telepon, email, kartu, dan rekening disaring sebelum teks diproses AI, lalu disaring lagi sebelum jawaban tampil.',
+        'ID, phone, email, card, and account numbers are filtered before text reaches the AI, and again before the answer is shown.',
       ),
     },
     {
       Icon: ShieldCheck,
-      title: t('Penahan klaim berlebihan', 'Overclaim containment'),
+      title: t('Tetap jalan saat AI terganggu', 'Keeps going when AI fails'),
       desc: t(
-        'Jawaban diperiksa terhadap daftar klaim terlarang — misalnya menjanjikan premi pasti atau persetujuan yang dijamin — dan estimasi tarif diperiksa agar tetap berada dalam rentang tarif yang berlaku. Jawaban yang melanggar diberi catatan koreksi.',
-        'Answers are checked against a list of forbidden claims — such as promising a guaranteed premium or guaranteed approval — and rate estimates are checked to stay within the applicable rate range. Answers that breach this are annotated with a correction.',
-      ),
-    },
-    {
-      Icon: Gauge,
-      title: t('Batas pemakaian & pencatatan', 'Usage limits & logging'),
-      desc: t(
-        'Setiap fitur AI punya batas jumlah permintaan per jam dan per hari, dan aktivitasnya dicatat. Ini menjaga biaya tetap terkendali sekaligus membatasi penyalahgunaan.',
-        'Every AI feature has per-hour and per-day request limits, and its activity is logged. This keeps costs predictable and limits abuse.',
-      ),
-    },
-    {
-      Icon: Info,
-      title: t('Gagal dengan aman', 'Fails safely'),
-      desc: t(
-        'Kalau pemeriksaan AI gagal, alur Anda tidak ikut terhenti: pembacaan dokumen jatuh ke pengisian manual, pemeriksaan foto memberi nilai netral, dan tidak ada pengajuan yang ditolak hanya karena sistem sedang bermasalah.',
-        'If an AI check fails, your flow does not stop with it: document reading falls back to manual entry, photo checks return a neutral score, and no submission is rejected merely because a system was unavailable.',
+        'Kalau pemeriksaan AI gagal, Anda tetap bisa mengisi sendiri. Foto yang belum terbaca diteruskan ke penelaah, dan tidak ada pengajuan yang ditolak hanya karena sistem bermasalah.',
+        'If an AI check fails you can fill things in yourself. Unread photos go to a reviewer, and no submission is rejected just because a system is down.',
       ),
     },
   ];
@@ -156,23 +98,23 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
   const BEFORE_AFTER = [
     {
       step: t('Mengisi data kendaraan', 'Entering vehicle data'),
-      before: t('Mengetik ulang 15 kolom dari STNK, satu per satu', 'Retyping 15 fields from the registration document, one by one'),
-      after: t('Foto STNK, data terisi, Anda tinggal memeriksa dan mengoreksi', 'Photograph it, the fields fill in, you review and correct'),
+      before: t('Mengetik ulang belasan kolom dari STNK, satu per satu', 'Retyping a dozen fields from the STNK, one by one'),
+      after: t('Foto STNK, data terisi, Anda tinggal memeriksa', 'Snap the STNK, the fields fill in, you just check them'),
+    },
+    {
+      step: t('Menghitung premi armada', 'Pricing a fleet'),
+      before: t('Menghitung premi tiap unit di spreadsheet dan mengirimnya bolak-balik', 'Working out each vehicle\u2019s premium in a spreadsheet and sending it back and forth'),
+      after: t('Unggah daftar kendaraan, premi tiap unit dan totalnya langsung terlihat', 'Upload the vehicle list and see each premium and the total at once'),
     },
     {
       step: t('Survei kendaraan', 'Vehicle survey'),
-      before: t('Menunggu jadwal surveyor datang ke lokasi', 'Waiting for a surveyor to be scheduled to your location'),
-      after: t('Foto kendaraan dari HP, dinilai lalu ditelaah tim kami', 'Photos from your phone, assessed then reviewed by our team'),
+      before: t('Menunggu jadwal surveyor datang ke lokasi', 'Waiting for a surveyor to visit'),
+      after: t('Foto kendaraan dari HP, dinilai dengan aturan yang sama untuk semua', 'Photos from a phone, scored by the same rules for everyone'),
     },
     {
-      step: t('Mengajukan klaim', 'Filing a claim'),
-      before: t('Mengisi formulir panjang tanpa gambaran biaya sama sekali', 'Filling long forms with no idea of the cost involved'),
-      after: t('Unggah foto, dapat estimasi indikatif sejak awal proses', 'Upload photos, get an indicative estimate early in the process'),
-    },
-    {
-      step: t('Memeriksa keaslian dokumen klaim', 'Verifying claim document authenticity'),
-      before: t('Pemeriksaan manual satu per satu, foto lama sulit terdeteksi', 'Manual checks one by one; reused photos are hard to spot'),
-      after: t('Foto yang dipakai ulang tertandai otomatis untuk ditelaah', 'Reused photos are flagged automatically for review'),
+      step: t('Memeriksa foto klaim', 'Checking claim photos'),
+      before: t('Diperiksa manual, foto lama yang dipakai ulang sulit ketahuan', 'Checked by hand; reused old photos are hard to spot'),
+      after: t('Foto yang dipakai ulang ditandai untuk ditelaah', 'Reused photos are flagged for review'),
     },
   ];
 
@@ -183,8 +125,8 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
         eyebrow={t('Teknologi AI', 'AI technology')}
         title={t('AI yang bekerja di balik layar.', 'AI that works in the background.')}
         lead={t(
-          'Kami memakai AI untuk menghapus pekerjaan yang membosankan dan mudah salah: mengetik ulang dokumen, menunggu survei, menebak biaya. Bukan untuk menggantikan orang yang memutuskan.',
-          'We use AI to remove the tedious, error-prone work: retyping documents, waiting for surveys, guessing at costs. Not to replace the people who decide.',
+          'Kami memakai AI untuk pekerjaan yang membosankan dan mudah salah: mengetik ulang STNK, menilai foto kendaraan, dan mencari foto yang dipakai ulang. Bukan untuk menggantikan orang yang memutuskan.',
+          'We use AI for tedious, error-prone work: retyping STNKs, scoring vehicle photos, and finding reused photos. Not to replace the people who decide.',
         )}
         video="hero"
         videoLabel={t('Perisai SurePath dari garis cahaya', 'The SurePath shield drawn in light')}
@@ -199,8 +141,8 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
             </h2>
             <p className="text-sm text-center max-w-xl mx-auto mb-12" style={{ color: textMuted }}>
               {t(
-                'Delapan kemampuan di bawah ini aktif di platform SurePath sekarang — bukan rencana.',
-                'The eight capabilities below are active on the SurePath platform now — not roadmap items.',
+                'Empat kemampuan ini sudah aktif di SurePath sekarang, bukan rencana.',
+                'These four capabilities are live in SurePath today, not roadmap items.',
               )}
             </p>
           </Reveal>
@@ -302,8 +244,8 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
               <Info size={16} className="flex-shrink-0 mt-0.5" style={{ color: textMuted }} />
               <p className="text-xs leading-relaxed" style={{ color: textMuted }}>
                 {t(
-                  'Perlu jujur: sistem AI bisa keliru. Karena itu setiap hasil pembacaan dokumen dapat Anda koreksi, setiap estimasi biaya bersifat indikatif, dan keputusan final atas polis maupun klaim tetap berada pada perusahaan asuransi berizin OJK yang menerbitkan polis Anda. Rincian penggunaan AI juga kami cantumkan di ',
-                  'To be straightforward: AI systems can be wrong. That is why every document reading is editable by you, every cost estimate is indicative, and the final decision on a policy or claim remains with the OJK-licensed insurer that issues your policy. The details of our AI use are also set out in our ',
+                  'Perlu jujur: sistem AI bisa keliru. Karena itu setiap hasil pembacaan dokumen bisa Anda ubah, dan keputusan atas polis maupun klaim tetap berada pada perusahaan asuransi berizin OJK yang menerbitkan polisnya. Rincian penggunaan AI juga kami cantumkan di ',
+                  'To be straightforward: AI systems can be wrong. That is why every document reading is editable by you, and the decision on a policy or claim remains with the OJK-licensed insurer that issues it. The details of our AI use are also set out in our ',
                 )}
                 <button onClick={() => navigate('/terms')} className="font-bold underline underline-offset-2" style={{ color: accent }}>
                   {t('Syarat & Ketentuan', 'Terms & Conditions')}
@@ -325,12 +267,12 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
           <Reveal>
             <SectionLabel darkMode={props.darkMode}>{t('Coba Sendiri', 'Try It Yourself')}</SectionLabel>
             <h2 className="font-bold leading-tight tracking-tight mb-5" style={{ fontSize: 'clamp(1.75rem,4vw,2.75rem)', color: textMain }}>
-              {t('Rasakan bedanya ', 'Feel the difference ')}{t('tanpa daftar', 'without signing up')}
+              {t('Lihat sendiri ', 'See it ')}{t('di portal', 'in the portal')}
             </h2>
             <p className="text-sm mb-8 max-w-xl mx-auto leading-relaxed" style={{ color: textMuted }}>
               {t(
-                'Hitung estimasi premi kendaraan Anda memakai tarif resmi OJK, atau mulai pengajuan dan lihat sendiri bagaimana data STNK terisi dari satu foto.',
-                'Estimate your vehicle premium using official OJK rates, or start a submission and see for yourself how registration data fills in from a single photo.',
+                'Hitung estimasi premi satu mobil dengan tarif OJK tanpa mendaftar, atau lihat bagaimana Portal Perusahaan menghitung seluruh armada Anda.',
+                'Estimate one car\u2019s premium with OJK rates without signing up, or see how the Company Portal prices your whole fleet.',
               )}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -339,10 +281,10 @@ const AITechPage: React.FC<SitePageProps> = (props) => {
                 style={{ background: accent }}>
                 {t('Hitung Premi Gratis', 'Calculate Premium Free')} <ArrowRight size={15} />
               </button>
-              <button onClick={onSignIn}
+              <button onClick={() => navigate('/perusahaan')}
                 className="flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-bold transition-all hover:scale-[1.03] active:scale-95"
                 style={{ background: cardBg, border: `1px solid ${cardBorder}`, color: textMain }}>
-                {t('Mulai Pengajuan', 'Start a Submission')} <ArrowRight size={15} />
+                {t('Untuk perusahaan', 'For companies')} <ArrowRight size={15} />
               </button>
             </div>
           </Reveal>

@@ -37,12 +37,12 @@ const InsurerPartners: React.FC<Props> = ({ lang, darkMode, background, showIntr
             <SectionLabel darkMode={darkMode}>{t('Mitra Asuransi', 'Insurance Partners')}</SectionLabel>
             <h2 className="font-bold leading-tight tracking-tight mb-4"
               style={{ fontSize: 'clamp(1.75rem,4vw,2.75rem)', color: textMain }}>
-              {t('Polismu diterbitkan perusahaan berizin OJK', 'Your policy is issued by OJK-licensed insurers')}
+              {t('Polis diterbitkan perusahaan asuransi berizin OJK', 'Policies are issued by OJK-licensed insurers')}
             </h2>
             {showIntro && (
               <p className="text-sm leading-relaxed" style={{ color: textMuted }}>
                 {t(
-                  'SurePath bukan perusahaan asuransi. Kami memasarkan produk dari perusahaan asuransi berizin dan diawasi Otoritas Jasa Keuangan — dan inilah mitra yang menerbitkan polismu.',
+                  'SurePath bukan perusahaan asuransi. Polis diterbitkan oleh perusahaan asuransi berizin dan diawasi Otoritas Jasa Keuangan, yaitu mitra berikut.',
                   'SurePath is not an insurance company. We market products from insurers licensed and supervised by Indonesia\'s Financial Services Authority — these are the partners that issue your policy.',
                 )}
               </p>

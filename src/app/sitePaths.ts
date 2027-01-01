@@ -5,7 +5,7 @@
 // saat masuk atau keluar portal aplikasi.
 
 /** Halaman situs dengan komponen sendiri (lihat MARKETING_PAGES di public.tsx). */
-export const MARKETING_PATHS = ['/products', '/ai', '/how-it-works', '/about', '/contact'] as const;
+export const MARKETING_PATHS = ['/products', '/ai', '/perusahaan', '/how-it-works', '/about', '/contact'] as const;
 
 /** Halaman info statis (`/careers`, `/privacy`, …) yang dirender StaticInfoPage. */
 export const STATIC_PAGES = ['careers', 'agents', 'partnership', 'privacy', 'terms', 'security', 'cookie', 'refund'] as const;

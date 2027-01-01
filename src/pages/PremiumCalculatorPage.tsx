@@ -3,6 +3,7 @@ import { ArrowLeft, Shield, Car, CheckCircle } from 'lucide-react';
 import { Language } from '../../types';
 import { SUREPATH_EMAIL, SUREPATH_WHATSAPP_ON, surepathWhatsAppUrl } from '../../constants';
 import { isCustomerPortalOpen } from '../../services/customerPortal';
+import { PaperLeaves } from './site/kertas';
 import { calcPremium, type Zone } from '../../services/ojkRates';
 import { buildPremiumLines } from '../../services/premiumLines';
 import { buildPremiumSlip } from '../../services/premiumSlip';
@@ -138,7 +139,8 @@ export default function PremiumCalculatorPage(props: Props) {
 
   return (
     <SiteLayout {...props} active="products">
-    <div style={{ position: 'relative', fontFamily: 'Inter, system-ui, sans-serif', color: '#141816', paddingTop: 80, paddingBottom: 64 }}>
+    <div style={{ position: 'relative', fontFamily: 'Inter, system-ui, sans-serif', color: '#141816', paddingTop: 80, paddingBottom: 64, background: 'radial-gradient(60% 420px at 90% 0%, rgba(255,228,140,.5) 0%, rgba(255,228,140,0) 70%), linear-gradient(180deg, #EAF6DA 0px, #F6FBEC 340px, #FFFFFF 640px)', overflow: 'hidden', isolation: 'isolate' }}>
+      <PaperLeaves set="hero" />
       {/* Top bar */}
       <div style={{ position: 'relative', zIndex: 10, maxWidth: 680, margin: '0 auto', padding: '20px 16px 0' }}>
         <button
@@ -342,7 +344,7 @@ export default function PremiumCalculatorPage(props: Props) {
               </h3>
               <p style={{ margin: '0 0 16px', fontSize: 13, color: '#4A504C' }}>
                 {SUREPATH_WHATSAPP_ON
-                  ? t('Isi data berikut dan kami akan menghubungi kamu via WhatsApp.', 'Fill in the details below and we will contact you via WhatsApp.')
+                  ? t('Isi data berikut dan kami akan menghubungi Anda lewat WhatsApp.', 'Fill in the details below and we will contact you via WhatsApp.')
                   : t('Isi data berikut, lalu kirim lewat email ke tim kami.', 'Fill in the details below, then send them to our team by email.')}
               </p>
 
@@ -354,7 +356,7 @@ export default function PremiumCalculatorPage(props: Props) {
                   <CheckCircle size={36} color={GREEN} />
                   <p style={{ margin: 0, fontWeight: 700, fontSize: 16 }}>{t('Terima kasih!', 'Thank you!')}</p>
                   <p style={{ margin: 0, fontSize: 14, color: '#4A504C' }}>
-                    {t('Mitra kami akan segera menghubungi kamu.', 'Our partner will contact you shortly.')}
+                    {t('Tim atau mitra kami akan segera menghubungi Anda.', 'Our partner will contact you shortly.')}
                   </p>
                 </div>
               ) : (
@@ -366,7 +368,7 @@ export default function PremiumCalculatorPage(props: Props) {
                     <input
                       type="text"
                       required
-                      placeholder={t('Nama kamu', 'Your name')}
+                      placeholder={t('Nama Anda', 'Your name')}
                       value={leadName}
                       onChange={e => setLeadName(e.target.value)}
                       style={inputStyle}

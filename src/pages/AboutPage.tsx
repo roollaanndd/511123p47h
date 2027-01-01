@@ -6,7 +6,7 @@ import { SitePageProps, useT, useSiteTheme, Reveal, SectionLabel, useWebsiteConf
 import InsurerPartners from './site/InsurerPartners.tsx';
 
 const AboutPage: React.FC<SitePageProps> = (props) => {
-  const { onSignIn, lang } = props;
+  const { lang } = props;
   const t = useT(lang);
   const th = useSiteTheme(props.darkMode);
   const { cardBorder, textMuted, textMain, videoBg2, videoBg3, accent } = th;
@@ -25,21 +25,23 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
   // nyata, bersumber dari `sp_insurers`. Lihat site/insurerPartners.ts.
 
   const VALUES = [
-    { title: t('Transparansi', 'Transparency'), desc: t('Tidak ada biaya tersembunyi, tidak ada klausul yang membingungkan.', 'No hidden fees, no confusing clauses.') },
-    { title: t('Humanis', 'Human-Centered'),    desc: t('Di balik teknologi canggih, ada agen nyata yang siap mendampingi.', 'Behind advanced technology, real agents ready to support you.') },
-    { title: t('Inovatif', 'Innovative'),        desc: t('Klaim dibantu AI, proses digital dari awal sampai akhir.', 'AI-assisted claims, digital from start to finish.') },
-    { title: t('Terpercaya', 'Trusted'),         desc: t('Bekerja sama dengan perusahaan asuransi berijin OJK.', 'Partnered with insurers licensed and supervised by OJK.') },
+    { title: t('Jelas', 'Clear'),          desc: t('Premi, biaya admin, dan diskon terlihat sebelum berkas dikirim.', 'Premium, admin fee, and discount show before a file is sent.') },
+    { title: t('Teliti', 'Careful'),       desc: t('Foto dan dokumen diperiksa dengan aturan yang sama untuk semua berkas.', 'Photos and documents are checked by the same rules for every file.') },
+    { title: t('Digital', 'Digital'),      desc: t('Dari pengajuan sampai e-polis, semuanya di portal dan aplikasi.', 'From submission to e-policy, everything happens in the portal and app.') },
+    { title: t('Terpercaya', 'Trusted'),   desc: t('Polis diterbitkan perusahaan asuransi berizin OJK.', 'Policies are issued by OJK-licensed insurers.') },
   ];
 
+  // Sama dengan HOME_FAQ di src/seo/seo.ts, supaya jawaban di halaman dan di
+  // hasil pencarian tidak berbeda. Tanpa angka premi rata-rata dan tanpa produk
+  // yang belum bisa dibeli.
   const FAQS = [
-    { q: 'Cara beli asuransi mobil online di SurePath?', a: 'Beli asuransi mobil di SurePath bisa dilakukan online: daftar, isi data kendaraan (foto STNK dapat mengisi otomatis), pilih penawaran dan perlindungan, lalu bayar. Polis diterbitkan setelah pembayaran dan verifikasi perusahaan asuransi selesai, lalu dikirim ke email Anda.' },
-    { q: 'Berapa premi asuransi kendaraan bermotor di SurePath?', a: 'Premi ditentukan berdasarkan jenis kendaraan, tahun produksi, wilayah, dan tipe perlindungan. Rata-rata all risk berkisar 1,5%–3,5% dari harga kendaraan per tahun, TLO mulai 0,2%–0,8%. Gunakan kalkulator premi gratis kami untuk estimasi; harga final ditetapkan perusahaan asuransi.' },
-    { q: 'Apakah SurePath melayani asuransi armada untuk perusahaan?', a: 'Ya. Portal B2B SurePath membantu perusahaan, termasuk perusahaan leasing, mengelola banyak kendaraan sekaligus: impor armada, pantau perpanjangan, dan ajukan klaim. Akses diberikan oleh tim kami setelah verifikasi perusahaan.' },
-    { q: 'Bagaimana cara klaim asuransi dengan cepat?', a: 'Pengajuan klaim bisa dilakukan online: lapor kejadian lewat aplikasi atau email ke halo@myinsurepath.com, upload dokumen, lalu tim klaim kami meneruskannya ke perusahaan asuransi. Lama proses bergantung pada kelengkapan dokumen dan keputusan insurer.' },
-    { q: 'Apa perbedaan asuransi all risk dan TLO?', a: 'All risk menanggung semua kerusakan — dari goresan kecil sampai kecelakaan besar. TLO hanya menanggung kerugian total (kendaraan hilang atau rusak >75%). All risk lebih komprehensif tapi preminya lebih tinggi.' },
-    { q: 'Apakah SurePath bekerja sama dengan perusahaan asuransi berijin OJK?', a: 'Ya, PT Ruang Proteksi Indonesia bekerja sama dengan perusahaan-perusahaan asuransi yang berijin dan diawasi oleh OJK. Seluruh produk yang kami pasarkan berasal dari mitra insurer berlisensi.' },
-    { q: 'Bagaimana cara daftar jadi mitra asuransi di SurePath?', a: 'Daftar sebagai mitra di halaman Program Mitra kami. Syarat: usia minimal 21 tahun, punya KTP, dan memberikan data yang benar. Data pribadi mitra tidak dibagikan ke perusahaan asuransi; asuransi hanya menerima kode agen. SurePath menyediakan aplikasi Mitra beserta panduan produk.' },
-    { q: 'Apa manfaat asuransi perjalanan SurePath?', a: 'Menanggung: biaya medis darurat, pembatalan/keterlambatan penerbangan, kehilangan bagasi, dan evakuasi medis. Tersedia untuk perjalanan domestik maupun internasional, mulai dari Rp50.000 per perjalanan.' },
+    { q: 'Apa itu SurePath?', a: 'SurePath adalah platform teknologi dari PT Ruang Proteksi Indonesia untuk mengajukan asuransi kendaraan bagi perusahaan dan mitra. SurePath bukan perusahaan asuransi dan bukan pialang asuransi; polis diterbitkan dan klaim diputuskan oleh perusahaan asuransi mitra yang berizin dan diawasi OJK.' },
+    { q: 'Bagaimana perusahaan mengasuransikan armada lewat SurePath?', a: 'Lewat Portal Perusahaan. Anda memasukkan kendaraan satu per satu atau mengunggah daftar dari Excel, premi tiap unit terhitung dari tarif armada perusahaan Anda, lalu berkas diteruskan ke perusahaan asuransi mitra. Akun Portal Perusahaan dibuka oleh tim SurePath setelah data perusahaan diperiksa.' },
+    { q: 'Berapa premi asuransi kendaraan di SurePath?', a: 'Premi mengikuti tarif batas bawah OJK (SEOJK No. 6/SEOJK.05/2017) menurut jenis kendaraan, harga, wilayah (zona 1 sampai 3), dan perlindungan (komprehensif atau TLO). Kalkulator di halaman Kalkulator Premi memberi estimasi; premi akhir ditetapkan perusahaan asuransi.' },
+    { q: 'Apa yang diperiksa AI SurePath?', a: 'Pathy membaca foto STNK untuk mengisi data kendaraan, mencocokkan pelat dan nomor rangka di foto dengan STNK, dan menolak foto yang ditandai dibuat AI atau pernah dipakai untuk kendaraan atau klaim lain. Hasilnya ikut di berkas, sedangkan keputusannya tetap di perusahaan asuransi.' },
+    { q: 'Bagaimana cara menjadi mitra SurePath?', a: 'Pasang aplikasi SurePath Mitra dari browser, daftar, dan lengkapi data Anda. Akses penuh dibuka setelah data diverifikasi. Besaran komisi terlihat di aplikasi sebelum menjual, dan perusahaan asuransi hanya menerima kode mitra Anda, bukan data pribadi Anda.' },
+    { q: 'Bagaimana perusahaan asuransi bekerja sama dengan SurePath?', a: 'Perusahaan asuransi mitra menerima pengajuan di Portal Asuransi, hanya untuk perusahaannya sendiri. Dari sana mereka meninjau data dan foto, meminta foto ulang, menyetujui dan mengunggah e-polis, atau menolak dengan alasan yang tertulis.' },
+    { q: 'Apa perbedaan asuransi komprehensif dan TLO?', a: 'Komprehensif (all risk) menanggung kerusakan sebagian maupun total, dari goresan sampai kecelakaan besar. TLO hanya menanggung kerugian total, yaitu kendaraan hilang atau biaya perbaikannya 75% atau lebih dari nilai kendaraan. Komprehensif lebih lengkap dan preminya lebih tinggi.' },
   ];
 
   return (
@@ -47,8 +49,8 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
 
       <PageHero
         eyebrow={t('Tentang kami', 'About us')}
-        title={config?.headline || t('Asuransi yang berpihak ke kamu.', "Insurance that's on your side.")}
-        lead={config?.subtitle || t('SurePath adalah platform insurtech Indonesia yang menggabungkan teknologi AI mutakhir dengan sentuhan manusiawi. Didirikan pada 2023, kami hadir untuk menyederhanakan pengalaman asuransi yang selama ini terasa rumit dan tidak transparan.', 'SurePath is an Indonesian insurtech platform combining cutting-edge AI technology with a human touch. Founded in 2023, we simplify an insurance experience that has long felt complex and opaque.')}
+        title={config?.headline || t('Asuransi kendaraan yang dikerjakan dengan teliti.', 'Vehicle insurance, handled with care.')}
+        lead={config?.subtitle || t('SurePath adalah platform teknologi dari PT Ruang Proteksi Indonesia. Kami menghubungkan perusahaan dan mitra yang membutuhkan asuransi kendaraan dengan perusahaan asuransi berizin OJK, dengan premi yang terhitung dan berkas yang sudah diperiksa.', 'SurePath is a technology platform from PT Ruang Proteksi Indonesia. We connect companies and partners who need vehicle insurance with OJK-licensed insurers, with premiums already worked out and files already checked.')}
         video="bg4"
         videoLabel={t('Meja resepsionis kantor dengan logo SurePath', 'An office reception desk with the SurePath logo')}
       />
@@ -64,7 +66,7 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
                 {t('Misi kami', 'Our mission')}
               </p>
               <p className="text-lg leading-relaxed max-w-2xl mx-auto font-medium relative" style={{ color: textMain }}>
-                {t('Menjadikan perlindungan finansial mudah diakses oleh semua orang Indonesia — dengan proses yang transparan, cepat, dan dapat dipercaya penuh.', 'Making financial protection accessible to all Indonesians — with a transparent, fast, and fully trustworthy process.')}
+                {t('Membuat pengajuan asuransi kendaraan cepat dan teliti, dari satu mobil sampai satu armada.', 'Making vehicle insurance quick to submit and carefully checked, from one car to a whole fleet.')}
               </p>
             </div>
           </Reveal>
@@ -116,10 +118,10 @@ const AboutPage: React.FC<SitePageProps> = (props) => {
           </div>
           <Reveal>
             <div className="text-center mt-12">
-              <button onClick={onSignIn}
+              <button onClick={() => props.navigate('/perusahaan')}
                 className="inline-flex items-center gap-2 px-8 py-4 rounded-xl text-sm font-bold text-white transition-all hover:scale-[1.02]"
                 style={{ background: accent }}>
-                {t('Mulai Sekarang', 'Get Started')} <ArrowRight size={16} />
+                {t('Untuk perusahaan', 'For companies')} <ArrowRight size={16} />
               </button>
             </div>
           </Reveal>

@@ -63,7 +63,7 @@ const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLog
   ];
   const kept = [
     t('Policy, claim and payment records, without identifying details, as required by insurance and tax rules',
-      'Catatan polis, klaim dan pembayaran, tanpa data yang mengenali kamu, sesuai kewajiban aturan asuransi dan pajak'),
+      'Catatan polis, klaim dan pembayaran, tanpa data yang mengenali Anda, sesuai kewajiban aturan asuransi dan pajak'),
     t('Commission and payout records for partners, for the same reason',
       'Catatan komisi dan pencairan untuk mitra, dengan alasan yang sama'),
   ];
@@ -90,12 +90,12 @@ const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLog
           <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed text-ds-ink2">
             <li>{t('Sign in to the SurePath app or website.', 'Masuk ke aplikasi atau website SurePath.')}</li>
             <li>{t('Open Profile and choose Delete account, or use the button on this page.', 'Buka Profil lalu pilih Hapus akun, atau pakai tombol di halaman ini.')}</li>
-            <li>{t('Type HAPUS to confirm. Your account is switched off and you are signed out straight away.', 'Ketik HAPUS untuk konfirmasi. Akunmu langsung dinonaktifkan dan kamu keluar.')}</li>
+            <li>{t('Type HAPUS to confirm. Your account is switched off and you are signed out straight away.', 'Ketik HAPUS untuk konfirmasi. Akun Anda langsung dinonaktifkan dan Anda keluar.')}</li>
           </ol>
           <p className="text-sm leading-relaxed text-ds-ink2">
             {t(
               `We remove your personal data within ${DELETION_PROCESSING_DAYS} days. Partners with commission still to be paid out get it paid first.`,
-              `Data pribadimu kami hapus dalam ${DELETION_PROCESSING_DAYS} hari. Untuk mitra yang masih punya komisi, komisinya dicairkan dulu.`,
+              `Data pribadi Anda kami hapus dalam ${DELETION_PROCESSING_DAYS} hari. Untuk mitra yang masih punya komisi, komisinya dicairkan dulu.`,
             )}
           </p>
         </section>
@@ -153,7 +153,7 @@ const DeleteAccountPage: React.FC<Props> = ({ lang, currentUser, navigate, onLog
             <span>
               {t(
                 'Cannot sign in? Email halo@myinsurepath.com from the email address on your account and we will process it the same way.',
-                'Tidak bisa masuk? Kirim email ke halo@myinsurepath.com dari alamat email akunmu, dan kami proses dengan cara yang sama.',
+                'Tidak bisa masuk? Kirim email ke halo@myinsurepath.com dari alamat email akun Anda, dan kami proses dengan cara yang sama.',
               )}
             </span>
           </p>

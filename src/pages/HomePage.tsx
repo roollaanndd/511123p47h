@@ -3,80 +3,92 @@ import { ArrowRight, Check } from 'lucide-react';
 import SiteLayout from './site/SiteLayout';
 import { trackEvent } from '../analytics';
 import PremiumCalcWidget from './site/PremiumCalcWidget';
-import { SitePageProps, useT, PRODUCTS, useWebsiteConfig } from './site/siteKit';
-import { isCustomerPortalOpen } from '../../services/customerPortal';
-import { PaperVideo, PaperIkon, PaperStage, SkReveal, JalurLine, AppPhone, PRODUCT_IKON } from './site/kertas';
+import { SitePageProps, useT, useWebsiteConfig } from './site/siteKit';
+import { PaperVideo, PaperIkon, PaperStage, SkReveal, JalurLine, AppPhone, PaperHills, PaperLeaves, PaperSun, IkonName, SceneName } from './site/kertas';
 
-/* Beranda website marketing (v2.75, "kertas berlapis"). Urutan: hero dengan video
- * di bingkai kertas, untuk siapa, cara beli, kalkulator, produk, Pathy, aplikasi,
- * ajakan terakhir. Tidak ada angka, ulasan, atau logo yang tidak bisa dibuktikan. */
+/* Beranda website pemasaran (v2.95, "kertas berlapis" dengan warna).
+ *
+ * Isinya mengikuti yang benar-benar dikerjakan SurePath sekarang: perusahaan
+ * mengajukan asuransi kendaraan armada lewat Portal Perusahaan, mitra lewat
+ * Apps Mitra, dan perusahaan asuransi meninjau di Portal Asuransi. Portal
+ * nasabah ditutup sementara (v2.100.1), jadi beranda tidak menjual ke nasabah.
+ *
+ * Urutan: hero, tiga pintu, alur satu berkas, kalkulator, pemeriksaan AI,
+ * aplikasi, ajakan terakhir. Tanpa angka, ulasan, atau logo karangan, dan
+ * tanpa janji yang belum jalan (pembayaran online menunggu penyedia baru). */
 
 const HomePage: React.FC<SitePageProps> = (props) => {
   const { onSignIn, navigate, lang } = props;
-  const customerOpen = isCustomerPortalOpen();
   const t = useT(lang);
   const heroConfig = useWebsiteConfig('hero');
 
   const go = (path: string) => (e: React.MouseEvent) => { e.preventDefault(); navigate(path); };
-  const toCalc = (e: React.MouseEvent) => {
-    e.preventDefault();
-    trackEvent('hero_cta_click', { label: 'primary' });
-    document.getElementById('hitung')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
 
-  const live = PRODUCTS.filter(p => !p.comingSoon);
-  const soon = PRODUCTS.filter(p => p.comingSoon);
-
-  const audiences = [
-    customerOpen
-      ? { href: '/custapp', ikon: 'diri' as const, title: t('Untuk nasabah', 'For customers'), desc: t('Cek premi, beli polis, dan ajukan klaim dari HP.', 'Check prices, buy a policy, and claim from your phone.') }
-      : { href: '/kalkulator', ikon: 'diri' as const, title: t('Untuk nasabah', 'For customers'), desc: t('Cek premi mobil, lalu lanjutkan bersama tim atau mitra kami.', 'Check a car premium, then carry on with our team or a partner.') },
-    { href: '/agents', ikon: 'gadget' as const, title: t('Untuk mitra agen', 'For agents'), desc: t('Jual asuransi dari HP. Komisi tercatat di setiap polis.', 'Sell insurance from your phone. Commission recorded on every policy.') },
-    { href: '/b2bapps', ikon: 'toko' as const, title: t('Untuk perusahaan', 'For companies'), desc: t('Kelola asuransi armada kendaraan di satu portal.', 'Manage fleet insurance in one portal.') },
+  const doors: { href: string; ikon: IkonName; tint: string; title: string; desc: string; cta: string }[] = [
+    {
+      href: '/perusahaan', ikon: 'toko', tint: 'linear-gradient(135deg,#E4F4D0,#F3FAEA)',
+      title: t('Untuk perusahaan', 'For companies'),
+      desc: t('Untuk bank, fintech, perusahaan pembiayaan, dan pemilik armada: hitung premi, ajukan banyak unit sekaligus, dan pantau polis serta klaim di Portal Perusahaan.', 'For banks, fintechs, finance companies, and fleet owners: price vehicles, submit many at once, and track policies and claims in the Company Portal.'),
+      cta: t('Lihat Portal Perusahaan', 'See the Company Portal'),
+    },
+    {
+      href: '/agents', ikon: 'gadget', tint: 'linear-gradient(135deg,#FFF0C2,#FFF8E2)',
+      title: t('Untuk mitra', 'For partners'),
+      desc: t('Foto STNK nasabah, bandingkan penawaran, dan ajukan dari HP. Komisi tercatat di setiap polis.', 'Snap the customer\u2019s STNK, compare offers, and submit from your phone. Commission is recorded on every policy.'),
+      cta: t('Jadi mitra', 'Become a partner'),
+    },
+    {
+      href: '/partnership', ikon: 'diri', tint: 'linear-gradient(135deg,#D8EEC0,#EEF8E2)',
+      title: t('Untuk perusahaan asuransi', 'For insurers'),
+      desc: t('Terima pengajuan yang datanya lengkap dan fotonya sudah diperiksa, lalu setujui atau tolak dengan alasan.', 'Receive submissions with complete data and checked photos, then approve or decline with a reason.'),
+      cta: t('Lihat Portal Asuransi', 'See the Insurer Portal'),
+    },
   ];
 
-  const steps = [
-    { scene: 'stnk' as const, title: t('Foto STNK', 'Snap your STNK'), desc: t('Merek, tahun, dan wilayah terisi sendiri. Anda tinggal memeriksa.', 'Make, year, and region fill themselves in. You just check them.') },
-    { scene: 'penawaran' as const, title: t('Pilih penawaran', 'Pick an offer'), desc: t('Bandingkan premi dari asuransi mitra. Semua biaya tampil di depan.', 'Compare premiums from partner insurers. Every cost is shown upfront.') },
-    { scene: 'pasang' as const, title: t('Bayar, polis terbit', 'Pay, get your policy'), desc: t('Polis diterbitkan asuransi mitra dan tersimpan di aplikasi.', 'The partner insurer issues your policy and it lives in the app.') },
+  const steps: { scene: SceneName; title: string; desc: string }[] = [
+    { scene: 'stnk', title: t('Anda mengajukan', 'You submit'), desc: t('Foto STNK atau unggah daftar kendaraan dari Excel. Data kendaraan terisi sendiri dan premi tiap unit langsung terhitung.', 'Snap an STNK or upload a vehicle list from Excel. The vehicle data fills itself in and the premium for each vehicle appears at once.') },
+    { scene: 'verifikasi', title: t('SurePath memeriksa', 'SurePath checks'), desc: t('Pathy menilai foto kendaraan dengan aturan tetap, dan tim SurePath memastikan dokumennya lengkap.', 'Pathy scores the vehicle photos against fixed rules, and the SurePath team makes sure the documents are complete.') },
+    { scene: 'pasang', title: t('Perusahaan asuransi memutuskan', 'The insurer decides'), desc: t('Polis diterbitkan perusahaan asuransi mitra. Bila ditolak, alasannya tertulis dan berkas bisa Anda perbaiki.', 'The partner insurer issues the policy. If it declines, the reason is written down and you can fix the file.') },
   ];
 
-  const pathy = [
-    t('Membaca foto STNK jadi data kendaraan', 'Reads your STNK photo into vehicle data'),
-    t('Menjelaskan beda komprehensif dan TLO dengan bahasa sehari-hari', 'Explains comprehensive vs TLO in plain words'),
-    t('Memeriksa foto survei dan klaim dari tanda edit', 'Checks survey and claim photos for edits'),
-    t('Keputusan polis dan klaim tetap di tangan manusia', 'Policy and claim decisions stay with people'),
+  const checks = [
+    t('Membaca foto STNK dan mengisi data kendaraan', 'Reads the STNK photo and fills in the vehicle data'),
+    t('Mencocokkan pelat dan nomor rangka di foto dengan STNK', 'Matches the plate and chassis number in the photos with the STNK'),
+    t('Menolak foto buatan AI atau foto yang pernah dipakai untuk kendaraan atau klaim lain', 'Rejects AI-made photos and photos already used for another vehicle or claim'),
+    t('Menjawab pertanyaan tentang produk dan berkas Anda', 'Answers questions about products and your files'),
   ];
 
   return (
     <SiteLayout {...props} active="home">
 
       {/* ═══ Hero ═══ */}
-      <section style={{ paddingTop: 92, paddingBottom: 24 }}>
+      <section className="sk-sky" style={{ paddingTop: 92, paddingBottom: 'clamp(110px, 13vw, 170px)' }}>
+        <PaperLeaves set="hero" />
+        <PaperSun className="hidden lg:block" style={{ width: 230, right: '3%', top: 64 }} />
         <div className="sk-wrap grid items-center gap-6 lg:gap-14 lg:grid-cols-[1.05fr_1fr]">
           <div className="lg:pb-10">
-            <span className="sk-eyebrow">{t('Beli asuransi dengan bantuan AI', 'Insurance, with an AI helper')}</span>
+            <span className="sk-eyebrow">{t('Asuransi kendaraan untuk perusahaan dan mitra', 'Vehicle insurance for companies and partners')}</span>
             <h1 className="sk-h1">
-              {heroConfig?.headline?.replace(/\n/g, ' ') || t('Beli asuransi nggak ribet.', 'Buying insurance, minus the hassle.')}
+              {heroConfig?.headline?.replace(/\n/g, ' ') || t('Premi armada terhitung dalam hitungan detik.', 'Fleet premiums, worked out in seconds.')}
             </h1>
             <p className="sk-lead mt-5 max-w-xl">
               {heroConfig?.subtitle || t(
-                'Foto STNK, premi langsung terhitung. Pathy, asisten AI SurePath, membantu Anda membandingkan penawaran dari asuransi mitra berizin OJK.',
-                'Snap your STNK and see the premium. Pathy, the SurePath AI helper, compares offers from OJK-licensed partner insurers with you.',
+                'Unggah daftar kendaraan atau foto STNK. SurePath menghitung premi tiap unit dari tarif OJK, Pathy memeriksa fotonya, lalu perusahaan asuransi mitra yang menerbitkan polis.',
+                'Upload a vehicle list or an STNK photo. SurePath prices each vehicle from OJK rates, Pathy checks the photos, and a partner insurer issues the policy.',
               )}
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <a href="#hitung" onClick={toCalc} className="sk-btn sk-btn--primary">
-                {heroConfig?.cta_text || t('Cek premi mobil', 'Check a car premium')} <ArrowRight size={18} />
+              <a href="/perusahaan" onClick={e => { trackEvent('hero_cta_click', { label: 'perusahaan' }); go('/perusahaan')(e); }} className="sk-btn sk-btn--primary">
+                {heroConfig?.cta_text || t('Untuk perusahaan', 'For companies')} <ArrowRight size={18} />
               </a>
-              <a href="/agents" onClick={e => { trackEvent('hero_cta_click', { label: 'secondary' }); go('/agents')(e); }} className="sk-btn sk-btn--ghost">
-                {heroConfig?.cta_secondary_text || t('Jadi mitra agen', 'Become an agent')}
+              <a href="/agents" onClick={e => { trackEvent('hero_cta_click', { label: 'mitra' }); go('/agents')(e); }} className="sk-btn sk-btn--ghost">
+                {heroConfig?.cta_secondary_text || t('Jadi mitra', 'Become a partner')}
               </a>
             </div>
             <ul className="mt-7 flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-2" style={{ listStyle: 'none', padding: 0 }}>
-              {[t('Tarif resmi OJK', 'Official OJK rates'), t('Cek premi tanpa daftar', 'No sign-up to check'), t('Semua biaya di depan', 'Every cost upfront')].map(x => (
+              {[t('Tarif batas bawah OJK per zona', 'OJK floor rates by zone'), t('Banyak unit sekaligus dari Excel', 'Many vehicles at once from Excel'), t('Foto diperiksa sebelum diajukan', 'Photos checked before submission')].map(x => (
                 <li key={x} className="inline-flex items-center gap-2 text-[15px]" style={{ color: '#4A504C' }}>
-                  <span className="grid place-items-center w-5 h-5 rounded-full" style={{ background: '#EEF6E2' }}><Check size={13} color="#187038" strokeWidth={3} /></span>{x}
+                  <span className="grid place-items-center w-5 h-5 rounded-full" style={{ background: '#fff', boxShadow: '0 1px 3px rgba(15,71,36,.15)' }}><Check size={13} color="#187038" strokeWidth={3} /></span>{x}
                 </li>
               ))}
             </ul>
@@ -84,35 +96,39 @@ const HomePage: React.FC<SitePageProps> = (props) => {
           <PaperVideo name="bg2" priority label={t('Jalan berliku di perbukitan hijau', 'A winding road through green hills')} className="max-w-[560px] w-full mx-auto lg:mx-0 lg:ml-auto">
             <div className="sk-frame__chip hidden sm:flex" style={{ left: '2%', top: '62%' }}>
               <PaperIkon name="ai" size="sm" />
-              <span><b>Pathy</b>{t('Asisten AI siap bantu', 'Your AI helper')}</span>
+              <span><b>Pathy</b>{t('Memeriksa setiap foto', 'Checks every photo')}</span>
             </div>
           </PaperVideo>
         </div>
+        <PaperHills tone="sky" />
       </section>
 
-      {/* ═══ Untuk siapa ═══ */}
-      <section style={{ paddingBottom: 72 }}>
-        <div className="sk-wrap grid gap-3 sm:grid-cols-3">
-          {audiences.map((a, i) => (
-            <SkReveal key={a.href} delay={i * 70}>
-              <a href={a.href} onClick={go(a.href)} className="sk-card sk-card__pad h-full flex sm:flex-col gap-4 items-start">
-                <PaperIkon name={a.ikon} size="sm" />
-                <span>
-                  <span className="sk-h3 flex items-center gap-1.5">{a.title} <ArrowRight size={16} color="#187038" /></span>
-                  <span className="sk-small block mt-1">{a.desc}</span>
+      {/* ═══ Tiga pintu ═══ */}
+      <section style={{ paddingBottom: 72, marginTop: -40, position: 'relative', zIndex: 3 }}>
+        <div className="sk-wrap grid gap-3 md:grid-cols-3">
+          {doors.map((d, i) => (
+            <SkReveal key={d.href} delay={i * 70}>
+              <a href={d.href} onClick={go(d.href)} className="sk-card sk-card--tint sk-card__pad h-full flex flex-col gap-4 items-start" style={{ ['--tint' as string]: d.tint } as React.CSSProperties}>
+                <PaperIkon name={d.ikon} size="sm" />
+                <span className="flex-1">
+                  <span className="sk-h3 block">{d.title}</span>
+                  <span className="sk-small block mt-1.5">{d.desc}</span>
                 </span>
+                <span className="sk-link">{d.cta} <ArrowRight size={16} /></span>
               </a>
             </SkReveal>
           ))}
         </div>
       </section>
 
-      {/* ═══ Cara beli ═══ */}
-      <section className="sk-section sk-section--alt">
+      {/* ═══ Alur satu berkas ═══ */}
+      <section className="sk-section sk-forest" style={{ paddingTop: 'clamp(110px, 12vw, 170px)', paddingBottom: 'clamp(110px, 12vw, 170px)' }}>
+        <PaperHills tone="forest" top />
+        <PaperLeaves set="dark" />
         <div className="sk-wrap">
-          <SkReveal className="sk-head">
-            <span className="sk-eyebrow">{t('Cara beli', 'How buying works')}</span>
-            <h2 className="sk-h2">{t('Tiga langkah, dari foto sampai polis.', 'Three steps, from photo to policy.')}</h2>
+          <SkReveal className="sk-head sk-on-dark">
+            <span className="sk-eyebrow">{t('Cara kerjanya', 'How it works')}</span>
+            <h2 className="sk-h2">{t('Satu berkas, tiga pihak, selalu jelas giliran siapa.', 'One file, three parties, always clear whose turn it is.')}</h2>
           </SkReveal>
           <div className="relative grid gap-5 md:grid-cols-3">
             {steps.map((s, i) => (
@@ -130,15 +146,17 @@ const HomePage: React.FC<SitePageProps> = (props) => {
           </div>
           <JalurLine className="block w-full h-10 mt-8" />
         </div>
+        <PaperHills tone="sun" />
       </section>
 
-      {/* ═══ Kalkulator: kini punya bagian sendiri ═══ */}
-      <section id="hitung" className="sk-section" style={{ scrollMarginTop: 72 }}>
+      {/* ═══ Kalkulator ═══ */}
+      <section id="hitung" className="sk-section sk-sun" style={{ scrollMarginTop: 72 }}>
+        <PaperLeaves set="band" />
         <div className="sk-wrap grid gap-10 lg:grid-cols-[0.8fr_1.2fr] items-center">
           <SkReveal>
             <span className="sk-eyebrow">{t('Hitung premi', 'Premium calculator')}</span>
-            <h2 className="sk-h2">{t('Berapa premi mobil Anda? Cek dulu, gratis.', 'What does your car cost to cover? Check, free.')}</h2>
-            <p className="sk-body mt-4">{t('Geser harga mobil, pilih wilayah dan jenis perlindungan. Hasilnya estimasi dari tarif resmi OJK; premi final ditentukan perusahaan asuransi.', 'Slide the car price, pick a region and cover type. The result estimates from official OJK rates; the insurer sets the final premium.')}</p>
+            <h2 className="sk-h2">{t('Coba hitung satu mobil.', 'Try pricing one car.')}</h2>
+            <p className="sk-body mt-4">{t('Geser harga mobil, pilih wilayah dan perlindungan. Hasilnya estimasi dari tarif OJK; premi akhir ditetapkan perusahaan asuransi. Di Portal Perusahaan, hitungan yang sama berjalan untuk setiap unit armada Anda.', 'Slide the car price, pick a region and cover type. The result is an estimate from OJK rates; the insurer sets the final premium. In the Company Portal the same calculation runs for every vehicle in your fleet.')}</p>
             <a href="/kalkulator" onClick={go('/kalkulator')} className="sk-link mt-6">
               {t('Buka kalkulator lengkap', 'Open the full calculator')} <ArrowRight size={16} />
             </a>
@@ -149,90 +167,44 @@ const HomePage: React.FC<SitePageProps> = (props) => {
         </div>
       </section>
 
-      {/* ═══ Produk ═══ */}
-      <section className="sk-section sk-section--alt">
-        <div className="sk-wrap">
-          <SkReveal className="sk-head">
-            <span className="sk-eyebrow">{t('Produk', 'Products')}</span>
-            <h2 className="sk-h2">{t('Mulai dari mobil. Yang lain menyusul.', 'Starting with cars. More on the way.')}</h2>
-          </SkReveal>
-          <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-            {live.map(p => (
-              <SkReveal key={p.slug}>
-                <a href={`/product/${p.slug}`} onClick={e => { trackEvent('product_card_click', { slug: p.slug }); go(`/product/${p.slug}`)(e); }}
-                  className="sk-card sk-card__pad h-full flex flex-col sm:flex-row lg:flex-col gap-5">
-                  <PaperIkon name={PRODUCT_IKON[p.slug] || 'mobil'} size="lg" />
-                  <span className="flex-1">
-                    <span className="text-sm font-semibold" style={{ color: '#187038' }}>{t('Bisa dibeli sekarang', 'Available now')}</span>
-                    <span className="sk-h2 block mt-1" style={{ fontSize: 'clamp(1.5rem,3vw,2rem)' }}>{p.name}</span>
-                    <span className="sk-body block mt-2">{p.sub}. {p.desc}.</span>
-                    <span className="sk-link mt-5">{t('Lihat detail dan beli', 'See details and buy')} <ArrowRight size={16} /></span>
-                  </span>
-                </a>
-              </SkReveal>
-            ))}
-            <SkReveal delay={80}>
-              <div className="sk-card sk-card__pad h-full">
-                <p className="sk-h3" style={{ margin: 0 }}>{t('Segera hadir', 'Coming soon')}</p>
-                <p className="sk-small" style={{ margin: '4px 0 0' }}>{t('Daftar minat untuk dikabari saat tersedia.', 'Join the waitlist to hear when it opens.')}</p>
-                <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-1" style={{ listStyle: 'none', padding: 0 }}>
-                  {soon.map(p => (
-                    <li key={p.slug}>
-                      <a href={`/product/${p.slug}`} onClick={go(`/product/${p.slug}`)}
-                        className="flex items-center gap-3 rounded-2xl p-2 -mx-1 transition-colors hover:bg-[#F6F7F6]" style={{ textDecoration: 'none' }}>
-                        <PaperIkon name={PRODUCT_IKON[p.slug] || 'mobil'} size="sm" />
-                        <span>
-                          <span className="block text-[15px] font-semibold" style={{ color: '#141816' }}>{p.name}</span>
-                          <span className="block text-[13px]" style={{ color: '#6B716D' }}>{p.sub}</span>
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </SkReveal>
-          </div>
-        </div>
-      </section>
-
-      {/* ═══ Pathy ═══ */}
-      <section className="sk-section">
+      {/* ═══ Pemeriksaan AI ═══ */}
+      <section className="sk-section sk-leafband">
+        <PaperLeaves set="band" />
         <div className="sk-wrap grid gap-10 lg:grid-cols-2 items-center">
           <SkReveal className="order-2 lg:order-1">
             <PaperVideo name="hero" label={t('Perisai SurePath dari garis cahaya', 'The SurePath shield drawn in light')} className="max-w-[480px] w-full mx-auto" />
           </SkReveal>
           <SkReveal className="order-1 lg:order-2">
-            <span className="sk-eyebrow">{t('Pathy, asisten AI', 'Pathy, the AI helper')}</span>
-            <h2 className="sk-h2">{t('AI yang mengerjakan bagian membosankan.', 'AI that does the boring part.')}</h2>
+            <span className="sk-eyebrow">{t('Pathy dan pemeriksaan AI', 'Pathy and AI checks')}</span>
+            <h2 className="sk-h2">{t('Setiap berkas diperiksa sebelum sampai ke perusahaan asuransi.', 'Every file is checked before it reaches the insurer.')}</h2>
             <ul className="mt-6 space-y-3" style={{ listStyle: 'none', padding: 0 }}>
-              {pathy.map(x => (
+              {checks.map(x => (
                 <li key={x} className="flex items-start gap-3 sk-body">
                   <span className="mt-1 grid place-items-center w-6 h-6 rounded-full flex-shrink-0" style={{ background: '#EEF6E2' }}><Check size={14} color="#187038" strokeWidth={3} /></span>{x}
                 </li>
               ))}
             </ul>
-            <a href="/ai" onClick={go('/ai')} className="sk-link mt-6">{t('Cara kerja AI kami', 'How our AI works')} <ArrowRight size={16} /></a>
+            <p className="sk-small mt-5">{t('Keputusan polis dan klaim tetap di perusahaan asuransi.', 'Policy and claim decisions stay with the insurer.')}</p>
+            <a href="/ai" onClick={go('/ai')} className="sk-link mt-4">{t('Lihat cara kerja AI kami', 'See how our AI works')} <ArrowRight size={16} /></a>
           </SkReveal>
         </div>
       </section>
 
       {/* ═══ Aplikasi ═══ */}
-      <section className="sk-section sk-section--alt overflow-hidden">
+      <section className="sk-section overflow-hidden">
         <div className="sk-wrap grid gap-10 lg:grid-cols-[1fr_auto] items-center">
           <SkReveal>
             <span className="sk-eyebrow">{t('Aplikasi', 'Apps')}</span>
-            <h2 className="sk-h2">{t('Pasang di HP, tanpa toko aplikasi.', 'Install on your phone, no app store needed.')}</h2>
-            <p className="sk-body mt-4 max-w-lg">{customerOpen
-              ? t('SurePath Nasabah dan SurePath Mitra bisa dipasang langsung dari browser. Ringan, terbuka seperti aplikasi biasa, dan selalu versi terbaru.', 'SurePath Nasabah and SurePath Mitra install straight from your browser. Light, opens like any app, always up to date.')
-              : t('SurePath Mitra bisa dipasang langsung dari browser. Ringan, terbuka seperti aplikasi biasa, dan selalu versi terbaru.', 'SurePath Mitra installs straight from your browser. Light, opens like any app, always up to date.')}</p>
+            <h2 className="sk-h2">{t('SurePath Mitra dipasang dari browser.', 'SurePath Mitra installs from your browser.')}</h2>
+            <p className="sk-body mt-4 max-w-lg">{t('Tanpa toko aplikasi. Terbuka seperti aplikasi biasa dan selalu versi terbaru. Perusahaan dan perusahaan asuransi masuk ke portalnya dari komputer atau HP.', 'No app store. It opens like any app and is always up to date. Companies and insurers sign in to their portals from a computer or phone.')}</p>
             <div className="mt-7 grid gap-3 sm:grid-cols-2 max-w-xl">
-              {customerOpen && <a href="/custapp" onClick={go('/custapp')} className="sk-card flex items-center gap-4" style={{ padding: 18 }}>
-                <PaperIkon name="diri" size="sm" />
-                <span><span className="sk-h3 block" style={{ fontSize: 16 }}>SurePath Nasabah</span><span className="sk-small">{t('Buka dan pasang', 'Open and install')}</span></span>
-              </a>}
               <a href="/agapps" onClick={go('/agapps')} className="sk-card flex items-center gap-4" style={{ padding: 18 }}>
                 <PaperIkon name="gadget" size="sm" />
                 <span><span className="sk-h3 block" style={{ fontSize: 16 }}>SurePath Mitra</span><span className="sk-small">{t('Buka dan pasang', 'Open and install')}</span></span>
+              </a>
+              <a href="/b2bapps" onClick={go('/b2bapps')} className="sk-card flex items-center gap-4" style={{ padding: 18 }}>
+                <PaperIkon name="toko" size="sm" />
+                <span><span className="sk-h3 block" style={{ fontSize: 16 }}>{t('Portal Perusahaan', 'Company Portal')}</span><span className="sk-small">{t('Masuk', 'Sign in')}</span></span>
               </a>
             </div>
           </SkReveal>
@@ -246,18 +218,16 @@ const HomePage: React.FC<SitePageProps> = (props) => {
       <section className="sk-section">
         <div className="sk-wrap">
           <SkReveal>
-            <div className="sk-card overflow-hidden grid lg:grid-cols-2 items-center">
-              <div className="sk-card__pad lg:p-12">
-                <h2 className="sk-h2">{t('Mulai dari cek premi. Sisanya kami bantu.', 'Start with a quote. We help with the rest.')}</h2>
-                <p className="sk-body mt-4">{customerOpen
-                  ? t('Lanjutkan sendiri di aplikasi, atau bersama mitra agen. Anda yang memutuskan.', 'Carry on in the app, or with a partner agent. You decide.')
-                  : t('Lanjutkan bersama tim atau mitra agen kami. Anda yang memutuskan.', 'Carry on with our team or a partner agent. You decide.')}</p>
+            <div className="sk-card sk-forest overflow-hidden grid lg:grid-cols-2 items-center" style={{ boxShadow: 'var(--sk-shadow-3)' }}>
+              <div className="sk-card__pad lg:p-12 sk-on-dark" style={{ position: 'relative', zIndex: 2 }}>
+                <h2 className="sk-h2">{t('Punya armada yang perlu diasuransikan?', 'Have a fleet that needs cover?')}</h2>
+                <p className="sk-body mt-4">{t('Ceritakan jumlah dan jenis kendaraan Anda. Tim SurePath menyiapkan akun Portal Perusahaan dan membantu pengajuan pertama.', 'Tell us how many vehicles you have and what kind. The SurePath team sets up your Company Portal account and helps with the first submission.')}</p>
                 <div className="mt-7 flex flex-wrap gap-3">
-                  <a href="#hitung" onClick={toCalc} className="sk-btn sk-btn--primary">{t('Cek premi mobil', 'Check a car premium')} <ArrowRight size={18} /></a>
-                  <button onClick={() => { trackEvent('final_cta_click'); onSignIn(); }} className="sk-btn sk-btn--ghost">{t('Masuk atau daftar', 'Sign in or sign up')}</button>
+                  <a href="/perusahaan" onClick={e => { trackEvent('final_cta_click', { label: 'perusahaan' }); go('/perusahaan')(e); }} className="sk-btn sk-btn--primary">{t('Mulai sebagai perusahaan', 'Start as a company')} <ArrowRight size={18} /></a>
+                  <button onClick={() => { trackEvent('final_cta_click', { label: 'masuk' }); onSignIn(); }} className="sk-btn sk-btn--ghost">{t('Masuk', 'Sign in')}</button>
                 </div>
               </div>
-              <PaperStage name="jual" className="rounded-none" />
+              <div className="p-3 lg:p-5" style={{ position: 'relative', zIndex: 2 }}><PaperStage name="klien" /></div>
             </div>
           </SkReveal>
         </div>
