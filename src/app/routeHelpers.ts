@@ -9,7 +9,13 @@ export const ADMIN_ROLES = [
   UserRole.FINANCE,
   UserRole.FINANCE_MANAGER,
   UserRole.FINANCE_DIRECTOR,
+  // Operator memakai Admin dengan menu terbatas (components/admin/navigation.ts).
+  // Batas datanya dijaga server: supabase/functions/_shared/operatorScope.ts.
+  UserRole.OPERATOR,
 ];
+
+/** Alamat lama aplikasi Operator; semuanya diteruskan ke Admin. */
+export const OLD_OPERATOR_PATH = '/operatorapp';
 
 /**
  * Akun Admin Perusahaan Asuransi hanya memakai /insurerapp (SEC-02, keputusan
@@ -36,7 +42,6 @@ export const isPublicStandalonePath = (path: string): boolean =>
 // dan isolation.tsx (userAllowedInApp) semula punya dua salinan yang harus
 // dijaga sinkron.
 export const APP_FOR_ROLE: Record<string, string> = {
-  OPERATOR: 'OPERATOR',
   MARKETING: 'MARKETING',
   AGENT: 'AGENT',
   B2B_CLIENT: 'CUSTOMER',
@@ -52,7 +57,8 @@ export const roleToAppId = (role: any): string =>
 // normalized before it is compared with card ids — otherwise phantom entries
 // inflate the effective list and park users on a one-card selector screen
 // instead of routing them straight into their portal.
-const KNOWN_APP_IDS = ['ADMIN', 'OPERATOR', 'MARKETING', 'AGENT', 'CUSTOMER'];
+// 'OPERATOR' juga tidak dihitung lagi: aplikasinya sudah dilebur ke Admin.
+const KNOWN_APP_IDS = ['ADMIN', 'MARKETING', 'AGENT', 'CUSTOMER'];
 
 // ── Effective app list (role-authoritative) ──────────────────────────────────
 // allowed_apps is a convenience overlay, but sp_users.role is the source of
@@ -67,10 +73,12 @@ const KNOWN_APP_IDS = ['ADMIN', 'OPERATOR', 'MARKETING', 'AGENT', 'CUSTOMER'];
 // v2.8.9 (arahan owner: "pastikan agen tidak berpindah ke app nasabah"):
 // agen tidak lagi mendapatkan app pelanggan dari allowed_apps — array basi
 // ['CUSTOMER'] maupun hibah eksplisit sama-sama diabaikan. Territory agen
-// adalah app agen; hibah app lain (OPERATOR/MARKETING) yang memang
-// diberikan admin tetap dihormati.
+// adalah app agen; hibah app lain (MARKETING) yang memang diberikan admin
+// tetap dihormati.
 export const effectiveAppsFor = (user: any): string[] => {
   if (isInsurerAccount(user)) return ['INSURER'];
+  // Operator hanya punya satu tempat kerja, Admin, apa pun isi array lamanya.
+  if (user?.role === UserRole.OPERATOR) return ['ADMIN'];
   const base = (Array.isArray(user?.allowed_apps) ? user.allowed_apps : [])
     .filter((a): a is string => typeof a === 'string' && KNOWN_APP_IDS.includes(a));
   if (user?.role === UserRole.AGENT) {
@@ -92,6 +100,7 @@ export const effectiveAppsFor = (user: any): string[] => {
 
 export const rolePath = (user: any): string => {
   if (isInsurerAccount(user)) return INSURER_APP_PATH;
+  if (user?.role === UserRole.OPERATOR) return '/admin';
   const app = user?.default_app || user?.active_app;
   if (Array.isArray(user?.allowed_apps) && user.allowed_apps.length >= 2) {
     return '/select-app';
@@ -102,24 +111,21 @@ export const rolePath = (user: any): string => {
     }
     return '/admin';
   }
-  if (app === 'OPERATOR' || user?.role === UserRole.OPERATOR) return '/operatorapp';
   if (app === 'MARKETING' || user?.role === UserRole.MARKETING) return '/marketingapp';
   if (app === 'B2B_CLIENT' || user?.role === UserRole.B2B_CLIENT) return '/b2b';
   const role = user?.role;
   return ADMIN_ROLES.includes(role)
     ? '/admin'
-    : role === UserRole.OPERATOR
-      ? '/operatorapp'
-      : role === UserRole.MARKETING
-        ? '/marketingapp'
-        : role === UserRole.AGENT
-          ? '/agapps'
-          : role === UserRole.B2B_CLIENT
-            ? '/b2b'
-            : '/custapp';
+    : role === UserRole.MARKETING
+      ? '/marketingapp'
+      : role === UserRole.AGENT
+        ? '/agapps'
+        : role === UserRole.B2B_CLIENT
+          ? '/b2b'
+          : '/custapp';
 };
 
-export const hasAppAccess = (user: any, app: 'CUSTOMER' | 'AGENT' | 'OPERATOR' | 'ADMIN' | 'MARKETING' | 'B2B'): boolean => {
+export const hasAppAccess = (user: any, app: 'CUSTOMER' | 'AGENT' | 'ADMIN' | 'MARKETING' | 'B2B'): boolean => {
   if (!user) return false;
   // v2.8.0 — MASTER_ADMIN adalah identitas superuser: setiap app boleh
   // dimasukinya (pantau operasional, bantu proses lintas portal). Ini
@@ -136,12 +142,13 @@ export const hasAppAccess = (user: any, app: 'CUSTOMER' | 'AGENT' | 'OPERATOR' |
   //   • Agen dengan hibah 'CUSTOMER' di array dulu lolos ke /custapp.
   // Keduanya satu kebijakan: agen hanya berada di app agen.
   if (user.role === UserRole.AGENT) return app === 'AGENT';
+  // Array lama Operator berisi ['OPERATOR'], jadi yang menentukan perannya.
+  if (user.role === UserRole.OPERATOR) return app === 'ADMIN';
   const allowed: string[] | null | undefined = user.allowed_apps;
   if (Array.isArray(allowed) && allowed.length > 0) {
     return allowed.includes(app);
   }
   if (app === 'ADMIN') return ADMIN_ROLES.includes(user.role);
-  if (app === 'OPERATOR') return user.role === UserRole.OPERATOR;
   if (app === 'MARKETING') return user.role === UserRole.MARKETING;
   if (app === 'B2B') return user.role === UserRole.B2B_CLIENT;
   if (app === 'AGENT') return user.role === UserRole.AGENT;

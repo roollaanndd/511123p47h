@@ -399,8 +399,8 @@ export const ROLE_META: Record<WizardRole, RoleMeta> = {
   },
   OPERATOR: {
     label: 'Operator',
-    description: 'Memproses polis harian, tanpa akses ke keuangan.',
-    iconId: 'ops_console', accent: '#F59E0B', portal: 'Portal Operator',
+    description: 'Memeriksa order, klaim, dan mitra di Admin, tanpa akses ke keuangan.',
+    iconId: 'ops_console', accent: '#F59E0B', portal: 'Dashboard Admin',
     createAction: 'admin_create_internal_user',
     requiredCallerRoles: ['ADMIN', 'MASTER_ADMIN'],
     canSetManualPassword: true,

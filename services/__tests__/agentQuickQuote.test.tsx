@@ -86,6 +86,10 @@ describe('Hitung cepat (Apps Mitra)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Asuransi A, total/ }));
     const sheet = await screen.findByRole('dialog');
     expect(within(sheet).getByText('Biaya polis')).toBeTruthy();
+    // v2.113.0: rinciannya satu lembar berlogo asuransi pilihan, tanpa komisi di dalamnya.
+    const slip = within(sheet).getByRole('region', { name: 'Rincian premi' });
+    expect(within(slip).getByText(/Total bayar/)).toBeTruthy();
+    expect(slip.textContent).not.toMatch(/komisi|koin/i);
     expect(within(sheet).getByText(/Hanya terlihat oleh Anda/)).toBeTruthy();
     fireEvent.change(within(sheet).getByLabelText('Nama nasabah'), { target: { value: 'Budi Santoso' } });
     fireEvent.change(within(sheet).getByLabelText(/Nomor WhatsApp/), { target: { value: '0812 3456 7890' } });

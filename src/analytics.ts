@@ -29,7 +29,8 @@ export type TrackedEvent =
   | 'calculator_cta_click'    // CTA setelah hasil kalkulator
   | 'whatsapp_click'          // tombol WhatsApp melayang
   | 'contact_form_submit'     // formulir kontak terkirim ke server
-  | 'install_app_click';      // tombol Install App / PWA
+  | 'install_app_click'       // tombol Install App / PWA
+  | 'popup_iklan';            // pop-up bergaya iklan: tampil dan cara ditutupnya
 
 /**
  * Mengirim satu event ke GA4. Aman dipanggil kapan pun: kalau GA4 diblokir

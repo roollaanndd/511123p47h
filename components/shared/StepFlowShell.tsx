@@ -7,7 +7,7 @@
 // - Smooth horizontal transitions respecting prefers-reduced-motion.
 // - Clickable completed step pills so users can jump back without losing state.
 import React, { useEffect, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ChevronDown, Info, Check } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, ChevronUp, Info, Check } from 'lucide-react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { GlassStepper } from './glass/GlassStepper';
 import { GlassSkeletonCard } from './glass/GlassSkeleton';
@@ -80,6 +80,8 @@ export interface StepFlowShellProps {
   livePremiumLabel?: string;
   /** Formatted live premium string (e.g. "Rp 5.400.000"). */
   livePremiumValue?: string;
+  /** Buka rincian premi saat angkanya dipilih. Kosong = hanya teks. */
+  onLivePremium?: () => void;
   /** Optional small sub-caption below live premium (e.g. selected plan / coverage). */
   livePremiumSub?: string;
   /** Optional compact inline widget beside live premium (e.g. privacy-toggleable commission pill). */
@@ -131,6 +133,7 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
   secondaryActions,
   livePremiumLabel,
   livePremiumValue,
+  onLivePremium,
   livePremiumSub,
   livePremiumExtra,
   hideFooter = false,
@@ -343,9 +346,22 @@ const StepFlowShell: React.FC<StepFlowShellProps> = ({
                   {livePremiumLabel ?? (lang === 'EN' ? 'Est. premium' : 'Est. premi')}
                 </p>
                 <div className="flex items-baseline gap-1.5">
-                  <p className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums truncate">
-                    {livePremiumValue}
-                  </p>
+                  {onLivePremium ? (
+                    <button
+                      type="button"
+                      onClick={onLivePremium}
+                      aria-haspopup="dialog"
+                      aria-label={lang === 'EN' ? `${livePremiumValue}, see the breakdown` : `${livePremiumValue}, lihat rincian premi`}
+                      className="relative z-10 inline-flex min-w-0 !min-h-0 items-center gap-0.5 text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums after:absolute after:-inset-x-2 after:-top-5 after:-bottom-0.5 after:content-['']"
+                    >
+                      <span className="truncate">{livePremiumValue}</span>
+                      <ChevronUp size={16} strokeWidth={2.25} aria-hidden="true" className="shrink-0" />
+                    </button>
+                  ) : (
+                    <p className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-300 tabular-nums truncate">
+                      {livePremiumValue}
+                    </p>
+                  )}
                   {livePremiumSub && (
                     <span className="hidden sm:inline text-2xs font-medium text-neutral-500 dark:text-neutral-400 truncate">
                       · {livePremiumSub}

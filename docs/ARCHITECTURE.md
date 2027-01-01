@@ -9,7 +9,7 @@
 │  Klien — 5 portal apps + halaman review publik               │
 │  • Customer app   (`/`)            — Supabase Auth (JWT)     │
 │  • Agent app      (`/`)            — Supabase Auth (JWT)     │
-│  • Operator app   (`/operatorapp`) — Supabase Auth + OPERATOR role (v1.18.0) │
+│  • Operator       (`/admin`, menu terbatas) — peran OPERATOR (v2.112.0)      │
 │  • Insurer app    (`/insurerapp`)  — bearer token `sp_insurer_auth_tokens` (v1.21.0) │
 │  • Admin CMS      (`/admin`)       — Supabase Auth (admin roles) │
 │  • Insurer review (`/review/:uuid`)— token `sp_review_tokens` (7-day, v1.20.0) │
@@ -48,7 +48,7 @@
 |---|---|---|---|
 | Customer | `components/customer/CustomerPortal.tsx` (via `App.tsx`) | `components/AuthGate.tsx` (Supabase Auth) | awal |
 | Agent | `components/agent/AgentPortal.tsx` | `AuthGate.tsx` + onboarding `components/agent/AgentOnboarding.tsx` | awal |
-| Operator | `components/operator/OperatorPortal.tsx` (route `/operatorapp`) | `components/operator/OperatorLogin.tsx` — role `OPERATOR` | v1.18.0 |
+| Operator | Di Admin, menu terbatas (`useOperator`, `operatorScope.ts`); `/operatorapp` diteruskan ke `/admin` | Layar masuk Admin, role `OPERATOR` | v2.112.0 |
 | Insurer | `components/insurer/InsurerPortal.tsx` (route `/insurerapp`) | `components/insurer/InsurerLogin.tsx` — bearer token di `sp_insurer_auth_tokens` (BUKAN Supabase Auth) | v1.21.0 |
 | Admin CMS | `components/admin/AdminPortal.tsx` (route `/admin`) | `components/admin/AdminLogin.tsx` | awal |
 | Insurer review (publik) | `components/InsuranceReviewPage.tsx` (route `/review/:uuid`) | token UUID di URL → `sp_review_tokens` (7-day expiry) | v1.20.0 |

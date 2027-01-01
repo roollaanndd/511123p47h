@@ -170,6 +170,33 @@ Permintaan pemilik 30 Desember 2026: layar beli mobil dirapikan, dan mitra yang 
 - **Tidak mengganggu**: lapisan di luar sorotan putih 55% tanpa kabur dan tidak menahan sentuhan; gelembung di atas atau di bawah elemennya, tidak pernah di atasnya, dan tidak tampil bila tidak ada tempat. Sembunyi saat papan ketik terbuka, saat ada lembar atau dialog, dan diam tanpa denyut bila gerak dikurangi. Kalimatnya diumumkan pembaca layar lewat `aria-live` tanpa merebut fokus, dan elemen yang disorot menunjuk ke kalimat itu dengan `aria-describedby`.
 - **Langkah 1 lebih lega**: perluasan, bengkel resmi, TPL, dan kecelakaan diri pindah ke satu baris "Perlindungan tambahan" yang membuka lembar, lengkap dengan total bayar yang ikut berubah. Profil risiko underwriting tampil ringkas dengan semua nilainya tertulis, dan terbuka sendiri untuk mobil baru karena tanggal BSTK menentukan perlu foto atau tidak.
 
+### 0.0.13 Pop-up bergaya iklan (v2.110.0)
+
+- Hanya di Beranda yang sudah selesai dimuat, tanpa lembar, laci, atau panduan lain yang terbuka (`PemutarPopup` di `AgentPortal.tsx`, aturannya di `services/popupIklan.ts`).
+- Paling banyak satu setiap aplikasi dibuka. Bila pop-up tampil, `AgentInstallNudge` menunggu pembukaan berikutnya; kartu pasang di Beranda tetap ada.
+- Panduan penunjuk menunggu sampai kartunya tertutup, lalu melanjutkan sendiri.
+- Ajakan main (v2.111.0): paling cepat 4 jam setelah aplikasi pertama dibuka atau setelah pop-up lain, dan sekali lagi seminggu kemudian hanya bila gamenya belum pernah dimainkan. Tombolnya ke menu Game.
+
+### 0.0.14 Kartu premi di ringkasan penawaran (v2.110.1)
+
+Pemilik 31 Desember 2026: kotak premi berwarna hitam tidak menarik. Penggantinya `ui/QuotePremiumCard.tsx`, gayanya di `agent-bukit.css` bagian 12.
+
+- **Tidak ada kartu hitam atau abu pekat** di Apps Mitra, juga untuk angka. Angka utama tampil di langit hijau dengan bukit kertas, sekeluarga dengan kepala Beranda dan Dompet.
+- **Satu angka besar per layar.** Premi dasar dan potongan diskon tampil sebagai baris di lembar putih, bukan sebagai huruf kecil di samping angkanya, dan hanya bila angkanya berbeda dari angka besar.
+- **Kartunya tidak menghitung.** Angka dan batas diskon datang dari `AgentQuoteBuilder`. Ringkasan produk baru memakai kartu yang sama, dengan kolom tambahan lewat `children`.
+- Layar beli kendaraan tetap memakai baris total di bilah bawah. Kartu ini tidak dipasang di sana supaya layar beli tidak ramai.
+
+### 0.0.15 Lembar rincian premi (v2.113.0)
+
+Pemilik 31 Desember 2026: rincian premi di kalkulator dan order polis dibuat elegan, detail, berlogo asuransi, satu layar utuh, dan bisa diunduh sebagai gambar. Komponennya `components/shared/premium/PremiumSlip.tsx`, isinya `services/premiumSlip.ts`.
+
+- **Satu lembar, tiga pintu.** `PremiumSlipCard` untuk layar yang memang membahas premi (Hitung cepat, Kalkulator), `PremiumSlipPeek` untuk layar yang padat (langkah akhir order, rincian order), `PremiumSlipOpen` atau total di bilah bawah untuk layar yang angkanya sudah besar (Buat penawaran). Semuanya membuka lembar satu layar yang sama.
+- **Setiap komponen satu baris.** Premi dasar, bengkel resmi, banjir, gempa, huru-hara, dan seterusnya tidak digabung. Persennya di samping namanya, bukan di baris kedua. Jumlah barisnya selalu sama dengan totalnya.
+- **Muat satu layar.** Lembarnya dirapatkan, lalu diperkecil sampai 85%. Lebih kecil dari itu hurufnya sulit dibaca, jadi lembarnya digulir.
+- **Tombol di bawah**, dekat ibu jari: tutup di kiri, unduh di tengah. Kepala lembar tidak ditutupi tombol.
+- **Logo di kartu putih** 156 x 78 px yang bertumpu di tepi bukit, juga di mode gelap, supaya warna resminya tidak berubah. Tanpa logo: huruf depannya.
+- **Gambarnya untuk dikirim ke nasabah**, jadi komisi, nama nasabah, pelat, dan nomor telepon tidak ada di sana.
+
 ## 0. Arah A "Hijau Hutan Premium" (v2.33.0)
 
 Dipilih pemilik pada 16 Desember 2026 dari dua arah yang diajukan dalam audit UI Apps Mitra. Token tinggal di `src/styles/agent-terrace.css` §0 dengan awalan `--ag-*`; komponen memakai `--spc-*` yang dipetakan ke token ini di mode terang. Mode gelap belum diubah (tahap berikutnya).

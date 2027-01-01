@@ -12,6 +12,7 @@ import { surepathWhatsAppUrl } from '../../../constants';
 import { openCookieSettings } from '../../../services/cookieConsent';
 import PlatformBroadcastBanner from '../../../components/shared/PlatformBroadcastBanner';
 import { usePasangWeb } from './pasang/usePasangWeb';
+import { PemutarPopup, usePopupIklan } from '../../../components/shared/iklan/usePopupIklan';
 
 // ─── Navbar ───────────────────────────────────────────────────────────────────
 const NAV_LINKS = [
@@ -331,7 +332,10 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
   // di dalam bingkai kertas di hero tiap halaman (kertas.tsx), jadi prop ini diabaikan.
   const { children, active, bgVideo: _bgVideo, ...page } = props;
   const th = useSiteTheme(page.darkMode);
-  const pasang = usePasangWeb(page.lang === Language.EN);
+  // Satu pop-up sekali waktu: selama ada pop-up di halaman ini, lembar pasang
+  // tidak terbuka sendiri (bilah dan tombolnya tetap ada).
+  const popup = usePopupIklan('web');
+  const pasang = usePasangWeb(page.lang === Language.EN, popup.aktif);
 
   return (
     <SiteChromeContext.Provider value={{ onInstall: pasang.onInstall, installed: pasang.terpasang }}>
@@ -345,6 +349,10 @@ const SiteLayout: React.FC<LayoutProps> = (props) => {
         <SiteFooter {...page} />
         <QuietWhatsApp lang={page.lang} />
         {pasang.node}
+        {popup.rencana && (
+          <PemutarPopup rencana={popup.rencana} tempat="web" en={page.lang === Language.EN} siap
+            onPasang={pasang.diHp ? () => { void pasang.onInstall('popup'); } : undefined} />
+        )}
       </div>
     </SiteChromeContext.Provider>
   );

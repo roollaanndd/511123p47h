@@ -13,6 +13,7 @@
 // melaju.py), tepi halamannya SVG supaya warnanya ikut mode terang dan gelap.
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useScrollChrome } from '../../shared/nav';
+import { PAPER_EDGES } from '../../shared/paperEdges';
 
 export type DayPart = 'pagi' | 'siang' | 'sore' | 'malam';
 
@@ -58,17 +59,11 @@ export function warmHeroArt(tierLayers: number, part: DayPart = currentPart()): 
 }
 
 /* Tepi kertas: satu gelombang dan dua bayangan tipis di belakangnya. */
-const EDGES = [
-  'M0 16 C48 5 104 3 164 12 S292 31 390 13 V40 H0 Z',
-  'M0 9 C70 22 132 27 202 18 S330 4 390 14 V40 H0 Z',
-  'M0 19 C60 26 118 20 178 11 S306 5 390 20 V40 H0 Z',
-  'M0 12 C56 3 126 8 196 19 S326 24 390 9 V40 H0 Z',
-] as const;
 export const AgPaperEdge: React.FC<{ shape?: 0 | 1 | 2 | 3 }> = ({ shape = 0 }) => (
   <svg className="agb-edge" viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-    <path className="agb-edge__far" d={EDGES[shape]} transform="translate(0 -5)" />
-    <path className="agb-edge__near" d={EDGES[shape]} transform="translate(0 -2)" />
-    <path className="agb-edge__sheet" d={EDGES[shape]} />
+    <path className="agb-edge__far" d={PAPER_EDGES[shape]} transform="translate(0 -5)" />
+    <path className="agb-edge__near" d={PAPER_EDGES[shape]} transform="translate(0 -2)" />
+    <path className="agb-edge__sheet" d={PAPER_EDGES[shape]} />
   </svg>
 );
 

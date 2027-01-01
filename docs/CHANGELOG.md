@@ -1,6 +1,6 @@
 # SurePath - Changelog
 
-## v2.110.0 - 2026-12-31
+## v2.115.0 - 2027-01-01
 
 ### Website pemasaran: tiga pintu dan tulisan yang sesuai dengan yang dikerjakan SurePath
 
@@ -20,6 +20,76 @@
 - **Semua halaman**: hero tiap halaman, Blog, dan Kalkulator ikut memakai latar langit dan daun. Komponen baru `PaperHills`, `PaperLeaves`, dan `PaperSun` di `src/pages/site/kertas.tsx`; daun berhenti bergerak saat gerak dikurangi, dan daun di sisi kiri disembunyikan di HP supaya tidak berada di belakang tulisan.
 - **Tulisan diperiksa ulang**: halaman Teknologi AI dipangkas dari delapan kemampuan dan enam pengaman yang panjang menjadi lima kemampuan dan tiga pengaman dalam bahasa sehari-hari. Fitur untuk produk kesehatan yang belum dijual dan alat internal tidak lagi ditampilkan. Tahun berdiri yang tidak bisa dipastikan dihapus dari halaman Tentang, janji yang tidak ada di produk (laporan berkala, konsultasi tanpa target penjualan) diganti yang benar ada, salah ketik "berijin" diperbaiki.
 - **Hanya tampilan dan tulisan**: login, pendaftaran, pembayaran, dan data tidak berubah. Tidak ada paket baru.
+
+## v2.113.0 - 2027-01-01
+
+### Rincian premi satu lembar, berlogo asuransi, bisa diunduh sebagai gambar
+
+Permintaan pemilik 31 Des 2026: rincian premi di kalkulator dan order polis lebih elegan, detail, menampilkan logo asuransi yang dipilih, satu bagian dalam satu layar utuh, dan bisa diunduh menjadi gambar.
+
+- **Satu lembar untuk semua layar** (`components/shared/premium/`): logo asuransi, kendaraan, harga pertanggungan, setiap komponen satu baris dengan persennya, biaya, diskon, lalu total. Dipakai di Hitung cepat, Kalkulator, Buat penawaran, langkah akhir order, rincian order, dan kalkulator website.
+- **Satu layar utuh**: lembarnya dirapatkan lalu diperkecil paling banyak 15% sampai muat tanpa menggulir. Di HP yang sangat kecil lembarnya tetap bisa digulir, supaya hurufnya terbaca.
+- **Unduh gambar**: PNG lebar 1080 piksel, dibuat di perangkat dari data yang sama. Di iPhone lewat lembar bagikan (Simpan Gambar), di Android dan laptop langsung terunduh. Tidak memuat nama nasabah, nomor polisi, KTP, NPWP, nomor telepon, atau komisi mitra.
+- **Jumlahnya selalu cocok**: bila jumlah baris berbeda dari total yang ditagih, selisihnya ditulis sebagai baris sendiri.
+- **Logo**: dari data asuransi, lalu logo resmi di `public/insurer-logos`, lalu huruf depannya. Tidak ada logo tebakan.
+- **Kalkulator website** memakai hitungan tarif OJK yang sama dengan aplikasi (`services/ojkRates.ts`) beserta biaya polis dan materai. Sebelumnya tabelnya sendiri, jadi angkanya bisa berbeda dari aplikasi. Keterangan wilayahnya ikut disamakan.
+- **Order lebih dari satu tahun**: premi tahun berikutnya tidak lagi tertulis sebagai tambahan usia mobil.
+- Rumus premi, diskon, dan komisi tidak berubah. Tidak ada perubahan server, database, atau paket baru.
+- **Uji**: `premiumSlip.test.tsx`, `agentQuickQuote.test.tsx`.
+
+## v2.112.0 - 2027-01-01
+
+### Operator bekerja di Admin, tanpa urusan uang
+
+Pilihan pemilik 30 Des 2026: aplikasi Operator yang terpisah dilebur ke Admin.
+
+- **Satu tempat kerja**: akun Operator masuk lewat `/admin` dan memakai Meja kerja yang sama dengan Admin, dengan lima menu: Beranda, Order polis, Klaim, Prospek kontak, dan Daftar mitra. Alamat lama `/operatorapp` diteruskan ke sana, jadi bookmark dan ikon di HP tetap jalan.
+- **Order**: meninjau, menyetujui, menolak, dan mengirim ke asuransi. Penerbitan polis dikerjakan Admin; ordernya tampil sebagai "Menunggu Admin".
+- **Klaim**: mencocokkan berkas, meminta dokumen, lalu meneruskan ke Admin untuk diputuskan.
+- **Mitra**: daftar mitra dengan pencarian, pendaftaran, dan pemeriksaan tiga foto verifikasi (KTP, selfie, buku tabungan). Pemeriksaan foto ini sekarang juga ada di berkas mitra untuk Admin.
+- **Uang**: pembayaran, penarikan, komisi, dan angka bisnis dikerjakan Admin dan Keuangan. Batasnya dijaga server (`_shared/operatorScope.ts`), bukan hanya menu.
+- Menu Admin di luar izin sebuah akun tidak lagi digambar sekejap sebelum kembali ke Beranda.
+- **Pemasangan**: web lebih dulu, lalu `data-gateway`, lalu migrasi `20261231090000`. Berkas aplikasi Operator yang lama dihapus di rilis terpisah setelah ini stabil.
+- **Uji**: `operatorScope`, `operatorDiAdmin`, `appIsolation`, `portalNasabah`.
+
+## v2.111.0 - 2026-12-31
+
+### Pop-up ajakan main di Apps Mitra
+
+Permintaan pemilik 31 Des 2026: pop-up bergaya iklan yang memberi tahu ada game yang bisa dimainkan, hanya di aplikasi.
+
+- **Adegannya** satu taman kertas dari gambar game yang sudah ada: huruf "MAIN DULU" dibalik seperti Tebak Kata, balok ditumpuk, kuda catur mengambil bidak, ular makan mangga lalu kancil tertawa, dan ubin kedelapan menutup barisnya. Delapan ubin, delapan game. Tidak ada gambar baru yang diunduh selain 97 KB yang juga dipakai gamenya.
+- **Tombolnya** "Buka Game" langsung ke menu Game. Menutup sendiri setelah 10 detik, dengan cara tutup yang sama seperti ucapan Tahun Baru.
+- **Kapan tampil**: hanya di Beranda, paling cepat 4 jam setelah aplikasi pertama kali dibuka atau setelah pop-up lain. Sekali lagi seminggu kemudian hanya bila gamenya belum pernah dimainkan di HP itu, lalu tidak pernah lagi.
+- Tidak menjanjikan hadiah. Tidak ada perubahan server atau database.
+- `/agapps?popup=game` membukanya untuk dilihat.
+- **Uji**: `popupIklan`, `popupIklanKartu`, `tests/popupIklan.spec.ts`.
+
+## v2.110.1 - 2026-12-31
+
+### Apps Mitra: kotak premi hitam di Buat penawaran diganti
+
+Permintaan pemilik 31 Des 2026: kotak premi berwarna hitam di aplikasi tidak menarik, minta diganti.
+
+- **Kartu premi** (`components/agent/ui/QuotePremiumCard.tsx`): angkanya besar di langit hijau, bukit kertas turun ke lembar putih yang memuat kolom diskon, lalu premi dasar dan potongannya begitu ada diskon. Tombol Cetak PDF dan Lanjut Beli Polis tetap terlihat tanpa menggulir di HP 390 x 844. Dipakai di ringkasan penawaran kendaraan dan produk lain (Perjalanan, PA, Gadget).
+- **Kolom diskon lebih mudah dipakai**: tingginya 48 px, berlabel "Diskon untuk nasabah", batasnya tertulis di bawah label, dan isinya langsung terpilih saat diketuk. Sebelumnya mengetik 5 di depan angka 0 terbaca 50, lalu dipotong ke batas 25%. Hurufnya 17 px, jadi iPhone tidak memperbesar layar.
+- **Keterangan 10 px** di kotak lama kini 13 px, dan persennya memakai koma.
+- Hitungan premi, batas diskon, PDF, dan isi pesan tidak berubah. Tidak ada perubahan server atau database.
+- **Uji**: `quotePremiumCard.test.tsx`.
+
+## v2.110.0 - 2026-12-31
+
+### Pop-up Tahun Baru di website dan Apps Mitra
+
+Permintaan pemilik 31 Des 2026: pop-up bergaya iklan untuk ucapan Tahun Baru, bergerak, menutup sendiri setelah beberapa detik, dan bisa ditutup manual.
+
+- **Adegannya**: malam terakhir 2026, mobil melaju di jalan, angka 6 berbalik menjadi 7, lalu tirai malam naik dan matahari terbit di atas "Selamat Tahun Baru 2027". Lapisan kertasnya sama dengan kartu ucapan yang sudah disetujui, 160 KB seluruhnya, dan baru diunduh setelah halamannya tenang.
+- **Menutup**: sendiri setelah 12 detik dengan hitungan yang terlihat di tombol tutup, atau lebih dulu lewat tombol itu, area di luar kartu, atau Escape. Hitungannya berhenti selama kartunya disorot atau ditahan, dan seterusnya bila papan ketik dipakai.
+- **Kapan tampil**: sekali di website dan sekali di Apps Mitra untuk tiap HP atau komputer, 31 Desember 2026 sampai 7 Januari 2027, lalu berhenti sendiri. Di Apps Mitra hanya di Beranda. Tidak pernah di layar masuk, PIN, beli, pembayaran, kontak, kalkulator, dan halaman hukum, dan tidak selagi ada lembar lain atau isian yang sedang diketik.
+- **Satu pop-up sekali buka**: selama ucapannya tampil, lembar pasang aplikasi menunggu kunjungan berikutnya. Di website HP, tombol ucapannya langsung membuka pemasangan, dan bilah serta tombol Pasang tetap ada.
+- `?popup=tahun-baru` di alamat website atau `/agapps` membuka ucapannya lagi untuk dilihat.
+- Tidak ada perubahan server atau database. Yang disimpan hanya berapa kali sudah tampil, di perangkatnya.
+- **Uji**: `popupIklan`, `popupIklanKartu`, `tests/popupIklan.spec.ts`.
 
 ## v2.108.1 - 2026-12-31
 

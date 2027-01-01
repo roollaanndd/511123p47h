@@ -19,8 +19,8 @@ import { B2B_CLAIM_TYPES, jawabanTerakhir, type B2BClaimView } from '../supabase
 import { isResubmitted, lastRevision } from '../supabase/functions/_shared/orderRevision';
 
 export type JenisBerkas = 'batch' | 'pengajuan' | 'order' | 'klaim' | 'penarikan' | 'tier' | 'endorsemen' | 'mitra';
-/** Pihak yang sedang memegang giliran. */
-export type PihakBerkas = 'b2b' | 'ins' | 'sp' | 'mitra' | 'nasabah' | 'bank';
+/** Pihak yang sedang memegang giliran. `admin` hanya ada di layar Operator (berkasAdmin.ts, untukOperator). */
+export type PihakBerkas = 'b2b' | 'ins' | 'sp' | 'admin' | 'mitra' | 'nasabah' | 'bank';
 /** Siapa yang melihat. `pantau` = Master Admin yang membuka Portal B2B; `sp` = Admin SurePath (v2.94.0). */
 export type SisiMeja = 'b2b' | 'ins' | 'pantau' | 'sp';
 /** Pekerjaan yang bisa diselesaikan di tempat oleh pihak yang melihat. */
@@ -94,6 +94,7 @@ export function namaPihak(p: PihakBerkas | null, sisi: SisiMeja, lang: LangBerka
     b2b: sisi === 'pantau' || sisi === 'sp' ? t('klien', 'the client') : t('klien korporat', 'the corporate client'),
     ins: t('asuransi', 'the insurer'),
     sp: 'SurePath',
+    admin: 'Admin',
     mitra: t('mitra', 'the partner'),
     nasabah: t('nasabah', 'the customer'),
     bank: 'bank',
