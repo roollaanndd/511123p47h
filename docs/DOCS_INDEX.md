@@ -43,6 +43,7 @@
 | [SCREEN_SPECIFICATION.md](SCREEN_SPECIFICATION.md) | Inventaris layar, interaksi, field, states, role dan batas akses |
 | [STATE_MACHINES.md](STATE_MACHINES.md) | Lifecycle dan aturan transisi order, payment, claim, insurer, wallet dan B2B |
 | [PRIORITIZED_PRODUCT_BACKLOG.md](PRIORITIZED_PRODUCT_BACKLOG.md) | Urutan P0–P3, acceptance evidence, capacity gate dan work package template |\n| [ROLE_PERMISSION_MATRIX.md](ROLE_PERMISSION_MATRIX.md) | Matriks role, credential boundary, insurer/B2B scope, dan gap verifikasi akses berbasis source |\n| [API_CONTRACT_CATALOG.md](API_CONTRACT_CATALOG.md) | Gateway envelope, kelas autentikasi, peta domain handler, contoh kontrak dan gap menuju typed API spec |
+| [DATABASE_DATA_DICTIONARY.md](DATABASE_DATA_DICTIONARY.md) | Kamus tabel/kolom terkonfirmasi dari migrasi, relasi, aturan akses dan gap schema parity |
 | [PLATFORM_DOCS.md](PLATFORM_DOCS.md) | Catatan per platform (PWA/Android/Capacitor) |
 | [SEO.md](SEO.md) | strategi & implementasi SEO |
 | [SECURITY_LAYERING.md](SECURITY_LAYERING.md) | Lapisan keamanan (edge/frontend/db) |
