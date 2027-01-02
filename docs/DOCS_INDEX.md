@@ -17,6 +17,7 @@
 | [ARCHITECTURE.md](ARCHITECTURE.md) | Bentuk sistem secara umum |
 | [TECHNICAL_SPEC.md](TECHNICAL_SPEC.md) | Spesifikasi teknis rinci |
 | [PRD.md](PRD.md) | Kebutuhan produk |
+| [PRODUCT_TECHNICAL_BLUEPRINT.md](PRODUCT_TECHNICAL_BLUEPRINT.md) | Peta produk, portal, arsitektur, aturan bisnis dan NFR terkini |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Cara deploy ke tiap target |
 | [ROADMAP.md](ROADMAP.md) | Arah perkembangan fitur |
 | [HANDOVER.md](HANDOVER.md) | Onboarding sesi/penyerahan baru |
@@ -37,6 +38,8 @@
 | [AUTH_FLOW.md](AUTH_FLOW.md) | Alur autentikasi & verifikasi (OTP) |
 | [API_REFERENCE.md](API_REFERENCE.md) | Referensi API/edge function |
 | [APP_FLOWCHART.md](APP_FLOWCHART.md) | Diagram alur layar |
+| [USER_JOURNEYS_AND_FLOWS.md](USER_JOURNEYS_AND_FLOWS.md) | Journey, screen flow, state transition dan failure path lintas portal |
+| [FUNCTIONAL_CATALOG.md](FUNCTIONAL_CATALOG.md) | Katalog fungsi, modul, integrasi, API boundary dan checklist engineering |
 | [PLATFORM_DOCS.md](PLATFORM_DOCS.md) | Catatan per platform (PWA/Android/Capacitor) |
 | [SEO.md](SEO.md) | strategi & implementasi SEO |
 | [SECURITY_LAYERING.md](SECURITY_LAYERING.md) | Lapisan keamanan (edge/frontend/db) |
