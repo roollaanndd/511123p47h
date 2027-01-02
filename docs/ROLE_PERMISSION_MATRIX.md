@@ -131,3 +131,21 @@ Other live warnings: duplicate indexes on `sp_claims`, `pg_net` installed in `pu
 
 ---
 This matrix is a documentation baseline. It is not proof that production permissions are correct. Do not widen access based on this document alone.
+
+
+### Function-body review — 3 January 2027
+
+A read-only query of the live definitions confirms the five advisor-flagged functions all set an empty `search_path` and are owned by `postgres`. Their bodies have materially different purposes:
+
+| Function | Observed body behavior | Assessment / follow-up |
+|---|---|---|
+| `admin_signup_log(integer)` | Clamps the requested window to 1–90 days; checks the caller's `sp_users` role is `MASTER_ADMIN` or `ADMIN` and that the account is not suspended or pending deletion; then returns signup event and person metadata, capped at 5,000 events. | **Sensitive admin reporting.** The internal role gate is present and the window/output are bounded. Authenticated EXECUTE is not itself proof of unauthorized disclosure because non-admin calls raise `42501`. Still verify that every returned field is appropriate for all `ADMIN` users, and test missing-profile/email fallback behavior. |
+| `can_access_order_documents(text)` | Returns a boolean when the order number belongs to the caller as agent/client, or `public.is_admin()` is true. | **Narrow authorization predicate.** It exposes a boolean, not document contents. Verify that order numbers are not guessable at scale and that every document download path also checks this predicate or an equivalent server-side scope. |
+| `is_admin()` | Returns whether `auth.uid()` maps to one of the admin/finance roles in `sp_users`. | **Likely intentional RLS helper.** Boolean role disclosure only; retain only if needed by policies/functions and test null/anonymous behavior. |
+| `is_operator()` | Returns whether `auth.uid()` maps to `OPERATOR`. | **Likely intentional RLS helper.** Boolean role disclosure only; retain only if needed by policies/functions and test null/anonymous behavior. |
+| `is_staff()` | Returns `is_admin() OR is_operator()`. | **Likely intentional RLS helper.** Boolean staff-status disclosure only; confirm actual policy dependencies before changing grants. |
+
+All five functions use `SECURITY DEFINER` with an explicit empty search path and schema-qualified table/function references in the inspected definitions. This reduces search-path hijacking risk, but does not remove the need to minimize EXECUTE grants. Do not change grants until policy dependencies and application RPC callers are inventoried.
+
+**Recommended disposition:** no immediate revoke based solely on the advisor warning. Keep the finding open for owner sign-off; add regression tests for admin/non-admin/anonymous calls, cross-user order numbers and document-download enforcement. `admin_signup_log` is the highest-sensitivity function in this set because it returns signup metadata, despite its internal role check.
+
