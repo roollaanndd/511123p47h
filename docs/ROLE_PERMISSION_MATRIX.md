@@ -98,6 +98,25 @@ For every sensitive action, record:
 | Finance approval matrix | Role names alone do not prove L1/L2/L3 approval authority | Review withdrawal handlers, approval RPCs and tests |
 | Operator read/write split | Dispatcher-level inclusion is broader than intended operational scope | Audit every operator-allowed action and data projection |
 
+
+## 6A. Live Supabase checks — 3 January 2027
+
+Read-only inspection of the connected SurePath project confirms the following selected policies and function grants:
+
+- `sp_policy_orders`, `sp_payments`, `sp_b2b_batches`, `sp_b2b_batch_items`, and `sp_manual_commission_requests` have live deny-all policies for direct anon/authenticated access.
+- `sp_users` has self-read/self-update and admin policies. Self-update is row-scoped; the existence of a row policy does not establish that sensitive columns are safe to update. Column-level restrictions, triggers and gateway guards still need review.
+- `sp_agent_wallets`, `sp_wallet_transactions`, and `sp_withdrawals` have agent-own SELECT and finance/admin ALL policies. These are not gateway-only tables; document them as direct RLS-controlled surfaces.
+- `sp_claims` has owner SELECT and `is_admin()` ALL policies.
+- B2B submissions/quotes/documents have client-owned read/write policies and admin policies. Insurer-linked identities are excluded from generic admin policies through `jwt_insurer_linked()`.
+
+### Advisor warnings requiring investigation
+
+Supabase's live advisor reports five public-schema SECURITY DEFINER functions executable by `authenticated`: `admin_signup_log(integer)`, `can_access_order_documents(text)`, `is_admin()`, `is_operator()`, and `is_staff()`. The predicate helpers may be intentionally callable by RLS. Do not revoke grants blindly: inspect each function body, its output disclosure, and policy dependencies, then add tests before narrowing grants. `admin_signup_log` and `can_access_order_documents` need explicit owner review.
+
+Other live warnings: duplicate indexes on `sp_claims`, `pg_net` installed in `public`, 96 affected multiple-permissive-policy findings, and leaked-password protection disabled. These are current-project findings, not changes performed by this PR.
+
+**Status:** live RLS parity has now been sampled for the listed tables, but exhaustive action-by-action role mapping and full policy/grant review remain open.
+
 ## 7. Source references
 
 - `supabase/functions/_shared/auth.ts` — JWT verification, profile role lookup, `ADMIN_ROLES`, `adminOnly`.
