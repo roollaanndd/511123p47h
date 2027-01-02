@@ -4,9 +4,9 @@
 
 Repository reviewed: `roollaanndd/511123p47h`  
 Base commit: `e5cec4070544226cd6673a5e40ff22047bf8af77`  
-Review type: source-code and existing CI review only.
+Review type: source-code review, passive production metadata review, and narrowly scoped production hardening.
 
-No Decepticon or other active scanner was run. No production endpoint was probed. No customer, agent, payment, wallet, webhook, or database state was changed. No migration was applied and no deployment was triggered. Existing CI results are evidence from GitHub Actions, not tests executed in this review session.
+No active scanner or exploit test was run. No production application endpoint was probed. No customer, agent, payment, wallet, or webhook records were changed. Two database hardening migrations were applied (details below). A Vercel preview was built, but it uses the production Supabase backend and was not used for active application testing. No production Vercel deployment or alias change was made.
 
 ## Existing controls observed
 
@@ -16,6 +16,15 @@ No Decepticon or other active scanner was run. No production endpoint was probed
 - Withdrawal creation checks agent role, verification, terms acceptance, KYC documents, rate limits, amount, bank code, and account-number format before calling the debit RPC.
 - B2B access hardening has tests for insurer-linked staff separation, submission document path checks, and removal of a broad storage upload policy.
 - DOKU callback signatures use HMAC-SHA512 and timing-safe comparison; payment updates include a not-already-PAID condition and order transitions are conditionally claimed.
+
+## Applied hardening and verification
+
+- Pinned the `search_path` to an empty value for `public.can_access_order_documents(text)`, `public.is_admin()`, `public.is_operator()`, and `public.is_staff()`. Their bodies, return values, grants, role checks, and dependent RLS/storage policies were left unchanged.
+- Removed the two YPPK cron schedules (`generate-daily-renungan` and `backup-daily`) from the SurePath production project. The schedules remain in the separate YPPK project. YPPK tables and Edge Functions were not deleted.
+- Revoked redundant `authenticated` table privileges on `public.backups` and `public.sp_insurer_auth_tokens`. Both tables had RLS enabled and no client policies, so authenticated access was already denied by RLS. `service_role` privileges remain unchanged. Verified that neither table has `anon` or `authenticated` grants after the migration.
+- Verified all five callable `SECURITY DEFINER` helper functions now have an empty `search_path` and retain their existing `authenticated` and `service_role` EXECUTE grants. Anonymous-context smoke checks returned false for the role/document access helpers without SQL errors; this is not a substitute for authenticated role regression tests.
+- Supabase security advisor still reports 49 RLS-enabled tables without policies. Metadata review found that only `backups` and `sp_insurer_auth_tokens` had direct `authenticated` table grants; those grants have now been removed. The remaining tables were service-role-only in the inspected grant results. No policies were added to these tables.
+- Current-head GitHub Security Review workflow passed. GitHub CI was still `in_progress` at the last status check. The matching Vercel preview reached `READY`, but its backend is production, so no live flows were exercised.
 
 ## Findings and actions
 
@@ -61,12 +70,26 @@ The request path inserts a withdrawal row and then calls the wallet debit RPC. O
 
 **Action:** Inventory actual script requirements and evaluate nonce/hash-based CSP or dependency replacement in a separate preview-only change. Validate OAuth, analytics, PWA, portals, and embedded content before rollout.
 
-### F-07 — Edge Function deployment reconciliation
+### F-07 — YPPK legacy Edge Functions remain in SurePath
+**Priority: Medium / ownership and attack-surface cleanup.**
+
+Five YPPK-specific functions remain deployed in the SurePath Supabase project: `admin-auth`, `backup-daily`, `generate-daily-renungan`, `push-notify`, and `signup-member`. Their source identifies YPPK-specific domains, tables, secrets, or workflows. Several have `verify_jwt=false` because they implement their own application-token checks. They were not deleted or replaced: the available management interface does not expose a delete operation, and replacing them with stubs or toggling JWT verification could break YPPK integrations. The separate YPPK Supabase project remains distinct.
+
+**Action:** Confirm the YPPK frontend no longer references these SurePath function URLs, then retire them through the Supabase Dashboard/Management API with a rollback plan. Do not remove YPPK data or secrets from the SurePath project until dependencies and ownership are confirmed.
+
+### F-08 — Leaked password protection is disabled
+**Priority: Medium / Auth configuration.**
+
+Supabase Auth reports leaked-password protection disabled. The available project-management actions in this session do not expose this Auth setting, so it was not changed.
+
+**Action:** Enable leaked-password protection in Supabase Dashboard → Authentication → Settings → Password Security, then verify the advisor finding clears. Existing users and current sessions should be unaffected; test new password creation and password changes after enabling.
+
+### F-09 — Edge Function deployment reconciliation
 **Priority: Medium / operational verification.**
 
-A GitHub Actions Edge Function deployment run on 2026-12-31 was recorded as failed at the deploy step. The latest reviewed main commit had passing CI/security workflows, but that alone does not establish which Edge Function versions are currently deployed.
+A GitHub Actions Edge Function deployment run on 2026-12-31 was recorded as failed at the deploy step. The currently deployed functions were inventoried, but a complete source-to-deployed-version reconciliation has not been established.
 
-**Action:** Compare deployed Supabase function versions with the intended commit using the Supabase dashboard or deployment records. Do not redeploy until the cause and current production state are understood.
+**Action:** Compare deployed Supabase function versions with the intended commit using deployment records. Do not redeploy until the cause and current production state are understood.
 
 ## Existing CI evidence
 
@@ -75,7 +98,7 @@ At the reviewed main commit, the recorded GitHub Actions results were successful
 - Secret scanning, CodeQL JavaScript/TypeScript analysis, and runtime dependency audit.
 - Android and iOS native builds.
 
-These are existing workflow results. They are not evidence that this review ran those suites again or that production runtime behavior has been verified.
+Those are historical results for the reviewed main commit. For the current audit branch head `64a551ccfae9492683e67aaf2e0eb67beab8df17`, Security Review passed, while CI remained in progress at the last check. Neither result establishes that production runtime behavior has been fully regression-tested.
 
 ## Safe next-stage test plan
 
@@ -86,6 +109,6 @@ These are existing workflow results. They are not evidence that this review ran 
 5. Verify CSP changes in a Vercel preview; no production header changes in this stage.
 6. Record each finding with evidence, severity, fix, test, and rollback path. Require review before merge or deployment.
 
-## Explicit exclusions
+## Explicit exclusions and remaining gates
 
-No live exploit testing, destructive testing, production scanning, real payment or payout, real customer data access, migration execution, credential rotation, production configuration change, or production deployment was performed.
+No live exploit testing, destructive testing, production scanning, real payment or payout, or real customer data access was performed. No credential rotation, Auth leaked-password setting change, firewall mode change, production application deployment, or production alias change was performed. A dedicated isolated staging environment is still unavailable; the Vercel preview points to production Supabase. Full regression coverage for customer/agent/operator/finance/insurer/B2B roles, tenant isolation, claims, policies, storage, wallet, payments, and webhooks remains a release gate. Do not merge or promote this audit branch until current CI finishes successfully and those environment-dependent checks can be run safely.
